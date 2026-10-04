@@ -1,9 +1,11 @@
 import type { Account } from '../domain/account.js';
 import type { AttemptCounter } from '../domain/attempt-counter.js';
 import type { IdentitySettings } from '../domain/identity-settings.js';
+import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import type {
   AccessLevel,
   IdentitySettingsChanges,
+  OAuthProviderName,
   ProfileChanges,
   SignInMethod,
 } from '../domain/identity.types.js';
@@ -32,6 +34,28 @@ export interface PasswordReset {
   expiresAt: Date;
 }
 
+export interface OAuthStart {
+  // Provider authorization URL to send the browser to.
+  url: string;
+  // To bind to the browser (e.g. in a cookie) and give back with the callback.
+  state: string;
+}
+
+export interface OAuthCallback {
+  state: string;
+  code?: string;
+  // Error reported by the provider on the callback (e.g. `access_denied`).
+  error?: string;
+}
+
+export type OAuthResult =
+  | { status: 'signed-in'; session: IssuedSession }
+  | { status: 'denied' }
+  | { status: 'state-invalid' }
+  | { status: 'email-already-used' }
+  | { status: 'email-missing' }
+  | { status: 'failed'; reason: string };
+
 export type CodeVerificationResult =
   | { status: 'verified'; session: IssuedSession }
   | { status: 'invalid' }
@@ -57,6 +81,19 @@ export interface Authenticator {
   findPasswordReset(token: string): Promise<PasswordReset | null>;
   // Sets the new password, consumes the token and revokes every session of the account.
   resetPassword(token: string, newPassword: string): Promise<'reset' | 'invalid'>;
+  // OAuth with a provider configured by the instance. New accounts take the instance
+  // sign-up access and the given locale; an address already used by another account is
+  // never linked implicitly.
+  startOAuth(provider: OAuthProviderName, locale: string): Promise<OAuthStart>;
+  completeOAuth(provider: OAuthProviderName, callback: OAuthCallback): Promise<OAuthResult>;
+}
+
+export interface OAuthProviderRepository {
+  list(): Promise<OAuthProviderSettings[]>;
+  find(provider: OAuthProviderName): Promise<OAuthProviderSettings | null>;
+  save(settings: OAuthProviderSettings): Promise<void>;
+  // false when the provider was not configured.
+  delete(provider: OAuthProviderName): Promise<boolean>;
 }
 
 export interface AccountRepository {
@@ -146,6 +183,20 @@ export interface CompletePasswordResetInput {
 }
 
 export type UpdateIdentitySettingsInput = IdentitySettingsChanges;
+
+export interface ConfigureOAuthProviderInput {
+  provider: OAuthProviderName;
+  clientId: string;
+  // Required the first time; omitted afterwards keeps the stored secret.
+  clientSecret?: string;
+  redirectUri: string;
+  enabled: boolean;
+}
+
+export interface CompleteOAuthInput extends OAuthCallback {
+  provider: OAuthProviderName;
+  clientIp: string;
+}
 
 export interface UpdateProfileInput {
   sessionToken: string;

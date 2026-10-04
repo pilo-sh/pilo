@@ -40,6 +40,7 @@ describe('runMigrations', () => {
       'email_settings',
       'email_templates',
       'identity_settings',
+      'oauth_providers',
       'rate_limit_counters',
     ]);
   });

@@ -72,6 +72,49 @@ export class ResetTokenInvalidError extends Error {
   }
 }
 
+export class OAuthProviderNotConfiguredError extends Error {
+  constructor(readonly provider: string) {
+    super(`Sign-in with ${provider} is not configured for this instance`);
+    this.name = 'OAuthProviderNotConfiguredError';
+  }
+}
+
+export class OAuthDeniedError extends Error {
+  constructor() {
+    super('The sign-in was cancelled or denied at the provider');
+    this.name = 'OAuthDeniedError';
+  }
+}
+
+export class OAuthStateInvalidError extends Error {
+  constructor() {
+    super('The sign-in attempt is unknown, already used or expired: start again');
+    this.name = 'OAuthStateInvalidError';
+  }
+}
+
+export class OAuthEmailAlreadyUsedError extends Error {
+  constructor() {
+    super('This address is already used by an account that signs in with its email');
+    this.name = 'OAuthEmailAlreadyUsedError';
+  }
+}
+
+export class OAuthEmailMissingError extends Error {
+  constructor() {
+    super('The provider did not share a verified email address');
+    this.name = 'OAuthEmailMissingError';
+  }
+}
+
+export class OAuthFailedError extends Error {
+  // `reason` is the provider-neutral code reported by the authentication provider.
+  constructor(readonly reason: string) {
+    super(`The sign-in with the provider failed (${reason})`);
+    this.name = 'OAuthFailedError';
+  }
+}
+
 export class SessionInvalidError extends Error {
   constructor() {
     super('The session is invalid or has expired');

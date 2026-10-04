@@ -1,10 +1,13 @@
 import { betterAuth } from 'better-auth';
+import { getOAuthState } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer } from 'better-auth/plugins/bearer';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import type { Database } from '@pilo-platform/database';
 import {
   ATTEMPT_POLICIES,
+  DEFAULT_LOCALE,
+  LOCALE_PATTERN,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RESET_TTL_SECONDS,
@@ -18,12 +21,25 @@ import {
   SESSION_UPDATE_AGE_SECONDS,
 } from './identity.constants.js';
 import { authAccounts, authSessions, authUsers, authVerifications } from './identity.schema.js';
-import type { BetterAuthDependencies } from './identity.types.js';
+import type { BetterAuthDependencies, SocialProviderOptions } from './identity.types.js';
+
+// Locale of an account created through OAuth: the one given when the sign-in started.
+async function oauthLocale(): Promise<string> {
+  const state = (await getOAuthState()) as { locale?: unknown } | null;
+  return typeof state?.locale === 'string' && LOCALE_PATTERN.test(state.locale)
+    ? state.locale
+    : DEFAULT_LOCALE;
+}
 
 // Better Auth (ADR-003) embedded and called server side only: no HTTP handler, no cookies.
 // Sessions are bearer tokens the BFF keeps in its own cookie. Rate limiting and lockouts are
-// Platform's (application layer), so Better Auth's are disabled.
-export function createBetterAuth(db: Database, dependencies: BetterAuthDependencies) {
+// Platform's (application layer), so Better Auth's are disabled. OAuth providers come from the
+// instance settings: the registry rebuilds the instance when they change.
+export function createBetterAuth(
+  db: Database,
+  dependencies: BetterAuthDependencies,
+  socialProviders: Record<string, SocialProviderOptions>,
+) {
   return betterAuth({
     secret: dependencies.secret,
     baseURL: BETTER_AUTH_INTERNAL_BASE_URL,
@@ -50,10 +66,35 @@ export function createBetterAuth(db: Database, dependencies: BetterAuthDependenc
     user: {
       additionalFields: {
         // Accepted as input because the HTTP handler is never exposed: only use cases call it.
-        locale: { type: 'string', required: true },
-        access: { type: 'string', required: true },
+        // Not required by Better Auth: the create hook below always sets them (NOT NULL columns).
+        locale: { type: 'string', required: false },
+        access: { type: 'string', required: false },
       },
     },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user: Record<string, unknown>) => ({
+            data: {
+              ...user,
+              locale: user['locale'] ?? (await oauthLocale()),
+              access: user['access'] ?? (await dependencies.signUpAccess()),
+            },
+          }),
+        },
+      },
+    },
+    account: {
+      // State (with the PKCE verifier) is kept in the database. The caller binds it to the
+      // browser itself (its own cookie): there is no browser cookie on Platform's side.
+      storeStateStrategy: 'database',
+      skipStateCookieCheck: true,
+      // An address already used by another account is never linked implicitly.
+      accountLinking: { enabled: false },
+      // Provider tokens are not used by Platform; they are stored encrypted anyway.
+      encryptOAuthTokens: true,
+    },
+    socialProviders,
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,

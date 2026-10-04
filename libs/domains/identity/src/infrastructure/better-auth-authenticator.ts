@@ -2,12 +2,25 @@ import type {
   Authenticator,
   CodeVerificationResult,
   IssuedSession,
+  OAuthCallback,
+  OAuthResult,
+  OAuthStart,
   PasswordReset,
   PasswordSignInResult,
   SessionInfo,
 } from '../application/identity.types.js';
-import type { AccessLevel } from '../domain/identity.types.js';
-import { BETTER_AUTH_ERRORS, PASSWORD_RESET_IDENTIFIER_PREFIX } from './identity.constants.js';
+import type { AccessLevel, OAuthProviderName } from '../domain/identity.types.js';
+import type { BetterAuthRegistry } from './better-auth-registry.js';
+import {
+  BETTER_AUTH_ERRORS,
+  OAUTH_CALLBACK_ERRORS,
+  OAUTH_ERROR_PARAMETER,
+  OAUTH_ERROR_URL,
+  OAUTH_STATE_PARAMETER,
+  OAUTH_SUCCESS_URL,
+  PASSWORD_RESET_IDENTIFIER_PREFIX,
+  UNKNOWN_OAUTH_FAILURE,
+} from './identity.constants.js';
 import type { BetterAuthInstance } from './identity.types.js';
 
 function errorCode(error: unknown): string | undefined {
@@ -19,10 +32,26 @@ function bearer(token: string): Headers {
   return new Headers({ authorization: `Bearer ${token}` });
 }
 
+function oauthFailure(code: string | null): OAuthResult {
+  if (code === OAUTH_CALLBACK_ERRORS.denied) {
+    return { status: 'denied' };
+  }
+  if (code === OAUTH_CALLBACK_ERRORS.emailAlreadyUsed) {
+    return { status: 'email-already-used' };
+  }
+  if (code && (OAUTH_CALLBACK_ERRORS.emailMissing as readonly string[]).includes(code)) {
+    return { status: 'email-missing' };
+  }
+  if (code && (OAUTH_CALLBACK_ERRORS.stateInvalid as readonly string[]).includes(code)) {
+    return { status: 'state-invalid' };
+  }
+  return { status: 'failed', reason: code ?? UNKNOWN_OAUTH_FAILURE };
+}
+
 // Translates Better Auth's server API into the Authenticator port: its models and error
 // codes never leave this adapter (ADR-003).
 export class BetterAuthAuthenticator implements Authenticator {
-  constructor(private readonly auth: BetterAuthInstance) {}
+  constructor(private readonly registry: BetterAuthRegistry) {}
 
   async createUnverifiedAccount(input: {
     email: string;
@@ -31,7 +60,8 @@ export class BetterAuthAuthenticator implements Authenticator {
     locale: string;
     access: AccessLevel;
   }): Promise<void> {
-    await this.auth.api.signUpEmail({
+    const auth = await this.registry.current();
+    await auth.api.signUpEmail({
       body: {
         email: input.email,
         password: input.password,
@@ -43,16 +73,18 @@ export class BetterAuthAuthenticator implements Authenticator {
   }
 
   async sendVerificationCode(email: string): Promise<void> {
-    await this.auth.api.sendVerificationOTP({ body: { email, type: 'email-verification' } });
+    const auth = await this.registry.current();
+    await auth.api.sendVerificationOTP({ body: { email, type: 'email-verification' } });
   }
 
   async verifyEmailCode(email: string, code: string): Promise<CodeVerificationResult> {
+    const auth = await this.registry.current();
     try {
-      const result = await this.auth.api.verifyEmailOTP({ body: { email, otp: code } });
+      const result = await auth.api.verifyEmailOTP({ body: { email, otp: code } });
       if (!result.token) {
         return { status: 'invalid' };
       }
-      return { status: 'verified', session: await this.issued(result.token) };
+      return { status: 'verified', session: await this.issued(auth, result.token) };
     } catch (error) {
       switch (errorCode(error)) {
         case BETTER_AUTH_ERRORS.expiredCode:
@@ -69,9 +101,10 @@ export class BetterAuthAuthenticator implements Authenticator {
   }
 
   async signInWithPassword(email: string, password: string): Promise<PasswordSignInResult> {
+    const auth = await this.registry.current();
     try {
-      const result = await this.auth.api.signInEmail({ body: { email, password } });
-      return { status: 'signed-in', session: await this.issued(result.token) };
+      const result = await auth.api.signInEmail({ body: { email, password } });
+      return { status: 'signed-in', session: await this.issued(auth, result.token) };
     } catch (error) {
       switch (errorCode(error)) {
         case BETTER_AUTH_ERRORS.invalidCredentials:
@@ -85,11 +118,105 @@ export class BetterAuthAuthenticator implements Authenticator {
   }
 
   async signOut(token: string): Promise<void> {
-    await this.auth.api.signOut({ headers: bearer(token) });
+    const auth = await this.registry.current();
+    await auth.api.signOut({ headers: bearer(token) });
   }
 
   async findSession(token: string): Promise<SessionInfo | null> {
-    const result = await this.auth.api.getSession({ headers: bearer(token) });
+    return this.session(await this.registry.current(), token);
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    const auth = await this.registry.current();
+    await auth.api.requestPasswordReset({ body: { email } });
+  }
+
+  // Read through Better Auth's internal adapter, which applies the hashed identifier storage.
+  async findPasswordReset(token: string): Promise<PasswordReset | null> {
+    const context = await (await this.registry.current()).$context;
+    const verification = await context.internalAdapter.findVerificationValue(
+      `${PASSWORD_RESET_IDENTIFIER_PREFIX}${token}`,
+    );
+    return verification
+      ? { accountId: verification.value, expiresAt: new Date(verification.expiresAt) }
+      : null;
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<'reset' | 'invalid'> {
+    const auth = await this.registry.current();
+    try {
+      await auth.api.resetPassword({ body: { token, newPassword } });
+      return 'reset';
+    } catch (error) {
+      if (errorCode(error) === BETTER_AUTH_ERRORS.invalidToken) {
+        return 'invalid';
+      }
+      throw error;
+    }
+  }
+
+  async startOAuth(provider: OAuthProviderName, locale: string): Promise<OAuthStart> {
+    const auth = await this.registry.refreshed();
+    const result = await auth.api.signInSocial({
+      body: {
+        provider,
+        disableRedirect: true,
+        callbackURL: OAUTH_SUCCESS_URL,
+        errorCallbackURL: OAUTH_ERROR_URL,
+        newUserCallbackURL: OAUTH_SUCCESS_URL,
+        additionalData: { locale },
+      },
+    });
+    if (!result.url) {
+      throw new Error(`No authorization URL for ${provider}`);
+    }
+    const state = new URL(result.url).searchParams.get(OAUTH_STATE_PARAMETER);
+    if (!state) {
+      throw new Error(`No OAuth state in the authorization URL of ${provider}`);
+    }
+    return { url: result.url, state };
+  }
+
+  // Better Auth answers the callback with a redirect: to the success URL with a session cookie,
+  // or to the error URL with an error code. Both are only read here.
+  async completeOAuth(provider: OAuthProviderName, callback: OAuthCallback): Promise<OAuthResult> {
+    const auth = await this.registry.refreshed();
+    const response = await auth.api.callbackOAuth({
+      params: { id: provider },
+      query: {
+        state: callback.state,
+        ...(callback.code === undefined ? {} : { code: callback.code }),
+        ...(callback.error === undefined ? {} : { error: callback.error }),
+      },
+      asResponse: true,
+    });
+    const location = response.headers.get('location') ?? '';
+    if (!location.startsWith(OAUTH_SUCCESS_URL)) {
+      return oauthFailure(
+        location ? new URL(location).searchParams.get(OAUTH_ERROR_PARAMETER) : null,
+      );
+    }
+    const token = await this.sessionTokenFrom(auth, response);
+    return token
+      ? { status: 'signed-in', session: await this.issued(auth, token) }
+      : { status: 'failed', reason: UNKNOWN_OAUTH_FAILURE };
+  }
+
+  private async sessionTokenFrom(
+    auth: BetterAuthInstance,
+    response: Response,
+  ): Promise<string | null> {
+    const { authCookies } = await auth.$context;
+    const cookie = response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith(`${authCookies.sessionToken.name}=`));
+    const value = cookie?.split(';')[0]?.slice(authCookies.sessionToken.name.length + 1);
+    // The cookie holds `<token>.<signature>`: only the token is the bearer credential.
+    return value ? (decodeURIComponent(value).split('.')[0] ?? null) : null;
+  }
+
+  private async session(auth: BetterAuthInstance, token: string): Promise<SessionInfo | null> {
+    const result = await auth.api.getSession({ headers: bearer(token) });
     if (!result) {
       return null;
     }
@@ -100,35 +227,8 @@ export class BetterAuthAuthenticator implements Authenticator {
     };
   }
 
-  async requestPasswordReset(email: string): Promise<void> {
-    await this.auth.api.requestPasswordReset({ body: { email } });
-  }
-
-  // Read through Better Auth's internal adapter, which applies the hashed identifier storage.
-  async findPasswordReset(token: string): Promise<PasswordReset | null> {
-    const context = await this.auth.$context;
-    const verification = await context.internalAdapter.findVerificationValue(
-      `${PASSWORD_RESET_IDENTIFIER_PREFIX}${token}`,
-    );
-    return verification
-      ? { accountId: verification.value, expiresAt: new Date(verification.expiresAt) }
-      : null;
-  }
-
-  async resetPassword(token: string, newPassword: string): Promise<'reset' | 'invalid'> {
-    try {
-      await this.auth.api.resetPassword({ body: { token, newPassword } });
-      return 'reset';
-    } catch (error) {
-      if (errorCode(error) === BETTER_AUTH_ERRORS.invalidToken) {
-        return 'invalid';
-      }
-      throw error;
-    }
-  }
-
-  private async issued(token: string): Promise<IssuedSession> {
-    const session = await this.findSession(token);
+  private async issued(auth: BetterAuthInstance, token: string): Promise<IssuedSession> {
+    const session = await this.session(auth, token);
     if (!session) {
       throw new Error('The session just issued could not be read');
     }

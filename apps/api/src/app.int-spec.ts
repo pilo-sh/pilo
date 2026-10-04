@@ -11,7 +11,7 @@ import {
   truncateAllTables,
   waitForEmails,
 } from '@pilo-platform/testing';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.js';
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
@@ -26,6 +26,17 @@ function configFor(databaseUrl: string) {
     ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
     LOG_LEVEL: 'fatal',
   });
+}
+
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+}
+
+// Google's id_token is decoded (not verified) by Better Auth in the code exchange.
+function unsignedJwt(payload: object): string {
+  return [{ alg: 'none', typ: 'JWT' }, payload, {}]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
+    .join('.');
 }
 
 describe('Platform API', () => {
@@ -51,6 +62,21 @@ describe('Platform API', () => {
     return (rows[0]?.data as { variables: { code: string } } | undefined)?.variables.code ?? '';
   };
   const http = () => request(app.getHttpServer());
+  const configureOAuthProvider = (provider: 'github' | 'google', overrides: object = {}) =>
+    http()
+      .put(`/v1/admin/identity/oauth-providers/${provider}`)
+      .set(admin)
+      .send({
+        clientId: `${provider}-client`,
+        clientSecret: `${provider}-secret`,
+        redirectUri: 'https://app.example.com/auth/callback',
+        enabled: true,
+        ...overrides,
+      });
+  const oauthStart = (provider: string, locale = 'fr') =>
+    http().post(`/v1/auth/oauth/${provider}/start`).set(runtime()).send({ locale });
+  const oauthCallback = (provider: string, body: object) =>
+    http().post(`/v1/auth/oauth/${provider}/callback`).set(visitor()).send(body);
   const requestReset = (email = 'ada@example.com') =>
     http().post('/v1/auth/password-reset').set(visitor()).send({ email });
   const latestResetToken = async () => {
@@ -839,6 +865,195 @@ describe('Platform API', () => {
           .send({ token: 'abcdefghijklmnopqrstuvwx', newPassword: 'brand-new-password' })
           .expect(400);
         expect(response.body.code).toBe('RESET_TOKEN_INVALID');
+      });
+    });
+
+    describe('OAuth', () => {
+      const realFetch = globalThis.fetch;
+      let githubProfile = { id: 4242, email: 'ada@github.test', verified: true };
+
+      beforeAll(() => {
+        // Fake GitHub and Google endpoints; everything else goes to the network as usual.
+        vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+          const url =
+            typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+          if (url.startsWith('https://github.com/login/oauth/access_token')) {
+            return json({
+              access_token: 'gho_test',
+              token_type: 'bearer',
+              scope: 'read:user,user:email',
+            });
+          }
+          if (url === 'https://api.github.com/user') {
+            return json({
+              id: githubProfile.id,
+              login: 'ada',
+              name: 'Ada GitHub',
+              avatar_url: 'https://avatars.github.test/ada',
+              email: null,
+            });
+          }
+          if (url === 'https://api.github.com/user/emails') {
+            return json([
+              { email: githubProfile.email, primary: true, verified: githubProfile.verified },
+            ]);
+          }
+          if (url.startsWith('https://oauth2.googleapis.com/token')) {
+            return json({
+              access_token: 'ya29.test',
+              expires_in: 3600,
+              token_type: 'Bearer',
+              id_token: unsignedJwt({
+                iss: 'https://accounts.google.com',
+                aud: 'google-client',
+                sub: 'google-77',
+                email: 'grace@google.test',
+                email_verified: true,
+                name: 'Grace Google',
+                exp: Math.floor(Date.now() / 1000) + 3600,
+              }),
+            });
+          }
+          return realFetch(input, init);
+        });
+      });
+      afterAll(() => {
+        vi.restoreAllMocks();
+      });
+      beforeEach(() => {
+        githubProfile = { id: 4242, email: 'ada@github.test', verified: true };
+      });
+
+      it('configures providers without ever returning or storing the secret in clear', async () => {
+        const configured = await configureOAuthProvider('github').expect(200);
+        expect(configured.body).toMatchObject({
+          provider: 'github',
+          clientSecretSet: true,
+          enabled: true,
+        });
+        expect(JSON.stringify(configured.body)).not.toContain('github-secret');
+        const { rows } = await pool.query('select client_secret_encrypted from oauth_providers');
+        expect(rows[0].client_secret_encrypted).toMatch(/^enc:v1:/);
+        const listed = await http()
+          .get('/v1/admin/identity/oauth-providers')
+          .set(admin)
+          .expect(200);
+        expect(listed.body.items).toHaveLength(1);
+        await http()
+          .put('/v1/admin/identity/oauth-providers/google')
+          .set(admin)
+          .send({
+            clientId: 'x',
+            redirectUri: 'https://app.example.com/auth/callback',
+            enabled: true,
+          })
+          .expect(400);
+      });
+
+      it('signs in with GitHub, creating the account the first time', async () => {
+        await configureOAuthProvider('github').expect(200);
+        const started = await oauthStart('github').expect(200);
+        const authorize = new URL(started.body.url);
+        expect(authorize.host).toBe('github.com');
+        expect(authorize.searchParams.get('redirect_uri')).toBe(
+          'https://app.example.com/auth/callback',
+        );
+        expect(authorize.searchParams.get('state')).toBe(started.body.state);
+
+        const signedIn = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'gh-code',
+        }).expect(200);
+        expect(signedIn.body.account).toMatchObject({
+          email: 'ada@github.test',
+          emailVerified: true,
+          firstName: 'Ada GitHub',
+          locale: 'fr',
+          access: 'GRANTED',
+        });
+        await http()
+          .get('/v1/auth/session')
+          .set({ ...runtime(), 'x-session-token': signedIn.body.session.token })
+          .expect(200);
+
+        const replay = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'gh-code',
+        }).expect(400);
+        expect(replay.body.code).toBe('OAUTH_STATE_INVALID');
+
+        const again = await oauthStart('github').expect(200);
+        const second = await oauthCallback('github', {
+          state: again.body.state,
+          code: 'gh-code',
+        }).expect(200);
+        expect(second.body.account.id).toBe(signedIn.body.account.id);
+
+        const check = await http()
+          .post('/v1/auth/email-check')
+          .set(visitor())
+          .send({ email: 'ada@github.test' })
+          .expect(200);
+        expect(check.body.methods).toEqual(['github']);
+        const { rows } = await pool.query(
+          `select access_token from auth_accounts where provider_id = 'github'`,
+        );
+        expect(rows[0].access_token).not.toBe('gho_test');
+      });
+
+      it('signs in with Google', async () => {
+        await configureOAuthProvider('google').expect(200);
+        const started = await oauthStart('google', 'en').expect(200);
+        expect(new URL(started.body.url).host).toBe('accounts.google.com');
+        const signedIn = await oauthCallback('google', {
+          state: started.body.state,
+          code: 'g-code',
+        }).expect(200);
+        expect(signedIn.body.account).toMatchObject({ email: 'grace@google.test', locale: 'en' });
+      });
+
+      it('refuses an address already used by an email account', async () => {
+        await configureOAuthProvider('github').expect(200);
+        await signUpAndVerify('ada@github.test');
+        const started = await oauthStart('github').expect(200);
+        const refused = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'gh-code',
+        }).expect(409);
+        expect(refused.body.code).toBe('EMAIL_ALREADY_USED');
+      });
+
+      it('reports a sign-in denied at the provider', async () => {
+        await configureOAuthProvider('github').expect(200);
+        const started = await oauthStart('github').expect(200);
+        const denied = await oauthCallback('github', {
+          state: started.body.state,
+          error: 'access_denied',
+        }).expect(403);
+        expect(denied.body.code).toBe('OAUTH_DENIED');
+      });
+
+      it('applies the instance sign-up access to new OAuth accounts', async () => {
+        await http()
+          .put('/v1/admin/identity/settings')
+          .set(admin)
+          .send({ signUpAccess: 'WAITLIST' })
+          .expect(200);
+        await configureOAuthProvider('github').expect(200);
+        const started = await oauthStart('github').expect(200);
+        const signedIn = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'gh-code',
+        }).expect(200);
+        expect(signedIn.body.account.access).toBe('WAITLIST');
+      });
+
+      it('refuses providers that are not configured or disabled', async () => {
+        const missing = await oauthStart('github').expect(422);
+        expect(missing.body.code).toBe('OAUTH_PROVIDER_NOT_CONFIGURED');
+        await configureOAuthProvider('github', { enabled: false }).expect(200);
+        await oauthStart('github').expect(422);
+        await http().post('/v1/auth/oauth/facebook/start').set(runtime()).send({}).expect(400);
       });
     });
 

@@ -29,6 +29,7 @@ How it runs (domain `identity`):
 - One verification code per minute and per address; per-IP limits on every public authentication route.
 - Abandoned sign-ups (email never verified) are replaced when the address signs up again.
 - Password reset: the request answers the same way for any address and only verified accounts receive a link (at most one per minute). Links point to the customer's front (instance template), are valid 1 hour and single-use; their tokens are stored hashed and travel in request bodies, never in API URLs (so they stay out of access logs). Setting the new password revokes every session of the account and clears its sign-in lockout.
+- OAuth (Google, GitHub): each instance registers its own OAuth clients through the admin API; client secrets are encrypted at rest (`ENCRYPTION_KEY`) and never returned. The flow uses PKCE; its state (with the verifier) lives in the database, valid 10 minutes and single-use. Platform has no browser cookie: the caller must bind the returned `state` to the browser (its own cookie) and check it on its callback page before handing the code to Platform (CSRF protection). An address already used by another account is never linked implicitly (`EMAIL_ALREADY_USED`). Provider tokens are not used by Platform and are stored encrypted by Better Auth.
 
 ## Authorization
 

@@ -1,7 +1,8 @@
-import type { ACCESS_LEVELS, SIGN_IN_METHODS } from './identity.constants.js';
+import type { ACCESS_LEVELS, OAUTH_PROVIDERS, SIGN_IN_METHODS } from './identity.constants.js';
 
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
+export type OAuthProviderName = (typeof OAUTH_PROVIDERS)[number];
 
 export interface AccountState {
   id: string;
@@ -49,6 +50,17 @@ export interface IdentitySettingsState {
 export interface IdentitySettingsChanges {
   signUpAccess: AccessLevel;
   passwordResetUrlTemplate?: string | null;
+}
+
+export interface OAuthProviderState {
+  provider: OAuthProviderName;
+  clientId: string;
+  // Encrypted by the application layer (SecretCipher): the domain never sees the secret.
+  encryptedClientSecret: string;
+  // The caller's callback page registered at the provider (for Pilo: the BFF's /auth/callback).
+  redirectUri: string;
+  enabled: boolean;
+  updatedAt: Date;
 }
 
 export interface IdentityModuleOptions {

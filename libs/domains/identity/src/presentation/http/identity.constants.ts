@@ -10,9 +10,16 @@ export const IDENTITY_ERROR_CODES = {
   sessionInvalid: 'SESSION_INVALID',
   resetTokenInvalid: 'RESET_TOKEN_INVALID',
   passwordResetNotConfigured: 'PASSWORD_RESET_NOT_CONFIGURED',
+  oauthProviderNotConfigured: 'OAUTH_PROVIDER_NOT_CONFIGURED',
+  oauthDenied: 'OAUTH_DENIED',
+  oauthStateInvalid: 'OAUTH_STATE_INVALID',
+  emailAlreadyUsed: 'EMAIL_ALREADY_USED',
+  oauthEmailRequired: 'OAUTH_EMAIL_REQUIRED',
+  oauthFailed: 'OAUTH_FAILED',
 } as const;
 
 export const ACCOUNT_ID_EXAMPLE = 'usr_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const SESSION_ID_EXAMPLE = 'ses_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const OAUTH_REDIRECT_URI_EXAMPLE = 'https://app.pilo.sh/auth/callback';
 export const PASSWORD_RESET_URL_TEMPLATE_EXAMPLE =
   'https://auth.pilo.sh/reset-password?token={token}';

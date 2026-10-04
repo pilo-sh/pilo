@@ -72,7 +72,10 @@ export const authAccounts = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
-  (table) => [index(IDENTITY_CONSTRAINTS.accountsUserIndex).on(table.userId)],
+  (table) => [
+    index(IDENTITY_CONSTRAINTS.accountsUserIndex).on(table.userId),
+    index(IDENTITY_CONSTRAINTS.accountsProviderIndex).on(table.providerId, table.accountId),
+  ],
 );
 
 // Verification codes (stored hashed by Better Auth).
@@ -122,3 +125,14 @@ export const identitySettings = pgTable(
     ),
   ],
 );
+
+// OAuth clients the instance registered at providers. Client secrets are encrypted by the
+// application layer before they reach this table.
+export const oauthProviders = pgTable('oauth_providers', {
+  provider: text('provider').primaryKey(),
+  clientId: text('client_id').notNull(),
+  encryptedClientSecret: text('client_secret_encrypted').notNull(),
+  redirectUri: text('redirect_uri').notNull(),
+  enabled: boolean('enabled').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+});

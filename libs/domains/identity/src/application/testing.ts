@@ -3,12 +3,17 @@ import { RateLimitExceededError } from '@pilo-platform/rate-limit';
 import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
 import { IdentitySettings } from '../domain/identity-settings.js';
-import type { AccessLevel, SignInMethod } from '../domain/identity.types.js';
+import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
+import type { AccessLevel, OAuthProviderName, SignInMethod } from '../domain/identity.types.js';
 import type {
   AccountRepository,
   AttemptCounterRepository,
   Authenticator,
   CodeVerificationResult,
+  OAuthCallback,
+  OAuthProviderRepository,
+  OAuthResult,
+  OAuthStart,
   IdentitySettingsRepository,
   IssuedSession,
   PasswordSignInResult,
@@ -25,6 +30,9 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   readonly sentCodes: string[] = [];
   readonly resets = new Map<string, { accountId: string; expiresAt: Date }>();
   readonly sentResetTokens: string[] = [];
+  // Result the fake provider callback gives (signed-in creates or reuses an OAuth account).
+  oauthOutcome: OAuthResult['status'] = 'signed-in';
+  readonly oauthStarts: { provider: OAuthProviderName; locale: string }[] = [];
   expiredCodes = new Set<string>();
   private sequence = 0;
 
@@ -126,6 +134,42 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return 'reset';
   }
 
+  async startOAuth(provider: OAuthProviderName, locale: string): Promise<OAuthStart> {
+    this.oauthStarts.push({ provider, locale });
+    return { url: `https://${provider}.example.com/authorize?state=state_1`, state: 'state_1' };
+  }
+
+  async completeOAuth(provider: OAuthProviderName, callback: OAuthCallback): Promise<OAuthResult> {
+    if (callback.error === 'access_denied') {
+      return { status: 'denied' };
+    }
+    if (this.oauthOutcome === 'failed') {
+      return { status: 'failed', reason: 'invalid_code' };
+    }
+    if (this.oauthOutcome !== 'signed-in') {
+      return { status: this.oauthOutcome };
+    }
+    const email = `${provider}-user@example.com`;
+    let account = [...this.accounts.values()].find((candidate) => candidate.email === email);
+    if (!account) {
+      this.sequence += 1;
+      const locale = this.oauthStarts.at(-1)?.locale ?? 'en';
+      account = {
+        id: `usr_${this.sequence}`,
+        email,
+        emailVerified: true,
+        firstName: 'OAuth',
+        avatarUrl: null,
+        locale,
+        access: 'GRANTED',
+        createdAt: this.now(),
+        updatedAt: this.now(),
+      };
+      this.accounts.set(account.id, account);
+    }
+    return { status: 'signed-in', session: this.issue(account.id) };
+  }
+
   // AccountRepository
 
   async findById(id: string) {
@@ -209,5 +253,26 @@ export class CountingRateLimiter implements RateLimiter {
         this.hits.delete(key);
       }
     }
+  }
+}
+
+export class InMemoryOAuthProviders implements OAuthProviderRepository {
+  readonly rows = new Map<string, ReturnType<OAuthProviderSettings['toState']>>();
+
+  async list() {
+    return [...this.rows.values()].map((row) => OAuthProviderSettings.restore(row));
+  }
+
+  async find(provider: OAuthProviderName) {
+    const row = this.rows.get(provider);
+    return row ? OAuthProviderSettings.restore(row) : null;
+  }
+
+  async save(settings: OAuthProviderSettings) {
+    this.rows.set(settings.provider, settings.toState());
+  }
+
+  async delete(provider: OAuthProviderName) {
+    return this.rows.delete(provider);
   }
 }
