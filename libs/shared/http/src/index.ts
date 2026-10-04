@@ -7,8 +7,17 @@ export {
   ERROR_ENVELOPE_SCHEMA,
   HTTP_ERROR_CODES,
   ROUTE_AUDIENCE_METADATA,
+  SESSION_TOKEN_HEADER,
 } from './http.constants.js';
-export type { ErrorEnvelope, RouteAudience, SchemaDirection } from './http.types.js';
+export type {
+  ErrorDetails,
+  ErrorEnvelope,
+  HttpErrorOptions,
+  InvalidField,
+  RouteAudience,
+  SchemaDirection,
+} from './http.types.js';
 export { ApiErrorResponses } from './openapi.js';
 export { AdminRoute, PublicRoute, RuntimeRoute } from './route-audience.js';
+export { ApiSessionTokenHeader, SessionToken } from './session-token.js';
 export { toOpenApiSchema, ZodValidationPipe } from './zod.js';

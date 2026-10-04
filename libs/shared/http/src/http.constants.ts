@@ -6,9 +6,14 @@ import type { SchemaObject } from '@nestjs/swagger';
 export const CLIENT_IP_HEADER = 'x-client-ip';
 export const CLIENT_IP_EXAMPLE = '203.0.113.7';
 
+// Session token of the signed-in person the caller acts for (identity domain). Sent with the
+// API key: the API key authenticates the caller, the session token the person.
+export const SESSION_TOKEN_HEADER = 'x-session-token';
+
 export const HTTP_ERROR_CODES = {
   invalidRequest: 'INVALID_REQUEST',
   clientIpRequired: 'CLIENT_IP_REQUIRED',
+  sessionRequired: 'SESSION_REQUIRED',
 } as const;
 
 // Validation messages list the first issues only.
@@ -21,6 +26,11 @@ export const ERROR_ENVELOPE_SCHEMA: SchemaObject = {
     code: { type: 'string', description: 'Stable, machine-readable error code.' },
     message: { type: 'string', description: 'Human-readable message.' },
     requestId: { type: 'string', description: 'Correlation ID of the request.' },
+    details: {
+      type: 'object',
+      description:
+        'Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs).',
+    },
   },
   example: {
     code: 'INVALID_REQUEST',
