@@ -10,6 +10,7 @@ import {
 } from '../domain/errors.js';
 import { CompleteOAuth } from './complete-oauth.js';
 import { ConfigureOAuthProvider } from './configure-oauth-provider.js';
+import { ListSignInProviders } from './list-sign-in-providers.js';
 import { StartOAuth } from './start-oauth.js';
 import { CountingRateLimiter, InMemoryIdentity, InMemoryOAuthProviders } from './testing.js';
 
@@ -19,7 +20,9 @@ const cipher: SecretCipher = {
   decrypt: (ciphertext) => ciphertext.slice(4, -1),
 };
 const github = {
-  provider: 'github' as const,
+  provider: 'github',
+  type: 'github' as const,
+  options: {},
   clientId: 'Iv1.abc',
   clientSecret: 'github-secret',
   redirectUri: 'https://app.example.com/auth/callback',
@@ -41,7 +44,7 @@ async function setup() {
 }
 
 const callback = {
-  provider: 'github' as const,
+  provider: 'github',
   state: 'state_1',
   code: 'code',
   clientIp: '203.0.113.7',
@@ -62,9 +65,9 @@ describe('OAuth providers (admin)', () => {
   it('requires a secret the first time and a valid redirect URI', async () => {
     const { configure } = await setup();
     const { clientSecret: _omitted, ...withoutSecret } = github;
-    await expect(configure.execute({ ...withoutSecret, provider: 'google' })).rejects.toThrow(
-      IdentityInvalidError,
-    );
+    await expect(
+      configure.execute({ ...withoutSecret, provider: 'google', type: 'google' }),
+    ).rejects.toThrow(IdentityInvalidError);
     await expect(configure.execute({ ...github, redirectUri: 'not-a-url' })).rejects.toThrow(
       IdentityInvalidError,
     );
@@ -105,5 +108,38 @@ describe('OAuth sign-in', () => {
     await expect(complete.execute(callback)).rejects.toThrow(OAuthStateInvalidError);
     identity.oauthOutcome = 'failed';
     await expect(complete.execute(callback)).rejects.toThrow(OAuthFailedError);
+  });
+});
+
+describe('ListSignInProviders', () => {
+  it('lists the enabled providers for the sign-in page', async () => {
+    const { providers, configure } = await setup();
+    await configure.execute({
+      provider: 'okta',
+      type: 'oidc',
+      displayName: 'Acme SSO',
+      clientId: 'okta-client',
+      clientSecret: 'okta-secret',
+      redirectUri: 'https://app.example.com/auth/callback',
+      enabled: false,
+      options: { discoveryUrl: 'https://acme.okta.com/.well-known/openid-configuration' },
+    });
+    expect(await new ListSignInProviders(providers).execute()).toEqual([
+      { provider: 'github', type: 'github', displayName: 'github' },
+    ]);
+  });
+
+  it('does not carry secrets over to another provider type', async () => {
+    const { configure } = await setup();
+    await expect(
+      configure.execute({
+        provider: 'github',
+        type: 'apple',
+        clientId: 'x',
+        redirectUri: 'https://app.example.com/auth/callback',
+        enabled: true,
+        options: { teamId: 'ABCDE12345', keyId: 'KEY1234567' },
+      }),
+    ).rejects.toThrow(IdentityInvalidError);
   });
 });

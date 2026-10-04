@@ -10,8 +10,8 @@ export const ID_PREFIXES = {
 export const ACCESS_LEVELS = ['GRANTED', 'WAITLIST'] as const;
 export const DEFAULT_SIGN_UP_ACCESS = 'GRANTED';
 
-// Ways an account can sign in.
-export const SIGN_IN_METHODS = ['password', 'google', 'github'] as const;
+// Sign-in method of accounts with a password; OAuth methods are provider ids.
+export const PASSWORD_SIGN_IN_METHOD = 'password';
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const LOCALE_PATTERN = /^[a-z]{2}(-[A-Z]{2})?$/;
@@ -35,8 +35,30 @@ export const PASSWORD_RESET_TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 export const URL_TEMPLATE_MAX_LENGTH = 500;
 export const URL_TEMPLATE_PROTOCOLS = ['https:', 'http:'];
 
-// OAuth providers an instance can configure (client id, secret, redirect URI of its front).
-export const OAUTH_PROVIDERS = ['google', 'github'] as const;
+// OAuth providers an instance can configure: built-in providers (their id is their type) and
+// any number of OpenID Connect providers declared by the admin (`oidc`, with their own id).
+export const BUILT_IN_OAUTH_PROVIDERS = [
+  'google',
+  'github',
+  'microsoft',
+  'apple',
+  'gitlab',
+  'linkedin',
+  'discord',
+  'slack',
+] as const;
+export const OIDC_PROVIDER_TYPE = 'oidc';
+export const OAUTH_PROVIDER_TYPES = [...BUILT_IN_OAUTH_PROVIDERS, OIDC_PROVIDER_TYPE] as const;
+export const OAUTH_PROVIDER_ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
+export const OAUTH_DISPLAY_NAME_MAX_LENGTH = 60;
+export const OAUTH_SCOPE_PATTERN = /^[\x21\x23-\x5B\x5D-\x7E]{1,100}$/;
+export const OAUTH_MAX_SCOPES = 20;
+export const DEFAULT_OIDC_SCOPES = ['openid', 'email', 'profile'];
+// Microsoft Entra ID tenant (`common`, `organizations`, `consumers` or a tenant id/domain).
+export const MICROSOFT_TENANT_PATTERN = /^[A-Za-z0-9.-]{1,100}$/;
+// Apple Developer team id and key id.
+export const APPLE_ID_PATTERN = /^[A-Z0-9]{10}$/;
+export const APPLE_PRIVATE_KEY_MAX_LENGTH = 4096;
 export const OAUTH_CLIENT_ID_MAX_LENGTH = 255;
 export const OAUTH_CLIENT_SECRET_MAX_LENGTH = 1024;
 export const OAUTH_STATE_PATTERN = /^[A-Za-z0-9_-]{16,256}$/;

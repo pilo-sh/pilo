@@ -16,7 +16,6 @@ import { ChangeAccountAccess } from '../../application/change-account-access.js'
 import { ConfigureOAuthProvider } from '../../application/configure-oauth-provider.js';
 import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
 import { RemoveOAuthProvider } from '../../application/remove-oauth-provider.js';
-import { OAUTH_PROVIDERS } from '../../domain/identity.constants.js';
 import { FindAccount } from '../../application/find-account.js';
 import { GetIdentitySettings } from '../../application/get-identity-settings.js';
 import { UpdateIdentitySettings } from '../../application/update-identity-settings.js';
@@ -25,6 +24,7 @@ import {
   toAccountResponse,
   toIdentityHttpError,
   toIdentitySettingsResponse,
+  toConfigureOAuthProviderInput,
   toOAuthProviderResponse,
 } from './identity.mapper.js';
 import {
@@ -135,11 +135,11 @@ export class IdentityAdminController {
 
   @Put('identity/oauth-providers/:provider')
   @ApiOperation({
-    summary: 'Configure an OAuth provider (client id, secret, callback page)',
+    summary: 'Configure an OAuth provider: a built-in one (id = type) or an OIDC provider (own id)',
     description:
-      'The client secret is encrypted and write-only. Register `redirectUri` at the provider.',
+      'Secrets (client secret, Apple private key) are encrypted and write-only. Register `redirectUri` at the provider. Types: google, github, microsoft (tenantId), apple (teamId, keyId, privateKey), gitlab (issuer), linkedin, discord, slack, oidc (displayName, discoveryUrl, scopes).',
   })
-  @ApiParam({ name: 'provider', enum: OAUTH_PROVIDERS })
+  @ApiParam({ name: 'provider', type: String, example: 'github' })
   @ApiBody({ schema: CONFIGURE_OAUTH_PROVIDER_OPENAPI })
   @ApiResponse({ status: 200, schema: OAUTH_PROVIDER_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
@@ -149,7 +149,9 @@ export class IdentityAdminController {
     @Body(new ZodValidationPipe(configureOAuthProviderSchema)) body: ConfigureOAuthProviderBody,
   ): Promise<OAuthProviderResponse> {
     try {
-      return toOAuthProviderResponse(await this.configureProvider.execute({ provider, ...body }));
+      return toOAuthProviderResponse(
+        await this.configureProvider.execute(toConfigureOAuthProviderInput(provider, body)),
+      );
     } catch (error) {
       throw toIdentityHttpError(error);
     }
@@ -158,7 +160,7 @@ export class IdentityAdminController {
   @Delete('identity/oauth-providers/:provider')
   @HttpCode(204)
   @ApiOperation({ summary: 'Remove an OAuth provider' })
-  @ApiParam({ name: 'provider', enum: OAUTH_PROVIDERS })
+  @ApiParam({ name: 'provider', type: String, example: 'github' })
   @ApiResponse({ status: 204, description: 'Provider removed.' })
   @ApiErrorResponses(401, 422)
   async remove(

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiClientIpHeader,
@@ -8,14 +8,15 @@ import {
   ZodValidationPipe,
 } from '@pilo-platform/http';
 import { CompleteOAuth } from '../../application/complete-oauth.js';
+import { ListSignInProviders } from '../../application/list-sign-in-providers.js';
 import { StartOAuth } from '../../application/start-oauth.js';
-import { OAUTH_PROVIDERS } from '../../domain/identity.constants.js';
 import { toIdentityHttpError, toSignedInResponse } from './identity.mapper.js';
 import {
   COMPLETE_OAUTH_OPENAPI,
   completeOAuthSchema,
   OAUTH_START_RESPONSE_OPENAPI,
   oauthProviderParamSchema,
+  SIGN_IN_PROVIDER_LIST_RESPONSE_OPENAPI,
   SIGNED_IN_RESPONSE_OPENAPI,
   START_OAUTH_OPENAPI,
   startOAuthSchema,
@@ -25,6 +26,7 @@ import type {
   OAuthProviderParam,
   OAuthStartResponse,
   SignedInResponse,
+  SignInProviderListResponse,
   StartOAuthBody,
 } from './identity.types.js';
 
@@ -37,7 +39,16 @@ export class OAuthController {
   constructor(
     @Inject(StartOAuth) private readonly startOAuth: StartOAuth,
     @Inject(CompleteOAuth) private readonly completeOAuth: CompleteOAuth,
+    @Inject(ListSignInProviders) private readonly listProviders: ListSignInProviders,
   ) {}
+
+  @Get('providers')
+  @ApiOperation({ summary: 'The OAuth providers to show on the sign-in page (enabled ones)' })
+  @ApiResponse({ status: 200, schema: SIGN_IN_PROVIDER_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401)
+  async providers(): Promise<SignInProviderListResponse> {
+    return { items: await this.listProviders.execute() };
+  }
 
   @Post(':provider/start')
   @HttpCode(200)
@@ -46,7 +57,7 @@ export class OAuthController {
     description:
       'Bind the returned `state` to the browser (e.g. in a cookie) and check it when the provider comes back to your callback page.',
   })
-  @ApiParam({ name: 'provider', enum: OAUTH_PROVIDERS })
+  @ApiParam({ name: 'provider', type: String, example: 'github' })
   @ApiBody({ schema: START_OAUTH_OPENAPI })
   @ApiResponse({ status: 200, schema: OAUTH_START_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 422)
@@ -69,7 +80,7 @@ export class OAuthController {
     description:
       'Signs the person in, creating the account the first time (verified email, instance sign-up access). `OAUTH_DENIED`: cancelled at the provider. `EMAIL_ALREADY_USED`: the address belongs to an account that signs in with its email. `OAUTH_STATE_INVALID`: unknown, used or expired attempt.',
   })
-  @ApiParam({ name: 'provider', enum: OAUTH_PROVIDERS })
+  @ApiParam({ name: 'provider', type: String, example: 'github' })
   @ApiClientIpHeader()
   @ApiBody({ schema: COMPLETE_OAUTH_OPENAPI })
   @ApiResponse({ status: 200, schema: SIGNED_IN_RESPONSE_OPENAPI })

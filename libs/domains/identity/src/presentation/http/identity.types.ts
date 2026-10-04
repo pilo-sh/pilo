@@ -23,6 +23,7 @@ import type {
   resendCodeSchema,
   signedInResponseSchema,
   signInSchema,
+  signInProviderListResponseSchema,
   signUpSchema,
   startOAuthSchema,
   updateProfileSchema,
@@ -56,3 +57,4 @@ export type CompleteOAuthBody = z.output<typeof completeOAuthSchema>;
 export type ConfigureOAuthProviderBody = z.output<typeof configureOAuthProviderSchema>;
 export type OAuthProviderResponse = z.infer<typeof oauthProviderResponseSchema>;
 export type OAuthProviderListResponse = z.infer<typeof oauthProviderListResponseSchema>;
+export type SignInProviderListResponse = z.infer<typeof signInProviderListResponseSchema>;

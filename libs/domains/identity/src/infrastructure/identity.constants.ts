@@ -1,5 +1,3 @@
-import type { SignInMethod } from '../domain/identity.types.js';
-
 export const IDENTITY_CONSTRAINTS = {
   uniqueEmail: 'auth_users_email_unique',
   uniqueSessionToken: 'auth_sessions_token_unique',
@@ -46,12 +44,8 @@ export const OAUTH_CALLBACK_ERRORS = {
 } as const;
 export const UNKNOWN_OAUTH_FAILURE = 'unknown';
 
-// Better Auth provider ids → Platform sign-in methods.
-export const PROVIDER_SIGN_IN_METHODS: Record<string, SignInMethod> = {
-  credential: 'password',
-  google: 'google',
-  github: 'github',
-};
+// Better Auth's provider id for password credentials.
+export const CREDENTIAL_PROVIDER_ID = 'credential';
 
 // Error codes of Better Auth's server API, translated into port results.
 export const BETTER_AUTH_ERRORS = {
@@ -63,3 +57,10 @@ export const BETTER_AUTH_ERRORS = {
   userNotFound: 'USER_NOT_FOUND',
   invalidToken: 'INVALID_TOKEN',
 } as const;
+
+// Apple client secrets are JWTs signed by Platform (ES256), regenerated well before expiry:
+// the registry rebuilds Better Auth (and so signs a new secret) at least once a day.
+export const APPLE_AUDIENCE = 'https://appleid.apple.com';
+export const APPLE_CLIENT_SECRET_TTL_SECONDS = 7 * 24 * 3600;
+export const BETTER_AUTH_MAX_AGE_MS = 24 * 3600 * 1000;
+export const MICROSOFT_DEFAULT_TENANT = 'common';

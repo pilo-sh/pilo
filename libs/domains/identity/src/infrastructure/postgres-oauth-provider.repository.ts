@@ -1,15 +1,15 @@
 import { asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo-platform/database';
 import type { OAuthProviderRepository } from '../application/identity.types.js';
-import { OAUTH_PROVIDERS } from '../domain/identity.constants.js';
-import type { OAuthProviderName } from '../domain/identity.types.js';
+import { OAUTH_PROVIDER_TYPES } from '../domain/identity.constants.js';
+import type { OAuthProviderId, OAuthProviderType } from '../domain/identity.types.js';
 import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import { oauthProviders } from './identity.schema.js';
 import type { OAuthProviderRow } from './identity.types.js';
 
 function toDomain(row: OAuthProviderRow): OAuthProviderSettings | null {
-  return (OAUTH_PROVIDERS as readonly string[]).includes(row.provider)
-    ? OAuthProviderSettings.restore({ ...row, provider: row.provider as OAuthProviderName })
+  return (OAUTH_PROVIDER_TYPES as readonly string[]).includes(row.type)
+    ? OAuthProviderSettings.restore({ ...row, type: row.type as OAuthProviderType })
     : null;
 }
 
@@ -21,7 +21,7 @@ export class PostgresOAuthProviderRepository implements OAuthProviderRepository 
     return rows.flatMap((row) => toDomain(row) ?? []);
   }
 
-  async find(provider: OAuthProviderName): Promise<OAuthProviderSettings | null> {
+  async find(provider: OAuthProviderId): Promise<OAuthProviderSettings | null> {
     const [row] = await this.db
       .select()
       .from(oauthProviders)
@@ -38,7 +38,7 @@ export class PostgresOAuthProviderRepository implements OAuthProviderRepository 
       .onConflictDoUpdate({ target: oauthProviders.provider, set: changes });
   }
 
-  async delete(provider: OAuthProviderName): Promise<boolean> {
+  async delete(provider: OAuthProviderId): Promise<boolean> {
     const deleted = await this.db
       .delete(oauthProviders)
       .where(eq(oauthProviders.provider, provider))

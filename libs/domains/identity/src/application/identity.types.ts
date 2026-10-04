@@ -5,7 +5,9 @@ import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js
 import type {
   AccessLevel,
   IdentitySettingsChanges,
-  OAuthProviderName,
+  OAuthProviderId,
+  OAuthProviderOptions,
+  OAuthProviderType,
   ProfileChanges,
   SignInMethod,
 } from '../domain/identity.types.js';
@@ -46,6 +48,8 @@ export interface OAuthCallback {
   code?: string;
   // Error reported by the provider on the callback (e.g. `access_denied`).
   error?: string;
+  // Apple only: the `user` JSON it posts on the first sign-in (the name is only sent then).
+  user?: string;
 }
 
 export type OAuthResult =
@@ -84,16 +88,16 @@ export interface Authenticator {
   // OAuth with a provider configured by the instance. New accounts take the instance
   // sign-up access and the given locale; an address already used by another account is
   // never linked implicitly.
-  startOAuth(provider: OAuthProviderName, locale: string): Promise<OAuthStart>;
-  completeOAuth(provider: OAuthProviderName, callback: OAuthCallback): Promise<OAuthResult>;
+  startOAuth(provider: OAuthProviderId, locale: string): Promise<OAuthStart>;
+  completeOAuth(provider: OAuthProviderId, callback: OAuthCallback): Promise<OAuthResult>;
 }
 
 export interface OAuthProviderRepository {
   list(): Promise<OAuthProviderSettings[]>;
-  find(provider: OAuthProviderName): Promise<OAuthProviderSettings | null>;
+  find(provider: OAuthProviderId): Promise<OAuthProviderSettings | null>;
   save(settings: OAuthProviderSettings): Promise<void>;
   // false when the provider was not configured.
-  delete(provider: OAuthProviderName): Promise<boolean>;
+  delete(provider: OAuthProviderId): Promise<boolean>;
 }
 
 export interface AccountRepository {
@@ -185,16 +189,27 @@ export interface CompletePasswordResetInput {
 export type UpdateIdentitySettingsInput = IdentitySettingsChanges;
 
 export interface ConfigureOAuthProviderInput {
-  provider: OAuthProviderName;
+  provider: OAuthProviderId;
+  type: OAuthProviderType;
+  displayName?: string;
   clientId: string;
-  // Required the first time; omitted afterwards keeps the stored secret.
+  // Required the first time; omitted afterwards keeps the stored secret (same type only).
   clientSecret?: string;
+  // Apple only (.p8 key, PEM): Platform signs the client secret with it.
+  privateKey?: string;
   redirectUri: string;
   enabled: boolean;
+  options: OAuthProviderOptions;
+}
+
+export interface SignInProvider {
+  provider: OAuthProviderId;
+  type: OAuthProviderType;
+  displayName: string;
 }
 
 export interface CompleteOAuthInput extends OAuthCallback {
-  provider: OAuthProviderName;
+  provider: OAuthProviderId;
   clientIp: string;
 }
 

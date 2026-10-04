@@ -9,12 +9,18 @@ import {
   OAUTH_CLIENT_ID_MAX_LENGTH,
   OAUTH_CLIENT_SECRET_MAX_LENGTH,
   OAUTH_CODE_MAX_LENGTH,
-  OAUTH_PROVIDERS,
+  APPLE_ID_PATTERN,
+  APPLE_PRIVATE_KEY_MAX_LENGTH,
+  MICROSOFT_TENANT_PATTERN,
+  OAUTH_DISPLAY_NAME_MAX_LENGTH,
+  OAUTH_MAX_SCOPES,
+  OAUTH_PROVIDER_ID_PATTERN,
+  OAUTH_PROVIDER_TYPES,
+  OAUTH_SCOPE_PATTERN,
   OAUTH_STATE_PATTERN,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RESET_TOKEN_PATTERN,
-  SIGN_IN_METHODS,
   URL_TEMPLATE_MAX_LENGTH,
   VERIFICATION_CODE_PATTERN,
 } from '../../domain/identity.constants.js';
@@ -66,7 +72,10 @@ export const passwordResetInspectionResponseSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 
-export const oauthProviderParamSchema = z.enum(OAUTH_PROVIDERS);
+export const oauthProviderParamSchema = z
+  .string()
+  .regex(OAUTH_PROVIDER_ID_PATTERN)
+  .meta({ description: 'Built-in provider name or OIDC provider id.', example: 'github' });
 export const startOAuthSchema = z.strictObject({
   locale: localeSchema.optional().meta({ description: 'Locale of the account if it is created.' }),
 });
@@ -83,6 +92,9 @@ export const completeOAuthSchema = z
     code: z.string().min(1).max(OAUTH_CODE_MAX_LENGTH).optional(),
     error: z.string().max(OAUTH_CODE_MAX_LENGTH).optional().meta({
       description: 'The `error` the provider put on the callback (e.g. `access_denied`).',
+    }),
+    user: z.string().max(OAUTH_CODE_MAX_LENGTH).optional().meta({
+      description: 'Apple only: the `user` JSON posted on the first sign-in (carries the name).',
     }),
   })
   .refine((body) => body.code !== undefined || body.error !== undefined, {
@@ -134,7 +146,9 @@ export const currentSessionResponseSchema = z.object({
 export const emailCheckResponseSchema = z.object({
   exists: z.boolean(),
   emailVerified: z.boolean(),
-  methods: z.array(z.enum(SIGN_IN_METHODS)),
+  methods: z
+    .array(z.string())
+    .meta({ description: '`password` and/or OAuth provider ids.', example: ['password'] }),
 });
 
 export const codeSentResponseSchema = z.object({
@@ -160,27 +174,94 @@ export const identitySettingsResponseSchema = z.object({
   passwordResetUrlTemplate: z.string().nullable(),
   updatedAt: z.iso.datetime().nullable(),
 });
-export const configureOAuthProviderSchema = z.strictObject({
+const providerBase = {
+  displayName: z.string().trim().min(1).max(OAUTH_DISPLAY_NAME_MAX_LENGTH).optional(),
   clientId: z.string().trim().min(1).max(OAUTH_CLIENT_ID_MAX_LENGTH),
-  clientSecret: z
-    .string()
-    .min(1)
-    .max(OAUTH_CLIENT_SECRET_MAX_LENGTH)
-    .optional()
-    .meta({ description: 'Write-only. Required the first time; omitted keeps the stored secret.' }),
   redirectUri: z.url().meta({
     description: 'Callback page of the front registered at the provider.',
     example: OAUTH_REDIRECT_URI_EXAMPLE,
   }),
   enabled: z.boolean(),
-});
+};
+const clientSecretSchema = z
+  .string()
+  .min(1)
+  .max(OAUTH_CLIENT_SECRET_MAX_LENGTH)
+  .optional()
+  .meta({ description: 'Write-only. Required the first time; omitted keeps the stored secret.' });
+
+export const configureOAuthProviderSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.enum(['google', 'github', 'linkedin', 'discord', 'slack']),
+    ...providerBase,
+    clientSecret: clientSecretSchema,
+  }),
+  z.strictObject({
+    type: z.literal('microsoft'),
+    ...providerBase,
+    clientSecret: clientSecretSchema,
+    tenantId: z
+      .string()
+      .regex(MICROSOFT_TENANT_PATTERN)
+      .optional()
+      .meta({ description: 'Entra ID tenant (default `common`).' }),
+  }),
+  z.strictObject({
+    type: z.literal('gitlab'),
+    ...providerBase,
+    clientSecret: clientSecretSchema,
+    issuer: z
+      .url()
+      .optional()
+      .meta({ description: 'Self-hosted GitLab URL (default gitlab.com).' }),
+  }),
+  z.strictObject({
+    type: z.literal('apple'),
+    ...providerBase,
+    teamId: z.string().regex(APPLE_ID_PATTERN),
+    keyId: z.string().regex(APPLE_ID_PATTERN),
+    privateKey: z
+      .string()
+      .min(1)
+      .max(APPLE_PRIVATE_KEY_MAX_LENGTH)
+      .optional()
+      .meta({ description: 'Write-only .p8 key (PEM): Platform signs the client secret with it.' }),
+  }),
+  z.strictObject({
+    type: z.literal('oidc'),
+    ...providerBase,
+    displayName: z.string().trim().min(1).max(OAUTH_DISPLAY_NAME_MAX_LENGTH),
+    clientSecret: clientSecretSchema,
+    discoveryUrl: z
+      .url()
+      .meta({ example: 'https://acme.okta.com/.well-known/openid-configuration' }),
+    scopes: z.array(z.string().regex(OAUTH_SCOPE_PATTERN)).min(1).max(OAUTH_MAX_SCOPES).optional(),
+  }),
+]);
+
 export const oauthProviderResponseSchema = z.object({
-  provider: z.enum(OAUTH_PROVIDERS),
+  provider: z.string(),
+  type: z.enum(OAUTH_PROVIDER_TYPES),
+  displayName: z.string(),
   clientId: z.string(),
-  clientSecretSet: z.boolean().meta({ description: 'The secret itself is never returned.' }),
+  clientSecretSet: z.boolean().meta({ description: 'Secrets are never returned.' }),
+  privateKeySet: z.boolean(),
   redirectUri: z.string(),
   enabled: z.boolean(),
+  options: z.object({
+    tenantId: z.string().optional(),
+    issuer: z.string().optional(),
+    discoveryUrl: z.string().optional(),
+    scopes: z.array(z.string()).optional(),
+    teamId: z.string().optional(),
+    keyId: z.string().optional(),
+  }),
   updatedAt: z.iso.datetime(),
+});
+export const signInProviderListResponseSchema = z.object({
+  items: z.array(
+    z.object({ provider: z.string(), type: z.enum(OAUTH_PROVIDER_TYPES), displayName: z.string() }),
+  ),
 });
 export const oauthProviderListResponseSchema = z.object({
   items: z.array(oauthProviderResponseSchema),
@@ -224,4 +305,7 @@ export const CONFIGURE_OAUTH_PROVIDER_OPENAPI = toOpenApiSchema(
 export const OAUTH_PROVIDER_RESPONSE_OPENAPI = toOpenApiSchema(oauthProviderResponseSchema);
 export const OAUTH_PROVIDER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   oauthProviderListResponseSchema,
+);
+export const SIGN_IN_PROVIDER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  signInProviderListResponseSchema,
 );

@@ -36,6 +36,7 @@ export class CompleteOAuth {
       state: input.state,
       code: input.code,
       error: input.error,
+      user: input.user,
     });
     switch (result.status) {
       case 'denied':

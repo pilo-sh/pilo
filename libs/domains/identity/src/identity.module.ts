@@ -13,6 +13,7 @@ import { GetCurrentSession } from './application/get-current-session.js';
 import { GetIdentitySettings } from './application/get-identity-settings.js';
 import { InspectPasswordReset } from './application/inspect-password-reset.js';
 import { ListOAuthProviders } from './application/list-oauth-providers.js';
+import { ListSignInProviders } from './application/list-sign-in-providers.js';
 import { RemoveOAuthProvider } from './application/remove-oauth-provider.js';
 import {
   ACCOUNT_REPOSITORY,
@@ -263,6 +264,11 @@ export class IdentityModule {
         {
           provide: ListOAuthProviders,
           useFactory: (providers: OAuthProviderRepository) => new ListOAuthProviders(providers),
+          inject: [OAUTH_PROVIDER_REPOSITORY],
+        },
+        {
+          provide: ListSignInProviders,
+          useFactory: (providers: OAuthProviderRepository) => new ListSignInProviders(providers),
           inject: [OAUTH_PROVIDER_REPOSITORY],
         },
         {

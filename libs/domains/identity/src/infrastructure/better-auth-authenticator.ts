@@ -9,7 +9,7 @@ import type {
   PasswordSignInResult,
   SessionInfo,
 } from '../application/identity.types.js';
-import type { AccessLevel, OAuthProviderName } from '../domain/identity.types.js';
+import type { AccessLevel, OAuthProviderId } from '../domain/identity.types.js';
 import type { BetterAuthRegistry } from './better-auth-registry.js';
 import {
   BETTER_AUTH_ERRORS,
@@ -155,7 +155,7 @@ export class BetterAuthAuthenticator implements Authenticator {
     }
   }
 
-  async startOAuth(provider: OAuthProviderName, locale: string): Promise<OAuthStart> {
+  async startOAuth(provider: OAuthProviderId, locale: string): Promise<OAuthStart> {
     const auth = await this.registry.refreshed();
     const result = await auth.api.signInSocial({
       body: {
@@ -179,7 +179,7 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   // Better Auth answers the callback with a redirect: to the success URL with a session cookie,
   // or to the error URL with an error code. Both are only read here.
-  async completeOAuth(provider: OAuthProviderName, callback: OAuthCallback): Promise<OAuthResult> {
+  async completeOAuth(provider: OAuthProviderId, callback: OAuthCallback): Promise<OAuthResult> {
     const auth = await this.registry.refreshed();
     const response = await auth.api.callbackOAuth({
       params: { id: provider },
@@ -187,6 +187,7 @@ export class BetterAuthAuthenticator implements Authenticator {
         state: callback.state,
         ...(callback.code === undefined ? {} : { code: callback.code }),
         ...(callback.error === undefined ? {} : { error: callback.error }),
+        ...(callback.user === undefined ? {} : { user: callback.user }),
       },
       asResponse: true,
     });

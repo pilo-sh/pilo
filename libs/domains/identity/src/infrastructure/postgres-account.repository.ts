@@ -2,9 +2,9 @@ import { and, eq } from 'drizzle-orm';
 import type { Database } from '@pilo-platform/database';
 import type { AccountRepository } from '../application/identity.types.js';
 import { Account } from '../domain/account.js';
-import { ACCESS_LEVELS } from '../domain/identity.constants.js';
+import { ACCESS_LEVELS, PASSWORD_SIGN_IN_METHOD } from '../domain/identity.constants.js';
 import type { AccessLevel, SignInMethod } from '../domain/identity.types.js';
-import { PROVIDER_SIGN_IN_METHODS } from './identity.constants.js';
+import { CREDENTIAL_PROVIDER_ID } from './identity.constants.js';
 import { authAccounts, authUsers } from './identity.schema.js';
 import type { AuthUserRow } from './identity.types.js';
 
@@ -44,7 +44,13 @@ export class PostgresAccountRepository implements AccountRepository {
       .select({ providerId: authAccounts.providerId })
       .from(authAccounts)
       .where(eq(authAccounts.userId, accountId));
-    return [...new Set(rows.flatMap((row) => PROVIDER_SIGN_IN_METHODS[row.providerId] ?? []))];
+    return [
+      ...new Set(
+        rows.map((row) =>
+          row.providerId === CREDENTIAL_PROVIDER_ID ? PASSWORD_SIGN_IN_METHOD : row.providerId,
+        ),
+      ),
+    ];
   }
 
   async save(account: Account): Promise<void> {
