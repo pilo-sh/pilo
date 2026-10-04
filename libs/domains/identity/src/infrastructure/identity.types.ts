@@ -10,4 +10,6 @@ export interface BetterAuthDependencies {
   generateId: (model: string) => string;
   // Called by Better Auth whenever a verification code must be delivered.
   sendVerificationCode: (email: string, code: string) => Promise<void>;
+  // Called by Better Auth when a password reset was requested for an existing account.
+  sendPasswordReset: (email: string, token: string) => Promise<void>;
 }

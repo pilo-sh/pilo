@@ -41,7 +41,14 @@ export type FailureOutcome =
 
 export interface IdentitySettingsState {
   signUpAccess: AccessLevel;
+  // Where password reset links point to (the customer's front); null disables password reset.
+  passwordResetUrlTemplate: string | null;
   updatedAt: Date | null;
+}
+
+export interface IdentitySettingsChanges {
+  signUpAccess: AccessLevel;
+  passwordResetUrlTemplate?: string | null;
 }
 
 export interface IdentityModuleOptions {

@@ -21,6 +21,9 @@ export const BETTER_AUTH_INTERNAL_BASE_URL = 'http://platform.internal';
 export const SESSION_EXPIRES_IN_SECONDS = 30 * 24 * 3600;
 export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
 
+// Password reset tokens are stored hashed: a database leak does not expose usable links.
+export const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
+
 // Better Auth provider ids → Platform sign-in methods.
 export const PROVIDER_SIGN_IN_METHODS: Record<string, SignInMethod> = {
   credential: 'password',
@@ -36,4 +39,5 @@ export const BETTER_AUTH_ERRORS = {
   expiredCode: 'OTP_EXPIRED',
   tooManyCodeAttempts: 'TOO_MANY_ATTEMPTS',
   userNotFound: 'USER_NOT_FOUND',
+  invalidToken: 'INVALID_TOKEN',
 } as const;

@@ -58,6 +58,20 @@ export class AttemptsLockedError extends Error {
   }
 }
 
+export class PasswordResetNotConfiguredError extends Error {
+  constructor() {
+    super('Password reset is not configured for this instance');
+    this.name = 'PasswordResetNotConfiguredError';
+  }
+}
+
+export class ResetTokenInvalidError extends Error {
+  constructor() {
+    super('This password reset link is invalid or has expired');
+    this.name = 'ResetTokenInvalidError';
+  }
+}
+
 export class SessionInvalidError extends Error {
   constructor() {
     super('The session is invalid or has expired');

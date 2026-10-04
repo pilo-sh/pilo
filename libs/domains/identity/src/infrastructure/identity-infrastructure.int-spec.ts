@@ -72,9 +72,19 @@ describe('identity repositories', () => {
   it('stores the single settings row', async () => {
     expect((await settings.get()).signUpAccess).toBe('GRANTED');
     const updated = IdentitySettings.initial();
-    updated.changeSignUpAccess('WAITLIST', now);
+    updated.change(
+      {
+        signUpAccess: 'WAITLIST',
+        passwordResetUrlTemplate: 'https://app.example.com/reset?t={token}',
+      },
+      now,
+    );
     await settings.save(updated);
     await settings.save(updated);
-    expect((await settings.get()).toState()).toEqual({ signUpAccess: 'WAITLIST', updatedAt: now });
+    expect((await settings.get()).toState()).toEqual({
+      signUpAccess: 'WAITLIST',
+      passwordResetUrlTemplate: 'https://app.example.com/reset?t={token}',
+      updatedAt: now,
+    });
   });
 });

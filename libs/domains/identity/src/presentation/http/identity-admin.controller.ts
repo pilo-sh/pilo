@@ -52,7 +52,8 @@ export class IdentityAdminController {
   @Put('identity/settings')
   @ApiOperation({
     summary: 'Replace the identity settings',
-    description: '`signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts.',
+    description:
+      '`signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts. `passwordResetUrlTemplate`: link of the customer front where people set a new password.',
   })
   @ApiBody({ schema: IDENTITY_SETTINGS_OPENAPI })
   @ApiResponse({ status: 200, schema: IDENTITY_SETTINGS_RESPONSE_OPENAPI })
@@ -60,7 +61,11 @@ export class IdentityAdminController {
   async replaceSettings(
     @Body(new ZodValidationPipe(identitySettingsSchema)) body: IdentitySettingsBody,
   ): Promise<IdentitySettingsResponse> {
-    return toIdentitySettingsResponse(await this.updateSettings.execute(body));
+    try {
+      return toIdentitySettingsResponse(await this.updateSettings.execute(body));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
   }
 
   @Get('accounts')

@@ -10,17 +10,32 @@ import {
   ZodValidationPipe,
 } from '@pilo-platform/http';
 import { CheckEmail } from '../../application/check-email.js';
+import { CompletePasswordReset } from '../../application/complete-password-reset.js';
+import { InspectPasswordReset } from '../../application/inspect-password-reset.js';
+import { RequestPasswordReset } from '../../application/request-password-reset.js';
 import { ResendVerificationCode } from '../../application/resend-verification-code.js';
 import { SignIn } from '../../application/sign-in.js';
 import { SignOut } from '../../application/sign-out.js';
 import { SignUp } from '../../application/sign-up.js';
 import { VerifySignUpCode } from '../../application/verify-sign-up-code.js';
-import { toCodeSentResponse, toIdentityHttpError, toSignedInResponse } from './identity.mapper.js';
+import {
+  toCodeSentResponse,
+  toIdentityHttpError,
+  toPasswordResetInspectionResponse,
+  toSignedInResponse,
+} from './identity.mapper.js';
 import {
   CODE_SENT_RESPONSE_OPENAPI,
+  COMPLETE_PASSWORD_RESET_OPENAPI,
+  completePasswordResetSchema,
   EMAIL_CHECK_OPENAPI,
   EMAIL_CHECK_RESPONSE_OPENAPI,
   emailCheckSchema,
+  INSPECT_PASSWORD_RESET_OPENAPI,
+  inspectPasswordResetSchema,
+  PASSWORD_RESET_INSPECTION_RESPONSE_OPENAPI,
+  REQUEST_PASSWORD_RESET_OPENAPI,
+  requestPasswordResetSchema,
   RESEND_CODE_OPENAPI,
   resendCodeSchema,
   SIGN_IN_OPENAPI,
@@ -33,8 +48,12 @@ import {
 } from './identity.schemas.js';
 import type {
   CodeSentResponse,
+  CompletePasswordResetBody,
   EmailCheckBody,
   EmailCheckResponse,
+  InspectPasswordResetBody,
+  PasswordResetInspectionResponse,
+  RequestPasswordResetBody,
   ResendCodeBody,
   SignedInResponse,
   SignInBody,
@@ -53,6 +72,9 @@ export class AuthController {
     @Inject(VerifySignUpCode) private readonly verifyCode: VerifySignUpCode,
     @Inject(SignIn) private readonly signIn: SignIn,
     @Inject(SignOut) private readonly signOut: SignOut,
+    @Inject(RequestPasswordReset) private readonly requestReset: RequestPasswordReset,
+    @Inject(InspectPasswordReset) private readonly inspectReset: InspectPasswordReset,
+    @Inject(CompletePasswordReset) private readonly completeReset: CompletePasswordReset,
   ) {}
 
   @Post('email-check')
@@ -169,5 +191,73 @@ export class AuthController {
   @ApiErrorResponses(401)
   async revoke(@SessionToken() sessionToken: string): Promise<void> {
     await this.signOut.execute({ sessionToken });
+  }
+
+  @Post('password-reset')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Ask for a password reset link',
+    description:
+      'Same answer whether the account exists or not; only verified accounts receive the email. At most one per minute and per address. `PASSWORD_RESET_NOT_CONFIGURED` until the instance sets its link template.',
+  })
+  @ApiClientIpHeader()
+  @ApiBody({ schema: REQUEST_PASSWORD_RESET_OPENAPI })
+  @ApiResponse({ status: 202, schema: CODE_SENT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 422, 429)
+  async askForReset(
+    @Body(new ZodValidationPipe(requestPasswordResetSchema)) body: RequestPasswordResetBody,
+    @ClientIp() clientIp: string,
+  ): Promise<CodeSentResponse> {
+    try {
+      return toCodeSentResponse(await this.requestReset.execute({ ...body, clientIp }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Post('password-reset/inspect')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Check a reset link before asking for the new password',
+    description:
+      '`RESET_TOKEN_INVALID` when the link is unknown, used or expired. The token travels in the body, never in a URL.',
+  })
+  @ApiClientIpHeader()
+  @ApiBody({ schema: INSPECT_PASSWORD_RESET_OPENAPI })
+  @ApiResponse({ status: 200, schema: PASSWORD_RESET_INSPECTION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 429)
+  async inspect(
+    @Body(new ZodValidationPipe(inspectPasswordResetSchema)) body: InspectPasswordResetBody,
+    @ClientIp() clientIp: string,
+  ): Promise<PasswordResetInspectionResponse> {
+    try {
+      return toPasswordResetInspectionResponse(
+        await this.inspectReset.execute({ ...body, clientIp }),
+      );
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Post('password-reset/complete')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Set the new password',
+    description:
+      'Revokes every session of the account (the other devices are signed out), clears the sign-in lockout, and signs this device in.',
+  })
+  @ApiClientIpHeader()
+  @ApiBody({ schema: COMPLETE_PASSWORD_RESET_OPENAPI })
+  @ApiResponse({ status: 200, schema: SIGNED_IN_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 429)
+  async complete(
+    @Body(new ZodValidationPipe(completePasswordResetSchema)) body: CompletePasswordResetBody,
+    @ClientIp() clientIp: string,
+  ): Promise<SignedInResponse> {
+    try {
+      return toSignedInResponse(await this.completeReset.execute({ ...body, clientIp }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
   }
 }

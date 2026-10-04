@@ -2,11 +2,12 @@ import type {
   Authenticator,
   CodeVerificationResult,
   IssuedSession,
+  PasswordReset,
   PasswordSignInResult,
   SessionInfo,
 } from '../application/identity.types.js';
 import type { AccessLevel } from '../domain/identity.types.js';
-import { BETTER_AUTH_ERRORS } from './identity.constants.js';
+import { BETTER_AUTH_ERRORS, PASSWORD_RESET_IDENTIFIER_PREFIX } from './identity.constants.js';
 import type { BetterAuthInstance } from './identity.types.js';
 
 function errorCode(error: unknown): string | undefined {
@@ -97,6 +98,33 @@ export class BetterAuthAuthenticator implements Authenticator {
       accountId: result.session.userId,
       expiresAt: new Date(result.session.expiresAt),
     };
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    await this.auth.api.requestPasswordReset({ body: { email } });
+  }
+
+  // Read through Better Auth's internal adapter, which applies the hashed identifier storage.
+  async findPasswordReset(token: string): Promise<PasswordReset | null> {
+    const context = await this.auth.$context;
+    const verification = await context.internalAdapter.findVerificationValue(
+      `${PASSWORD_RESET_IDENTIFIER_PREFIX}${token}`,
+    );
+    return verification
+      ? { accountId: verification.value, expiresAt: new Date(verification.expiresAt) }
+      : null;
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<'reset' | 'invalid'> {
+    try {
+      await this.auth.api.resetPassword({ body: { token, newPassword } });
+      return 'reset';
+    } catch (error) {
+      if (errorCode(error) === BETTER_AUTH_ERRORS.invalidToken) {
+        return 'invalid';
+      }
+      throw error;
+    }
   }
 
   private async issued(token: string): Promise<IssuedSession> {

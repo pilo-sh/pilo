@@ -23,6 +23,8 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   readonly codes = new Map<string, string>();
   readonly sessions = new Map<string, SessionInfo>();
   readonly sentCodes: string[] = [];
+  readonly resets = new Map<string, { accountId: string; expiresAt: Date }>();
+  readonly sentResetTokens: string[] = [];
   expiredCodes = new Set<string>();
   private sequence = 0;
 
@@ -92,6 +94,38 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return this.sessions.get(token) ?? null;
   }
 
+  async requestPasswordReset(email: string) {
+    const account = [...this.accounts.values()].find((candidate) => candidate.email === email);
+    if (account) {
+      this.sequence += 1;
+      const token = `reset_token_${this.sequence}_padding`;
+      this.resets.set(token, {
+        accountId: account.id,
+        expiresAt: new Date(this.now().getTime() + 3_600_000),
+      });
+      this.sentResetTokens.push(token);
+    }
+  }
+
+  async findPasswordReset(token: string) {
+    return this.resets.get(token) ?? null;
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<'reset' | 'invalid'> {
+    const reset = this.resets.get(token);
+    if (!reset || reset.expiresAt <= this.now()) {
+      return 'invalid';
+    }
+    this.resets.delete(token);
+    this.passwords.set(reset.accountId, newPassword);
+    for (const [sessionToken, session] of this.sessions) {
+      if (session.accountId === reset.accountId) {
+        this.sessions.delete(sessionToken);
+      }
+    }
+    return 'reset';
+  }
+
   // AccountRepository
 
   async findById(id: string) {
@@ -141,6 +175,12 @@ export class InMemoryAttemptCounters implements AttemptCounterRepository {
 
 export class InMemoryIdentitySettings implements IdentitySettingsRepository {
   state = IdentitySettings.initial().toState();
+
+  constructor(
+    passwordResetUrlTemplate: string | null = 'https://app.example.com/reset?token={token}',
+  ) {
+    this.state = { ...this.state, passwordResetUrlTemplate };
+  }
 
   async get() {
     return IdentitySettings.restore(this.state);

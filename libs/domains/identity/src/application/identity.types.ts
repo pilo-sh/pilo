@@ -1,7 +1,12 @@
 import type { Account } from '../domain/account.js';
 import type { AttemptCounter } from '../domain/attempt-counter.js';
 import type { IdentitySettings } from '../domain/identity-settings.js';
-import type { AccessLevel, ProfileChanges, SignInMethod } from '../domain/identity.types.js';
+import type {
+  AccessLevel,
+  IdentitySettingsChanges,
+  ProfileChanges,
+  SignInMethod,
+} from '../domain/identity.types.js';
 
 // Ports implemented by the infrastructure layer.
 
@@ -21,6 +26,11 @@ export type PasswordSignInResult =
   | { status: 'signed-in'; session: IssuedSession }
   | { status: 'invalid' }
   | { status: 'unverified' };
+
+export interface PasswordReset {
+  accountId: string;
+  expiresAt: Date;
+}
 
 export type CodeVerificationResult =
   | { status: 'verified'; session: IssuedSession }
@@ -42,6 +52,11 @@ export interface Authenticator {
   signInWithPassword(email: string, password: string): Promise<PasswordSignInResult>;
   signOut(token: string): Promise<void>;
   findSession(token: string): Promise<SessionInfo | null>;
+  // Emails a reset link to the account (through the identity email notifier).
+  requestPasswordReset(email: string): Promise<void>;
+  findPasswordReset(token: string): Promise<PasswordReset | null>;
+  // Sets the new password, consumes the token and revokes every session of the account.
+  resetPassword(token: string, newPassword: string): Promise<'reset' | 'invalid'>;
 }
 
 export interface AccountRepository {
@@ -71,9 +86,18 @@ export interface VerificationCode {
   expiresInMinutes: number;
 }
 
-// Delivers verification codes (by email today). Implemented outside the domain.
-export interface VerificationCodeNotifier {
+export interface PasswordResetLink {
+  email: string;
+  resetUrl: string;
+  firstName: string;
+  locale: string;
+  expiresInMinutes: number;
+}
+
+// Emails sent by the identity domain (codes, reset links). Implemented outside the domain.
+export interface IdentityEmailNotifier {
   sendVerificationCode(code: VerificationCode): Promise<void>;
+  sendPasswordResetLink(link: PasswordResetLink): Promise<void>;
 }
 
 export type Clock = () => Date;
@@ -109,6 +133,19 @@ export interface CurrentSession {
   session: SessionInfo;
   account: Account;
 }
+
+export interface PasswordResetInspection {
+  email: string;
+  expiresAt: Date;
+}
+
+export interface CompletePasswordResetInput {
+  token: string;
+  newPassword: string;
+  clientIp: string;
+}
+
+export type UpdateIdentitySettingsInput = IdentitySettingsChanges;
 
 export interface UpdateProfileInput {
   sessionToken: string;
