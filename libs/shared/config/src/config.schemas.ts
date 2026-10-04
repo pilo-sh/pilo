@@ -6,6 +6,7 @@ import {
   MAX_DATABASE_POOL_SIZE,
   NODE_ENVS,
   ADMIN_SECRET_MIN_LENGTH,
+  AUTH_SECRET_MIN_LENGTH,
   DEFAULT_JOBS_POOL_MAX,
   ENCRYPTION_KEY_LENGTH,
 } from './config.constants.js';
@@ -48,5 +49,7 @@ export const apiEnvSchema = processEnvSchema.extend({
   PORT: z.coerce.number().int().min(1).max(65535).default(DEFAULT_PORT),
   // Instance admin secret, injected by Pilo at deployment (ADR-007).
   ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH),
+  // Signs authentication data (Better Auth), injected at deployment.
+  AUTH_SECRET: z.string().min(AUTH_SECRET_MIN_LENGTH),
   API_DOCS_ENABLED: booleanFromString.optional(),
 });
