@@ -1,0 +1,123 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core';
+import { IDENTITY_CONSTRAINTS, IDENTITY_SETTINGS_ROW_ID } from './identity.constants.js';
+
+// Tables of the authentication provider (Better Auth, ADR-003). The JS keys are the field
+// names Better Auth expects; the SQL columns use Platform's vocabulary. Private to identity.
+
+export const authUsers = pgTable(
+  'auth_users',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    emailVerified: boolean('email_verified').notNull(),
+    name: text('first_name').notNull(),
+    image: text('avatar_url'),
+    locale: text('locale').notNull(),
+    access: text('access').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [unique(IDENTITY_CONSTRAINTS.uniqueEmail).on(table.email)],
+);
+
+export const authSessions = pgTable(
+  'auth_sessions',
+  {
+    id: text('id').primaryKey(),
+    token: text('token').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(IDENTITY_CONSTRAINTS.uniqueSessionToken).on(table.token),
+    index(IDENTITY_CONSTRAINTS.sessionsUserIndex).on(table.userId),
+  ],
+);
+
+// Credentials of an account: its password, or an OAuth provider link.
+export const authAccounts = pgTable(
+  'auth_accounts',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index(IDENTITY_CONSTRAINTS.accountsUserIndex).on(table.userId)],
+);
+
+// Verification codes (stored hashed by Better Auth).
+export const authVerifications = pgTable(
+  'auth_verifications',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index(IDENTITY_CONSTRAINTS.verificationsIdentifierIndex).on(table.identifier)],
+);
+
+// Consecutive failures per scope and subject (hashed email), shared by every API replica.
+export const authenticationAttempts = pgTable(
+  'authentication_attempts',
+  {
+    scope: text('scope').notNull(),
+    subjectHash: text('subject_hash').notNull(),
+    failures: integer('failures').notNull(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: IDENTITY_CONSTRAINTS.attemptsPrimaryKey,
+      columns: [table.scope, table.subjectHash],
+    }),
+  ],
+);
+
+export const identitySettings = pgTable(
+  'identity_settings',
+  {
+    id: smallint('id').primaryKey().default(IDENTITY_SETTINGS_ROW_ID),
+    signUpAccess: text('sign_up_access').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      IDENTITY_CONSTRAINTS.singleSettingsRowCheck,
+      sql`${table.id} = ${sql.raw(String(IDENTITY_SETTINGS_ROW_ID))}`,
+    ),
+  ],
+);

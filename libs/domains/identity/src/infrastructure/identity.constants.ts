@@ -1,0 +1,39 @@
+import type { SignInMethod } from '../domain/identity.types.js';
+
+export const IDENTITY_CONSTRAINTS = {
+  uniqueEmail: 'auth_users_email_unique',
+  uniqueSessionToken: 'auth_sessions_token_unique',
+  sessionsUserIndex: 'auth_sessions_user_id_idx',
+  accountsUserIndex: 'auth_accounts_user_id_idx',
+  verificationsIdentifierIndex: 'auth_verifications_identifier_idx',
+  attemptsPrimaryKey: 'authentication_attempts_pkey',
+  singleSettingsRowCheck: 'identity_settings_single_row_check',
+} as const;
+
+export const IDENTITY_SETTINGS_ROW_ID = 1;
+export const ATTEMPT_SUBJECT_HASH_ALGORITHM = 'sha256';
+
+// Better Auth runs embedded: its HTTP handler is never mounted, only its server API is called.
+// The base URL is required by the library but never reachable from outside.
+export const BETTER_AUTH_INTERNAL_BASE_URL = 'http://platform.internal';
+
+// Sessions last 30 days and are extended at most once a day while they are used.
+export const SESSION_EXPIRES_IN_SECONDS = 30 * 24 * 3600;
+export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
+
+// Better Auth provider ids → Platform sign-in methods.
+export const PROVIDER_SIGN_IN_METHODS: Record<string, SignInMethod> = {
+  credential: 'password',
+  google: 'google',
+  github: 'github',
+};
+
+// Error codes of Better Auth's server API, translated into port results.
+export const BETTER_AUTH_ERRORS = {
+  invalidCredentials: 'INVALID_EMAIL_OR_PASSWORD',
+  emailNotVerified: 'EMAIL_NOT_VERIFIED',
+  invalidCode: 'INVALID_OTP',
+  expiredCode: 'OTP_EXPIRED',
+  tooManyCodeAttempts: 'TOO_MANY_ATTEMPTS',
+  userNotFound: 'USER_NOT_FOUND',
+} as const;

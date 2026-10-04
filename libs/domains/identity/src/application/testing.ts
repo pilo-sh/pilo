@@ -1,0 +1,173 @@
+import type { RateLimiter, RateLimitRule } from '@pilo-platform/rate-limit';
+import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { Account } from '../domain/account.js';
+import { AttemptCounter } from '../domain/attempt-counter.js';
+import { IdentitySettings } from '../domain/identity-settings.js';
+import type { AccessLevel, SignInMethod } from '../domain/identity.types.js';
+import type {
+  AccountRepository,
+  AttemptCounterRepository,
+  Authenticator,
+  CodeVerificationResult,
+  IdentitySettingsRepository,
+  IssuedSession,
+  PasswordSignInResult,
+  SessionInfo,
+} from './identity.types.js';
+
+// In-memory fakes for use case tests (docs/TESTING.md → Application).
+
+export class InMemoryIdentity implements Authenticator, AccountRepository {
+  readonly accounts = new Map<string, ReturnType<Account['toState']>>();
+  readonly passwords = new Map<string, string>();
+  readonly codes = new Map<string, string>();
+  readonly sessions = new Map<string, SessionInfo>();
+  readonly sentCodes: string[] = [];
+  expiredCodes = new Set<string>();
+  private sequence = 0;
+
+  constructor(private readonly now: () => Date) {}
+
+  // Authenticator
+
+  async createUnverifiedAccount(input: {
+    email: string;
+    password: string;
+    firstName: string;
+    locale: string;
+    access: AccessLevel;
+  }) {
+    this.sequence += 1;
+    const id = `usr_${this.sequence}`;
+    this.accounts.set(id, {
+      id,
+      email: input.email,
+      emailVerified: false,
+      firstName: input.firstName,
+      avatarUrl: null,
+      locale: input.locale,
+      access: input.access,
+      createdAt: this.now(),
+      updatedAt: this.now(),
+    });
+    this.passwords.set(id, input.password);
+    await this.sendVerificationCode(input.email);
+  }
+
+  async sendVerificationCode(email: string) {
+    this.sequence += 1;
+    const code = String(100000 + this.sequence);
+    this.codes.set(email, code);
+    this.sentCodes.push(code);
+  }
+
+  async verifyEmailCode(email: string, code: string): Promise<CodeVerificationResult> {
+    if (this.expiredCodes.has(email)) {
+      return { status: 'expired' };
+    }
+    const account = [...this.accounts.values()].find((candidate) => candidate.email === email);
+    if (!account || this.codes.get(email) !== code) {
+      return { status: 'invalid' };
+    }
+    this.accounts.set(account.id, { ...account, emailVerified: true });
+    return { status: 'verified', session: this.issue(account.id) };
+  }
+
+  async signInWithPassword(email: string, password: string): Promise<PasswordSignInResult> {
+    const account = [...this.accounts.values()].find((candidate) => candidate.email === email);
+    if (!account || this.passwords.get(account.id) !== password) {
+      return { status: 'invalid' };
+    }
+    if (!account.emailVerified) {
+      return { status: 'unverified' };
+    }
+    return { status: 'signed-in', session: this.issue(account.id) };
+  }
+
+  async signOut(token: string) {
+    this.sessions.delete(token);
+  }
+
+  async findSession(token: string) {
+    return this.sessions.get(token) ?? null;
+  }
+
+  // AccountRepository
+
+  async findById(id: string) {
+    const state = this.accounts.get(id);
+    return state ? Account.restore(state) : null;
+  }
+
+  async findByEmail(email: string) {
+    const state = [...this.accounts.values()].find((candidate) => candidate.email === email);
+    return state ? Account.restore(state) : null;
+  }
+
+  async signInMethods(): Promise<SignInMethod[]> {
+    return ['password'];
+  }
+
+  async save(account: Account) {
+    this.accounts.set(account.id, account.toState());
+  }
+
+  async deleteUnverified(accountId: string) {
+    this.accounts.delete(accountId);
+  }
+
+  private issue(accountId: string): IssuedSession {
+    this.sequence += 1;
+    const token = `token_${this.sequence}`;
+    const expiresAt = new Date(this.now().getTime() + 86_400_000);
+    this.sessions.set(token, { sessionId: `ses_${this.sequence}`, accountId, expiresAt });
+    return { token, expiresAt, accountId };
+  }
+}
+
+export class InMemoryAttemptCounters implements AttemptCounterRepository {
+  readonly rows = new Map<string, ReturnType<AttemptCounter['toState']>>();
+
+  async find(scope: string, subject: string) {
+    const row = this.rows.get(`${scope}:${subject}`);
+    return row ? AttemptCounter.restore(row) : null;
+  }
+
+  async save(counter: AttemptCounter) {
+    const state = counter.toState();
+    this.rows.set(`${state.scope}:${state.subject}`, state);
+  }
+}
+
+export class InMemoryIdentitySettings implements IdentitySettingsRepository {
+  state = IdentitySettings.initial().toState();
+
+  async get() {
+    return IdentitySettings.restore(this.state);
+  }
+
+  async save(settings: IdentitySettings) {
+    this.state = settings.toState();
+  }
+}
+
+export class CountingRateLimiter implements RateLimiter {
+  readonly hits = new Map<string, number>();
+
+  async consume(rule: RateLimitRule, subject: string) {
+    const key = `${rule.name}:${subject}`;
+    const hits = (this.hits.get(key) ?? 0) + 1;
+    this.hits.set(key, hits);
+    if (hits > rule.limit) {
+      throw new RateLimitExceededError(rule.name, rule.windowSeconds);
+    }
+  }
+
+  forget(ruleName: string) {
+    for (const key of this.hits.keys()) {
+      if (key.startsWith(`${ruleName}:`)) {
+        this.hits.delete(key);
+      }
+    }
+  }
+}

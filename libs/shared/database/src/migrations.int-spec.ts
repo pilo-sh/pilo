@@ -26,6 +26,11 @@ describe('runMigrations', () => {
     await pool.end();
     expect(rows.map((row) => row.tablename)).toEqual([
       'api_keys',
+      'auth_accounts',
+      'auth_sessions',
+      'auth_users',
+      'auth_verifications',
+      'authentication_attempts',
       'contact_messages',
       'contact_settings',
       'contact_topics',
@@ -34,6 +39,7 @@ describe('runMigrations', () => {
       'early_access_settings',
       'email_settings',
       'email_templates',
+      'identity_settings',
       'rate_limit_counters',
     ]);
   });
