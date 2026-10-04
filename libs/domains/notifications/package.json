@@ -23,6 +23,7 @@
     "@pilo-platform/http": "workspace:^",
     "@pilo-platform/jobs": "workspace:^",
     "drizzle-orm": "^0.45.3",
+    "kysely": "^0.29.6",
     "nodemailer": "^10.0.14",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
