@@ -10,6 +10,7 @@
 
 ```bash
 pnpm install
+cp .env.example .env
 ```
 
 ## Local infrastructure
@@ -40,10 +41,17 @@ Exact Nx target names in the repository are authoritative.
 ## Quality checks
 
 ```bash
+pnpm format:check
 pnpm lint
 pnpm typecheck
-pnpm test
+pnpm test:unit
+pnpm test:integration   # needs Docker (Testcontainers PostgreSQL)
+pnpm build
 ```
+
+Unit tests are `*.spec.ts`, integration tests `*.int-spec.ts`.
+
+`tools/architecture` checks domain boundaries as part of the unit tests.
 
 Prefer Nx affected commands in CI when appropriate.
 
@@ -52,10 +60,11 @@ Prefer Nx affected commands in CI when appropriate.
 Typical commands:
 
 ```bash
-pnpm db:generate
-pnpm db:migrate
-pnpm db:reset
+pnpm db:generate   # new SQL migration from the Drizzle schemas
+pnpm db:migrate    # apply migrations (tools/migrate, one-shot process)
 ```
+
+Drizzle schemas live in each domain's `src/infrastructure/*.schema.ts`; the single migration history lives in `libs/shared/database/migrations`.
 
 Rules:
 
@@ -88,6 +97,16 @@ libs/backend/<domain>/src/
 ```
 
 Only expose the minimum public API through `index.ts`.
+
+## HTTP contract
+
+The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:
+
+```bash
+pnpm nx openapi api
+```
+
+The interactive reference (Scalar) is served on `/docs` when `API_DOCS_ENABLED` is true (default outside production).
 
 ## Dependency rule
 

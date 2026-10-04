@@ -80,7 +80,7 @@ Never rebuild application code during promotion.
 API:
 
 ```bash
-node dist/apps/api/main.js
+node apps/api/dist/main.js
 ```
 
 Worker:
@@ -92,7 +92,7 @@ node dist/apps/worker/main.js
 Migration:
 
 ```bash
-node dist/tools/migrate.js
+node tools/migrate/dist/migrate.js
 ```
 
 A provider configures only:
