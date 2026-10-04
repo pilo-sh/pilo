@@ -123,7 +123,12 @@ Do not use schema validation as a substitute for domain invariants.
 
 ## Background jobs
 
-- pg-boss
+- pg-boss (consumed by `apps/worker`)
+
+## Email
+
+- Nodemailer (SMTP), behind the `EmailTransport` port of the notifications domain
+- Mailpit for local development and integration tests
 
 Used for:
 

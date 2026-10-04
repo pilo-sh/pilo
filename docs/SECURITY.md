@@ -103,6 +103,11 @@ Network location is never sufficient trust: every request carries a credential, 
 
 Secrets configured through the admin API (for example email provider credentials) are encrypted at rest with a key injected by Pilo, never returned by the API after creation, and never logged.
 
+- Encryption: AES-256-GCM (`libs/shared/encryption`), a random IV per secret, stored as `enc:v1:…`.
+- Key: `ENCRYPTION_KEY`, 32 random bytes in base64, one per instance, injected at deployment and never stored in the database.
+- Losing the key makes stored secrets unreadable: they must be configured again. Key rotation (re-encryption with a new key) is not supported yet; the `v1` version prefix leaves room for it.
+- Provider errors are reduced to a code (e.g. `EAUTH`, `ECONNECTION`) before leaving the adapter, so credentials never reach logs or responses.
+
 ## Webhooks
 
 Webhook consumers must:

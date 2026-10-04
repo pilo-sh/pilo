@@ -94,6 +94,7 @@ Use standard semantics:
 - `409` business/resource conflict;
 - `422` semantically invalid input when appropriate;
 - `429` rate limit;
+- `502` a provider configured for the instance failed (e.g. SMTP);
 - `5xx` internal/integration failures.
 
 Do not encode application failure as HTTP 200.

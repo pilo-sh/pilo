@@ -103,7 +103,7 @@ node apps/api/dist/main.js
 Worker:
 
 ```bash
-node dist/apps/worker/main.js
+node apps/worker/dist/main.js
 ```
 
 Migration:
@@ -131,6 +131,8 @@ NODE_ENV
 PORT
 DATABASE_URL
 ADMIN_SECRET
+ENCRYPTION_KEY
+JOBS_POOL_MAX
 AUTH_SECRET
 LOG_LEVEL
 OTEL_SERVICE_NAME
@@ -372,7 +374,7 @@ A backup strategy is incomplete if restore has never been validated.
 
 ## Database migrations
 
-Migrations run in one dedicated process.
+Migrations run in one dedicated process. It applies the versioned SQL migrations, then installs or upgrades the pg-boss schema; API and worker replicas never change the schema.
 
 Never run migrations automatically from every API replica.
 
