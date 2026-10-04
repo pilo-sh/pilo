@@ -68,7 +68,7 @@ describe('worker', () => {
 
     const [email] = await waitForEmails(mailpit, 1);
     expect(email).toMatchObject({
-      Subject: 'Nouveau message de contact de Ada',
+      Subject: 'Nouveau message de contact de ada@example.com',
       To: [{ Address: 'team@example.com' }],
       From: { Address: 'hello@example.com', Name: 'Example' },
     });

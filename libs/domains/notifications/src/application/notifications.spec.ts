@@ -91,7 +91,7 @@ describe('DeliverEmail', () => {
       username: 'apikey',
       password: 'p4ssword',
     });
-    expect(message.subject).toBe('Nouveau message de contact de Ada');
+    expect(message.subject).toBe('Nouveau message de contact de ada@example.com');
     expect(message.html).toContain('&lt;b&gt;Hi&lt;/b&gt;');
     expect(message.from).toEqual({ address: 'hello@example.com', name: 'Example' });
   });

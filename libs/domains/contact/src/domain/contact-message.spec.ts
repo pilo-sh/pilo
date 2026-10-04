@@ -25,8 +25,12 @@ describe('ContactMessage.send', () => {
     });
   });
 
+  it('makes the name optional (blank means absent)', () => {
+    expect(ContactMessage.send({ ...valid, name: '   ' }).toState().name).toBeNull();
+    expect(ContactMessage.send({ ...valid, name: undefined }).toState().name).toBeNull();
+  });
+
   it.each([
-    ['blank name', { name: '  ' }],
     ['long name', { name: 'x'.repeat(121) }],
     ['invalid email', { email: 'nope' }],
     ['blank message', { message: '' }],

@@ -363,6 +363,21 @@ describe('Platform API', () => {
       expect(rows).toEqual([{ topic: 'PARTNERSHIP', email: 'ada@example.com' }]);
     });
 
+    it('accepts a message without name', async () => {
+      await http()
+        .post('/v1/contact-messages')
+        .set(visitor())
+        .send({ email: 'ada@example.com', topic: 'OTHER', message: 'Hello' })
+        .expect(201);
+      await http()
+        .post('/v1/contact-messages')
+        .set(visitor('198.51.100.3'))
+        .send({ name: '  ', email: 'grace@example.com', topic: 'OTHER', message: 'Hello' })
+        .expect(201);
+      const { rows } = await pool.query('select name from contact_messages order by email');
+      expect(rows).toEqual([{ name: null }, { name: null }]);
+    });
+
     it('rejects a topic outside the instance whitelist', async () => {
       const response = await http()
         .post('/v1/contact-messages')

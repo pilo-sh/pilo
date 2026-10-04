@@ -17,7 +17,12 @@ const topicCodeSchema = z
   .meta({ description: "Code of the instance's topic whitelist.", example: TOPIC_EXAMPLE });
 
 export const sendContactMessageSchema = z.strictObject({
-  name: z.string().trim().min(1).max(NAME_MAX_LENGTH).meta({ example: 'Ada Lovelace' }),
+  name: z
+    .string()
+    .trim()
+    .max(NAME_MAX_LENGTH)
+    .optional()
+    .meta({ description: 'Optional; a blank name counts as absent.', example: 'Ada Lovelace' }),
   email: z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'ada@example.com' }),
   topic: topicCodeSchema,
   message: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
