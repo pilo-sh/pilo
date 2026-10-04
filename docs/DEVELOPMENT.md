@@ -1,4 +1,4 @@
-# Pilo Platform — Development
+# Platform — Development
 
 ## Requirements
 
@@ -101,7 +101,7 @@ libs/domains/<domain>/src/
     <domain>.schema.ts           Drizzle tables
     <domain>.types.ts            persistence row types
     <domain>.constants.ts        constraint names
-    drizzle-<entity>.repository.ts
+    postgres-<entity>.repository.ts
   presentation/http/
     <resource>.controller.ts
     <domain>.schemas.ts          Zod boundary schemas and their OpenAPI form
@@ -123,6 +123,12 @@ For readability, types and constants never sit inside code files:
 - Zod schemas live in `*.schemas.ts` files, and Drizzle tables in `*.schema.ts` files;
 - code files (entities, use cases, repositories, controllers, mappers, modules) only contain functions and classes.
 
+Naming:
+
+- a port is named after the business concept (`EarlyAccessRequestRepository`);
+- its implementation is prefixed by the technology it relies on (`PostgresEarlyAccessRequestRepository`, `PostgresRateLimiter`, `CryptoApiKeySecrets`);
+- in-memory test fakes are prefixed by `InMemory`.
+
 The same rule applies in every domain layer, in shared libraries, in `apps/*` and in `tools/*`, with one file of each kind per layer (see `docs/ARCHITECTURE.md` → Domain package structure).
 
 Exceptions:
@@ -131,6 +137,26 @@ Exceptions:
 - Nest parameter decorators built with `createParamDecorator` are declared as constants.
 
 `tools/architecture` enforces these conventions as part of the unit tests.
+
+## Local instance
+
+A local instance starts empty, like a new Pilo instance. Configure it through the admin API with the `ADMIN_SECRET` of your `.env`:
+
+```bash
+ADMIN="Authorization: Bearer $ADMIN_SECRET"
+
+# API key for your backend (the secret is returned once)
+curl -s -X POST localhost:3000/v1/admin/api-keys -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"name":"Local BFF"}'
+
+# Catalogs and settings
+curl -s -X POST localhost:3000/v1/admin/early-access/profiles -H "$ADMIN" -H 'content-type: application/json' -d '{"code":"FREELANCE"}'
+curl -s -X POST localhost:3000/v1/admin/contact/topics -H "$ADMIN" -H 'content-type: application/json' -d '{"code":"PROJECT"}'
+curl -s -X PUT localhost:3000/v1/admin/early-access/settings -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"referralUrlTemplate":"http://localhost:3001/r/{code}"}'
+```
+
+Runtime routes then use `Authorization: Bearer <sk_… key>` and `X-Client-IP`.
 
 ## HTTP contract
 

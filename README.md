@@ -1,6 +1,8 @@
-# Pilo Platform
+# Platform
 
-SaaS business backend of Pilo: a NestJS modular monolith on PostgreSQL (see `CLAUDE.md` and `docs/`).
+Generic SaaS backend product: accounts, organizations, early access, contact, plans, billing… exposed as an API. Pilo deploys one dedicated instance per customer (for example `api.pilo.pilo.sh`) and gives the founder an admin interface; Pilo is the first customer (`docs/ADR/ADR-007-generic-product-per-instance.md`).
+
+A NestJS modular monolith on PostgreSQL (see `CLAUDE.md` and `docs/`).
 
 ## Quick start
 
@@ -12,15 +14,28 @@ pnpm db:migrate      # apply migrations
 pnpm dev             # API on http://localhost:3000, reference on /docs
 ```
 
+The instance starts empty: create an API key and the catalogs through the admin API (`docs/DEVELOPMENT.md` → Local instance).
+
+## API
+
+```text
+/v1/admin/*   admin API (instance admin secret): API keys, catalogs, settings
+/v1/*         runtime API (API key): the customer's product
+/health/*     public health checks
+```
+
+Contract: `apps/api/openapi.json`.
+
 ## Layout
 
 ```text
 apps/api                     composition root and HTTP facade
-libs/domains/early-access    early access requests (public landing)
-libs/domains/contact         contact messages (public landing)
+libs/domains/api-keys        API keys of the instance
+libs/domains/early-access    early access requests, profile whitelist, referral settings
+libs/domains/contact         contact messages, topic whitelist
 libs/shared/config           typed environment configuration
 libs/shared/database         PostgreSQL / Drizzle, migrations
-libs/shared/http             boundary validation, error envelope, OpenAPI helpers
+libs/shared/http             boundary validation, error envelope, route audiences, OpenAPI helpers
 libs/shared/ids              application ID strategy
 libs/shared/rate-limit       PostgreSQL rate limiting
 libs/shared/testing          disposable PostgreSQL for integration tests
@@ -33,13 +48,14 @@ tools/architecture           domain boundary and code convention checks
 Recommended reading order:
 
 1. `CLAUDE.md`
-2. `docs/ARCHITECTURE.md`
-3. `docs/DOMAIN_RULES.md`
-4. `docs/STACK.md`
-5. `docs/DEVELOPMENT.md`
-6. `docs/TESTING.md`
-7. `docs/SECURITY.md`
-8. `docs/API.md`
-9. `docs/DEPLOY.md`
-10. `docs/CONTRIBUTING.md`
-11. `docs/ADR/`
+2. `docs/ADR/ADR-007-generic-product-per-instance.md`
+3. `docs/ARCHITECTURE.md`
+4. `docs/DOMAIN_RULES.md`
+5. `docs/STACK.md`
+6. `docs/DEVELOPMENT.md`
+7. `docs/TESTING.md`
+8. `docs/SECURITY.md`
+9. `docs/API.md`
+10. `docs/DEPLOY.md`
+11. `docs/CONTRIBUTING.md`
+12. `docs/ADR/`

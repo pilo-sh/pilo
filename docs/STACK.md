@@ -1,6 +1,6 @@
-# Pilo Platform — Stack
+# Platform — Stack
 
-> Technical stack of reference for `pilo-platform`.
+> Technical stack of reference for Platform.
 
 ## Runtime
 

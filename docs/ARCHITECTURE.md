@@ -1,43 +1,56 @@
-# Pilo Platform — Architecture
+# Platform — Architecture
 
-> Architecture cible initiale de `pilo-platform`.
+> Target architecture of Platform, a generic SaaS backend product (ADR-007).
 
 ## Responsibility
 
-`pilo-platform` is the system of record for the SaaS domain of Pilo.
+Platform is the system of record for the SaaS domain of **one customer's product**. Pilo deploys one dedicated instance per customer (for example `api.pilo.pilo.sh`); Pilo is the first customer.
 
-It owns:
+It owns, for that product:
 
-- users' Pilo business profiles;
+- users' business profiles;
 - organizations;
 - memberships;
 - roles and permissions;
 - invitations;
-- projects;
-- project ownership;
-- references to Core apps;
+- early access requests and waitlist;
+- contact messages;
+- projects and project ownership;
+- generic references to objects of the customer's other systems;
 - plans;
 - subscriptions;
 - billing;
 - entitlements;
 - billable usage;
 - credits;
+- the instance's API keys and settings;
 - SaaS audit data.
 
 It does not own:
 
-- generated-app chat;
-- generation;
-- source code;
-- commits;
-- app versions;
-- app migrations;
-- publication;
-- preview;
-- sandbox runtime;
-- generated application business data.
+- anything specific to the customer's product (for Pilo: generated apps, chat, generation, code, publication, sandbox…);
+- the synchronization with the customer's other systems: the customer's backend (for Pilo: its BFF) calls them;
+- instance provisioning, DNS, upgrades and the founder's admin interface: they belong to Pilo.
 
-Those belong to Pilo Core and its downstream infrastructure.
+## Instance model
+
+```text
+Pilo (pilo.sh)
+  provisions, configures, upgrades and monitors instances
+  admin interface for the founder
+        │  admin API (/v1/admin/*, instance admin secret)
+        ▼
+Platform instance (one per customer)
+  API + migration runner (+ worker) + dedicated PostgreSQL
+        ▲
+        │  runtime API (/v1/*, API keys)
+Customer backend (for Pilo: the BFF)
+```
+
+- The **admin API** manages the instance: API keys, business catalogs (profiles, topics, plans…), settings (referral link, emails…). It is authenticated by the instance admin secret injected by Pilo.
+- The **runtime API** serves the customer's product. It is authenticated by API keys created through the admin API, Stripe-style: the secret is shown once at creation, only its hash is stored, keys can be revoked.
+- Business catalogs are instance data, never code. A new instance starts empty and is configured through the admin API.
+- Platform never depends on Pilo: it only receives an image, a database, secrets and a hostname.
 
 ## Architectural style
 
@@ -102,7 +115,7 @@ libs/domains/<domain>/src/
     <domain>.schema.ts           Drizzle tables
     <domain>.types.ts            persistence row types
     <domain>.constants.ts        constraint names
-    drizzle-<entity>.repository.ts
+    postgres-<entity>.repository.ts
   presentation/http/
     <resource>.controller.ts
     <domain>.schemas.ts          Zod boundary schemas and their OpenAPI form
@@ -167,11 +180,19 @@ Controllers must not contain business rules.
 
 Nx constraints should enforce these boundaries.
 
-## Initial domains
+## Domains
+
+Implemented:
+
+- `api-keys`: the instance's API keys (admin API) and their verification (runtime API);
+- `early-access`: early access requests with personal referral codes, the instance's profile whitelist and referral link settings;
+- `contact`: contact messages and the instance's topic whitelist.
+
+Planned:
 
 ### identity
 
-Bridges authentication into Pilo's business identity and authorization context.
+Bridges authentication into the product's business identity and authorization context.
 
 Authentication mechanisms are handled by Better Auth.
 
@@ -197,16 +218,17 @@ Project
 ├── organizationId
 ├── name
 ├── slug
-├── coreAppId
+├── externalReference
+├── metadata
 ├── status
 ├── createdBy
 ├── createdAt
 └── updatedAt
 ```
 
-`coreAppId` is an external reference only.
+`externalReference` is a free reference set by the caller to relate the project to any object of its own product (for Pilo: the Core app ID). `metadata` holds caller-defined JSON.
 
-Platform must not replicate internal Core app state.
+Platform never calls the referenced system and never replicates its state.
 
 ### subscriptions
 
@@ -271,52 +293,16 @@ Owns transactional product notifications such as:
 - trial ending;
 - subscription changes.
 
-## Project creation and Core
-
-The `projects` domain may initiate creation of the associated Core app as part of project provisioning.
-
-```text
-createProject
-    ↓
-create Platform Project
-    ↓
-CoreAppsPort.initApp(projectId)
-    ↓
-coreAppId
-    ↓
-store coreAppId
-```
-
-The integration belongs under:
-
-```text
-libs/domains/projects/src/infrastructure/integrations/core/
-```
-
-The application layer depends only on a port:
-
-```ts
-interface CoreAppsPort {
-  initApp(input: { projectId: string }): Promise<{ appId: string }>
-}
-```
-
-This workflow must be idempotent and retry-safe.
-
 ## Project status
 
 Initial statuses:
 
 ```text
-provisioning
-ready
-provisioning_failed
+active
 archived
 ```
 
-Do not copy Core lifecycle states into Platform.
-
-States such as `generating`, `building`, `publishing`, or `migration_pending` belong to Core.
+Statuses of objects in the customer's other systems (for Pilo: `generating`, `building`, `publishing`…) do not belong to Platform.
 
 ## Persistence
 
@@ -352,29 +338,28 @@ SET LOCAL app.organization_id = 'org_xxx';
 
 ## Admin
 
-No admin application is implemented initially.
+Platform has no admin user interface: the founder administers the instance from pilo.sh (or any admin app), which calls the admin API.
 
-A future Platform backoffice should reuse the same application use cases rather than manipulating the database directly.
+Admin endpoints live under `/v1/admin/*` and reuse the same application use cases as everything else; nothing manipulates the database directly.
 
 Privileged use cases may later include:
 
 - SuspendOrganization;
 - GrantCredits;
 - ChangeSubscription;
-- RetryProjectProvisioning;
 - support/admin-specific actions.
 
 ## Principles
 
 1. `apps/api` contains no business logic.
 2. One domain does not access another domain's private persistence.
-3. Platform does not become a generic proxy for Core.
-4. Core does not own the SaaS business model.
-5. `Project` belongs to Platform.
-6. Generated `App` belongs to Core.
-7. `coreAppId` is a reference, not replicated Core state.
-8. Cross-system workflows must be idempotent.
-9. No distributed transaction between Platform and Core.
+3. Platform is generic: no customer-specific concept, value or integration.
+4. Business catalogs are instance data managed through the admin API.
+5. `Project` belongs to Platform; its `externalReference` is a reference, not replicated state.
+6. Platform never calls the customer's other systems.
+7. Retried operations must be idempotent.
+8. Pilo upgrades every instance: migrations stay backward compatible.
+9. Nothing depends on a fixed hostname.
 10. Do not introduce microservices before a measurable need exists.
 11. Database models are not public API contracts.
 12. Favor explicit domain boundaries over generic `shared` abstractions.
