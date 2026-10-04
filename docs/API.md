@@ -49,6 +49,8 @@ mem_
 prj_
 sub_
 inv_
+usr_   account
+ses_   session
 key_   API key
 ear_   early access request
 ctm_   contact message
@@ -72,6 +74,16 @@ Example:
   "requestId": "req_xxx"
 }
 ```
+
+An optional `details` object carries machine-readable context:
+
+```json
+{ "code": "INVALID_CREDENTIALS", "message": "Invalid email or password", "requestId": "req_xxx", "details": { "remainingAttempts": 3 } }
+```
+
+- `remainingAttempts`: attempts left before a lockout;
+- `retryAfter`: seconds to wait (also in the `Retry-After` header) on `429`;
+- `fields`: invalid inputs (`[{ "path": "email", "message": "…" }]`) on `INVALID_REQUEST`.
 
 Rules:
 
@@ -132,6 +144,8 @@ All credentials use `Authorization: Bearer <credential>`:
 - runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys`. The key is returned once; only its hash is stored. Revoked keys are rejected;
 - an API key never grants admin access, and the admin secret never grants runtime access;
 - only `/health/*` is public.
+
+Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Platform's logs.
 
 Public routes of the customer's product (early access, contact…) act for anonymous visitors: the customer's backend forwards the visitor's IP address in `X-Client-IP`. It is trusted only because the request carries a valid API key, and is used for rate limiting.
 

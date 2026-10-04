@@ -1,0 +1,40 @@
+import type { RateLimitRule } from '@pilo-platform/rate-limit';
+import { VERIFICATION_CODE_RESEND_SECONDS } from '../domain/identity.constants.js';
+
+export const AUTHENTICATOR = Symbol('AUTHENTICATOR');
+export const ACCOUNT_REPOSITORY = Symbol('ACCOUNT_REPOSITORY');
+export const ATTEMPT_COUNTER_REPOSITORY = Symbol('ATTEMPT_COUNTER_REPOSITORY');
+export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY');
+// Provided by apps/api, which connects it to the notifications domain.
+export const VERIFICATION_CODE_NOTIFIER = Symbol('VERIFICATION_CODE_NOTIFIER');
+
+const FIFTEEN_MINUTES_IN_SECONDS = 900;
+const ONE_HOUR_IN_SECONDS = 3600;
+
+// Per visitor IP, on top of the per-account attempt limits. Initial values.
+export const IDENTITY_RATE_LIMITS = {
+  emailCheckPerIp: {
+    name: 'identity.email-check.ip',
+    limit: 60,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  signUpPerIp: { name: 'identity.sign-up.ip', limit: 10, windowSeconds: ONE_HOUR_IN_SECONDS },
+  verifyCodePerIp: {
+    name: 'identity.verify-code.ip',
+    limit: 30,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  signInPerIp: {
+    name: 'identity.sign-in.ip',
+    limit: 50,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  // One verification code per minute and per address (`retryAfter` otherwise).
+  codePerEmail: {
+    name: 'identity.code.email',
+    limit: 1,
+    windowSeconds: VERIFICATION_CODE_RESEND_SECONDS,
+  },
+} satisfies Record<string, RateLimitRule>;
+export const BETTER_AUTH = Symbol('BETTER_AUTH');
+export const IDENTITY_OPTIONS = Symbol('IDENTITY_OPTIONS');

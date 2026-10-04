@@ -31,7 +31,12 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
       });
     }
 
-    const body: ErrorEnvelope = { code: error.code, message: error.message, requestId };
+    const body: ErrorEnvelope = {
+      code: error.code,
+      message: error.message,
+      requestId,
+      ...(error.details ? { details: error.details } : {}),
+    };
     response.status(error.status).set(error.headers).json(body);
   }
 
@@ -43,6 +48,7 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
         code: exception.code,
         message,
         headers: exception.headers,
+        details: exception.details,
       };
     }
     if (exception instanceof RateLimitExceededError) {
@@ -51,6 +57,7 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
         code: API_ERROR_CODES.rateLimited,
         message: 'Too many requests, retry later',
         headers: { 'Retry-After': String(exception.retryAfterSeconds) },
+        details: { retryAfter: exception.retryAfterSeconds },
       };
     }
     if (exception instanceof HttpException && exception.getStatus() < 500) {

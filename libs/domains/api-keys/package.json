@@ -22,6 +22,7 @@
     "@pilo-platform/http": "workspace:^",
     "@pilo-platform/ids": "workspace:^",
     "drizzle-orm": "^0.45.3",
+    "kysely": "^0.29.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^4.6.5"

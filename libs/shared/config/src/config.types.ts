@@ -23,5 +23,6 @@ export interface WorkerConfig {
 export interface ApiConfig extends WorkerConfig {
   port: number;
   adminSecret: string;
+  authSecret: string;
   apiDocsEnabled: boolean;
 }

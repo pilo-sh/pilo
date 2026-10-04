@@ -1,0 +1,210 @@
+import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { describe, expect, it } from 'vitest';
+import {
+  AccountAlreadyExistsError,
+  AttemptsLockedError,
+  CodeExpiredError,
+  EmailNotVerifiedError,
+  InvalidCodeError,
+  InvalidCredentialsError,
+  SessionInvalidError,
+} from '../domain/errors.js';
+import { ChangeAccountAccess } from './change-account-access.js';
+import { CheckEmail } from './check-email.js';
+import { GetCurrentSession } from './get-current-session.js';
+import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
+import { ResendVerificationCode } from './resend-verification-code.js';
+import { SignIn } from './sign-in.js';
+import { SignOut } from './sign-out.js';
+import { SignUp } from './sign-up.js';
+import {
+  CountingRateLimiter,
+  InMemoryAttemptCounters,
+  InMemoryIdentity,
+  InMemoryIdentitySettings,
+} from './testing.js';
+import { UpdateMyProfile } from './update-my-profile.js';
+import { VerifySignUpCode } from './verify-sign-up-code.js';
+
+const ip = '203.0.113.7';
+const signUpInput = {
+  email: ' Ada@Example.com ',
+  password: 'correct-horse',
+  firstName: 'Ada',
+  locale: 'fr',
+  clientIp: ip,
+};
+
+function setup() {
+  let now = new Date('2026-10-01T10:00:00Z');
+  const clock = () => now;
+  const identity = new InMemoryIdentity(clock);
+  const counters = new InMemoryAttemptCounters();
+  const settings = new InMemoryIdentitySettings();
+  const rateLimiter = new CountingRateLimiter();
+  return {
+    identity,
+    counters,
+    settings,
+    rateLimiter,
+    advance: (seconds: number) => {
+      now = new Date(now.getTime() + seconds * 1000);
+    },
+    signUp: new SignUp(identity, identity, settings, rateLimiter),
+    resend: new ResendVerificationCode(identity, identity, rateLimiter),
+    verify: new VerifySignUpCode(identity, identity, counters, rateLimiter, clock),
+    signIn: new SignIn(identity, identity, counters, rateLimiter, clock),
+    signOut: new SignOut(identity),
+    session: new GetCurrentSession(identity, identity),
+    checkEmail: new CheckEmail(identity, rateLimiter),
+  };
+}
+
+async function signedUp(context: ReturnType<typeof setup>) {
+  await context.signUp.execute(signUpInput);
+  const code = context.identity.sentCodes.at(-1) ?? '';
+  return context.verify.execute({ email: 'ada@example.com', code, clientIp: ip });
+}
+
+describe('sign-up', () => {
+  it('creates an unverified account, emails a code, then signs in on verification', async () => {
+    const context = setup();
+    const result = await context.signUp.execute(signUpInput);
+    expect(result).toEqual({ email: 'ada@example.com', retryAfterSeconds: 60 });
+    expect(await context.checkEmail.execute({ email: 'ada@example.com', clientIp: ip })).toEqual({
+      exists: true,
+      emailVerified: false,
+      methods: ['password'],
+    });
+
+    const signedIn = await context.verify.execute({
+      email: 'ada@example.com',
+      code: context.identity.sentCodes.at(-1) ?? '',
+      clientIp: ip,
+    });
+    expect(signedIn.account.toState()).toMatchObject({
+      email: 'ada@example.com',
+      emailVerified: true,
+      access: 'GRANTED',
+    });
+    const current = await context.session.execute({ sessionToken: signedIn.session.token });
+    expect(current.account.id).toBe(signedIn.account.id);
+  });
+
+  it('applies the instance access for new accounts', async () => {
+    const context = setup();
+    context.settings.state = { signUpAccess: 'WAITLIST', updatedAt: null };
+    expect((await signedUp(context)).account.toState().access).toBe('WAITLIST');
+  });
+
+  it('refuses an address that already has a verified account', async () => {
+    const context = setup();
+    await signedUp(context);
+    context.rateLimiter.forget(IDENTITY_RATE_LIMITS.codePerEmail.name);
+    await expect(context.signUp.execute(signUpInput)).rejects.toThrow(AccountAlreadyExistsError);
+  });
+
+  it('replaces an abandoned sign-up', async () => {
+    const context = setup();
+    await context.signUp.execute(signUpInput);
+    context.rateLimiter.forget(IDENTITY_RATE_LIMITS.codePerEmail.name);
+    await context.signUp.execute({ ...signUpInput, firstName: 'Grace' });
+    expect(context.identity.accounts.size).toBe(1);
+    expect([...context.identity.accounts.values()][0]?.firstName).toBe('Grace');
+  });
+
+  it('sends at most one code per minute', async () => {
+    const context = setup();
+    await context.signUp.execute(signUpInput);
+    await expect(context.resend.execute({ email: 'ada@example.com' })).rejects.toThrow(
+      RateLimitExceededError,
+    );
+    context.rateLimiter.forget(IDENTITY_RATE_LIMITS.codePerEmail.name);
+    await context.resend.execute({ email: 'ada@example.com' });
+    expect(context.identity.sentCodes).toHaveLength(2);
+  });
+
+  it('locks the address for 15 minutes after 3 wrong codes', async () => {
+    const context = setup();
+    await context.signUp.execute(signUpInput);
+    const attempt = () =>
+      context.verify.execute({ email: 'ada@example.com', code: '000000', clientIp: ip });
+    await expect(attempt()).rejects.toMatchObject({ remainingAttempts: 2 });
+    await expect(attempt()).rejects.toThrow(InvalidCodeError);
+    await expect(attempt()).rejects.toMatchObject({ retryAfterSeconds: 900 });
+    const code = context.identity.sentCodes.at(-1) ?? '';
+    await expect(
+      context.verify.execute({ email: 'ada@example.com', code, clientIp: ip }),
+    ).rejects.toThrow(AttemptsLockedError);
+    context.advance(900);
+    await expect(
+      context.verify.execute({ email: 'ada@example.com', code, clientIp: ip }),
+    ).resolves.toBeDefined();
+  });
+
+  it('reports expired codes', async () => {
+    const context = setup();
+    await context.signUp.execute(signUpInput);
+    context.identity.expiredCodes.add('ada@example.com');
+    await expect(
+      context.verify.execute({ email: 'ada@example.com', code: '123456', clientIp: ip }),
+    ).rejects.toThrow(CodeExpiredError);
+  });
+});
+
+describe('sign-in', () => {
+  it('signs in and out', async () => {
+    const context = setup();
+    await signedUp(context);
+    const { session } = await context.signIn.execute({
+      email: 'ada@example.com',
+      password: 'correct-horse',
+      clientIp: ip,
+    });
+    await context.signOut.execute({ sessionToken: session.token });
+    await expect(context.session.execute({ sessionToken: session.token })).rejects.toThrow(
+      SessionInvalidError,
+    );
+  });
+
+  it('locks after 5 wrong passwords for 60 seconds, unknown addresses included', async () => {
+    const context = setup();
+    await signedUp(context);
+    const attempt = (password: string, email = 'ada@example.com') =>
+      context.signIn.execute({ email, password, clientIp: ip });
+    for (const remaining of [4, 3, 2, 1]) {
+      await expect(attempt('wrong')).rejects.toMatchObject({ remainingAttempts: remaining });
+    }
+    await expect(attempt('wrong')).rejects.toMatchObject({ retryAfterSeconds: 60 });
+    await expect(attempt('correct-horse')).rejects.toThrow(AttemptsLockedError);
+    context.advance(60);
+    await expect(attempt('correct-horse')).resolves.toBeDefined();
+
+    await expect(attempt('wrong', 'nobody@example.com')).rejects.toThrow(InvalidCredentialsError);
+  });
+
+  it('asks for verification when the email is not verified', async () => {
+    const context = setup();
+    await context.signUp.execute(signUpInput);
+    await expect(
+      context.signIn.execute({ email: 'ada@example.com', password: 'correct-horse', clientIp: ip }),
+    ).rejects.toThrow(EmailNotVerifiedError);
+  });
+});
+
+describe('account', () => {
+  it('updates the own profile and lets the admin change access', async () => {
+    const context = setup();
+    const { session, account } = await signedUp(context);
+    const updated = await new UpdateMyProfile(context.identity, context.identity).execute({
+      sessionToken: session.token,
+      changes: { firstName: 'Ada L.', locale: 'en' },
+    });
+    expect(updated.toState()).toMatchObject({ firstName: 'Ada L.', locale: 'en' });
+    const changed = await new ChangeAccountAccess(context.identity).execute({
+      accountId: account.id,
+      access: 'WAITLIST',
+    });
+    expect(changed.toState().access).toBe('WAITLIST');
+  });
+});

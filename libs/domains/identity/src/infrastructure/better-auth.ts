@@ -1,0 +1,71 @@
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { bearer } from 'better-auth/plugins/bearer';
+import { emailOTP } from 'better-auth/plugins/email-otp';
+import type { Database } from '@pilo-platform/database';
+import {
+  ATTEMPT_POLICIES,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  VERIFICATION_CODE_LENGTH,
+  VERIFICATION_CODE_TTL_SECONDS,
+} from '../domain/identity.constants.js';
+import {
+  BETTER_AUTH_INTERNAL_BASE_URL,
+  SESSION_EXPIRES_IN_SECONDS,
+  SESSION_UPDATE_AGE_SECONDS,
+} from './identity.constants.js';
+import { authAccounts, authSessions, authUsers, authVerifications } from './identity.schema.js';
+import type { BetterAuthDependencies } from './identity.types.js';
+
+// Better Auth (ADR-003) embedded and called server side only: no HTTP handler, no cookies.
+// Sessions are bearer tokens the BFF keeps in its own cookie. Rate limiting and lockouts are
+// Platform's (application layer), so Better Auth's are disabled.
+export function createBetterAuth(db: Database, dependencies: BetterAuthDependencies) {
+  return betterAuth({
+    secret: dependencies.secret,
+    baseURL: BETTER_AUTH_INTERNAL_BASE_URL,
+    database: drizzleAdapter(db, {
+      provider: 'pg',
+      schema: {
+        user: authUsers,
+        session: authSessions,
+        account: authAccounts,
+        verification: authVerifications,
+      },
+    }),
+    advanced: {
+      database: { generateId: ({ model }: { model: string }) => dependencies.generateId(model) },
+    },
+    rateLimit: { enabled: false },
+    session: { expiresIn: SESSION_EXPIRES_IN_SECONDS, updateAge: SESSION_UPDATE_AGE_SECONDS },
+    user: {
+      additionalFields: {
+        // Accepted as input because the HTTP handler is never exposed: only use cases call it.
+        locale: { type: 'string', required: true },
+        access: { type: 'string', required: true },
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+      revokeSessionsOnPasswordReset: true,
+    },
+    emailVerification: { autoSignInAfterVerification: true },
+    plugins: [
+      bearer(),
+      emailOTP({
+        otpLength: VERIFICATION_CODE_LENGTH,
+        expiresIn: VERIFICATION_CODE_TTL_SECONDS,
+        allowedAttempts: ATTEMPT_POLICIES.signUpCode.maxFailures,
+        storeOTP: 'hashed',
+        sendVerificationOnSignUp: true,
+        overrideDefaultEmailVerification: true,
+        disableSignUp: true,
+        sendVerificationOTP: ({ email, otp }) => dependencies.sendVerificationCode(email, otp),
+      }),
+    ],
+  });
+}

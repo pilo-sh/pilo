@@ -6,6 +6,7 @@ const ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 const validEnv = {
   DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
   ADMIN_SECRET: 'x'.repeat(32),
+  AUTH_SECRET: 'a'.repeat(32),
   ENCRYPTION_KEY,
 };
 
@@ -21,6 +22,7 @@ describe('loadApiConfig', () => {
       jobs: { databaseUrl: validEnv.DATABASE_URL, poolMax: 2 },
       encryptionKey: Buffer.alloc(32, 7),
       adminSecret: validEnv.ADMIN_SECRET,
+      authSecret: validEnv.AUTH_SECRET,
       apiDocsEnabled: true,
     });
   });
@@ -57,7 +59,7 @@ describe('loadApiConfig', () => {
 
 describe('loadWorkerConfig', () => {
   it('does not require the admin secret', () => {
-    const { ADMIN_SECRET: _ignored, ...workerEnv } = validEnv;
+    const { ADMIN_SECRET: _admin, AUTH_SECRET: _auth, ...workerEnv } = validEnv;
     expect(loadWorkerConfig(workerEnv).jobs).toEqual({
       databaseUrl: validEnv.DATABASE_URL,
       poolMax: 2,

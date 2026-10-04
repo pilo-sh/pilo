@@ -3,7 +3,7 @@ import type { SchemaObject } from '@nestjs/swagger';
 import { z } from 'zod';
 import { HTTP_ERROR_CODES, MAX_REPORTED_VALIDATION_ISSUES } from './http.constants.js';
 import { HttpError } from './http-error.js';
-import type { SchemaDirection } from './http.types.js';
+import type { InvalidField, SchemaDirection } from './http.types.js';
 
 // Boundary validation (docs/SECURITY.md → Input validation): one Zod schema validates the
 // input and documents it in OpenAPI, so both cannot drift apart.
@@ -13,13 +13,15 @@ export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unk
   transform(value: unknown): z.output<T> {
     const result = this.schema.safeParse(value);
     if (!result.success) {
-      const details = result.error.issues
+      const fields: InvalidField[] = result.error.issues
         .slice(0, MAX_REPORTED_VALIDATION_ISSUES)
-        .map((issue) =>
-          issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
-        )
+        .map((issue) => ({ path: issue.path.join('.'), message: issue.message }));
+      const summary = fields
+        .map((field) => (field.path ? `${field.path}: ${field.message}` : field.message))
         .join('; ');
-      throw new HttpError(400, HTTP_ERROR_CODES.invalidRequest, `Invalid request: ${details}`);
+      throw new HttpError(400, HTTP_ERROR_CODES.invalidRequest, `Invalid request: ${summary}`, {
+        details: { fields },
+      });
     }
     return result.data;
   }

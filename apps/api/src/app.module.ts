@@ -6,6 +6,7 @@ import { ContactModule } from '@pilo-platform/contact';
 import { DatabaseModule } from '@pilo-platform/database';
 import { EarlyAccessModule } from '@pilo-platform/early-access';
 import { EncryptionModule } from '@pilo-platform/encryption';
+import { IdentityModule } from '@pilo-platform/identity';
 import { JobsModule } from '@pilo-platform/jobs';
 import { NotificationsModule } from '@pilo-platform/notifications';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
@@ -29,6 +30,7 @@ export class AppModule {
         RateLimitModule,
         DomainBridgesModule,
         ApiKeysModule,
+        IdentityModule.forRoot({ authSecret: config.authSecret }),
         EarlyAccessModule,
         ContactModule,
         NotificationsModule,

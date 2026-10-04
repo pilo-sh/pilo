@@ -19,6 +19,7 @@
     "@opentelemetry/api": "^1.9.1",
     "@pilo-platform/database": "workspace:^",
     "drizzle-orm": "^0.45.3",
+    "kysely": "^0.29.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },

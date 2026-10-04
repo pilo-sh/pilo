@@ -1,0 +1,125 @@
+import { toOpenApiSchema } from '@pilo-platform/http';
+import { z } from 'zod';
+import {
+  ACCESS_LEVELS,
+  AVATAR_URL_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
+  FIRST_NAME_MAX_LENGTH,
+  LOCALE_PATTERN,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  SIGN_IN_METHODS,
+  VERIFICATION_CODE_PATTERN,
+} from '../../domain/identity.constants.js';
+import { ACCOUNT_ID_EXAMPLE, SESSION_ID_EXAMPLE } from './identity.constants.js';
+
+const emailSchema = z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'ada@example.com' });
+const passwordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
+const localeSchema = z.string().regex(LOCALE_PATTERN).meta({ example: 'fr' });
+const firstNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(FIRST_NAME_MAX_LENGTH)
+  .meta({ example: 'Ada' });
+
+export const emailCheckSchema = z.strictObject({ email: emailSchema });
+export const signUpSchema = z.strictObject({
+  email: emailSchema,
+  password: passwordSchema,
+  firstName: firstNameSchema,
+  locale: localeSchema,
+});
+export const resendCodeSchema = z.strictObject({ email: emailSchema });
+export const verifyCodeSchema = z.strictObject({
+  email: emailSchema,
+  code: z.string().regex(VERIFICATION_CODE_PATTERN).meta({ example: '482913' }),
+});
+export const signInSchema = z.strictObject({
+  email: emailSchema,
+  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
+export const updateProfileSchema = z
+  .strictObject({
+    firstName: firstNameSchema.optional(),
+    avatarUrl: z
+      .url()
+      .max(AVATAR_URL_MAX_LENGTH)
+      .nullable()
+      .optional()
+      .meta({ description: 'https URL; null removes it.' }),
+    locale: localeSchema.optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { message: 'at least one field is required' });
+
+export const accountResponseSchema = z.object({
+  id: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+  email: z.string(),
+  emailVerified: z.boolean(),
+  firstName: z.string(),
+  avatarUrl: z.string().nullable(),
+  locale: z.string(),
+  access: z.enum(ACCESS_LEVELS),
+  createdAt: z.iso.datetime(),
+});
+
+export const signedInResponseSchema = z.object({
+  session: z.object({
+    token: z.string().meta({
+      description: 'Session token: send it back in `X-Session-Token`. Never logged by Platform.',
+    }),
+    expiresAt: z.iso.datetime(),
+  }),
+  account: accountResponseSchema,
+});
+
+export const currentSessionResponseSchema = z.object({
+  session: z.object({
+    id: z.string().meta({ example: SESSION_ID_EXAMPLE }),
+    expiresAt: z.iso.datetime(),
+  }),
+  account: accountResponseSchema,
+});
+
+export const emailCheckResponseSchema = z.object({
+  exists: z.boolean(),
+  emailVerified: z.boolean(),
+  methods: z.array(z.enum(SIGN_IN_METHODS)),
+});
+
+export const codeSentResponseSchema = z.object({
+  email: z.string(),
+  retryAfter: z
+    .number()
+    .int()
+    .meta({ description: 'Seconds before another code can be requested.', example: 60 }),
+});
+
+// Admin API.
+
+export const identitySettingsSchema = z.strictObject({
+  signUpAccess: z.enum(ACCESS_LEVELS).meta({ description: 'Access given to new accounts.' }),
+});
+export const identitySettingsResponseSchema = z.object({
+  signUpAccess: z.enum(ACCESS_LEVELS),
+  updatedAt: z.iso.datetime().nullable(),
+});
+export const accountSearchSchema = z.strictObject({ email: emailSchema });
+export const accountListResponseSchema = z.object({ items: z.array(accountResponseSchema) });
+export const changeAccessSchema = z.strictObject({ access: z.enum(ACCESS_LEVELS) });
+
+export const EMAIL_CHECK_OPENAPI = toOpenApiSchema(emailCheckSchema, 'input');
+export const SIGN_UP_OPENAPI = toOpenApiSchema(signUpSchema, 'input');
+export const RESEND_CODE_OPENAPI = toOpenApiSchema(resendCodeSchema, 'input');
+export const VERIFY_CODE_OPENAPI = toOpenApiSchema(verifyCodeSchema, 'input');
+export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
+export const UPDATE_PROFILE_OPENAPI = toOpenApiSchema(updateProfileSchema, 'input');
+export const ACCOUNT_RESPONSE_OPENAPI = toOpenApiSchema(accountResponseSchema);
+export const SIGNED_IN_RESPONSE_OPENAPI = toOpenApiSchema(signedInResponseSchema);
+export const CURRENT_SESSION_RESPONSE_OPENAPI = toOpenApiSchema(currentSessionResponseSchema);
+export const EMAIL_CHECK_RESPONSE_OPENAPI = toOpenApiSchema(emailCheckResponseSchema);
+export const CODE_SENT_RESPONSE_OPENAPI = toOpenApiSchema(codeSentResponseSchema);
+export const IDENTITY_SETTINGS_OPENAPI = toOpenApiSchema(identitySettingsSchema, 'input');
+export const IDENTITY_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(identitySettingsResponseSchema);
+export const ACCOUNT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(accountListResponseSchema);
+export const CHANGE_ACCESS_OPENAPI = toOpenApiSchema(changeAccessSchema, 'input');

@@ -20,6 +20,15 @@ Better Auth owns authentication mechanisms.
 
 Platform must not reimplement password/session/OAuth logic inside business domains.
 
+How it runs (domain `identity`):
+
+- Better Auth is embedded and called server side only: its HTTP handler is never mounted and no cookie is set. It stays behind the `Authenticator` port; its models and errors never leave the identity infrastructure.
+- `AUTH_SECRET` (injected at deployment) signs its data; passwords are hashed by Better Auth (scrypt); verification codes are stored hashed and expire after 10 minutes.
+- Sessions are opaque bearer tokens (30 days, extended while used), returned once to the caller, which sends them back in `X-Session-Token`. Better Auth stores session tokens as issued: database access must stay restricted (see Database below).
+- Attempt limits are Platform's and shared by every replica (PostgreSQL): 5 wrong passwords lock an address for 60 seconds, 3 wrong codes for 15 minutes. Unknown addresses are counted the same way, so sign-in never reveals whether an account exists. The « email first » check does reveal it, by product choice, and is rate limited per IP.
+- One verification code per minute and per address; per-IP limits on every public authentication route.
+- Abandoned sign-ups (email never verified) are replaced when the address signs up again.
+
 ## Authorization
 
 Platform owns business authorization.
