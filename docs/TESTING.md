@@ -1,0 +1,136 @@
+# Pilo Platform — Testing
+
+## Goals
+
+Tests must protect:
+
+- domain invariants;
+- authorization;
+- tenant isolation;
+- persistence behavior;
+- migrations;
+- external integration contracts;
+- critical deployment behavior.
+
+## Unit tests
+
+Use Vitest.
+
+### Domain
+
+Test:
+
+- entities;
+- value objects;
+- invariants;
+- policies;
+- domain errors.
+
+No database or NestJS should be required.
+
+### Application
+
+Test use cases with ports mocked or replaced by in-memory fakes.
+
+Verify:
+
+- orchestration;
+- failure behavior;
+- authorization decisions;
+- idempotency where applicable.
+
+## Integration tests
+
+Use Vitest + Testcontainers + real PostgreSQL.
+
+Use real PostgreSQL for:
+
+- repositories;
+- transactions;
+- RLS;
+- migrations;
+- PostgreSQL-specific queries;
+- pg-boss integration.
+
+Do not replace a PostgreSQL-dependent test with a Drizzle mock.
+
+## API tests
+
+Use NestJS testing utilities and real application modules where practical.
+
+Verify:
+
+- validation;
+- auth;
+- authorization;
+- HTTP status codes;
+- error mapping;
+- serialization;
+- OpenAPI-sensitive contract behavior.
+
+## Multi-tenant tests
+
+Tenant isolation is mandatory.
+
+Test at least:
+
+- organization A cannot read organization B data;
+- organization A cannot mutate organization B data;
+- missing tenant context fails safely;
+- RLS policies remain active;
+- elevated/admin flows are explicit.
+
+## Migration tests
+
+Every schema migration should be tested against disposable PostgreSQL.
+
+For non-trivial migrations, test:
+
+- migration from previous schema;
+- data preservation;
+- constraints;
+- rollback strategy when applicable;
+- application compatibility.
+
+## External integrations
+
+Adapters should have contract/integration tests where useful.
+
+Examples:
+
+- Core API adapter;
+- billing provider;
+- email provider;
+- webhook consumers.
+
+Do not make most unit tests depend on live third-party services.
+
+## Jobs
+
+Test:
+
+- idempotency;
+- retry behavior;
+- failure behavior;
+- duplicate delivery;
+- job payload validation.
+
+## Test data
+
+Prefer explicit builders/factories over large shared fixtures.
+
+Tenant ownership should always be visible in test setup.
+
+## CI
+
+Minimum required checks:
+
+```text
+lint
+typecheck
+unit tests
+integration tests
+build
+```
+
+A task is not complete if relevant tests are skipped without an explicit reason.

@@ -1,0 +1,261 @@
+# Pilo Platform — Stack
+
+> Technical stack of reference for `pilo-platform`.
+
+## Runtime
+
+- Node.js 22 LTS
+- TypeScript 6
+- ESM
+
+## Package manager
+
+- pnpm
+
+## Monorepo
+
+- Nx 23
+
+Nx is used for:
+
+- domain/package boundaries;
+- dependency constraints;
+- task orchestration;
+- cache;
+- affected builds;
+- `build`, `test`, `lint`, and `typecheck` targets.
+
+## Backend
+
+- NestJS 12
+
+NestJS is used for:
+
+- HTTP bootstrap;
+- dependency injection;
+- module composition;
+- guards;
+- interceptors;
+- filters;
+- health endpoints;
+- OpenAPI exposure.
+
+Business logic does not live in `apps/api`.
+
+## API
+
+Platform exposes an internal HTTP API.
+
+Frontend contracts are not derived directly from Platform persistence or DTOs.
+
+## API documentation
+
+- OpenAPI 3.1
+- `@nestjs/swagger`
+- Scalar API Reference
+
+Scalar is used for:
+
+- API reference;
+- schemas;
+- examples;
+- authentication;
+- interactive requests;
+- snippets;
+- search.
+
+Redocly CLI may be added later for stronger OpenAPI governance and CI linting.
+
+## Database
+
+- PostgreSQL
+
+PostgreSQL is the source of truth.
+
+## ORM
+
+- Drizzle ORM
+- Drizzle Kit
+
+Drizzle is used for:
+
+- typed SQL schemas;
+- queries;
+- transactions;
+- repositories;
+- migrations.
+
+Drizzle models remain infrastructure models.
+
+## Authentication
+
+- Better Auth
+
+Better Auth owns authentication mechanisms such as:
+
+- accounts;
+- sessions;
+- credentials;
+- OAuth;
+- MFA.
+
+Platform owns business authorization:
+
+- organizations;
+- memberships;
+- roles;
+- permissions.
+
+## Validation
+
+- Zod
+- Standard Schema where useful
+
+Used mainly at boundaries:
+
+- HTTP inputs;
+- configuration;
+- external payloads;
+- events;
+- integrations.
+
+Do not use schema validation as a substitute for domain invariants.
+
+## Background jobs
+
+- pg-boss
+
+Used for:
+
+- notifications;
+- webhooks;
+- retries;
+- provisioning;
+- billing jobs;
+- usage aggregation;
+- external synchronization.
+
+Do not introduce Redis/BullMQ/Kafka/RabbitMQ unless a measured need appears.
+
+## Testing
+
+### Unit
+
+- Vitest
+
+### Integration
+
+- Vitest
+- Testcontainers
+- real disposable PostgreSQL
+
+### Frontend E2E
+
+Handled in frontend repositories, not as Platform's primary testing strategy.
+
+## Observability
+
+- OpenTelemetry
+
+Used for:
+
+- traces;
+- metrics;
+- log correlation;
+- trace propagation.
+
+## Logging
+
+Structured JSON logs.
+
+Relevant fields may include:
+
+- requestId;
+- traceId;
+- userId;
+- organizationId;
+- projectId;
+- jobId.
+
+Never log credentials, tokens, passwords, or secrets.
+
+## Lint
+
+- oxlint
+
+## Format
+
+- oxfmt
+
+Do not add ESLint or Prettier unless a concrete unsupported requirement exists.
+
+## Deployment foundation
+
+- OCI/Docker images
+- OpenTofu
+- GitHub Actions
+- GHCR
+- Cloudflare DNS
+
+Initial compute/database provider:
+
+- DigitalOcean App Platform
+- DigitalOcean Managed PostgreSQL
+
+The application remains provider-independent.
+
+## Stack summary
+
+```text
+Node.js 22 LTS
+TypeScript 6
+
+Nx 23
+pnpm
+
+NestJS 12
+
+PostgreSQL
+Drizzle ORM
+Drizzle Kit
+PostgreSQL RLS
+
+Better Auth
+
+Zod / Standard Schema
+
+pg-boss
+
+OpenAPI 3.1
+Scalar
+
+Vitest
+Testcontainers
+
+OpenTelemetry
+
+oxlint
+oxfmt
+
+OCI
+OpenTofu
+GitHub Actions
+GHCR
+```
+
+## Explicitly not used initially
+
+- microservices;
+- Redis;
+- BullMQ;
+- RabbitMQ;
+- Kafka;
+- generalized CQRS;
+- Event Sourcing;
+- Kubernetes;
+- service mesh;
+- database per domain;
+- GraphQL inside Platform;
+- generic global repository abstraction.
+
+A new technology is added only when it solves a concrete problem not covered well by the current stack.
