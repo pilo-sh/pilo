@@ -7,6 +7,7 @@ import type {
 } from '../../application/identity.types.js';
 import type { Account } from '../../domain/account.js';
 import type { IdentitySettings } from '../../domain/identity-settings.js';
+import type { OAuthProviderSettings } from '../../domain/oauth-provider-settings.js';
 import {
   AccountAlreadyExistsError,
   AccountNotFoundError,
@@ -16,6 +17,12 @@ import {
   IdentityInvalidError,
   InvalidCodeError,
   InvalidCredentialsError,
+  OAuthDeniedError,
+  OAuthEmailAlreadyUsedError,
+  OAuthEmailMissingError,
+  OAuthFailedError,
+  OAuthProviderNotConfiguredError,
+  OAuthStateInvalidError,
   PasswordResetNotConfiguredError,
   ResetTokenInvalidError,
   SessionInvalidError,
@@ -26,6 +33,7 @@ import type {
   CodeSentResponse,
   CurrentSessionResponse,
   IdentitySettingsResponse,
+  OAuthProviderResponse,
   PasswordResetInspectionResponse,
   SignedInResponse,
 } from './identity.types.js';
@@ -67,7 +75,33 @@ export function toPasswordResetInspectionResponse(
   return { email: inspection.email, expiresAt: inspection.expiresAt.toISOString() };
 }
 
+// Never exposes the (encrypted) client secret.
+export function toOAuthProviderResponse(settings: OAuthProviderSettings): OAuthProviderResponse {
+  const { encryptedClientSecret: _secret, updatedAt, ...state } = settings.toState();
+  return { ...state, clientSecretSet: true, updatedAt: updatedAt.toISOString() };
+}
+
 export function toIdentityHttpError(error: unknown): unknown {
+  if (error instanceof OAuthProviderNotConfiguredError) {
+    return new HttpError(422, IDENTITY_ERROR_CODES.oauthProviderNotConfigured, error.message);
+  }
+  if (error instanceof OAuthDeniedError) {
+    return new HttpError(403, IDENTITY_ERROR_CODES.oauthDenied, error.message);
+  }
+  if (error instanceof OAuthStateInvalidError) {
+    return new HttpError(400, IDENTITY_ERROR_CODES.oauthStateInvalid, error.message);
+  }
+  if (error instanceof OAuthEmailAlreadyUsedError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.emailAlreadyUsed, error.message);
+  }
+  if (error instanceof OAuthEmailMissingError) {
+    return new HttpError(422, IDENTITY_ERROR_CODES.oauthEmailRequired, error.message);
+  }
+  if (error instanceof OAuthFailedError) {
+    return new HttpError(502, IDENTITY_ERROR_CODES.oauthFailed, error.message, {
+      details: { reason: error.reason },
+    });
+  }
   if (error instanceof InvalidCredentialsError) {
     return new HttpError(401, IDENTITY_ERROR_CODES.invalidCredentials, error.message, {
       details: { remainingAttempts: error.remainingAttempts },

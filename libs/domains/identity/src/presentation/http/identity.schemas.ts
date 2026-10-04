@@ -6,6 +6,11 @@ import {
   EMAIL_MAX_LENGTH,
   FIRST_NAME_MAX_LENGTH,
   LOCALE_PATTERN,
+  OAUTH_CLIENT_ID_MAX_LENGTH,
+  OAUTH_CLIENT_SECRET_MAX_LENGTH,
+  OAUTH_CODE_MAX_LENGTH,
+  OAUTH_PROVIDERS,
+  OAUTH_STATE_PATTERN,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RESET_TOKEN_PATTERN,
@@ -15,6 +20,7 @@ import {
 } from '../../domain/identity.constants.js';
 import {
   ACCOUNT_ID_EXAMPLE,
+  OAUTH_REDIRECT_URI_EXAMPLE,
   PASSWORD_RESET_URL_TEMPLATE_EXAMPLE,
   SESSION_ID_EXAMPLE,
 } from './identity.constants.js';
@@ -59,6 +65,29 @@ export const passwordResetInspectionResponseSchema = z.object({
   email: z.string(),
   expiresAt: z.iso.datetime(),
 });
+
+export const oauthProviderParamSchema = z.enum(OAUTH_PROVIDERS);
+export const startOAuthSchema = z.strictObject({
+  locale: localeSchema.optional().meta({ description: 'Locale of the account if it is created.' }),
+});
+export const oauthStartResponseSchema = z.object({
+  url: z.string().meta({ description: 'Provider authorization URL: redirect the browser there.' }),
+  state: z.string().meta({
+    description:
+      'Bind it to the browser (e.g. in a cookie), check it on the callback and send it back.',
+  }),
+});
+export const completeOAuthSchema = z
+  .strictObject({
+    state: z.string().regex(OAUTH_STATE_PATTERN),
+    code: z.string().min(1).max(OAUTH_CODE_MAX_LENGTH).optional(),
+    error: z.string().max(OAUTH_CODE_MAX_LENGTH).optional().meta({
+      description: 'The `error` the provider put on the callback (e.g. `access_denied`).',
+    }),
+  })
+  .refine((body) => body.code !== undefined || body.error !== undefined, {
+    message: 'code or error is required',
+  });
 
 export const updateProfileSchema = z
   .strictObject({
@@ -131,6 +160,32 @@ export const identitySettingsResponseSchema = z.object({
   passwordResetUrlTemplate: z.string().nullable(),
   updatedAt: z.iso.datetime().nullable(),
 });
+export const configureOAuthProviderSchema = z.strictObject({
+  clientId: z.string().trim().min(1).max(OAUTH_CLIENT_ID_MAX_LENGTH),
+  clientSecret: z
+    .string()
+    .min(1)
+    .max(OAUTH_CLIENT_SECRET_MAX_LENGTH)
+    .optional()
+    .meta({ description: 'Write-only. Required the first time; omitted keeps the stored secret.' }),
+  redirectUri: z.url().meta({
+    description: 'Callback page of the front registered at the provider.',
+    example: OAUTH_REDIRECT_URI_EXAMPLE,
+  }),
+  enabled: z.boolean(),
+});
+export const oauthProviderResponseSchema = z.object({
+  provider: z.enum(OAUTH_PROVIDERS),
+  clientId: z.string(),
+  clientSecretSet: z.boolean().meta({ description: 'The secret itself is never returned.' }),
+  redirectUri: z.string(),
+  enabled: z.boolean(),
+  updatedAt: z.iso.datetime(),
+});
+export const oauthProviderListResponseSchema = z.object({
+  items: z.array(oauthProviderResponseSchema),
+});
+
 export const accountSearchSchema = z.strictObject({ email: emailSchema });
 export const accountListResponseSchema = z.object({ items: z.array(accountResponseSchema) });
 export const changeAccessSchema = z.strictObject({ access: z.enum(ACCESS_LEVELS) });
@@ -159,3 +214,14 @@ export const IDENTITY_SETTINGS_OPENAPI = toOpenApiSchema(identitySettingsSchema,
 export const IDENTITY_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(identitySettingsResponseSchema);
 export const ACCOUNT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(accountListResponseSchema);
 export const CHANGE_ACCESS_OPENAPI = toOpenApiSchema(changeAccessSchema, 'input');
+export const START_OAUTH_OPENAPI = toOpenApiSchema(startOAuthSchema, 'input');
+export const OAUTH_START_RESPONSE_OPENAPI = toOpenApiSchema(oauthStartResponseSchema);
+export const COMPLETE_OAUTH_OPENAPI = toOpenApiSchema(completeOAuthSchema, 'input');
+export const CONFIGURE_OAUTH_PROVIDER_OPENAPI = toOpenApiSchema(
+  configureOAuthProviderSchema,
+  'input',
+);
+export const OAUTH_PROVIDER_RESPONSE_OPENAPI = toOpenApiSchema(oauthProviderResponseSchema);
+export const OAUTH_PROVIDER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  oauthProviderListResponseSchema,
+);

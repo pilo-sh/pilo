@@ -1,7 +1,22 @@
-import { Body, Controller, Get, Inject, Param, Patch, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
 import { ChangeAccountAccess } from '../../application/change-account-access.js';
+import { ConfigureOAuthProvider } from '../../application/configure-oauth-provider.js';
+import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
+import { RemoveOAuthProvider } from '../../application/remove-oauth-provider.js';
+import { OAUTH_PROVIDERS } from '../../domain/identity.constants.js';
 import { FindAccount } from '../../application/find-account.js';
 import { GetIdentitySettings } from '../../application/get-identity-settings.js';
 import { UpdateIdentitySettings } from '../../application/update-identity-settings.js';
@@ -10,6 +25,7 @@ import {
   toAccountResponse,
   toIdentityHttpError,
   toIdentitySettingsResponse,
+  toOAuthProviderResponse,
 } from './identity.mapper.js';
 import {
   ACCOUNT_LIST_RESPONSE_OPENAPI,
@@ -17,17 +33,26 @@ import {
   accountSearchSchema,
   CHANGE_ACCESS_OPENAPI,
   changeAccessSchema,
+  CONFIGURE_OAUTH_PROVIDER_OPENAPI,
+  configureOAuthProviderSchema,
   IDENTITY_SETTINGS_OPENAPI,
   IDENTITY_SETTINGS_RESPONSE_OPENAPI,
   identitySettingsSchema,
+  OAUTH_PROVIDER_LIST_RESPONSE_OPENAPI,
+  OAUTH_PROVIDER_RESPONSE_OPENAPI,
+  oauthProviderParamSchema,
 } from './identity.schemas.js';
 import type {
   AccountListResponse,
   AccountResponse,
   AccountSearchQuery,
   ChangeAccessBody,
+  ConfigureOAuthProviderBody,
   IdentitySettingsBody,
   IdentitySettingsResponse,
+  OAuthProviderListResponse,
+  OAuthProviderParam,
+  OAuthProviderResponse,
 } from './identity.types.js';
 
 @ApiTags('Admin · Identity')
@@ -39,6 +64,9 @@ export class IdentityAdminController {
     @Inject(UpdateIdentitySettings) private readonly updateSettings: UpdateIdentitySettings,
     @Inject(FindAccount) private readonly findAccount: FindAccount,
     @Inject(ChangeAccountAccess) private readonly changeAccess: ChangeAccountAccess,
+    @Inject(ListOAuthProviders) private readonly listProviders: ListOAuthProviders,
+    @Inject(ConfigureOAuthProvider) private readonly configureProvider: ConfigureOAuthProvider,
+    @Inject(RemoveOAuthProvider) private readonly removeProvider: RemoveOAuthProvider,
   ) {}
 
   @Get('identity/settings')
@@ -92,6 +120,53 @@ export class IdentityAdminController {
   ): Promise<AccountResponse> {
     try {
       return toAccountResponse(await this.changeAccess.execute({ accountId: id, ...body }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Get('identity/oauth-providers')
+  @ApiOperation({ summary: 'List the OAuth providers of the instance (secrets never returned)' })
+  @ApiResponse({ status: 200, schema: OAUTH_PROVIDER_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401)
+  async providers(): Promise<OAuthProviderListResponse> {
+    return { items: (await this.listProviders.execute()).map(toOAuthProviderResponse) };
+  }
+
+  @Put('identity/oauth-providers/:provider')
+  @ApiOperation({
+    summary: 'Configure an OAuth provider (client id, secret, callback page)',
+    description:
+      'The client secret is encrypted and write-only. Register `redirectUri` at the provider.',
+  })
+  @ApiParam({ name: 'provider', enum: OAUTH_PROVIDERS })
+  @ApiBody({ schema: CONFIGURE_OAUTH_PROVIDER_OPENAPI })
+  @ApiResponse({ status: 200, schema: OAUTH_PROVIDER_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401)
+  async configure(
+    @Param('provider', new ZodValidationPipe(oauthProviderParamSchema))
+    provider: OAuthProviderParam,
+    @Body(new ZodValidationPipe(configureOAuthProviderSchema)) body: ConfigureOAuthProviderBody,
+  ): Promise<OAuthProviderResponse> {
+    try {
+      return toOAuthProviderResponse(await this.configureProvider.execute({ provider, ...body }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Delete('identity/oauth-providers/:provider')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Remove an OAuth provider' })
+  @ApiParam({ name: 'provider', enum: OAUTH_PROVIDERS })
+  @ApiResponse({ status: 204, description: 'Provider removed.' })
+  @ApiErrorResponses(401, 422)
+  async remove(
+    @Param('provider', new ZodValidationPipe(oauthProviderParamSchema))
+    provider: OAuthProviderParam,
+  ): Promise<void> {
+    try {
+      await this.removeProvider.execute({ provider });
     } catch (error) {
       throw toIdentityHttpError(error);
     }

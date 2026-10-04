@@ -5,6 +5,8 @@ import type {
   accountSearchSchema,
   changeAccessSchema,
   codeSentResponseSchema,
+  completeOAuthSchema,
+  configureOAuthProviderSchema,
   completePasswordResetSchema,
   currentSessionResponseSchema,
   emailCheckResponseSchema,
@@ -12,12 +14,17 @@ import type {
   identitySettingsResponseSchema,
   identitySettingsSchema,
   inspectPasswordResetSchema,
+  oauthProviderListResponseSchema,
+  oauthProviderParamSchema,
+  oauthProviderResponseSchema,
+  oauthStartResponseSchema,
   passwordResetInspectionResponseSchema,
   requestPasswordResetSchema,
   resendCodeSchema,
   signedInResponseSchema,
   signInSchema,
   signUpSchema,
+  startOAuthSchema,
   updateProfileSchema,
   verifyCodeSchema,
 } from './identity.schemas.js';
@@ -42,3 +49,10 @@ export type RequestPasswordResetBody = z.output<typeof requestPasswordResetSchem
 export type InspectPasswordResetBody = z.output<typeof inspectPasswordResetSchema>;
 export type CompletePasswordResetBody = z.output<typeof completePasswordResetSchema>;
 export type PasswordResetInspectionResponse = z.infer<typeof passwordResetInspectionResponseSchema>;
+export type OAuthProviderParam = z.output<typeof oauthProviderParamSchema>;
+export type StartOAuthBody = z.output<typeof startOAuthSchema>;
+export type OAuthStartResponse = z.infer<typeof oauthStartResponseSchema>;
+export type CompleteOAuthBody = z.output<typeof completeOAuthSchema>;
+export type ConfigureOAuthProviderBody = z.output<typeof configureOAuthProviderSchema>;
+export type OAuthProviderResponse = z.infer<typeof oauthProviderResponseSchema>;
+export type OAuthProviderListResponse = z.infer<typeof oauthProviderListResponseSchema>;

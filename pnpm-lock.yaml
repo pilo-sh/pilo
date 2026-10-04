@@ -322,6 +322,9 @@ importers:
       '@pilo-platform/database':
         specifier: workspace:^
         version: link:../../shared/database
+      '@pilo-platform/encryption':
+        specifier: workspace:^
+        version: link:../../shared/encryption
       '@pilo-platform/http':
         specifier: workspace:^
         version: link:../../shared/http

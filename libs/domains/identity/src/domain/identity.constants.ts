@@ -35,6 +35,15 @@ export const PASSWORD_RESET_TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 export const URL_TEMPLATE_MAX_LENGTH = 500;
 export const URL_TEMPLATE_PROTOCOLS = ['https:', 'http:'];
 
+// OAuth providers an instance can configure (client id, secret, redirect URI of its front).
+export const OAUTH_PROVIDERS = ['google', 'github'] as const;
+export const OAUTH_CLIENT_ID_MAX_LENGTH = 255;
+export const OAUTH_CLIENT_SECRET_MAX_LENGTH = 1024;
+export const OAUTH_STATE_PATTERN = /^[A-Za-z0-9_-]{16,256}$/;
+export const OAUTH_CODE_MAX_LENGTH = 2048;
+// Locale of accounts created through OAuth when the caller gives none.
+export const DEFAULT_LOCALE = 'en';
+
 // Attempt limits (docs/platform-needs.md): 5 wrong passwords → 60 s, 3 wrong codes → 15 min.
 export const ATTEMPT_POLICIES = {
   signIn: { scope: 'sign-in', maxFailures: 5, lockSeconds: 60 },

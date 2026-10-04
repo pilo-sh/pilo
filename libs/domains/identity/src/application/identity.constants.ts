@@ -5,6 +5,7 @@ export const AUTHENTICATOR = Symbol('AUTHENTICATOR');
 export const ACCOUNT_REPOSITORY = Symbol('ACCOUNT_REPOSITORY');
 export const ATTEMPT_COUNTER_REPOSITORY = Symbol('ATTEMPT_COUNTER_REPOSITORY');
 export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY');
+export const OAUTH_PROVIDER_REPOSITORY = Symbol('OAUTH_PROVIDER_REPOSITORY');
 // Provided by apps/api, which connects it to the notifications domain.
 export const IDENTITY_EMAIL_NOTIFIER = Symbol('IDENTITY_EMAIL_NOTIFIER');
 
@@ -27,6 +28,11 @@ export const IDENTITY_RATE_LIMITS = {
   signInPerIp: {
     name: 'identity.sign-in.ip',
     limit: 50,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  oauthCallbackPerIp: {
+    name: 'identity.oauth-callback.ip',
+    limit: 30,
     windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
   },
   passwordResetPerIp: {

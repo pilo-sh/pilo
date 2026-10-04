@@ -1,14 +1,19 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo-platform/database';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
 import { generateId } from '@pilo-platform/ids';
 import { RATE_LIMITER, type RateLimiter } from '@pilo-platform/rate-limit';
 import { ChangeAccountAccess } from './application/change-account-access.js';
 import { CheckEmail } from './application/check-email.js';
+import { CompleteOAuth } from './application/complete-oauth.js';
 import { CompletePasswordReset } from './application/complete-password-reset.js';
+import { ConfigureOAuthProvider } from './application/configure-oauth-provider.js';
 import { FindAccount } from './application/find-account.js';
 import { GetCurrentSession } from './application/get-current-session.js';
 import { GetIdentitySettings } from './application/get-identity-settings.js';
 import { InspectPasswordReset } from './application/inspect-password-reset.js';
+import { ListOAuthProviders } from './application/list-oauth-providers.js';
+import { RemoveOAuthProvider } from './application/remove-oauth-provider.js';
 import {
   ACCOUNT_REPOSITORY,
   ATTEMPT_COUNTER_REPOSITORY,
@@ -17,6 +22,7 @@ import {
   IDENTITY_EMAIL_NOTIFIER,
   IDENTITY_OPTIONS,
   IDENTITY_SETTINGS_REPOSITORY,
+  OAUTH_PROVIDER_REPOSITORY,
 } from './application/identity.constants.js';
 import type {
   AccountRepository,
@@ -24,12 +30,14 @@ import type {
   Authenticator,
   IdentityEmailNotifier,
   IdentitySettingsRepository,
+  OAuthProviderRepository,
 } from './application/identity.types.js';
 import { RequestPasswordReset } from './application/request-password-reset.js';
 import { ResendVerificationCode } from './application/resend-verification-code.js';
 import { SignIn } from './application/sign-in.js';
 import { SignOut } from './application/sign-out.js';
 import { SignUp } from './application/sign-up.js';
+import { StartOAuth } from './application/start-oauth.js';
 import { UpdateIdentitySettings } from './application/update-identity-settings.js';
 import { UpdateMyProfile } from './application/update-my-profile.js';
 import { VerifySignUpCode } from './application/verify-sign-up-code.js';
@@ -39,15 +47,16 @@ import {
   VERIFICATION_CODE_TTL_SECONDS,
 } from './domain/identity.constants.js';
 import type { IdentityModuleOptions } from './domain/identity.types.js';
-import { createBetterAuth } from './infrastructure/better-auth.js';
 import { BetterAuthAuthenticator } from './infrastructure/better-auth-authenticator.js';
-import type { BetterAuthInstance } from './infrastructure/identity.types.js';
+import { BetterAuthRegistry } from './infrastructure/better-auth-registry.js';
 import { PostgresAccountRepository } from './infrastructure/postgres-account.repository.js';
 import { PostgresAttemptCounterRepository } from './infrastructure/postgres-attempt-counter.repository.js';
 import { PostgresIdentitySettingsRepository } from './infrastructure/postgres-identity-settings.repository.js';
+import { PostgresOAuthProviderRepository } from './infrastructure/postgres-oauth-provider.repository.js';
 import { AuthController } from './presentation/http/auth.controller.js';
 import { IdentityAdminController } from './presentation/http/identity-admin.controller.js';
 import { MeController } from './presentation/http/me.controller.js';
+import { OAuthController } from './presentation/http/oauth.controller.js';
 
 function idFor(model: string): string {
   return generateId(ID_PREFIXES[model as keyof typeof ID_PREFIXES] ?? 'id');
@@ -60,7 +69,7 @@ export class IdentityModule {
   static forRoot(options: IdentityModuleOptions): DynamicModule {
     return {
       module: IdentityModule,
-      controllers: [AuthController, MeController, IdentityAdminController],
+      controllers: [AuthController, OAuthController, MeController, IdentityAdminController],
       providers: [
         { provide: IDENTITY_OPTIONS, useValue: options },
         {
@@ -79,6 +88,11 @@ export class IdentityModule {
           inject: [DATABASE],
         },
         {
+          provide: OAUTH_PROVIDER_REPOSITORY,
+          useFactory: (db: Database) => new PostgresOAuthProviderRepository(db),
+          inject: [DATABASE],
+        },
+        {
           provide: BETTER_AUTH,
           useFactory: (
             db: Database,
@@ -86,47 +100,57 @@ export class IdentityModule {
             accounts: AccountRepository,
             settings: IdentitySettingsRepository,
             notifier: IdentityEmailNotifier,
+            providers: OAuthProviderRepository,
+            cipher: SecretCipher,
           ) =>
-            createBetterAuth(db, {
-              secret: moduleOptions.authSecret,
-              generateId: idFor,
-              sendVerificationCode: async (email, code) => {
-                const account = await accounts.findByEmail(email);
-                if (account) {
-                  await notifier.sendVerificationCode({
-                    email,
-                    code,
-                    firstName: account.firstName,
-                    locale: account.locale,
-                    expiresInMinutes: VERIFICATION_CODE_TTL_SECONDS / 60,
-                  });
-                }
+            new BetterAuthRegistry(
+              db,
+              {
+                secret: moduleOptions.authSecret,
+                generateId: idFor,
+                sendVerificationCode: async (email, code) => {
+                  const account = await accounts.findByEmail(email);
+                  if (account) {
+                    await notifier.sendVerificationCode({
+                      email,
+                      code,
+                      firstName: account.firstName,
+                      locale: account.locale,
+                      expiresInMinutes: VERIFICATION_CODE_TTL_SECONDS / 60,
+                    });
+                  }
+                },
+                sendPasswordReset: async (email, token) => {
+                  const account = await accounts.findByEmail(email);
+                  const resetUrl = (await settings.get()).passwordResetUrlFor(token);
+                  if (account && resetUrl) {
+                    await notifier.sendPasswordResetLink({
+                      email,
+                      resetUrl,
+                      firstName: account.firstName,
+                      locale: account.locale,
+                      expiresInMinutes: PASSWORD_RESET_TTL_SECONDS / 60,
+                    });
+                  }
+                },
+                signUpAccess: async () => (await settings.get()).signUpAccess,
               },
-              sendPasswordReset: async (email, token) => {
-                const account = await accounts.findByEmail(email);
-                const resetUrl = (await settings.get()).passwordResetUrlFor(token);
-                if (account && resetUrl) {
-                  await notifier.sendPasswordResetLink({
-                    email,
-                    resetUrl,
-                    firstName: account.firstName,
-                    locale: account.locale,
-                    expiresInMinutes: PASSWORD_RESET_TTL_SECONDS / 60,
-                  });
-                }
-              },
-            }),
+              providers,
+              cipher,
+            ),
           inject: [
             DATABASE,
             IDENTITY_OPTIONS,
             ACCOUNT_REPOSITORY,
             IDENTITY_SETTINGS_REPOSITORY,
             IDENTITY_EMAIL_NOTIFIER,
+            OAUTH_PROVIDER_REPOSITORY,
+            SECRET_CIPHER,
           ],
         },
         {
           provide: AUTHENTICATOR,
-          useFactory: (auth: BetterAuthInstance) => new BetterAuthAuthenticator(auth),
+          useFactory: (registry: BetterAuthRegistry) => new BetterAuthAuthenticator(registry),
           inject: [BETTER_AUTH],
         },
         {
@@ -219,6 +243,38 @@ export class IdentityModule {
             rateLimiter: RateLimiter,
           ) => new CompletePasswordReset(authenticator, accounts, counters, rateLimiter),
           inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, ATTEMPT_COUNTER_REPOSITORY, RATE_LIMITER],
+        },
+        {
+          provide: StartOAuth,
+          useFactory: (authenticator: Authenticator, providers: OAuthProviderRepository) =>
+            new StartOAuth(authenticator, providers),
+          inject: [AUTHENTICATOR, OAUTH_PROVIDER_REPOSITORY],
+        },
+        {
+          provide: CompleteOAuth,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            providers: OAuthProviderRepository,
+            rateLimiter: RateLimiter,
+          ) => new CompleteOAuth(authenticator, accounts, providers, rateLimiter),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, OAUTH_PROVIDER_REPOSITORY, RATE_LIMITER],
+        },
+        {
+          provide: ListOAuthProviders,
+          useFactory: (providers: OAuthProviderRepository) => new ListOAuthProviders(providers),
+          inject: [OAUTH_PROVIDER_REPOSITORY],
+        },
+        {
+          provide: ConfigureOAuthProvider,
+          useFactory: (providers: OAuthProviderRepository, cipher: SecretCipher) =>
+            new ConfigureOAuthProvider(providers, cipher),
+          inject: [OAUTH_PROVIDER_REPOSITORY, SECRET_CIPHER],
+        },
+        {
+          provide: RemoveOAuthProvider,
+          useFactory: (providers: OAuthProviderRepository) => new RemoveOAuthProvider(providers),
+          inject: [OAUTH_PROVIDER_REPOSITORY],
         },
         {
           provide: GetIdentitySettings,

@@ -7,6 +7,7 @@ export const IDENTITY_CONSTRAINTS = {
   accountsUserIndex: 'auth_accounts_user_id_idx',
   verificationsIdentifierIndex: 'auth_verifications_identifier_idx',
   attemptsPrimaryKey: 'authentication_attempts_pkey',
+  accountsProviderIndex: 'auth_accounts_provider_account_idx',
   singleSettingsRowCheck: 'identity_settings_single_row_check',
 } as const;
 
@@ -23,6 +24,27 @@ export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
 
 // Password reset tokens are stored hashed: a database leak does not expose usable links.
 export const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
+
+// OAuth runs without a browser on Platform's side: Better Auth's redirects after the callback
+// are only read to learn the outcome (success, or the error code).
+export const OAUTH_SUCCESS_URL = `${BETTER_AUTH_INTERNAL_BASE_URL}/oauth/success`;
+export const OAUTH_ERROR_URL = `${BETTER_AUTH_INTERNAL_BASE_URL}/oauth/error`;
+export const OAUTH_STATE_PARAMETER = 'state';
+export const OAUTH_ERROR_PARAMETER = 'error';
+
+// Callback error codes of Better Auth, translated into OAuth results.
+export const OAUTH_CALLBACK_ERRORS = {
+  denied: 'access_denied',
+  emailAlreadyUsed: 'account_not_linked',
+  emailMissing: ['email_not_found', 'email_not_verified'],
+  stateInvalid: [
+    'state_mismatch',
+    'state_not_found',
+    'invalid_callback_request',
+    'state_security_mismatch',
+  ],
+} as const;
+export const UNKNOWN_OAUTH_FAILURE = 'unknown';
 
 // Better Auth provider ids → Platform sign-in methods.
 export const PROVIDER_SIGN_IN_METHODS: Record<string, SignInMethod> = {
