@@ -1,0 +1,40 @@
+// A kind of background job and its retry policy, declared by the domain that owns it.
+export interface JobDefinition<TData extends object> {
+  // Unique queue name, e.g. `notifications.deliver-email`.
+  name: string;
+  retryLimit: number;
+  retryDelaySeconds: number;
+  retryBackoff: boolean;
+  expireInSeconds: number;
+  // Type marker only: never set at runtime.
+  readonly data?: TData;
+}
+
+export interface JobContext {
+  jobId: string;
+  retryCount: number;
+}
+
+export type JobHandler<TData extends object> = (data: TData, context: JobContext) => Promise<void>;
+
+// Used by the API and use cases to schedule work.
+export interface JobQueue {
+  enqueue<TData extends object>(definition: JobDefinition<TData>, data: TData): Promise<string>;
+}
+
+// Used by the worker process to consume jobs.
+export interface JobRunner {
+  work<TData extends object>(
+    definition: JobDefinition<TData>,
+    handler: JobHandler<TData>,
+  ): Promise<void>;
+}
+
+export type JobsRole = 'producer' | 'worker';
+
+export interface JobsModuleOptions {
+  databaseUrl: string;
+  poolMax: number;
+  // Producers only enqueue; workers also consume and run pg-boss maintenance.
+  role: JobsRole;
+}

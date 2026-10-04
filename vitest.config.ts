@@ -2,7 +2,7 @@ import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
 // Workspace packages are resolved to their TypeScript sources (custom export condition).
-const conditions = ['@pilo-platform/source', 'module', 'node', 'development|production'];
+const conditions = ['@pilo-platform/source', 'node', 'development|production'];
 
 export default defineConfig({
   // SWC emits the decorator metadata NestJS relies on.
