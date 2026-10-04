@@ -3,6 +3,23 @@ import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swag
 import { ADMIN_SECURITY_SCHEME, API_KEY_SECURITY_SCHEME } from '@pilo-platform/http';
 import { API_VERSION, OPENAPI_VERSION } from './api.constants.js';
 
+function parameterKey(parameter: unknown): string {
+  const { in: location, name } = parameter as { in?: string; name?: string };
+  return `${location ?? ''}:${name ?? ''}`;
+}
+
+// Parameter order depends on how decorators were compiled (tsc for the build, SWC in tests):
+// sorting them keeps the committed contract deterministic.
+function sortParameters(document: OpenAPIObject): OpenAPIObject {
+  for (const path of Object.values(document.paths)) {
+    for (const operation of Object.values(path)) {
+      const parameters = (operation as { parameters?: unknown[] } | undefined)?.parameters;
+      parameters?.sort((a, b) => parameterKey(a).localeCompare(parameterKey(b)));
+    }
+  }
+  return document;
+}
+
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setOpenAPIVersion(OPENAPI_VERSION)
@@ -24,5 +41,5 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       API_KEY_SECURITY_SCHEME,
     )
     .build();
-  return SwaggerModule.createDocument(app, config);
+  return sortParameters(SwaggerModule.createDocument(app, config));
 }
