@@ -33,6 +33,7 @@ Contract: `apps/api/openapi.json`.
 apps/api                     composition root and HTTP facade
 apps/worker                  background jobs (pg-boss)
 libs/domains/api-keys        API keys of the instance
+libs/domains/identity        accounts, sign-up, sign-in, sessions (Better Auth)
 libs/domains/early-access    early access requests, profile whitelist, referral settings
 libs/domains/contact         contact messages, topic whitelist, team notifications
 libs/domains/notifications   email settings, templates, delivery
