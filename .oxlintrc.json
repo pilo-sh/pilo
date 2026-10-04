@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "env": {
+    "builtin": true,
+    "node": true
+  },
+  "ignorePatterns": ["**/dist/**", ".nx/**", "**/migrations/**"],
+  "rules": {
+    // reflect-metadata must be imported for its side effect by the NestJS entrypoints.
+    "import/no-unassigned-import": ["error", { "allow": ["reflect-metadata"] }]
+  },
+  "overrides": [
+    {
+      // Tests drive sequential scenarios (successive requests against a limit).
+      "files": ["**/*.spec.ts", "**/*.int-spec.ts"],
+      "rules": { "no-await-in-loop": "off" }
+    },
+    {
+      // NestJS modules are classes decorated with metadata only.
+      "files": ["**/*.module.ts"],
+      "rules": { "typescript/no-extraneous-class": "off" }
+    }
+  ]
+}

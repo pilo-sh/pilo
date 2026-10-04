@@ -1,0 +1,13 @@
+# Git hooks, installed by `pnpm install` (prepare script).
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
+
+# Server-side branch protection remains the real guarantee (docs/CONTRIBUTING.md):
+# this hook only rejects direct pushes to main locally (bypassable with --no-verify).
+pre-push:
+  commands:
+    protect-main:
+      use_stdin: true
+      run: node scripts/check-push-target.mjs

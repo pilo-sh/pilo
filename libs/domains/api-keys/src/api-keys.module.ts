@@ -1,0 +1,49 @@
+import { Module } from '@nestjs/common';
+import { DATABASE, type Database } from '@pilo-platform/database';
+import { API_KEY_REPOSITORY, API_KEY_SECRETS } from './application/api-keys.constants.js';
+import type { ApiKeyRepository, ApiKeySecrets } from './application/api-keys.types.js';
+import { AuthenticateApiKey } from './application/authenticate-api-key.js';
+import { CreateApiKey } from './application/create-api-key.js';
+import { ListApiKeys } from './application/list-api-keys.js';
+import { RevokeApiKey } from './application/revoke-api-key.js';
+import { CryptoApiKeySecrets } from './infrastructure/crypto-api-key-secrets.js';
+import { PostgresApiKeyRepository } from './infrastructure/postgres-api-key.repository.js';
+import { ApiKeysAdminController } from './presentation/http/api-keys-admin.controller.js';
+
+// Use cases stay framework-free: they are wired here with factories.
+@Module({
+  controllers: [ApiKeysAdminController],
+  providers: [
+    {
+      provide: API_KEY_REPOSITORY,
+      useFactory: (db: Database) => new PostgresApiKeyRepository(db),
+      inject: [DATABASE],
+    },
+    { provide: API_KEY_SECRETS, useClass: CryptoApiKeySecrets },
+    {
+      provide: CreateApiKey,
+      useFactory: (apiKeys: ApiKeyRepository, secrets: ApiKeySecrets) =>
+        new CreateApiKey(apiKeys, secrets),
+      inject: [API_KEY_REPOSITORY, API_KEY_SECRETS],
+    },
+    {
+      provide: ListApiKeys,
+      useFactory: (apiKeys: ApiKeyRepository) => new ListApiKeys(apiKeys),
+      inject: [API_KEY_REPOSITORY],
+    },
+    {
+      provide: RevokeApiKey,
+      useFactory: (apiKeys: ApiKeyRepository) => new RevokeApiKey(apiKeys),
+      inject: [API_KEY_REPOSITORY],
+    },
+    {
+      provide: AuthenticateApiKey,
+      useFactory: (apiKeys: ApiKeyRepository, secrets: ApiKeySecrets) =>
+        new AuthenticateApiKey(apiKeys, secrets),
+      inject: [API_KEY_REPOSITORY, API_KEY_SECRETS],
+    },
+  ],
+  // apps/api authenticates runtime callers through this use case.
+  exports: [AuthenticateApiKey],
+})
+export class ApiKeysModule {}

@@ -1,4 +1,4 @@
-# Pilo Platform — Security
+# Platform — Security
 
 ## Security model
 
@@ -82,13 +82,26 @@ Never log:
 - private keys;
 - service credentials.
 
-## Service-to-service auth
+## Instance credentials
 
-Internal service calls still require authentication.
+Each instance has two kinds of credentials (ADR-007):
 
-Network location is not sufficient trust.
+- the **admin secret** (`ADMIN_SECRET`), injected by Pilo at deployment, protects the admin API. It is rotated by redeploying the instance with a new secret;
+- **API keys**, created through the admin API, protect the runtime API.
 
-Use TLS plus explicit service credentials or an equivalent portable mechanism.
+API keys:
+
+- are high-entropy random secrets with a visible prefix (`sk_`);
+- are returned once at creation and stored only as a SHA-256 hash (a slow hash is unnecessary for random keys);
+- are compared through their hash, never in clear;
+- can be revoked; revoked keys are kept for audit and always rejected;
+- are never logged.
+
+Network location is never sufficient trust: every request carries a credential, over TLS.
+
+## Secrets configured at runtime
+
+Secrets configured through the admin API (for example email provider credentials) are encrypted at rest with a key injected by Pilo, never returned by the API after creation, and never logged.
 
 ## Webhooks
 

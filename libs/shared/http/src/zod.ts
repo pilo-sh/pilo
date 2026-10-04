@@ -1,0 +1,36 @@
+import { type PipeTransform } from '@nestjs/common';
+import type { SchemaObject } from '@nestjs/swagger';
+import { z } from 'zod';
+import { HTTP_ERROR_CODES, MAX_REPORTED_VALIDATION_ISSUES } from './http.constants.js';
+import { HttpError } from './http-error.js';
+import type { SchemaDirection } from './http.types.js';
+
+// Boundary validation (docs/SECURITY.md → Input validation): one Zod schema validates the
+// input and documents it in OpenAPI, so both cannot drift apart.
+export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unknown, z.output<T>> {
+  constructor(private readonly schema: T) {}
+
+  transform(value: unknown): z.output<T> {
+    const result = this.schema.safeParse(value);
+    if (!result.success) {
+      const details = result.error.issues
+        .slice(0, MAX_REPORTED_VALIDATION_ISSUES)
+        .map((issue) =>
+          issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
+        )
+        .join('; ');
+      throw new HttpError(400, HTTP_ERROR_CODES.invalidRequest, `Invalid request: ${details}`);
+    }
+    return result.data;
+  }
+}
+
+// OpenAPI 3.1 schema objects are JSON Schema 2020-12.
+export function toOpenApiSchema(schema: z.ZodType, io: SchemaDirection = 'output'): SchemaObject {
+  const { $schema: _ignored, ...jsonSchema } = z.toJSONSchema(schema, {
+    target: 'draft-2020-12',
+    io,
+    unrepresentable: 'any',
+  });
+  return jsonSchema as SchemaObject;
+}

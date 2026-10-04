@@ -1,0 +1,34 @@
+export class EarlyAccessRequestInvalidError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EarlyAccessRequestInvalidError';
+  }
+}
+
+export class EarlyAccessRequestNotFoundError extends Error {
+  constructor(readonly requestId: string) {
+    super('Early access request not found');
+    this.name = 'EarlyAccessRequestNotFoundError';
+  }
+}
+
+export class EarlyAccessProfileNotAllowedError extends Error {
+  constructor(readonly profile: string) {
+    super(`Profile "${profile}" is not in the instance's profile whitelist`);
+    this.name = 'EarlyAccessProfileNotAllowedError';
+  }
+}
+
+export class EarlyAccessProfileAlreadyExistsError extends Error {
+  constructor(readonly profile: string) {
+    super(`Profile "${profile}" already exists`);
+    this.name = 'EarlyAccessProfileAlreadyExistsError';
+  }
+}
+
+export class EarlyAccessProfileNotFoundError extends Error {
+  constructor(readonly profile: string) {
+    super(`Profile "${profile}" not found`);
+    this.name = 'EarlyAccessProfileNotFoundError';
+  }
+}

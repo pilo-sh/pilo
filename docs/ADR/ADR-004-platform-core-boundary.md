@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Superseded by ADR-007: Platform no longer calls Core. The Pilo BFF creates and deletes Core apps; a Platform project only stores a generic external reference.
 
 ## Decision
 

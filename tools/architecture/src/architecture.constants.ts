@@ -1,0 +1,17 @@
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+export const SOURCE_ROOTS = ['apps', 'libs', 'tools'];
+export const DOMAINS_DIRECTORY = 'libs/domains';
+
+export const IMPORT_PATTERN = /(?:import|export)\s(?:[^'"]*?\sfrom\s)?['"]([^'"]+)['"]/g;
+export const TECHNICAL_IMPORT_PATTERN =
+  /^(@nestjs\/|drizzle-orm|pg$|express$|@pilo-platform\/(database|http)$)/;
+
+export const TEST_FILE_PATTERN = /\.(spec|int-spec)\.ts$/;
+
+// Code conventions (docs/DEVELOPMENT.md → Code conventions).
+export const TYPES_FILE_PATTERN = /\.types\.ts$/;
+export const CONSTANTS_FILE_PATTERN = /\.(constants|schemas|schema)\.ts$/;
+export const TOP_LEVEL_TYPE_PATTERN = /^(export )?(interface |type [A-Za-z]+\s?[=<])/m;
+export const TOP_LEVEL_CONST_PATTERN = /^(export )?const (?!\w+ = createParamDecorator\()/m;

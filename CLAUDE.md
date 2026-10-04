@@ -1,6 +1,6 @@
-# Pilo Platform — Agent Instructions
+# Platform — Agent Instructions
 
-This repository contains the SaaS business backend for Pilo.
+This repository contains Platform: a generic SaaS backend product. Pilo deploys one dedicated instance per customer (ADR-007); Pilo is the first customer.
 
 Before modifying the project, read:
 
@@ -12,6 +12,7 @@ Before modifying the project, read:
 6. `docs/SECURITY.md`
 7. `docs/API.md`
 8. `docs/CONTRIBUTING.md`
+9. `docs/ADR/`, especially ADR-007
 
 ## Core rules
 
@@ -25,6 +26,11 @@ Before modifying the project, read:
 8. Any production-impacting change must include tests.
 9. Do not share Platform persistence models with frontend applications.
 10. Do not introduce Redis, Kafka, RabbitMQ, Kubernetes, microservices, CQRS, Event Sourcing, or a new infrastructure service without an explicit architectural decision.
+11. Business domains live in `libs/domains/<domain>`; cross-cutting packages in `libs/shared/<package>`.
+12. Interfaces and types live in `*.types.ts` files and constants in `*.constants.ts` files, never inline in code files (`docs/DEVELOPMENT.md` → Code conventions).
+13. Platform stays generic: no customer-specific concept, value or integration (no Pilo, no Core).
+14. Business catalogs (profiles, topics, plans, links, email settings…) are instance data managed through the admin API, never hardcoded.
+15. Platform never calls the customer's other systems; the customer's backend synchronizes them.
 
 ## Definition of done
 
@@ -45,5 +51,6 @@ A task is not complete until:
 - Database migrations never run automatically from every API replica.
 - Never commit secrets.
 - Never destroy a production database during an automatic provider switch.
-- Keep `api.platform.pilo.sh` stable.
+- Never depend on a fixed hostname: Pilo chooses each instance's hostname.
+- Migrations must stay backward compatible: Pilo upgrades every instance.
 - Provider differences stay under `infra/providers`.

@@ -1,0 +1,84 @@
+import { readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { DOMAINS_DIRECTORY, ROOT, TECHNICAL_IMPORT_PATTERN } from './architecture.constants.js';
+import type { SourceFile } from './architecture.types.js';
+import { sources } from './sources.js';
+
+// Domain boundaries (CLAUDE.md, docs/ARCHITECTURE.md → Dependency rules), checked on every
+// test run: oxlint has no equivalent of Nx's module boundary rule.
+const domains = readdirSync(join(ROOT, DOMAINS_DIRECTORY));
+const domainFiles = domains.flatMap((domain) =>
+  sources(join(DOMAINS_DIRECTORY, domain, 'src')).map((file) => Object.assign(file, { domain })),
+);
+
+function violations(
+  files: SourceFile[],
+  isForbidden: (specifier: string, file: SourceFile) => boolean,
+): string[] {
+  return files.flatMap((file) =>
+    file.imports
+      .filter((specifier) => isForbidden(specifier, file))
+      .map((specifier) => `${file.path} → ${specifier}`),
+  );
+}
+
+describe('architecture boundaries', () => {
+  it('finds the domains', () => {
+    expect(domains.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the domain layer free of frameworks, persistence and other layers', () => {
+    const domainLayer = domainFiles.filter((file) =>
+      file.path.includes(`${sep}src${sep}domain${sep}`),
+    );
+    expect(
+      violations(
+        domainLayer,
+        (specifier) =>
+          TECHNICAL_IMPORT_PATTERN.test(specifier) ||
+          /^\.\.\/(application|infrastructure|presentation)/.test(specifier),
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps the application layer on abstractions', () => {
+    const applicationLayer = domainFiles.filter((file) =>
+      file.path.includes(`${sep}src${sep}application${sep}`),
+    );
+    expect(
+      violations(
+        applicationLayer,
+        (specifier) =>
+          TECHNICAL_IMPORT_PATTERN.test(specifier) ||
+          /^\.\.\/(infrastructure|presentation)/.test(specifier),
+      ),
+    ).toEqual([]);
+  });
+
+  it('never lets a domain import another domain', () => {
+    expect(
+      violations(domainFiles, (specifier, file) =>
+        domains.some(
+          (other) =>
+            other !== file.domain &&
+            (specifier === `@pilo-platform/${other}` ||
+              specifier.startsWith(`@pilo-platform/${other}/`) ||
+              specifier.includes(`/${other}/`)),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps apps/api away from persistence and domain internals', () => {
+    expect(
+      violations(
+        sources('apps/api/src'),
+        (specifier) =>
+          specifier.startsWith('drizzle-orm') ||
+          /^@pilo-platform\/[^/]+\/.+/.test(specifier) ||
+          specifier.includes('libs/'),
+      ),
+    ).toEqual([]);
+  });
+});

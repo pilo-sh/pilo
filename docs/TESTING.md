@@ -1,4 +1,4 @@
-# Pilo Platform — Testing
+# Platform — Testing
 
 ## Goals
 
@@ -67,6 +67,24 @@ Verify:
 - error mapping;
 - serialization;
 - OpenAPI-sensitive contract behavior.
+
+## Instance and credential tests
+
+Test at least:
+
+- admin routes reject missing, wrong and API-key credentials;
+- runtime routes reject missing, unknown and revoked API keys, and the admin secret;
+- API key secrets are never stored, returned after creation or logged;
+- a new instance starts empty and catalogs/settings only come from the admin API;
+- values outside an instance whitelist are rejected.
+
+## Upgrade tests
+
+Pilo upgrades every instance (ADR-007). From the first release on, every schema migration must be tested from the previous released version:
+
+- apply the previous release's migrations and seed representative data;
+- apply the new migrations;
+- check data preservation and that the previous API version still works against the new schema during rollout.
 
 ## Multi-tenant tests
 

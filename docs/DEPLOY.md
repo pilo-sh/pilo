@@ -1,6 +1,23 @@
-# Pilo Platform — Deployment
+# Platform — Deployment
 
-> Deployment, operations and provider-portability contract for `pilo-platform`.
+> Deployment, operations and provider-portability contract of a Platform instance.
+
+## Who deploys
+
+Platform is deployed by **Pilo**, one dedicated instance per customer (ADR-007):
+
+```text
+this repository
+  → immutable OCI image (one per commit, pushed to the registry)
+  → runtime contract: commands, environment, health checks, migration job
+
+Pilo (control plane, separate repository)
+  → provisions each instance: API, migration job, worker, PostgreSQL, DNS, TLS, secrets
+  → upgrades every instance to a new image version
+  → monitors instances and gives the founder an admin interface
+```
+
+This repository never contains customer- or instance-specific deployment configuration. The rest of this document is the contract Pilo relies on.
 
 ## Objectives
 
@@ -18,15 +35,15 @@ Provider changes must not require changes to:
 
 Stateless migration should be highly automated. Stateful migration remains controlled.
 
-## Stable hostname
+## Hostnames
 
-Platform API:
+Each instance gets its own hostname from Pilo, for example:
 
 ```text
-api.platform.pilo.sh
+api.pilo.pilo.sh
 ```
 
-Consumers must never depend on provider-generated hostnames.
+Custom domains may follow. Platform never depends on its hostname, and consumers never depend on provider-generated hostnames.
 
 ## Runtime topology
 
@@ -80,7 +97,7 @@ Never rebuild application code during promotion.
 API:
 
 ```bash
-node dist/apps/api/main.js
+node apps/api/dist/main.js
 ```
 
 Worker:
@@ -92,7 +109,7 @@ node dist/apps/worker/main.js
 Migration:
 
 ```bash
-node dist/tools/migrate.js
+node tools/migrate/dist/migrate.js
 ```
 
 A provider configures only:
@@ -113,9 +130,8 @@ Typical variables:
 NODE_ENV
 PORT
 DATABASE_URL
+ADMIN_SECRET
 AUTH_SECRET
-CORE_BASE_URL
-CORE_SERVICE_TOKEN
 LOG_LEVEL
 OTEL_SERVICE_NAME
 OTEL_EXPORTER_OTLP_ENDPOINT
@@ -148,9 +164,7 @@ Secret rotation must not require an application rebuild.
 
 ## Infrastructure as Code
 
-Use OpenTofu.
-
-Target structure:
+Infrastructure is provisioned by Pilo with OpenTofu, outside this repository. The target structure of that tooling is:
 
 ```text
 infra/
@@ -236,13 +250,9 @@ Provider-specific optimizations are allowed only when they remain confined to in
 
 ## Deployment configuration
 
-```text
-deploy/
-├── staging.yaml
-└── production.yaml
-```
+Per-instance deployment configuration is generated and stored by Pilo, never in this repository.
 
-Example:
+Example of what Pilo keeps for one instance:
 
 ```yaml
 provider: digitalocean
@@ -253,7 +263,7 @@ image:
   tag: sha-abc123
 
 api:
-  hostname: api.platform.pilo.sh
+  hostname: api.pilo.pilo.sh
   replicas: 2
 
 worker:
@@ -468,14 +478,9 @@ traffic validation
 
 ## Deployment interface
 
-Target developer/agent interface:
+Deployments are triggered by Pilo (instance creation, upgrade, rollback). Platform's CI only builds, tests and publishes the image.
 
-```bash
-pnpm deploy staging
-pnpm deploy production
-```
-
-The caller should not need provider-specific commands.
+Pilo's own staging environment is a regular Pilo instance.
 
 ## Initial provider
 
@@ -512,11 +517,7 @@ DigitalOcean is the first provider, not an architectural dependency.
 
 DNS stays independent from compute.
 
-Stable hostname:
-
-```text
-api.platform.pilo.sh
-```
+Instance hostnames (`api.<slug>.pilo.sh`) are managed by Pilo.
 
 Cloudflare DNS is the initial DNS provider.
 
@@ -821,7 +822,7 @@ Require explicit validation:
 6. Never destroy a production DB during automatic provider switching.
 7. Never commit secrets.
 8. Keep API and worker independently scalable.
-9. Keep `api.platform.pilo.sh` stable.
+9. Never depend on a fixed hostname; Pilo assigns each instance's hostname.
 10. Do not publicly expose worker or migration runner.
 11. A deployment is incomplete until health checks and smoke tests pass.
 12. Keep staging and production isolated.

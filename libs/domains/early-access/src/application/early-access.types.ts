@@ -1,0 +1,62 @@
+import type { EarlyAccessProfile } from '../domain/early-access-profile.js';
+import type { EarlyAccessRequest } from '../domain/early-access-request.js';
+import type { EarlyAccessSettings } from '../domain/early-access-settings.js';
+import type { Profile } from '../domain/early-access.types.js';
+
+// Ports implemented by the infrastructure layer.
+
+export type InsertResult = 'inserted' | 'email_taken' | 'referral_code_taken';
+
+export interface EarlyAccessRequestRepository {
+  findById(id: string): Promise<EarlyAccessRequest | null>;
+  findByEmail(email: string): Promise<EarlyAccessRequest | null>;
+  insert(request: EarlyAccessRequest): Promise<InsertResult>;
+  update(request: EarlyAccessRequest): Promise<void>;
+}
+
+export interface EarlyAccessProfileRepository {
+  exists(code: Profile): Promise<boolean>;
+  list(): Promise<EarlyAccessProfile[]>;
+  // false when the code is already in the whitelist.
+  insert(profile: EarlyAccessProfile): Promise<boolean>;
+  // false when the code was not in the whitelist.
+  delete(code: Profile): Promise<boolean>;
+}
+
+export interface EarlyAccessSettingsRepository {
+  get(): Promise<EarlyAccessSettings>;
+  save(settings: EarlyAccessSettings): Promise<void>;
+}
+
+export interface ReferralCodeGenerator {
+  generate(): string;
+}
+
+export type Clock = () => Date;
+
+// Use case inputs and results.
+
+export interface RequestEarlyAccessInput {
+  email: string;
+  profile?: Profile;
+  locale: string;
+  referredByCode?: string;
+  clientIp: string;
+}
+
+export interface EarlyAccessRequestView {
+  request: EarlyAccessRequest;
+  // Built from the instance's referral link template; null until one is configured.
+  referralUrl: string | null;
+}
+
+export interface RequestEarlyAccessResult extends EarlyAccessRequestView {
+  created: boolean;
+}
+
+export interface DescribeEarlyAccessProjectInput {
+  requestId: string;
+  idea?: string;
+  blocker?: string;
+  clientIp: string;
+}

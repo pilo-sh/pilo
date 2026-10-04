@@ -1,0 +1,25 @@
+// A code of the instance's topic whitelist.
+export type ContactTopicCode = string;
+
+export interface ContactMessageState {
+  id: string;
+  name: string;
+  email: string;
+  topic: ContactTopicCode;
+  message: string;
+  createdAt: Date;
+}
+
+export interface SendContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  topic: ContactTopicCode;
+  message: string;
+  now: Date;
+}
+
+export interface ContactTopicState {
+  code: ContactTopicCode;
+  createdAt: Date;
+}

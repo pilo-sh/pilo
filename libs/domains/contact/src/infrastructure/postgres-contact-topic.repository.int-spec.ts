@@ -1,0 +1,24 @@
+import { createDatabaseConnection } from '@pilo-platform/database';
+import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { ContactTopic } from '../domain/contact-topic.js';
+import { PostgresContactTopicRepository } from './postgres-contact-topic.repository.js';
+
+const now = new Date('2026-10-01T10:00:00.000Z');
+
+describe('PostgresContactTopicRepository', () => {
+  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const topics = new PostgresContactTopicRepository(db);
+
+  beforeEach(() => truncateAllTables(pool));
+  afterAll(() => pool.end());
+
+  it('manages the topic whitelist', async () => {
+    await expect(topics.insert(ContactTopic.define({ code: 'PRESS', now }))).resolves.toBe(true);
+    await expect(topics.insert(ContactTopic.define({ code: 'PRESS', now }))).resolves.toBe(false);
+    await expect(topics.exists('PRESS')).resolves.toBe(true);
+    expect((await topics.list()).map((topic) => topic.code)).toEqual(['PRESS']);
+    await expect(topics.delete('PRESS')).resolves.toBe(true);
+    await expect(topics.exists('PRESS')).resolves.toBe(false);
+  });
+});

@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "singleQuote": true,
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    ".nx/**",
+    "**/dist/**",
+    "libs/shared/database/migrations/meta/**",
+    "docs/**",
+    "apps/api/openapi.json"
+  ]
+}
