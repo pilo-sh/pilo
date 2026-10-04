@@ -1,8 +1,8 @@
 import type { SchemaObject } from '@nestjs/swagger';
 
-// The BFF calls Platform server to server: the TCP peer is the BFF, not the visitor. The BFF
-// forwards the visitor's address in this header. It is trusted only because every request is
-// service-authenticated (apps/api ServiceAuthGuard).
+// The customer's backend calls Platform server to server: the TCP peer is that backend, not the
+// visitor. It forwards the visitor's address in this header, trusted only because the request
+// carries a valid API key (apps/api InstanceAuthGuard).
 export const CLIENT_IP_HEADER = 'x-client-ip';
 export const CLIENT_IP_EXAMPLE = '203.0.113.7';
 
@@ -31,9 +31,10 @@ export const ERROR_ENVELOPE_SCHEMA: SchemaObject = {
 
 export const ERROR_RESPONSE_DESCRIPTIONS: Record<number, string> = {
   400: 'Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).',
-  401: 'Missing or invalid service credentials (`UNAUTHENTICATED`).',
+  401: 'Missing or invalid credentials (`UNAUTHENTICATED`).',
   404: 'Resource not found.',
   409: 'Business or resource conflict.',
+  422: 'Value not allowed by the instance configuration.',
   429: 'Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.',
   500: 'Internal error (`INTERNAL_ERROR`).',
 };
@@ -41,3 +42,8 @@ export const ERROR_RESPONSE_DESCRIPTIONS: Record<number, string> = {
 export const RETRY_AFTER_HEADER_SCHEMA = {
   'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } },
 } as const;
+
+// Who may call a route (ADR-007). Routes without metadata are runtime routes.
+export const ROUTE_AUDIENCE_METADATA = 'platform:route-audience';
+export const ADMIN_SECURITY_SCHEME = 'admin-secret';
+export const API_KEY_SECURITY_SCHEME = 'api-key';

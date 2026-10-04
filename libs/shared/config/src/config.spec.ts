@@ -4,10 +4,10 @@ import { InvalidConfigError } from './config.errors.js';
 
 const validEnv = {
   DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
-  BFF_SERVICE_TOKEN: 'x'.repeat(32),
+  ADMIN_SECRET: 'x'.repeat(32),
 };
 
-const loadWithShortToken = () => loadApiConfig({ ...validEnv, BFF_SERVICE_TOKEN: 'short-secret' });
+const loadWithShortToken = () => loadApiConfig({ ...validEnv, ADMIN_SECRET: 'short-secret' });
 
 describe('loadApiConfig', () => {
   it('applies defaults', () => {
@@ -16,7 +16,7 @@ describe('loadApiConfig', () => {
       port: 3000,
       logLevel: 'log',
       database: { url: validEnv.DATABASE_URL, poolMax: 10 },
-      bffServiceToken: validEnv.BFF_SERVICE_TOKEN,
+      adminSecret: validEnv.ADMIN_SECRET,
       apiDocsEnabled: true,
     });
   });
@@ -29,9 +29,9 @@ describe('loadApiConfig', () => {
     ).toBe(true);
   });
 
-  it('rejects a short service token without echoing its value', () => {
+  it('rejects a short admin secret without echoing its value', () => {
     expect(loadWithShortToken).toThrow(InvalidConfigError);
-    expect(loadWithShortToken).toThrow(/BFF_SERVICE_TOKEN/);
+    expect(loadWithShortToken).toThrow(/ADMIN_SECRET/);
     expect(loadWithShortToken).not.toThrow(/short-secret/);
   });
 

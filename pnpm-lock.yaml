@@ -59,6 +59,9 @@ importers:
       '@nestjs/swagger':
         specifier: ^12.0.2
         version: 12.0.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.1.2)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      '@pilo-platform/api-keys':
+        specifier: workspace:*
+        version: link:../../libs/domains/api-keys
       '@pilo-platform/config':
         specifier: workspace:^
         version: link:../../libs/shared/config
@@ -114,6 +117,40 @@ importers:
       supertest:
         specifier: ^7.3.1
         version: 7.3.1
+
+  libs/domains/api-keys:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.1.2
+        version: 12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/swagger':
+        specifier: ^12.0.2
+        version: 12.0.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.1.2)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      '@pilo-platform/database':
+        specifier: workspace:^
+        version: link:../../shared/database
+      '@pilo-platform/http':
+        specifier: workspace:^
+        version: link:../../shared/http
+      '@pilo-platform/ids':
+        specifier: workspace:^
+        version: link:../../shared/ids
+      drizzle-orm:
+        specifier: ^0.45.3
+        version: 0.45.3(@types/pg@8.23.1)(pg@8.23.1)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pilo-platform/testing':
+        specifier: workspace:^
+        version: link:../../shared/testing
 
   libs/domains/contact:
     dependencies:

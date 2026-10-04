@@ -5,3 +5,6 @@ export interface ErrorEnvelope {
 }
 
 export type SchemaDirection = 'input' | 'output';
+
+// admin: instance admin secret (Pilo) · runtime: API key · public: no credential.
+export type RouteAudience = 'admin' | 'runtime' | 'public';

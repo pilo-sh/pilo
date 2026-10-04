@@ -23,7 +23,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     port: parsed.PORT,
     logLevel: parsed.LOG_LEVEL,
     database: { url: parsed.DATABASE_URL, poolMax: parsed.DATABASE_POOL_MAX },
-    bffServiceToken: parsed.BFF_SERVICE_TOKEN,
+    adminSecret: parsed.ADMIN_SECRET,
     // The API reference describes the whole internal contract: off in production unless asked.
     apiDocsEnabled: parsed.API_DOCS_ENABLED ?? parsed.NODE_ENV !== 'production',
   };

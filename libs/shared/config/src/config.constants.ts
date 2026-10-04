@@ -4,4 +4,4 @@ export const LOG_LEVELS = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'] 
 export const DEFAULT_PORT = 3000;
 export const DEFAULT_DATABASE_POOL_MAX = 10;
 export const MAX_DATABASE_POOL_SIZE = 100;
-export const SERVICE_TOKEN_MIN_LENGTH = 32;
+export const ADMIN_SECRET_MIN_LENGTH = 32;

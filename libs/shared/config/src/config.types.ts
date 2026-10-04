@@ -12,6 +12,6 @@ export interface ApiConfig {
   port: number;
   logLevel: LogLevel;
   database: DatabaseConfig;
-  bffServiceToken: string;
+  adminSecret: string;
   apiDocsEnabled: boolean;
 }

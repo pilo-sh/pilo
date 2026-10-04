@@ -18,14 +18,14 @@ function extractClientIp(_data: unknown, context: ExecutionContext): string {
   return value;
 }
 
-// Parameter decorator: the visitor IP forwarded by the BFF (see CLIENT_IP_HEADER).
+// Parameter decorator: the visitor IP forwarded by the customer's backend (see CLIENT_IP_HEADER).
 export const ClientIp = createParamDecorator(extractClientIp);
 
 export function ApiClientIpHeader(): MethodDecorator & ClassDecorator {
   return ApiHeader({
     name: CLIENT_IP_HEADER,
     required: true,
-    description: 'IP address of the visitor the BFF acts for (used for rate limiting).',
+    description: 'IP address of the visitor the caller acts for (used for rate limiting).',
     example: CLIENT_IP_EXAMPLE,
   });
 }
