@@ -1,0 +1,16 @@
+import { ConsoleLogger, type INestApplicationContext } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { LOG_LEVELS, type WorkerConfig } from '@pilo-platform/config';
+import { WorkerModule } from './worker.module.js';
+
+export async function createWorker(config: WorkerConfig): Promise<INestApplicationContext> {
+  const worker = await NestFactory.createApplicationContext(WorkerModule.forRoot(config), {
+    logger: new ConsoleLogger({
+      json: config.nodeEnv === 'production',
+      logLevels: LOG_LEVELS.slice(0, LOG_LEVELS.indexOf(config.logLevel) + 1),
+    }),
+  });
+  // SIGTERM / SIGINT: stop consuming, finish or release active jobs, close pools (DEPLOY.md).
+  worker.enableShutdownHooks();
+  return worker;
+}

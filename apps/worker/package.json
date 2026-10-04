@@ -1,0 +1,38 @@
+{
+  "name": "@pilo-platform/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.app.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "serve": "node --env-file-if-exists=../../.env --enable-source-maps dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.1.2",
+    "@nestjs/core": "^12.1.2",
+    "@pilo-platform/config": "workspace:^",
+    "@pilo-platform/database": "workspace:^",
+    "@pilo-platform/encryption": "workspace:^",
+    "@pilo-platform/jobs": "workspace:^",
+    "@pilo-platform/notifications": "workspace:^",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@pilo-platform/testing": "workspace:^",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
+  },
+  "nx": {
+    "name": "worker",
+    "targets": {
+      "serve": {
+        "dependsOn": [
+          "build"
+        ],
+        "continuous": true
+      }
+    }
+  }
+}
