@@ -46,8 +46,13 @@ export async function waitForEmails(mailpit: TestMailpit, count: number): Promis
   for (;;) {
     // oxlint-disable-next-line no-await-in-loop -- polling
     const emails = await receivedEmails(mailpit);
-    if (emails.length >= count || Date.now() > deadline) {
+    if (emails.length >= count) {
       return emails;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(
+        `Expected ${count} email(s) within ${MAILPIT_WAIT_TIMEOUT_MS} ms, received ${emails.length}: ${emails.map((email) => email.Subject).join(', ')}`,
+      );
     }
     // oxlint-disable-next-line no-await-in-loop -- polling
     await new Promise((resolve) => setTimeout(resolve, MAILPIT_POLL_INTERVAL_MS));

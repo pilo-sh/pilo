@@ -3,6 +3,7 @@ import { getOAuthState } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer } from 'better-auth/plugins/bearer';
 import { emailOTP } from 'better-auth/plugins/email-otp';
+import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import type { Database } from '@pilo-platform/database';
 import {
   ATTEMPT_POLICIES,
@@ -21,7 +22,7 @@ import {
   SESSION_UPDATE_AGE_SECONDS,
 } from './identity.constants.js';
 import { authAccounts, authSessions, authUsers, authVerifications } from './identity.schema.js';
-import type { BetterAuthDependencies, SocialProviderOptions } from './identity.types.js';
+import type { BetterAuthDependencies, OAuthProvidersConfiguration } from './identity.types.js';
 
 // Locale of an account created through OAuth: the one given when the sign-in started.
 async function oauthLocale(): Promise<string> {
@@ -38,7 +39,7 @@ async function oauthLocale(): Promise<string> {
 export function createBetterAuth(
   db: Database,
   dependencies: BetterAuthDependencies,
-  socialProviders: Record<string, SocialProviderOptions>,
+  providers: OAuthProvidersConfiguration,
 ) {
   return betterAuth({
     secret: dependencies.secret,
@@ -94,7 +95,7 @@ export function createBetterAuth(
       // Provider tokens are not used by Platform; they are stored encrypted anyway.
       encryptOAuthTokens: true,
     },
-    socialProviders,
+    socialProviders: providers.social,
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -117,6 +118,8 @@ export function createBetterAuth(
         disableSignUp: true,
         sendVerificationOTP: ({ email, otp }) => dependencies.sendVerificationCode(email, otp),
       }),
+      // OIDC providers declared by the admin, used like built-in ones (same endpoints).
+      genericOAuth({ config: providers.generic }),
     ],
   });
 }

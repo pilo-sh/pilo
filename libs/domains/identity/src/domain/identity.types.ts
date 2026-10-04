@@ -1,8 +1,11 @@
-import type { ACCESS_LEVELS, OAUTH_PROVIDERS, SIGN_IN_METHODS } from './identity.constants.js';
+import type { ACCESS_LEVELS, OAUTH_PROVIDER_TYPES } from './identity.constants.js';
 
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
-export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
-export type OAuthProviderName = (typeof OAUTH_PROVIDERS)[number];
+// `password`, or the id of the OAuth provider the account signs in with.
+export type SignInMethod = string;
+export type OAuthProviderType = (typeof OAUTH_PROVIDER_TYPES)[number];
+// A built-in provider name (`github`), or the id the admin gave an OIDC provider (`okta`).
+export type OAuthProviderId = string;
 
 export interface AccountState {
   id: string;
@@ -52,15 +55,49 @@ export interface IdentitySettingsChanges {
   passwordResetUrlTemplate?: string | null;
 }
 
+// Non-secret options of some provider types.
+export interface OAuthProviderOptions {
+  // microsoft: Entra ID tenant (default `common`).
+  tenantId?: string;
+  // gitlab: URL of a self-hosted GitLab (default gitlab.com).
+  issuer?: string;
+  // oidc: OpenID Connect discovery document URL.
+  discoveryUrl?: string;
+  // oidc: requested scopes (default openid email profile).
+  scopes?: string[];
+  // apple: Apple Developer team id and key id, used to sign the client secret.
+  teamId?: string;
+  keyId?: string;
+}
+
 export interface OAuthProviderState {
-  provider: OAuthProviderName;
+  provider: OAuthProviderId;
+  type: OAuthProviderType;
+  // Shown on sign-in buttons; defaults to the provider type for built-in providers.
+  displayName: string;
   clientId: string;
-  // Encrypted by the application layer (SecretCipher): the domain never sees the secret.
-  encryptedClientSecret: string;
+  // Secrets are encrypted by the application layer (SecretCipher): the domain never sees them.
+  // Apple has no client secret: Platform signs one with the encrypted private key.
+  encryptedClientSecret: string | null;
+  encryptedPrivateKey: string | null;
   // The caller's callback page registered at the provider (for Pilo: the BFF's /auth/callback).
   redirectUri: string;
   enabled: boolean;
+  options: OAuthProviderOptions;
   updatedAt: Date;
+}
+
+export interface ConfigureOAuthProviderSettings {
+  provider: OAuthProviderId;
+  type: OAuthProviderType;
+  displayName?: string;
+  clientId: string;
+  encryptedClientSecret: string | null;
+  encryptedPrivateKey: string | null;
+  redirectUri: string;
+  enabled: boolean;
+  options: OAuthProviderOptions;
+  now: Date;
 }
 
 export interface IdentityModuleOptions {

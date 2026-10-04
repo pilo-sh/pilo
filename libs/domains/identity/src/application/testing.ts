@@ -4,7 +4,7 @@ import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
 import { IdentitySettings } from '../domain/identity-settings.js';
 import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
-import type { AccessLevel, OAuthProviderName, SignInMethod } from '../domain/identity.types.js';
+import type { AccessLevel, OAuthProviderId, SignInMethod } from '../domain/identity.types.js';
 import type {
   AccountRepository,
   AttemptCounterRepository,
@@ -32,7 +32,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   readonly sentResetTokens: string[] = [];
   // Result the fake provider callback gives (signed-in creates or reuses an OAuth account).
   oauthOutcome: OAuthResult['status'] = 'signed-in';
-  readonly oauthStarts: { provider: OAuthProviderName; locale: string }[] = [];
+  readonly oauthStarts: { provider: OAuthProviderId; locale: string }[] = [];
   expiredCodes = new Set<string>();
   private sequence = 0;
 
@@ -134,12 +134,12 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return 'reset';
   }
 
-  async startOAuth(provider: OAuthProviderName, locale: string): Promise<OAuthStart> {
+  async startOAuth(provider: OAuthProviderId, locale: string): Promise<OAuthStart> {
     this.oauthStarts.push({ provider, locale });
     return { url: `https://${provider}.example.com/authorize?state=state_1`, state: 'state_1' };
   }
 
-  async completeOAuth(provider: OAuthProviderName, callback: OAuthCallback): Promise<OAuthResult> {
+  async completeOAuth(provider: OAuthProviderId, callback: OAuthCallback): Promise<OAuthResult> {
     if (callback.error === 'access_denied') {
       return { status: 'denied' };
     }
@@ -263,7 +263,7 @@ export class InMemoryOAuthProviders implements OAuthProviderRepository {
     return [...this.rows.values()].map((row) => OAuthProviderSettings.restore(row));
   }
 
-  async find(provider: OAuthProviderName) {
+  async find(provider: OAuthProviderId) {
     const row = this.rows.get(provider);
     return row ? OAuthProviderSettings.restore(row) : null;
   }
@@ -272,7 +272,7 @@ export class InMemoryOAuthProviders implements OAuthProviderRepository {
     this.rows.set(settings.provider, settings.toState());
   }
 
-  async delete(provider: OAuthProviderName) {
+  async delete(provider: OAuthProviderId) {
     return this.rows.delete(provider);
   }
 }

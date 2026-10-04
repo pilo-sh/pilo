@@ -178,8 +178,14 @@ OAuth providers use the instance's own clients (register the callback page of th
 
 ```bash
 curl -s -X PUT localhost:3000/v1/admin/identity/oauth-providers/github -H "$ADMIN" -H 'content-type: application/json' \
-  -d '{"clientId":"…","clientSecret":"…","redirectUri":"http://localhost:3001/auth/callback","enabled":true}'
+  -d '{"type":"github","clientId":"…","clientSecret":"…","redirectUri":"http://localhost:3001/auth/callback","enabled":true}'
+
+# Any OpenID Connect provider, under an id of your choice
+curl -s -X PUT localhost:3000/v1/admin/identity/oauth-providers/acme-sso -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"type":"oidc","displayName":"Acme SSO","clientId":"…","clientSecret":"…","discoveryUrl":"https://sso.acme.com/.well-known/openid-configuration","redirectUri":"http://localhost:3001/auth/callback","enabled":true}'
 ```
+
+Built-in types: `google`, `github`, `microsoft` (`tenantId`), `apple` (`teamId`, `keyId`, `privateKey` instead of `clientSecret`), `gitlab` (`issuer` for a self-hosted GitLab), `linkedin`, `discord`, `slack`.
 
 ## HTTP contract
 

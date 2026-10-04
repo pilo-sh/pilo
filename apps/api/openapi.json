@@ -569,13 +569,12 @@
                     "methods": {
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "enum": [
-                          "password",
-                          "google",
-                          "github"
-                        ]
-                      }
+                        "type": "string"
+                      },
+                      "description": "`password` and/or OAuth provider ids.",
+                      "example": [
+                        "password"
+                      ]
                     }
                   },
                   "required": [
@@ -2508,6 +2507,111 @@
         ]
       }
     },
+    "/v1/auth/oauth/providers": {
+      "get": {
+        "operationId": "OAuthController_providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "google",
+                              "github",
+                              "microsoft",
+                              "apple",
+                              "gitlab",
+                              "linkedin",
+                              "discord",
+                              "slack",
+                              "oidc"
+                            ]
+                          },
+                          "displayName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "type",
+                          "displayName"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The OAuth providers to show on the sign-in page (enabled ones)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/v1/auth/oauth/{provider}/start": {
       "post": {
         "description": "Bind the returned `state` to the browser (e.g. in a cookie) and check it when the provider comes back to your callback page.",
@@ -2518,10 +2622,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "enum": [
-                "google",
-                "github"
-              ],
+              "example": "github",
               "type": "string"
             }
           }
@@ -2717,10 +2818,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "enum": [
-                "google",
-                "github"
-              ],
+              "example": "github",
               "type": "string"
             }
           }
@@ -2743,6 +2841,11 @@
                   },
                   "error": {
                     "description": "The `error` the provider put on the callback (e.g. `access_denied`).",
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "user": {
+                    "description": "Apple only: the `user` JSON posted on the first sign-in (carries the name).",
                     "type": "string",
                     "maxLength": 2048
                   }
@@ -4277,24 +4380,67 @@
                         "type": "object",
                         "properties": {
                           "provider": {
+                            "type": "string"
+                          },
+                          "type": {
                             "type": "string",
                             "enum": [
                               "google",
-                              "github"
+                              "github",
+                              "microsoft",
+                              "apple",
+                              "gitlab",
+                              "linkedin",
+                              "discord",
+                              "slack",
+                              "oidc"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "clientId": {
                             "type": "string"
                           },
                           "clientSecretSet": {
                             "type": "boolean",
-                            "description": "The secret itself is never returned."
+                            "description": "Secrets are never returned."
+                          },
+                          "privateKeySet": {
+                            "type": "boolean"
                           },
                           "redirectUri": {
                             "type": "string"
                           },
                           "enabled": {
                             "type": "boolean"
+                          },
+                          "options": {
+                            "type": "object",
+                            "properties": {
+                              "tenantId": {
+                                "type": "string"
+                              },
+                              "issuer": {
+                                "type": "string"
+                              },
+                              "discoveryUrl": {
+                                "type": "string"
+                              },
+                              "scopes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "keyId": {
+                                "type": "string"
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           "updatedAt": {
                             "type": "string",
@@ -4304,10 +4450,14 @@
                         },
                         "required": [
                           "provider",
+                          "type",
+                          "displayName",
                           "clientId",
                           "clientSecretSet",
+                          "privateKeySet",
                           "redirectUri",
                           "enabled",
+                          "options",
                           "updatedAt"
                         ],
                         "additionalProperties": false
@@ -4374,7 +4524,7 @@
     },
     "/v1/admin/identity/oauth-providers/{provider}": {
       "put": {
-        "description": "The client secret is encrypted and write-only. Register `redirectUri` at the provider.",
+        "description": "Secrets (client secret, Apple private key) are encrypted and write-only. Register `redirectUri` at the provider. Types: google, github, microsoft (tenantId), apple (teamId, keyId, privateKey), gitlab (issuer), linkedin, discord, slack, oidc (displayName, discoveryUrl, scopes).",
         "operationId": "IdentityAdminController_configure",
         "parameters": [
           {
@@ -4382,10 +4532,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "enum": [
-                "google",
-                "github"
-              ],
+              "example": "github",
               "type": "string"
             }
           }
@@ -4395,35 +4542,255 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "clientId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 255
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "google",
+                          "github",
+                          "linkedin",
+                          "discord",
+                          "slack"
+                        ]
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "redirectUri": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Callback page of the front registered at the provider.",
+                        "example": "https://app.pilo.sh/auth/callback"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "clientSecret": {
+                        "description": "Write-only. Required the first time; omitted keeps the stored secret.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "clientId",
+                      "redirectUri",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
                   },
-                  "clientSecret": {
-                    "description": "Write-only. Required the first time; omitted keeps the stored secret.",
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 1024
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "microsoft"
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "redirectUri": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Callback page of the front registered at the provider.",
+                        "example": "https://app.pilo.sh/auth/callback"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "clientSecret": {
+                        "description": "Write-only. Required the first time; omitted keeps the stored secret.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "tenantId": {
+                        "description": "Entra ID tenant (default `common`).",
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9.-]{1,100}$"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "clientId",
+                      "redirectUri",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
                   },
-                  "redirectUri": {
-                    "type": "string",
-                    "format": "uri",
-                    "description": "Callback page of the front registered at the provider.",
-                    "example": "https://app.pilo.sh/auth/callback"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "gitlab"
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "redirectUri": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Callback page of the front registered at the provider.",
+                        "example": "https://app.pilo.sh/auth/callback"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "clientSecret": {
+                        "description": "Write-only. Required the first time; omitted keeps the stored secret.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "issuer": {
+                        "description": "Self-hosted GitLab URL (default gitlab.com).",
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "clientId",
+                      "redirectUri",
+                      "enabled"
+                    ],
+                    "additionalProperties": false
                   },
-                  "enabled": {
-                    "type": "boolean"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "apple"
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "redirectUri": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Callback page of the front registered at the provider.",
+                        "example": "https://app.pilo.sh/auth/callback"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "teamId": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{10}$"
+                      },
+                      "keyId": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{10}$"
+                      },
+                      "privateKey": {
+                        "description": "Write-only .p8 key (PEM): Platform signs the client secret with it.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "clientId",
+                      "redirectUri",
+                      "enabled",
+                      "teamId",
+                      "keyId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "oidc"
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "redirectUri": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Callback page of the front registered at the provider.",
+                        "example": "https://app.pilo.sh/auth/callback"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "clientSecret": {
+                        "description": "Write-only. Required the first time; omitted keeps the stored secret.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "discoveryUrl": {
+                        "type": "string",
+                        "format": "uri",
+                        "example": "https://acme.okta.com/.well-known/openid-configuration"
+                      },
+                      "scopes": {
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[\\x21\\x23-\\x5B\\x5D-\\x7E]{1,100}$"
+                        }
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "displayName",
+                      "clientId",
+                      "redirectUri",
+                      "enabled",
+                      "discoveryUrl"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "clientId",
-                  "redirectUri",
-                  "enabled"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4437,24 +4804,67 @@
                   "type": "object",
                   "properties": {
                     "provider": {
+                      "type": "string"
+                    },
+                    "type": {
                       "type": "string",
                       "enum": [
                         "google",
-                        "github"
+                        "github",
+                        "microsoft",
+                        "apple",
+                        "gitlab",
+                        "linkedin",
+                        "discord",
+                        "slack",
+                        "oidc"
                       ]
+                    },
+                    "displayName": {
+                      "type": "string"
                     },
                     "clientId": {
                       "type": "string"
                     },
                     "clientSecretSet": {
                       "type": "boolean",
-                      "description": "The secret itself is never returned."
+                      "description": "Secrets are never returned."
+                    },
+                    "privateKeySet": {
+                      "type": "boolean"
                     },
                     "redirectUri": {
                       "type": "string"
                     },
                     "enabled": {
                       "type": "boolean"
+                    },
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string"
+                        },
+                        "issuer": {
+                          "type": "string"
+                        },
+                        "discoveryUrl": {
+                          "type": "string"
+                        },
+                        "scopes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "teamId": {
+                          "type": "string"
+                        },
+                        "keyId": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
                     },
                     "updatedAt": {
                       "type": "string",
@@ -4464,10 +4874,14 @@
                   },
                   "required": [
                     "provider",
+                    "type",
+                    "displayName",
                     "clientId",
                     "clientSecretSet",
+                    "privateKeySet",
                     "redirectUri",
                     "enabled",
+                    "options",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -4557,7 +4971,7 @@
             "admin-secret": []
           }
         ],
-        "summary": "Configure an OAuth provider (client id, secret, callback page)",
+        "summary": "Configure an OAuth provider: a built-in one (id = type) or an OIDC provider (own id)",
         "tags": [
           "Admin · Identity"
         ]
@@ -4570,10 +4984,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "enum": [
-                "google",
-                "github"
-              ],
+              "example": "github",
               "type": "string"
             }
           }

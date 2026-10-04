@@ -1,11 +1,15 @@
 import type { SecretCipher } from '@pilo-platform/encryption';
 import type { Database } from '@pilo-platform/database';
 import type { OAuthProviderRepository } from '../application/identity.types.js';
+import { DEFAULT_OIDC_SCOPES, OIDC_PROVIDER_TYPE } from '../domain/identity.constants.js';
 import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
+import { appleClientSecret } from './apple-client-secret.js';
 import { createBetterAuth } from './better-auth.js';
+import { BETTER_AUTH_MAX_AGE_MS, MICROSOFT_DEFAULT_TENANT } from './identity.constants.js';
 import type {
   BetterAuthDependencies,
   BetterAuthInstance,
+  OAuthProvidersConfiguration,
   SocialProviderOptions,
 } from './identity.types.js';
 
@@ -20,9 +24,10 @@ function fingerprint(providers: OAuthProviderSettings[]): string {
 
 // Better Auth fixes its OAuth providers when it is created, while each instance configures
 // them at runtime (admin API). The registry keeps one Better Auth instance and rebuilds it
-// when the providers change; every API replica notices the change on its next OAuth call.
+// when the providers change (every API replica notices on its next OAuth call) or once a day
+// (fresh Apple client secrets).
 export class BetterAuthRegistry {
-  private built: { fingerprint: string; auth: BetterAuthInstance } | undefined;
+  private built: { fingerprint: string; builtAt: number; auth: BetterAuthInstance } | undefined;
   private building: Promise<BetterAuthInstance> | undefined;
 
   constructor(
@@ -39,41 +44,70 @@ export class BetterAuthRegistry {
 
   // For OAuth: reloads the providers and rebuilds when they changed.
   refreshed(): Promise<BetterAuthInstance> {
-    this.building ??= this.rebuildIfChanged().finally(() => {
+    this.building ??= this.rebuildIfNeeded().finally(() => {
       this.building = undefined;
     });
     return this.building;
   }
 
-  private async rebuildIfChanged(): Promise<BetterAuthInstance> {
-    const providers = await this.providers.list();
+  private async rebuildIfNeeded(): Promise<BetterAuthInstance> {
+    const providers = (await this.providers.list()).filter((provider) => provider.enabled);
     const current = fingerprint(providers);
-    if (this.built?.fingerprint !== current) {
+    const expired =
+      this.built !== undefined && Date.now() - this.built.builtAt > BETTER_AUTH_MAX_AGE_MS;
+    if (this.built?.fingerprint !== current || expired) {
       this.built = {
         fingerprint: current,
-        auth: createBetterAuth(this.db, this.dependencies, this.socialProviders(providers)),
+        builtAt: Date.now(),
+        auth: createBetterAuth(this.db, this.dependencies, this.configuration(providers)),
       };
     }
     return this.built.auth;
   }
 
-  private socialProviders(
-    providers: OAuthProviderSettings[],
-  ): Record<string, SocialProviderOptions> {
-    return Object.fromEntries(
-      providers
-        .filter((provider) => provider.enabled)
-        .map((provider) => {
-          const state = provider.toState();
-          return [
-            state.provider,
-            {
-              clientId: state.clientId,
-              clientSecret: this.cipher.decrypt(state.encryptedClientSecret),
-              redirectURI: state.redirectUri,
-            },
-          ];
-        }),
-    );
+  private configuration(providers: OAuthProviderSettings[]): OAuthProvidersConfiguration {
+    const configuration: OAuthProvidersConfiguration = { social: {}, generic: [] };
+    for (const provider of providers) {
+      const state = provider.toState();
+      const clientSecret = state.encryptedClientSecret
+        ? this.cipher.decrypt(state.encryptedClientSecret)
+        : '';
+      if (state.type === OIDC_PROVIDER_TYPE) {
+        configuration.generic.push({
+          providerId: state.provider,
+          name: state.displayName,
+          discoveryUrl: state.options.discoveryUrl ?? '',
+          clientId: state.clientId,
+          clientSecret,
+          scopes: state.options.scopes ?? DEFAULT_OIDC_SCOPES,
+          redirectURI: state.redirectUri,
+          pkce: true,
+        });
+        continue;
+      }
+      const options: SocialProviderOptions = {
+        clientId: state.clientId,
+        clientSecret,
+        redirectURI: state.redirectUri,
+      };
+      if (state.type === 'microsoft') {
+        options.tenantId = state.options.tenantId ?? MICROSOFT_DEFAULT_TENANT;
+        // The photo would be stored inline as a data URL: the profile keeps no avatar instead.
+        options.disableProfilePhoto = true;
+      }
+      if (state.type === 'gitlab' && state.options.issuer) {
+        options.issuer = state.options.issuer;
+      }
+      if (state.type === 'apple' && state.encryptedPrivateKey) {
+        options.clientSecret = appleClientSecret({
+          teamId: state.options.teamId ?? '',
+          keyId: state.options.keyId ?? '',
+          clientId: state.clientId,
+          privateKey: this.cipher.decrypt(state.encryptedPrivateKey),
+        });
+      }
+      configuration.social[state.type] = options;
+    }
+    return configuration;
   }
 }

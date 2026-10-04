@@ -43,6 +43,13 @@
       "when": 1791148836032,
       "tag": "0005_oauth_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791152110870,
+      "tag": "0006_oauth_provider_types",
+      "breakpoints": true
     }
   ]
 }

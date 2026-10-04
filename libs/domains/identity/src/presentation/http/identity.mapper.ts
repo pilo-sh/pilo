@@ -1,12 +1,14 @@
 import { HttpError } from '@pilo-platform/http';
 import type {
   CodeSentResult,
+  ConfigureOAuthProviderInput,
   CurrentSession,
   PasswordResetInspection,
   SignedIn,
 } from '../../application/identity.types.js';
 import type { Account } from '../../domain/account.js';
 import type { IdentitySettings } from '../../domain/identity-settings.js';
+import type { OAuthProviderType } from '../../domain/identity.types.js';
 import type { OAuthProviderSettings } from '../../domain/oauth-provider-settings.js';
 import {
   AccountAlreadyExistsError,
@@ -30,6 +32,7 @@ import {
 import { IDENTITY_ERROR_CODES } from './identity.constants.js';
 import type {
   AccountResponse,
+  ConfigureOAuthProviderBody,
   CodeSentResponse,
   CurrentSessionResponse,
   IdentitySettingsResponse,
@@ -75,10 +78,15 @@ export function toPasswordResetInspectionResponse(
   return { email: inspection.email, expiresAt: inspection.expiresAt.toISOString() };
 }
 
-// Never exposes the (encrypted) client secret.
+// Never exposes the (encrypted) secrets.
 export function toOAuthProviderResponse(settings: OAuthProviderSettings): OAuthProviderResponse {
-  const { encryptedClientSecret: _secret, updatedAt, ...state } = settings.toState();
-  return { ...state, clientSecretSet: true, updatedAt: updatedAt.toISOString() };
+  const { encryptedClientSecret, encryptedPrivateKey, updatedAt, ...state } = settings.toState();
+  return {
+    ...state,
+    clientSecretSet: encryptedClientSecret !== null,
+    privateKeySet: encryptedPrivateKey !== null,
+    updatedAt: updatedAt.toISOString(),
+  };
 }
 
 export function toIdentityHttpError(error: unknown): unknown {
@@ -143,4 +151,50 @@ export function toIdentityHttpError(error: unknown): unknown {
     return new HttpError(400, IDENTITY_ERROR_CODES.invalidRequest, error.message);
   }
   return error;
+}
+
+// Admin body → use case input: the type-specific fields become options.
+export function toConfigureOAuthProviderInput(
+  provider: string,
+  body: ConfigureOAuthProviderBody,
+): ConfigureOAuthProviderInput {
+  const { displayName, clientId, redirectUri, enabled } = body;
+  const common = { provider, displayName, clientId, redirectUri, enabled };
+  switch (body.type) {
+    case 'apple':
+      return {
+        ...common,
+        type: 'apple',
+        privateKey: body.privateKey,
+        options: { teamId: body.teamId, keyId: body.keyId },
+      };
+    case 'microsoft':
+      return {
+        ...common,
+        type: 'microsoft',
+        clientSecret: body.clientSecret,
+        options: { tenantId: body.tenantId },
+      };
+    case 'gitlab':
+      return {
+        ...common,
+        type: 'gitlab',
+        clientSecret: body.clientSecret,
+        options: { issuer: body.issuer },
+      };
+    case 'oidc':
+      return {
+        ...common,
+        type: 'oidc',
+        clientSecret: body.clientSecret,
+        options: { discoveryUrl: body.discoveryUrl, scopes: body.scopes },
+      };
+    default:
+      return {
+        ...common,
+        type: body.type satisfies OAuthProviderType,
+        clientSecret: body.clientSecret,
+        options: {},
+      };
+  }
 }

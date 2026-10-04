@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { generateKeyPairSync } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
 import request from 'supertest';
@@ -39,6 +40,178 @@ function unsignedJwt(payload: object): string {
     .join('.');
 }
 
+// Token and profile endpoints of the built-in providers and of a fake OIDC identity provider.
+function fakeProviderResponse(url: string): unknown {
+  const responses: [string, unknown][] = [
+    [
+      'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+      {
+        access_token: 'ms-token',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        id_token: unsignedJwt({
+          sub: 'ms-1',
+          oid: 'ms-1',
+          tid: 'tenant',
+          email: 'max@microsoft.test',
+          name: 'Max Microsoft',
+          preferred_username: 'max@microsoft.test',
+        }),
+      },
+    ],
+    ['https://gitlab.com/oauth/token', { access_token: 'gl-token', token_type: 'Bearer' }],
+    [
+      'https://gitlab.com/api/v4/user',
+      {
+        id: 7,
+        username: 'gina',
+        name: 'Gina GitLab',
+        email: 'gina@gitlab.test',
+        avatar_url: null,
+        state: 'active',
+        confirmed_at: '2026-01-01T00:00:00Z',
+      },
+    ],
+    [
+      'https://www.linkedin.com/oauth/v2/accessToken',
+      { access_token: 'li-token', expires_in: 3600 },
+    ],
+    [
+      'https://api.linkedin.com/v2/userinfo',
+      {
+        sub: 'li-1',
+        email: 'lin@linkedin.test',
+        email_verified: true,
+        name: 'Lin LinkedIn',
+        given_name: 'Lin',
+        family_name: 'LinkedIn',
+      },
+    ],
+    ['https://discord.com/api/oauth2/token', { access_token: 'dc-token', token_type: 'Bearer' }],
+    [
+      'https://discord.com/api/users/@me',
+      {
+        id: '99',
+        username: 'dina',
+        global_name: 'Dina Discord',
+        email: 'dina@discord.test',
+        verified: true,
+        avatar: null,
+        discriminator: '0',
+      },
+    ],
+    [
+      'https://slack.com/api/openid.connect.token',
+      { ok: true, access_token: 'sl-token', token_type: 'Bearer' },
+    ],
+    [
+      'https://slack.com/api/openid.connect.userInfo',
+      {
+        ok: true,
+        sub: 'sl-1',
+        'https://slack.com/user_id': 'U123',
+        email: 'sam@slack.test',
+        email_verified: true,
+        name: 'Sam Slack',
+      },
+    ],
+    [
+      'https://appleid.apple.com/auth/token',
+      {
+        access_token: 'apple-token',
+        token_type: 'Bearer',
+        id_token: unsignedJwt({
+          iss: 'https://appleid.apple.com',
+          aud: 'apple-client',
+          sub: 'apple-1',
+          email: 'ana@apple.test',
+          email_verified: 'true',
+        }),
+      },
+    ],
+    [
+      'https://sso.acme.test/.well-known/openid-configuration',
+      {
+        issuer: 'https://sso.acme.test',
+        authorization_endpoint: 'https://sso.acme.test/authorize',
+        token_endpoint: 'https://sso.acme.test/token',
+        userinfo_endpoint: 'https://sso.acme.test/userinfo',
+        jwks_uri: 'https://sso.acme.test/jwks',
+        id_token_signing_alg_values_supported: ['RS256'],
+      },
+    ],
+    ['https://sso.acme.test/token', { access_token: 'acme-token', token_type: 'Bearer' }],
+    [
+      'https://sso.acme.test/userinfo',
+      { sub: 'acme-1', email: 'olga@acme.test', email_verified: true, name: 'Olga Acme' },
+    ],
+  ];
+  const decoded = decodeURIComponent(url);
+  return responses.find(([prefix]) => decoded.startsWith(prefix))?.[1];
+}
+
+// Configuration body, authorize host and resulting email of each provider tested end to end.
+function oauthProviderCases() {
+  const applePrivateKey = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+    .privateKey.export({ type: 'pkcs8', format: 'pem' })
+    .toString();
+  return [
+    {
+      id: 'microsoft',
+      body: { type: 'microsoft', clientSecret: 's' },
+      host: 'login.microsoftonline.com',
+      email: 'max@microsoft.test',
+    },
+    {
+      id: 'gitlab',
+      body: { type: 'gitlab', clientSecret: 's' },
+      host: 'gitlab.com',
+      email: 'gina@gitlab.test',
+    },
+    {
+      id: 'linkedin',
+      body: { type: 'linkedin', clientSecret: 's' },
+      host: 'www.linkedin.com',
+      email: 'lin@linkedin.test',
+    },
+    {
+      id: 'discord',
+      body: { type: 'discord', clientSecret: 's' },
+      host: 'discord.com',
+      email: 'dina@discord.test',
+    },
+    {
+      id: 'slack',
+      body: { type: 'slack', clientSecret: 's' },
+      host: 'slack.com',
+      email: 'sam@slack.test',
+    },
+    {
+      id: 'apple',
+      body: {
+        type: 'apple',
+        clientSecret: undefined,
+        teamId: 'ABCDE12345',
+        keyId: 'KEY1234567',
+        privateKey: applePrivateKey,
+      },
+      host: 'appleid.apple.com',
+      email: 'ana@apple.test',
+    },
+    {
+      id: 'acme-sso',
+      body: {
+        type: 'oidc',
+        displayName: 'Acme SSO',
+        clientSecret: 's',
+        discoveryUrl: 'https://sso.acme.test/.well-known/openid-configuration',
+      },
+      host: 'sso.acme.test',
+      email: 'olga@acme.test',
+    },
+  ];
+}
+
 describe('Platform API', () => {
   let app: INestApplication;
   let apiKey: string;
@@ -62,11 +235,12 @@ describe('Platform API', () => {
     return (rows[0]?.data as { variables: { code: string } } | undefined)?.variables.code ?? '';
   };
   const http = () => request(app.getHttpServer());
-  const configureOAuthProvider = (provider: 'github' | 'google', overrides: object = {}) =>
+  const configureOAuthProvider = (provider: string, overrides: object = {}) =>
     http()
       .put(`/v1/admin/identity/oauth-providers/${provider}`)
       .set(admin)
       .send({
+        type: provider,
         clientId: `${provider}-client`,
         clientSecret: `${provider}-secret`,
         redirectUri: 'https://app.example.com/auth/callback',
@@ -898,6 +1072,10 @@ describe('Platform API', () => {
               { email: githubProfile.email, primary: true, verified: githubProfile.verified },
             ]);
           }
+          const fake = fakeProviderResponse(url);
+          if (fake) {
+            return json(fake);
+          }
           if (url.startsWith('https://oauth2.googleapis.com/token')) {
             return json({
               access_token: 'ya29.test',
@@ -1012,6 +1190,74 @@ describe('Platform API', () => {
         expect(signedIn.body.account).toMatchObject({ email: 'grace@google.test', locale: 'en' });
       });
 
+      it.each(oauthProviderCases())('signs in with $id', async ({ id, body, host, email }) => {
+        await configureOAuthProvider(id, {
+          clientId: `${id === 'apple' ? 'apple' : id}-client`,
+          ...body,
+        }).expect(200);
+        const started = await oauthStart(id).expect(200);
+        const authorize = new URL(started.body.url);
+        expect(authorize.host).toBe(host);
+        expect(authorize.searchParams.get('redirect_uri')).toBe(
+          'https://app.example.com/auth/callback',
+        );
+        const signedIn = await oauthCallback(id, {
+          state: started.body.state,
+          code: `${id}-code`,
+        }).expect(200);
+        expect(signedIn.body.account.email).toBe(email);
+        const check = await http()
+          .post('/v1/auth/email-check')
+          .set(visitor())
+          .send({ email })
+          .expect(200);
+        expect(check.body.methods).toEqual([id]);
+      });
+
+      it('lists the enabled providers for the sign-in page and never returns secrets', async () => {
+        await configureOAuthProvider('github').expect(200);
+        const [, , , , , apple, acme] = oauthProviderCases();
+        await configureOAuthProvider('apple', { clientId: 'apple-client', ...apple?.body }).expect(
+          200,
+        );
+        await configureOAuthProvider('acme-sso', { ...acme?.body, enabled: false }).expect(200);
+        const listed = await http().get('/v1/auth/oauth/providers').set(runtime()).expect(200);
+        expect(listed.body.items).toEqual([
+          { provider: 'apple', type: 'apple', displayName: 'apple' },
+          { provider: 'github', type: 'github', displayName: 'github' },
+        ]);
+        const adminView = await http()
+          .get('/v1/admin/identity/oauth-providers')
+          .set(admin)
+          .expect(200);
+        const serialized = JSON.stringify(adminView.body);
+        expect(serialized).not.toContain('PRIVATE KEY');
+        expect(serialized).not.toContain('github-secret');
+        expect(
+          adminView.body.items.find((item: { provider: string }) => item.provider === 'apple'),
+        ).toMatchObject({
+          privateKeySet: true,
+          clientSecretSet: false,
+          options: { teamId: 'ABCDE12345', keyId: 'KEY1234567' },
+        });
+      });
+
+      it('rejects OIDC ids that collide with built-in providers', async () => {
+        await http()
+          .put('/v1/admin/identity/oauth-providers/google')
+          .set(admin)
+          .send({
+            type: 'oidc',
+            displayName: 'Fake Google',
+            clientId: 'x',
+            clientSecret: 'y',
+            redirectUri: 'https://app.example.com/auth/callback',
+            enabled: true,
+            discoveryUrl: 'https://sso.acme.test/.well-known/openid-configuration',
+          })
+          .expect(400);
+      });
+
       it('refuses an address already used by an email account', async () => {
         await configureOAuthProvider('github').expect(200);
         await signUpAndVerify('ada@github.test');
@@ -1053,7 +1299,8 @@ describe('Platform API', () => {
         expect(missing.body.code).toBe('OAUTH_PROVIDER_NOT_CONFIGURED');
         await configureOAuthProvider('github', { enabled: false }).expect(200);
         await oauthStart('github').expect(422);
-        await http().post('/v1/auth/oauth/facebook/start').set(runtime()).send({}).expect(400);
+        await http().post('/v1/auth/oauth/facebook/start').set(runtime()).send({}).expect(422);
+        await http().post('/v1/auth/oauth/Not_A_Slug/start').set(runtime()).send({}).expect(400);
       });
     });
 

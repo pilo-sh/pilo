@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -11,6 +12,7 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core';
+import type { OAuthProviderOptions } from '../domain/identity.types.js';
 import { IDENTITY_CONSTRAINTS, IDENTITY_SETTINGS_ROW_ID } from './identity.constants.js';
 
 // Tables of the authentication provider (Better Auth, ADR-003). The JS keys are the field
@@ -126,13 +128,18 @@ export const identitySettings = pgTable(
   ],
 );
 
-// OAuth clients the instance registered at providers. Client secrets are encrypted by the
-// application layer before they reach this table.
+// OAuth clients the instance registered at providers. Secrets (client secret, Apple private
+// key) are encrypted by the application layer before they reach this table.
 export const oauthProviders = pgTable('oauth_providers', {
   provider: text('provider').primaryKey(),
+  type: text('type').notNull(),
+  displayName: text('display_name').notNull(),
   clientId: text('client_id').notNull(),
-  encryptedClientSecret: text('client_secret_encrypted').notNull(),
+  encryptedClientSecret: text('client_secret_encrypted'),
+  encryptedPrivateKey: text('private_key_encrypted'),
   redirectUri: text('redirect_uri').notNull(),
   enabled: boolean('enabled').notNull(),
+  // Non-secret options of the type (tenantId, issuer, discoveryUrl, scopes, teamId, keyId).
+  options: jsonb('options').$type<OAuthProviderOptions>().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 });

@@ -19,9 +19,29 @@ export interface BetterAuthDependencies {
   signUpAccess: () => Promise<AccessLevel>;
 }
 
-// Better Auth configuration of one OAuth provider (client secret decrypted, in memory only).
+// Better Auth configuration of one built-in OAuth provider (secrets decrypted, in memory only).
 export interface SocialProviderOptions {
   clientId: string;
   clientSecret: string;
   redirectURI: string;
+  tenantId?: string;
+  disableProfilePhoto?: boolean;
+  issuer?: string;
+}
+
+// Better Auth generic OAuth configuration of one OIDC provider.
+export interface GenericProviderOptions {
+  providerId: string;
+  name: string;
+  discoveryUrl: string;
+  clientId: string;
+  clientSecret: string;
+  scopes: string[];
+  redirectURI: string;
+  pkce: boolean;
+}
+
+export interface OAuthProvidersConfiguration {
+  social: Record<string, SocialProviderOptions>;
+  generic: GenericProviderOptions[];
 }

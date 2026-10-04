@@ -186,7 +186,7 @@ Nx constraints should enforce these boundaries.
 Implemented:
 
 - `api-keys`: the instance's API keys (admin API) and their verification (runtime API);
-- `identity`: accounts, sign-up with an emailed code, password sign-in with attempt limits, password reset, OAuth (Google, GitHub) with instance-configured clients, sessions; Better Auth embedded behind the `Authenticator` port (ADR-003);
+- `identity`: accounts, sign-up with an emailed code, password sign-in with attempt limits, password reset, OAuth (8 built-in providers and generic OIDC) with instance-configured clients, sessions; Better Auth embedded behind the `Authenticator` port (ADR-003);
 - `early-access`: early access requests with personal referral codes, the instance's profile whitelist and referral link settings;
 - `contact`: contact messages, the instance's topic whitelist and team notification recipients;
 - `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker.
