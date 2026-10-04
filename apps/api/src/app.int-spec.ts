@@ -22,6 +22,7 @@ function configFor(databaseUrl: string) {
     NODE_ENV: 'test',
     DATABASE_URL: databaseUrl,
     ADMIN_SECRET,
+    AUTH_SECRET: 'integration-test-auth-secret-0123456789',
     ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
     LOG_LEVEL: 'fatal',
   });
@@ -38,7 +39,22 @@ describe('Platform API', () => {
     );
     return rows.map((row: { data: unknown }) => row.data);
   };
+  // Verification codes are emailed by the worker: tests read them from the queued email job.
+  const latestCode = async (email: string) => {
+    const { rows } = await pool.query(
+      `select data from pgboss.job
+       where name = 'notifications.deliver-email' and data->>'type' = 'email_verification_code'
+         and data->>'to' = $1
+       order by created_on desc limit 1`,
+      [email],
+    );
+    return (rows[0]?.data as { variables: { code: string } } | undefined)?.variables.code ?? '';
+  };
   const http = () => request(app.getHttpServer());
+  const signIn = (email: string, secret: string) =>
+    http().post('/v1/auth/sign-in').set(visitor()).send({ email, password: secret });
+  const verifyAdaCode = (code: string) =>
+    http().post('/v1/auth/sign-up/verify').set(visitor()).send({ email: 'ada@example.com', code });
   const runtime = () => ({ authorization: `Bearer ${apiKey}` });
   const visitor = (ip = '203.0.113.7') => ({ ...runtime(), 'x-client-ip': ip });
 
@@ -190,6 +206,10 @@ describe('Platform API', () => {
         .expect(400);
       expect(response.body.code).toBe('INVALID_REQUEST');
       expect(response.body.message).toContain('email');
+      expect(response.body.details.fields).toContainEqual({
+        path: 'email',
+        message: expect.any(String),
+      });
       expect(response.body).not.toHaveProperty('stack');
     });
 
@@ -495,9 +515,15 @@ describe('Platform API', () => {
 
     it('lists, overrides and resets templates', async () => {
       const listed = await http().get('/v1/admin/email/templates').set(admin).expect(200);
-      expect(listed.body.items.map((item: { locale: string }) => item.locale)).toEqual([
-        'en',
-        'fr',
+      expect(
+        listed.body.items.map(
+          (item: { type: string; locale: string }) => `${item.type}:${item.locale}`,
+        ),
+      ).toEqual([
+        'contact_message_received:en',
+        'contact_message_received:fr',
+        'email_verification_code:en',
+        'email_verification_code:fr',
       ]);
 
       const path = '/v1/admin/email/templates/contact_message_received/de';
@@ -558,6 +584,185 @@ describe('Platform API', () => {
         to: 'team@example.com',
         variables: { name: 'Ada', email: 'ada@example.com', topic: 'OTHER', message: 'Hello team' },
       });
+    });
+  });
+
+  describe('identity', () => {
+    const password = 'correct-horse-battery';
+    const signUp = (email = 'ada@example.com', ip = '203.0.113.7') =>
+      http()
+        .post('/v1/auth/sign-up')
+        .set(visitor(ip))
+        .send({ email, password, firstName: 'Ada', locale: 'fr' });
+    const signUpAndVerify = async (email = 'ada@example.com') => {
+      await signUp(email).expect(202);
+      const verified = await http()
+        .post('/v1/auth/sign-up/verify')
+        .set(visitor())
+        .send({ email, code: await latestCode(email) })
+        .expect(200);
+      return verified.body as { session: { token: string }; account: { id: string } };
+    };
+
+    it('signs up with an emailed code, then checks the session', async () => {
+      const created = await signUp().expect(202);
+      expect(created.body).toEqual({ email: 'ada@example.com', retryAfter: 60 });
+
+      const check = await http()
+        .post('/v1/auth/email-check')
+        .set(visitor())
+        .send({ email: 'ada@example.com' })
+        .expect(200);
+      expect(check.body).toEqual({ exists: true, emailVerified: false, methods: ['password'] });
+
+      const unverified = await signIn('ada@example.com', password).expect(403);
+      expect(unverified.body.code).toBe('EMAIL_NOT_VERIFIED');
+
+      const resent = await http()
+        .post('/v1/auth/sign-up/code')
+        .set(runtime())
+        .send({ email: 'ada@example.com' })
+        .expect(429);
+      expect(resent.body.details.retryAfter).toBeGreaterThan(0);
+
+      const wrong = await http()
+        .post('/v1/auth/sign-up/verify')
+        .set(visitor())
+        .send({ email: 'ada@example.com', code: '000000' })
+        .expect(400);
+      expect(wrong.body).toMatchObject({ code: 'INVALID_CODE', details: { remainingAttempts: 2 } });
+
+      const code = await latestCode('ada@example.com');
+      expect(code).toMatch(/^\d{6}$/);
+      const verified = await http()
+        .post('/v1/auth/sign-up/verify')
+        .set(visitor())
+        .send({ email: 'ada@example.com', code })
+        .expect(200);
+      expect(verified.body).toMatchObject({
+        session: { token: expect.any(String), expiresAt: expect.any(String) },
+        account: {
+          id: expect.stringMatching(/^usr_/),
+          email: 'ada@example.com',
+          emailVerified: true,
+          firstName: 'Ada',
+          locale: 'fr',
+          access: 'GRANTED',
+        },
+      });
+      const serialized = JSON.stringify([created.body, verified.body]);
+      expect(serialized).not.toContain(password);
+      expect(serialized).not.toContain(code);
+
+      const token = verified.body.session.token;
+      const session = await http()
+        .get('/v1/auth/session')
+        .set({ ...runtime(), 'x-session-token': token })
+        .expect(200);
+      expect(session.body).toMatchObject({
+        session: { id: expect.stringMatching(/^ses_/) },
+        account: { id: verified.body.account.id, access: 'GRANTED' },
+      });
+
+      await http()
+        .post('/v1/auth/sign-out')
+        .set({ ...runtime(), 'x-session-token': token })
+        .expect(204);
+      const revoked = await http()
+        .get('/v1/auth/session')
+        .set({ ...runtime(), 'x-session-token': token })
+        .expect(401);
+      expect(revoked.body.code).toBe('SESSION_INVALID');
+    });
+
+    it('requires a session token on person routes', async () => {
+      const missing = await http().get('/v1/me').set(runtime()).expect(401);
+      expect(missing.body.code).toBe('SESSION_REQUIRED');
+      await http()
+        .get('/v1/me')
+        .set({ ...runtime(), 'x-session-token': 'unknown' })
+        .expect(401);
+    });
+
+    it('reads and updates the own profile', async () => {
+      const { session } = await signUpAndVerify();
+      const headers = { ...runtime(), 'x-session-token': session.token };
+      const updated = await http()
+        .patch('/v1/me')
+        .set(headers)
+        .send({ firstName: 'Ada L.', avatarUrl: 'https://cdn.example.com/ada.png', locale: 'en' })
+        .expect(200);
+      expect(updated.body).toMatchObject({
+        firstName: 'Ada L.',
+        avatarUrl: 'https://cdn.example.com/ada.png',
+        locale: 'en',
+      });
+      expect((await http().get('/v1/me').set(headers).expect(200)).body.firstName).toBe('Ada L.');
+      await http().patch('/v1/me').set(headers).send({}).expect(400);
+    });
+
+    it('locks sign-in for 60 seconds after 5 wrong passwords', async () => {
+      await signUpAndVerify();
+      for (const remaining of [4, 3, 2, 1]) {
+        const failed = await signIn('ada@example.com', 'wrong-password').expect(401);
+        expect(failed.body).toMatchObject({
+          code: 'INVALID_CREDENTIALS',
+          details: { remainingAttempts: remaining },
+        });
+      }
+      const locked = await signIn('ada@example.com', 'wrong-password').expect(429);
+      expect(locked.body).toMatchObject({ code: 'TOO_MANY_ATTEMPTS', details: { retryAfter: 60 } });
+      expect(locked.headers['retry-after']).toBe('60');
+      await signIn('ada@example.com', password).expect(429);
+    });
+
+    it('signs in with the right password and refuses a second sign-up', async () => {
+      await signUpAndVerify();
+      const signedIn = await signIn('Ada@Example.com', password).expect(200);
+      expect(signedIn.body.session.token).toEqual(expect.any(String));
+      const duplicate = await signUp('ada@example.com', '198.51.100.9').expect(409);
+      expect(duplicate.body.code).toBe('ACCOUNT_ALREADY_EXISTS');
+      const unknown = await signIn('nobody@example.com', password).expect(401);
+      expect(unknown.body.code).toBe('INVALID_CREDENTIALS');
+    });
+
+    it('locks code verification for 15 minutes after 3 wrong codes', async () => {
+      await signUp().expect(202);
+      await verifyAdaCode('000000').expect(400);
+      await verifyAdaCode('000000').expect(400);
+      const locked = await verifyAdaCode('000000').expect(429);
+      expect(locked.body).toMatchObject({
+        code: 'TOO_MANY_ATTEMPTS',
+        details: { retryAfter: 900 },
+      });
+    });
+
+    it('lets the admin put new accounts on a waitlist and grant access', async () => {
+      await http()
+        .put('/v1/admin/identity/settings')
+        .set(admin)
+        .send({ signUpAccess: 'WAITLIST' })
+        .expect(200);
+      const { account } = await signUpAndVerify();
+      const found = await http()
+        .get('/v1/admin/accounts')
+        .query({ email: 'ada@example.com' })
+        .set(admin)
+        .expect(200);
+      expect(found.body.items).toEqual([
+        expect.objectContaining({ id: account.id, access: 'WAITLIST' }),
+      ]);
+      const granted = await http()
+        .patch(`/v1/admin/accounts/${account.id}`)
+        .set(admin)
+        .send({ access: 'GRANTED' })
+        .expect(200);
+      expect(granted.body.access).toBe('GRANTED');
+      await http()
+        .patch('/v1/admin/accounts/usr_unknown')
+        .set(admin)
+        .send({ access: 'GRANTED' })
+        .expect(404);
     });
   });
 });

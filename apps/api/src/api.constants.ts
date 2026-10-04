@@ -45,6 +45,7 @@ export const API_VERSION = '0.1.0';
 export const OPENAPI_GENERATION_ENV = {
   DATABASE_URL: 'postgres://openapi:openapi@localhost:5432/openapi',
   ADMIN_SECRET: 'openapi-generation-placeholder-admin-secret',
+  AUTH_SECRET: 'openapi-generation-placeholder-auth-secret',
   ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
   API_DOCS_ENABLED: 'false',
   LOG_LEVEL: 'fatal',

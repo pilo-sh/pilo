@@ -22,11 +22,13 @@
     "@pilo-platform/early-access": "workspace:^",
     "@pilo-platform/encryption": "workspace:*",
     "@pilo-platform/http": "workspace:^",
+    "@pilo-platform/identity": "workspace:*",
     "@pilo-platform/ids": "workspace:^",
     "@pilo-platform/jobs": "workspace:*",
     "@pilo-platform/notifications": "workspace:*",
     "@pilo-platform/rate-limit": "workspace:^",
     "@scalar/nestjs-api-reference": "^1.2.26",
+    "kysely": "^0.29.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
