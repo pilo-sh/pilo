@@ -4,16 +4,23 @@ import { RATE_LIMITER, type RateLimiter } from '@pilo-platform/rate-limit';
 import { AddContactTopic } from './application/add-contact-topic.js';
 import {
   CONTACT_MESSAGE_REPOSITORY,
+  CONTACT_SETTINGS_REPOSITORY,
+  CONTACT_TEAM_NOTIFIER,
   CONTACT_TOPIC_REPOSITORY,
 } from './application/contact.constants.js';
 import type {
   ContactMessageRepository,
+  ContactSettingsRepository,
+  ContactTeamNotifier,
   ContactTopicRepository,
 } from './application/contact.types.js';
+import { GetContactSettings } from './application/get-contact-settings.js';
 import { ListContactTopics } from './application/list-contact-topics.js';
 import { RemoveContactTopic } from './application/remove-contact-topic.js';
 import { SendContactMessage } from './application/send-contact-message.js';
+import { UpdateContactSettings } from './application/update-contact-settings.js';
 import { PostgresContactMessageRepository } from './infrastructure/postgres-contact-message.repository.js';
+import { PostgresContactSettingsRepository } from './infrastructure/postgres-contact-settings.repository.js';
 import { PostgresContactTopicRepository } from './infrastructure/postgres-contact-topic.repository.js';
 import { ContactAdminController } from './presentation/http/contact-admin.controller.js';
 import { ContactMessagesController } from './presentation/http/contact-messages.controller.js';
@@ -33,13 +40,37 @@ import { ContactMessagesController } from './presentation/http/contact-messages.
       inject: [DATABASE],
     },
     {
+      provide: CONTACT_SETTINGS_REPOSITORY,
+      useFactory: (db: Database) => new PostgresContactSettingsRepository(db),
+      inject: [DATABASE],
+    },
+    {
       provide: SendContactMessage,
       useFactory: (
         messages: ContactMessageRepository,
         topics: ContactTopicRepository,
+        settings: ContactSettingsRepository,
+        notifier: ContactTeamNotifier,
         rateLimiter: RateLimiter,
-      ) => new SendContactMessage(messages, topics, rateLimiter),
-      inject: [CONTACT_MESSAGE_REPOSITORY, CONTACT_TOPIC_REPOSITORY, RATE_LIMITER],
+      ) => new SendContactMessage(messages, topics, settings, notifier, rateLimiter),
+      // CONTACT_TEAM_NOTIFIER is provided globally by apps/api.
+      inject: [
+        CONTACT_MESSAGE_REPOSITORY,
+        CONTACT_TOPIC_REPOSITORY,
+        CONTACT_SETTINGS_REPOSITORY,
+        CONTACT_TEAM_NOTIFIER,
+        RATE_LIMITER,
+      ],
+    },
+    {
+      provide: GetContactSettings,
+      useFactory: (settings: ContactSettingsRepository) => new GetContactSettings(settings),
+      inject: [CONTACT_SETTINGS_REPOSITORY],
+    },
+    {
+      provide: UpdateContactSettings,
+      useFactory: (settings: ContactSettingsRepository) => new UpdateContactSettings(settings),
+      inject: [CONTACT_SETTINGS_REPOSITORY],
     },
     {
       provide: AddContactTopic,

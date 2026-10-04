@@ -2,6 +2,9 @@ import type { RateLimitRule } from '@pilo-platform/rate-limit';
 
 export const CONTACT_MESSAGE_REPOSITORY = Symbol('CONTACT_MESSAGE_REPOSITORY');
 export const CONTACT_TOPIC_REPOSITORY = Symbol('CONTACT_TOPIC_REPOSITORY');
+export const CONTACT_SETTINGS_REPOSITORY = Symbol('CONTACT_SETTINGS_REPOSITORY');
+// Provided by apps/api, which connects it to the notifications domain.
+export const CONTACT_TEAM_NOTIFIER = Symbol('CONTACT_TEAM_NOTIFIER');
 
 const ONE_HOUR_IN_SECONDS = 3600;
 

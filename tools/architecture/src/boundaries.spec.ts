@@ -70,10 +70,10 @@ describe('architecture boundaries', () => {
     ).toEqual([]);
   });
 
-  it('keeps apps/api away from persistence and domain internals', () => {
+  it('keeps the apps (composition roots) away from persistence and domain internals', () => {
     expect(
       violations(
-        sources('apps/api/src'),
+        readdirSync(join(ROOT, 'apps')).flatMap((app) => sources(join('apps', app, 'src'))),
         (specifier) =>
           specifier.startsWith('drizzle-orm') ||
           /^@pilo-platform\/[^/]+\/.+/.test(specifier) ||

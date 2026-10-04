@@ -1,5 +1,6 @@
-import { index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import { CONTACT_CONSTRAINTS } from './contact.constants.js';
+import { sql } from 'drizzle-orm';
+import { check, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import { CONTACT_CONSTRAINTS, CONTACT_SETTINGS_ROW_ID } from './contact.constants.js';
 
 // Private to the contact domain. Not tenant-owned (public landing visitors).
 export const contactMessages = pgTable(
@@ -21,3 +22,19 @@ export const contactTopics = pgTable('contact_topics', {
   code: text('code').primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
+
+// The instance's contact settings: a single row.
+export const contactSettings = pgTable(
+  'contact_settings',
+  {
+    id: smallint('id').primaryKey().default(CONTACT_SETTINGS_ROW_ID),
+    notificationRecipients: text('notification_recipients').array().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      CONTACT_CONSTRAINTS.singleSettingsRowCheck,
+      sql`${table.id} = ${sql.raw(String(CONTACT_SETTINGS_ROW_ID))}`,
+    ),
+  ],
+);

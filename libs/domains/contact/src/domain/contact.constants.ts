@@ -7,3 +7,6 @@ export const NAME_MAX_LENGTH = 120;
 export const MESSAGE_MAX_LENGTH = 5000;
 export const EMAIL_MAX_LENGTH = 254;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Team addresses notified of each new message (contact settings).
+export const MAX_NOTIFICATION_RECIPIENTS = 10;
