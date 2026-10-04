@@ -174,6 +174,13 @@ curl -s -X PUT localhost:3000/v1/admin/identity/settings -H "$ADMIN" -H 'content
   -d '{"signUpAccess":"GRANTED","passwordResetUrlTemplate":"http://localhost:3001/reset-password?token={token}"}'
 ```
 
+OAuth providers use the instance's own clients (register the callback page of the front at the provider):
+
+```bash
+curl -s -X PUT localhost:3000/v1/admin/identity/oauth-providers/github -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"clientId":"…","clientSecret":"…","redirectUri":"http://localhost:3001/auth/callback","enabled":true}'
+```
+
 ## HTTP contract
 
 The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:
