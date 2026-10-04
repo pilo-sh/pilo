@@ -1,9 +1,14 @@
 // Emails Platform features send. Each type declares the variables its templates may use.
-export const EMAIL_TYPES = ['contact_message_received', 'email_verification_code'] as const;
+export const EMAIL_TYPES = [
+  'contact_message_received',
+  'email_verification_code',
+  'password_reset',
+] as const;
 
 export const EMAIL_TYPE_VARIABLES = {
   contact_message_received: ['name', 'email', 'topic', 'message'],
   email_verification_code: ['code', 'firstName', 'expiresInMinutes'],
+  password_reset: ['firstName', 'resetUrl', 'expiresInMinutes'],
 } as const satisfies Record<(typeof EMAIL_TYPES)[number], readonly string[]>;
 
 // Built-in templates exist in these locales; the instance may override any type and locale.

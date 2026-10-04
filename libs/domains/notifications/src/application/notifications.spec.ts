@@ -128,6 +128,8 @@ describe('ListEmailTemplates', () => {
         ['contact_message_received', 'fr', false],
         ['email_verification_code', 'en', false],
         ['email_verification_code', 'fr', false],
+        ['password_reset', 'en', false],
+        ['password_reset', 'fr', false],
       ],
     );
   });
