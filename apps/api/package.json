@@ -1,0 +1,54 @@
+{
+  "name": "@pilo-platform/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.app.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "serve": "node --env-file-if-exists=../../.env --enable-source-maps dist/main.js",
+    "openapi": "node dist/generate-openapi.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.1.2",
+    "@nestjs/core": "^12.1.2",
+    "@nestjs/platform-express": "^12.1.2",
+    "@nestjs/swagger": "^12.0.2",
+    "@pilo-platform/config": "workspace:^",
+    "@pilo-platform/contact": "workspace:^",
+    "@pilo-platform/database": "workspace:^",
+    "@pilo-platform/early-access": "workspace:^",
+    "@pilo-platform/http": "workspace:^",
+    "@pilo-platform/ids": "workspace:^",
+    "@pilo-platform/rate-limit": "workspace:^",
+    "@scalar/nestjs-api-reference": "^1.2.26",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.1.2",
+    "@pilo-platform/testing": "workspace:^",
+    "@types/express": "^5.0.6",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "drizzle-orm": "^0.45.3",
+    "pg": "^8.23.1",
+    "supertest": "^7.3.1"
+  },
+  "nx": {
+    "name": "api",
+    "targets": {
+      "serve": {
+        "dependsOn": [
+          "build"
+        ],
+        "continuous": true
+      },
+      "openapi": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}
