@@ -25,6 +25,8 @@ Before modifying the project, read:
 8. Any production-impacting change must include tests.
 9. Do not share Platform persistence models with frontend applications.
 10. Do not introduce Redis, Kafka, RabbitMQ, Kubernetes, microservices, CQRS, Event Sourcing, or a new infrastructure service without an explicit architectural decision.
+11. Business domains live in `libs/domains/<domain>`; cross-cutting packages in `libs/shared/<package>`.
+12. Interfaces and types live in `*.types.ts` files and constants in `*.constants.ts` files, never inline in code files (`docs/DEVELOPMENT.md` → Code conventions).
 
 ## Definition of done
 

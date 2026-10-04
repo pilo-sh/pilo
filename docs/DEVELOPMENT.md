@@ -87,16 +87,50 @@ Do not scatter direct `process.env` reads throughout the codebase.
 When adding a domain:
 
 ```text
-libs/backend/<domain>/src/
+libs/domains/<domain>/src/
   domain/
+    <entity>.ts                  entity, invariants
+    <domain>.types.ts            entity state, inputs
+    <domain>.constants.ts        business values (enums, limits, patterns, ID prefix)
+    errors.ts                    domain errors
   application/
+    <use-case>.ts                one use case per file
+    <domain>.types.ts            ports (repositories, generators…), use case inputs/results
+    <domain>.constants.ts        injection tokens, rate limits
   infrastructure/
+    <domain>.schema.ts           Drizzle tables
+    <domain>.types.ts            persistence row types
+    <domain>.constants.ts        constraint names
+    drizzle-<entity>.repository.ts
   presentation/http/
+    <resource>.controller.ts
+    <domain>.schemas.ts          Zod boundary schemas and their OpenAPI form
+    <domain>.types.ts            request bodies, responses
+    <domain>.constants.ts        error codes, OpenAPI examples
+    <domain>.mapper.ts           domain → HTTP response
   <domain>.module.ts
   index.ts
 ```
 
 Only expose the minimum public API through `index.ts`.
+
+## Code conventions
+
+For readability, types and constants never sit inside code files:
+
+- interfaces and type aliases live in `*.types.ts` files;
+- constants (values, patterns, limits, injection tokens, error codes, examples) live in `*.constants.ts` files;
+- Zod schemas live in `*.schemas.ts` files, and Drizzle tables in `*.schema.ts` files;
+- code files (entities, use cases, repositories, controllers, mappers, modules) only contain functions and classes.
+
+The same rule applies in every domain layer, in shared libraries, in `apps/*` and in `tools/*`, with one file of each kind per layer (see `docs/ARCHITECTURE.md` → Domain package structure).
+
+Exceptions:
+
+- test files (`*.spec.ts`, `*.int-spec.ts`) may keep local fixtures;
+- Nest parameter decorators built with `createParamDecorator` are declared as constants.
+
+`tools/architecture` enforces these conventions as part of the unit tests.
 
 ## HTTP contract
 

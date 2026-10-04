@@ -43,14 +43,14 @@ Those belong to Pilo Core and its downstream infrastructure.
 
 Platform is a modular monolith.
 
-It is deployed as one backend service initially, while business domains remain isolated packages.
+It is deployed as one domains service initially, while business domains remain isolated packages.
 
 ```text
 apps/
   api/
 
 libs/
-  backend/
+  domains/
     identity/
     organizations/
     projects/
@@ -88,14 +88,32 @@ It contains no business rules, use cases, or direct access to business tables.
 ## Domain package structure
 
 ```text
-libs/backend/<domain>/src/
+libs/domains/<domain>/src/
   domain/
+    <entity>.ts                  entity, invariants
+    <domain>.types.ts            entity state, inputs
+    <domain>.constants.ts        business values (enums, limits, patterns, ID prefix)
+    errors.ts                    domain errors
   application/
+    <use-case>.ts                one use case per file
+    <domain>.types.ts            ports (repositories, generators…), use case inputs/results
+    <domain>.constants.ts        injection tokens, rate limits
   infrastructure/
+    <domain>.schema.ts           Drizzle tables
+    <domain>.types.ts            persistence row types
+    <domain>.constants.ts        constraint names
+    drizzle-<entity>.repository.ts
   presentation/http/
+    <resource>.controller.ts
+    <domain>.schemas.ts          Zod boundary schemas and their OpenAPI form
+    <domain>.types.ts            request bodies, responses
+    <domain>.constants.ts        error codes, OpenAPI examples
+    <domain>.mapper.ts           domain → HTTP response
   <domain>.module.ts
   index.ts
 ```
+
+Each layer keeps its own `*.types.ts` and `*.constants.ts` so that layering stays visible: domain types never import application ports, and so on. See `docs/DEVELOPMENT.md` → Code conventions.
 
 ### Domain
 
@@ -272,7 +290,7 @@ store coreAppId
 The integration belongs under:
 
 ```text
-libs/backend/projects/src/infrastructure/integrations/core/
+libs/domains/projects/src/infrastructure/integrations/core/
 ```
 
 The application layer depends only on a port:

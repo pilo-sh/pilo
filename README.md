@@ -16,8 +16,8 @@ pnpm dev             # API on http://localhost:3000, reference on /docs
 
 ```text
 apps/api                     composition root and HTTP facade
-libs/backend/early-access    early access requests (public landing)
-libs/backend/contact         contact messages (public landing)
+libs/domains/early-access    early access requests (public landing)
+libs/domains/contact         contact messages (public landing)
 libs/shared/config           typed environment configuration
 libs/shared/database         PostgreSQL / Drizzle, migrations
 libs/shared/http             boundary validation, error envelope, OpenAPI helpers
@@ -25,7 +25,7 @@ libs/shared/ids              application ID strategy
 libs/shared/rate-limit       PostgreSQL rate limiting
 libs/shared/testing          disposable PostgreSQL for integration tests
 tools/migrate                one-shot migration runner
-tools/architecture           domain boundary checks
+tools/architecture           domain boundary and code convention checks
 ```
 
 ## Documentation
