@@ -38,7 +38,7 @@ export type Clock = () => Date;
 // Use case inputs.
 
 export interface SendContactMessageInput {
-  name: string;
+  name?: string;
   email: string;
   topic: ContactTopicCode;
   message: string;

@@ -3,7 +3,8 @@ export type ContactTopicCode = string;
 
 export interface ContactMessageState {
   id: string;
-  name: string;
+  // Optional on the contact form.
+  name: string | null;
   email: string;
   topic: ContactTopicCode;
   message: string;
@@ -12,7 +13,7 @@ export interface ContactMessageState {
 
 export interface SendContactMessage {
   id: string;
-  name: string;
+  name?: string | null;
   email: string;
   topic: ContactTopicCode;
   message: string;

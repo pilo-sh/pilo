@@ -7,7 +7,8 @@ export const contactMessages = pgTable(
   'contact_messages',
   {
     id: text('id').primaryKey(),
-    name: text('name').notNull(),
+    // Optional on the contact form.
+    name: text('name'),
     email: text('email').notNull(),
     // Code of the topic whitelist at sending time; kept if the topic is removed later.
     topic: text('topic').notNull(),

@@ -18,7 +18,7 @@ export class EmailContactTeamNotifier implements ContactTeamNotifier {
             type: 'contact_message_received',
             to,
             variables: {
-              name: message.name,
+              name: message.name ?? '',
               email: message.email,
               topic: message.topic,
               message: message.message,

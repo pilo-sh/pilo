@@ -10,6 +10,18 @@ export function normalizeEmail(email: string): string {
   return normalized;
 }
 
+// A blank name is the same as no name.
+function optionalName(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  if (trimmed.length === 0) {
+    return null;
+  }
+  if (trimmed.length > NAME_MAX_LENGTH) {
+    throw new ContactMessageInvalidError(`name must contain at most ${NAME_MAX_LENGTH} characters`);
+  }
+  return trimmed;
+}
+
 function requireText(value: string, field: string, maxLength: number): string {
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > maxLength) {
@@ -27,7 +39,7 @@ export class ContactMessage {
   static send(input: SendContactMessage): ContactMessage {
     return new ContactMessage({
       id: input.id,
-      name: requireText(input.name, 'name', NAME_MAX_LENGTH),
+      name: optionalName(input.name),
       email: normalizeEmail(input.email),
       topic: input.topic,
       message: requireText(input.message, 'message', MESSAGE_MAX_LENGTH),
