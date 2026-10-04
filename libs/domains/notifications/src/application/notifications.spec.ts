@@ -122,10 +122,14 @@ describe('ListEmailTemplates', () => {
       content: { subject: 'Custom', text: 'x', html: 'x' },
     });
     const listed = await new ListEmailTemplates(templates).execute();
-    expect(listed.map((template) => [template.locale, template.customized])).toEqual([
-      ['en', true],
-      ['fr', false],
-    ]);
+    expect(listed.map((template) => [template.type, template.locale, template.customized])).toEqual(
+      [
+        ['contact_message_received', 'en', true],
+        ['contact_message_received', 'fr', false],
+        ['email_verification_code', 'en', false],
+        ['email_verification_code', 'fr', false],
+      ],
+    );
   });
 });
 

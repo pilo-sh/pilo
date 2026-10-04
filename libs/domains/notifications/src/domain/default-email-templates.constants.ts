@@ -14,4 +14,16 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: '<p>Nouveau message reçu via le formulaire de contact.</p><p><strong>Nom :</strong> {{name}}<br><strong>Email :</strong> {{email}}<br><strong>Sujet :</strong> {{topic}}</p><p style="white-space:pre-line">{{message}}</p>',
     },
   },
+  email_verification_code: {
+    en: {
+      subject: 'Your verification code: {{code}}',
+      text: 'Hello {{firstName}},\n\nYour verification code is {{code}}. It expires in {{expiresInMinutes}} minutes.\n\nIf you did not ask for it, you can ignore this email.\n',
+      html: '<p>Hello {{firstName}},</p><p>Your verification code is <strong style="font-size:20px;letter-spacing:4px">{{code}}</strong>.<br>It expires in {{expiresInMinutes}} minutes.</p><p>If you did not ask for it, you can ignore this email.</p>',
+    },
+    fr: {
+      subject: 'Votre code de vérification : {{code}}',
+      text: "Bonjour {{firstName}},\n\nVotre code de vérification est {{code}}. Il expire dans {{expiresInMinutes}} minutes.\n\nSi vous ne l'avez pas demandé, ignorez cet email.\n",
+      html: '<p>Bonjour {{firstName}},</p><p>Votre code de vérification est <strong style="font-size:20px;letter-spacing:4px">{{code}}</strong>.<br>Il expire dans {{expiresInMinutes}} minutes.</p><p>Si vous ne l\'avez pas demandé, ignorez cet email.</p>',
+    },
+  },
 };
