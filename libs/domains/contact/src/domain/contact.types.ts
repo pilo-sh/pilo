@@ -23,3 +23,8 @@ export interface ContactTopicState {
   code: ContactTopicCode;
   createdAt: Date;
 }
+
+export interface ContactSettingsState {
+  notificationRecipients: string[];
+  updatedAt: Date | null;
+}

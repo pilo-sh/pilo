@@ -12,6 +12,7 @@ cp .env.example .env
 pnpm infra:up        # local PostgreSQL
 pnpm db:migrate      # apply migrations
 pnpm dev             # API on http://localhost:3000, reference on /docs
+pnpm nx serve worker # background jobs (emails), Mailpit on http://localhost:8025
 ```
 
 The instance starts empty: create an API key and the catalogs through the admin API (`docs/DEVELOPMENT.md` → Local instance).
@@ -30,11 +31,15 @@ Contract: `apps/api/openapi.json`.
 
 ```text
 apps/api                     composition root and HTTP facade
+apps/worker                  background jobs (pg-boss)
 libs/domains/api-keys        API keys of the instance
 libs/domains/early-access    early access requests, profile whitelist, referral settings
-libs/domains/contact         contact messages, topic whitelist
+libs/domains/contact         contact messages, topic whitelist, team notifications
+libs/domains/notifications   email settings, templates, delivery
 libs/shared/config           typed environment configuration
 libs/shared/database         PostgreSQL / Drizzle, migrations
+libs/shared/encryption       encryption of secrets configured at runtime
+libs/shared/jobs             background jobs (pg-boss)
 libs/shared/http             boundary validation, error envelope, route audiences, OpenAPI helpers
 libs/shared/ids              application ID strategy
 libs/shared/rate-limit       PostgreSQL rate limiting

@@ -1,0 +1,55 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  integer,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
+import { EMAIL_SETTINGS_ROW_ID, NOTIFICATIONS_CONSTRAINTS } from './notifications.constants.js';
+
+// The instance's outgoing email settings: a single row. The SMTP password is encrypted by the
+// application layer before it reaches this table.
+export const emailSettings = pgTable(
+  'email_settings',
+  {
+    id: smallint('id').primaryKey().default(EMAIL_SETTINGS_ROW_ID),
+    smtpHost: text('smtp_host').notNull(),
+    smtpPort: integer('smtp_port').notNull(),
+    smtpSecure: boolean('smtp_secure').notNull(),
+    smtpUsername: text('smtp_username'),
+    encryptedSmtpPassword: text('smtp_password_encrypted'),
+    fromAddress: text('from_address').notNull(),
+    fromName: text('from_name'),
+    defaultLocale: text('default_locale').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      NOTIFICATIONS_CONSTRAINTS.singleSettingsRowCheck,
+      sql`${table.id} = ${sql.raw(String(EMAIL_SETTINGS_ROW_ID))}`,
+    ),
+  ],
+);
+
+// Instance overrides of the built-in email templates.
+export const emailTemplates = pgTable(
+  'email_templates',
+  {
+    type: text('type').notNull(),
+    locale: text('locale').notNull(),
+    subject: text('subject').notNull(),
+    text: text('text_body').notNull(),
+    html: text('html_body').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: NOTIFICATIONS_CONSTRAINTS.templatesPrimaryKey,
+      columns: [table.type, table.locale],
+    }),
+  ],
+);

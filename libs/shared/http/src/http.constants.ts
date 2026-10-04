@@ -37,6 +37,8 @@ export const ERROR_RESPONSE_DESCRIPTIONS: Record<number, string> = {
   422: 'Value not allowed by the instance configuration.',
   429: 'Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.',
   500: 'Internal error (`INTERNAL_ERROR`).',
+  502: 'A provider of the instance failed (for example the SMTP server).',
+  503: 'Not ready.',
 };
 
 export const RETRY_AFTER_HEADER_SCHEMA = {

@@ -27,10 +27,13 @@ describe('runMigrations', () => {
     expect(rows.map((row) => row.tablename)).toEqual([
       'api_keys',
       'contact_messages',
+      'contact_settings',
       'contact_topics',
       'early_access_profiles',
       'early_access_requests',
       'early_access_settings',
+      'email_settings',
+      'email_templates',
       'rate_limit_counters',
     ]);
   });

@@ -1,0 +1,29 @@
+{
+  "name": "@pilo-platform/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pilo-platform/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.lib.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.1.2",
+    "@pilo-platform/config": "workspace:^",
+    "pg-boss": "^12.36.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@pilo-platform/testing": "workspace:^",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
+  }
+}

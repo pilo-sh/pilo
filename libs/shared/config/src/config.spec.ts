@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { loadApiConfig, loadDatabaseConfig } from './config.js';
+import { loadApiConfig, loadDatabaseConfig, loadWorkerConfig } from './config.js';
 import { InvalidConfigError } from './config.errors.js';
 
+const ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 const validEnv = {
   DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
   ADMIN_SECRET: 'x'.repeat(32),
+  ENCRYPTION_KEY,
 };
 
-const loadWithShortToken = () => loadApiConfig({ ...validEnv, ADMIN_SECRET: 'short-secret' });
+const loadWithShortSecret = () => loadApiConfig({ ...validEnv, ADMIN_SECRET: 'short-secret' });
 
 describe('loadApiConfig', () => {
   it('applies defaults', () => {
@@ -16,6 +18,8 @@ describe('loadApiConfig', () => {
       port: 3000,
       logLevel: 'log',
       database: { url: validEnv.DATABASE_URL, poolMax: 10 },
+      jobs: { databaseUrl: validEnv.DATABASE_URL, poolMax: 2 },
+      encryptionKey: Buffer.alloc(32, 7),
       adminSecret: validEnv.ADMIN_SECRET,
       apiDocsEnabled: true,
     });
@@ -30,15 +34,34 @@ describe('loadApiConfig', () => {
   });
 
   it('rejects a short admin secret without echoing its value', () => {
-    expect(loadWithShortToken).toThrow(InvalidConfigError);
-    expect(loadWithShortToken).toThrow(/ADMIN_SECRET/);
-    expect(loadWithShortToken).not.toThrow(/short-secret/);
+    expect(loadWithShortSecret).toThrow(InvalidConfigError);
+    expect(loadWithShortSecret).toThrow(/ADMIN_SECRET/);
+    expect(loadWithShortSecret).not.toThrow(/short-secret/);
+  });
+
+  it('requires a 32-byte base64 encryption key', () => {
+    expect(() =>
+      loadApiConfig({ ...validEnv, ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') }),
+    ).toThrow(/ENCRYPTION_KEY/);
+    expect(() => loadApiConfig({ ...validEnv, ENCRYPTION_KEY: 'not base64!' })).toThrow(
+      /ENCRYPTION_KEY/,
+    );
   });
 
   it('rejects a non PostgreSQL database URL', () => {
     expect(() => loadApiConfig({ ...validEnv, DATABASE_URL: 'mysql://localhost/db' })).toThrow(
       /DATABASE_URL/,
     );
+  });
+});
+
+describe('loadWorkerConfig', () => {
+  it('does not require the admin secret', () => {
+    const { ADMIN_SECRET: _ignored, ...workerEnv } = validEnv;
+    expect(loadWorkerConfig(workerEnv).jobs).toEqual({
+      databaseUrl: validEnv.DATABASE_URL,
+      poolMax: 2,
+    });
   });
 });
 

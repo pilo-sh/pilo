@@ -6,6 +6,8 @@ import {
   MAX_DATABASE_POOL_SIZE,
   NODE_ENVS,
   ADMIN_SECRET_MIN_LENGTH,
+  DEFAULT_JOBS_POOL_MAX,
+  ENCRYPTION_KEY_LENGTH,
 } from './config.constants.js';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -20,10 +22,30 @@ export const databaseEnvSchema = z.object({
     .default(DEFAULT_DATABASE_POOL_MAX),
 });
 
-export const apiEnvSchema = databaseEnvSchema.extend({
+// 32 random bytes, base64-encoded (e.g. `openssl rand -base64 32`), injected at deployment.
+const encryptionKeySchema = z
+  .base64()
+  .transform((value) => Buffer.from(value, 'base64'))
+  .refine((key) => key.length === ENCRYPTION_KEY_LENGTH, {
+    message: `must decode to ${ENCRYPTION_KEY_LENGTH} bytes`,
+  });
+
+const processEnvSchema = databaseEnvSchema.extend({
   NODE_ENV: z.enum(NODE_ENVS).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(DEFAULT_PORT),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('log'),
+  ENCRYPTION_KEY: encryptionKeySchema,
+  JOBS_POOL_MAX: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_DATABASE_POOL_SIZE)
+    .default(DEFAULT_JOBS_POOL_MAX),
+});
+
+export const workerEnvSchema = processEnvSchema;
+
+export const apiEnvSchema = processEnvSchema.extend({
+  PORT: z.coerce.number().int().min(1).max(65535).default(DEFAULT_PORT),
   // Instance admin secret, injected by Pilo at deployment (ADR-007).
   ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH),
   API_DOCS_ENABLED: booleanFromString.optional(),

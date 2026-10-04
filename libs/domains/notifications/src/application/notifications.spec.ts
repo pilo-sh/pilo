@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { EmailNotConfiguredError, UnknownEmailTypeError } from '../domain/errors.js';
+import { DeliverEmail } from './deliver-email.js';
+import { ListEmailTemplates } from './list-email-templates.js';
+import { DELIVER_EMAIL_JOB } from './notifications.constants.js';
+import { PutEmailTemplate } from './put-email-template.js';
+import { QueueEmail } from './queue-email.js';
+import { SendTestEmail } from './send-test-email.js';
+import {
+  InMemoryEmailSettings,
+  InMemoryEmailTemplates,
+  RecordingEmailTransport,
+  RecordingJobQueue,
+  ReversibleCipher,
+} from './testing.js';
+import { UpdateEmailSettings } from './update-email-settings.js';
+
+const now = new Date('2026-10-01T10:00:00Z');
+const reversibleCipher = new ReversibleCipher();
+const settingsInput = {
+  smtpHost: 'smtp.example.com',
+  smtpPort: 587,
+  smtpSecure: false,
+  smtpUsername: 'apikey',
+  smtpPassword: 'p4ssword',
+  fromAddress: 'hello@example.com',
+  fromName: 'Example',
+  defaultLocale: 'fr',
+};
+const contactEmail = {
+  type: 'contact_message_received' as const,
+  to: 'team@example.com',
+  variables: { name: 'Ada', email: 'ada@example.com', topic: 'PRESS', message: '<b>Hi</b>' },
+};
+
+function setup() {
+  const settings = new InMemoryEmailSettings();
+  const templates = new InMemoryEmailTemplates();
+  const transport = new RecordingEmailTransport();
+  return {
+    settings,
+    templates,
+    transport,
+    update: new UpdateEmailSettings(settings, reversibleCipher, () => now),
+    deliver: new DeliverEmail(settings, templates, transport, reversibleCipher),
+  };
+}
+
+describe('UpdateEmailSettings', () => {
+  it('encrypts the password and keeps it when omitted, removes it when null', async () => {
+    const { update, settings } = setup();
+    await update.execute(settingsInput);
+    expect(settings.state?.encryptedSmtpPassword).toBe('enc(p4ssword)');
+    const { smtpPassword: _omitted, ...withoutPassword } = settingsInput;
+    await update.execute({ ...withoutPassword, smtpPort: 465 });
+    expect(settings.state).toMatchObject({ smtpPort: 465, encryptedSmtpPassword: 'enc(p4ssword)' });
+    await update.execute({ ...settingsInput, smtpPassword: null });
+    expect(settings.state?.encryptedSmtpPassword).toBeNull();
+  });
+});
+
+describe('QueueEmail', () => {
+  it('enqueues a delivery job', async () => {
+    const jobs = new RecordingJobQueue();
+    await new QueueEmail(jobs).execute(contactEmail);
+    expect(jobs.jobs).toEqual([{ name: DELIVER_EMAIL_JOB.name, data: contactEmail }]);
+  });
+
+  it('rejects unknown types', async () => {
+    await expect(
+      new QueueEmail(new RecordingJobQueue()).execute({ ...contactEmail, type: 'nope' as never }),
+    ).rejects.toThrow(UnknownEmailTypeError);
+  });
+});
+
+describe('DeliverEmail', () => {
+  it('fails (and is retried) until the instance is configured', async () => {
+    await expect(setup().deliver.execute(contactEmail)).rejects.toThrow(EmailNotConfiguredError);
+  });
+
+  it('renders the built-in template in the default locale with decrypted credentials', async () => {
+    const { update, deliver, transport } = setup();
+    await update.execute(settingsInput);
+    await deliver.execute(contactEmail);
+    expect(transport.sent).toHaveLength(1);
+    const [{ connection, message }] = transport.sent as [(typeof transport.sent)[number]];
+    expect(connection).toEqual({
+      host: 'smtp.example.com',
+      port: 587,
+      secure: false,
+      username: 'apikey',
+      password: 'p4ssword',
+    });
+    expect(message.subject).toBe('Nouveau message de contact de Ada');
+    expect(message.html).toContain('&lt;b&gt;Hi&lt;/b&gt;');
+    expect(message.from).toEqual({ address: 'hello@example.com', name: 'Example' });
+  });
+
+  it('prefers the instance override in the requested locale', async () => {
+    const { update, deliver, transport, templates } = setup();
+    await update.execute(settingsInput);
+    await new PutEmailTemplate(templates, () => now).execute({
+      type: 'contact_message_received',
+      locale: 'de',
+      content: {
+        subject: 'Neue Nachricht von {{name}}',
+        text: '{{message}}',
+        html: '<p>{{message}}</p>',
+      },
+    });
+    await deliver.execute({ ...contactEmail, locale: 'de' });
+    expect(transport.sent[0]?.message.subject).toBe('Neue Nachricht von Ada');
+  });
+});
+
+describe('ListEmailTemplates', () => {
+  it('lists built-in templates and overrides', async () => {
+    const templates = new InMemoryEmailTemplates();
+    await new PutEmailTemplate(templates, () => now).execute({
+      type: 'contact_message_received',
+      locale: 'en',
+      content: { subject: 'Custom', text: 'x', html: 'x' },
+    });
+    const listed = await new ListEmailTemplates(templates).execute();
+    expect(listed.map((template) => [template.locale, template.customized])).toEqual([
+      ['en', true],
+      ['fr', false],
+    ]);
+  });
+});
+
+describe('SendTestEmail', () => {
+  it('requires configured settings', async () => {
+    const { settings, transport } = setup();
+    await expect(
+      new SendTestEmail(settings, transport, reversibleCipher).execute({ to: 'a@example.com' }),
+    ).rejects.toThrow(EmailNotConfiguredError);
+  });
+});
