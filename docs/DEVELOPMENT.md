@@ -167,6 +167,13 @@ curl -s -X PUT localhost:3000/v1/admin/contact/settings -H "$ADMIN" -H 'content-
   -d '{"notificationRecipients":["team@localhost.test"]}'
 ```
 
+Password reset links point to the customer's front:
+
+```bash
+curl -s -X PUT localhost:3000/v1/admin/identity/settings -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"signUpAccess":"GRANTED","passwordResetUrlTemplate":"http://localhost:3001/reset-password?token={token}"}'
+```
+
 ## HTTP contract
 
 The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:

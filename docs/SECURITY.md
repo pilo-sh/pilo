@@ -28,6 +28,7 @@ How it runs (domain `identity`):
 - Attempt limits are Platform's and shared by every replica (PostgreSQL): 5 wrong passwords lock an address for 60 seconds, 3 wrong codes for 15 minutes. Unknown addresses are counted the same way, so sign-in never reveals whether an account exists. The « email first » check does reveal it, by product choice, and is rate limited per IP.
 - One verification code per minute and per address; per-IP limits on every public authentication route.
 - Abandoned sign-ups (email never verified) are replaced when the address signs up again.
+- Password reset: the request answers the same way for any address and only verified accounts receive a link (at most one per minute). Links point to the customer's front (instance template), are valid 1 hour and single-use; their tokens are stored hashed and travel in request bodies, never in API URLs (so they stay out of access logs). Setting the new password revokes every session of the account and clears its sign-in lockout.
 
 ## Authorization
 

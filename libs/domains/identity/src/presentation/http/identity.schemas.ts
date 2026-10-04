@@ -8,10 +8,16 @@ import {
   LOCALE_PATTERN,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_RESET_TOKEN_PATTERN,
   SIGN_IN_METHODS,
+  URL_TEMPLATE_MAX_LENGTH,
   VERIFICATION_CODE_PATTERN,
 } from '../../domain/identity.constants.js';
-import { ACCOUNT_ID_EXAMPLE, SESSION_ID_EXAMPLE } from './identity.constants.js';
+import {
+  ACCOUNT_ID_EXAMPLE,
+  PASSWORD_RESET_URL_TEMPLATE_EXAMPLE,
+  SESSION_ID_EXAMPLE,
+} from './identity.constants.js';
 
 const emailSchema = z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'ada@example.com' });
 const passwordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
@@ -39,6 +45,21 @@ export const signInSchema = z.strictObject({
   email: emailSchema,
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
+export const requestPasswordResetSchema = z.strictObject({ email: emailSchema });
+const resetTokenSchema = z
+  .string()
+  .regex(PASSWORD_RESET_TOKEN_PATTERN)
+  .meta({ description: 'Token taken from the reset link.' });
+export const inspectPasswordResetSchema = z.strictObject({ token: resetTokenSchema });
+export const completePasswordResetSchema = z.strictObject({
+  token: resetTokenSchema,
+  newPassword: passwordSchema,
+});
+export const passwordResetInspectionResponseSchema = z.object({
+  email: z.string(),
+  expiresAt: z.iso.datetime(),
+});
+
 export const updateProfileSchema = z
   .strictObject({
     firstName: firstNameSchema.optional(),
@@ -99,9 +120,15 @@ export const codeSentResponseSchema = z.object({
 
 export const identitySettingsSchema = z.strictObject({
   signUpAccess: z.enum(ACCESS_LEVELS).meta({ description: 'Access given to new accounts.' }),
+  passwordResetUrlTemplate: z.string().max(URL_TEMPLATE_MAX_LENGTH).nullable().optional().meta({
+    description:
+      'Where reset links point to: absolute http(s) URL containing `{token}` once. null disables password reset; omitted keeps the current value.',
+    example: PASSWORD_RESET_URL_TEMPLATE_EXAMPLE,
+  }),
 });
 export const identitySettingsResponseSchema = z.object({
   signUpAccess: z.enum(ACCESS_LEVELS),
+  passwordResetUrlTemplate: z.string().nullable(),
   updatedAt: z.iso.datetime().nullable(),
 });
 export const accountSearchSchema = z.strictObject({ email: emailSchema });
@@ -114,6 +141,15 @@ export const RESEND_CODE_OPENAPI = toOpenApiSchema(resendCodeSchema, 'input');
 export const VERIFY_CODE_OPENAPI = toOpenApiSchema(verifyCodeSchema, 'input');
 export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
 export const UPDATE_PROFILE_OPENAPI = toOpenApiSchema(updateProfileSchema, 'input');
+export const REQUEST_PASSWORD_RESET_OPENAPI = toOpenApiSchema(requestPasswordResetSchema, 'input');
+export const INSPECT_PASSWORD_RESET_OPENAPI = toOpenApiSchema(inspectPasswordResetSchema, 'input');
+export const COMPLETE_PASSWORD_RESET_OPENAPI = toOpenApiSchema(
+  completePasswordResetSchema,
+  'input',
+);
+export const PASSWORD_RESET_INSPECTION_RESPONSE_OPENAPI = toOpenApiSchema(
+  passwordResetInspectionResponseSchema,
+);
 export const ACCOUNT_RESPONSE_OPENAPI = toOpenApiSchema(accountResponseSchema);
 export const SIGNED_IN_RESPONSE_OPENAPI = toOpenApiSchema(signedInResponseSchema);
 export const CURRENT_SESSION_RESPONSE_OPENAPI = toOpenApiSchema(currentSessionResponseSchema);

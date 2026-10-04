@@ -93,7 +93,7 @@ describe('sign-up', () => {
 
   it('applies the instance access for new accounts', async () => {
     const context = setup();
-    context.settings.state = { signUpAccess: 'WAITLIST', updatedAt: null };
+    context.settings.state = { ...context.settings.state, signUpAccess: 'WAITLIST' };
     expect((await signedUp(context)).account.toState().access).toBe('WAITLIST');
   });
 

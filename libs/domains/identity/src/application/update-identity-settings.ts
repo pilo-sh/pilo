@@ -1,6 +1,9 @@
 import type { IdentitySettings } from '../domain/identity-settings.js';
-import type { AccessLevel } from '../domain/identity.types.js';
-import type { Clock, IdentitySettingsRepository } from './identity.types.js';
+import type {
+  Clock,
+  IdentitySettingsRepository,
+  UpdateIdentitySettingsInput,
+} from './identity.types.js';
 
 export class UpdateIdentitySettings {
   constructor(
@@ -8,9 +11,9 @@ export class UpdateIdentitySettings {
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(input: { signUpAccess: AccessLevel }): Promise<IdentitySettings> {
+  async execute(input: UpdateIdentitySettingsInput): Promise<IdentitySettings> {
     const settings = await this.settings.get();
-    settings.changeSignUpAccess(input.signUpAccess, this.clock());
+    settings.change(input, this.clock());
     await this.settings.save(settings);
     return settings;
   }

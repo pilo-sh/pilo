@@ -1,0 +1,1 @@
+ALTER TABLE "identity_settings" ADD COLUMN "password_reset_url_template" text;

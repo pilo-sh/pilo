@@ -112,6 +112,7 @@ export const identitySettings = pgTable(
   {
     id: smallint('id').primaryKey().default(IDENTITY_SETTINGS_ROW_ID),
     signUpAccess: text('sign_up_access').notNull(),
+    passwordResetUrlTemplate: text('password_reset_url_template'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [

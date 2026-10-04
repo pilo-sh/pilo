@@ -51,6 +51,18 @@ describe('Platform API', () => {
     return (rows[0]?.data as { variables: { code: string } } | undefined)?.variables.code ?? '';
   };
   const http = () => request(app.getHttpServer());
+  const requestReset = (email = 'ada@example.com') =>
+    http().post('/v1/auth/password-reset').set(visitor()).send({ email });
+  const latestResetToken = async () => {
+    const { rows } = await pool.query(
+      `select data from pgboss.job
+       where name = 'notifications.deliver-email' and data->>'type' = 'password_reset'
+       order by created_on desc limit 1`,
+    );
+    const url = (rows[0]?.data as { variables: { resetUrl: string } } | undefined)?.variables
+      .resetUrl;
+    return url ? (new URL(url).searchParams.get('token') ?? '') : '';
+  };
   const signIn = (email: string, secret: string) =>
     http().post('/v1/auth/sign-in').set(visitor()).send({ email, password: secret });
   const verifyAdaCode = (code: string) =>
@@ -524,6 +536,8 @@ describe('Platform API', () => {
         'contact_message_received:fr',
         'email_verification_code:en',
         'email_verification_code:fr',
+        'password_reset:en',
+        'password_reset:fr',
       ]);
 
       const path = '/v1/admin/email/templates/contact_message_received/de';
@@ -734,6 +748,97 @@ describe('Platform API', () => {
       expect(locked.body).toMatchObject({
         code: 'TOO_MANY_ATTEMPTS',
         details: { retryAfter: 900 },
+      });
+    });
+
+    describe('password reset', () => {
+      const template = 'https://auth.example.com/reset-password?token={token}';
+      const configure = () =>
+        http()
+          .put('/v1/admin/identity/settings')
+          .set(admin)
+          .send({ signUpAccess: 'GRANTED', passwordResetUrlTemplate: template })
+          .expect(200);
+
+      it('emails a link, inspects it, sets the new password and signs out the other devices', async () => {
+        await configure();
+        await signUpAndVerify();
+        const before = await signIn('ada@example.com', password).expect(200);
+
+        const requested = await requestReset().expect(202);
+        expect(requested.body).toEqual({ email: 'ada@example.com', retryAfter: 60 });
+        await requestReset().expect(429);
+
+        const token = await latestResetToken();
+        expect(token).toMatch(/^[A-Za-z0-9_-]{16,}$/);
+        const { rows } = await pool.query(
+          `select identifier from auth_verifications where identifier like '%' || $1 || '%'`,
+          [token],
+        );
+        expect(rows).toEqual([]);
+
+        const inspected = await http()
+          .post('/v1/auth/password-reset/inspect')
+          .set(visitor())
+          .send({ token })
+          .expect(200);
+        expect(inspected.body).toMatchObject({
+          email: 'ada@example.com',
+          expiresAt: expect.any(String),
+        });
+
+        const completed = await http()
+          .post('/v1/auth/password-reset/complete')
+          .set(visitor())
+          .send({ token, newPassword: 'brand-new-password' })
+          .expect(200);
+        expect(completed.body.session.token).toEqual(expect.any(String));
+
+        await http()
+          .get('/v1/auth/session')
+          .set({ ...runtime(), 'x-session-token': before.body.session.token })
+          .expect(401);
+        await http()
+          .get('/v1/auth/session')
+          .set({ ...runtime(), 'x-session-token': completed.body.session.token })
+          .expect(200);
+        await signIn('ada@example.com', password).expect(401);
+        await signIn('ada@example.com', 'brand-new-password').expect(200);
+
+        const reused = await http()
+          .post('/v1/auth/password-reset/inspect')
+          .set(visitor())
+          .send({ token })
+          .expect(400);
+        expect(reused.body.code).toBe('RESET_TOKEN_INVALID');
+      });
+
+      it('answers the same way for unknown addresses without sending anything', async () => {
+        await configure();
+        await requestReset('nobody@example.com').expect(202);
+        expect(await latestResetToken()).toBe('');
+      });
+
+      it('requires the instance link template', async () => {
+        const response = await requestReset().expect(422);
+        expect(response.body.code).toBe('PASSWORD_RESET_NOT_CONFIGURED');
+        await http()
+          .put('/v1/admin/identity/settings')
+          .set(admin)
+          .send({
+            signUpAccess: 'GRANTED',
+            passwordResetUrlTemplate: 'https://auth.example.com/reset',
+          })
+          .expect(400);
+      });
+
+      it('rejects unknown tokens', async () => {
+        const response = await http()
+          .post('/v1/auth/password-reset/complete')
+          .set(visitor())
+          .send({ token: 'abcdefghijklmnopqrstuvwx', newPassword: 'brand-new-password' })
+          .expect(400);
+        expect(response.body.code).toBe('RESET_TOKEN_INVALID');
       });
     });
 

@@ -6,7 +6,7 @@ export const ACCOUNT_REPOSITORY = Symbol('ACCOUNT_REPOSITORY');
 export const ATTEMPT_COUNTER_REPOSITORY = Symbol('ATTEMPT_COUNTER_REPOSITORY');
 export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY');
 // Provided by apps/api, which connects it to the notifications domain.
-export const VERIFICATION_CODE_NOTIFIER = Symbol('VERIFICATION_CODE_NOTIFIER');
+export const IDENTITY_EMAIL_NOTIFIER = Symbol('IDENTITY_EMAIL_NOTIFIER');
 
 const FIFTEEN_MINUTES_IN_SECONDS = 900;
 const ONE_HOUR_IN_SECONDS = 3600;
@@ -28,6 +28,22 @@ export const IDENTITY_RATE_LIMITS = {
     name: 'identity.sign-in.ip',
     limit: 50,
     windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  passwordResetPerIp: {
+    name: 'identity.password-reset.ip',
+    limit: 10,
+    windowSeconds: ONE_HOUR_IN_SECONDS,
+  },
+  resetTokenPerIp: {
+    name: 'identity.reset-token.ip',
+    limit: 30,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  // One password reset email per minute and per address (`retryAfter` otherwise).
+  passwordResetPerEmail: {
+    name: 'identity.password-reset.email',
+    limit: 1,
+    windowSeconds: VERIFICATION_CODE_RESEND_SECONDS,
   },
   // One verification code per minute and per address (`retryAfter` otherwise).
   codePerEmail: {

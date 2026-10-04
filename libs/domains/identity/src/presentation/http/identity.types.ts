@@ -5,11 +5,15 @@ import type {
   accountSearchSchema,
   changeAccessSchema,
   codeSentResponseSchema,
+  completePasswordResetSchema,
   currentSessionResponseSchema,
   emailCheckResponseSchema,
   emailCheckSchema,
   identitySettingsResponseSchema,
   identitySettingsSchema,
+  inspectPasswordResetSchema,
+  passwordResetInspectionResponseSchema,
+  requestPasswordResetSchema,
   resendCodeSchema,
   signedInResponseSchema,
   signInSchema,
@@ -34,3 +38,7 @@ export type IdentitySettingsResponse = z.infer<typeof identitySettingsResponseSc
 export type AccountSearchQuery = z.output<typeof accountSearchSchema>;
 export type AccountListResponse = z.infer<typeof accountListResponseSchema>;
 export type ChangeAccessBody = z.output<typeof changeAccessSchema>;
+export type RequestPasswordResetBody = z.output<typeof requestPasswordResetSchema>;
+export type InspectPasswordResetBody = z.output<typeof inspectPasswordResetSchema>;
+export type CompletePasswordResetBody = z.output<typeof completePasswordResetSchema>;
+export type PasswordResetInspectionResponse = z.infer<typeof passwordResetInspectionResponseSchema>;

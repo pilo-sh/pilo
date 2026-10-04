@@ -27,6 +27,14 @@ export const VERIFICATION_CODE_PATTERN = /^\d{6}$/;
 export const VERIFICATION_CODE_TTL_SECONDS = 600;
 export const VERIFICATION_CODE_RESEND_SECONDS = 60;
 
+// Password reset links: valid 1 hour, built from the instance template, e.g.
+// `https://app.example.com/reset-password?token={token}`.
+export const PASSWORD_RESET_TTL_SECONDS = 3600;
+export const PASSWORD_RESET_TOKEN_PLACEHOLDER = '{token}';
+export const PASSWORD_RESET_TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+export const URL_TEMPLATE_MAX_LENGTH = 500;
+export const URL_TEMPLATE_PROTOCOLS = ['https:', 'http:'];
+
 // Attempt limits (docs/platform-needs.md): 5 wrong passwords → 60 s, 3 wrong codes → 15 min.
 export const ATTEMPT_POLICIES = {
   signIn: { scope: 'sign-in', maxFailures: 5, lockSeconds: 60 },

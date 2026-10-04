@@ -7,11 +7,13 @@ import {
   ATTEMPT_POLICIES,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_RESET_TTL_SECONDS,
   VERIFICATION_CODE_LENGTH,
   VERIFICATION_CODE_TTL_SECONDS,
 } from '../domain/identity.constants.js';
 import {
   BETTER_AUTH_INTERNAL_BASE_URL,
+  PASSWORD_RESET_IDENTIFIER_PREFIX,
   SESSION_EXPIRES_IN_SECONDS,
   SESSION_UPDATE_AGE_SECONDS,
 } from './identity.constants.js';
@@ -38,6 +40,12 @@ export function createBetterAuth(db: Database, dependencies: BetterAuthDependenc
       database: { generateId: ({ model }: { model: string }) => dependencies.generateId(model) },
     },
     rateLimit: { enabled: false },
+    verification: {
+      storeIdentifier: {
+        default: 'plain',
+        overrides: { [PASSWORD_RESET_IDENTIFIER_PREFIX]: 'hashed' },
+      },
+    },
     session: { expiresIn: SESSION_EXPIRES_IN_SECONDS, updateAge: SESSION_UPDATE_AGE_SECONDS },
     user: {
       additionalFields: {
@@ -52,6 +60,8 @@ export function createBetterAuth(db: Database, dependencies: BetterAuthDependenc
       minPasswordLength: PASSWORD_MIN_LENGTH,
       maxPasswordLength: PASSWORD_MAX_LENGTH,
       revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_SECONDS,
+      sendResetPassword: ({ user, token }) => dependencies.sendPasswordReset(user.email, token),
     },
     emailVerification: { autoSignInAfterVerification: true },
     plugins: [
