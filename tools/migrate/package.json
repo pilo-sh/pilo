@@ -1,0 +1,25 @@
+{
+  "name": "@pilo-platform/migrate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.app.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate": "node --env-file-if-exists=../../.env --enable-source-maps dist/migrate.js"
+  },
+  "dependencies": {
+    "@pilo-platform/config": "workspace:^",
+    "@pilo-platform/database": "workspace:^"
+  },
+  "nx": {
+    "name": "migrate",
+    "targets": {
+      "migrate": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}
