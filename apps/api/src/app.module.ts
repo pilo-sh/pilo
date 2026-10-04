@@ -5,7 +5,7 @@ import { ContactModule } from '@pilo-platform/contact';
 import { DatabaseModule } from '@pilo-platform/database';
 import { EarlyAccessModule } from '@pilo-platform/early-access';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
-import { API_CONFIG } from './config.token.js';
+import { API_CONFIG } from './api.constants.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 import { HealthController } from './health.controller.js';
 import { ServiceAuthGuard } from './service-auth.guard.js';

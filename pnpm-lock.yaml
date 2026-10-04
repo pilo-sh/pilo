@@ -64,13 +64,13 @@ importers:
         version: link:../../libs/shared/config
       '@pilo-platform/contact':
         specifier: workspace:^
-        version: link:../../libs/backend/contact
+        version: link:../../libs/domains/contact
       '@pilo-platform/database':
         specifier: workspace:^
         version: link:../../libs/shared/database
       '@pilo-platform/early-access':
         specifier: workspace:^
-        version: link:../../libs/backend/early-access
+        version: link:../../libs/domains/early-access
       '@pilo-platform/http':
         specifier: workspace:^
         version: link:../../libs/shared/http
@@ -115,7 +115,7 @@ importers:
         specifier: ^7.3.1
         version: 7.3.1
 
-  libs/backend/contact:
+  libs/domains/contact:
     dependencies:
       '@nestjs/common':
         specifier: ^12.1.2
@@ -155,7 +155,7 @@ importers:
         specifier: ^5.0.6
         version: 5.0.6
 
-  libs/backend/early-access:
+  libs/domains/early-access:
     dependencies:
       '@nestjs/common':
         specifier: ^12.1.2

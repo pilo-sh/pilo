@@ -3,12 +3,9 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Pool } from 'pg';
 import { DATABASE_POOL, isDatabaseReachable } from '@pilo-platform/database';
 import { ApiErrorResponses, HttpError } from '@pilo-platform/http';
+import { API_ERROR_CODES, HEALTH_OK_SCHEMA } from './api.constants.js';
+import type { HealthStatus } from './api.types.js';
 import { PublicRoute } from './service-auth.guard.js';
-
-const OK_SCHEMA = {
-  type: 'object',
-  properties: { status: { type: 'string', const: 'ok' } },
-} as const;
 
 @ApiTags('Health')
 @PublicRoute()
@@ -20,21 +17,21 @@ export class HealthController implements BeforeApplicationShutdown {
 
   @Get('live')
   @ApiOperation({ summary: 'Liveness: the process is running' })
-  @ApiResponse({ status: 200, schema: OK_SCHEMA })
-  live(): { status: 'ok' } {
+  @ApiResponse({ status: 200, schema: HEALTH_OK_SCHEMA })
+  live(): HealthStatus {
     return { status: 'ok' };
   }
 
   @Get('ready')
   @ApiOperation({ summary: 'Readiness: the API can serve traffic (PostgreSQL reachable)' })
-  @ApiResponse({ status: 200, schema: OK_SCHEMA })
+  @ApiResponse({ status: 200, schema: HEALTH_OK_SCHEMA })
   @ApiErrorResponses(503)
-  async ready(): Promise<{ status: 'ok' }> {
+  async ready(): Promise<HealthStatus> {
     if (this.shuttingDown) {
-      throw new HttpError(503, 'NOT_READY', 'Shutting down');
+      throw new HttpError(503, API_ERROR_CODES.notReady, 'Shutting down');
     }
     if (!(await isDatabaseReachable(this.pool))) {
-      throw new HttpError(503, 'NOT_READY', 'Database unreachable');
+      throw new HttpError(503, API_ERROR_CODES.notReady, 'Database unreachable');
     }
     return { status: 'ok' };
   }

@@ -1,5 +1,5 @@
 packages:
   - apps/*
-  - libs/backend/*
+  - libs/domains/*
   - libs/shared/*
   - tools/*

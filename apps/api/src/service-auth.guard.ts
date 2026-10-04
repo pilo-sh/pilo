@@ -10,12 +10,12 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import type { ApiConfig } from '@pilo-platform/config';
 import { HttpError } from '@pilo-platform/http';
-import { API_CONFIG } from './config.token.js';
-
-const PUBLIC_ROUTE = 'pilo:public-route';
+import { API_CONFIG, API_ERROR_CODES, PUBLIC_ROUTE_METADATA } from './api.constants.js';
 
 // Only for infrastructure routes (health checks): business routes are always authenticated.
-export const PublicRoute = () => SetMetadata(PUBLIC_ROUTE, true);
+export function PublicRoute(): ReturnType<typeof SetMetadata> {
+  return SetMetadata(PUBLIC_ROUTE_METADATA, true);
+}
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
@@ -35,7 +35,7 @@ export class ServiceAuthGuard implements CanActivate {
   }
 
   canActivate(context: ExecutionContext): boolean {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE, [
+    const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE_METADATA, [
       context.getHandler(),
       context.getClass(),
     ]);
@@ -48,6 +48,10 @@ export class ServiceAuthGuard implements CanActivate {
     if (scheme === 'Bearer' && token && timingSafeEqual(digest(token), this.expected)) {
       return true;
     }
-    throw new HttpError(401, 'UNAUTHENTICATED', 'Missing or invalid service credentials');
+    throw new HttpError(
+      401,
+      API_ERROR_CODES.unauthenticated,
+      'Missing or invalid service credentials',
+    );
   }
 }

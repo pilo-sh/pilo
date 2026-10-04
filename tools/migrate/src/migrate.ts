@@ -1,14 +1,16 @@
 import { loadDatabaseConfig } from '@pilo-platform/config';
 import { runMigrations } from '@pilo-platform/database';
+import { MIGRATE_SERVICE_NAME } from './migrate.constants.js';
+import type { MigrateLogLevel } from './migrate.types.js';
 
 // One-shot migration runner (docs/DEPLOY.md → Database migrations): executed once per release,
 // before the API and workers are deployed. A non-zero exit code aborts the release.
-function log(level: 'info' | 'error', message: string, extra: Record<string, unknown> = {}): void {
+function log(level: MigrateLogLevel, message: string, extra: Record<string, unknown> = {}): void {
   console.log(
     JSON.stringify({
       timestamp: new Date().toISOString(),
       level,
-      service: 'migrate',
+      service: MIGRATE_SERVICE_NAME,
       message,
       ...extra,
     }),

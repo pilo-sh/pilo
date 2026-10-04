@@ -1,11 +1,5 @@
 import { HttpException } from '@nestjs/common';
 
-export interface ErrorEnvelope {
-  code: string;
-  message: string;
-  requestId: string;
-}
-
 // Thrown by presentation layers to map a failure to the stable error envelope (docs/API.md →
 // Errors). The global exception filter adds the requestId.
 export class HttpError extends HttpException {

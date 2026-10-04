@@ -7,10 +7,8 @@ import {
 } from '@nestjs/common';
 import type { Pool } from 'pg';
 import type { DatabaseConfig } from '@pilo-platform/config';
+import { DATABASE, DATABASE_POOL } from './database.constants.js';
 import { createDatabaseConnection } from './database.js';
-
-export const DATABASE = Symbol('DATABASE');
-export const DATABASE_POOL = Symbol('DATABASE_POOL');
 
 @Global()
 @Module({})

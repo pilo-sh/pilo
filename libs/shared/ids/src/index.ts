@@ -1,1 +1,2 @@
-export { encodeRandom, generateId, ID_PATTERN } from './ids.js';
+export { encodeRandom, generateId } from './ids.js';
+export { ID_PATTERN } from './ids.constants.js';

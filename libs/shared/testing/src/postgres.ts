@@ -1,14 +1,11 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Pool } from 'pg';
-
-export interface TestPostgres {
-  url: string;
-  stop(): Promise<void>;
-}
+import { POSTGRES_IMAGE } from './testing.constants.js';
+import type { TestPostgres } from './testing.types.js';
 
 // Real, disposable PostgreSQL for integration tests (docs/TESTING.md): never a Drizzle mock.
 export async function startTestPostgres(): Promise<TestPostgres> {
-  const container = await new PostgreSqlContainer('postgres:17-alpine').start();
+  const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
   return {
     url: container.getConnectionUri(),
     stop: async () => {

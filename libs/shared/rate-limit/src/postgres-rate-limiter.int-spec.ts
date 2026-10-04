@@ -2,7 +2,7 @@ import { createDatabaseConnection } from '@pilo-platform/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { PostgresRateLimiter } from './postgres-rate-limiter.js';
-import { RateLimitExceededError } from './rate-limiter.js';
+import { RateLimitExceededError } from './rate-limit.errors.js';
 
 describe('PostgresRateLimiter', () => {
   const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 20 });

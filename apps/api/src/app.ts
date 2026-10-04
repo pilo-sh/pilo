@@ -3,12 +3,11 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import type { Request, Response } from 'express';
-import type { ApiConfig } from '@pilo-platform/config';
+import { type ApiConfig, LOG_LEVELS } from '@pilo-platform/config';
+import { API_DOCS_PATH, OPENAPI_JSON_PATH } from './api.constants.js';
 import { AppModule } from './app.module.js';
 import { createOpenApiDocument } from './openapi.js';
 import { requestIdMiddleware } from './request-id.js';
-
-const LOG_LEVELS = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'] as const;
 
 export async function createApp(config: ApiConfig): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), {
@@ -23,8 +22,8 @@ export async function createApp(config: ApiConfig): Promise<INestApplication> {
 
   if (config.apiDocsEnabled) {
     const document = createOpenApiDocument(app);
-    app.use('/openapi.json', (_request: Request, response: Response) => response.json(document));
-    app.use('/docs', apiReference({ content: document }));
+    app.use(OPENAPI_JSON_PATH, (_request: Request, response: Response) => response.json(document));
+    app.use(API_DOCS_PATH, apiReference({ content: document }));
   }
   return app;
 }

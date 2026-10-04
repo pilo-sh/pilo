@@ -4,6 +4,6 @@ import { defineConfig } from 'drizzle-kit';
 // migration history. `pnpm db:generate` diffs every schema below into a new SQL migration.
 export default defineConfig({
   dialect: 'postgresql',
-  schema: ['libs/backend/*/src/infrastructure/*.schema.ts', 'libs/shared/*/src/*.schema.ts'],
+  schema: ['libs/domains/*/src/infrastructure/*.schema.ts', 'libs/shared/*/src/*.schema.ts'],
   out: 'libs/shared/database/migrations',
 });

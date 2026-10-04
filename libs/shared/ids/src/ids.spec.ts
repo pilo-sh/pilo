@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { encodeRandom, generateId, ID_PATTERN } from './ids.js';
+import { ID_PATTERN } from './ids.constants.js';
+import { encodeRandom, generateId } from './ids.js';
 
 describe('generateId', () => {
   it('produces prefixed IDs matching the shared pattern', () => {

@@ -1,40 +1,20 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DOMAINS_DIRECTORY, ROOT, TECHNICAL_IMPORT_PATTERN } from './architecture.constants.js';
+import type { SourceFile } from './architecture.types.js';
+import { sources } from './sources.js';
 
 // Domain boundaries (CLAUDE.md, docs/ARCHITECTURE.md → Dependency rules), checked on every
 // test run: oxlint has no equivalent of Nx's module boundary rule.
-const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-const IMPORT = /(?:import|export)\s(?:[^'"]*?\sfrom\s)?['"]([^'"]+)['"]/g;
-const TECHNICAL = /^(@nestjs\/|drizzle-orm|pg$|express$|@pilo-platform\/(database|http)$)/;
-
-interface SourceFile {
-  path: string;
-  imports: string[];
-}
-
-function sources(directory: string): SourceFile[] {
-  return readdirSync(directory, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.ts') && !file.split(sep).includes('node_modules'))
-    .filter((file) => !file.split(sep).includes('dist'))
-    .map((file) => {
-      const path = join(directory, file);
-      const imports = [...readFileSync(path, 'utf8').matchAll(IMPORT)].map(
-        (match) => match[1] ?? '',
-      );
-      return { path: relative(ROOT, path), imports };
-    });
-}
-
-const domains = readdirSync(join(ROOT, 'libs/backend'));
+const domains = readdirSync(join(ROOT, DOMAINS_DIRECTORY));
 const domainFiles = domains.flatMap((domain) =>
-  sources(join(ROOT, 'libs/backend', domain, 'src')).map((file) => Object.assign(file, { domain })),
+  sources(join(DOMAINS_DIRECTORY, domain, 'src')).map((file) => Object.assign(file, { domain })),
 );
 
 function violations(
-  files: (SourceFile & { domain?: string })[],
-  isForbidden: (specifier: string, file: SourceFile & { domain?: string }) => boolean,
+  files: SourceFile[],
+  isForbidden: (specifier: string, file: SourceFile) => boolean,
 ): string[] {
   return files.flatMap((file) =>
     file.imports
@@ -56,7 +36,7 @@ describe('architecture boundaries', () => {
       violations(
         domainLayer,
         (specifier) =>
-          TECHNICAL.test(specifier) ||
+          TECHNICAL_IMPORT_PATTERN.test(specifier) ||
           /^\.\.\/(application|infrastructure|presentation)/.test(specifier),
       ),
     ).toEqual([]);
@@ -70,7 +50,8 @@ describe('architecture boundaries', () => {
       violations(
         applicationLayer,
         (specifier) =>
-          TECHNICAL.test(specifier) || /^\.\.\/(infrastructure|presentation)/.test(specifier),
+          TECHNICAL_IMPORT_PATTERN.test(specifier) ||
+          /^\.\.\/(infrastructure|presentation)/.test(specifier),
       ),
     ).toEqual([]);
   });
@@ -92,7 +73,7 @@ describe('architecture boundaries', () => {
   it('keeps apps/api away from persistence and domain internals', () => {
     expect(
       violations(
-        sources(join(ROOT, 'apps/api/src')),
+        sources('apps/api/src'),
         (specifier) =>
           specifier.startsWith('drizzle-orm') ||
           /^@pilo-platform\/[^/]+\/.+/.test(specifier) ||

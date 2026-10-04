@@ -8,24 +8,9 @@ import {
 import type { Response } from 'express';
 import { type ErrorEnvelope, HttpError } from '@pilo-platform/http';
 import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { API_ERROR_CODES, ERROR_CODES_BY_STATUS } from './api.constants.js';
+import type { MappedError } from './api.types.js';
 import { requestIdOf } from './request-id.js';
-
-const CODES_BY_STATUS: Record<number, string> = {
-  400: 'INVALID_REQUEST',
-  401: 'UNAUTHENTICATED',
-  403: 'FORBIDDEN',
-  404: 'NOT_FOUND',
-  405: 'METHOD_NOT_ALLOWED',
-  413: 'PAYLOAD_TOO_LARGE',
-  415: 'UNSUPPORTED_MEDIA_TYPE',
-};
-
-interface MappedError {
-  status: number;
-  code: string;
-  message: string;
-  headers: Record<string, string>;
-}
 
 // One stable error envelope for every failure (docs/API.md → Errors): no stack trace, SQL or
 // provider detail ever reaches the response.
@@ -63,7 +48,7 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
     if (exception instanceof RateLimitExceededError) {
       return {
         status: 429,
-        code: 'RATE_LIMITED',
+        code: API_ERROR_CODES.rateLimited,
         message: 'Too many requests, retry later',
         headers: { 'Retry-After': String(exception.retryAfterSeconds) },
       };
@@ -73,11 +58,16 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
       const status = exception.getStatus();
       return {
         status,
-        code: CODES_BY_STATUS[status] ?? 'REQUEST_ERROR',
+        code: ERROR_CODES_BY_STATUS[status] ?? API_ERROR_CODES.requestError,
         message: exception.message,
         headers: {},
       };
     }
-    return { status: 500, code: 'INTERNAL_ERROR', message: 'Internal error', headers: {} };
+    return {
+      status: 500,
+      code: API_ERROR_CODES.internalError,
+      message: 'Internal error',
+      headers: {},
+    };
   }
 }
