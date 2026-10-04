@@ -1,7 +1,10 @@
-// Constraint names: the repository maps unique violations to business outcomes through them.
+// Constraint names: the repositories map unique violations to business outcomes through them.
 export const EARLY_ACCESS_CONSTRAINTS = {
   uniqueEmail: 'early_access_requests_email_unique',
   uniqueReferralCode: 'early_access_requests_referral_code_unique',
-  profileCheck: 'early_access_requests_profile_check',
   lowercaseEmailCheck: 'early_access_requests_email_lowercase_check',
+  singleSettingsRowCheck: 'early_access_settings_single_row_check',
 } as const;
+
+// The instance's early access settings live in one row with this id.
+export const EARLY_ACCESS_SETTINGS_ROW_ID = 1;

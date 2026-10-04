@@ -25,8 +25,12 @@ describe('runMigrations', () => {
     );
     await pool.end();
     expect(rows.map((row) => row.tablename)).toEqual([
+      'api_keys',
       'contact_messages',
+      'contact_topics',
+      'early_access_profiles',
       'early_access_requests',
+      'early_access_settings',
       'rate_limit_counters',
     ]);
   });

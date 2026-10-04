@@ -2,10 +2,13 @@ import { generateId } from '@pilo-platform/ids';
 import type { RateLimiter } from '@pilo-platform/rate-limit';
 import { EarlyAccessRequest, normalizeEmail } from '../domain/early-access-request.js';
 import { EARLY_ACCESS_REQUEST_ID_PREFIX } from '../domain/early-access.constants.js';
+import { EarlyAccessProfileNotAllowedError } from '../domain/errors.js';
 import { EARLY_ACCESS_RATE_LIMITS, MAX_REFERRAL_CODE_ATTEMPTS } from './early-access.constants.js';
 import type {
   Clock,
+  EarlyAccessProfileRepository,
   EarlyAccessRequestRepository,
+  EarlyAccessSettingsRepository,
   ReferralCodeGenerator,
   RequestEarlyAccessInput,
   RequestEarlyAccessResult,
@@ -14,6 +17,8 @@ import type {
 export class RequestEarlyAccess {
   constructor(
     private readonly requests: EarlyAccessRequestRepository,
+    private readonly profiles: EarlyAccessProfileRepository,
+    private readonly settings: EarlyAccessSettingsRepository,
     private readonly rateLimiter: RateLimiter,
     private readonly referralCodes: ReferralCodeGenerator,
     private readonly clock: Clock = () => new Date(),
@@ -23,7 +28,23 @@ export class RequestEarlyAccess {
     const email = normalizeEmail(input.email);
     await this.rateLimiter.consume(EARLY_ACCESS_RATE_LIMITS.requestPerIp, input.clientIp);
     await this.rateLimiter.consume(EARLY_ACCESS_RATE_LIMITS.requestPerEmail, email);
+    if (input.profile !== undefined && !(await this.profiles.exists(input.profile))) {
+      throw new EarlyAccessProfileNotAllowedError(input.profile);
+    }
 
+    const { request, created } = await this.findOrCreate(email, input);
+    const settings = await this.settings.get();
+    return {
+      request,
+      created,
+      referralUrl: settings.referralUrlFor(request.toState().referralCode),
+    };
+  }
+
+  private async findOrCreate(
+    email: string,
+    input: RequestEarlyAccessInput,
+  ): Promise<{ request: EarlyAccessRequest; created: boolean }> {
     const existing = await this.requests.findByEmail(email);
     if (existing) {
       return { request: await this.resubmit(existing, input), created: false };

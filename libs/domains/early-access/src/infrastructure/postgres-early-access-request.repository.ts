@@ -5,7 +5,6 @@ import type {
   InsertResult,
 } from '../application/early-access.types.js';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
-import type { Profile } from '../domain/early-access.types.js';
 import { EARLY_ACCESS_CONSTRAINTS } from './early-access.constants.js';
 import { earlyAccessRequests } from './early-access.schema.js';
 import type { EarlyAccessRequestRow } from './early-access.types.js';
@@ -14,8 +13,7 @@ function toDomain(row: EarlyAccessRequestRow): EarlyAccessRequest {
   return EarlyAccessRequest.restore({
     id: row.id,
     email: row.email,
-    // Guaranteed by the profile check constraint.
-    profile: row.profile as Profile | null,
+    profile: row.profile,
     locale: row.locale,
     referralCode: row.referralCode,
     referredByCode: row.referredByCode,
@@ -26,7 +24,7 @@ function toDomain(row: EarlyAccessRequestRow): EarlyAccessRequest {
   });
 }
 
-export class DrizzleEarlyAccessRequestRepository implements EarlyAccessRequestRepository {
+export class PostgresEarlyAccessRequestRepository implements EarlyAccessRequestRepository {
   constructor(private readonly db: Database) {}
 
   async findById(id: string): Promise<EarlyAccessRequest | null> {

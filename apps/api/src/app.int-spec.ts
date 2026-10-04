@@ -7,37 +7,52 @@ import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 
-const TOKEN = 'integration-test-bff-service-token-0123456789';
-const auth = { authorization: `Bearer ${TOKEN}` };
-const visitor = (ip = '203.0.113.7') => ({ ...auth, 'x-client-ip': ip });
+const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
+const admin = { authorization: `Bearer ${ADMIN_SECRET}` };
 
 function configFor(databaseUrl: string) {
   return loadApiConfig({
     NODE_ENV: 'test',
     DATABASE_URL: databaseUrl,
-    BFF_SERVICE_TOKEN: TOKEN,
+    ADMIN_SECRET,
     LOG_LEVEL: 'fatal',
   });
 }
 
 describe('Platform API', () => {
   let app: INestApplication;
+  let apiKey: string;
   const pool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
+
+  const http = () => request(app.getHttpServer());
+  const runtime = () => ({ authorization: `Bearer ${apiKey}` });
+  const visitor = (ip = '203.0.113.7') => ({ ...runtime(), 'x-client-ip': ip });
 
   beforeAll(async () => {
     app = await createApp(configFor(testDatabaseUrl()));
     await app.init();
   });
-  beforeEach(() => truncateAllTables(pool));
+
+  // Each test starts from a fresh instance, configured through the admin API like Pilo does.
+  beforeEach(async () => {
+    await truncateAllTables(pool);
+    const created = await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Tests' });
+    apiKey = created.body.secret;
+    for (const code of ['STARTUP', 'AGENCY']) {
+      await http().post('/v1/admin/early-access/profiles').set(admin).send({ code }).expect(201);
+    }
+    for (const code of ['PARTNERSHIP', 'OTHER']) {
+      await http().post('/v1/admin/contact/topics').set(admin).send({ code }).expect(201);
+    }
+  });
+
   afterAll(async () => {
     await app.close();
     await pool.end();
   });
 
-  const http = () => request(app.getHttpServer());
-
   describe('health', () => {
-    it('is public and reports readiness', async () => {
+    it('is public, unversioned and reports readiness', async () => {
       await http().get('/health/live').expect(200, { status: 'ok' });
       await http().get('/health/ready').expect(200, { status: 'ok' });
     });
@@ -51,33 +66,102 @@ describe('Platform API', () => {
     });
   });
 
-  describe('service authentication and errors', () => {
-    it('rejects business requests without the service token', async () => {
-      const response = await http()
-        .post('/early-access-requests')
-        .set({ authorization: 'Bearer wrong', 'x-client-ip': '203.0.113.7' })
-        .send({ email: 'ada@example.com', locale: 'fr' })
-        .expect(401);
-      expect(response.body).toEqual({
-        code: 'UNAUTHENTICATED',
-        message: 'Missing or invalid service credentials',
-        requestId: expect.stringMatching(/^req_/),
-      });
+  describe('authentication', () => {
+    it('requires the admin secret on admin routes', async () => {
+      await http().get('/v1/admin/api-keys').expect(401);
+      await http().get('/v1/admin/api-keys').set({ authorization: 'Bearer wrong' }).expect(401);
+      // An API key never grants admin access.
+      await http().get('/v1/admin/api-keys').set(runtime()).expect(401);
+      await http().get('/v1/admin/api-keys').set(admin).expect(200);
     });
 
+    it('requires an active API key on runtime routes', async () => {
+      const body = { email: 'ada@example.com', locale: 'fr' };
+      const unauthenticated = await http()
+        .post('/v1/early-access-requests')
+        .set({ 'x-client-ip': '203.0.113.7' })
+        .send(body)
+        .expect(401);
+      expect(unauthenticated.body).toEqual({
+        code: 'UNAUTHENTICATED',
+        message: 'Missing or invalid credentials',
+        requestId: expect.stringMatching(/^req_/),
+      });
+      // The admin secret never grants runtime access.
+      await http()
+        .post('/v1/early-access-requests')
+        .set({ ...admin, 'x-client-ip': '203.0.113.7' })
+        .send(body)
+        .expect(401);
+      await http().post('/v1/early-access-requests').set(visitor()).send(body).expect(201);
+    });
+
+    it('rejects a revoked API key immediately', async () => {
+      const { body: keys } = await http().get('/v1/admin/api-keys').set(admin).expect(200);
+      await http().delete(`/v1/admin/api-keys/${keys.items[0].id}`).set(admin).expect(204);
+      await http()
+        .post('/v1/contact-messages')
+        .set(visitor())
+        .send({ name: 'Ada', email: 'ada@example.com', topic: 'OTHER', message: 'Hello' })
+        .expect(401);
+    });
+
+    it('serves business routes under /v1 only', async () => {
+      await http()
+        .post('/early-access-requests')
+        .set(visitor())
+        .send({ email: 'ada@example.com', locale: 'fr' })
+        .expect(404);
+    });
+  });
+
+  describe('API keys (admin)', () => {
+    it('returns the secret once and lists keys without secret or hash', async () => {
+      const created = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Pilo BFF' })
+        .expect(201);
+      expect(created.body).toMatchObject({
+        id: expect.stringMatching(/^key_/),
+        name: 'Pilo BFF',
+        secret: expect.stringMatching(/^sk_[0-9a-hjkmnp-tv-z]{40}$/),
+        revokedAt: null,
+      });
+      expect(created.body.secret.startsWith(created.body.prefix)).toBe(true);
+
+      const listed = await http().get('/v1/admin/api-keys').set(admin).expect(200);
+      expect(listed.body.items).toHaveLength(2);
+      const serialized = JSON.stringify(listed.body);
+      expect(serialized).not.toContain(created.body.secret);
+      expect(serialized).not.toContain('hash');
+
+      const { rows } = await pool.query('select hash from api_keys where id = $1', [
+        created.body.id,
+      ]);
+      expect(rows[0].hash).not.toBe(created.body.secret);
+    });
+
+    it('answers 404 when revoking an unknown key', async () => {
+      const response = await http().delete('/v1/admin/api-keys/key_unknown').set(admin).expect(404);
+      expect(response.body.code).toBe('API_KEY_NOT_FOUND');
+    });
+  });
+
+  describe('errors', () => {
     it('propagates the caller request ID', async () => {
       const response = await http()
-        .get('/unknown')
-        .set({ ...auth, 'x-request-id': 'bff-123' })
+        .get('/v1/unknown')
+        .set({ ...runtime(), 'x-request-id': 'bff-123' })
         .expect(404);
       expect(response.headers['x-request-id']).toBe('bff-123');
       expect(response.body).toMatchObject({ code: 'NOT_FOUND', requestId: 'bff-123' });
     });
 
-    it('requires the visitor IP forwarded by the BFF', async () => {
+    it('requires the visitor IP forwarded by the caller', async () => {
       const response = await http()
-        .post('/early-access-requests')
-        .set(auth)
+        .post('/v1/early-access-requests')
+        .set(runtime())
         .send({ email: 'ada@example.com', locale: 'fr' })
         .expect(400);
       expect(response.body.code).toBe('CLIENT_IP_REQUIRED');
@@ -85,7 +169,7 @@ describe('Platform API', () => {
 
     it('returns validation errors in the envelope', async () => {
       const response = await http()
-        .post('/early-access-requests')
+        .post('/v1/early-access-requests')
         .set(visitor())
         .send({ email: 'not-an-email', locale: 'fr', unexpected: true })
         .expect(400);
@@ -96,7 +180,7 @@ describe('Platform API', () => {
 
     it('maps malformed JSON to the envelope', async () => {
       const response = await http()
-        .post('/contact-messages')
+        .post('/v1/contact-messages')
         .set({ ...visitor(), 'content-type': 'application/json' })
         .send('{"name":')
         .expect(400);
@@ -104,10 +188,10 @@ describe('Platform API', () => {
     });
   });
 
-  describe('early access requests', () => {
+  describe('early access', () => {
     it('creates a request, then returns the same referral code for the same address', async () => {
       const created = await http()
-        .post('/early-access-requests')
+        .post('/v1/early-access-requests')
         .set(visitor())
         .send({
           email: 'Ada@Example.com',
@@ -122,13 +206,14 @@ describe('Platform API', () => {
         profile: 'STARTUP',
         locale: 'fr',
         referralCode: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{8}$/),
+        referralUrl: null,
         referredByCode: 'k3m9x2pq',
         idea: null,
         blocker: null,
       });
 
       const again = await http()
-        .post('/early-access-requests')
+        .post('/v1/early-access-requests')
         .set(visitor('198.51.100.1'))
         .send({ email: 'ada@example.com', locale: 'en' })
         .expect(200);
@@ -140,14 +225,45 @@ describe('Platform API', () => {
       });
     });
 
+    it('rejects a profile outside the instance whitelist', async () => {
+      const response = await http()
+        .post('/v1/early-access-requests')
+        .set(visitor())
+        .send({ email: 'ada@example.com', locale: 'fr', profile: 'FREELANCE' })
+        .expect(422);
+      expect(response.body.code).toBe('PROFILE_NOT_ALLOWED');
+    });
+
+    it('builds referral links from the configured template', async () => {
+      await http()
+        .put('/v1/admin/early-access/settings')
+        .set(admin)
+        .send({ referralUrlTemplate: 'https://acme.example/r/{code}' })
+        .expect(200);
+      const created = await http()
+        .post('/v1/early-access-requests')
+        .set(visitor())
+        .send({ email: 'ada@example.com', locale: 'fr' })
+        .expect(201);
+      expect(created.body.referralUrl).toBe(`https://acme.example/r/${created.body.referralCode}`);
+
+      const settings = await http().get('/v1/admin/early-access/settings').set(admin).expect(200);
+      expect(settings.body.referralUrlTemplate).toBe('https://acme.example/r/{code}');
+      await http()
+        .put('/v1/admin/early-access/settings')
+        .set(admin)
+        .send({ referralUrlTemplate: 'https://acme.example/r/' })
+        .expect(400);
+    });
+
     it('adds the idea and blocker told in the landing chat', async () => {
       const created = await http()
-        .post('/early-access-requests')
+        .post('/v1/early-access-requests')
         .set(visitor())
         .send({ email: 'ada@example.com', locale: 'fr' })
         .expect(201);
       const described = await http()
-        .patch(`/early-access-requests/${created.body.id}`)
+        .patch(`/v1/early-access-requests/${created.body.id}`)
         .set(visitor())
         .send({ idea: 'A booking app for my salon', blocker: 'I cannot code' })
         .expect(200);
@@ -157,7 +273,7 @@ describe('Platform API', () => {
       });
 
       await http()
-        .patch(`/early-access-requests/${created.body.id}`)
+        .patch(`/v1/early-access-requests/${created.body.id}`)
         .set(visitor())
         .send({})
         .expect(400);
@@ -166,7 +282,7 @@ describe('Platform API', () => {
     it('answers 404 for an unknown request', async () => {
       for (const id of ['ear_01jbz3k6w0q8m2v4t6y8a0c2e4', 'not-an-id']) {
         const response = await http()
-          .patch(`/early-access-requests/${id}`)
+          .patch(`/v1/early-access-requests/${id}`)
           .set(visitor())
           .send({ idea: 'x' })
           .expect(404);
@@ -174,16 +290,39 @@ describe('Platform API', () => {
       }
     });
 
+    it('manages the profile whitelist without altering existing requests', async () => {
+      await http()
+        .post('/v1/early-access-requests')
+        .set(visitor())
+        .send({ email: 'ada@example.com', locale: 'fr', profile: 'AGENCY' })
+        .expect(201);
+      const duplicate = await http()
+        .post('/v1/admin/early-access/profiles')
+        .set(admin)
+        .send({ code: 'AGENCY' })
+        .expect(409);
+      expect(duplicate.body.code).toBe('PROFILE_ALREADY_EXISTS');
+      await http().delete('/v1/admin/early-access/profiles/AGENCY').set(admin).expect(204);
+      await http().delete('/v1/admin/early-access/profiles/AGENCY').set(admin).expect(404);
+
+      const listed = await http().get('/v1/admin/early-access/profiles').set(admin).expect(200);
+      expect(listed.body.items.map((profile: { code: string }) => profile.code)).toEqual([
+        'STARTUP',
+      ]);
+      const { rows } = await pool.query('select profile from early_access_requests');
+      expect(rows).toEqual([{ profile: 'AGENCY' }]);
+    });
+
     it('rate-limits per IP and stores nothing beyond the limit', async () => {
       for (let index = 0; index < 10; index += 1) {
         await http()
-          .post('/early-access-requests')
+          .post('/v1/early-access-requests')
           .set(visitor('192.0.2.10'))
           .send({ email: `visitor${index}@example.com`, locale: 'fr' })
           .expect(201);
       }
       const limited = await http()
-        .post('/early-access-requests')
+        .post('/v1/early-access-requests')
         .set(visitor('192.0.2.10'))
         .send({ email: 'late@example.com', locale: 'fr' })
         .expect(429);
@@ -197,7 +336,7 @@ describe('Platform API', () => {
   describe('contact messages', () => {
     it('stores a message for the team', async () => {
       const response = await http()
-        .post('/contact-messages')
+        .post('/v1/contact-messages')
         .set(visitor())
         .send({ name: 'Ada', email: 'ada@example.com', topic: 'PARTNERSHIP', message: 'Hello' })
         .expect(201);
@@ -209,24 +348,38 @@ describe('Platform API', () => {
       expect(rows).toEqual([{ topic: 'PARTNERSHIP', email: 'ada@example.com' }]);
     });
 
+    it('rejects a topic outside the instance whitelist', async () => {
+      const response = await http()
+        .post('/v1/contact-messages')
+        .set(visitor())
+        .send({ name: 'Ada', email: 'ada@example.com', topic: 'PRESS', message: 'Hello' })
+        .expect(422);
+      expect(response.body.code).toBe('TOPIC_NOT_ALLOWED');
+    });
+
+    it('manages the topic whitelist', async () => {
+      await http().post('/v1/admin/contact/topics').set(admin).send({ code: 'OTHER' }).expect(409);
+      await http().delete('/v1/admin/contact/topics/OTHER').set(admin).expect(204);
+      const listed = await http().get('/v1/admin/contact/topics').set(admin).expect(200);
+      expect(listed.body.items.map((topic: { code: string }) => topic.code)).toEqual([
+        'PARTNERSHIP',
+      ]);
+    });
+
     it('rate-limits per address', async () => {
       const body = { name: 'Ada', email: 'ada@example.com', topic: 'OTHER', message: 'Hello' };
       for (let index = 0; index < 3; index += 1) {
         await http()
-          .post('/contact-messages')
+          .post('/v1/contact-messages')
           .set(visitor(`198.51.100.${index}`))
           .send(body)
           .expect(201);
       }
-      await http().post('/contact-messages').set(visitor('198.51.100.99')).send(body).expect(429);
-    });
-
-    it('rejects an unknown topic', async () => {
       await http()
-        .post('/contact-messages')
-        .set(visitor())
-        .send({ name: 'Ada', email: 'ada@example.com', topic: 'SALES', message: 'Hello' })
-        .expect(400);
+        .post('/v1/contact-messages')
+        .set(visitor('198.51.100.99'))
+        .send(body)
+        .expect(429);
     });
   });
 });

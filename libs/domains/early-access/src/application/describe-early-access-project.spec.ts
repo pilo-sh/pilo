@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
 import { EarlyAccessRequestNotFoundError } from '../domain/errors.js';
 import { DescribeEarlyAccessProject } from './describe-early-access-project.js';
-import { CountingRateLimiter, InMemoryEarlyAccessRequests } from './testing.js';
+import {
+  CountingRateLimiter,
+  InMemoryEarlyAccessRequests,
+  InMemoryEarlyAccessSettings,
+} from './testing.js';
 
 const createdAt = new Date('2026-10-01T10:00:00Z');
 const now = new Date('2026-10-01T10:05:00Z');
@@ -17,7 +21,12 @@ function setup() {
     now: createdAt,
   });
   requests.rows.set(request.id, request.toState());
-  const useCase = new DescribeEarlyAccessProject(requests, new CountingRateLimiter(), () => now);
+  const useCase = new DescribeEarlyAccessProject(
+    requests,
+    new InMemoryEarlyAccessSettings(),
+    new CountingRateLimiter(),
+    () => now,
+  );
   return { requests, useCase };
 }
 

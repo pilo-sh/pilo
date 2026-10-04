@@ -1,33 +1,23 @@
 import { Body, Controller, HttpCode, Inject, Param, Patch, Post, Res } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ID_PATTERN } from '@pilo-platform/ids';
 import {
   ApiClientIpHeader,
   ApiErrorResponses,
   ClientIp,
-  HttpError,
+  RuntimeRoute,
   ZodValidationPipe,
 } from '@pilo-platform/http';
 import { DescribeEarlyAccessProject } from '../../application/describe-early-access-project.js';
 import { RequestEarlyAccess } from '../../application/request-early-access.js';
 import { EARLY_ACCESS_REQUEST_ID_PREFIX } from '../../domain/early-access.constants.js';
+import { EARLY_ACCESS_REQUEST_ID_EXAMPLE } from './early-access.constants.js';
 import {
-  EarlyAccessRequestInvalidError,
-  EarlyAccessRequestNotFoundError,
-} from '../../domain/errors.js';
-import {
-  EARLY_ACCESS_ERROR_CODES,
-  EARLY_ACCESS_REQUEST_ID_EXAMPLE,
-} from './early-access.constants.js';
-import { toEarlyAccessRequestResponse } from './early-access.mapper.js';
+  earlyAccessRequestNotFound,
+  toEarlyAccessHttpError,
+  toEarlyAccessRequestResponse,
+} from './early-access.mapper.js';
 import {
   CREATE_EARLY_ACCESS_REQUEST_OPENAPI,
   createEarlyAccessRequestSchema,
@@ -41,26 +31,12 @@ import type {
   EarlyAccessRequestResponse,
 } from './early-access.types.js';
 
-function notFound(): HttpError {
-  return new HttpError(404, EARLY_ACCESS_ERROR_CODES.notFound, 'Early access request not found');
-}
-
-function mapDomainError(error: unknown): unknown {
-  if (error instanceof EarlyAccessRequestNotFoundError) {
-    return notFound();
-  }
-  if (error instanceof EarlyAccessRequestInvalidError) {
-    return new HttpError(400, EARLY_ACCESS_ERROR_CODES.invalidRequest, error.message);
-  }
-  return error;
-}
-
 function isEarlyAccessRequestId(id: string): boolean {
   return ID_PATTERN.test(id) && id.startsWith(`${EARLY_ACCESS_REQUEST_ID_PREFIX}_`);
 }
 
 @ApiTags('Early access')
-@ApiBearerAuth()
+@RuntimeRoute()
 @Controller('early-access-requests')
 export class EarlyAccessRequestsController {
   constructor(
@@ -87,18 +63,18 @@ export class EarlyAccessRequestsController {
     description: 'The address had already asked.',
     schema: EARLY_ACCESS_REQUEST_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorResponses(400, 401, 422, 429)
   async create(
     @Body(new ZodValidationPipe(createEarlyAccessRequestSchema)) body: CreateEarlyAccessRequestBody,
     @ClientIp() clientIp: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<EarlyAccessRequestResponse> {
     try {
-      const { request, created } = await this.requestEarlyAccess.execute({ ...body, clientIp });
-      response.status(created ? 201 : 200);
-      return toEarlyAccessRequestResponse(request);
+      const result = await this.requestEarlyAccess.execute({ ...body, clientIp });
+      response.status(result.created ? 201 : 200);
+      return toEarlyAccessRequestResponse(result);
     } catch (error) {
-      throw mapDomainError(error);
+      throw toEarlyAccessHttpError(error);
     }
   }
 
@@ -124,13 +100,13 @@ export class EarlyAccessRequestsController {
     @ClientIp() clientIp: string,
   ): Promise<EarlyAccessRequestResponse> {
     if (!isEarlyAccessRequestId(id)) {
-      throw notFound();
+      throw earlyAccessRequestNotFound();
     }
     try {
-      const request = await this.describeProject.execute({ requestId: id, ...body, clientIp });
-      return toEarlyAccessRequestResponse(request);
+      const view = await this.describeProject.execute({ requestId: id, ...body, clientIp });
+      return toEarlyAccessRequestResponse(view);
     } catch (error) {
-      throw mapDomainError(error);
+      throw toEarlyAccessHttpError(error);
     }
   }
 }

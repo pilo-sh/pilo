@@ -5,7 +5,11 @@ export const REQUEST_ID_HEADER = 'x-request-id';
 export const REQUEST_ID_PREFIX = 'req';
 export const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
-export const PUBLIC_ROUTE_METADATA = 'pilo:public-route';
+// Business routes are versioned (docs/API.md → Versioning); health checks are not.
+export const API_GLOBAL_PREFIX = 'v1';
+export const UNVERSIONED_ROUTES = ['health/live', 'health/ready'];
+
+export const BEARER_SCHEME = 'Bearer';
 
 export const API_ERROR_CODES = {
   unauthenticated: 'UNAUTHENTICATED',
@@ -33,7 +37,6 @@ export const HEALTH_OK_SCHEMA = {
 
 export const API_DOCS_PATH = '/docs';
 export const OPENAPI_JSON_PATH = '/openapi.json';
-export const OPENAPI_SERVER_URL = 'https://api.platform.pilo.sh';
 export const OPENAPI_VERSION = '3.1.0';
 export const API_VERSION = '0.1.0';
 
@@ -41,7 +44,7 @@ export const API_VERSION = '0.1.0';
 // connects lazily and no request is served.
 export const OPENAPI_GENERATION_ENV = {
   DATABASE_URL: 'postgres://openapi:openapi@localhost:5432/openapi',
-  BFF_SERVICE_TOKEN: 'openapi-generation-placeholder-token',
+  ADMIN_SECRET: 'openapi-generation-placeholder-admin-secret',
   API_DOCS_ENABLED: 'false',
   LOG_LEVEL: 'fatal',
 } as const;

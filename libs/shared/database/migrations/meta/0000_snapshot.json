@@ -1,9 +1,72 @@
 {
-  "id": "f0d40134-59fa-4085-8c9d-173cca087edd",
+  "id": "6e39261c-1dc6-4072-9588-8b3edc580087",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.api_keys": {
+      "name": "api_keys",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prefix": {
+          "name": "prefix",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "api_keys_hash_unique": {
+          "name": "api_keys_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.contact_messages": {
       "name": "contact_messages",
       "schema": "",
@@ -66,12 +129,57 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "contact_messages_topic_check": {
-          "name": "contact_messages_topic_check",
-          "value": "\"contact_messages\".\"topic\" in ('EARLY_ACCESS', 'PROJECT', 'PARTNERSHIP', 'PRESS', 'OTHER')"
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.contact_topics": {
+      "name": "contact_topics",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
         }
       },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.early_access_profiles": {
+      "name": "early_access_profiles",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.early_access_requests": {
@@ -160,13 +268,46 @@
       },
       "policies": {},
       "checkConstraints": {
-        "early_access_requests_profile_check": {
-          "name": "early_access_requests_profile_check",
-          "value": "\"early_access_requests\".\"profile\" in ('FREELANCE', 'STARTUP', 'SMB', 'AGENCY', 'CURIOUS')"
-        },
         "early_access_requests_email_lowercase_check": {
           "name": "early_access_requests_email_lowercase_check",
           "value": "\"early_access_requests\".\"email\" = lower(\"early_access_requests\".\"email\")"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.early_access_settings": {
+      "name": "early_access_settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "referral_url_template": {
+          "name": "referral_url_template",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "early_access_settings_single_row_check": {
+          "name": "early_access_settings_single_row_check",
+          "value": "\"early_access_settings\".\"id\" = 1"
         }
       },
       "isRLSEnabled": false

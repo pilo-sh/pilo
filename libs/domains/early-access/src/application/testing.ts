@@ -3,8 +3,15 @@ import {
   type RateLimitRule,
   RateLimitExceededError,
 } from '@pilo-platform/rate-limit';
+import { EarlyAccessProfile } from '../domain/early-access-profile.js';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
-import type { EarlyAccessRequestRepository, InsertResult } from './early-access.types.js';
+import { EarlyAccessSettings } from '../domain/early-access-settings.js';
+import type {
+  EarlyAccessProfileRepository,
+  EarlyAccessRequestRepository,
+  EarlyAccessSettingsRepository,
+  InsertResult,
+} from './early-access.types.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
 export class InMemoryEarlyAccessRequests implements EarlyAccessRequestRepository {
@@ -56,5 +63,51 @@ export class CountingRateLimiter implements RateLimiter {
     if (hits > (this.overrides[rule.name] ?? rule.limit)) {
       throw new RateLimitExceededError(rule.name, 60);
     }
+  }
+}
+
+export class InMemoryEarlyAccessProfiles implements EarlyAccessProfileRepository {
+  readonly rows = new Map<string, ReturnType<EarlyAccessProfile['toState']>>();
+
+  constructor(codes: string[] = []) {
+    for (const code of codes) {
+      this.rows.set(code, { code, createdAt: new Date(0) });
+    }
+  }
+
+  async exists(code: string) {
+    return this.rows.has(code);
+  }
+
+  async list() {
+    return [...this.rows.values()].map((row) => EarlyAccessProfile.restore(row));
+  }
+
+  async insert(profile: EarlyAccessProfile) {
+    if (this.rows.has(profile.code)) {
+      return false;
+    }
+    this.rows.set(profile.code, profile.toState());
+    return true;
+  }
+
+  async delete(code: string) {
+    return this.rows.delete(code);
+  }
+}
+
+export class InMemoryEarlyAccessSettings implements EarlyAccessSettingsRepository {
+  state = EarlyAccessSettings.initial().toState();
+
+  constructor(referralUrlTemplate: string | null = null) {
+    this.state = { referralUrlTemplate, updatedAt: null };
+  }
+
+  async get() {
+    return EarlyAccessSettings.restore(this.state);
+  }
+
+  async save(settings: EarlyAccessSettings) {
+    this.state = settings.toState();
   }
 }

@@ -1,6 +1,7 @@
 import type { RateLimitRule } from '@pilo-platform/rate-limit';
 
 export const CONTACT_MESSAGE_REPOSITORY = Symbol('CONTACT_MESSAGE_REPOSITORY');
+export const CONTACT_TOPIC_REPOSITORY = Symbol('CONTACT_TOPIC_REPOSITORY');
 
 const ONE_HOUR_IN_SECONDS = 3600;
 

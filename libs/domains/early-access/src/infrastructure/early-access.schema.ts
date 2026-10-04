@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core';
-import { PROFILES } from '../domain/early-access.constants.js';
-import { EARLY_ACCESS_CONSTRAINTS } from './early-access.constants.js';
+import { check, pgTable, smallint, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import {
+  EARLY_ACCESS_CONSTRAINTS,
+  EARLY_ACCESS_SETTINGS_ROW_ID,
+} from './early-access.constants.js';
 
 // Private to the early-access domain. Not tenant-owned: requests come from visitors without an
 // account or organization, so no organization_id / RLS policy applies.
@@ -10,6 +12,7 @@ export const earlyAccessRequests = pgTable(
   {
     id: text('id').primaryKey(),
     email: text('email').notNull(),
+    // Code of the profile whitelist at request time; kept if the profile is removed later.
     profile: text('profile'),
     locale: text('locale').notNull(),
     referralCode: text('referral_code').notNull(),
@@ -23,12 +26,30 @@ export const earlyAccessRequests = pgTable(
     unique(EARLY_ACCESS_CONSTRAINTS.uniqueEmail).on(table.email),
     unique(EARLY_ACCESS_CONSTRAINTS.uniqueReferralCode).on(table.referralCode),
     check(
-      EARLY_ACCESS_CONSTRAINTS.profileCheck,
-      sql`${table.profile} in (${sql.raw(PROFILES.map((profile) => `'${profile}'`).join(', '))})`,
-    ),
-    check(
       EARLY_ACCESS_CONSTRAINTS.lowercaseEmailCheck,
       sql`${table.email} = lower(${table.email})`,
+    ),
+  ],
+);
+
+// The instance's profile whitelist, managed through the admin API.
+export const earlyAccessProfiles = pgTable('early_access_profiles', {
+  code: text('code').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+});
+
+// The instance's early access settings: a single row.
+export const earlyAccessSettings = pgTable(
+  'early_access_settings',
+  {
+    id: smallint('id').primaryKey().default(EARLY_ACCESS_SETTINGS_ROW_ID),
+    referralUrlTemplate: text('referral_url_template'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      EARLY_ACCESS_CONSTRAINTS.singleSettingsRowCheck,
+      sql`${table.id} = ${sql.raw(String(EARLY_ACCESS_SETTINGS_ROW_ID))}`,
     ),
   ],
 );

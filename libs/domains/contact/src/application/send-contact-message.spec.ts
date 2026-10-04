@@ -1,14 +1,16 @@
 import { type RateLimiter, RateLimitExceededError } from '@pilo-platform/rate-limit';
 import { describe, expect, it } from 'vitest';
 import type { ContactMessage } from '../domain/contact-message.js';
+import { ContactTopicNotAllowedError } from '../domain/errors.js';
 import { CONTACT_RATE_LIMITS } from './contact.constants.js';
 import { SendContactMessage } from './send-contact-message.js';
+import { InMemoryContactTopics } from './testing.js';
 
 const now = new Date('2026-10-01T10:00:00Z');
 const input = {
   name: 'Ada',
   email: 'ada@example.com',
-  topic: 'PROJECT' as const,
+  topic: 'PROJECT',
   message: 'I would like to build an app',
   clientIp: '203.0.113.7',
 };
@@ -17,6 +19,7 @@ function setup(rateLimiter: RateLimiter = { consume: async () => {} }) {
   const stored: ContactMessage[] = [];
   const useCase = new SendContactMessage(
     { insert: async (message) => void stored.push(message) },
+    new InMemoryContactTopics(['PROJECT']),
     rateLimiter,
     () => now,
   );
@@ -42,6 +45,14 @@ describe('SendContactMessage', () => {
       `${CONTACT_RATE_LIMITS.perIp.name}:203.0.113.7`,
       `${CONTACT_RATE_LIMITS.perEmail.name}:ada@example.com`,
     ]);
+  });
+
+  it('rejects a topic outside the instance whitelist', async () => {
+    const { stored, useCase } = setup();
+    await expect(useCase.execute({ ...input, topic: 'PRESS' })).rejects.toThrow(
+      ContactTopicNotAllowedError,
+    );
+    expect(stored).toHaveLength(0);
   });
 
   it('stores nothing when rate limited', async () => {

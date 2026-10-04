@@ -11,3 +11,24 @@ export class EarlyAccessRequestNotFoundError extends Error {
     this.name = 'EarlyAccessRequestNotFoundError';
   }
 }
+
+export class EarlyAccessProfileNotAllowedError extends Error {
+  constructor(readonly profile: string) {
+    super(`Profile "${profile}" is not in the instance's profile whitelist`);
+    this.name = 'EarlyAccessProfileNotAllowedError';
+  }
+}
+
+export class EarlyAccessProfileAlreadyExistsError extends Error {
+  constructor(readonly profile: string) {
+    super(`Profile "${profile}" already exists`);
+    this.name = 'EarlyAccessProfileAlreadyExistsError';
+  }
+}
+
+export class EarlyAccessProfileNotFoundError extends Error {
+  constructor(readonly profile: string) {
+    super(`Profile "${profile}" not found`);
+    this.name = 'EarlyAccessProfileNotFoundError';
+  }
+}

@@ -1,16 +1,14 @@
 import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiClientIpHeader,
   ApiErrorResponses,
   ClientIp,
-  HttpError,
+  RuntimeRoute,
   ZodValidationPipe,
 } from '@pilo-platform/http';
 import { SendContactMessage } from '../../application/send-contact-message.js';
-import { ContactMessageInvalidError } from '../../domain/errors.js';
-import { CONTACT_ERROR_CODES } from './contact.constants.js';
-import { toContactMessageResponse } from './contact.mapper.js';
+import { toContactHttpError, toContactMessageResponse } from './contact.mapper.js';
 import {
   CONTACT_MESSAGE_RESPONSE_OPENAPI,
   SEND_CONTACT_MESSAGE_OPENAPI,
@@ -19,7 +17,7 @@ import {
 import type { ContactMessageResponse, SendContactMessageBody } from './contact.types.js';
 
 @ApiTags('Contact')
-@ApiBearerAuth()
+@RuntimeRoute()
 @Controller('contact-messages')
 export class ContactMessagesController {
   constructor(
@@ -36,7 +34,7 @@ export class ContactMessagesController {
     description: 'Message stored for the team.',
     schema: CONTACT_MESSAGE_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorResponses(400, 401, 422, 429)
   async send(
     @Body(new ZodValidationPipe(sendContactMessageSchema)) body: SendContactMessageBody,
     @ClientIp() clientIp: string,
@@ -44,10 +42,7 @@ export class ContactMessagesController {
     try {
       return toContactMessageResponse(await this.sendContactMessage.execute({ ...body, clientIp }));
     } catch (error) {
-      if (error instanceof ContactMessageInvalidError) {
-        throw new HttpError(400, CONTACT_ERROR_CODES.invalidRequest, error.message);
-      }
-      throw error;
+      throw toContactHttpError(error);
     }
   }
 }

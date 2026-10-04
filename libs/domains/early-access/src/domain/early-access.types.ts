@@ -1,6 +1,5 @@
-import type { PROFILES } from './early-access.constants.js';
-
-export type Profile = (typeof PROFILES)[number];
+// A code of the instance's profile whitelist.
+export type Profile = string;
 
 export interface EarlyAccessRequestState {
   id: string;
@@ -35,4 +34,14 @@ export interface DescribeProject {
   idea?: string;
   blocker?: string;
   now: Date;
+}
+
+export interface EarlyAccessProfileState {
+  code: Profile;
+  createdAt: Date;
+}
+
+export interface EarlyAccessSettingsState {
+  referralUrlTemplate: string | null;
+  updatedAt: Date | null;
 }

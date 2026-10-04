@@ -2,6 +2,8 @@ import type { RateLimitRule } from '@pilo-platform/rate-limit';
 
 export const EARLY_ACCESS_REQUEST_REPOSITORY = Symbol('EARLY_ACCESS_REQUEST_REPOSITORY');
 export const REFERRAL_CODE_GENERATOR = Symbol('REFERRAL_CODE_GENERATOR');
+export const EARLY_ACCESS_PROFILE_REPOSITORY = Symbol('EARLY_ACCESS_PROFILE_REPOSITORY');
+export const EARLY_ACCESS_SETTINGS_REPOSITORY = Symbol('EARLY_ACCESS_SETTINGS_REPOSITORY');
 
 // Referral codes are random: a collision is retried with a new code a few times.
 export const MAX_REFERRAL_CODE_ATTEMPTS = 5;

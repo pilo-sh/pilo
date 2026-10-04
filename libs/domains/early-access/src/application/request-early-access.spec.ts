@@ -1,8 +1,14 @@
 import { RateLimitExceededError } from '@pilo-platform/rate-limit';
 import { describe, expect, it } from 'vitest';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
+import { EarlyAccessProfileNotAllowedError } from '../domain/errors.js';
 import { RequestEarlyAccess } from './request-early-access.js';
-import { CountingRateLimiter, InMemoryEarlyAccessRequests } from './testing.js';
+import {
+  CountingRateLimiter,
+  InMemoryEarlyAccessProfiles,
+  InMemoryEarlyAccessRequests,
+  InMemoryEarlyAccessSettings,
+} from './testing.js';
 
 const now = new Date('2026-10-01T10:00:00Z');
 
@@ -14,7 +20,14 @@ function setup(codes: string[] = ['aaaa1111', 'bbbb2222', 'cccc3333']) {
   const generator = {
     generate: () => queue.shift() ?? `dddd${String((sequence += 1)).padStart(4, '0')}`,
   };
-  const useCase = new RequestEarlyAccess(requests, rateLimiter, generator, () => now);
+  const useCase = new RequestEarlyAccess(
+    requests,
+    new InMemoryEarlyAccessProfiles(['FREELANCE', 'SMB']),
+    new InMemoryEarlyAccessSettings('https://example.com/r/{code}'),
+    rateLimiter,
+    generator,
+    () => now,
+  );
   return { requests, rateLimiter, useCase };
 }
 
@@ -36,6 +49,20 @@ describe('RequestEarlyAccess', () => {
       profile: 'FREELANCE',
     });
     expect(requests.rows.size).toBe(1);
+  });
+
+  it('exposes the referral URL built from the instance template', async () => {
+    const { useCase } = setup();
+    const result = await useCase.execute(input);
+    expect(result.referralUrl).toBe('https://example.com/r/aaaa1111');
+  });
+
+  it('rejects a profile outside the instance whitelist without storing anything', async () => {
+    const { useCase, requests } = setup();
+    await expect(useCase.execute({ ...input, profile: 'STARTUP' })).rejects.toThrow(
+      EarlyAccessProfileNotAllowedError,
+    );
+    expect(requests.rows.size).toBe(0);
   });
 
   it('returns the same request and referral code when the address asks again', async () => {

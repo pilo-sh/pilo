@@ -14,6 +14,7 @@
     "@nestjs/core": "^12.1.2",
     "@nestjs/platform-express": "^12.1.2",
     "@nestjs/swagger": "^12.0.2",
+    "@pilo-platform/api-keys": "workspace:*",
     "@pilo-platform/config": "workspace:^",
     "@pilo-platform/contact": "workspace:^",
     "@pilo-platform/database": "workspace:^",

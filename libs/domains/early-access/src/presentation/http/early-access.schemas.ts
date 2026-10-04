@@ -3,20 +3,29 @@ import { z } from 'zod';
 import {
   EMAIL_MAX_LENGTH,
   LOCALE_PATTERN,
-  PROFILES,
+  PROFILE_CODE_PATTERN,
   PROJECT_DESCRIPTION_MAX_LENGTH,
   REFERRAL_CODE_PATTERN,
+  REFERRAL_URL_TEMPLATE_MAX_LENGTH,
 } from '../../domain/early-access.constants.js';
 import {
   EARLY_ACCESS_REQUEST_ID_EXAMPLE,
+  PROFILE_EXAMPLE,
   REFERRAL_CODE_EXAMPLE,
+  REFERRAL_URL_EXAMPLE,
+  REFERRAL_URL_TEMPLATE_EXAMPLE,
 } from './early-access.constants.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
+const profileCodeSchema = z
+  .string()
+  .regex(PROFILE_CODE_PATTERN)
+  .meta({ description: "Code of the instance's profile whitelist.", example: PROFILE_EXAMPLE });
+
 export const createEarlyAccessRequestSchema = z.strictObject({
   email: z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'ada@example.com' }),
-  profile: z.enum(PROFILES).optional(),
+  profile: profileCodeSchema.optional(),
   locale: z
     .string()
     .regex(LOCALE_PATTERN)
@@ -43,17 +52,46 @@ export const describeEarlyAccessProjectSchema = z
 export const earlyAccessRequestResponseSchema = z.object({
   id: z.string().meta({ example: EARLY_ACCESS_REQUEST_ID_EXAMPLE }),
   email: z.string(),
-  profile: z.enum(PROFILES).nullable(),
+  profile: z.string().nullable(),
   locale: z.string(),
-  referralCode: z.string().meta({
-    description: 'Personal referral code (link `acme.example/r/{code}`).',
-    example: REFERRAL_CODE_EXAMPLE,
+  referralCode: z
+    .string()
+    .meta({ description: 'Personal referral code.', example: REFERRAL_CODE_EXAMPLE }),
+  referralUrl: z.string().nullable().meta({
+    description:
+      "Personal referral link built from the instance's template; null until configured.",
+    example: REFERRAL_URL_EXAMPLE,
   }),
   referredByCode: z.string().nullable(),
   idea: z.string().nullable(),
   blocker: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+});
+
+// Admin API.
+
+export const createEarlyAccessProfileSchema = z.strictObject({ code: profileCodeSchema });
+
+export const earlyAccessProfileResponseSchema = z.object({
+  code: z.string().meta({ example: PROFILE_EXAMPLE }),
+  createdAt: z.iso.datetime(),
+});
+
+export const earlyAccessProfileListResponseSchema = z.object({
+  items: z.array(earlyAccessProfileResponseSchema),
+});
+
+export const updateEarlyAccessSettingsSchema = z.strictObject({
+  referralUrlTemplate: z.string().max(REFERRAL_URL_TEMPLATE_MAX_LENGTH).nullable().meta({
+    description: 'Absolute http(s) URL containing `{code}` once; null removes the referral link.',
+    example: REFERRAL_URL_TEMPLATE_EXAMPLE,
+  }),
+});
+
+export const earlyAccessSettingsResponseSchema = z.object({
+  referralUrlTemplate: z.string().nullable().meta({ example: REFERRAL_URL_TEMPLATE_EXAMPLE }),
+  updatedAt: z.iso.datetime().nullable(),
 });
 
 export const CREATE_EARLY_ACCESS_REQUEST_OPENAPI = toOpenApiSchema(
@@ -66,4 +104,21 @@ export const DESCRIBE_EARLY_ACCESS_PROJECT_OPENAPI = toOpenApiSchema(
 );
 export const EARLY_ACCESS_REQUEST_RESPONSE_OPENAPI = toOpenApiSchema(
   earlyAccessRequestResponseSchema,
+);
+export const CREATE_EARLY_ACCESS_PROFILE_OPENAPI = toOpenApiSchema(
+  createEarlyAccessProfileSchema,
+  'input',
+);
+export const EARLY_ACCESS_PROFILE_RESPONSE_OPENAPI = toOpenApiSchema(
+  earlyAccessProfileResponseSchema,
+);
+export const EARLY_ACCESS_PROFILE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  earlyAccessProfileListResponseSchema,
+);
+export const UPDATE_EARLY_ACCESS_SETTINGS_OPENAPI = toOpenApiSchema(
+  updateEarlyAccessSettingsSchema,
+  'input',
+);
+export const EARLY_ACCESS_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(
+  earlyAccessSettingsResponseSchema,
 );

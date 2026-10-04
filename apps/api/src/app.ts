@@ -4,7 +4,12 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import type { Request, Response } from 'express';
 import { type ApiConfig, LOG_LEVELS } from '@pilo-platform/config';
-import { API_DOCS_PATH, OPENAPI_JSON_PATH } from './api.constants.js';
+import {
+  API_DOCS_PATH,
+  API_GLOBAL_PREFIX,
+  OPENAPI_JSON_PATH,
+  UNVERSIONED_ROUTES,
+} from './api.constants.js';
 import { AppModule } from './app.module.js';
 import { createOpenApiDocument } from './openapi.js';
 import { requestIdMiddleware } from './request-id.js';
@@ -17,6 +22,7 @@ export async function createApp(config: ApiConfig): Promise<INestApplication> {
     }),
   });
   app.disable('x-powered-by');
+  app.setGlobalPrefix(API_GLOBAL_PREFIX, { exclude: UNVERSIONED_ROUTES });
   app.use(requestIdMiddleware);
   app.enableShutdownHooks();
 

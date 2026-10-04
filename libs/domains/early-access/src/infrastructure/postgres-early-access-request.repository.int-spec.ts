@@ -2,7 +2,7 @@ import { createDatabaseConnection } from '@pilo-platform/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
-import { DrizzleEarlyAccessRequestRepository } from './drizzle-early-access-request.repository.js';
+import { PostgresEarlyAccessRequestRepository } from './postgres-early-access-request.repository.js';
 
 const now = new Date('2026-10-01T10:00:00.000Z');
 
@@ -17,9 +17,9 @@ function request(id: string, email: string, referralCode: string) {
   });
 }
 
-describe('DrizzleEarlyAccessRequestRepository', () => {
+describe('PostgresEarlyAccessRequestRepository', () => {
   const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
-  const repository = new DrizzleEarlyAccessRequestRepository(db);
+  const repository = new PostgresEarlyAccessRequestRepository(db);
 
   beforeEach(() => truncateAllTables(pool));
   afterAll(() => pool.end());
