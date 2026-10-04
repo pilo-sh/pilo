@@ -1,29 +1,51 @@
 import { Logger } from '@nestjs/common';
-import type { VerificationCode, VerificationCodeNotifier } from '@pilo-platform/identity';
-import type { QueueEmail } from '@pilo-platform/notifications';
+import type {
+  IdentityEmailNotifier,
+  PasswordResetLink,
+  VerificationCode,
+} from '@pilo-platform/identity';
+import type { OutgoingEmail, QueueEmail } from '@pilo-platform/notifications';
 
-// Connects the identity domain to the notifications domain: verification codes are emailed by
-// the worker. Failures are logged here, without the code, and rethrown.
-export class EmailVerificationCodeNotifier implements VerificationCodeNotifier {
-  private readonly logger = new Logger('EmailVerificationCodeNotifier');
+// Connects the identity domain to the notifications domain: codes and reset links are emailed
+// by the worker. Failures are logged here, without the code or the link, and rethrown.
+export class EmailIdentityNotifier implements IdentityEmailNotifier {
+  private readonly logger = new Logger('EmailIdentityNotifier');
 
   constructor(private readonly queueEmail: QueueEmail) {}
 
-  async sendVerificationCode(code: VerificationCode): Promise<void> {
+  sendVerificationCode(code: VerificationCode): Promise<void> {
+    return this.queue({
+      type: 'email_verification_code',
+      to: code.email,
+      locale: code.locale,
+      variables: {
+        code: code.code,
+        firstName: code.firstName,
+        expiresInMinutes: String(code.expiresInMinutes),
+      },
+    });
+  }
+
+  sendPasswordResetLink(link: PasswordResetLink): Promise<void> {
+    return this.queue({
+      type: 'password_reset',
+      to: link.email,
+      locale: link.locale,
+      variables: {
+        resetUrl: link.resetUrl,
+        firstName: link.firstName,
+        expiresInMinutes: String(link.expiresInMinutes),
+      },
+    });
+  }
+
+  private async queue(email: OutgoingEmail): Promise<void> {
     try {
-      await this.queueEmail.execute({
-        type: 'email_verification_code',
-        to: code.email,
-        locale: code.locale,
-        variables: {
-          code: code.code,
-          firstName: code.firstName,
-          expiresInMinutes: String(code.expiresInMinutes),
-        },
-      });
+      await this.queueEmail.execute(email);
     } catch (error) {
       this.logger.error({
-        message: 'Verification code email could not be queued',
+        message: 'Identity email could not be queued',
+        emailType: email.type,
         error: error instanceof Error ? error.message : String(error),
       });
       throw error;

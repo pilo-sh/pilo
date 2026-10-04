@@ -1,9 +1,9 @@
 import { Global, Module } from '@nestjs/common';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo-platform/contact';
-import { VERIFICATION_CODE_NOTIFIER } from '@pilo-platform/identity';
+import { IDENTITY_EMAIL_NOTIFIER } from '@pilo-platform/identity';
 import { NotificationsModule, QueueEmail } from '@pilo-platform/notifications';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
-import { EmailVerificationCodeNotifier } from './email-verification-code-notifier.js';
+import { EmailIdentityNotifier } from './email-identity-notifier.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
 // composition root implements it with another domain's public API. Domains never import
@@ -18,11 +18,11 @@ import { EmailVerificationCodeNotifier } from './email-verification-code-notifie
       inject: [QueueEmail],
     },
     {
-      provide: VERIFICATION_CODE_NOTIFIER,
-      useFactory: (queueEmail: QueueEmail) => new EmailVerificationCodeNotifier(queueEmail),
+      provide: IDENTITY_EMAIL_NOTIFIER,
+      useFactory: (queueEmail: QueueEmail) => new EmailIdentityNotifier(queueEmail),
       inject: [QueueEmail],
     },
   ],
-  exports: [CONTACT_TEAM_NOTIFIER, VERIFICATION_CODE_NOTIFIER],
+  exports: [CONTACT_TEAM_NOTIFIER, IDENTITY_EMAIL_NOTIFIER],
 })
 export class DomainBridgesModule {}
