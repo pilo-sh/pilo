@@ -5,8 +5,12 @@ import type { ApiConfig } from '@pilo-platform/config';
 import { ContactModule } from '@pilo-platform/contact';
 import { DatabaseModule } from '@pilo-platform/database';
 import { EarlyAccessModule } from '@pilo-platform/early-access';
+import { EncryptionModule } from '@pilo-platform/encryption';
+import { JobsModule } from '@pilo-platform/jobs';
+import { NotificationsModule } from '@pilo-platform/notifications';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
 import { API_CONFIG } from './api.constants.js';
+import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 import { HealthController } from './health.controller.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';
@@ -19,10 +23,15 @@ export class AppModule {
       module: AppModule,
       imports: [
         DatabaseModule.forRoot(config.database),
+        EncryptionModule.forRoot(config.encryptionKey),
+        // The API only enqueues: jobs are consumed by apps/worker.
+        JobsModule.forRoot({ ...config.jobs, role: 'producer' }),
         RateLimitModule,
+        DomainBridgesModule,
         ApiKeysModule,
         EarlyAccessModule,
         ContactModule,
+        NotificationsModule,
       ],
       controllers: [HealthController],
       providers: [

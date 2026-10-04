@@ -7,16 +7,20 @@ import { CONTACT_RATE_LIMITS } from './contact.constants.js';
 import type {
   Clock,
   ContactMessageRepository,
+  ContactSettingsRepository,
+  ContactTeamNotifier,
   ContactTopicRepository,
   SendContactMessageInput,
 } from './contact.types.js';
 
-// Stores the message for the team. Delivering it to the team by email comes with the
-// instance email settings (issue #14).
+// Stores the message, then notifies the team's configured recipients. The stored message is
+// the source of truth: a notification failure never fails the request or loses the message.
 export class SendContactMessage {
   constructor(
     private readonly messages: ContactMessageRepository,
     private readonly topics: ContactTopicRepository,
+    private readonly settings: ContactSettingsRepository,
+    private readonly notifier: ContactTeamNotifier,
     private readonly rateLimiter: RateLimiter,
     private readonly clock: Clock = () => new Date(),
   ) {}
@@ -38,6 +42,22 @@ export class SendContactMessage {
       now: this.clock(),
     });
     await this.messages.insert(message);
+    await this.notifyTeam(message);
     return message;
+  }
+
+  private async notifyTeam(message: ContactMessage): Promise<void> {
+    const { notificationRecipients } = await this.settings.get();
+    if (notificationRecipients.length === 0) {
+      return;
+    }
+    try {
+      await this.notifier.notifyNewMessage({
+        message: message.toState(),
+        recipients: notificationRecipients,
+      });
+    } catch {
+      // The notifier reports its own failures (apps/api logs them); the message is stored.
+    }
   }
 }

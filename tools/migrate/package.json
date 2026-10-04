@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@pilo-platform/config": "workspace:^",
-    "@pilo-platform/database": "workspace:^"
+    "@pilo-platform/database": "workspace:^",
+    "@pilo-platform/jobs": "workspace:^"
   },
   "nx": {
     "name": "migrate",

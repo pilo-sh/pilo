@@ -158,6 +158,15 @@ curl -s -X PUT localhost:3000/v1/admin/early-access/settings -H "$ADMIN" -H 'con
 
 Runtime routes then use `Authorization: Bearer <sk_… key>` and `X-Client-IP`.
 
+Emails go through the worker (`pnpm nx serve worker`) to the local Mailpit started by `pnpm infra:up` (received emails on http://localhost:8025):
+
+```bash
+curl -s -X PUT localhost:3000/v1/admin/email/settings -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"smtpHost":"localhost","smtpPort":1025,"smtpSecure":false,"smtpUsername":null,"fromAddress":"hello@localhost.test","fromName":"Local","defaultLocale":"fr"}'
+curl -s -X PUT localhost:3000/v1/admin/contact/settings -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"notificationRecipients":["team@localhost.test"]}'
+```
+
 ## HTTP contract
 
 The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:

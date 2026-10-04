@@ -1,21 +1,32 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
 import { AddContactTopic } from '../../application/add-contact-topic.js';
+import { GetContactSettings } from '../../application/get-contact-settings.js';
 import { ListContactTopics } from '../../application/list-contact-topics.js';
 import { RemoveContactTopic } from '../../application/remove-contact-topic.js';
+import { UpdateContactSettings } from '../../application/update-contact-settings.js';
 import { TOPIC_EXAMPLE } from './contact.constants.js';
-import { toContactHttpError, toContactTopicResponse } from './contact.mapper.js';
 import {
+  toContactHttpError,
+  toContactSettingsResponse,
+  toContactTopicResponse,
+} from './contact.mapper.js';
+import {
+  CONTACT_SETTINGS_RESPONSE_OPENAPI,
   CONTACT_TOPIC_LIST_RESPONSE_OPENAPI,
   CONTACT_TOPIC_RESPONSE_OPENAPI,
   CREATE_CONTACT_TOPIC_OPENAPI,
   createContactTopicSchema,
+  UPDATE_CONTACT_SETTINGS_OPENAPI,
+  updateContactSettingsSchema,
 } from './contact.schemas.js';
 import type {
+  ContactSettingsResponse,
   ContactTopicListResponse,
   ContactTopicResponse,
   CreateContactTopicBody,
+  UpdateContactSettingsBody,
 } from './contact.types.js';
 
 // Instance configuration of the contact form (ADR-007): a new instance starts empty.
@@ -27,6 +38,8 @@ export class ContactAdminController {
     @Inject(AddContactTopic) private readonly addTopic: AddContactTopic,
     @Inject(ListContactTopics) private readonly listTopics: ListContactTopics,
     @Inject(RemoveContactTopic) private readonly removeTopic: RemoveContactTopic,
+    @Inject(GetContactSettings) private readonly getSettings: GetContactSettings,
+    @Inject(UpdateContactSettings) private readonly updateSettings: UpdateContactSettings,
   ) {}
 
   @Post('topics')
@@ -65,6 +78,32 @@ export class ContactAdminController {
   async deleteTopic(@Param('code') code: string): Promise<void> {
     try {
       await this.removeTopic.execute({ code });
+    } catch (error) {
+      throw toContactHttpError(error);
+    }
+  }
+
+  @Get('settings')
+  @ApiOperation({ summary: 'Read the contact settings' })
+  @ApiResponse({ status: 200, schema: CONTACT_SETTINGS_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401)
+  async readSettings(): Promise<ContactSettingsResponse> {
+    return toContactSettingsResponse(await this.getSettings.execute());
+  }
+
+  @Put('settings')
+  @ApiOperation({
+    summary: 'Replace the contact settings',
+    description: 'Each new message is emailed to the notification recipients (none by default).',
+  })
+  @ApiBody({ schema: UPDATE_CONTACT_SETTINGS_OPENAPI })
+  @ApiResponse({ status: 200, schema: CONTACT_SETTINGS_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401)
+  async replaceSettings(
+    @Body(new ZodValidationPipe(updateContactSettingsSchema)) body: UpdateContactSettingsBody,
+  ): Promise<ContactSettingsResponse> {
+    try {
+      return toContactSettingsResponse(await this.updateSettings.execute(body));
     } catch (error) {
       throw toContactHttpError(error);
     }

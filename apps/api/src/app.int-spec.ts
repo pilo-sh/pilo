@@ -3,7 +3,14 @@ import type { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { loadApiConfig } from '@pilo-platform/config';
-import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
+import {
+  clearJobs,
+  clearReceivedEmails,
+  testDatabaseUrl,
+  testMailpit,
+  truncateAllTables,
+  waitForEmails,
+} from '@pilo-platform/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 
@@ -15,6 +22,7 @@ function configFor(databaseUrl: string) {
     NODE_ENV: 'test',
     DATABASE_URL: databaseUrl,
     ADMIN_SECRET,
+    ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
     LOG_LEVEL: 'fatal',
   });
 }
@@ -24,6 +32,12 @@ describe('Platform API', () => {
   let apiKey: string;
   const pool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
 
+  const deliveryJobs = async () => {
+    const { rows } = await pool.query(
+      `select data from pgboss.job where name = 'notifications.deliver-email' order by created_on`,
+    );
+    return rows.map((row: { data: unknown }) => row.data);
+  };
   const http = () => request(app.getHttpServer());
   const runtime = () => ({ authorization: `Bearer ${apiKey}` });
   const visitor = (ip = '203.0.113.7') => ({ ...runtime(), 'x-client-ip': ip });
@@ -36,6 +50,7 @@ describe('Platform API', () => {
   // Each test starts from a fresh instance, configured through the admin API like Pilo does.
   beforeEach(async () => {
     await truncateAllTables(pool);
+    await clearJobs(pool);
     const created = await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Tests' });
     apiKey = created.body.secret;
     for (const code of ['STARTUP', 'AGENCY']) {
@@ -380,6 +395,154 @@ describe('Platform API', () => {
         .set(visitor('198.51.100.99'))
         .send(body)
         .expect(429);
+    });
+  });
+
+  describe('email (admin)', () => {
+    const mailpit = testMailpit();
+    const smtpSettings = () => ({
+      smtpHost: mailpit.smtpHost,
+      smtpPort: mailpit.smtpPort,
+      smtpSecure: false,
+      smtpUsername: 'platform',
+      smtpPassword: 'smtp-secret-password',
+      fromAddress: 'hello@example.com',
+      fromName: 'Example',
+      defaultLocale: 'fr',
+    });
+
+    it('stores SMTP settings without ever returning the password', async () => {
+      const empty = await http().get('/v1/admin/email/settings').set(admin).expect(200);
+      expect(empty.body).toMatchObject({ configured: false, smtpPasswordSet: false });
+
+      const saved = await http()
+        .put('/v1/admin/email/settings')
+        .set(admin)
+        .send(smtpSettings())
+        .expect(200);
+      expect(saved.body).toMatchObject({
+        configured: true,
+        smtpHost: mailpit.smtpHost,
+        smtpPasswordSet: true,
+      });
+      expect(JSON.stringify(saved.body)).not.toContain('smtp-secret-password');
+
+      const { rows } = await pool.query('select smtp_password_encrypted from email_settings');
+      expect(rows[0].smtp_password_encrypted).toMatch(/^enc:v1:/);
+      expect(rows[0].smtp_password_encrypted).not.toContain('smtp-secret-password');
+
+      // Omitting the password keeps it.
+      const { smtpPassword: _omitted, ...withoutPassword } = smtpSettings();
+      const kept = await http()
+        .put('/v1/admin/email/settings')
+        .set(admin)
+        .send(withoutPassword)
+        .expect(200);
+      expect(kept.body.smtpPasswordSet).toBe(true);
+    });
+
+    it('sends a test email synchronously', async () => {
+      await clearReceivedEmails(mailpit);
+      const notConfigured = await http()
+        .post('/v1/admin/email/test')
+        .set(admin)
+        .send({ to: 'founder@example.com' })
+        .expect(422);
+      expect(notConfigured.body.code).toBe('EMAIL_NOT_CONFIGURED');
+
+      await http().put('/v1/admin/email/settings').set(admin).send(smtpSettings()).expect(200);
+      await http()
+        .post('/v1/admin/email/test')
+        .set(admin)
+        .send({ to: 'founder@example.com' })
+        .expect(204);
+      const [email] = await waitForEmails(mailpit, 1);
+      expect(email).toMatchObject({
+        Subject: 'Test email',
+        To: [{ Address: 'founder@example.com' }],
+      });
+    });
+
+    it('reports SMTP failures as 502 without credentials', async () => {
+      await http()
+        .put('/v1/admin/email/settings')
+        .set(admin)
+        .send({ ...smtpSettings(), smtpHost: '127.0.0.1', smtpPort: 1 })
+        .expect(200);
+      const failed = await http()
+        .post('/v1/admin/email/test')
+        .set(admin)
+        .send({ to: 'founder@example.com' })
+        .expect(502);
+      expect(failed.body.code).toBe('EMAIL_DELIVERY_FAILED');
+      expect(JSON.stringify(failed.body)).not.toContain('smtp-secret-password');
+    });
+
+    it('lists, overrides and resets templates', async () => {
+      const listed = await http().get('/v1/admin/email/templates').set(admin).expect(200);
+      expect(listed.body.items.map((item: { locale: string }) => item.locale)).toEqual([
+        'en',
+        'fr',
+      ]);
+
+      const path = '/v1/admin/email/templates/contact_message_received/de';
+      await http().get(path).set(admin).expect(404);
+      const invalid = await http()
+        .put(path)
+        .set(admin)
+        .send({ subject: 'Hi {{password}}', text: 'x', html: 'y' })
+        .expect(400);
+      expect(invalid.body.message).toContain('password');
+      const overridden = await http()
+        .put(path)
+        .set(admin)
+        .send({
+          subject: 'Neue Nachricht von {{name}}',
+          text: '{{message}}',
+          html: '<p>{{message}}</p>',
+        })
+        .expect(200);
+      expect(overridden.body).toMatchObject({ locale: 'de', customized: true });
+      await http().get(path).set(admin).expect(200);
+      await http().delete(path).set(admin).expect(204);
+      await http().delete(path).set(admin).expect(404);
+
+      const unknown = await http().get('/v1/admin/email/templates/nope/en').set(admin).expect(404);
+      expect(unknown.body.code).toBe('UNKNOWN_EMAIL_TYPE');
+    });
+  });
+
+  describe('contact notifications', () => {
+    const message = {
+      name: 'Ada',
+      email: 'ada@example.com',
+      topic: 'OTHER',
+      message: 'Hello team',
+    };
+
+    it('queues one email per configured team recipient', async () => {
+      await http().post('/v1/contact-messages').set(visitor()).send(message).expect(201);
+      expect(await deliveryJobs()).toEqual([]);
+
+      const settings = await http()
+        .put('/v1/admin/contact/settings')
+        .set(admin)
+        .send({ notificationRecipients: ['Team@Example.com', 'ops@example.com'] })
+        .expect(200);
+      expect(settings.body.notificationRecipients).toEqual(['team@example.com', 'ops@example.com']);
+
+      await http()
+        .post('/v1/contact-messages')
+        .set(visitor('198.51.100.2'))
+        .send(message)
+        .expect(201);
+      const jobs = await deliveryJobs();
+      expect(jobs).toHaveLength(2);
+      expect(jobs[0]).toEqual({
+        type: 'contact_message_received',
+        to: 'team@example.com',
+        variables: { name: 'Ada', email: 'ada@example.com', topic: 'OTHER', message: 'Hello team' },
+      });
     });
   });
 });

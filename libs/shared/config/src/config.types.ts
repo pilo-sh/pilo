@@ -7,11 +7,21 @@ export interface DatabaseConfig {
   poolMax: number;
 }
 
-export interface ApiConfig {
+export interface JobsConfig {
+  databaseUrl: string;
+  poolMax: number;
+}
+
+export interface WorkerConfig {
   nodeEnv: NodeEnv;
-  port: number;
   logLevel: LogLevel;
   database: DatabaseConfig;
+  jobs: JobsConfig;
+  encryptionKey: Buffer;
+}
+
+export interface ApiConfig extends WorkerConfig {
+  port: number;
   adminSecret: string;
   apiDocsEnabled: boolean;
 }

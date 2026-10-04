@@ -1,6 +1,6 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Pool } from 'pg';
-import { POSTGRES_IMAGE } from './testing.constants.js';
+import { JOBS_TABLE, POSTGRES_IMAGE } from './testing.constants.js';
 import type { TestPostgres } from './testing.types.js';
 
 // Real, disposable PostgreSQL for integration tests (docs/TESTING.md): never a Drizzle mock.
@@ -24,4 +24,9 @@ export async function truncateAllTables(pool: Pool): Promise<void> {
   }
   const tables = rows.map((row) => `"public"."${row.tablename}"`).join(', ');
   await pool.query(`truncate table ${tables} restart identity cascade`);
+}
+
+// Removes every background job, so a test only sees the jobs it enqueued.
+export async function clearJobs(pool: Pool): Promise<void> {
+  await pool.query(`delete from ${JOBS_TABLE}`);
 }

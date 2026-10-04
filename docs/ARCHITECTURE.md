@@ -174,6 +174,7 @@ Controllers must not contain business rules.
 
 - A domain never reads or writes another domain's private tables.
 - Cross-domain interaction goes through a public package API, a port, or a domain event.
+- A domain never imports another domain. When one needs another (e.g. `contact` notifying the team by email), it declares a port; the composition root (`apps/api/src/bridges`) implements it with the other domain's public API.
 - Internal files from another domain must not be imported directly.
 - Persistence models remain internal.
 - Shared packages contain only truly cross-cutting concerns.
@@ -186,7 +187,8 @@ Implemented:
 
 - `api-keys`: the instance's API keys (admin API) and their verification (runtime API);
 - `early-access`: early access requests with personal referral codes, the instance's profile whitelist and referral link settings;
-- `contact`: contact messages and the instance's topic whitelist.
+- `contact`: contact messages, the instance's topic whitelist and team notification recipients;
+- `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker.
 
 Planned:
 
@@ -303,6 +305,16 @@ archived
 ```
 
 Statuses of objects in the customer's other systems (for Pilo: `generating`, `building`, `publishing`…) do not belong to Platform.
+
+## Processes
+
+```text
+apps/api      HTTP API: admin and runtime routes; enqueues background jobs
+apps/worker   consumes background jobs (pg-boss): email delivery today
+tools/migrate one-shot: database migrations and the pg-boss schema
+```
+
+A domain exposes a Nest module for the API and, when it has background work, a worker module that registers its job consumers (`NotificationsWorkerModule`). Jobs are declared by the domain that owns them (name and retry policy) and are idempotent where duplicate execution would be harmful.
 
 ## Persistence
 

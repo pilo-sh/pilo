@@ -1,5 +1,6 @@
 import { HttpError } from '@pilo-platform/http';
 import type { ContactMessage } from '../../domain/contact-message.js';
+import type { ContactSettings } from '../../domain/contact-settings.js';
 import type { ContactTopic } from '../../domain/contact-topic.js';
 import {
   ContactMessageInvalidError,
@@ -8,7 +9,11 @@ import {
   ContactTopicNotFoundError,
 } from '../../domain/errors.js';
 import { CONTACT_ERROR_CODES } from './contact.constants.js';
-import type { ContactMessageResponse, ContactTopicResponse } from './contact.types.js';
+import type {
+  ContactMessageResponse,
+  ContactSettingsResponse,
+  ContactTopicResponse,
+} from './contact.types.js';
 
 export function toContactMessageResponse(message: ContactMessage): ContactMessageResponse {
   const state = message.toState();
@@ -18,6 +23,11 @@ export function toContactMessageResponse(message: ContactMessage): ContactMessag
 export function toContactTopicResponse(topic: ContactTopic): ContactTopicResponse {
   const { code, createdAt } = topic.toState();
   return { code, createdAt: createdAt.toISOString() };
+}
+
+export function toContactSettingsResponse(settings: ContactSettings): ContactSettingsResponse {
+  const { notificationRecipients, updatedAt } = settings.toState();
+  return { notificationRecipients, updatedAt: updatedAt?.toISOString() ?? null };
 }
 
 export function toContactHttpError(error: unknown): unknown {

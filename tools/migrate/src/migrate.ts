@@ -1,5 +1,6 @@
 import { loadDatabaseConfig } from '@pilo-platform/config';
 import { runMigrations } from '@pilo-platform/database';
+import { installJobsSchema } from '@pilo-platform/jobs';
 import { MIGRATE_SERVICE_NAME } from './migrate.constants.js';
 import type { MigrateLogLevel } from './migrate.types.js';
 
@@ -18,8 +19,11 @@ function log(level: MigrateLogLevel, message: string, extra: Record<string, unkn
 }
 
 try {
+  const config = loadDatabaseConfig();
   log('info', 'Applying database migrations');
-  await runMigrations(loadDatabaseConfig());
+  await runMigrations(config);
+  // pg-boss owns its schema: installed or upgraded here, never by API or worker replicas.
+  await installJobsSchema(config.url);
   log('info', 'Database migrations applied');
 } catch (error) {
   log('error', 'Database migrations failed', {
