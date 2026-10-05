@@ -1,6 +1,6 @@
 # Platform — Usage et crédits
 
-> Statut : **étape B implémentée** (Issue #40, ADR-008) : compteurs, sources, événements, règles de tarif, allocations de crédits, ledger, agrégats. Les réservations et le règlement (§ 9, § 10) viennent avec l'étape C ; d'ici là, toute consommation est enregistrée et l'excédent devient une dette. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
+> Statut : **étapes B et C implémentées** (Issues #40 et #42, ADR-008) : compteurs, sources, événements, règles de tarif, allocations de crédits, ledger, agrégats, réservations et règlement. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
 
 ## 1. Principe
 
@@ -72,7 +72,7 @@ POST /v1/usage-events
 → 201 { id, credits, pricingVersion, items, available }
 ```
 
-- `reservationId` arrive avec l'étape C.
+- `reservationId` : une réservation de la même organisation et de la même source, sinon 422 `UNKNOWN_RESERVATION`. Le coût de l'événement compte contre elle, quel que soit son statut (§ 9).
 - Unicité sur `(source, id)`, toutes organisations confondues : un producteur émet des ids uniques dans tout l'espace de sa source (UUID, ULID, ou un id d'opération déjà unique). Piège à éviter : `orgA: event-42` puis `orgB: event-42` ; le second a un contenu différent, il est refusé.
 - Même id et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`.
 - Le contenu se compare sur une empreinte canonique (clés triées, sha256) des champs sémantiques : source, id, organisation, projet, `occurredAt` et les lignes (compteur, quantité, dimensions). Les dimensions y figurent puisqu'elles choisissent le tarif.
@@ -153,44 +153,74 @@ POST /v1/admin/organizations/{id}/credit-grants   { credits, reason, expiresAt? 
 
 ## 9. Réservations
 
-Avant une opération coûteuse, l'appelant réserve un budget ; Platform répond atomiquement.
+Avant une opération coûteuse, l'appelant réserve un budget ; Platform répond atomiquement. Platform n'estime rien : l'appelant dit combien réserver.
 
 ```text
 POST /v1/organizations/{id}/credit-reservations
-{ "amount": 500, "idempotencyKey": "op_123", "reference": "op_123", "expiresAt"?: "…" }
-→ 201 { id, status: "PENDING", amount, expiresAt }   ou   402 INSUFFICIENT_CREDITS { available }
+{ "amount": 500, "idempotencyKey": "op_123", "reference"?: "build 42", "expiresAt"?: "…" }
+→ 201 { id, status: "PENDING", amount, consumed, held, expiresAt, … }
+  200 (même clé, même contenu) · 409 RESERVATION_CONFLICT · 402 INSUFFICIENT_CREDITS { details.available }
 
-POST /v1/credit-reservations/{id}/settle     → SETTLED, le reste est libéré
-POST /v1/credit-reservations/{id}/release    → RELEASED (opération annulée)
-GET  /v1/credit-reservations/{id}
+GET  /v1/organizations/{id}/credit-reservations/{reservationId}
+POST /v1/organizations/{id}/credit-reservations/{reservationId}/settle    → SETTLED
+POST /v1/organizations/{id}/credit-reservations/{reservationId}/release   → RELEASED
 ```
 
 ```text
-CreditReservation
-- id, organization_id, amount, consumed_amount
-- status        PENDING | SETTLED | RELEASED | EXPIRED
-- reference, idempotency_key, expires_at, created_at
+CreditReservation (crs_)
+- id, organization_id, source_key, idempotency_key, payload_hash, reference
+- amount, consumed        (micro-crédits)
+- status                  PENDING | SETTLED | RELEASED | EXPIRED
+- expires_at, created_at, closed_at
 ```
 
-- Création idempotente par `idempotencyKey` ; `settle` et `release` sont idempotents.
-- Les événements qui portent `reservationId` consomment d'abord sur la réservation (`consumed_amount`).
-- Durée de vie : `expiresAt` fourni par l'appelant, sinon une valeur par défaut configurable, toujours bornée par un maximum configurable. Une réservation expirée libère son reste (traitement paresseux à la lecture, et job périodique).
-- Authentification : clé API (un système réserve pour une organisation) ; la personne n'a pas besoin d'être identifiée.
+Une réservation est une **autorisation**, pas un mouvement comptable :
+
+```text
+Réservation   combien on autorise à engager
+Événement     ce qui a réellement été consommé (la vérité)
+Règlement     rapproche les deux et libère le reste
+```
+
+Invariants :
+
+1. Une réservation n'écrit rien dans le ledger ; sa libération et son expiration non plus.
+2. Une réservation en cours réduit la capacité réservable : `retenu = montant − consommé` (au moins 0) tant qu'elle est `PENDING` et non échue.
+3. Une réservation ne modifie jamais le reste des grants et ne possède aucun grant.
+4. L'expiration d'un grant (ou une future révocation) n'annule jamais une réservation déjà accordée : l'autorisation tient, le règlement peut alors produire une dette.
+5. Le règlement garde l'usage réel, même si les crédits ont changé depuis la réservation.
+6. Un dépassement devient une dette, au fil des événements.
+7. `reserve` est idempotent par `(source, idempotencyKey)` (même contenu → même réservation) ; `settle` et `release` sont idempotents ; régler une réservation libérée ou échue, ou libérer une réservation réglée, donne 409 `RESERVATION_CLOSED`.
+8. Toutes les mutations comptables d'une organisation (réservations, événements, octrois, expirations, et la future révocation) passent sous le même verrou : deux appels concurrents ne réservent jamais les mêmes crédits.
+
+- **Capacité réservable** = crédits disponibles (moins la dette) − retenu des réservations en cours, + la limite de dette sous `ALLOW_DEBT`.
+- Une réservation appartient à la **source** de la clé API qui l'a créée : seule cette source la lit, la règle, la libère ou lui rattache des événements ; les autres reçoivent 404. Les clés d'idempotence sont uniques dans tout l'espace de la source, comme les ids d'événements.
+- Les événements portant `reservationId` consomment comme les autres (grants qui expirent en premier, puis dette) et augmentent le `consumed` de la réservation. Un événement arrivé après le règlement, la libération ou l'expiration est enregistré quand même.
+- Durée de vie : `expiresAt` fourni par l'appelant, sinon la durée par défaut de l'instance ; au-delà du maximum de l'instance, 400. `reservation.expiresAt` (l'autorisation n'est plus utilisable) est indépendant de `grant.expiresAt` (ces crédits ne sont plus disponibles).
+- Expiration paresseuse, comme le renouvellement : à chaque interaction de l'organisation.
+- Authentification : clé API liée à une source ; la personne n'a pas besoin d'être identifiée.
 
 ## 10. Règlement (settlement)
 
-Deux politiques distinctes, configurées par l'instance :
+Deux politiques distinctes :
 
 ```text
-Politique de réservation   combien peut-on engager ?
-  DENY_OVER_AVAILABLE      réservation ≤ crédits disponibles
-  ALLOW_DEBT(limit)        réservation ≤ crédits disponibles + dette autorisée restante
+Politique de réservation   combien peut-on engager ?          (réglage d'instance)
+  DENY_OVER_AVAILABLE      réservation ≤ capacité réservable (défaut)
+  ALLOW_DEBT(limit)        la capacité inclut la limite de dette
 
 Politique de dépassement   que faire si la consommation réelle dépasse la réservation
                            (ou s'il n'y a pas de réservation) ?
-  RECORD_DEBT              toujours enregistrer, l'excédent devient une dette
+  RECORD_DEBT              toujours enregistrer, l'excédent devient une dette (seule politique)
 ```
 
+```text
+PUT /v1/admin/usage/settings
+{ "reservationPolicy": "ALLOW_DEBT", "debtLimit": 200,
+  "reservationDefaultTtlSeconds": 3600, "reservationMaxTtlSeconds": 86400 }
+```
+
+- `settle` ne prend pas de montant : le consommé est la somme des événements rattachés. Réservé 500, consommé 327 : 327 au ledger, 173 libérés. Réservé 500, consommé 620 : 620 au ledger, le surplus en dette si les crédits manquent.
 - **Une consommation déjà arrivée est toujours enregistrée**, même au-delà de la dette autorisée : le ledger représente la réalité. Les limites servent à refuser les **prochaines** réservations, jamais à effacer une consommation.
 - La dette est remboursée en priorité par la prochaine allocation.
 - D'autres politiques (facturation du dépassement) viendront avec le billing, sans changer ce modèle.
@@ -200,14 +230,14 @@ Politique de dépassement   que faire si la consommation réelle dépasse la ré
 ```text
 credit_ledger
 - id, organization_id
-- kind          grant | consumption | expiry | adjustment   (reservation, release : étape C)
-- amount (micro-crédits, signé), grant_id, usage_event_id, reservation_id
+- kind          grant | consumption | expiry | adjustment
+- amount (micro-crédits, signé), grant_id, usage_event_id
 - created_at
 ```
 
 - Append-only : rien n'est modifié ni supprimé ; une correction est une entrée `adjustment`.
 - Une consommation écrit son coût complet ; la part non couverte est la dette du compte. Invariant : Σ `remaining` des allocations − dette = Σ ledger.
-- Chaque mouvement de solde (débit, allocation, réservation, libération, expiration) écrit sa ligne dans la même transaction, sous verrou du compte de l'organisation.
+- Chaque mouvement de solde (débit, allocation, expiration) écrit sa ligne dans la même transaction, sous verrou de l'organisation. Les réservations ne sont pas des mouvements de solde (§ 9).
 
 ## 12. Renouvellement des allocations
 
@@ -229,6 +259,7 @@ GET /v1/organizations/{id}/credits      (session, tout membre)
     included: [ { meter, amount, used, remaining } ] }
 ```
 
+- `reserved` = ce que retiennent les réservations en cours ; `available` ne les déduit pas.
 - `period`, `allowance` = période et allocation de crédits récurrente en cours ; `used` = crédits consommés sur cette période ; `included` = quantités incluses des compteurs. Le plan et son changement programmé se lisent dans le catalogue.
 - Il n'y a pas de vérification par lecture du solde (sujette aux courses entre requêtes) : l'autorisation d'une opération passe par une **réservation** (§ 9).
 
@@ -264,7 +295,7 @@ révocation complète     -5000
 ```
 
 - La **politique** appartient au domaine commercial (billing), jamais à une règle implicite de `usage` : `FULL` (tout le grant ; la part consommée redevient dette), `REMAINING` (le reste seulement ; la consommation passée est offerte), `NONE` (geste commercial, crédits conservés). Le comportement comptablement symétrique est `FULL`.
-- La traçabilité existe déjà : achat → allocation du catalogue (`purchaseId`) → grant (`origin = catalog`, `allocationId` unique). Le reste d'un pack précis se lit sur son grant, même mêlé à d'autres. Le modèle de l'étape C ne doit pas empêcher cette primitive.
+- La traçabilité existe déjà : achat → allocation du catalogue (`purchaseId`) → grant (`origin = catalog`, `allocationId` unique). Le reste d'un pack précis se lit sur son grant, même mêlé à d'autres. Les réservations ne possèdent aucun grant (§ 9) : elles n'empêchent pas cette primitive, et une révocation n'annule pas une réservation déjà accordée.
 - Flux cible : remboursement chez le prestataire → billing (politique) → achat `refunded` dans le catalogue → `usage` révoque le grant importé.
 - D'ici là, un remboursement coupe les droits de l'achat, mais les crédits du pack déjà importés restent utilisables.
 
@@ -336,7 +367,8 @@ Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») res
 2. Réservations obligatoires pour autoriser une opération (plus de vérification `balance > 0`).
 3. Consommation réelle toujours enregistrée ; les limites ne bloquent que les prochaines réservations.
 4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.
-5. Ordre de livraison : (A, livré) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
+5. Ordre de livraison : (A, livré) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C, livré) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
 6. Allocations de crédits tirées du catalogue par `usage` (import idempotent par id d'allocation), plutôt que poussées par le catalogue.
 7. La source d'un événement vient de la clé API authentifiée (une clé, une source au plus) ; le champ `source` du corps est déprécié et sera retiré dans un nettoyage d'API distinct, jamais au passage d'une fonctionnalité.
 8. Révocation d'un grant (achat remboursé) différée au billing : primitive `RevokeGrant` par mouvements compensatoires, politique `FULL` / `REMAINING` / `NONE` fournie par le domaine commercial.
+9. Une réservation est une autorisation hors ledger, attachée à une source et non à des grants ; le règlement s'appuie sur les événements rattachés, jamais sur un montant déclaré.
