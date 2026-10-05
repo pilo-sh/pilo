@@ -8,7 +8,7 @@ export const IMPORT_PATTERN = /(?:import|export)\s(?:[^'"]*?\sfrom\s)?['"]([^'"]
 export const TECHNICAL_IMPORT_PATTERN =
   /^(@nestjs\/|drizzle-orm|pg$|express$|@pilo-platform\/(database|http)$)/;
 
-export const TEST_FILE_PATTERN = /\.(spec|int-spec)\.ts$/;
+export const TEST_FILE_PATTERN = /\.(spec|int-spec|bench-spec)\.ts$/;
 
 // Code conventions (docs/DEVELOPMENT.md → Code conventions).
 export const TYPES_FILE_PATTERN = /\.types\.ts$/;

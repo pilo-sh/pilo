@@ -143,6 +143,10 @@ Prefer explicit builders/factories over large shared fixtures.
 
 Tenant ownership should always be visible in test setup.
 
+## Benchmarks
+
+Measurements, not tests: `*.bench-spec.ts` files run only on demand in the `benchmark` Vitest project (`BENCHMARK=1`), never with `pnpm test` or in CI, and assert correctness only, never a duration. `pnpm bench:usage` measures usage ingestion (`docs/USAGE.md` → Débit et sérialisation).
+
 ## CI
 
 Minimum required checks:

@@ -10,8 +10,13 @@ export const CLIENT_IP_EXAMPLE = '203.0.113.7';
 // API key: the API key authenticates the caller, the session token the person.
 export const SESSION_TOKEN_HEADER = 'x-session-token';
 
+// Where the instance guard leaves the id of the API key that authenticated a runtime request
+// (Express response locals).
+export const API_KEY_ID_LOCAL = 'apiKeyId';
+
 export const HTTP_ERROR_CODES = {
   invalidRequest: 'INVALID_REQUEST',
+  apiKeyRequired: 'API_KEY_REQUIRED',
   clientIpRequired: 'CLIENT_IP_REQUIRED',
   sessionRequired: 'SESSION_REQUIRED',
 } as const;

@@ -43,6 +43,8 @@ describe('runMigrations', () => {
       'contact_messages',
       'contact_settings',
       'contact_topics',
+      'credit_grants',
+      'credit_ledger',
       'early_access_profiles',
       'early_access_requests',
       'early_access_settings',
@@ -65,6 +67,14 @@ describe('runMigrations', () => {
       'rate_limit_counters',
       'roles',
       'subscriptions',
+      'usage_accounts',
+      'usage_daily_aggregates',
+      'usage_events',
+      'usage_meters',
+      'usage_pricing_versions',
+      'usage_settings',
+      'usage_source_credentials',
+      'usage_sources',
     ]);
   });
 });

@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "bench:usage": "BENCHMARK=1 vitest run --project benchmark --reporter=verbose",
     "dev": "nx run api:serve",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",

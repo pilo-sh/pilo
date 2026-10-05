@@ -1,0 +1,188 @@
+import type { CreditGrant } from '../domain/credit-grant.js';
+import type { Meter } from '../domain/meter.js';
+import type { PricingVersion } from '../domain/pricing-version.js';
+import type { UsageEvent } from '../domain/usage-event.js';
+import type { UsageSettings } from '../domain/usage-settings.js';
+import type { UsageSource } from '../domain/usage-source.js';
+import type {
+  CreditAllocation,
+  Dimensions,
+  LedgerEntryState,
+  Person,
+  SourceCredentialState,
+  UsageItemInput,
+} from '../domain/usage.types.js';
+import type { USAGE_GROUPINGS } from './usage.constants.js';
+
+// Ports implemented by the infrastructure layer.
+
+export interface MeterRepository {
+  list(): Promise<Meter[]>;
+  findByKey(key: string): Promise<Meter | null>;
+  insert(meter: Meter): Promise<'saved' | 'key_taken'>;
+  save(meter: Meter): Promise<void>;
+}
+
+export interface UsageSourceRepository {
+  list(): Promise<UsageSource[]>;
+  findByKey(key: string): Promise<UsageSource | null>;
+  insert(source: UsageSource): Promise<'saved' | 'key_taken'>;
+  save(source: UsageSource): Promise<void>;
+  // Of one source, or of every source.
+  credentials(sourceKey?: string): Promise<SourceCredentialState[]>;
+  findByCredential(apiKeyId: string): Promise<UsageSource | null>;
+  // Idempotent for the same source; 'taken' when the key reports for another source (the
+  // database enforces one source per key).
+  link(credential: SourceCredentialState): Promise<'linked' | 'taken'>;
+  // false when the key was not linked to this source.
+  unlink(sourceKey: string, apiKeyId: string): Promise<boolean>;
+}
+
+export interface PricingVersionRepository {
+  list(): Promise<PricingVersion[]>;
+  // The latest published version, in force for new events.
+  current(): Promise<PricingVersion | null>;
+  // false when another version with this number was published concurrently.
+  insert(version: PricingVersion): Promise<boolean>;
+}
+
+export interface UsageSettingsRepository {
+  get(): Promise<UsageSettings>;
+  save(settings: UsageSettings): Promise<void>;
+}
+
+export type UsageGrouping = (typeof USAGE_GROUPINGS)[number];
+
+export interface UsageReportRow {
+  key: string;
+  quantityMicro: number;
+  costMicro: number;
+  // Number of event lines (an event has one line per meter).
+  lines: number;
+}
+
+export interface UsageSince {
+  costMicro: number;
+  quantityMicroByMeter: Map<string, number>;
+}
+
+// One organization's credits, read and changed under a lock on the organization.
+export interface OrganizationCredits {
+  grants(): Promise<CreditGrant[]>;
+  debtMicro(): Promise<number>;
+  importedAllocationIds(): Promise<Set<string>>;
+  insertGrant(grant: CreditGrant): Promise<void>;
+  saveGrant(grant: CreditGrant): Promise<void>;
+  setDebt(debtMicro: number): Promise<void>;
+  appendLedger(entries: LedgerEntryState[]): Promise<void>;
+  findEvent(source: string, externalId: string): Promise<UsageEvent | null>;
+  // false when the (source, id) pair already exists.
+  insertEvent(event: UsageEvent): Promise<boolean>;
+  addToAggregates(event: UsageEvent): Promise<void>;
+  // Consumption of events that occurred since `since`.
+  usageSince(since: Date): Promise<UsageSince>;
+  ledger(limit: number, before: Date | null): Promise<LedgerEntryState[]>;
+  report(from: Date, to: Date, groupBy: UsageGrouping): Promise<UsageReportRow[]>;
+}
+
+export interface CreditsStore {
+  forOrganization<T>(
+    organizationId: string,
+    work: (credits: OrganizationCredits) => Promise<T>,
+  ): Promise<T>;
+}
+
+export interface PayloadHasher {
+  hash(value: unknown): string;
+}
+
+export interface PersonResolver {
+  resolve(sessionToken: string): Promise<Person | null>;
+}
+
+export interface OrganizationMembership {
+  permissions: string[] | null;
+}
+
+export interface OrganizationDirectory {
+  membership(organizationId: string, accountId: string): Promise<OrganizationMembership | null>;
+}
+
+export interface MeterInclusion {
+  meter: string;
+  amount: number;
+  periodStart: Date;
+  periodEnd: Date;
+}
+
+// The catalog: allocations granted to an organization, after its lazy renewal.
+export interface AllocationSource {
+  allocations(
+    organizationId: string,
+  ): Promise<{ credits: CreditAllocation[]; meters: MeterInclusion[] }>;
+}
+
+// The api-keys domain.
+export interface CredentialDirectory {
+  // false for unknown or revoked keys.
+  isActive(apiKeyId: string): Promise<boolean>;
+}
+
+export interface SourceView {
+  source: UsageSource;
+  // Ids of the API keys reporting for the source.
+  credentials: string[];
+}
+
+export type Clock = () => Date;
+
+// Use case inputs and results.
+
+export interface RecordUsageInput {
+  // The authenticated API key: it determines the source.
+  apiKeyId: string;
+  // Deprecated: when sent, it must be the key's source.
+  source?: string;
+  id: string;
+  organizationId: string;
+  projectId?: string | null;
+  occurredAt: Date;
+  items: UsageItemInput[];
+  metadata?: Record<string, unknown>;
+}
+
+export interface RecordUsageResult {
+  event: UsageEvent;
+  created: boolean;
+  availableMicro: number;
+}
+
+export interface CreditsView {
+  unitName: string;
+  availableMicro: number;
+  debtMicro: number;
+  // The current recurring credit allocations, when any.
+  period: { start: Date; end: Date } | null;
+  allowanceMicro: number;
+  usedMicro: number;
+  included: {
+    meter: string;
+    amount: number;
+    usedMicro: number;
+    periodStart: Date;
+    periodEnd: Date;
+  }[];
+}
+
+export interface PricingRuleInput {
+  meter: string;
+  dimensions: Dimensions;
+  rate: number;
+  priority: number;
+}
+
+export interface UsageReportInput {
+  from: Date;
+  to: Date;
+  groupBy: UsageGrouping;
+}

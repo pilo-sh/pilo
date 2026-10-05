@@ -10,12 +10,10 @@ import { OfferTranslation } from '../domain/offer-translation.js';
 import { Market } from '../domain/market.js';
 import { Offer } from '../domain/offer.js';
 import { Price } from '../domain/price.js';
-import { PostgresCatalogSettingsRepository } from './postgres-catalog-settings.repository.js';
 import { PostgresCommerceStore } from './postgres-commerce.store.js';
 import { PostgresMarketRepository } from './postgres-market.repository.js';
 import { PostgresOfferGroupRepository } from './postgres-offer-group.repository.js';
 import { PostgresOfferTranslationRepository } from './postgres-offer-translation.repository.js';
-import { PostgresOfferRevisionRepository } from './postgres-offer-revision.repository.js';
 import { PostgresOfferRepository } from './postgres-offer.repository.js';
 import { PostgresPriceRepository } from './postgres-price.repository.js';
 
@@ -31,14 +29,12 @@ describe('catalog persistence', () => {
   });
   const db = drizzle({ client: restrictedPool });
   const offers = new PostgresOfferRepository(db);
-  const revisions = new PostgresOfferRevisionRepository(db);
   const prices = new PostgresPriceRepository(db);
-  const settings = new PostgresCatalogSettingsRepository(db);
   const groups = new PostgresOfferGroupRepository(db);
   const markets = new PostgresMarketRepository(db);
   const translations = new PostgresOfferTranslationRepository(db);
   const store = new PostgresCommerceStore(db);
-  const engine = new CommerceEngine({ offers, revisions, prices, groups, markets, settings });
+  const engine = new CommerceEngine();
 
   beforeAll(async () => {
     await admin.pool.query(`
@@ -123,7 +119,7 @@ describe('catalog persistence', () => {
     const { offer, revision, price } = await proPlan();
     const subscribe = (organizationId: string) =>
       store.forOrganization(organizationId, (commerce) =>
-        engine.start(commerce, engine.reader(), {
+        engine.start(commerce, engine.reader(commerce), {
           organizationId,
           revision,
           price,
@@ -173,7 +169,7 @@ describe('catalog persistence', () => {
     await expect(offers.isSold(other.id)).resolves.toBe(true);
 
     const view = await store.forOrganization('org_a', (commerce) =>
-      engine.describe(commerce, engine.reader(), 'org_a', now),
+      engine.describe(commerce, engine.reader(commerce), 'org_a', now),
     );
     expect(view.subscriptions.map((item) => item.subscription.organizationId)).toEqual(['org_a']);
     expect(view.entitlements).toEqual({ 'projects.max': 20 });
@@ -183,7 +179,7 @@ describe('catalog persistence', () => {
   it('renews allocations once, even under concurrent reads', async () => {
     const { revision, price } = await proPlan();
     await store.forOrganization('org_a', (commerce) =>
-      engine.start(commerce, engine.reader(), {
+      engine.start(commerce, engine.reader(commerce), {
         organizationId: 'org_a',
         revision,
         price,
@@ -195,7 +191,7 @@ describe('catalog persistence', () => {
     await Promise.all(
       [1, 2, 3].map(() =>
         store.forOrganization('org_a', (commerce) =>
-          engine.describe(commerce, engine.reader(), 'org_a', later),
+          engine.describe(commerce, engine.reader(commerce), 'org_a', later),
         ),
       ),
     );
@@ -207,6 +203,40 @@ describe('catalog persistence', () => {
       '2026-11-05T10:00:00.000Z',
       '2026-12-05T10:00:00.000Z',
     ]);
+  });
+
+  it('never takes a second connection under an organization lock', async () => {
+    const { revision, price } = await proPlan();
+    await store.forOrganization('org_a', (commerce) =>
+      engine.start(commerce, engine.reader(commerce), {
+        organizationId: 'org_a',
+        revision,
+        price,
+        quantity: 1,
+        now,
+      }),
+    );
+    // More concurrent requests than connections: each waits for the lock holding one.
+    const tinyPool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
+    tinyPool.on('connect', (client) => {
+      void client.query(`set role ${APP_ROLE}`);
+    });
+    const tinyStore = new PostgresCommerceStore(drizzle({ client: tinyPool }));
+    const later = new Date(now.getTime() + 40 * 86_400_000);
+    try {
+      const views = await Promise.all(
+        [1, 2, 3, 4, 5, 6].map(() =>
+          tinyStore.forOrganization('org_a', (commerce) =>
+            engine.describe(commerce, engine.reader(commerce), 'org_a', later),
+          ),
+        ),
+      );
+      expect(views.map((view) => view.entitlements)).toEqual(
+        Array.from({ length: 6 }, () => ({ 'projects.max': 20 })),
+      );
+    } finally {
+      await tinyPool.end();
+    }
   });
 
   it('stores markets and editable translations', async () => {

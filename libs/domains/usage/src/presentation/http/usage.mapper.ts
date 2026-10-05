@@ -1,0 +1,193 @@
+import { HttpError } from '@pilo-platform/http';
+import { ID_PATTERN } from '@pilo-platform/ids';
+import type {
+  CreditsView,
+  RecordUsageResult,
+  SourceView,
+  UsageGrouping,
+  UsageReportRow,
+} from '../../application/usage.types.js';
+import {
+  AccessPendingError,
+  MeterKeyTakenError,
+  MeterNotFoundError,
+  OrganizationNotFoundError,
+  PermissionDeniedError,
+  PersonNotAuthenticatedError,
+  CreditLimitExceededError,
+  CredentialLinkedElsewhereError,
+  CredentialNotFoundError,
+  SourceForbiddenError,
+  SourceKeyTakenError,
+  SourceNotFoundError,
+  UnknownMeterError,
+  UnknownSourceError,
+  UsageEventConflictError,
+  UsageInvalidError,
+} from '../../domain/errors.js';
+import type { Meter } from '../../domain/meter.js';
+import { fromMicro } from '../../domain/micro.js';
+import type { PricingVersion } from '../../domain/pricing-version.js';
+import type { UsageSettings } from '../../domain/usage-settings.js';
+import type { LedgerEntryState } from '../../domain/usage.types.js';
+import { ORGANIZATION_ID_PREFIX, USAGE_ERROR_CODES } from './usage.constants.js';
+import type {
+  CreditsResponse,
+  LedgerResponse,
+  MeterResponse,
+  PricingVersionResponse,
+  SourceResponse,
+  UsageEventResponse,
+  UsageReportResponse,
+  UsageSettingsResponse,
+} from './usage.types.js';
+
+export function toMeterResponse(meter: Meter): MeterResponse {
+  const { key, unit, description, active, createdAt, updatedAt } = meter.toState();
+  return {
+    key,
+    unit,
+    description,
+    active,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toSourceResponse({ source, credentials }: SourceView): SourceResponse {
+  const { key, displayName, active, createdAt, updatedAt } = source.toState();
+  return {
+    key,
+    displayName,
+    active,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+    credentials,
+  };
+}
+
+export function toPricingVersionResponse(version: PricingVersion): PricingVersionResponse {
+  const { number, rules, publishedAt } = version.toState();
+  return {
+    number,
+    rules: rules.map(({ meter, dimensions, rateMicro, priority }) => ({
+      meter,
+      dimensions,
+      rate: fromMicro(rateMicro),
+      priority,
+    })),
+    publishedAt: publishedAt.toISOString(),
+  };
+}
+
+export function toUsageSettingsResponse(settings: UsageSettings): UsageSettingsResponse {
+  const { unitName, updatedAt } = settings.toState();
+  return { unitName, updatedAt: updatedAt?.toISOString() ?? null };
+}
+
+export function toUsageEventResponse(result: RecordUsageResult): UsageEventResponse {
+  const state = result.event.toState();
+  return {
+    id: state.id,
+    source: state.source,
+    eventId: state.externalId,
+    organizationId: state.organizationId,
+    pricingVersion: state.pricingVersion,
+    credits: fromMicro(state.costMicro),
+    items: state.items.map((item) => ({
+      meter: item.meter,
+      quantity: fromMicro(item.quantityMicro),
+      dimensions: item.dimensions,
+      rate: item.rateMicro === null ? null : fromMicro(item.rateMicro),
+      credits: fromMicro(item.costMicro),
+    })),
+    available: fromMicro(result.availableMicro),
+  };
+}
+
+export function toCreditsResponse(view: CreditsView): CreditsResponse {
+  return {
+    unitName: view.unitName,
+    available: fromMicro(view.availableMicro),
+    reserved: 0,
+    debt: fromMicro(view.debtMicro),
+    period: view.period
+      ? { start: view.period.start.toISOString(), end: view.period.end.toISOString() }
+      : null,
+    allowance: fromMicro(view.allowanceMicro),
+    used: fromMicro(view.usedMicro),
+    included: view.included.map((inclusion) => {
+      const used = fromMicro(inclusion.usedMicro);
+      return {
+        meter: inclusion.meter,
+        amount: inclusion.amount,
+        used,
+        remaining: Math.max(0, inclusion.amount - used),
+        periodStart: inclusion.periodStart.toISOString(),
+        periodEnd: inclusion.periodEnd.toISOString(),
+      };
+    }),
+  };
+}
+
+export function toLedgerResponse(entries: LedgerEntryState[]): LedgerResponse {
+  return {
+    items: entries.map((entry) => ({
+      id: entry.id,
+      kind: entry.kind,
+      credits: fromMicro(entry.amountMicro),
+      grantId: entry.grantId,
+      usageEventId: entry.usageEventId,
+      createdAt: entry.createdAt.toISOString(),
+    })),
+  };
+}
+
+export function toUsageReportResponse(
+  groupBy: UsageGrouping,
+  rows: UsageReportRow[],
+): UsageReportResponse {
+  return {
+    groupBy,
+    items: rows.map((row) => ({
+      key: row.key,
+      quantity: fromMicro(row.quantityMicro),
+      credits: fromMicro(row.costMicro),
+      lines: row.lines,
+    })),
+  };
+}
+
+// Malformed ids are not found, like unknown ones.
+export function assertOrganizationId(id: string): void {
+  if (!id.startsWith(`${ORGANIZATION_ID_PREFIX}_`) || !ID_PATTERN.test(id)) {
+    throw new HttpError(404, USAGE_ERROR_CODES.organizationNotFound, 'Organization not found');
+  }
+}
+
+export function toUsageHttpError(error: unknown): unknown {
+  const statuses: [new (...args: never[]) => Error, number, string][] = [
+    [PersonNotAuthenticatedError, 401, USAGE_ERROR_CODES.sessionInvalid],
+    [AccessPendingError, 403, USAGE_ERROR_CODES.accessPending],
+    [OrganizationNotFoundError, 404, USAGE_ERROR_CODES.organizationNotFound],
+    [MeterNotFoundError, 404, USAGE_ERROR_CODES.meterNotFound],
+    [MeterKeyTakenError, 409, USAGE_ERROR_CODES.meterKeyTaken],
+    [UnknownMeterError, 422, USAGE_ERROR_CODES.unknownMeter],
+    [SourceNotFoundError, 404, USAGE_ERROR_CODES.sourceNotFound],
+    [SourceKeyTakenError, 409, USAGE_ERROR_CODES.sourceKeyTaken],
+    [UnknownSourceError, 422, USAGE_ERROR_CODES.unknownSource],
+    [SourceForbiddenError, 403, USAGE_ERROR_CODES.sourceForbidden],
+    [CredentialNotFoundError, 404, USAGE_ERROR_CODES.apiKeyNotFound],
+    [CredentialLinkedElsewhereError, 409, USAGE_ERROR_CODES.apiKeyAlreadyLinked],
+    [UsageEventConflictError, 409, USAGE_ERROR_CODES.eventConflict],
+    [CreditLimitExceededError, 422, USAGE_ERROR_CODES.creditLimitExceeded],
+    [UsageInvalidError, 400, USAGE_ERROR_CODES.invalidRequest],
+  ];
+  if (error instanceof PermissionDeniedError) {
+    return new HttpError(403, USAGE_ERROR_CODES.forbidden, error.message, {
+      details: { permission: error.permission },
+    });
+  }
+  const match = statuses.find(([type]) => error instanceof type);
+  return match && error instanceof Error ? new HttpError(match[1], match[2], error.message) : error;
+}

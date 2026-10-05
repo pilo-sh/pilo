@@ -1,7 +1,9 @@
+export { AuthenticatedApiKeyId } from './api-key.js';
 export { ApiClientIpHeader, ClientIp } from './client-ip.js';
 export { HttpError } from './http-error.js';
 export {
   ADMIN_SECURITY_SCHEME,
+  API_KEY_ID_LOCAL,
   API_KEY_SECURITY_SCHEME,
   CLIENT_IP_HEADER,
   ERROR_ENVELOPE_SCHEMA,

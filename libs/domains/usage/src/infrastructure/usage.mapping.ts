@@ -1,0 +1,38 @@
+import { CreditGrant } from '../domain/credit-grant.js';
+import { Meter } from '../domain/meter.js';
+import { PricingVersion } from '../domain/pricing-version.js';
+import { UsageEvent } from '../domain/usage-event.js';
+import { UsageSource } from '../domain/usage-source.js';
+import type { GrantOrigin, LedgerEntryState, LedgerKind } from '../domain/usage.types.js';
+import type {
+  CreditGrantRow,
+  LedgerRow,
+  MeterRow,
+  PricingVersionRow,
+  SourceRow,
+  UsageEventRow,
+} from './usage.types.js';
+
+export function toMeter(row: MeterRow): Meter {
+  return Meter.restore(row);
+}
+
+export function toSource(row: SourceRow): UsageSource {
+  return UsageSource.restore(row);
+}
+
+export function toPricingVersion(row: PricingVersionRow): PricingVersion {
+  return PricingVersion.restore(row);
+}
+
+export function toEvent(row: UsageEventRow): UsageEvent {
+  return UsageEvent.restore(row);
+}
+
+export function toGrant(row: CreditGrantRow): CreditGrant {
+  return CreditGrant.restore({ ...row, origin: row.origin as GrantOrigin });
+}
+
+export function toLedgerEntry(row: LedgerRow): LedgerEntryState {
+  return { ...row, kind: row.kind as LedgerKind };
+}

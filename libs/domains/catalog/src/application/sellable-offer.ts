@@ -14,9 +14,9 @@ import type { OfferRepository, OfferRevisionRepository, PriceRepository } from '
 // with its current revision.
 export async function sellableOffer(
   repositories: {
-    offers: OfferRepository;
-    revisions: OfferRevisionRepository;
-    prices: PriceRepository;
+    offers: Pick<OfferRepository, 'findByKey'>;
+    revisions: Pick<OfferRevisionRepository, 'findByNumber'>;
+    prices: Pick<PriceRepository, 'findById'>;
   },
   input: { offerKey: string; priceId: string; priceType: PriceType },
 ): Promise<{ offer: Offer; revision: OfferRevision; price: Price }> {

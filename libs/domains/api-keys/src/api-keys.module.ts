@@ -4,6 +4,7 @@ import { API_KEY_REPOSITORY, API_KEY_SECRETS } from './application/api-keys.cons
 import type { ApiKeyRepository, ApiKeySecrets } from './application/api-keys.types.js';
 import { AuthenticateApiKey } from './application/authenticate-api-key.js';
 import { CreateApiKey } from './application/create-api-key.js';
+import { GetApiKey } from './application/get-api-key.js';
 import { ListApiKeys } from './application/list-api-keys.js';
 import { RevokeApiKey } from './application/revoke-api-key.js';
 import { CryptoApiKeySecrets } from './infrastructure/crypto-api-key-secrets.js';
@@ -32,6 +33,11 @@ import { ApiKeysAdminController } from './presentation/http/api-keys-admin.contr
       inject: [API_KEY_REPOSITORY],
     },
     {
+      provide: GetApiKey,
+      useFactory: (apiKeys: ApiKeyRepository) => new GetApiKey(apiKeys),
+      inject: [API_KEY_REPOSITORY],
+    },
+    {
       provide: RevokeApiKey,
       useFactory: (apiKeys: ApiKeyRepository) => new RevokeApiKey(apiKeys),
       inject: [API_KEY_REPOSITORY],
@@ -43,7 +49,7 @@ import { ApiKeysAdminController } from './presentation/http/api-keys-admin.contr
       inject: [API_KEY_REPOSITORY, API_KEY_SECRETS],
     },
   ],
-  // apps/api authenticates runtime callers through this use case.
-  exports: [AuthenticateApiKey],
+  // apps/api authenticates runtime callers, and its bridges look keys up, through these.
+  exports: [AuthenticateApiKey, GetApiKey],
 })
 export class ApiKeysModule {}

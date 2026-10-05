@@ -12,6 +12,7 @@ import { JobsModule } from '@pilo-platform/jobs';
 import { NotificationsModule } from '@pilo-platform/notifications';
 import { OrganizationsModule } from '@pilo-platform/organizations';
 import { ProjectsModule } from '@pilo-platform/projects';
+import { UsageModule } from '@pilo-platform/usage';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
 import { API_CONFIG } from './api.constants.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
@@ -40,6 +41,7 @@ export class AppModule {
         OrganizationsModule,
         ProjectsModule,
         CatalogModule,
+        UsageModule,
       ],
       controllers: [HealthController],
       providers: [

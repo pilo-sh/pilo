@@ -9,6 +9,12 @@ import type { CommerceStore, OrganizationCommerce } from '../application/catalog
 import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
 import { toAllocation, toPurchase, toSubscription, toSubscriptionRow } from './catalog.mapping.js';
 import { catalogAllocations, purchases, subscriptions } from './catalog.schema.js';
+import { PostgresCatalogSettingsRepository } from './postgres-catalog-settings.repository.js';
+import { PostgresMarketRepository } from './postgres-market.repository.js';
+import { PostgresOfferGroupRepository } from './postgres-offer-group.repository.js';
+import { PostgresOfferRevisionRepository } from './postgres-offer-revision.repository.js';
+import { PostgresOfferRepository } from './postgres-offer.repository.js';
+import { PostgresPriceRepository } from './postgres-price.repository.js';
 
 export class PostgresCommerceStore implements CommerceStore {
   constructor(private readonly db: Database) {}
@@ -65,6 +71,14 @@ export class PostgresCommerceStore implements CommerceStore {
 
   private commerce(tx: DatabaseTransaction, organizationId: string): OrganizationCommerce {
     return {
+      lookups: {
+        offers: new PostgresOfferRepository(tx),
+        revisions: new PostgresOfferRevisionRepository(tx),
+        prices: new PostgresPriceRepository(tx),
+        groups: new PostgresOfferGroupRepository(tx),
+        markets: new PostgresMarketRepository(tx),
+        settings: new PostgresCatalogSettingsRepository(tx),
+      },
       subscriptions: async () => {
         const rows = await tx
           .select()

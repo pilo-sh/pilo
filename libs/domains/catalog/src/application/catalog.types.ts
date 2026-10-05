@@ -86,8 +86,21 @@ export interface CatalogSettingsRepository {
   save(settings: CatalogSettings): Promise<void>;
 }
 
+// Catalog reads made under an organization's lock: they run in its transaction, never on a
+// second pooled connection (which could deadlock the pool while every connection waits for
+// the lock).
+export interface CatalogLookups {
+  offers: Pick<OfferRepository, 'findById' | 'findByKey'>;
+  revisions: Pick<OfferRevisionRepository, 'findById' | 'findByNumber'>;
+  prices: Pick<PriceRepository, 'findById'>;
+  groups: Pick<OfferGroupRepository, 'findById' | 'list'>;
+  markets: Pick<MarketRepository, 'findById'>;
+  settings: Pick<CatalogSettingsRepository, 'get'>;
+}
+
 // What one organization owns, read and changed under a lock on the organization.
 export interface OrganizationCommerce {
+  readonly lookups: CatalogLookups;
   subscriptions(): Promise<Subscription[]>;
   purchases(): Promise<Purchase[]>;
   allocations(owner: { subscriptionId?: string; purchaseId?: string }): Promise<AllocationState[]>;

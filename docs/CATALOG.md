@@ -237,7 +237,7 @@ GET  /v1/organizations/{id}/purchases         (session, billing.manage)
 
 - Un achat accorde ses droits **sans fin** et ses allocations `once` (ses allocations récurrentes ne s'appliquent pas) ; aucun abonnement n'est créé.
 - Un achat actif occupe son groupe `SINGLE` comme un abonnement.
-- Un remboursement retire les droits ; l'achat reste dans l'historique ; les crédits déjà consommés restent consommés (le ledger représente la réalité).
+- Un remboursement retire les droits ; l'achat reste dans l'historique ; la consommation n'est jamais réécrite (le ledger représente la réalité). Le sort des crédits issus de l'achat (révocation `FULL`, `REMAINING` ou `NONE`) est une décision différée au billing (`docs/USAGE.md` → Révocation d'un grant) ; d'ici là, les crédits déjà importés restent.
 - Une migration de révision `NEXT_PERIOD` ne concerne que les abonnements : un achat n'a pas de période et ne migre qu'avec `IMMEDIATE`.
 
 ## 10. Transitions

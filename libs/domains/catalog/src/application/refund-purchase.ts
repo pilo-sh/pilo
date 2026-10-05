@@ -2,7 +2,8 @@ import { PurchaseNotFoundError } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
 import type { Clock, CommerceStore, PurchaseView } from './catalog.types.js';
 
-// Admin: entitlements stop; credits already consumed stay consumed.
+// Admin: entitlements stop; consumption is never rewritten. Revoking the purchase's credits
+// is deferred to billing (docs/USAGE.md → Révocation d'un grant).
 export class RefundPurchase {
   constructor(
     private readonly store: CommerceStore,
@@ -24,7 +25,7 @@ export class RefundPurchase {
       }
       purchase.refund(this.clock());
       await commerce.savePurchase(purchase);
-      return this.engine.purchaseView(this.engine.reader(), purchase);
+      return this.engine.purchaseView(this.engine.reader(commerce), purchase);
     });
   }
 }

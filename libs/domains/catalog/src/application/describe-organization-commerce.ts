@@ -20,9 +20,13 @@ export class DescribeOrganizationCommerce {
     if (!(await this.organizations.membership(input.organizationId, ''))) {
       throw new OrganizationNotFoundError();
     }
-    const reader = this.engine.reader();
     return this.store.forOrganization(input.organizationId, (commerce) =>
-      this.engine.describe(commerce, reader, input.organizationId, this.clock()),
+      this.engine.describe(
+        commerce,
+        this.engine.reader(commerce),
+        input.organizationId,
+        this.clock(),
+      ),
     );
   }
 }

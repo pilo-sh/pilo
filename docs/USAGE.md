@@ -1,6 +1,6 @@
 # Platform — Usage et crédits
 
-> Statut : **proposition** (Issue #7, ADR-008), à valider avant implémentation. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
+> Statut : **étape B implémentée** (Issue #40, ADR-008) : compteurs, sources, événements, règles de tarif, allocations de crédits, ledger, agrégats. Les réservations et le règlement (§ 9, § 10) viennent avec l'étape C ; d'ici là, toute consommation est enregistrée et l'excédent devient une dette. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
 
 ## 1. Principe
 
@@ -39,17 +39,25 @@ Une source est l'identité logique et stable d'un système autorisé à remonter
 ```text
 POST /v1/admin/usage/sources   { key, displayName }
 GET  /v1/admin/usage/sources · PATCH /v1/admin/usage/sources/{key}   { displayName, active }
+PUT · DELETE /v1/admin/usage/sources/{key}/credentials/{apiKeyId}
 ```
 
-- L'authentification reste celle des clés API de l'instance (rotatives, révocables). Une clé peut être **liée à une source** : elle ne remonte alors que pour cette source. Une rotation de clé ne change pas la source, donc ne casse pas la déduplication.
-- Le modèle de clés existant (`api-keys`) reçoit seulement une liaison facultative vers une source ; pas de second système d'identifiants.
+```text
+ApiKey (api-keys, rotative)  →  UsageSourceCredential  →  UsageSource (identité stable)
+```
+
+- La source est une **identité de confiance** : elle définit l'espace d'idempotence `(source, id)`. Elle vient donc de l'authentification, jamais du payload.
+- Une clé API ne remonte de l'usage qu'une fois **liée à une source** ; une clé non liée, ou un `source` différent dans le corps, reçoit 403 `USAGE_SOURCE_FORBIDDEN`. Une autre clé ne peut ni réserver les ids d'une source, ni provoquer des 409 sur ses vrais événements.
+- Une clé est liée à **une source au plus**, imposé par la base (clé primaire sur `api_key_id` dans `usage_source_credentials`), pas seulement par l'application. Une source peut avoir plusieurs clés.
+- Rotation : lier la nouvelle clé, basculer, révoquer l'ancienne. La source ne change pas, la déduplication non plus.
+- `api-keys` reste générique : la liaison appartient à `usage`, qui vérifie l'existence de la clé par un port.
 
 ## 4. Événements d'usage
 
 ```text
 POST /v1/usage-events
 {
-  "source": "product-backend",
+  "source": "product-backend",          ← déprécié : vient de la clé API ; vérifié s'il est envoyé
   "id": "task_123:llm",                 ← clé d'idempotence choisie par la source
   "organizationId": "org_…",
   "projectId": "prj_…",                 ← facultatif, pour le reporting
@@ -59,12 +67,16 @@ POST /v1/usage-events
     { "meter": "llm.output_tokens", "quantity": 5420, "dimensions": { "provider": "p1", "model": "m1" } },
     { "meter": "sandbox.seconds", "quantity": 42.5 }
   ],
-  "metadata": { … }                     ← facultatif, non interprété
+  "metadata": { … }                     ← facultatif, informatif, hors empreinte
 }
-→ 201 { id, credits, pricingVersion, available }
+→ 201 { id, credits, pricingVersion, items, available }
 ```
 
-- Unicité sur `(source, id)`. Même clé et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`. La comparaison se fait sur une empreinte du contenu.
+- `reservationId` arrive avec l'étape C.
+- Unicité sur `(source, id)`, toutes organisations confondues : un producteur émet des ids uniques dans tout l'espace de sa source (UUID, ULID, ou un id d'opération déjà unique). Piège à éviter : `orgA: event-42` puis `orgB: event-42` ; le second a un contenu différent, il est refusé.
+- Même id et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`.
+- Le contenu se compare sur une empreinte canonique (clés triées, sha256) des champs sémantiques : source, id, organisation, projet, `occurredAt` et les lignes (compteur, quantité, dimensions). Les dimensions y figurent puisqu'elles choisissent le tarif.
+- `metadata` est informative, non interprétée et **exclue de l'empreinte**. En cas de renvoi d'un événement existant, la metadata originale est conservée (première écriture gagnante) : un renvoi ne modifie jamais l'événement.
 - Un événement est toujours enregistré : la consommation a déjà eu lieu (§ 10).
 
 ## 5. Dimensions
@@ -107,6 +119,7 @@ GET  /v1/admin/usage/pricing-versions
 - Montants stockés en **micro-crédits** (entiers, 1 crédit = 1 000 000 micro-crédits) : pas de calcul flottant. L'API expose des crédits décimaux (6 décimales au plus).
 - Taux en micro-crédits par unité ; coût d'une ligne = quantité × taux, arrondi au micro-crédit supérieur ; coût de l'événement = somme des lignes.
 - Le nom de l'unité commerciale est un réglage d'instance (`unitName`).
+- **Limite technique de Platform**, pas une règle métier : tout montant et tout résultat de calcul sur des montants (coût d'une ligne et d'un événement, solde après une allocation, dette, totaux de consommation) tient dans un entier sûr de micro-crédits, soit environ 9 milliards de crédits ; une quantité d'une ligne d'événement tient dans la même enveloppe (environ 9 milliards d'unités). Au-delà : 422 `CREDIT_LIMIT_EXCEEDED`. Le catalogue garde son domaine numérique générique ; c'est `usage` qui vérifie les **résultats**, pas seulement chaque entrée. Les colonnes sont déjà en `bigint` ; passer les montants en entiers 64 bits de bout en bout lèvera cette limite sans changer le modèle.
 
 ## 8. Allocations
 
@@ -117,7 +130,7 @@ Le catalogue définit deux sortes d'allocations (`docs/CATALOG.md` → Allocatio
 ```text
 CreditGrant
 - id, organization_id
-- origin        subscription | purchase | transition | migration | manual …  (+ référence catalogue)
+- origin        catalog (+ id de l'allocation du catalogue) | manual (+ motif)
 - amount, remaining
 - granted_at, expires_at (null = n'expire pas)
 - period_start  (allocations récurrentes)
@@ -127,7 +140,8 @@ CreditGrant
 POST /v1/admin/organizations/{id}/credit-grants   { credits, reason, expiresAt? }
 ```
 
-- Créées par le catalogue (abonnement, renouvellement, achat, transition, migration) par un port, ou par un geste manuel.
+- Importées depuis le catalogue (abonnement, renouvellement, achat, transition, migration) ou créées par un geste manuel.
+- Import **tiré** : à chaque mouvement ou lecture, `usage` lit les allocations de l'organisation par un port (le catalogue applique d'abord son renouvellement paresseux et ses offres par défaut) et importe celles qu'il n'a pas encore, dans l'ordre des périodes. L'import est idempotent par id d'allocation : le catalogue n'a pas à connaître `usage`, et aucune allocation ne se perd si un mouvement échoue.
 - Crédits disponibles = Σ `remaining` des allocations non expirées − dette − réservé en cours.
 - Une consommation puise d'abord dans les allocations qui **expirent le plus tôt** (sans expiration en dernier). Une allocation expirée écrit une entrée `expiry` au ledger pour son reste.
 
@@ -186,18 +200,20 @@ Politique de dépassement   que faire si la consommation réelle dépasse la ré
 ```text
 credit_ledger
 - id, organization_id
-- kind          grant | consumption | expiry | reservation | release | adjustment | debt
+- kind          grant | consumption | expiry | adjustment   (reservation, release : étape C)
 - amount (micro-crédits, signé), grant_id, usage_event_id, reservation_id
 - created_at
 ```
 
 - Append-only : rien n'est modifié ni supprimé ; une correction est une entrée `adjustment`.
+- Une consommation écrit son coût complet ; la part non couverte est la dette du compte. Invariant : Σ `remaining` des allocations − dette = Σ ledger.
 - Chaque mouvement de solde (débit, allocation, réservation, libération, expiration) écrit sa ligne dans la même transaction, sous verrou du compte de l'organisation.
 
 ## 12. Renouvellement des allocations
 
 - Les allocations de crédits récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation ; les quantités incluses de compteurs se calculent sur la même période.
-- Renouvellement paresseux (à la lecture, à la réservation ou au débit après la fin de période), idempotent (une allocation par organisation, définition et période), complété par un job périodique.
+- Renouvellement **paresseux mais déterministe** : chaque interaction pertinente (`GET /v1/organizations/{id}/credits`, crédits côté admin, événement d'usage, octroi manuel) fait avancer les périodes du catalogue, puis importe exactement une fois les allocations manquantes. Le solde est donc toujours juste quand on le lit par l'API ; aucun cron n'est nécessaire à sa correction.
+- Platform ne garantit pas qu'une allocation soit matérialisée **à l'instant** du changement de période sans interaction. Un écran, un export ou un futur webhook qui lirait la base sans passer par les cas d'usage verrait l'état de la dernière interaction. Un job périodique pourra rendre l'état proactif ; il n'est pas nécessaire à la correction.
 - L'expiration (`end_of_period`, `never`, durée) vient de la définition ; les gestes manuels choisissent la leur.
 
 ## 13. Transitions et allocations
@@ -225,7 +241,49 @@ GET /v1/organizations/{id}/usage?from&to&groupBy=day|meter|project   (session, b
 GET /v1/admin/organizations/{id}/ledger                               (admin)
 ```
 
+- Le rapport couvre chaque jour UTC touché par `[from, to)`, 366 jours au plus. `groupBy=project` regroupe sous une clé vide les événements sans projet.
 - **L'application de quotas est hors périmètre** : pas de moteur de quotas, pas de politique d'entitlements sur l'usage, pas de facturation du dépassement, tant qu'un besoin réel n'est pas décrit. Les agrégats permettront de les ajouter sans changer le modèle.
+
+## Révocation d'un grant (différée)
+
+Un achat remboursé (un pack de crédits, par exemple) pose la réversibilité d'un grant. Ce n'est pas du ressort de l'étape C (réservations et règlement) : la décision est posée ici, l'implémentation viendra avec le billing.
+
+- `usage` devra offrir une primitive générique `RevokeGrant(grantId, amount?)`. Elle ne supprime jamais le grant ni les consommations : elle ajoute des mouvements compensatoires au ledger (`adjustment`). Elle retire d'abord le reste du grant, et le surplus devient une dette.
+- Propriété visée : une révocation complète ramène l'état comptable à ce qu'il aurait été sans ce grant, sans effacer l'historique. Seule exception : l'ordre de consommation déjà joué n'est pas rejoué ; des crédits d'autres grants expirés entre-temps ne sont pas recréés.
+
+```text
+grant pack              +5000
+consommation            -3000      (événements intacts)
+révocation complète     -5000      (adjustment)
+→ restant 0, dette 3000, Σ ledger = -3000 : l'invariant tient
+
+consommation (dette)     -800
+grant pack              +5000      (rembourse la dette : disponible 4200)
+révocation complète     -5000
+→ restant 0, dette 800 : l'état d'avant l'achat
+```
+
+- La **politique** appartient au domaine commercial (billing), jamais à une règle implicite de `usage` : `FULL` (tout le grant ; la part consommée redevient dette), `REMAINING` (le reste seulement ; la consommation passée est offerte), `NONE` (geste commercial, crédits conservés). Le comportement comptablement symétrique est `FULL`.
+- La traçabilité existe déjà : achat → allocation du catalogue (`purchaseId`) → grant (`origin = catalog`, `allocationId` unique). Le reste d'un pack précis se lit sur son grant, même mêlé à d'autres. Le modèle de l'étape C ne doit pas empêcher cette primitive.
+- Flux cible : remboursement chez le prestataire → billing (politique) → achat `refunded` dans le catalogue → `usage` révoque le grant importé.
+- D'ici là, un remboursement coupe les droits de l'achat, mais les crédits du pack déjà importés restent utilisables.
+
+## Débit et sérialisation
+
+- **Non-objectif V1** : la V1 sérialise les mutations comptables d'une organisation (verrou consultatif par organisation, côté catalogue puis côté crédits). Les organisations différentes avancent en parallèle. Le débit par organisation doit être mesuré avant de déclarer l'ingestion adaptée aux workloads à haute fréquence ; aucun seuil n'est contractuel.
+- Mesure à la demande, jamais en CI : `pnpm bench:usage` (`BENCHMARK_POOL_MAX` pour la taille du pool). Elle démarre l'API en processus sur le PostgreSQL jetable des tests d'intégration, avec un forfait par défaut et une règle de tarif, et envoie les événements en concurrence.
+- Premiers chiffres (poste de développement, PostgreSQL en conteneur, client et API dans le même processus) :
+
+```text
+organisations × événements    débit        p95
+1 × 10                        50-65 /s     150-190 ms
+1 × 50                        ~90 /s       ~550 ms
+1 × 100                       ~90 /s       ~1,1 s
+10 × 10                       ~145 /s      ~670 ms
+```
+
+- Lecture : une organisation plafonne vers 90 événements/s (environ 11 ms par événement sous verrou : import des allocations du catalogue, débit, ledger, agrégat). Dix organisations dépassent ce plafond, donc le verrou n'est pas global. Elles restent bornées par le processus unique : porter le pool de 10 à 20 connexions ne change rien.
+- Pistes si un client en a besoin, sans changer le modèle : éviter le passage par le verrou du catalogue quand les allocations de la période sont déjà importées, un endpoint par lots, plusieurs répliques d'API.
 
 ## Persistance
 
@@ -244,7 +302,7 @@ Les tables par organisation ont la RLS forcée, comme le reste.
 
 - `catalog` (`docs/CATALOG.md`) : offres, prix, droits, définitions d'allocations, abonnements, achats, transitions.
 - `usage` : compteurs, sources, événements, règles de tarif, allocations, réservations, règlement, ledger, agrégats.
-- Le catalogue publie les allocations vers `usage` par un port branché dans `apps/api/src/bridges` ; l'appartenance de la personne vient de `organizations` ; la liaison clé API → source vient de `api-keys`.
+- `usage` lit les allocations du catalogue par un port (`ALLOCATION_SOURCE`) branché dans `apps/api/src/bridges` sur le cas d'usage public `ListOrganizationAllocations` ; l'appartenance de la personne vient de `organizations` ; l'existence des clés API liées aux sources vient de `api-keys`.
 
 ## 16. Profil Pilo
 
@@ -272,10 +330,13 @@ BFF ou Core ── settle à la fin de l'opération ──▶ Platform
 
 Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») restent du côté de Pilo : Platform ne les connaît pas.
 
-## Décisions à valider
+## Décisions
 
 1. Découpage catalogue / usage et mécanismes / politiques (ADR-008), et le profil Pilo.
 2. Réservations obligatoires pour autoriser une opération (plus de vérification `balance > 0`).
 3. Consommation réelle toujours enregistrée ; les limites ne bloquent que les prochaines réservations.
 4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.
-5. Ordre de livraison : (A) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
+5. Ordre de livraison : (A, livré) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
+6. Allocations de crédits tirées du catalogue par `usage` (import idempotent par id d'allocation), plutôt que poussées par le catalogue.
+7. La source d'un événement vient de la clé API authentifiée (une clé, une source au plus) ; le champ `source` du corps est déprécié et sera retiré dans un nettoyage d'API distinct, jamais au passage d'une fonctionnalité.
+8. Révocation d'un grant (achat remboursé) différée au billing : primitive `RevokeGrant` par mouvements compensatoires, politique `FULL` / `REMAINING` / `NONE` fournie par le domaine commercial.

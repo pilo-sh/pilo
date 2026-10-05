@@ -23,14 +23,8 @@ import { Subscription } from '../domain/subscription.js';
 import { CatalogReader } from './catalog-reader.js';
 import { INSTANT_MS } from './catalog.constants.js';
 import type {
-  CatalogSettingsRepository,
-  MarketRepository,
-  OfferGroupRepository,
-  OfferRepository,
-  OfferRevisionRepository,
   OrganizationCatalogView,
   OrganizationCommerce,
-  PriceRepository,
   PrimaryOffer,
   PurchaseView,
   SubscriptionView,
@@ -67,19 +61,9 @@ function monthlyAmount(price: Price): number {
 // The shared rules of the catalog's commercial life: lazy renewal, group exclusivity, default
 // offers, effective entitlements, changes applied now with an allocation differential.
 export class CommerceEngine {
-  constructor(
-    private readonly repositories: {
-      offers: OfferRepository;
-      revisions: OfferRevisionRepository;
-      prices: PriceRepository;
-      groups: OfferGroupRepository;
-      markets: MarketRepository;
-      settings: CatalogSettingsRepository;
-    },
-  ) {}
-
-  reader(): CatalogReader {
-    return new CatalogReader(this.repositories);
+  // Reads through the organization's transaction (CatalogLookups).
+  reader(commerce: OrganizationCommerce): CatalogReader {
+    return new CatalogReader(commerce.lookups);
   }
 
   // Offers effectively active for the organization: live subscriptions and active purchases.
@@ -220,7 +204,7 @@ export class CommerceEngine {
     organizationId: string,
     now: Date,
   ) {
-    const groups = (await this.repositories.groups.list()).filter(
+    const groups = (await commerce.lookups.groups.list()).filter(
       (group) => group.defaultOffer !== null,
     );
     if (groups.length === 0) {
@@ -235,7 +219,7 @@ export class CommerceEngine {
         continue;
       }
       const offer = await reader.offer(fallback.offerId);
-      const revision = await this.repositories.revisions.findByNumber(
+      const revision = await commerce.lookups.revisions.findByNumber(
         offer.id,
         offer.currentRevision,
       );
@@ -350,10 +334,11 @@ export class CommerceEngine {
   }
 
   private async primaryOffer(
+    commerce: OrganizationCommerce,
     subscriptions: SubscriptionView[],
     purchases: PurchaseView[],
   ): Promise<PrimaryOffer | null> {
-    const primaryGroupId = (await this.repositories.settings.get()).primaryGroupId;
+    const primaryGroupId = (await commerce.lookups.settings.get()).primaryGroupId;
     if (primaryGroupId === null) {
       return null;
     }
@@ -407,7 +392,7 @@ export class CommerceEngine {
     );
     return {
       entitlements: effectiveEntitlements(grants),
-      primaryOffer: await this.primaryOffer(subscriptions, purchases),
+      primaryOffer: await this.primaryOffer(commerce, subscriptions, purchases),
       subscriptions,
       purchases,
       allocations,

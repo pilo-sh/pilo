@@ -1,8 +1,8 @@
 import { asc, eq, or, sql } from 'drizzle-orm';
 import {
-  type Database,
+  type DatabaseExecutor,
   uniqueViolationConstraint,
-  withTenantContext,
+  setTenantContext,
 } from '@pilo-platform/database';
 import type { OfferRepository } from '../application/catalog.types.js';
 import type { OfferRevision } from '../domain/offer-revision.js';
@@ -17,7 +17,7 @@ import {
 } from './catalog.schema.js';
 
 export class PostgresOfferRepository implements OfferRepository {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: DatabaseExecutor) {}
 
   async list(): Promise<Offer[]> {
     const rows = await this.db.select().from(catalogOffers).orderBy(asc(catalogOffers.createdAt));
@@ -54,9 +54,11 @@ export class PostgresOfferRepository implements OfferRepository {
     await this.db.update(catalogOffers).set(state).where(eq(catalogOffers.id, id));
   }
 
-  // Reads subscriptions and purchases of every organization: an explicit admin operation.
+  // Reads subscriptions and purchases of every organization: an explicit admin operation, on
+  // the pool (never inside an organization's transaction, whose context it would replace).
   isSold(offerId: string): Promise<boolean> {
-    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+    return this.db.transaction(async (tx) => {
+      await setTenantContext(tx, { crossTenant: true });
       // Scheduled changes count too: they will reference the offer at the end of a period.
       const [subscription] = await tx
         .select({ id: subscriptions.id })

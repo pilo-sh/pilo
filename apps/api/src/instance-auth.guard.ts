@@ -4,7 +4,12 @@ import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { AuthenticateApiKey } from '@pilo-platform/api-keys';
 import type { ApiConfig } from '@pilo-platform/config';
-import { HttpError, ROUTE_AUDIENCE_METADATA, type RouteAudience } from '@pilo-platform/http';
+import {
+  API_KEY_ID_LOCAL,
+  HttpError,
+  ROUTE_AUDIENCE_METADATA,
+  type RouteAudience,
+} from '@pilo-platform/http';
 import { API_CONFIG, API_ERROR_CODES, BEARER_SCHEME } from './api.constants.js';
 
 function digest(value: string): Buffer {
@@ -49,8 +54,8 @@ export class InstanceAuthGuard implements CanActivate {
     if (token && audience === 'runtime') {
       const apiKey = await this.authenticateApiKey.execute(token);
       if (apiKey) {
-        // Correlation only: logs may name the key, never its secret.
-        http.getResponse<Response>().locals['apiKeyId'] = apiKey.id;
+        // Logs and domains may name the key (AuthenticatedApiKeyId), never its secret.
+        http.getResponse<Response>().locals[API_KEY_ID_LOCAL] = apiKey.id;
         return true;
       }
     }

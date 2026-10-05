@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import { type Database, uniqueViolationConstraint } from '@pilo-platform/database';
+import { type DatabaseExecutor, uniqueViolationConstraint } from '@pilo-platform/database';
 import type { OfferGroupRepository } from '../application/catalog.types.js';
 import type { OfferGroup } from '../domain/offer-group.js';
 import { CATALOG_CONSTRAINTS } from './catalog.constants.js';
@@ -7,7 +7,7 @@ import { toGroup } from './catalog.mapping.js';
 import { catalogOfferGroups, catalogOffers } from './catalog.schema.js';
 
 export class PostgresOfferGroupRepository implements OfferGroupRepository {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: DatabaseExecutor) {}
 
   async list(): Promise<OfferGroup[]> {
     const rows = await this.db

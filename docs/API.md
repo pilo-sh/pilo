@@ -63,6 +63,9 @@ pur_   purchase
 alc_   allocation
 grp_   offer group
 mkt_   market
+uev_   usage event
+grt_   credit grant
+led_   credit ledger entry
 key_   API key
 ear_   early access request
 ctm_   contact message
@@ -154,6 +157,7 @@ All credentials use `Authorization: Bearer <credential>`:
 
 - admin routes (`/v1/admin/*`) require the instance admin secret (`ADMIN_SECRET`, injected by Pilo);
 - runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys`. The key is returned once; only its hash is stored. Revoked keys are rejected;
+- reporting usage (`POST /v1/usage-events`) also requires the key to be linked to a usage source: the source comes from the key (`docs/USAGE.md` → Sources d'usage);
 - an API key never grants admin access, and the admin secret never grants runtime access;
 - only `/health/*` is public.
 
