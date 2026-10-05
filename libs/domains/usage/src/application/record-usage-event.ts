@@ -1,5 +1,9 @@
 import { generateId } from '@pilo-platform/ids';
-import { UnknownSourceError, UsageEventConflictError } from '../domain/errors.js';
+import {
+  SourceForbiddenError,
+  UnknownSourceError,
+  UsageEventConflictError,
+} from '../domain/errors.js';
 import { UsageEvent } from '../domain/usage-event.js';
 import { USAGE_EVENT_ID_PREFIX } from '../domain/usage.constants.js';
 import { type CreditsEngine, ledgerEntry } from './credits-engine.js';
@@ -35,15 +39,24 @@ export class RecordUsageEvent {
 
   async execute(input: RecordUsageInput): Promise<RecordUsageResult> {
     const { access, sources, meters, pricing, store, engine, hasher } = this.deps;
-    const source = await sources.findByKey(input.source);
-    if (!source?.active) {
-      throw new UnknownSourceError(input.source);
+    // The source is the authenticated key's: a caller never chooses it.
+    const source = await sources.findByCredential(input.apiKeyId);
+    if (!source) {
+      throw new SourceForbiddenError('This API key is not linked to any usage source');
+    }
+    if (input.source !== undefined && input.source !== source.key) {
+      throw new SourceForbiddenError(
+        `This API key reports for the usage source "${source.key}", not "${input.source}"`,
+      );
+    }
+    if (!source.active) {
+      throw new UnknownSourceError(source.key);
     }
     await access.assertExists(input.organizationId);
     // The fields that make the event and its cost: metadata is informative and stays out, so
     // a retry with another trace id is still the same event (the first metadata is kept).
     const payloadHash = hasher.hash({
-      source: input.source,
+      source: source.key,
       id: input.id,
       organizationId: input.organizationId,
       projectId: input.projectId ?? null,
@@ -59,7 +72,7 @@ export class RecordUsageEvent {
       engine.fetchAllocations(input.organizationId),
     ]);
     return store.forOrganization(input.organizationId, async (credits) => {
-      const replay = await this.replay(credits, input, payloadHash);
+      const replay = await this.replay(credits, source.key, input.id, payloadHash);
       if (replay) {
         const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
         return { event: replay, created: false, availableMicro: account.available(now) };
@@ -67,7 +80,7 @@ export class RecordUsageEvent {
       const event = UsageEvent.record({
         id: generateId(USAGE_EVENT_ID_PREFIX),
         organizationId: input.organizationId,
-        source: input.source,
+        source: source.key,
         externalId: input.id,
         projectId: input.projectId ?? null,
         occurredAt: input.occurredAt,
@@ -80,7 +93,7 @@ export class RecordUsageEvent {
       });
       if (!(await credits.insertEvent(event))) {
         // The same (source, id) was recorded concurrently, or for another organization.
-        const concurrent = await this.replay(credits, input, payloadHash);
+        const concurrent = await this.replay(credits, source.key, input.id, payloadHash);
         if (!concurrent) {
           throw new UsageEventConflictError();
         }
@@ -111,10 +124,11 @@ export class RecordUsageEvent {
   // different content → conflict.
   private async replay(
     credits: OrganizationCredits,
-    input: RecordUsageInput,
+    sourceKey: string,
+    externalId: string,
     payloadHash: string,
   ): Promise<UsageEvent | null> {
-    const existing = await credits.findEvent(input.source, input.id);
+    const existing = await credits.findEvent(sourceKey, externalId);
     if (existing && existing.payloadHash !== payloadHash) {
       throw new UsageEventConflictError();
     }

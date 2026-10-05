@@ -3,6 +3,7 @@ import { ID_PATTERN } from '@pilo-platform/ids';
 import type {
   CreditsView,
   RecordUsageResult,
+  SourceView,
   UsageGrouping,
   UsageReportRow,
 } from '../../application/usage.types.js';
@@ -13,6 +14,9 @@ import {
   OrganizationNotFoundError,
   PermissionDeniedError,
   PersonNotAuthenticatedError,
+  CredentialLinkedElsewhereError,
+  CredentialNotFoundError,
+  SourceForbiddenError,
   SourceKeyTakenError,
   SourceNotFoundError,
   UnknownMeterError,
@@ -24,7 +28,6 @@ import type { Meter } from '../../domain/meter.js';
 import { fromMicro } from '../../domain/micro.js';
 import type { PricingVersion } from '../../domain/pricing-version.js';
 import type { UsageSettings } from '../../domain/usage-settings.js';
-import type { UsageSource } from '../../domain/usage-source.js';
 import type { LedgerEntryState } from '../../domain/usage.types.js';
 import { ORGANIZATION_ID_PREFIX, USAGE_ERROR_CODES } from './usage.constants.js';
 import type {
@@ -50,7 +53,7 @@ export function toMeterResponse(meter: Meter): MeterResponse {
   };
 }
 
-export function toSourceResponse(source: UsageSource): SourceResponse {
+export function toSourceResponse({ source, credentials }: SourceView): SourceResponse {
   const { key, displayName, active, createdAt, updatedAt } = source.toState();
   return {
     key,
@@ -58,6 +61,7 @@ export function toSourceResponse(source: UsageSource): SourceResponse {
     active,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
+    credentials,
   };
 }
 
@@ -171,6 +175,9 @@ export function toUsageHttpError(error: unknown): unknown {
     [SourceNotFoundError, 404, USAGE_ERROR_CODES.sourceNotFound],
     [SourceKeyTakenError, 409, USAGE_ERROR_CODES.sourceKeyTaken],
     [UnknownSourceError, 422, USAGE_ERROR_CODES.unknownSource],
+    [SourceForbiddenError, 403, USAGE_ERROR_CODES.sourceForbidden],
+    [CredentialNotFoundError, 404, USAGE_ERROR_CODES.apiKeyNotFound],
+    [CredentialLinkedElsewhereError, 409, USAGE_ERROR_CODES.apiKeyAlreadyLinked],
     [UsageEventConflictError, 409, USAGE_ERROR_CODES.eventConflict],
     [UsageInvalidError, 400, USAGE_ERROR_CODES.invalidRequest],
   ];

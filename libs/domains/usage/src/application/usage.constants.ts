@@ -5,10 +5,12 @@ export const USAGE_SETTINGS_REPOSITORY = Symbol('USAGE_SETTINGS_REPOSITORY');
 export const CREDITS_STORE = Symbol('CREDITS_STORE');
 export const PAYLOAD_HASHER = Symbol('PAYLOAD_HASHER');
 
-// Ports implemented by apps/api with the identity, organizations and catalog domains.
+// Ports implemented by apps/api with the identity, organizations, catalog and api-keys
+// domains.
 export const USAGE_PERSON_RESOLVER = Symbol('USAGE_PERSON_RESOLVER');
 export const USAGE_ORGANIZATION_DIRECTORY = Symbol('USAGE_ORGANIZATION_DIRECTORY');
 export const ALLOCATION_SOURCE = Symbol('ALLOCATION_SOURCE');
+export const USAGE_CREDENTIAL_DIRECTORY = Symbol('USAGE_CREDENTIAL_DIRECTORY');
 
 export const BILLING_PERMISSION = 'billing.manage';
 export const LEDGER_PAGE_SIZE = 100;

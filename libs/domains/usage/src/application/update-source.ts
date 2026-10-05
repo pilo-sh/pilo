@@ -1,6 +1,5 @@
 import { SourceNotFoundError } from '../domain/errors.js';
-import type { UsageSource } from '../domain/usage-source.js';
-import type { Clock, UsageSourceRepository } from './usage.types.js';
+import type { Clock, SourceView, UsageSourceRepository } from './usage.types.js';
 
 export class UpdateSource {
   constructor(
@@ -12,13 +11,14 @@ export class UpdateSource {
     sourceKey: string;
     displayName?: string;
     active?: boolean;
-  }): Promise<UsageSource> {
+  }): Promise<SourceView> {
     const source = await this.sources.findByKey(input.sourceKey);
     if (!source) {
       throw new SourceNotFoundError();
     }
     source.change(input, this.clock());
     await this.sources.save(source);
-    return source;
+    const credentials = await this.sources.credentials(source.key);
+    return { source, credentials: credentials.map((credential) => credential.apiKeyId) };
   }
 }

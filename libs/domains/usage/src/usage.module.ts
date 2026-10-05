@@ -7,6 +7,7 @@ import { GetOrganizationCredits } from './application/get-organization-credits.j
 import { GetUsageReport } from './application/get-usage-report.js';
 import { GetUsageSettings } from './application/get-usage-settings.js';
 import { GrantCredits } from './application/grant-credits.js';
+import { LinkSourceCredential } from './application/link-source-credential.js';
 import { ListLedger } from './application/list-ledger.js';
 import { ListMeters } from './application/list-meters.js';
 import { ListPricingVersions } from './application/list-pricing-versions.js';
@@ -15,6 +16,7 @@ import { OrganizationAccess } from './application/organization-access.js';
 import { PublishPricingVersion } from './application/publish-pricing-version.js';
 import { RecordUsageEvent } from './application/record-usage-event.js';
 import { RegisterSource } from './application/register-source.js';
+import { UnlinkSourceCredential } from './application/unlink-source-credential.js';
 import { UpdateMeter } from './application/update-meter.js';
 import { UpdateSource } from './application/update-source.js';
 import { UpdateUsageSettings } from './application/update-usage-settings.js';
@@ -24,6 +26,7 @@ import {
   METER_REPOSITORY,
   PAYLOAD_HASHER,
   PRICING_VERSION_REPOSITORY,
+  USAGE_CREDENTIAL_DIRECTORY,
   USAGE_ORGANIZATION_DIRECTORY,
   USAGE_PERSON_RESOLVER,
   USAGE_SETTINGS_REPOSITORY,
@@ -31,6 +34,7 @@ import {
 } from './application/usage.constants.js';
 import type {
   AllocationSource,
+  CredentialDirectory,
   CreditsStore,
   MeterRepository,
   OrganizationDirectory,
@@ -52,8 +56,8 @@ import { UsageAdminController } from './presentation/http/usage-admin.controller
 import { UsageEventsController } from './presentation/http/usage-events.controller.js';
 
 // Use cases stay framework-free: they are wired here with factories. USAGE_PERSON_RESOLVER
-// (identity), USAGE_ORGANIZATION_DIRECTORY (organizations) and ALLOCATION_SOURCE (catalog) are
-// provided by apps/api bridges.
+// (identity), USAGE_ORGANIZATION_DIRECTORY (organizations), ALLOCATION_SOURCE (catalog) and
+// USAGE_CREDENTIAL_DIRECTORY (api-keys) are provided by apps/api bridges.
 @Module({
   controllers: [
     UsageAdminController,
@@ -128,6 +132,17 @@ import { UsageEventsController } from './presentation/http/usage-events.controll
     {
       provide: UpdateSource,
       useFactory: (sources: UsageSourceRepository) => new UpdateSource(sources),
+      inject: [USAGE_SOURCE_REPOSITORY],
+    },
+    {
+      provide: LinkSourceCredential,
+      useFactory: (sources: UsageSourceRepository, credentials: CredentialDirectory) =>
+        new LinkSourceCredential(sources, credentials),
+      inject: [USAGE_SOURCE_REPOSITORY, USAGE_CREDENTIAL_DIRECTORY],
+    },
+    {
+      provide: UnlinkSourceCredential,
+      useFactory: (sources: UsageSourceRepository) => new UnlinkSourceCredential(sources),
       inject: [USAGE_SOURCE_REPOSITORY],
     },
     {

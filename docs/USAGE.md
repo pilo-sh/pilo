@@ -39,18 +39,25 @@ Une source est l'identité logique et stable d'un système autorisé à remonter
 ```text
 POST /v1/admin/usage/sources   { key, displayName }
 GET  /v1/admin/usage/sources · PATCH /v1/admin/usage/sources/{key}   { displayName, active }
+PUT · DELETE /v1/admin/usage/sources/{key}/credentials/{apiKeyId}
 ```
 
-- L'authentification reste celle des clés API de l'instance (rotatives, révocables). Une clé peut être **liée à une source** : elle ne remonte alors que pour cette source. Une rotation de clé ne change pas la source, donc ne casse pas la déduplication.
-- Le modèle de clés existant (`api-keys`) reçoit seulement une liaison facultative vers une source ; pas de second système d'identifiants.
-- Étape B : la liaison clé → source n'est pas encore livrée ; toute clé API active de l'instance remonte pour n'importe quelle source active.
+```text
+ApiKey (api-keys, rotative)  →  UsageSourceCredential  →  UsageSource (identité stable)
+```
+
+- La source est une **identité de confiance** : elle définit l'espace d'idempotence `(source, id)`. Elle vient donc de l'authentification, jamais du payload.
+- Une clé API ne remonte de l'usage qu'une fois **liée à une source** ; une clé non liée, ou un `source` différent dans le corps, reçoit 403 `USAGE_SOURCE_FORBIDDEN`. Une autre clé ne peut ni réserver les ids d'une source, ni provoquer des 409 sur ses vrais événements.
+- Une clé est liée à **une source au plus**, imposé par la base (clé primaire sur `api_key_id` dans `usage_source_credentials`), pas seulement par l'application. Une source peut avoir plusieurs clés.
+- Rotation : lier la nouvelle clé, basculer, révoquer l'ancienne. La source ne change pas, la déduplication non plus.
+- `api-keys` reste générique : la liaison appartient à `usage`, qui vérifie l'existence de la clé par un port.
 
 ## 4. Événements d'usage
 
 ```text
 POST /v1/usage-events
 {
-  "source": "product-backend",
+  "source": "product-backend",          ← déprécié : vient de la clé API ; vérifié s'il est envoyé
   "id": "task_123:llm",                 ← clé d'idempotence choisie par la source
   "organizationId": "org_…",
   "projectId": "prj_…",                 ← facultatif, pour le reporting
@@ -252,7 +259,7 @@ Les tables par organisation ont la RLS forcée, comme le reste.
 
 - `catalog` (`docs/CATALOG.md`) : offres, prix, droits, définitions d'allocations, abonnements, achats, transitions.
 - `usage` : compteurs, sources, événements, règles de tarif, allocations, réservations, règlement, ledger, agrégats.
-- `usage` lit les allocations du catalogue par un port (`ALLOCATION_SOURCE`) branché dans `apps/api/src/bridges` sur le cas d'usage public `ListOrganizationAllocations` ; l'appartenance de la personne vient de `organizations` ; la liaison clé API → source viendra de `api-keys`.
+- `usage` lit les allocations du catalogue par un port (`ALLOCATION_SOURCE`) branché dans `apps/api/src/bridges` sur le cas d'usage public `ListOrganizationAllocations` ; l'appartenance de la personne vient de `organizations` ; l'existence des clés API liées aux sources vient de `api-keys`.
 
 ## 16. Profil Pilo
 
@@ -287,4 +294,5 @@ Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») res
 3. Consommation réelle toujours enregistrée ; les limites ne bloquent que les prochaines réservations.
 4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.
 5. Ordre de livraison : (A, livré) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
-6. Allocations de crédits tirées du catalogue par `usage` (import idempotent par id d'allocation), plutôt que poussées par le catalogue ; liaison clé API → source reportée.
+6. Allocations de crédits tirées du catalogue par `usage` (import idempotent par id d'allocation), plutôt que poussées par le catalogue.
+7. La source d'un événement vient de la clé API authentifiée (une clé, une source au plus) ; le champ `source` du corps est déprécié.

@@ -1,10 +1,18 @@
-import type { UsageSource } from '../domain/usage-source.js';
-import type { UsageSourceRepository } from './usage.types.js';
+import type { SourceView, UsageSourceRepository } from './usage.types.js';
 
 export class ListSources {
   constructor(private readonly sources: UsageSourceRepository) {}
 
-  execute(): Promise<UsageSource[]> {
-    return this.sources.list();
+  async execute(): Promise<SourceView[]> {
+    const [sources, credentials] = await Promise.all([
+      this.sources.list(),
+      this.sources.credentials(),
+    ]);
+    return sources.map((source) => ({
+      source,
+      credentials: credentials
+        .filter((credential) => credential.sourceKey === source.key)
+        .map((credential) => credential.apiKeyId),
+    }));
   }
 }

@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { ApiKeysModule, GetApiKey } from '@pilo-platform/api-keys';
 import {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PERSON_RESOLVER,
@@ -31,9 +32,11 @@ import {
 } from '@pilo-platform/projects';
 import {
   ALLOCATION_SOURCE,
+  USAGE_CREDENTIAL_DIRECTORY,
   USAGE_ORGANIZATION_DIRECTORY,
   USAGE_PERSON_RESOLVER,
 } from '@pilo-platform/usage';
+import { ApiKeysCredentialDirectory } from './api-keys-credential-directory.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
@@ -50,7 +53,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
 // each other.
 @Global()
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, ApiKeysModule],
   providers: [
     {
       provide: CONTACT_TEAM_NOTIFIER,
@@ -141,6 +144,11 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
         new CatalogAllocationSource(listAllocations),
       inject: [ListOrganizationAllocations],
     },
+    {
+      provide: USAGE_CREDENTIAL_DIRECTORY,
+      useFactory: (getApiKey: GetApiKey) => new ApiKeysCredentialDirectory(getApiKey),
+      inject: [GetApiKey],
+    },
   ],
   exports: [
     CONTACT_TEAM_NOTIFIER,
@@ -159,6 +167,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     USAGE_PERSON_RESOLVER,
     USAGE_ORGANIZATION_DIRECTORY,
     ALLOCATION_SOURCE,
+    USAGE_CREDENTIAL_DIRECTORY,
   ],
 })
 export class DomainBridgesModule {}

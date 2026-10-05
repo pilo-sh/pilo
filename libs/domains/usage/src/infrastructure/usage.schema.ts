@@ -55,6 +55,20 @@ export const usageSources = pgTable('usage_sources', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 });
 
+// The primary key on the API key enforces one source per key, whatever the application does.
+// api_key_id references the api-keys domain by value only (no cross-domain foreign key).
+export const usageSourceCredentials = pgTable(
+  'usage_source_credentials',
+  {
+    apiKeyId: text('api_key_id').primaryKey(),
+    sourceKey: text('source_key')
+      .notNull()
+      .references(() => usageSources.key),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index(USAGE_CONSTRAINTS.credentialSourceIndex).on(table.sourceKey)],
+);
+
 export const usagePricingVersions = pgTable('usage_pricing_versions', {
   number: integer('number').primaryKey(),
   rules: jsonb('rules').$type<RatingRule[]>().notNull(),

@@ -22,7 +22,7 @@ const now = new Date('2026-10-05T10:00:00.000Z');
 // Like the API's database user in production: neither superuser nor BYPASSRLS.
 const APP_ROLE = 'platform_rls_test';
 const tokens = (organizationId: string, id: string, quantity: number) => ({
-  source: 'core',
+  apiKeyId: 'key_core',
   id,
   organizationId,
   projectId: 'prj_1',
@@ -86,6 +86,7 @@ describe('usage persistence', () => {
     organizations.organizations.add('org_a').add('org_b');
     await new DefineMeter(meters, () => now).execute({ key: 'llm.tokens', unit: 'token' });
     await new RegisterSource(sources, () => now).execute({ key: 'core', displayName: 'Core' });
+    await sources.link({ apiKeyId: 'key_core', sourceKey: 'core', createdAt: now });
     await new PublishPricingVersion(pricing, meters, () => now).execute({
       rules: [{ meter: 'llm.tokens', dimensions: {}, rate: 0.01, priority: 0 }],
     });
@@ -149,6 +150,31 @@ describe('usage persistence', () => {
     expect(aggregates).toEqual([{ lines: 4, cost_micro: '40000000' }]);
     const last = await record.execute(tokens('org_a', 'e5', 0));
     expect(last.availableMicro).toBe(60_000_000);
+  });
+
+  it('links an API key to one source at most, even under concurrency', async () => {
+    await new RegisterSource(sources, () => now).execute({ key: 'worker', displayName: 'Worker' });
+    const results = await Promise.all(
+      ['core', 'worker', 'core', 'worker'].map((sourceKey) =>
+        sources.link({ apiKeyId: 'key_shared', sourceKey, createdAt: now }),
+      ),
+    );
+    const winner = (await sources.findByCredential('key_shared'))!.key;
+    expect(results.filter((result) => result === 'linked')).toHaveLength(2);
+    expect(results.filter((result) => result === 'taken')).toHaveLength(2);
+    expect((await sources.credentials(winner)).map((credential) => credential.apiKeyId)).toContain(
+      'key_shared',
+    );
+    // The primary key holds even against a direct write.
+    const other = winner === 'core' ? 'worker' : 'core';
+    await expect(
+      admin.pool.query(
+        `insert into usage_source_credentials (api_key_id, source_key, created_at) values ($1, $2, now())`,
+        ['key_shared', other],
+      ),
+    ).rejects.toThrow('duplicate key');
+    await expect(sources.unlink(other, 'key_shared')).resolves.toBe(false);
+    await expect(sources.unlink(winner, 'key_shared')).resolves.toBe(true);
   });
 
   it('never takes a second connection under an organization lock', async () => {

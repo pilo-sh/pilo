@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CredentialLinkedElsewhereError,
+  CredentialNotFoundError,
   PermissionDeniedError,
+  SourceForbiddenError,
   UnknownMeterError,
   UnknownSourceError,
   UsageEventConflictError,
@@ -12,12 +15,14 @@ import { GetMyCredits } from './get-my-credits.js';
 import { GetOrganizationCredits } from './get-organization-credits.js';
 import { GetUsageReport } from './get-usage-report.js';
 import { GrantCredits } from './grant-credits.js';
+import { LinkSourceCredential } from './link-source-credential.js';
 import { OrganizationAccess } from './organization-access.js';
 import { PublishPricingVersion } from './publish-pricing-version.js';
 import { RecordUsageEvent } from './record-usage-event.js';
 import { RegisterSource } from './register-source.js';
 import {
   InMemoryAllocations,
+  InMemoryApiKeys,
   InMemoryCredits,
   InMemoryMeters,
   InMemoryOrganizations,
@@ -27,6 +32,7 @@ import {
   JsonHasher,
 } from './testing.js';
 import { UpdateMeter } from './update-meter.js';
+import { UpdateSource } from './update-source.js';
 
 const DAY = 86_400_000;
 
@@ -62,6 +68,12 @@ async function setup() {
     await new DefineMeter(meters, clock).execute({ key, unit: key.split('.')[1]! });
   }
   await new RegisterSource(sources, clock).execute({ key: 'core', displayName: 'Core' });
+  const apiKeys = new InMemoryApiKeys();
+  apiKeys.active.add('key_core').add('key_other');
+  await new LinkSourceCredential(sources, apiKeys, clock).execute({
+    sourceKey: 'core',
+    apiKeyId: 'key_core',
+  });
   await new PublishPricingVersion(pricing, meters, clock).execute({
     rules: [{ meter: 'llm.output_tokens', dimensions: {}, rate: 0.01, priority: 0 }],
   });
@@ -77,6 +89,9 @@ async function setup() {
   ];
   return {
     store,
+    sources,
+    apiKeys,
+    clock,
     allocations,
     meters,
     travel: (days: number) => {
@@ -101,7 +116,7 @@ async function setup() {
 }
 
 const tokens = (quantity: number, id = 'task_1') => ({
-  source: 'core',
+  apiKeyId: 'key_core',
   id,
   organizationId: 'org_1',
   occurredAt: new Date('2026-10-05T09:00:00Z'),
@@ -143,13 +158,52 @@ describe('usage events', () => {
     expect(ledger).toBe(view.availableMicro);
   });
 
-  it('refuses unknown or inactive meters and sources', async () => {
+  it('refuses unknown or inactive meters', async () => {
     const context = await setup();
-    await expect(context.record.execute({ ...tokens(1), source: 'other' })).rejects.toThrow(
-      UnknownSourceError,
-    );
     await context.updateMeter.execute({ meterKey: 'llm.output_tokens', active: false });
     await expect(context.record.execute(tokens(1))).rejects.toThrow(UnknownMeterError);
+  });
+
+  it('takes the source from the API key, never from the caller', async () => {
+    const context = await setup();
+    // Without the deprecated field, or with the key's own source.
+    await expect(context.record.execute(tokens(1, 'a'))).resolves.toMatchObject({ created: true });
+    await expect(
+      context.record.execute({ ...tokens(1, 'b'), source: 'core' }),
+    ).resolves.toMatchObject({ created: true });
+    // Another source's key, or a key without source, cannot write in core's id space.
+    await new RegisterSource(context.sources, context.clock).execute({
+      key: 'worker',
+      displayName: 'Worker',
+    });
+    const link = new LinkSourceCredential(context.sources, context.apiKeys, context.clock);
+    await link.execute({ sourceKey: 'worker', apiKeyId: 'key_other' });
+    await expect(
+      context.record.execute({ ...tokens(1, 'a'), apiKeyId: 'key_other', source: 'core' }),
+    ).rejects.toThrow(SourceForbiddenError);
+    await expect(
+      context.record.execute({ ...tokens(1, 'a'), apiKeyId: 'key_unlinked' }),
+    ).rejects.toThrow(SourceForbiddenError);
+    // The same id under worker is another event.
+    await expect(
+      context.record.execute({ ...tokens(1, 'a'), apiKeyId: 'key_other' }),
+    ).resolves.toMatchObject({ created: true });
+    // A key reports for one source; unknown or revoked keys cannot be linked.
+    await expect(link.execute({ sourceKey: 'core', apiKeyId: 'key_other' })).rejects.toThrow(
+      CredentialLinkedElsewhereError,
+    );
+    await expect(link.execute({ sourceKey: 'core', apiKeyId: 'key_gone' })).rejects.toThrow(
+      CredentialNotFoundError,
+    );
+    await expect(link.execute({ sourceKey: 'core', apiKeyId: 'key_core' })).resolves.toMatchObject({
+      credentials: ['key_core'],
+    });
+    // An inactive source no longer reports.
+    await new UpdateSource(context.sources, context.clock).execute({
+      sourceKey: 'core',
+      active: false,
+    });
+    await expect(context.record.execute(tokens(1, 'c'))).rejects.toThrow(UnknownSourceError);
   });
 
   it('expires the allocation at the end of its period', async () => {

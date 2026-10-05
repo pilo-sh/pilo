@@ -238,6 +238,7 @@ function oauthProviderCases() {
 describe('Platform API', () => {
   let app: INestApplication;
   let apiKey: string;
+  let apiKeyId: string;
   const pool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
 
   const deliveryJobs = async () => {
@@ -368,6 +369,11 @@ describe('Platform API', () => {
       .set(admin)
       .send({ key: 'backend', displayName: 'Product backend' })
       .expect(201);
+    const linked = await http()
+      .put(`/v1/admin/usage/sources/backend/credentials/${apiKeyId}`)
+      .set(admin)
+      .expect(200);
+    expect(linked.body.credentials).toEqual([apiKeyId]);
     await http()
       .put('/v1/admin/usage/settings')
       .set(admin)
@@ -425,6 +431,7 @@ describe('Platform API', () => {
     await clearJobs(pool);
     const created = await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Tests' });
     apiKey = created.body.secret;
+    apiKeyId = created.body.id;
     for (const code of ['STARTUP', 'AGENCY']) {
       await http().post('/v1/admin/early-access/profiles').set(admin).send({ code }).expect(201);
     }
@@ -2651,11 +2658,11 @@ describe('Platform API', () => {
         items: [{ meter: 'gpu.seconds', quantity: 1, dimensions: {} }],
       }).expect(422);
       expect(unknownMeter.body.code).toBe('UNKNOWN_METER');
-      const unknownSource = await reportUsage(x.organizationId, {
+      const otherSource = await reportUsage(x.organizationId, {
         ...usageTokens('run-3', 1),
         source: 'other',
-      }).expect(422);
-      expect(unknownSource.body.code).toBe('UNKNOWN_USAGE_SOURCE');
+      }).expect(403);
+      expect(otherSource.body.code).toBe('USAGE_SOURCE_FORBIDDEN');
       await reportUsage('org_00000000000000000000000000', usageTokens('run-4', 1)).expect(404);
       // The admin secret never reports usage.
       await http().post('/v1/usage-events').set(admin).send(event).expect(401);
@@ -2706,6 +2713,37 @@ describe('Platform API', () => {
         ['consumption', -22],
         ['grant', 1000],
       ]);
+
+      // The source comes from the API key: the deprecated field may be left out.
+      const { source: _source, ...withoutSource } = usageTokens('run-5', 1);
+      await reportUsage(x.organizationId, withoutSource).expect(201);
+      // Another key cannot report until it is linked; a key reports for one source.
+      const other = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Worker' })
+        .expect(201);
+      const otherKey = { authorization: `Bearer ${other.body.secret}` };
+      const unlinked = await http()
+        .post('/v1/usage-events')
+        .set(otherKey)
+        .send({ organizationId: x.organizationId, ...usageTokens('run-6', 1) })
+        .expect(403);
+      expect(unlinked.body.code).toBe('USAGE_SOURCE_FORBIDDEN');
+      await http()
+        .post('/v1/admin/usage/sources')
+        .set(admin)
+        .send({ key: 'worker', displayName: 'Worker' })
+        .expect(201);
+      const taken = await http()
+        .put(`/v1/admin/usage/sources/worker/credentials/${apiKeyId}`)
+        .set(admin)
+        .expect(409);
+      expect(taken.body.code).toBe('API_KEY_ALREADY_LINKED');
+      await http()
+        .put('/v1/admin/usage/sources/worker/credentials/key_00000000000000000000000000')
+        .set(admin)
+        .expect(404);
     });
 
     it('records consumption beyond the credits as debt, repaid by the next grant', async () => {

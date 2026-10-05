@@ -21,6 +21,14 @@ export interface UsageSourceState {
   updatedAt: Date;
 }
 
+// An API key allowed to report for a source: the source is the stable identity, the key a
+// rotating credential. A key reports for one source at most.
+export interface SourceCredentialState {
+  apiKeyId: string;
+  sourceKey: string;
+  createdAt: Date;
+}
+
 export interface RatingRule {
   meter: string;
   dimensions: Dimensions;

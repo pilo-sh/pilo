@@ -87,9 +87,15 @@ export const grantCreditsSchema = z.strictObject({
 });
 
 export const recordUsageSchema = z.strictObject({
-  source: z.string().min(1).meta({ example: SOURCE_KEY_EXAMPLE }),
+  source: z.string().min(1).optional().meta({
+    deprecated: true,
+    description:
+      'Deprecated: the source is the one the API key is linked to. When sent, it must be that source.',
+    example: SOURCE_KEY_EXAMPLE,
+  }),
   id: z.string().min(1).max(EXTERNAL_ID_MAX_LENGTH).meta({
-    description: 'Idempotency key chosen by the source, unique per source.',
+    description:
+      'Idempotency key chosen by the source, unique across the whole source (every organization).',
     example: 'task_123:llm',
   }),
   organizationId: z.string().min(1).meta({ example: ORGANIZATION_ID_EXAMPLE }),
@@ -142,6 +148,9 @@ export const sourceResponseSchema = z.object({
   active: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  credentials: z
+    .array(z.string())
+    .meta({ description: 'Ids of the API keys reporting for this source.' }),
 });
 
 export const pricingVersionResponseSchema = z.object({

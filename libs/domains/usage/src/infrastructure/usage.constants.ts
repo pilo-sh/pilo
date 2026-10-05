@@ -6,6 +6,7 @@ export const USAGE_CONSTRAINTS = {
   grantOrganizationIndex: 'credit_grants_organization_idx',
   ledgerOrganizationIndex: 'credit_ledger_organization_created_idx',
   singleSettingsRowCheck: 'usage_settings_single_row_check',
+  credentialSourceIndex: 'usage_source_credentials_source_idx',
 } as const;
 
 export const USAGE_POLICIES = {

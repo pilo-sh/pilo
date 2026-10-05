@@ -73,6 +73,7 @@ describe('runMigrations', () => {
       'usage_meters',
       'usage_pricing_versions',
       'usage_settings',
+      'usage_source_credentials',
       'usage_sources',
     ]);
   });

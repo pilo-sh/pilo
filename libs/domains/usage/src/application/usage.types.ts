@@ -9,6 +9,7 @@ import type {
   Dimensions,
   LedgerEntryState,
   Person,
+  SourceCredentialState,
   UsageItemInput,
 } from '../domain/usage.types.js';
 import type { USAGE_GROUPINGS } from './usage.constants.js';
@@ -27,6 +28,14 @@ export interface UsageSourceRepository {
   findByKey(key: string): Promise<UsageSource | null>;
   insert(source: UsageSource): Promise<'saved' | 'key_taken'>;
   save(source: UsageSource): Promise<void>;
+  // Of one source, or of every source.
+  credentials(sourceKey?: string): Promise<SourceCredentialState[]>;
+  findByCredential(apiKeyId: string): Promise<UsageSource | null>;
+  // Idempotent for the same source; 'taken' when the key reports for another source (the
+  // database enforces one source per key).
+  link(credential: SourceCredentialState): Promise<'linked' | 'taken'>;
+  // false when the key was not linked to this source.
+  unlink(sourceKey: string, apiKeyId: string): Promise<boolean>;
 }
 
 export interface PricingVersionRepository {
@@ -113,12 +122,27 @@ export interface AllocationSource {
   ): Promise<{ credits: CreditAllocation[]; meters: MeterInclusion[] }>;
 }
 
+// The api-keys domain.
+export interface CredentialDirectory {
+  // false for unknown or revoked keys.
+  isActive(apiKeyId: string): Promise<boolean>;
+}
+
+export interface SourceView {
+  source: UsageSource;
+  // Ids of the API keys reporting for the source.
+  credentials: string[];
+}
+
 export type Clock = () => Date;
 
 // Use case inputs and results.
 
 export interface RecordUsageInput {
-  source: string;
+  // The authenticated API key: it determines the source.
+  apiKeyId: string;
+  // Deprecated: when sent, it must be the key's source.
+  source?: string;
   id: string;
   organizationId: string;
   projectId?: string | null;

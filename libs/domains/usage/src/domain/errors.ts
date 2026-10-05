@@ -48,6 +48,21 @@ export class UnknownSourceError extends Error {
   }
 }
 
+export class CredentialNotFoundError extends Error {
+  constructor() {
+    super('API key not found or revoked');
+  }
+}
+
+export class CredentialLinkedElsewhereError extends Error {
+  constructor(readonly sourceKey: string) {
+    super(`This API key already reports for the usage source "${sourceKey}"`);
+  }
+}
+
+// The authenticated API key may not report for this source.
+export class SourceForbiddenError extends Error {}
+
 export class UsageEventConflictError extends Error {
   constructor() {
     super('This event id was already used with a different content');

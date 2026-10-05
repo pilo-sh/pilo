@@ -11,11 +11,13 @@ import type {
   MeterState,
   Person,
   PricingVersionState,
+  SourceCredentialState,
   UsageEventState,
   UsageSourceState,
 } from '../domain/usage.types.js';
 import type {
   AllocationSource,
+  CredentialDirectory,
   CreditsStore,
   MeterInclusion,
   MeterRepository,
@@ -79,6 +81,44 @@ export class InMemorySources implements UsageSourceRepository {
 
   async save(source: UsageSource) {
     this.rows.set(source.key, source.toState());
+  }
+
+  // By API key id: one source per key, like the database's primary key.
+  readonly links = new Map<string, SourceCredentialState>();
+
+  async credentials(sourceKey?: string) {
+    return [...this.links.values()].filter(
+      (credential) => sourceKey === undefined || credential.sourceKey === sourceKey,
+    );
+  }
+
+  async findByCredential(apiKeyId: string) {
+    const credential = this.links.get(apiKeyId);
+    return credential ? this.findByKey(credential.sourceKey) : null;
+  }
+
+  async link(credential: SourceCredentialState) {
+    const existing = this.links.get(credential.apiKeyId);
+    if (existing) {
+      return existing.sourceKey === credential.sourceKey ? ('linked' as const) : ('taken' as const);
+    }
+    this.links.set(credential.apiKeyId, credential);
+    return 'linked' as const;
+  }
+
+  async unlink(sourceKey: string, apiKeyId: string) {
+    if (this.links.get(apiKeyId)?.sourceKey !== sourceKey) {
+      return false;
+    }
+    return this.links.delete(apiKeyId);
+  }
+}
+
+export class InMemoryApiKeys implements CredentialDirectory {
+  readonly active = new Set<string>();
+
+  async isActive(apiKeyId: string) {
+    return this.active.has(apiKeyId);
   }
 }
 

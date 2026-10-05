@@ -225,17 +225,18 @@ curl -s -X PATCH localhost:3000/v1/admin/catalog/groups/main -H "$ADMIN" -H 'con
 curl -s 'localhost:3000/v1/catalog/offers?locale=fr-FR' -H "Authorization: Bearer $KEY"
 ```
 
-Usage is optional: declare meters, a usage source and a pricing version, then report consumption (API key). Credits come from the catalog's allocations or from a manual grant:
+Usage is optional: declare meters, a usage source linked to the reporting API key and a pricing version, then report consumption with that key (it determines the source). Credits come from the catalog's allocations or from a manual grant:
 
 ```bash
 curl -s -X POST localhost:3000/v1/admin/usage/meters -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"key":"llm.tokens","unit":"token"}'
 curl -s -X POST localhost:3000/v1/admin/usage/sources -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"key":"product-backend","displayName":"Product backend"}'
+curl -s -X PUT localhost:3000/v1/admin/usage/sources/product-backend/credentials/key_… -H "$ADMIN"
 curl -s -X POST localhost:3000/v1/admin/usage/pricing-versions -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"rules":[{"meter":"llm.tokens","dimensions":{},"rate":0.001}]}'
 curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
-  -d '{"source":"product-backend","id":"task_1","organizationId":"org_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
+  -d '{"id":"task_1","organizationId":"org_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
 ```
 

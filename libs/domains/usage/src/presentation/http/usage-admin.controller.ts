@@ -1,17 +1,30 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
 import { DefineMeter } from '../../application/define-meter.js';
 import { GetUsageSettings } from '../../application/get-usage-settings.js';
+import { LinkSourceCredential } from '../../application/link-source-credential.js';
 import { ListMeters } from '../../application/list-meters.js';
 import { ListPricingVersions } from '../../application/list-pricing-versions.js';
 import { ListSources } from '../../application/list-sources.js';
 import { PublishPricingVersion } from '../../application/publish-pricing-version.js';
 import { RegisterSource } from '../../application/register-source.js';
+import { UnlinkSourceCredential } from '../../application/unlink-source-credential.js';
 import { UpdateMeter } from '../../application/update-meter.js';
 import { UpdateSource } from '../../application/update-source.js';
 import { UpdateUsageSettings } from '../../application/update-usage-settings.js';
-import { METER_KEY_EXAMPLE, SOURCE_KEY_EXAMPLE } from './usage.constants.js';
+import { API_KEY_ID_EXAMPLE, METER_KEY_EXAMPLE, SOURCE_KEY_EXAMPLE } from './usage.constants.js';
 import {
   toMeterResponse,
   toPricingVersionResponse,
@@ -65,6 +78,8 @@ export class UsageAdminController {
     @Inject(RegisterSource) private readonly registerSource: RegisterSource,
     @Inject(ListSources) private readonly listSources: ListSources,
     @Inject(UpdateSource) private readonly updateSource: UpdateSource,
+    @Inject(LinkSourceCredential) private readonly linkCredential: LinkSourceCredential,
+    @Inject(UnlinkSourceCredential) private readonly unlinkCredential: UnlinkSourceCredential,
     @Inject(PublishPricingVersion) private readonly publishPricing: PublishPricingVersion,
     @Inject(ListPricingVersions) private readonly listPricing: ListPricingVersions,
     @Inject(GetUsageSettings) private readonly getSettings: GetUsageSettings,
@@ -155,6 +170,44 @@ export class UsageAdminController {
   ): Promise<SourceResponse> {
     try {
       return toSourceResponse(await this.updateSource.execute({ sourceKey, ...body }));
+    } catch (error) {
+      throw toUsageHttpError(error);
+    }
+  }
+
+  @Put('sources/:key/credentials/:apiKeyId')
+  @ApiOperation({
+    summary: 'Allow an API key to report for a usage source',
+    description:
+      'The source is the stable identity, the key a rotating credential: link the new key, then revoke the old one. A key reports for one source at most. Idempotent.',
+  })
+  @ApiParam({ name: 'key', type: String, example: SOURCE_KEY_EXAMPLE })
+  @ApiParam({ name: 'apiKeyId', type: String, example: API_KEY_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: SOURCE_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 404, 409)
+  async link(
+    @Param('key') sourceKey: string,
+    @Param('apiKeyId') apiKeyId: string,
+  ): Promise<SourceResponse> {
+    try {
+      return toSourceResponse(await this.linkCredential.execute({ sourceKey, apiKeyId }));
+    } catch (error) {
+      throw toUsageHttpError(error);
+    }
+  }
+
+  @Delete('sources/:key/credentials/:apiKeyId')
+  @ApiOperation({ summary: 'Withdraw an API key from a usage source' })
+  @ApiParam({ name: 'key', type: String, example: SOURCE_KEY_EXAMPLE })
+  @ApiParam({ name: 'apiKeyId', type: String, example: API_KEY_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: SOURCE_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 404)
+  async unlink(
+    @Param('key') sourceKey: string,
+    @Param('apiKeyId') apiKeyId: string,
+  ): Promise<SourceResponse> {
+    try {
+      return toSourceResponse(await this.unlinkCredential.execute({ sourceKey, apiKeyId }));
     } catch (error) {
       throw toUsageHttpError(error);
     }
