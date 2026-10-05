@@ -189,7 +189,8 @@ Implemented:
 - `identity`: accounts, sign-up with an emailed code, password sign-in with attempt limits, password reset, OAuth (8 built-in providers and generic OIDC) with instance-configured clients, sessions; Better Auth embedded behind the `Authenticator` port (ADR-003);
 - `early-access`: early access requests with personal referral codes, the instance's profile whitelist and referral link settings;
 - `contact`: contact messages, the instance's topic whitelist and team notification recipients;
-- `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker.
+- `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker;
+- `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, organization settings; row level security on tenant-owned tables.
 
 Planned:
 
@@ -206,8 +207,10 @@ Owns:
 - Organization;
 - Membership;
 - roles;
-- invitations;
+- invitations (planned);
 - organization settings.
+
+It resolves the signed-in person and members' profiles through ports (`PersonResolver`, `AccountDirectory`) that apps/api implements with the identity domain.
 
 ### projects
 
@@ -343,11 +346,13 @@ Tenant-owned resources carry an explicit `organizationId`.
 
 PostgreSQL Row Level Security is used as an additional isolation layer.
 
-Tenant-aware operations execute in a transaction that sets:
+Tenant-aware operations execute in a transaction that sets the tenant context (`withTenantContext` in `libs/shared/database`):
 
 ```sql
-SET LOCAL app.organization_id = 'org_xxx';
+select set_config('app.organization_id', 'org_xxx', true), set_config('app.account_id', 'usr_xxx', true);
 ```
+
+Row level security is forced on tenant-owned tables; see docs/SECURITY.md → Multi-tenancy.
 
 ## Admin
 

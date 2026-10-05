@@ -98,6 +98,10 @@ Test at least:
 - RLS policies remain active;
 - elevated/admin flows are explicit.
 
+The test database user is a superuser, which always bypasses RLS: policies are tested through a role without `SUPERUSER` and `BYPASSRLS` (`SET ROLE`, see `organizations-infrastructure.int-spec.ts`).
+
+Rows seeded by migrations (built-in roles) survive `truncateAllTables`; tests changing them restore them.
+
 ## Migration tests
 
 Every schema migration should be tested against disposable PostgreSQL.

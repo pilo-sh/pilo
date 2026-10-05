@@ -1,8 +1,19 @@
+import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import type { DatabaseConfig } from '@pilo-platform/config';
-import { PG_UNIQUE_VIOLATION, READINESS_TIMEOUT_MS } from './database.constants.js';
-import type { DatabaseConnection } from './database.types.js';
+import {
+  PG_FOREIGN_KEY_VIOLATION,
+  PG_UNIQUE_VIOLATION,
+  READINESS_TIMEOUT_MS,
+  TENANT_SETTINGS,
+} from './database.constants.js';
+import type {
+  Database,
+  DatabaseConnection,
+  DatabaseTransaction,
+  TenantContext,
+} from './database.types.js';
 
 export function createDatabaseConnection(config: DatabaseConfig): DatabaseConnection {
   const pool = new Pool({ connectionString: config.url, max: config.poolMax });
@@ -29,12 +40,36 @@ export async function isDatabaseReachable(
 }
 
 // Drizzle wraps driver errors: the PostgreSQL error is either the error itself or its cause.
-export function uniqueViolationConstraint(error: unknown): string | undefined {
+function violatedConstraint(error: unknown, code: string): string | undefined {
   for (let current: unknown = error; current instanceof Error; current = current.cause) {
     const candidate = current as Error & { code?: unknown; constraint?: unknown };
-    if (candidate.code === PG_UNIQUE_VIOLATION) {
+    if (candidate.code === code) {
       return typeof candidate.constraint === 'string' ? candidate.constraint : '';
     }
   }
   return undefined;
+}
+
+export function uniqueViolationConstraint(error: unknown): string | undefined {
+  return violatedConstraint(error, PG_UNIQUE_VIOLATION);
+}
+
+export function foreignKeyViolationConstraint(error: unknown): string | undefined {
+  return violatedConstraint(error, PG_FOREIGN_KEY_VIOLATION);
+}
+
+// Runs tenant-aware queries in a transaction whose settings scope the row level security
+// policies (docs/ARCHITECTURE.md → Multi-tenancy). Settings are local to the transaction, so
+// they never leak to the next user of the pooled connection.
+export function withTenantContext<T>(
+  db: Database,
+  context: TenantContext,
+  work: (tx: DatabaseTransaction) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select set_config(${TENANT_SETTINGS.organizationId}, ${context.organizationId ?? ''}, true), set_config(${TENANT_SETTINGS.accountId}, ${context.accountId ?? ''}, true)`,
+    );
+    return work(tx);
+  });
 }

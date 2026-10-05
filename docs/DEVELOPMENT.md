@@ -187,6 +187,16 @@ curl -s -X PUT localhost:3000/v1/admin/identity/oauth-providers/acme-sso -H "$AD
 
 Built-in types: `google`, `github`, `microsoft` (`tenantId`), `apple` (`teamId`, `keyId`, `privateKey` instead of `clientSecret`), `gitlab` (`issuer` for a self-hosted GitLab), `linkedin`, `discord`, `slack`.
 
+Roles and organization settings (built-in roles are seeded by the migrations):
+
+```bash
+curl -s localhost:3000/v1/admin/permissions -H "$ADMIN"
+curl -s -X POST localhost:3000/v1/admin/roles -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"name":"Client","scope":"project","permissions":["project.view"]}'
+curl -s -X PUT localhost:3000/v1/admin/organizations/settings -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"autoCreateOrganization":true,"defaultOrganizationName":"{firstName}"}'
+```
+
 ## HTTP contract
 
 The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:

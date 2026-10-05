@@ -1,0 +1,76 @@
+import { and, asc, count, eq } from 'drizzle-orm';
+import {
+  type Database,
+  type DatabaseTransaction,
+  withTenantContext,
+} from '@pilo-platform/database';
+import type {
+  LockedMemberships,
+  MembershipRepository,
+} from '../application/organizations.types.js';
+import type { Membership } from '../domain/membership.js';
+import { toMembership } from './organizations.mapping.js';
+import { organizationMemberships, organizations } from './organizations.schema.js';
+
+export class PostgresMembershipRepository implements MembershipRepository {
+  constructor(private readonly db: Database) {}
+
+  list(organizationId: string): Promise<Membership[]> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(organizationMemberships)
+        .where(eq(organizationMemberships.organizationId, organizationId))
+        .orderBy(asc(organizationMemberships.createdAt), asc(organizationMemberships.id));
+      return rows.map(toMembership);
+    });
+  }
+
+  // Locks the organization row: changes to its memberships are serialized.
+  change<T>(organizationId: string, work: (members: LockedMemberships) => Promise<T>): Promise<T> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      await tx
+        .select({ id: organizations.id })
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .for('update');
+      return work(this.locked(tx, organizationId));
+    });
+  }
+
+  private locked(tx: DatabaseTransaction, organizationId: string): LockedMemberships {
+    const inOrganization = (id: string) =>
+      and(
+        eq(organizationMemberships.id, id),
+        eq(organizationMemberships.organizationId, organizationId),
+      );
+    return {
+      findById: async (id) => {
+        const [row] = await tx.select().from(organizationMemberships).where(inOrganization(id));
+        return row ? toMembership(row) : null;
+      },
+      countWithRole: async (roleId) => {
+        const [row] = await tx
+          .select({ total: count() })
+          .from(organizationMemberships)
+          .where(
+            and(
+              eq(organizationMemberships.organizationId, organizationId),
+              eq(organizationMemberships.roleId, roleId),
+            ),
+          );
+        return row?.total ?? 0;
+      },
+      save: async (membership) => {
+        const { id, roleId, updatedAt } = membership.toState();
+        await tx
+          .update(organizationMemberships)
+          .set({ roleId, updatedAt })
+          .where(inOrganization(id));
+      },
+      delete: async (id) => {
+        await tx.delete(organizationMemberships).where(inOrganization(id));
+      },
+    };
+  }
+}

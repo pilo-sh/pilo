@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { Database } from '@pilo-platform/database';
 import type { AccountRepository } from '../application/identity.types.js';
 import { Account } from '../domain/account.js';
@@ -32,6 +32,14 @@ export class PostgresAccountRepository implements AccountRepository {
   async findById(id: string): Promise<Account | null> {
     const [row] = await this.db.select().from(authUsers).where(eq(authUsers.id, id));
     return row ? toAccount(row) : null;
+  }
+
+  async findByIds(ids: string[]): Promise<Account[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const rows = await this.db.select().from(authUsers).where(inArray(authUsers.id, ids));
+    return rows.map(toAccount);
   }
 
   async findByEmail(email: string): Promise<Account | null> {

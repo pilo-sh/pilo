@@ -177,6 +177,13 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return state ? Account.restore(state) : null;
   }
 
+  async findByIds(ids: string[]) {
+    return ids.flatMap((id) => {
+      const state = this.accounts.get(id);
+      return state ? [Account.restore(state)] : [];
+    });
+  }
+
   async findByEmail(email: string) {
     const state = [...this.accounts.values()].find((candidate) => candidate.email === email);
     return state ? Account.restore(state) : null;

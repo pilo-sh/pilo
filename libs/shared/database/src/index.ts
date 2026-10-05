@@ -1,9 +1,21 @@
-export { DATABASE, DATABASE_POOL, MIGRATIONS_FOLDER } from './database.constants.js';
+export {
+  DATABASE,
+  DATABASE_POOL,
+  MIGRATIONS_FOLDER,
+  TENANT_SETTINGS,
+} from './database.constants.js';
 export { DatabaseModule } from './database.module.js';
 export {
   createDatabaseConnection,
+  foreignKeyViolationConstraint,
   isDatabaseReachable,
   uniqueViolationConstraint,
+  withTenantContext,
 } from './database.js';
-export type { Database, DatabaseConnection } from './database.types.js';
+export type {
+  Database,
+  DatabaseConnection,
+  DatabaseTransaction,
+  TenantContext,
+} from './database.types.js';
 export { runMigrations } from './migrations.js';

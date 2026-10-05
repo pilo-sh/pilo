@@ -103,6 +103,7 @@ export interface OAuthProviderRepository {
 export interface AccountRepository {
   findById(id: string): Promise<Account | null>;
   findByEmail(email: string): Promise<Account | null>;
+  findByIds(ids: string[]): Promise<Account[]>;
   signInMethods(accountId: string): Promise<SignInMethod[]>;
   save(account: Account): Promise<void>;
   // Removes an account whose email was never verified (an abandoned sign-up).

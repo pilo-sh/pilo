@@ -1,0 +1,32 @@
+import type { z } from 'zod';
+import type {
+  changeMemberRoleSchema,
+  createRoleSchema,
+  memberListResponseSchema,
+  memberResponseSchema,
+  organizationListResponseSchema,
+  organizationNameBodySchema,
+  organizationResponseSchema,
+  organizationSettingsResponseSchema,
+  organizationSettingsSchema,
+  permissionCatalogResponseSchema,
+  roleListQuerySchema,
+  roleListResponseSchema,
+  roleResponseSchema,
+  updateRoleSchema,
+} from './organizations.schemas.js';
+
+export type OrganizationNameBody = z.output<typeof organizationNameBodySchema>;
+export type OrganizationResponse = z.infer<typeof organizationResponseSchema>;
+export type OrganizationListResponse = z.infer<typeof organizationListResponseSchema>;
+export type MemberResponse = z.infer<typeof memberResponseSchema>;
+export type MemberListResponse = z.infer<typeof memberListResponseSchema>;
+export type ChangeMemberRoleBody = z.output<typeof changeMemberRoleSchema>;
+export type RoleResponse = z.infer<typeof roleResponseSchema>;
+export type RoleListResponse = z.infer<typeof roleListResponseSchema>;
+export type CreateRoleBody = z.output<typeof createRoleSchema>;
+export type UpdateRoleBody = z.output<typeof updateRoleSchema>;
+export type RoleListQuery = z.output<typeof roleListQuerySchema>;
+export type PermissionCatalogResponse = z.infer<typeof permissionCatalogResponseSchema>;
+export type OrganizationSettingsBody = z.output<typeof organizationSettingsSchema>;
+export type OrganizationSettingsResponse = z.infer<typeof organizationSettingsResponseSchema>;

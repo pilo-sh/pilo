@@ -43,14 +43,14 @@ Use one consistent application ID strategy.
 Recommended readable prefixes when applicable:
 
 ```text
-usr_
-org_
-mem_
 prj_
 sub_
 inv_
 usr_   account
 ses_   session
+org_   organization
+mem_   organization membership
+rol_   role (built-in roles: rol_builtin_<key>)
 key_   API key
 ear_   early access request
 ctm_   contact message

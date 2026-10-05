@@ -11,6 +11,7 @@ import {
 } from '../domain/errors.js';
 import { ChangeAccountAccess } from './change-account-access.js';
 import { CheckEmail } from './check-email.js';
+import { GetAccounts } from './get-accounts.js';
 import { GetCurrentSession } from './get-current-session.js';
 import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import { ResendVerificationCode } from './resend-verification-code.js';
@@ -206,5 +207,14 @@ describe('account', () => {
       access: 'WAITLIST',
     });
     expect(changed.toState().access).toBe('WAITLIST');
+  });
+
+  it('gets accounts by id for other domains, skipping unknown ids', async () => {
+    const context = setup();
+    const { account } = await signedUp(context);
+    const accounts = await new GetAccounts(context.identity).execute({
+      accountIds: [account.id, 'usr_unknown', account.id],
+    });
+    expect(accounts.map((candidate) => candidate.id)).toEqual([account.id]);
   });
 });

@@ -9,6 +9,7 @@ import { CompleteOAuth } from './application/complete-oauth.js';
 import { CompletePasswordReset } from './application/complete-password-reset.js';
 import { ConfigureOAuthProvider } from './application/configure-oauth-provider.js';
 import { FindAccount } from './application/find-account.js';
+import { GetAccounts } from './application/get-accounts.js';
 import { GetCurrentSession } from './application/get-current-session.js';
 import { GetIdentitySettings } from './application/get-identity-settings.js';
 import { InspectPasswordReset } from './application/inspect-password-reset.js';
@@ -64,12 +65,14 @@ function idFor(model: string): string {
 }
 
 // Use cases stay framework-free: they are wired here with factories. IDENTITY_EMAIL_NOTIFIER
-// is provided globally by apps/api.
+// is provided globally by apps/api. Global, so that the apps/api bridges (also global) can use
+// the exported use cases without a module import cycle.
 @Module({})
 export class IdentityModule {
   static forRoot(options: IdentityModuleOptions): DynamicModule {
     return {
       module: IdentityModule,
+      global: true,
       controllers: [AuthController, OAuthController, MeController, IdentityAdminController],
       providers: [
         { provide: IDENTITY_OPTIONS, useValue: options },
@@ -205,6 +208,11 @@ export class IdentityModule {
           inject: [AUTHENTICATOR],
         },
         {
+          provide: GetAccounts,
+          useFactory: (accounts: AccountRepository) => new GetAccounts(accounts),
+          inject: [ACCOUNT_REPOSITORY],
+        },
+        {
           provide: GetCurrentSession,
           useFactory: (authenticator: Authenticator, accounts: AccountRepository) =>
             new GetCurrentSession(authenticator, accounts),
@@ -304,8 +312,8 @@ export class IdentityModule {
           inject: [ACCOUNT_REPOSITORY],
         },
       ],
-      // Other domains will resolve the signed-in person through apps/api bridges.
-      exports: [GetCurrentSession],
+      // Other domains resolve the signed-in person and accounts through apps/api bridges.
+      exports: [GetCurrentSession, GetAccounts],
     };
   }
 }
