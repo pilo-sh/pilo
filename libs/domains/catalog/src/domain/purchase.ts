@@ -1,4 +1,4 @@
-import type { OfferKind, PurchaseState } from './catalog.types.js';
+import type { PurchaseState } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 import { assertQuantity } from './subscription.js';
 
@@ -11,7 +11,6 @@ export class Purchase {
     id: string;
     organizationId: string;
     offerId: string;
-    offerKind: OfferKind;
     revisionId: string;
     priceId: string;
     quantity: number;
@@ -23,7 +22,7 @@ export class Purchase {
       offerId: input.offerId,
       revisionId: input.revisionId,
       priceId: input.priceId,
-      quantity: assertQuantity(input.quantity, input.offerKind),
+      quantity: assertQuantity(input.quantity),
       status: 'completed',
       purchasedAt: input.now,
       refundedAt: null,

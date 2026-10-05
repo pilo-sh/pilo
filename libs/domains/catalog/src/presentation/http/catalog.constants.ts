@@ -12,7 +12,14 @@ export const CATALOG_ERROR_CODES = {
   subscriptionNotFound: 'SUBSCRIPTION_NOT_FOUND',
   subscriptionEnded: 'SUBSCRIPTION_ENDED',
   purchaseNotFound: 'PURCHASE_NOT_FOUND',
-  planAlreadyActive: 'PLAN_ALREADY_ACTIVE',
+  groupAlreadyActive: 'GROUP_ALREADY_ACTIVE',
+  groupNotFound: 'OFFER_GROUP_NOT_FOUND',
+  groupKeyTaken: 'OFFER_GROUP_KEY_TAKEN',
+  groupInUse: 'OFFER_GROUP_IN_USE',
+  marketNotFound: 'MARKET_NOT_FOUND',
+  marketKeyTaken: 'MARKET_KEY_TAKEN',
+  priceCadenceTaken: 'PRICE_CADENCE_TAKEN',
+  translationNotFound: 'TRANSLATION_NOT_FOUND',
 } as const;
 
 export const ORGANIZATION_ID_PREFIX = 'org';
@@ -21,3 +28,6 @@ export const SUBSCRIPTION_ID_EXAMPLE = 'sub_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PURCHASE_ID_EXAMPLE = 'pur_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PRICE_ID_EXAMPLE = 'prc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const OFFER_KEY_EXAMPLE = 'PRO';
+export const GROUP_KEY_EXAMPLE = 'main-plan';
+export const MARKET_KEY_EXAMPLE = 'FR';
+export const LOCALE_EXAMPLE = 'fr-FR';

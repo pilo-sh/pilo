@@ -9,7 +9,10 @@ import { effectiveEntitlements } from './entitlements.js';
 import { CatalogInvalidError } from './errors.js';
 import { OfferRevision } from './offer-revision.js';
 import { boundary, periodAt } from './periods.js';
+import { Market } from './market.js';
+import { OfferTranslation, resolveTranslation } from './offer-translation.js';
 import { Price } from './price.js';
+import { resolvePrices } from './pricing.js';
 import { Subscription } from './subscription.js';
 
 const at = (iso: string) => new Date(iso);
@@ -136,6 +139,7 @@ describe('Price', () => {
       Price.create({
         id: 'prc_1',
         offerId: 'off_1',
+        marketId: null,
         type: 'one_time',
         amount: 19900,
         currency: 'EUR',
@@ -147,6 +151,7 @@ describe('Price', () => {
       Price.create({
         id: 'prc_1',
         offerId: 'off_1',
+        marketId: null,
         type: 'recurring',
         amount: 2900,
         currency: 'eur',
@@ -165,7 +170,6 @@ describe('Subscription', () => {
       id: 'sub_1',
       organizationId: 'org_1',
       offerId: 'off_pro',
-      offerKind: 'plan',
       revisionId: 'orv_1',
       priceId: 'prc_monthly',
       cadence: monthly,
@@ -281,5 +285,75 @@ describe('allocations', () => {
         granted: afterUpgrade,
       }),
     ).toEqual([]);
+  });
+});
+
+function translationIn(locale: string) {
+  return OfferTranslation.write({
+    revisionId: 'orv_1',
+    locale,
+    content: { name: locale, shortDescription: null, description: null, highlights: [] },
+    now: at('2026-10-05T10:00:00Z'),
+  });
+}
+
+describe('resolveTranslation', () => {
+  const all = [translationIn('en-US'), translationIn('fr-FR'), translationIn('fr-BE')];
+
+  it('falls back deterministically', () => {
+    expect(resolveTranslation(all, 'fr-FR', 'en-US')?.locale).toBe('fr-FR');
+    expect(resolveTranslation(all, 'fr-CA', 'en-US')?.locale).toBe('fr-BE');
+    expect(resolveTranslation(all, 'de-DE', 'en-US')?.locale).toBe('en-US');
+    expect(resolveTranslation(all, null, 'en')?.locale).toBe('en-US');
+    expect(resolveTranslation([], 'fr', 'en')).toBeNull();
+  });
+});
+
+describe('resolvePrices', () => {
+  const now = at('2026-10-05T10:00:00Z');
+  const fr = Market.create({
+    id: 'mkt_fr',
+    key: 'FR',
+    name: 'France',
+    countries: ['FR'],
+    currency: 'EUR',
+    now,
+  });
+  const us = Market.create({
+    id: 'mkt_us',
+    key: 'US',
+    name: 'USA',
+    countries: ['US'],
+    currency: 'USD',
+    now,
+  });
+  const price = (
+    id: string,
+    marketId: string | null,
+    currency: string,
+    interval: 'month' | 'year',
+  ) =>
+    Price.create({
+      id,
+      offerId: 'off_1',
+      marketId,
+      type: 'recurring',
+      amount: 1000,
+      currency,
+      interval,
+      now,
+    });
+  const prices = [
+    price('prc_month', null, 'EUR', 'month'),
+    price('prc_year', null, 'EUR', 'year'),
+    price('prc_us_month', 'mkt_us', 'USD', 'month'),
+  ];
+
+  it('resolves per cadence, without mixing currencies', () => {
+    expect(resolvePrices(prices, null).map((item) => item.id)).toEqual(['prc_month', 'prc_year']);
+    expect(resolvePrices(prices, fr).map((item) => item.id)).toEqual(['prc_month', 'prc_year']);
+    // The yearly default price is in EUR: not shown on the USD market.
+    expect(resolvePrices(prices, us).map((item) => item.id)).toEqual(['prc_us_month']);
+    expect(resolvePrices([price('prc_x', null, 'EUR', 'month')], us)).toEqual([]);
   });
 });

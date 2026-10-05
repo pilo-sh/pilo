@@ -336,6 +336,18 @@ describe('Platform API', () => {
       .expect(201);
     return { owner, organizationId: created.body.id as string };
   };
+  const setUpMainGroup = async () => {
+    await http()
+      .post('/v1/admin/catalog/groups')
+      .set(admin)
+      .send({ key: 'main', name: 'Main plan', selection: 'SINGLE' })
+      .expect(201);
+    await http()
+      .put('/v1/admin/catalog/settings')
+      .set(admin)
+      .send({ primaryGroupKey: 'main' })
+      .expect(200);
+  };
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
     const email = `${firstName.toLowerCase()}@example.com`;
@@ -2098,12 +2110,14 @@ describe('Platform API', () => {
     it('runs the four scenarios of docs/CATALOG.md without payment', async () => {
       const x = await organizationOf('Ada', '203.0.113.90');
       const y = await organizationOf('Bob', '203.0.113.91');
+      await setUpMainGroup();
 
       // 1. PRO, two prices, attributed to org X.
       await createOffer({
         key: 'PRO',
         kind: 'plan',
         name: 'Pro',
+        groupKey: 'main',
         entitlements: [
           { key: 'projects.max', type: 'limit', value: 20 },
           { key: 'members.max', type: 'limit', value: 5 },
@@ -2124,6 +2138,7 @@ describe('Platform API', () => {
         interval: 'year',
       });
       const offer = await http().get('/v1/admin/catalog/offers/PRO').set(admin).expect(200);
+      expect(offer.body).toMatchObject({ group: 'main', kind: 'plan' });
       expect(offer.body.prices.map((price: { interval: string }) => price.interval)).toEqual([
         'month',
         'year',
@@ -2137,7 +2152,7 @@ describe('Platform API', () => {
         id: expect.stringMatching(/^sub_/),
         offer: { key: 'PRO', kind: 'plan' },
         revision: 1,
-        price: { amount: 2900, currency: 'EUR', interval: 'month' },
+        price: { amount: 2900, currency: 'EUR', interval: 'month', market: null },
         status: 'active',
       });
       const again = await http()
@@ -2145,14 +2160,14 @@ describe('Platform API', () => {
         .set(admin)
         .send({ offerKey: 'PRO', priceId: monthly.id })
         .expect(409);
-      expect(again.body.code).toBe('PLAN_ALREADY_ACTIVE');
+      expect(again.body.code).toBe('GROUP_ALREADY_ACTIVE');
       const entitlements = await http()
         .get(`/v1/organizations/${x.organizationId}/entitlements`)
         .set(x.owner.as())
         .expect(200);
       expect(entitlements.body).toEqual({
         entitlements: { 'projects.max': 20, 'members.max': 5, custom_domain: true },
-        plan: { key: 'PRO', name: 'Pro', revision: 1 },
+        primaryOffer: { key: 'PRO', name: 'Pro', revision: 1, origin: 'subscription' },
       });
       const allocations = await http()
         .get(`/v1/organizations/${x.organizationId}/allocations`)
@@ -2167,11 +2182,12 @@ describe('Platform API', () => {
         }),
       ]);
 
-      // 2. LIFETIME, one-time, attributed to org Y: a purchase, no subscription.
+      // 2. LIFETIME, one-time, in the same SINGLE group: a purchase, no subscription.
       await createOffer({
         key: 'LIFETIME',
         kind: 'plan',
         name: 'Lifetime',
+        groupKey: 'main',
         entitlements: [{ key: 'app_access', type: 'boolean', value: true }],
       });
       const once = await addPrice('LIFETIME', {
@@ -2188,8 +2204,17 @@ describe('Platform API', () => {
         id: expect.stringMatching(/^pur_/),
         status: 'completed',
       });
-      const yCommerce = await commerce(y.organizationId);
-      expect(yCommerce).toMatchObject({ entitlements: { app_access: true }, subscriptions: [] });
+      expect(await commerce(y.organizationId)).toMatchObject({
+        entitlements: { app_access: true },
+        subscriptions: [],
+        primaryOffer: { key: 'LIFETIME', origin: 'purchase' },
+      });
+      const exclusive = await http()
+        .post(`/v1/admin/organizations/${y.organizationId}/subscriptions`)
+        .set(admin)
+        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .expect(409);
+      expect(exclusive.body.code).toBe('GROUP_ALREADY_ACTIVE');
 
       // 3. Extra seats add-on on org X, without changing plan.
       await createOffer({
@@ -2211,7 +2236,7 @@ describe('Platform API', () => {
         .expect(201);
       const withSeats = await commerce(x.organizationId);
       expect(withSeats.entitlements['members.max']).toBe(10);
-      expect(withSeats.plan.key).toBe('PRO');
+      expect(withSeats.primaryOffer.key).toBe('PRO');
 
       // 4. PRO revision 2: org X keeps revision 1 until a NEXT_PERIOD migration.
       await http()
@@ -2222,7 +2247,7 @@ describe('Platform API', () => {
           allocations: [creditsPerMonth(20_000)],
         })
         .expect(201);
-      expect((await commerce(x.organizationId)).plan.revision).toBe(1);
+      expect((await commerce(x.organizationId)).primaryOffer.revision).toBe(1);
       const migrated = await http()
         .post('/v1/admin/catalog/offers/PRO/revisions/2/migrate')
         .set(admin)
@@ -2250,7 +2275,7 @@ describe('Platform API', () => {
         [subscribed.body.id],
       );
       const renewed = await commerce(x.organizationId);
-      expect(renewed.plan.revision).toBe(2);
+      expect(renewed.primaryOffer.revision).toBe(2);
       expect(renewed.entitlements['projects.max']).toBe(50);
       expect(
         renewed.allocations
@@ -2262,7 +2287,7 @@ describe('Platform API', () => {
       ).toEqual([20_000]);
     });
 
-    it('checks permissions, the default plan and plan changes', async () => {
+    it('checks permissions, the group default offer and transitions', async () => {
       const x = await organizationOf('Ada', '203.0.113.92');
       const bob = await signUpAs('Bob', '203.0.113.93');
       await pool.query(
@@ -2270,10 +2295,12 @@ describe('Platform API', () => {
          values ('mem_01jbz3k6w0q8m2v4t6y8a0c2e4', $1, $2, 'rol_builtin_member', now(), now())`,
         [x.organizationId, bob.accountId],
       );
+      await setUpMainGroup();
       await createOffer({
         key: 'FREE',
         kind: 'plan',
         name: 'Free',
+        groupKey: 'main',
         allocations: [creditsPerMonth(500)],
       });
       const free = await addPrice('FREE', {
@@ -2286,6 +2313,7 @@ describe('Platform API', () => {
         key: 'TEAM',
         kind: 'plan',
         name: 'Team',
+        groupKey: 'main',
         allocations: [creditsPerMonth(25_000)],
       });
       const team = await addPrice('TEAM', {
@@ -2294,15 +2322,14 @@ describe('Platform API', () => {
         currency: 'EUR',
         interval: 'month',
       });
-      const settings = await http()
-        .put('/v1/admin/catalog/settings')
+      const group = await http()
+        .patch('/v1/admin/catalog/groups/main')
         .set(admin)
-        .send({ defaultPlan: { offerKey: 'FREE', priceId: free.id } })
+        .send({ defaultOffer: { offerKey: 'FREE', priceId: free.id } })
         .expect(200);
-      expect(settings.body).toMatchObject({
-        defaultPlan: { offerKey: 'FREE', priceId: free.id },
-        upgradeTiming: 'IMMEDIATE',
-        downgradeTiming: 'NEXT_PERIOD',
+      expect(group.body).toMatchObject({
+        selection: 'SINGLE',
+        defaultOffer: { offerKey: 'FREE', priceId: free.id },
       });
 
       // Every member sees the entitlements; billing needs billing.manage.
@@ -2310,7 +2337,12 @@ describe('Platform API', () => {
         .get(`/v1/organizations/${x.organizationId}/entitlements`)
         .set(bob.as())
         .expect(200);
-      expect(bobEntitlements.body.plan).toEqual({ key: 'FREE', name: 'Free', revision: 1 });
+      expect(bobEntitlements.body.primaryOffer).toEqual({
+        key: 'FREE',
+        name: 'Free',
+        revision: 1,
+        origin: 'subscription',
+      });
       const forbidden = await http()
         .get(`/v1/organizations/${x.organizationId}/subscriptions`)
         .set(bob.as())
@@ -2320,7 +2352,6 @@ describe('Platform API', () => {
         details: { permission: 'billing.manage' },
       });
 
-      // Upgrade now with the differential, then a scheduled downgrade.
       const [freeSubscription] = (
         await http()
           .get(`/v1/organizations/${x.organizationId}/subscriptions`)
@@ -2333,13 +2364,13 @@ describe('Platform API', () => {
         .send({ offerKey: 'TEAM', priceId: team.id })
         .expect(200);
       expect(upgraded.body).toMatchObject({ offer: { key: 'TEAM' }, pendingChange: null });
-      const credits = (await commerce(x.organizationId)).allocations
+      const grants = (await commerce(x.organizationId)).allocations
         .filter((allocation: { unit: string }) => allocation.unit === 'credits')
         .map((allocation: { amount: number; reason: string }) => [
           allocation.reason,
           allocation.amount,
         ]);
-      expect(credits).toEqual([
+      expect(grants).toEqual([
         ['start', 500],
         ['transition', 24_500],
       ]);
@@ -2359,10 +2390,160 @@ describe('Platform API', () => {
         .send({ effective: 'IMMEDIATE' })
         .expect(200);
       expect(canceled.body.status).toBe('ended');
-      // The default plan takes over.
-      expect((await commerce(x.organizationId)).plan.key).toBe('FREE');
+      // The group default offer takes over.
+      expect((await commerce(x.organizationId)).primaryOffer.key).toBe('FREE');
       const inUse = await http().delete('/v1/admin/catalog/offers/TEAM').set(admin).expect(409);
       expect(inUse.body.code).toBe('OFFER_IN_USE');
+    });
+
+    it('serves a pricing page per locale and market', async () => {
+      await setUpMainGroup();
+      await http()
+        .put('/v1/admin/catalog/settings')
+        .set(admin)
+        .send({ defaultLocale: 'en-US', supportedLocales: ['en-US', 'fr-FR'] })
+        .expect(200);
+      for (const market of [
+        { key: 'FR', name: 'France', countries: ['FR'], currency: 'EUR' },
+        { key: 'US', name: 'USA', countries: ['US'], currency: 'USD' },
+      ]) {
+        await http().post('/v1/admin/catalog/markets').set(admin).send(market).expect(201);
+      }
+      const overlapping = await http()
+        .post('/v1/admin/catalog/markets')
+        .set(admin)
+        .send({ key: 'EU', name: 'Europe', countries: ['FR', 'DE'], currency: 'EUR' })
+        .expect(400);
+      expect(overlapping.body.code).toBe('INVALID_REQUEST');
+      await createOffer({
+        key: 'invoice-stock',
+        kind: 'plan',
+        name: 'Invoice + Stock',
+        groupKey: 'main',
+        entitlements: [
+          { key: 'invoice.enabled', type: 'boolean', value: true },
+          { key: 'stock.enabled', type: 'boolean', value: true },
+        ],
+      });
+      await addPrice('invoice-stock', {
+        type: 'recurring',
+        amount: 2900,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      await addPrice('invoice-stock', {
+        type: 'recurring',
+        amount: 29_000,
+        currency: 'EUR',
+        interval: 'year',
+      });
+      await addPrice('invoice-stock', {
+        marketKey: 'US',
+        type: 'recurring',
+        amount: 3500,
+        currency: 'USD',
+        interval: 'month',
+      });
+      const taken = await http()
+        .post('/v1/admin/catalog/offers/invoice-stock/prices')
+        .set(admin)
+        .send({
+          marketKey: 'US',
+          type: 'recurring',
+          amount: 3900,
+          currency: 'USD',
+          interval: 'month',
+        })
+        .expect(409);
+      expect(taken.body.code).toBe('PRICE_CADENCE_TAKEN');
+      await http()
+        .put('/v1/admin/catalog/offers/invoice-stock/revisions/1/translations/fr-FR')
+        .set(admin)
+        .send({
+          name: 'Facturation + Stock',
+          shortDescription: 'Factures et stock au même endroit',
+          highlights: ['Factures illimitées'],
+        })
+        .expect(200);
+      await http()
+        .put('/v1/admin/catalog/offers/invoice-stock/revisions/1/translations/en-US')
+        .set(admin)
+        .send({ name: 'Invoicing + Inventory' })
+        .expect(200);
+      // Correcting a translation needs no new revision.
+      await http()
+        .put('/v1/admin/catalog/offers/invoice-stock/revisions/1/translations/fr-FR')
+        .set(admin)
+        .send({
+          name: 'Facturation + Stock',
+          shortDescription: 'Vos factures et votre stock au même endroit',
+          highlights: ['Factures illimitées'],
+        })
+        .expect(200);
+      await createOffer({ key: 'enterprise', kind: 'plan', name: 'Enterprise', groupKey: 'main' });
+      await addPrice('enterprise', {
+        marketKey: 'FR',
+        type: 'recurring',
+        amount: 99_000,
+        currency: 'EUR',
+        interval: 'year',
+      });
+
+      const french = await http()
+        .get('/v1/catalog/offers?locale=fr-FR&market=FR')
+        .set(runtime())
+        .expect(200);
+      expect(french.body.items.map((item: { key: string }) => item.key)).toEqual([
+        'invoice-stock',
+        'enterprise',
+      ]);
+      expect(french.body.items[0]).toMatchObject({
+        group: { key: 'main', selection: 'SINGLE' },
+        locale: 'fr-FR',
+        name: 'Facturation + Stock',
+        shortDescription: 'Vos factures et votre stock au même endroit',
+        highlights: ['Factures illimitées'],
+        entitlements: [
+          expect.objectContaining({ key: 'invoice.enabled' }),
+          expect.objectContaining({ key: 'stock.enabled' }),
+        ],
+        prices: [
+          expect.objectContaining({
+            amount: 2900,
+            currency: 'EUR',
+            interval: 'month',
+            market: null,
+          }),
+          expect.objectContaining({
+            amount: 29_000,
+            currency: 'EUR',
+            interval: 'year',
+            market: null,
+          }),
+        ],
+      });
+      // English content on the French market keeps French prices; the US market has its own.
+      const english = await http()
+        .get('/v1/catalog/offers/invoice-stock?locale=en-US&market=FR')
+        .set(runtime())
+        .expect(200);
+      expect(english.body).toMatchObject({
+        name: 'Invoicing + Inventory',
+        prices: [
+          expect.objectContaining({ currency: 'EUR' }),
+          expect.objectContaining({ currency: 'EUR' }),
+        ],
+      });
+      const american = await http().get('/v1/catalog/offers?market=US').set(runtime()).expect(200);
+      expect(american.body.items).toEqual([
+        expect.objectContaining({
+          key: 'invoice-stock',
+          locale: 'en-US',
+          prices: [expect.objectContaining({ amount: 3500, currency: 'USD', market: 'US' })],
+        }),
+      ]);
+      await http().get('/v1/catalog/offers/enterprise?market=US').set(runtime()).expect(404);
+      await http().get('/v1/catalog/offers?market=XX').set(runtime()).expect(404);
     });
   });
 });

@@ -5,6 +5,9 @@ import type {
   AllocationState,
   AllocationToGrant,
   EntitlementType,
+  MarketState,
+  OfferGroupState,
+  OfferTranslationState,
   OfferRevisionState,
   OfferState,
   Person,
@@ -12,7 +15,10 @@ import type {
   PurchaseState,
   SubscriptionState,
 } from '../domain/catalog.types.js';
+import { Market } from '../domain/market.js';
+import { OfferGroup } from '../domain/offer-group.js';
 import { OfferRevision } from '../domain/offer-revision.js';
+import { OfferTranslation } from '../domain/offer-translation.js';
 import { Offer } from '../domain/offer.js';
 import { Price } from '../domain/price.js';
 import { Purchase } from '../domain/purchase.js';
@@ -20,6 +26,9 @@ import { Subscription } from '../domain/subscription.js';
 import type {
   CatalogSettingsRepository,
   CommerceStore,
+  MarketRepository,
+  OfferGroupRepository,
+  OfferTranslationRepository,
   OfferRepository,
   OfferRevisionRepository,
   OrganizationCommerce,
@@ -134,6 +143,94 @@ export class InMemoryPrices implements PriceRepository {
   }
 }
 
+export class InMemoryGroups implements OfferGroupRepository {
+  readonly rows = new Map<string, OfferGroupState>();
+
+  constructor(private readonly offers: InMemoryOffers) {}
+
+  async list() {
+    return [...this.rows.values()].map((state) => OfferGroup.restore(state));
+  }
+
+  async findByKey(key: string) {
+    const state = [...this.rows.values()].find((candidate) => candidate.key === key);
+    return state ? OfferGroup.restore(state) : null;
+  }
+
+  async findById(id: string) {
+    const state = this.rows.get(id);
+    return state ? OfferGroup.restore(state) : null;
+  }
+
+  async insert(group: OfferGroup) {
+    if (await this.findByKey(group.key)) {
+      return 'key_taken' as const;
+    }
+    this.rows.set(group.id, group.toState());
+    return 'saved' as const;
+  }
+
+  async save(group: OfferGroup) {
+    this.rows.set(group.id, group.toState());
+  }
+
+  async hasOffers(groupId: string) {
+    return [...this.offers.rows.values()].some((offer) => offer.groupId === groupId);
+  }
+
+  async delete(groupId: string) {
+    this.rows.delete(groupId);
+  }
+}
+
+export class InMemoryMarkets implements MarketRepository {
+  readonly rows = new Map<string, MarketState>();
+
+  async list() {
+    return [...this.rows.values()].map((state) => Market.restore(state));
+  }
+
+  async findByKey(key: string) {
+    const state = [...this.rows.values()].find((candidate) => candidate.key === key);
+    return state ? Market.restore(state) : null;
+  }
+
+  async findById(id: string) {
+    const state = this.rows.get(id);
+    return state ? Market.restore(state) : null;
+  }
+
+  async insert(market: Market) {
+    if (await this.findByKey(market.key)) {
+      return 'key_taken' as const;
+    }
+    this.rows.set(market.id, market.toState());
+    return 'saved' as const;
+  }
+
+  async save(market: Market) {
+    this.rows.set(market.id, market.toState());
+  }
+}
+
+export class InMemoryTranslations implements OfferTranslationRepository {
+  readonly rows = new Map<string, OfferTranslationState>();
+
+  async listForRevisions(revisionIds: string[]) {
+    return [...this.rows.values()]
+      .filter((state) => revisionIds.includes(state.revisionId))
+      .map((state) => OfferTranslation.restore(state));
+  }
+
+  async put(translation: OfferTranslation) {
+    this.rows.set(`${translation.revisionId}:${translation.locale}`, translation.toState());
+  }
+
+  async delete(revisionId: string, locale: string) {
+    return this.rows.delete(`${revisionId}:${locale}`);
+  }
+}
+
 export class InMemoryCatalogSettings implements CatalogSettingsRepository {
   state = CatalogSettings.initial().toState();
 
@@ -174,18 +271,7 @@ export class InMemoryCommerce implements CommerceStore {
       allAllocations: async () =>
         this.allocations.filter((allocation) => allocation.organizationId === organizationId),
       insertSubscription: async (subscription) => {
-        const state = subscription.toState();
-        const planExists = [...this.subscriptions.values()].some(
-          (candidate) =>
-            candidate.organizationId === organizationId &&
-            candidate.offerKind === 'plan' &&
-            candidate.status !== 'ended',
-        );
-        if (state.offerKind === 'plan' && planExists) {
-          return 'plan_exists';
-        }
-        this.subscriptions.set(state.id, state);
-        return 'saved';
+        this.subscriptions.set(subscription.id, subscription.toState());
       },
       saveSubscription: async (subscription) => {
         this.subscriptions.set(subscription.id, subscription.toState());

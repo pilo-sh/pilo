@@ -1,5 +1,8 @@
 import type {
   catalogAllocations,
+  catalogMarkets,
+  catalogOfferGroups,
+  catalogOfferTranslations,
   catalogOfferRevisions,
   catalogOffers,
   catalogPrices,
@@ -24,3 +27,6 @@ export type CatalogSettingsRow = typeof catalogSettings.$inferSelect;
 export type SubscriptionRow = typeof subscriptions.$inferSelect;
 export type PurchaseRow = typeof purchases.$inferSelect;
 export type AllocationRow = typeof catalogAllocations.$inferSelect;
+export type OfferGroupRow = typeof catalogOfferGroups.$inferSelect;
+export type MarketRow = typeof catalogMarkets.$inferSelect;
+export type OfferTranslationRow = typeof catalogOfferTranslations.$inferSelect;

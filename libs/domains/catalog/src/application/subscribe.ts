@@ -1,4 +1,4 @@
-import { OrganizationNotFoundError, PlanAlreadyActiveError } from '../domain/errors.js';
+import { OrganizationNotFoundError } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
 import { sellableOffer } from './sellable-offer.js';
 import type {
@@ -12,8 +12,8 @@ import type {
   SubscriptionView,
 } from './catalog.types.js';
 
-// Admin: subscribes an organization to an offer at a recurring price (no payment). A plan
-// is subscribed once: change it instead.
+// Admin: subscribes an organization to an offer at a recurring price (no payment). In a SINGLE
+// group, an organization holds one active offer: change it instead.
 export class Subscribe {
   constructor(
     private readonly deps: {
@@ -39,16 +39,13 @@ export class Subscribe {
     const reader = this.deps.engine.reader();
     return this.deps.store.forOrganization(input.organizationId, async (commerce) => {
       await this.deps.engine.sync(commerce, reader, now);
-      const { subscription, result } = await this.deps.engine.start(commerce, reader, {
+      const subscription = await this.deps.engine.start(commerce, reader, {
         organizationId: input.organizationId,
         revision,
         price,
         quantity: input.quantity ?? 1,
         now,
       });
-      if (result === 'plan_exists') {
-        throw new PlanAlreadyActiveError();
-      }
       return this.deps.engine.subscriptionView(reader, subscription);
     });
   }

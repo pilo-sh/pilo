@@ -1,6 +1,16 @@
 import type { z } from 'zod';
 import type {
   addPriceSchema,
+  browseCatalogQuerySchema,
+  catalogEntrySchema,
+  createGroupSchema,
+  createMarketSchema,
+  groupResponseSchema,
+  marketResponseSchema,
+  translationResultSchema,
+  translationSchema,
+  updateGroupSchema,
+  updateMarketSchema,
   allocationResponseSchema,
   cancelSubscriptionSchema,
   catalogSettingsResponseSchema,
@@ -42,3 +52,13 @@ export type PurchaseResponse = z.infer<typeof purchaseResponseSchema>;
 export type AllocationResponse = z.infer<typeof allocationResponseSchema>;
 export type EntitlementsResponse = z.infer<typeof entitlementsResponseSchema>;
 export type CommerceResponse = z.infer<typeof commerceResponseSchema>;
+export type CreateGroupBody = z.output<typeof createGroupSchema>;
+export type UpdateGroupBody = z.output<typeof updateGroupSchema>;
+export type GroupResponse = z.infer<typeof groupResponseSchema>;
+export type CreateMarketBody = z.output<typeof createMarketSchema>;
+export type UpdateMarketBody = z.output<typeof updateMarketSchema>;
+export type MarketResponse = z.infer<typeof marketResponseSchema>;
+export type TranslationBody = z.output<typeof translationSchema>;
+export type TranslationResponse = z.infer<typeof translationResultSchema>;
+export type BrowseCatalogQuery = z.output<typeof browseCatalogQuerySchema>;
+export type CatalogEntryResponse = z.infer<typeof catalogEntrySchema>;

@@ -9,13 +9,14 @@ import {
   jsonb,
   pgPolicy,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
   unique,
-  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import {
+  GROUP_SELECTIONS,
   OFFER_KINDS,
   PRICE_TYPES,
   PURCHASE_STATUSES,
@@ -51,6 +52,40 @@ const timestamps = {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 };
 
+export const catalogOfferGroups = pgTable(
+  'catalog_offer_groups',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull(),
+    name: text('name').notNull(),
+    selection: text('selection').notNull(),
+    defaultOfferId: text('default_offer_id'),
+    defaultPriceId: text('default_price_id'),
+    ...timestamps,
+  },
+  (table) => [
+    unique(CATALOG_CONSTRAINTS.uniqueGroupKey).on(table.key),
+    check(
+      CATALOG_CONSTRAINTS.groupSelectionCheck,
+      sql`${table.selection} in (${inList(GROUP_SELECTIONS)})`,
+    ),
+  ],
+);
+
+export const catalogMarkets = pgTable(
+  'catalog_markets',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull(),
+    name: text('name').notNull(),
+    countries: text('countries').array().notNull(),
+    currency: text('currency').notNull(),
+    active: boolean('active').notNull(),
+    ...timestamps,
+  },
+  (table) => [unique(CATALOG_CONSTRAINTS.uniqueMarketKey).on(table.key)],
+);
+
 export const catalogOffers = pgTable(
   'catalog_offers',
   {
@@ -58,6 +93,7 @@ export const catalogOffers = pgTable(
     key: text('key').notNull(),
     name: text('name').notNull(),
     kind: text('kind').notNull(),
+    groupId: text('group_id'),
     currentRevision: integer('current_revision').notNull(),
     active: boolean('active').notNull(),
     ...timestamps,
@@ -65,6 +101,11 @@ export const catalogOffers = pgTable(
   (table) => [
     unique(CATALOG_CONSTRAINTS.uniqueOfferKey).on(table.key),
     check(CATALOG_CONSTRAINTS.offerKindCheck, sql`${table.kind} in (${inList(OFFER_KINDS)})`),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.offerGroupForeignKey,
+      columns: [table.groupId],
+      foreignColumns: [catalogOfferGroups.id],
+    }),
   ],
 );
 
@@ -93,6 +134,7 @@ export const catalogPrices = pgTable(
   {
     id: text('id').primaryKey(),
     offerId: text('offer_id').notNull(),
+    marketId: text('market_id'),
     type: text('type').notNull(),
     amount: bigint('amount', { mode: 'number' }).notNull(),
     currency: text('currency').notNull(),
@@ -108,6 +150,36 @@ export const catalogPrices = pgTable(
       foreignColumns: [catalogOffers.id],
     }).onDelete('cascade'),
     check(CATALOG_CONSTRAINTS.priceTypeCheck, sql`${table.type} in (${inList(PRICE_TYPES)})`),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.priceMarketForeignKey,
+      columns: [table.marketId],
+      foreignColumns: [catalogMarkets.id],
+    }),
+  ],
+);
+
+// Editorial descriptions of revisions, editable (docs/CATALOG.md → Traductions).
+export const catalogOfferTranslations = pgTable(
+  'catalog_offer_translations',
+  {
+    revisionId: text('revision_id').notNull(),
+    locale: text('locale').notNull(),
+    name: text('name').notNull(),
+    shortDescription: text('short_description'),
+    description: text('description'),
+    highlights: text('highlights').array().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: CATALOG_CONSTRAINTS.translationPrimaryKey,
+      columns: [table.revisionId, table.locale],
+    }),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.translationRevisionForeignKey,
+      columns: [table.revisionId],
+      foreignColumns: [catalogOfferRevisions.id],
+    }).onDelete('cascade'),
   ],
 );
 
@@ -115,8 +187,9 @@ export const catalogSettings = pgTable(
   'catalog_settings',
   {
     id: smallint('id').primaryKey().default(CATALOG_SETTINGS_ROW_ID),
-    defaultOfferId: text('default_offer_id'),
-    defaultPriceId: text('default_price_id'),
+    primaryGroupId: text('primary_group_id'),
+    defaultLocale: text('default_locale').notNull(),
+    supportedLocales: text('supported_locales').array().notNull(),
     upgradeTiming: text('upgrade_timing').notNull(),
     downgradeTiming: text('downgrade_timing').notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
@@ -137,7 +210,6 @@ export const subscriptions = pgTable(
     // Organization id; no foreign key across domains.
     organizationId: text('organization_id').notNull(),
     offerId: text('offer_id').notNull(),
-    offerKind: text('offer_kind').notNull(),
     revisionId: text('revision_id').notNull(),
     priceId: text('price_id').notNull(),
     quantity: integer('quantity').notNull(),
@@ -172,10 +244,6 @@ export const subscriptions = pgTable(
       CATALOG_CONSTRAINTS.subscriptionStatusCheck,
       sql`${table.status} in (${inList(SUBSCRIPTION_STATUSES)})`,
     ),
-    // At most one live plan per organization.
-    uniqueIndex(CATALOG_CONSTRAINTS.uniqueLivePlan)
-      .on(table.organizationId)
-      .where(sql`${table.offerKind} = 'plan' and ${table.status} <> 'ended'`),
     index(CATALOG_CONSTRAINTS.subscriptionOrganizationIndex).on(table.organizationId),
     index(CATALOG_CONSTRAINTS.subscriptionRevisionIndex).on(table.revisionId),
     pgPolicy(CATALOG_POLICIES.subscriptions, {

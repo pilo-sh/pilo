@@ -1,5 +1,5 @@
 {
-  "id": "57609330-6a98-471b-96be-a596b9f965b7",
+  "id": "60bef069-ef82-455b-96b9-98cfda9b537c",
   "prevId": "a1cfb1d4-6f12-4a50-8178-760ce1c6765c",
   "version": "7",
   "dialect": "postgresql",
@@ -186,6 +186,149 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.catalog_markets": {
+      "name": "catalog_markets",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "countries": {
+          "name": "countries",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "catalog_markets_key_unique": {
+          "name": "catalog_markets_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.catalog_offer_groups": {
+      "name": "catalog_offer_groups",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selection": {
+          "name": "selection",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "default_offer_id": {
+          "name": "default_offer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "default_price_id": {
+          "name": "default_price_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "catalog_offer_groups_key_unique": {
+          "name": "catalog_offer_groups_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "catalog_offer_groups_selection_check": {
+          "name": "catalog_offer_groups_selection_check",
+          "value": "\"catalog_offer_groups\".\"selection\" in ('SINGLE', 'MULTIPLE')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.catalog_offer_revisions": {
       "name": "catalog_offer_revisions",
       "schema": "",
@@ -258,6 +401,83 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.catalog_offer_translations": {
+      "name": "catalog_offer_translations",
+      "schema": "",
+      "columns": {
+        "revision_id": {
+          "name": "revision_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "short_description": {
+          "name": "short_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "highlights": {
+          "name": "highlights",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "catalog_offer_translations_revision_fk": {
+          "name": "catalog_offer_translations_revision_fk",
+          "tableFrom": "catalog_offer_translations",
+          "tableTo": "catalog_offer_revisions",
+          "columnsFrom": [
+            "revision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "catalog_offer_translations_pk": {
+          "name": "catalog_offer_translations_pk",
+          "columns": [
+            "revision_id",
+            "locale"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.catalog_offers": {
       "name": "catalog_offers",
       "schema": "",
@@ -286,6 +506,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "group_id": {
+          "name": "group_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "current_revision": {
           "name": "current_revision",
           "type": "integer",
@@ -312,7 +538,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "catalog_offers_group_fk": {
+          "name": "catalog_offers_group_fk",
+          "tableFrom": "catalog_offers",
+          "tableTo": "catalog_offer_groups",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "catalog_offers_key_unique": {
@@ -327,7 +567,7 @@
       "checkConstraints": {
         "catalog_offers_kind_check": {
           "name": "catalog_offers_kind_check",
-          "value": "\"catalog_offers\".\"kind\" in ('plan', 'add_on')"
+          "value": "\"catalog_offers\".\"kind\" in ('plan', 'add_on', 'service')"
         }
       },
       "isRLSEnabled": false
@@ -347,6 +587,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "market_id": {
+          "name": "market_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "type": {
           "name": "type",
@@ -411,6 +657,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "catalog_prices_market_fk": {
+          "name": "catalog_prices_market_fk",
+          "tableFrom": "catalog_prices",
+          "tableTo": "catalog_markets",
+          "columnsFrom": [
+            "market_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -435,17 +694,23 @@
           "notNull": true,
           "default": 1
         },
-        "default_offer_id": {
-          "name": "default_offer_id",
+        "primary_group_id": {
+          "name": "primary_group_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "default_price_id": {
-          "name": "default_price_id",
+        "default_locale": {
+          "name": "default_locale",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
+        },
+        "supported_locales": {
+          "name": "supported_locales",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
         },
         "upgrade_timing": {
           "name": "upgrade_timing",
@@ -666,12 +931,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "offer_kind": {
-          "name": "offer_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "revision_id": {
           "name": "revision_id",
           "type": "text",
@@ -758,22 +1017,6 @@
         }
       },
       "indexes": {
-        "subscriptions_live_plan_unique": {
-          "name": "subscriptions_live_plan_unique",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"subscriptions\".\"offer_kind\" = 'plan' and \"subscriptions\".\"status\" <> 'ended'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "subscriptions_organization_idx": {
           "name": "subscriptions_organization_idx",
           "columns": [

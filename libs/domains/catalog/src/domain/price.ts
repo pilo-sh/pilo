@@ -2,7 +2,8 @@ import { CURRENCY_PATTERN, INTERVAL_COUNT_MAX, PRICE_AMOUNT_MAX } from './catalo
 import type { PriceInterval, PriceState, PriceType } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 
-// How an offer is paid: catalog data only, no payment is implemented. Immutable except its
+// How much an offer costs, on a market (or by default): a commercial decision, never a
+// currency conversion. Catalog data only, no payment is implemented. Immutable except its
 // availability: a subscription keeps the price it was taken at.
 export class Price {
   private constructor(private state: PriceState) {}
@@ -10,6 +11,7 @@ export class Price {
   static create(input: {
     id: string;
     offerId: string;
+    marketId: string | null;
     type: PriceType;
     amount: number;
     currency: string;
@@ -38,6 +40,7 @@ export class Price {
     return new Price({
       id: input.id,
       offerId: input.offerId,
+      marketId: input.marketId,
       type: input.type,
       amount: input.amount,
       currency: input.currency,
@@ -63,6 +66,21 @@ export class Price {
 
   get offerId(): string {
     return this.state.offerId;
+  }
+
+  get marketId(): string | null {
+    return this.state.marketId;
+  }
+
+  get currency(): string {
+    return this.state.currency;
+  }
+
+  // Prices resolve per cadence: one-time, or recurring at an interval.
+  get cadence(): string {
+    return this.state.type === 'one_time'
+      ? 'one_time'
+      : `${this.state.interval}:${this.state.intervalCount}`;
   }
 
   get type(): PriceType {

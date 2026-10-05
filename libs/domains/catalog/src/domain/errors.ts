@@ -54,10 +54,61 @@ export class PurchaseNotFoundError extends Error {
   }
 }
 
-export class PlanAlreadyActiveError extends Error {
+export class GroupAlreadyActiveError extends Error {
+  constructor(readonly groupKey: string) {
+    super(
+      `This organization already has an active offer of the group "${groupKey}": change it instead`,
+    );
+    this.name = 'GroupAlreadyActiveError';
+  }
+}
+
+export class OfferGroupNotFoundError extends Error {
   constructor() {
-    super('This organization already has a plan: change it instead');
-    this.name = 'PlanAlreadyActiveError';
+    super('Offer group not found');
+    this.name = 'OfferGroupNotFoundError';
+  }
+}
+
+export class OfferGroupKeyTakenError extends Error {
+  constructor() {
+    super('An offer group with this key already exists');
+    this.name = 'OfferGroupKeyTakenError';
+  }
+}
+
+export class OfferGroupInUseError extends Error {
+  constructor() {
+    super('This group still has offers');
+    this.name = 'OfferGroupInUseError';
+  }
+}
+
+export class MarketNotFoundError extends Error {
+  constructor() {
+    super('Market not found');
+    this.name = 'MarketNotFoundError';
+  }
+}
+
+export class MarketKeyTakenError extends Error {
+  constructor() {
+    super('A market with this key already exists');
+    this.name = 'MarketKeyTakenError';
+  }
+}
+
+export class PriceCadenceTakenError extends Error {
+  constructor() {
+    super('An active price already exists for this offer, market and cadence: deactivate it first');
+    this.name = 'PriceCadenceTakenError';
+  }
+}
+
+export class TranslationNotFoundError extends Error {
+  constructor() {
+    super('Translation not found');
+    this.name = 'TranslationNotFoundError';
   }
 }
 

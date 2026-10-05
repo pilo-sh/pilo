@@ -6,6 +6,7 @@ import type {
   CHANGE_TIMINGS,
   ENTITLEMENT_MODES,
   ENTITLEMENT_TYPES,
+  GROUP_SELECTIONS,
   OFFER_KINDS,
   PRICE_INTERVALS,
   PRICE_TYPES,
@@ -15,6 +16,7 @@ import type {
 } from './catalog.constants.js';
 
 export type OfferKind = (typeof OFFER_KINDS)[number];
+export type GroupSelection = (typeof GROUP_SELECTIONS)[number];
 export type PriceType = (typeof PRICE_TYPES)[number];
 export type PriceInterval = (typeof PRICE_INTERVALS)[number];
 export type EntitlementType = (typeof ENTITLEMENT_TYPES)[number];
@@ -50,8 +52,10 @@ export interface AllocationDefinition {
 export interface OfferState {
   id: string;
   key: string;
+  // Internal name, for the admin; customers see translations.
   name: string;
   kind: OfferKind;
+  groupId: string | null;
   currentRevision: number;
   active: boolean;
   createdAt: Date;
@@ -70,6 +74,8 @@ export interface OfferRevisionState {
 export interface PriceState {
   id: string;
   offerId: string;
+  // null: the default price, used where no market-specific price exists.
+  marketId: string | null;
   type: PriceType;
   amount: number;
   currency: string;
@@ -92,7 +98,6 @@ export interface SubscriptionState {
   id: string;
   organizationId: string;
   offerId: string;
-  offerKind: OfferKind;
   revisionId: string;
   priceId: string;
   quantity: number;
@@ -143,10 +148,56 @@ export interface AllocationState {
 }
 
 export interface CatalogSettingsState {
-  defaultPlan: { offerId: string; priceId: string } | null;
+  // The group whose active offer is shown as the organization's primary offer.
+  primaryGroupId: string | null;
+  defaultLocale: string;
+  // Empty: any well-formed locale is accepted.
+  supportedLocales: string[];
   upgradeTiming: ChangeTiming;
   downgradeTiming: ChangeTiming;
   updatedAt: Date | null;
+}
+
+export interface OfferGroupState {
+  id: string;
+  key: string;
+  name: string;
+  selection: GroupSelection;
+  // SINGLE groups only: given to organizations with nothing active in the group.
+  defaultOfferId: string | null;
+  defaultPriceId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface MarketState {
+  id: string;
+  key: string;
+  name: string;
+  countries: string[];
+  currency: string;
+  active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Editorial and editable: contractual history, when needed, is snapshotted by the domain
+// that needs it (billing), never rebuilt from translations.
+export interface OfferTranslationState {
+  revisionId: string;
+  locale: string;
+  name: string;
+  shortDescription: string | null;
+  description: string | null;
+  highlights: string[];
+  updatedAt: Date;
+}
+
+export interface TranslationContent {
+  name: string;
+  shortDescription: string | null;
+  description: string | null;
+  highlights: string[];
 }
 
 export interface Period {

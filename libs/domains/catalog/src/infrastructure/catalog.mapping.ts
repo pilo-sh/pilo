@@ -1,8 +1,12 @@
 import { CatalogSettings } from '../domain/catalog-settings.js';
+import { Market } from '../domain/market.js';
+import { OfferGroup } from '../domain/offer-group.js';
+import { OfferTranslation } from '../domain/offer-translation.js';
 import type {
   AllocationReason,
   AllocationState,
   ChangeTiming,
+  GroupSelection,
   OfferKind,
   PendingChange,
   PriceInterval,
@@ -18,7 +22,10 @@ import { Subscription } from '../domain/subscription.js';
 import type {
   AllocationRow,
   CatalogSettingsRow,
+  MarketRow,
+  OfferGroupRow,
   OfferRevisionRow,
+  OfferTranslationRow,
   OfferRow,
   PriceRow,
   PurchaseRow,
@@ -44,14 +51,25 @@ export function toPrice(row: PriceRow): Price {
 
 export function toSettings(row: CatalogSettingsRow): CatalogSettings {
   return CatalogSettings.restore({
-    defaultPlan:
-      row.defaultOfferId && row.defaultPriceId
-        ? { offerId: row.defaultOfferId, priceId: row.defaultPriceId }
-        : null,
+    primaryGroupId: row.primaryGroupId,
+    defaultLocale: row.defaultLocale,
+    supportedLocales: row.supportedLocales,
     upgradeTiming: row.upgradeTiming as ChangeTiming,
     downgradeTiming: row.downgradeTiming as ChangeTiming,
     updatedAt: row.updatedAt,
   });
+}
+
+export function toGroup(row: OfferGroupRow): OfferGroup {
+  return OfferGroup.restore({ ...row, selection: row.selection as GroupSelection });
+}
+
+export function toMarket(row: MarketRow): Market {
+  return Market.restore(row);
+}
+
+export function toTranslation(row: OfferTranslationRow): OfferTranslation {
+  return OfferTranslation.restore(row);
 }
 
 export function toStoredPendingChange(change: PendingChange | null): StoredPendingChange | null {
@@ -61,7 +79,6 @@ export function toStoredPendingChange(change: PendingChange | null): StoredPendi
 export function toSubscription(row: SubscriptionRow): Subscription {
   return Subscription.restore({
     ...row,
-    offerKind: row.offerKind as OfferKind,
     status: row.status as SubscriptionStatus,
     pendingChange: row.pendingChange
       ? { ...row.pendingChange, effectiveAt: new Date(row.pendingChange.effectiveAt) }

@@ -15,6 +15,31 @@ CREATE TABLE "catalog_allocations" (
 );
 --> statement-breakpoint
 ALTER TABLE "catalog_allocations" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE TABLE "catalog_markets" (
+	"id" text PRIMARY KEY NOT NULL,
+	"key" text NOT NULL,
+	"name" text NOT NULL,
+	"countries" text[] NOT NULL,
+	"currency" text NOT NULL,
+	"active" boolean NOT NULL,
+	"created_at" timestamp with time zone NOT NULL,
+	"updated_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "catalog_markets_key_unique" UNIQUE("key")
+);
+--> statement-breakpoint
+CREATE TABLE "catalog_offer_groups" (
+	"id" text PRIMARY KEY NOT NULL,
+	"key" text NOT NULL,
+	"name" text NOT NULL,
+	"selection" text NOT NULL,
+	"default_offer_id" text,
+	"default_price_id" text,
+	"created_at" timestamp with time zone NOT NULL,
+	"updated_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "catalog_offer_groups_key_unique" UNIQUE("key"),
+	CONSTRAINT "catalog_offer_groups_selection_check" CHECK ("catalog_offer_groups"."selection" in ('SINGLE', 'MULTIPLE'))
+);
+--> statement-breakpoint
 CREATE TABLE "catalog_offer_revisions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"offer_id" text NOT NULL,
@@ -25,22 +50,35 @@ CREATE TABLE "catalog_offer_revisions" (
 	CONSTRAINT "catalog_offer_revisions_offer_number_unique" UNIQUE("offer_id","number")
 );
 --> statement-breakpoint
+CREATE TABLE "catalog_offer_translations" (
+	"revision_id" text NOT NULL,
+	"locale" text NOT NULL,
+	"name" text NOT NULL,
+	"short_description" text,
+	"description" text,
+	"highlights" text[] NOT NULL,
+	"updated_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "catalog_offer_translations_pk" PRIMARY KEY("revision_id","locale")
+);
+--> statement-breakpoint
 CREATE TABLE "catalog_offers" (
 	"id" text PRIMARY KEY NOT NULL,
 	"key" text NOT NULL,
 	"name" text NOT NULL,
 	"kind" text NOT NULL,
+	"group_id" text,
 	"current_revision" integer NOT NULL,
 	"active" boolean NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "catalog_offers_key_unique" UNIQUE("key"),
-	CONSTRAINT "catalog_offers_kind_check" CHECK ("catalog_offers"."kind" in ('plan', 'add_on'))
+	CONSTRAINT "catalog_offers_kind_check" CHECK ("catalog_offers"."kind" in ('plan', 'add_on', 'service'))
 );
 --> statement-breakpoint
 CREATE TABLE "catalog_prices" (
 	"id" text PRIMARY KEY NOT NULL,
 	"offer_id" text NOT NULL,
+	"market_id" text,
 	"type" text NOT NULL,
 	"amount" bigint NOT NULL,
 	"currency" text NOT NULL,
@@ -54,8 +92,9 @@ CREATE TABLE "catalog_prices" (
 --> statement-breakpoint
 CREATE TABLE "catalog_settings" (
 	"id" smallint PRIMARY KEY DEFAULT 1 NOT NULL,
-	"default_offer_id" text,
-	"default_price_id" text,
+	"primary_group_id" text,
+	"default_locale" text NOT NULL,
+	"supported_locales" text[] NOT NULL,
 	"upgrade_timing" text NOT NULL,
 	"downgrade_timing" text NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
@@ -82,7 +121,6 @@ CREATE TABLE "subscriptions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"offer_id" text NOT NULL,
-	"offer_kind" text NOT NULL,
 	"revision_id" text NOT NULL,
 	"price_id" text NOT NULL,
 	"quantity" integer NOT NULL,
@@ -102,7 +140,10 @@ CREATE TABLE "subscriptions" (
 --> statement-breakpoint
 ALTER TABLE "subscriptions" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "catalog_offer_revisions" ADD CONSTRAINT "catalog_offer_revisions_offer_fk" FOREIGN KEY ("offer_id") REFERENCES "public"."catalog_offers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "catalog_offer_translations" ADD CONSTRAINT "catalog_offer_translations_revision_fk" FOREIGN KEY ("revision_id") REFERENCES "public"."catalog_offer_revisions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "catalog_offers" ADD CONSTRAINT "catalog_offers_group_fk" FOREIGN KEY ("group_id") REFERENCES "public"."catalog_offer_groups"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "catalog_prices" ADD CONSTRAINT "catalog_prices_offer_fk" FOREIGN KEY ("offer_id") REFERENCES "public"."catalog_offers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "catalog_prices" ADD CONSTRAINT "catalog_prices_market_fk" FOREIGN KEY ("market_id") REFERENCES "public"."catalog_markets"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "purchases" ADD CONSTRAINT "purchases_offer_fk" FOREIGN KEY ("offer_id") REFERENCES "public"."catalog_offers"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "purchases" ADD CONSTRAINT "purchases_revision_fk" FOREIGN KEY ("revision_id") REFERENCES "public"."catalog_offer_revisions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "purchases" ADD CONSTRAINT "purchases_price_fk" FOREIGN KEY ("price_id") REFERENCES "public"."catalog_prices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -112,7 +153,6 @@ ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_price_fk" FOREIGN KEY 
 CREATE INDEX "catalog_allocations_organization_idx" ON "catalog_allocations" USING btree ("organization_id");--> statement-breakpoint
 CREATE INDEX "purchases_organization_idx" ON "purchases" USING btree ("organization_id");--> statement-breakpoint
 CREATE INDEX "purchases_revision_idx" ON "purchases" USING btree ("revision_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "subscriptions_live_plan_unique" ON "subscriptions" USING btree ("organization_id") WHERE "subscriptions"."offer_kind" = 'plan' and "subscriptions"."status" <> 'ended';--> statement-breakpoint
 CREATE INDEX "subscriptions_organization_idx" ON "subscriptions" USING btree ("organization_id");--> statement-breakpoint
 CREATE INDEX "subscriptions_revision_idx" ON "subscriptions" USING btree ("revision_id");--> statement-breakpoint
 CREATE POLICY "catalog_allocations_tenant_isolation" ON "catalog_allocations" AS PERMISSIVE FOR ALL TO public USING ("catalog_allocations"."organization_id" = current_setting('app.organization_id', true) or current_setting('app.cross_tenant', true) = 'on');--> statement-breakpoint

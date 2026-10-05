@@ -1,13 +1,18 @@
 import { HttpError } from '@pilo-platform/http';
 import { ID_PATTERN } from '@pilo-platform/ids';
 import type {
+  CatalogEntry,
   CatalogSettingsView,
   MigrationResult,
   OfferView,
   OrganizationCatalogView,
+  PriceView,
   PurchaseView,
   SubscriptionView,
 } from '../../application/catalog.types.js';
+import type { Market } from '../../domain/market.js';
+import type { OfferGroup } from '../../domain/offer-group.js';
+import type { OfferTranslation } from '../../domain/offer-translation.js';
 import {
   PRICE_ID_PREFIX,
   PURCHASE_ID_PREFIX,
@@ -17,26 +22,36 @@ import type { AllocationState } from '../../domain/catalog.types.js';
 import {
   AccessPendingError,
   CatalogInvalidError,
+  GroupAlreadyActiveError,
+  MarketKeyTakenError,
+  MarketNotFoundError,
+  OfferGroupInUseError,
+  OfferGroupKeyTakenError,
+  OfferGroupNotFoundError,
   OfferInUseError,
   OfferKeyTakenError,
   OfferNotFoundError,
   OrganizationNotFoundError,
   PermissionDeniedError,
   PersonNotAuthenticatedError,
-  PlanAlreadyActiveError,
+  PriceCadenceTakenError,
   PriceNotFoundError,
   PurchaseNotFoundError,
   RevisionNotFoundError,
   SubscriptionEndedError,
   SubscriptionNotFoundError,
+  TranslationNotFoundError,
 } from '../../domain/errors.js';
 import type { OfferRevision } from '../../domain/offer-revision.js';
 import type { Offer } from '../../domain/offer.js';
-import type { Price } from '../../domain/price.js';
 import { CATALOG_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './catalog.constants.js';
 import type {
   AllocationResponse,
+  CatalogEntryResponse,
   CatalogSettingsResponse,
+  GroupResponse,
+  MarketResponse,
+  TranslationResponse,
   CommerceResponse,
   EntitlementsResponse,
   MigrationResponse,
@@ -47,11 +62,12 @@ import type {
   SubscriptionResponse,
 } from './catalog.types.js';
 
-export function toPriceResponse(price: Price): PriceResponse {
+export function toPriceResponse(view: PriceView): PriceResponse {
   const { id, type, amount, currency, interval, intervalCount, active, createdAt } =
-    price.toState();
+    view.price.toState();
   return {
     id,
+    market: view.market?.key ?? null,
     type,
     amount,
     currency,
@@ -62,9 +78,33 @@ export function toPriceResponse(price: Price): PriceResponse {
   };
 }
 
-export function toRevisionResponse(revision: OfferRevision): RevisionResponse {
+export function toTranslationResponse(translation: OfferTranslation): TranslationResponse {
+  const { locale, name, shortDescription, description, highlights, updatedAt } =
+    translation.toState();
+  return {
+    locale,
+    name,
+    shortDescription,
+    description,
+    highlights,
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toRevisionResponse(
+  revision: OfferRevision,
+  translations: OfferTranslation[] = [],
+): RevisionResponse {
   const { number, entitlements, allocations, createdAt } = revision.toState();
-  return { number, entitlements, allocations, createdAt: createdAt.toISOString() };
+  return {
+    number,
+    translations: translations
+      .filter((translation) => translation.revisionId === revision.id)
+      .map(toTranslationResponse),
+    entitlements,
+    allocations,
+    createdAt: createdAt.toISOString(),
+  };
 }
 
 export function toOfferResponse(view: OfferView): OfferResponse {
@@ -75,9 +115,10 @@ export function toOfferResponse(view: OfferView): OfferResponse {
     key,
     name,
     kind,
+    group: view.group?.key ?? null,
     active,
     currentRevision,
-    revisions: view.revisions.map(toRevisionResponse),
+    revisions: view.revisions.map((revision) => toRevisionResponse(revision, view.translations)),
     prices: view.prices.map(toPriceResponse),
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
@@ -89,15 +130,63 @@ export function toMigrationResponse(result: MigrationResult): MigrationResponse 
 }
 
 export function toCatalogSettingsResponse(view: CatalogSettingsView): CatalogSettingsResponse {
-  const { defaultPlan, upgradeTiming, downgradeTiming, updatedAt } = view.settings.toState();
+  const { defaultLocale, supportedLocales, upgradeTiming, downgradeTiming, updatedAt } =
+    view.settings.toState();
   return {
-    defaultPlan:
-      defaultPlan && view.defaultPlanOfferKey
-        ? { offerKey: view.defaultPlanOfferKey, priceId: defaultPlan.priceId }
-        : null,
+    primaryGroupKey: view.primaryGroupKey,
+    defaultLocale,
+    supportedLocales,
     upgradeTiming,
     downgradeTiming,
     updatedAt: updatedAt?.toISOString() ?? null,
+  };
+}
+
+export function toGroupResponse(group: OfferGroup, offerKeys: Map<string, string>): GroupResponse {
+  const { key, name, selection, defaultOfferId, defaultPriceId, createdAt, updatedAt } =
+    group.toState();
+  return {
+    key,
+    name,
+    selection,
+    defaultOffer:
+      defaultOfferId && defaultPriceId
+        ? { offerKey: offerKeys.get(defaultOfferId) ?? defaultOfferId, priceId: defaultPriceId }
+        : null,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toMarketResponse(market: Market): MarketResponse {
+  const { key, name, countries, currency, active, createdAt, updatedAt } = market.toState();
+  return {
+    key,
+    name,
+    countries,
+    currency,
+    active,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toCatalogEntryResponse(entry: CatalogEntry): CatalogEntryResponse {
+  const translation = entry.translation?.toState() ?? null;
+  const { entitlements, allocations } = entry.revision.toState();
+  return {
+    key: entry.offer.key,
+    kind: entry.offer.kind,
+    group: entry.group ? { key: entry.group.key, selection: entry.group.selection } : null,
+    revision: entry.revision.number,
+    locale: translation?.locale ?? null,
+    name: translation?.name ?? entry.offer.toState().name,
+    shortDescription: translation?.shortDescription ?? null,
+    description: translation?.description ?? null,
+    highlights: translation?.highlights ?? [],
+    entitlements,
+    allocations,
+    prices: entry.prices.map(toPriceResponse),
   };
 }
 
@@ -166,13 +255,15 @@ export function toAllocationResponse(allocation: AllocationState): AllocationRes
 }
 
 export function toEntitlementsResponse(view: OrganizationCatalogView): EntitlementsResponse {
+  const primary = view.primaryOffer;
   return {
     entitlements: view.entitlements,
-    plan: view.plan
+    primaryOffer: primary
       ? {
-          key: view.plan.offer.key,
-          name: view.plan.offer.toState().name,
-          revision: view.plan.revision.number,
+          key: primary.offer.key,
+          name: primary.offer.toState().name,
+          revision: primary.revision.number,
+          origin: primary.origin,
         }
       : null,
   };
@@ -229,7 +320,14 @@ export function toCatalogHttpError(error: unknown): unknown {
     [SubscriptionNotFoundError, 404, CATALOG_ERROR_CODES.subscriptionNotFound],
     [SubscriptionEndedError, 409, CATALOG_ERROR_CODES.subscriptionEnded],
     [PurchaseNotFoundError, 404, CATALOG_ERROR_CODES.purchaseNotFound],
-    [PlanAlreadyActiveError, 409, CATALOG_ERROR_CODES.planAlreadyActive],
+    [GroupAlreadyActiveError, 409, CATALOG_ERROR_CODES.groupAlreadyActive],
+    [OfferGroupNotFoundError, 404, CATALOG_ERROR_CODES.groupNotFound],
+    [OfferGroupKeyTakenError, 409, CATALOG_ERROR_CODES.groupKeyTaken],
+    [OfferGroupInUseError, 409, CATALOG_ERROR_CODES.groupInUse],
+    [MarketNotFoundError, 404, CATALOG_ERROR_CODES.marketNotFound],
+    [MarketKeyTakenError, 409, CATALOG_ERROR_CODES.marketKeyTaken],
+    [PriceCadenceTakenError, 409, CATALOG_ERROR_CODES.priceCadenceTaken],
+    [TranslationNotFoundError, 404, CATALOG_ERROR_CODES.translationNotFound],
     [CatalogInvalidError, 400, CATALOG_ERROR_CODES.invalidRequest],
   ];
   if (error instanceof PermissionDeniedError) {

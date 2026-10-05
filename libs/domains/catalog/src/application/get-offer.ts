@@ -1,16 +1,11 @@
 import { OfferNotFoundError } from '../domain/errors.js';
-import type {
-  OfferRepository,
-  OfferRevisionRepository,
-  OfferView,
-  PriceRepository,
-} from './catalog.types.js';
+import type { OfferViews } from './offer-views.js';
+import type { OfferRepository, OfferView } from './catalog.types.js';
 
 export class GetOffer {
   constructor(
     private readonly offers: OfferRepository,
-    private readonly revisions: OfferRevisionRepository,
-    private readonly prices: PriceRepository,
+    private readonly views: OfferViews,
   ) {}
 
   async execute(input: { offerKey: string }): Promise<OfferView> {
@@ -18,10 +13,7 @@ export class GetOffer {
     if (!offer) {
       throw new OfferNotFoundError();
     }
-    const [revisions, prices] = await Promise.all([
-      this.revisions.listForOffer(offer.id),
-      this.prices.listForOffer(offer.id),
-    ]);
-    return { offer, revisions, prices };
+    const [view] = await this.views.describe([offer]);
+    return view!;
   }
 }

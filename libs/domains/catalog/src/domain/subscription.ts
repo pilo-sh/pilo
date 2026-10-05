@@ -2,7 +2,6 @@ import { QUANTITY_MAX } from './catalog.constants.js';
 import type {
   BillingCadence,
   CancelTiming,
-  OfferKind,
   PendingChange,
   SubscriptionState,
   SubscriptionStatus,
@@ -10,12 +9,9 @@ import type {
 import { CatalogInvalidError, SubscriptionEndedError } from './errors.js';
 import { boundary } from './periods.js';
 
-export function assertQuantity(quantity: number, kind: OfferKind): number {
+export function assertQuantity(quantity: number): number {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > QUANTITY_MAX) {
     throw new CatalogInvalidError(`quantity must be between 1 and ${QUANTITY_MAX}`);
-  }
-  if (kind === 'plan' && quantity !== 1) {
-    throw new CatalogInvalidError('A plan is subscribed once');
   }
   return quantity;
 }
@@ -29,7 +25,6 @@ export class Subscription {
     id: string;
     organizationId: string;
     offerId: string;
-    offerKind: OfferKind;
     revisionId: string;
     priceId: string;
     cadence: BillingCadence;
@@ -40,10 +35,9 @@ export class Subscription {
       id: input.id,
       organizationId: input.organizationId,
       offerId: input.offerId,
-      offerKind: input.offerKind,
       revisionId: input.revisionId,
       priceId: input.priceId,
-      quantity: assertQuantity(input.quantity, input.offerKind),
+      quantity: assertQuantity(input.quantity),
       status: 'active',
       startedAt: input.now,
       billingAnchor: input.now,
@@ -132,7 +126,7 @@ export class Subscription {
       offerId: change.offerId,
       revisionId: change.revisionId,
       priceId: change.priceId,
-      quantity: assertQuantity(change.quantity, this.state.offerKind),
+      quantity: assertQuantity(change.quantity),
       pendingChange: null,
       ...(restart
         ? {
@@ -152,7 +146,7 @@ export class Subscription {
       ...this.state,
       pendingChange: {
         ...change,
-        quantity: assertQuantity(change.quantity, this.state.offerKind),
+        quantity: assertQuantity(change.quantity),
         effectiveAt: this.state.currentPeriodEnd,
       },
       updatedAt: now,
@@ -195,10 +189,6 @@ export class Subscription {
 
   get offerId(): string {
     return this.state.offerId;
-  }
-
-  get offerKind(): OfferKind {
-    return this.state.offerKind;
   }
 
   get revisionId(): string {

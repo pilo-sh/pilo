@@ -2,13 +2,11 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
-  uniqueViolationConstraint,
   withTenantContext,
 } from '@pilo-platform/database';
 import { generateId } from '@pilo-platform/ids';
 import type { CommerceStore, OrganizationCommerce } from '../application/catalog.types.js';
 import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
-import { CATALOG_CONSTRAINTS } from './catalog.constants.js';
 import { toAllocation, toPurchase, toSubscription, toSubscriptionRow } from './catalog.mapping.js';
 import { catalogAllocations, purchases, subscriptions } from './catalog.schema.js';
 
@@ -102,18 +100,7 @@ export class PostgresCommerceStore implements CommerceStore {
         return rows.map(toAllocation);
       },
       insertSubscription: async (subscription) => {
-        // A savepoint keeps the transaction usable after a unique violation.
-        try {
-          await tx.transaction((savepoint) =>
-            savepoint.insert(subscriptions).values(toSubscriptionRow(subscription)),
-          );
-          return 'saved';
-        } catch (error) {
-          if (uniqueViolationConstraint(error) === CATALOG_CONSTRAINTS.uniqueLivePlan) {
-            return 'plan_exists';
-          }
-          throw error;
-        }
+        await tx.insert(subscriptions).values(toSubscriptionRow(subscription));
       },
       saveSubscription: async (subscription) => {
         const { id, ...row } = toSubscriptionRow(subscription);

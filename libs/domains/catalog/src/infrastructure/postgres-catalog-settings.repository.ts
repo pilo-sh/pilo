@@ -18,14 +18,8 @@ export class PostgresCatalogSettingsRepository implements CatalogSettingsReposit
   }
 
   async save(settings: CatalogSettings): Promise<void> {
-    const { defaultPlan, upgradeTiming, downgradeTiming, updatedAt } = settings.toState();
-    const values = {
-      defaultOfferId: defaultPlan?.offerId ?? null,
-      defaultPriceId: defaultPlan?.priceId ?? null,
-      upgradeTiming,
-      downgradeTiming,
-      updatedAt: updatedAt ?? new Date(),
-    };
+    const { updatedAt, ...state } = settings.toState();
+    const values = { ...state, updatedAt: updatedAt ?? new Date() };
     await this.db
       .insert(catalogSettings)
       .values({ id: CATALOG_SETTINGS_ROW_ID, ...values })

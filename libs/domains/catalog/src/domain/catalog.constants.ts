@@ -4,8 +4,14 @@ export const PRICE_ID_PREFIX = 'prc';
 export const SUBSCRIPTION_ID_PREFIX = 'sub';
 export const PURCHASE_ID_PREFIX = 'pur';
 export const ALLOCATION_ID_PREFIX = 'alc';
+export const OFFER_GROUP_ID_PREFIX = 'grp';
+export const MARKET_ID_PREFIX = 'mkt';
 
-export const OFFER_KINDS = ['plan', 'add_on'] as const;
+// Descriptive only: how offers combine is set by their group, never by their kind.
+export const OFFER_KINDS = ['plan', 'add_on', 'service'] as const;
+// SINGLE: at most one effectively active offer of the group per organization; MULTIPLE: any.
+export const GROUP_SELECTIONS = ['SINGLE', 'MULTIPLE'] as const;
+export const GROUP_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,49}$/;
 export const OFFER_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$/;
 export const OFFER_NAME_MAX_LENGTH = 100;
 
@@ -44,3 +50,18 @@ export const DAY_IN_MS = 86_400_000;
 export const DAYS_PER_WEEK = 7;
 export const MONTHS_PER_YEAR = 12;
 export const WEEKS_PER_YEAR = 52;
+
+// Markets: commercial zones, independent from locale and currency.
+export const MARKET_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
+export const COUNTRY_PATTERN = /^[A-Z]{2}$/;
+export const MAX_COUNTRIES_PER_MARKET = 250;
+
+// Editorial descriptions, per offer revision and locale.
+export const LOCALE_PATTERN = /^[a-z]{2,3}(-[A-Z]{2})?$/;
+export const LOCALE_SEPARATOR = '-';
+export const TRANSLATION_NAME_MAX_LENGTH = 100;
+export const SHORT_DESCRIPTION_MAX_LENGTH = 300;
+export const DESCRIPTION_MAX_LENGTH = 5000;
+export const MAX_HIGHLIGHTS = 20;
+export const HIGHLIGHT_MAX_LENGTH = 200;
+export const MAX_SUPPORTED_LOCALES = 50;

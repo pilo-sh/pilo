@@ -12,8 +12,9 @@ import type {
   SubscriptionView,
 } from './catalog.types.js';
 
-// Admin: changes the offer, price or quantity of a subscription, now (allocation
-// differential) or at the end of the period, following the instance's policies by default.
+// Admin: changes the offer (within its SINGLE group), price or quantity of a subscription,
+// now (allocation differential) or at the end of the period, following the instance's
+// policies by default.
 export class ChangeSubscription {
   constructor(
     private readonly deps: {
@@ -52,8 +53,13 @@ export class ChangeSubscription {
             priceType: 'recurring',
           })
         : null;
-      if (target && target.offer.kind !== subscription.offerKind) {
-        throw new CatalogInvalidError('A plan changes to a plan, an add-on to an add-on');
+      if (target) {
+        const group = currentOffer.groupId ? await reader.group(currentOffer.groupId) : null;
+        if (!group?.isExclusive || target.offer.groupId !== group.id) {
+          throw new CatalogInvalidError(
+            'An offer changes for another offer of the same SINGLE group',
+          );
+        }
       }
       const revision = target?.revision ?? (await reader.revision(subscription.revisionId));
       const price =

@@ -17,7 +17,7 @@ import type {
 } from './catalog.types.js';
 
 // Admin: records a one-time purchase (no payment): entitlements without end and one-time
-// allocations, no subscription.
+// allocations, no subscription. A SINGLE group still allows one active offer.
 export class PurchaseOffer {
   constructor(
     private readonly deps: {
@@ -44,13 +44,15 @@ export class PurchaseOffer {
       id: generateId(PURCHASE_ID_PREFIX),
       organizationId: input.organizationId,
       offerId: offer.id,
-      offerKind: offer.kind,
       revisionId: revision.id,
       priceId: price.id,
       quantity: input.quantity ?? 1,
       now,
     });
+    const reader = this.deps.engine.reader();
     return this.deps.store.forOrganization(input.organizationId, async (commerce) => {
+      await this.deps.engine.sync(commerce, reader, now);
+      await this.deps.engine.assertGroupAvailable(commerce, reader, offer);
       await commerce.insertPurchase(purchase);
       await commerce.grant(
         { organizationId: input.organizationId, purchaseId: purchase.id },
@@ -63,7 +65,7 @@ export class PurchaseOffer {
         }),
         now,
       );
-      return this.deps.engine.purchaseView(this.deps.engine.reader(), purchase);
+      return this.deps.engine.purchaseView(reader, purchase);
     });
   }
 }

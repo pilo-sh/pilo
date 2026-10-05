@@ -12,7 +12,8 @@ function normalizeName(name: string): string {
   return trimmed;
 }
 
-// Something the instance sells: a plan or an add-on. What it grants lives in its revisions.
+// Something the instance sells: a plan, a module, a bundle, an add-on or a service. What it
+// grants lives in its revisions; how it combines with others, in its group.
 export class Offer {
   private constructor(private state: OfferState) {}
 
@@ -21,6 +22,7 @@ export class Offer {
     key: string;
     name: string;
     kind: OfferKind;
+    groupId: string | null;
     now: Date;
   }): Offer {
     if (!OFFER_KEY_PATTERN.test(input.key)) {
@@ -33,6 +35,7 @@ export class Offer {
       key: input.key,
       name: normalizeName(input.name),
       kind: input.kind,
+      groupId: input.groupId,
       currentRevision: 1,
       active: true,
       createdAt: input.now,
@@ -53,6 +56,11 @@ export class Offer {
     };
   }
 
+  // Only for an offer never sold: the group decides how its subscriptions combine.
+  moveToGroup(groupId: string | null, now: Date): void {
+    this.state = { ...this.state, groupId, updatedAt: now };
+  }
+
   // A new revision becomes the one offered to new customers.
   publishRevision(number: number, now: Date): void {
     this.state = { ...this.state, currentRevision: number, updatedAt: now };
@@ -68,6 +76,10 @@ export class Offer {
 
   get kind(): OfferKind {
     return this.state.kind;
+  }
+
+  get groupId(): string | null {
+    return this.state.groupId;
   }
 
   get currentRevision(): number {
