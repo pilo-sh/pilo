@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo-platform/database';
 import { AddPrice } from './application/add-price.js';
 import { BrowseCatalog } from './application/browse-catalog.js';
@@ -16,6 +16,7 @@ import { GetCatalogSettings } from './application/get-catalog-settings.js';
 import { GetMyOrganizationCommerce } from './application/get-my-organization-commerce.js';
 import { GetOffer } from './application/get-offer.js';
 import { ListMarkets } from './application/list-markets.js';
+import { ListOrganizationAllocations } from './application/list-organization-allocations.js';
 import { ListOfferGroups } from './application/list-offer-groups.js';
 import { ListOffers } from './application/list-offers.js';
 import { MigrateRevision } from './application/migrate-revision.js';
@@ -68,9 +69,11 @@ import { CatalogController } from './presentation/http/catalog.controller.js';
 import { CommerceAdminController } from './presentation/http/commerce-admin.controller.js';
 import { CommerceController } from './presentation/http/commerce.controller.js';
 
+// Global, so that the apps/api bridges (also global) can use the exported use cases.
 // Use cases stay framework-free: they are wired here with factories. CATALOG_PERSON_RESOLVER
 // (identity) and CATALOG_ORGANIZATION_DIRECTORY (organizations) are provided by apps/api
 // bridges.
+@Global()
 @Module({
   controllers: [
     CatalogAdminController,
@@ -350,6 +353,12 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [COMMERCE_STORE, CommerceEngine],
     },
     {
+      provide: ListOrganizationAllocations,
+      useFactory: (store: CommerceStore, engine: CommerceEngine) =>
+        new ListOrganizationAllocations(store, engine),
+      inject: [COMMERCE_STORE, CommerceEngine],
+    },
+    {
       provide: DescribeOrganizationCommerce,
       useFactory: (
         store: CommerceStore,
@@ -372,5 +381,6 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ],
     },
   ],
+  exports: [ListOrganizationAllocations],
 })
 export class CatalogModule {}
