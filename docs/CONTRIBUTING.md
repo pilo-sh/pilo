@@ -120,6 +120,8 @@ ci(scope): description
 perf(scope): description
 ```
 
+Le scope est le nom d'un package (`api`, `worker`, `migrate`, `database`, `projects`…) ou `repo`, `ci`, `deps`, `docs`. Un nouveau package ajoute son scope dans `commitlint.config.mjs` (vérifié par `tools/architecture`).
+
 Exemples :
 
 ```text
