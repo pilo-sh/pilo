@@ -119,6 +119,7 @@ GET  /v1/admin/usage/pricing-versions
 - Montants stockés en **micro-crédits** (entiers, 1 crédit = 1 000 000 micro-crédits) : pas de calcul flottant. L'API expose des crédits décimaux (6 décimales au plus).
 - Taux en micro-crédits par unité ; coût d'une ligne = quantité × taux, arrondi au micro-crédit supérieur ; coût de l'événement = somme des lignes.
 - Le nom de l'unité commerciale est un réglage d'instance (`unitName`).
+- **Limite technique de Platform**, pas une règle métier : tout montant et tout résultat de calcul sur des montants (coût d'une ligne et d'un événement, solde après une allocation, dette, totaux de consommation) tient dans un entier sûr de micro-crédits, soit environ 9 milliards de crédits ; une quantité d'une ligne d'événement tient dans la même enveloppe (environ 9 milliards d'unités). Au-delà : 422 `CREDIT_LIMIT_EXCEEDED`. Le catalogue garde son domaine numérique générique ; c'est `usage` qui vérifie les **résultats**, pas seulement chaque entrée. Les colonnes sont déjà en `bigint` ; passer les montants en entiers 64 bits de bout en bout lèvera cette limite sans changer le modèle.
 
 ## 8. Allocations
 

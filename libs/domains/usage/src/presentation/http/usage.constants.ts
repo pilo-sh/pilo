@@ -14,6 +14,7 @@ export const USAGE_ERROR_CODES = {
   apiKeyNotFound: 'API_KEY_NOT_FOUND',
   apiKeyAlreadyLinked: 'API_KEY_ALREADY_LINKED',
   eventConflict: 'USAGE_EVENT_CONFLICT',
+  creditLimitExceeded: 'CREDIT_LIMIT_EXCEEDED',
 } as const;
 
 export const ORGANIZATION_ID_PREFIX = 'org';

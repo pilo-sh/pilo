@@ -11,6 +11,7 @@ import type {
   UsageReportRow,
 } from '../application/usage.types.js';
 import { DAY_IN_MS } from '../application/usage.constants.js';
+import { assertSafeMicro } from '../domain/micro.js';
 import { NO_PROJECT } from './usage.constants.js';
 import { toEvent, toGrant, toLedgerEntry } from './usage.mapping.js';
 import {
@@ -133,6 +134,8 @@ export class PostgresCreditsStore implements CreditsStore {
             });
         }
       },
+      // Costs must stay exact; quantity totals beyond the safe range only lose sub-unit
+      // precision in reports.
       usageSince: async (since) => {
         const [total] = await tx
           .select({ costMicro: sql<string>`coalesce(sum(${usageEvents.costMicro}), 0)` })
@@ -146,7 +149,10 @@ export class PostgresCreditsStore implements CreditsStore {
           where ${usageEvents.organizationId} = ${organizationId} and ${usageEvents.occurredAt} >= ${since}
           group by 1`);
         return {
-          costMicro: Number(total?.costMicro ?? 0),
+          costMicro: assertSafeMicro(
+            Number(total?.costMicro ?? 0),
+            'The consumption of the period',
+          ),
           quantityMicroByMeter: new Map(
             rows.rows.map((row) => [row.meter, Number(row.quantity_micro)]),
           ),
@@ -193,7 +199,7 @@ export class PostgresCreditsStore implements CreditsStore {
         return rows.map((row) => ({
           key: row.key,
           quantityMicro: Number(row.quantityMicro),
-          costMicro: Number(row.costMicro),
+          costMicro: assertSafeMicro(Number(row.costMicro), 'The consumption reported'),
           lines: Number(row.lines),
         }));
       },

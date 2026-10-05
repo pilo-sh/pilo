@@ -14,6 +14,7 @@ import {
   OrganizationNotFoundError,
   PermissionDeniedError,
   PersonNotAuthenticatedError,
+  CreditLimitExceededError,
   CredentialLinkedElsewhereError,
   CredentialNotFoundError,
   SourceForbiddenError,
@@ -179,6 +180,7 @@ export function toUsageHttpError(error: unknown): unknown {
     [CredentialNotFoundError, 404, USAGE_ERROR_CODES.apiKeyNotFound],
     [CredentialLinkedElsewhereError, 409, USAGE_ERROR_CODES.apiKeyAlreadyLinked],
     [UsageEventConflictError, 409, USAGE_ERROR_CODES.eventConflict],
+    [CreditLimitExceededError, 422, USAGE_ERROR_CODES.creditLimitExceeded],
     [UsageInvalidError, 400, USAGE_ERROR_CODES.invalidRequest],
   ];
   if (error instanceof PermissionDeniedError) {

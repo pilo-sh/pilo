@@ -48,6 +48,14 @@ export class UnknownSourceError extends Error {
   }
 }
 
+// An amount of credits, or a result computed from amounts, leaves the safe integer range of
+// micro-credits (MAX_SAFE_UNITS).
+export class CreditLimitExceededError extends Error {
+  constructor(what: string) {
+    super(`${what} exceeds the technical limit of Platform (about 9 billion credits)`);
+  }
+}
+
 export class CredentialNotFoundError extends Error {
   constructor() {
     super('API key not found or revoked');

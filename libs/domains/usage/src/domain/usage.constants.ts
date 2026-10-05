@@ -5,6 +5,11 @@ export const LEDGER_ENTRY_ID_PREFIX = 'led';
 // Amounts are integers of micro-credits: 1 credit = 1 000 000 micro-credits, no floating point.
 export const MICRO = 1_000_000;
 export const MICRO_DIGITS = 6;
+// Platform's technical limit, not a business rule: every amount and every result of arithmetic
+// on amounts (costs, balances, debt, totals) is a safe integer of millionths, so at most about
+// 9 billion credits, or units of a meter per event line.
+export const MAX_SAFE_UNITS = Math.floor(Number.MAX_SAFE_INTEGER / MICRO);
+// A manual gesture stays within a sane amount.
 export const MAX_CREDITS = 1_000_000_000;
 
 export const METER_KEY_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/;
@@ -20,7 +25,7 @@ export const MAX_DIMENSIONS = 10;
 
 export const EXTERNAL_ID_MAX_LENGTH = 200;
 export const MAX_EVENT_ITEMS = 50;
-export const QUANTITY_MAX = 1_000_000_000_000;
+export const QUANTITY_MAX = MAX_SAFE_UNITS;
 export const METADATA_MAX_BYTES = 4096;
 
 export const MAX_RULES_PER_VERSION = 500;

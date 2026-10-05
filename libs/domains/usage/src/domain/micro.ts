@@ -1,5 +1,5 @@
 import { MICRO, MICRO_DIGITS } from './usage.constants.js';
-import { UsageInvalidError } from './errors.js';
+import { CreditLimitExceededError, UsageInvalidError } from './errors.js';
 
 // A decimal with at most 6 decimals, as an integer of millionths.
 export function toMicro(value: number, field: string): number {
@@ -26,7 +26,20 @@ export function costMicro(quantityMicro: number, rateMicro: number): number {
   const divisor = BigInt(MICRO);
   const cost = product / divisor + (product % divisor === 0n ? 0n : 1n);
   if (cost > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new UsageInvalidError('The cost of this event is too large');
+    throw new CreditLimitExceededError('The cost of an event line');
   }
   return Number(cost);
+}
+
+// Guards every result of arithmetic on micro-credits: inputs may each be valid while their sum
+// is not.
+export function assertSafeMicro(value: number, what: string): number {
+  if (!Number.isSafeInteger(value)) {
+    throw new CreditLimitExceededError(what);
+  }
+  return value;
+}
+
+export function addMicro(a: number, b: number, what: string): number {
+  return assertSafeMicro(a + b, what);
 }

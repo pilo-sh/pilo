@@ -1,4 +1,5 @@
 import type { CreditGrant } from './credit-grant.js';
+import { addMicro } from './micro.js';
 
 // Spending order: the grants expiring first, those without expiry last, oldest first.
 function spendingOrder(a: CreditGrant, b: CreditGrant): number {
@@ -40,12 +41,16 @@ export class CreditAccount {
       taken.push({ grant, amount: part });
       rest -= part;
     }
-    this.debt += rest;
+    this.debt = addMicro(this.debt, rest, 'The debt');
     return { taken, debtAdded: rest };
   }
 
-  // A new grant pays the debt first.
+  // A new grant pays the debt first. The balance it leaves must stay representable.
   receive(grant: CreditGrant): number {
+    this.grants.reduce(
+      (sum, held) => addMicro(sum, held.remainingMicro, 'The balance after this grant'),
+      grant.remainingMicro,
+    );
     const repaid = grant.take(this.debt);
     this.debt -= repaid;
     this.grants.push(grant);
@@ -62,7 +67,7 @@ export class CreditAccount {
   available(now: Date): number {
     const spendable = this.grants
       .filter((grant) => grant.isSpendable(now))
-      .reduce((sum, grant) => sum + grant.remainingMicro, 0);
+      .reduce((sum, grant) => addMicro(sum, grant.remainingMicro, 'The balance'), 0);
     return spendable - this.debt;
   }
 

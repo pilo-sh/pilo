@@ -1,6 +1,7 @@
 import { GRANT_REASON_MAX_LENGTH } from './usage.constants.js';
 import type { CreditGrantState, GrantOrigin } from './usage.types.js';
 import { UsageInvalidError } from './errors.js';
+import { assertSafeMicro } from './micro.js';
 
 // Consumable credits added to an organization's balance, with an optional expiry.
 export class CreditGrant {
@@ -16,7 +17,8 @@ export class CreditGrant {
     grantedAt: Date;
     expiresAt: Date | null;
   }): CreditGrant {
-    if (!Number.isSafeInteger(input.amountMicro) || input.amountMicro <= 0) {
+    assertSafeMicro(input.amountMicro, 'A grant');
+    if (input.amountMicro <= 0) {
       throw new UsageInvalidError('A grant adds a positive amount of credits');
     }
     const reason = input.reason?.trim() || null;

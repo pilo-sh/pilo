@@ -35,8 +35,7 @@ export const METER_UNIT_PREFIX = 'meter:';
 export const METER_KEY_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/;
 export const ALLOCATION_CADENCES = ['once', 'week', 'month', 'year'] as const;
 export const ALLOCATION_EXPIRATIONS = ['end_of_period', 'never', 'after'] as const;
-// Credits become micro-credits in the usage domain: amounts stay within safe integers.
-export const ALLOCATION_AMOUNT_MAX = 1_000_000_000;
+export const ALLOCATION_AMOUNT_MAX = 1_000_000_000_000;
 export const EXPIRATION_DAYS_MAX = 3650;
 export const MAX_ALLOCATIONS_PER_REVISION = 20;
 

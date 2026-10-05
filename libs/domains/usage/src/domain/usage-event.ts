@@ -7,7 +7,7 @@ import {
 import type { RatedItem, UsageEventState, UsageItemInput } from './usage.types.js';
 import { UnknownMeterError, UsageInvalidError } from './errors.js';
 import { assertDimensions } from './dimensions.js';
-import { costMicro, toMicro } from './micro.js';
+import { addMicro, costMicro, toMicro } from './micro.js';
 import type { PricingVersion } from './pricing-version.js';
 
 // Consumption reported by a usage source, rated with the pricing version in force. Always
@@ -59,10 +59,10 @@ export class UsageEvent {
         costMicro: rule ? costMicro(quantityMicro, rule.rateMicro) : 0,
       };
     });
-    const total = items.reduce((sum, item) => sum + item.costMicro, 0);
-    if (!Number.isSafeInteger(total)) {
-      throw new UsageInvalidError('The cost of this event is too large');
-    }
+    const total = items.reduce(
+      (sum, item) => addMicro(sum, item.costMicro, 'The cost of the event'),
+      0,
+    );
     return new UsageEvent({
       id: input.id,
       organizationId: input.organizationId,

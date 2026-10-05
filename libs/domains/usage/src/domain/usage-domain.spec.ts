@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CreditAccount } from './credit-account.js';
 import { CreditGrant } from './credit-grant.js';
-import { UnknownMeterError, UsageInvalidError } from './errors.js';
+import { CreditLimitExceededError, UnknownMeterError, UsageInvalidError } from './errors.js';
 import { costMicro, toMicro } from './micro.js';
+import { MAX_SAFE_UNITS, MICRO } from './usage.constants.js';
 import { PricingVersion } from './pricing-version.js';
 import { UsageEvent } from './usage-event.js';
 
@@ -36,6 +37,21 @@ describe('micro-credits', () => {
     expect(costMicro(1_500_000, 1)).toBe(2);
     // 1e9 tokens at 0.004 credit: the product exceeds 2^53, exact with BigInt.
     expect(costMicro(1_000_000_000 * 1_000_000, 4000)).toBe(4_000_000_000_000);
+  });
+
+  it('refuses results beyond the safe range, even from valid inputs', () => {
+    // 9e9 units at 1 000 000 credits each: each input is valid, the cost is not.
+    expect(() => costMicro(MAX_SAFE_UNITS * MICRO, 1_000_000 * MICRO)).toThrow(
+      CreditLimitExceededError,
+    );
+    expect(() => grant('grt_huge', 1_000_000_000_000, null)).toThrow(CreditLimitExceededError);
+    // Two grants valid on their own, whose balance is not.
+    const half = Math.floor(MAX_SAFE_UNITS / 2) + 1;
+    const account = new CreditAccount([grant('grt_a', half, null)], 0);
+    expect(() => account.receive(grant('grt_b', half, null))).toThrow(CreditLimitExceededError);
+    // Debt accumulates within the same range.
+    const indebted = new CreditAccount([], Number.MAX_SAFE_INTEGER - 1);
+    expect(() => indebted.consume(2, now)).toThrow(CreditLimitExceededError);
   });
 });
 
