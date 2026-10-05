@@ -61,6 +61,8 @@ prc_   price
 sub_   subscription
 pur_   purchase
 alc_   allocation
+grp_   offer group
+mkt_   market
 key_   API key
 ear_   early access request
 ctm_   contact message
