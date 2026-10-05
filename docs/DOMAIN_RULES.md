@@ -189,7 +189,7 @@ Platform n'invente pas de métriques techniques dont le système du client est l
 
 ## Usage model
 
-Le modèle commercial suit l'ADR-008 : le catalogue (`docs/CATALOG.md`) décrit ce que le client achète et obtient, l'usage (`docs/USAGE.md`, propositions à valider, Issue #7) ce qu'il consomme et couvre notamment :
+Le modèle commercial suit l'ADR-008 : le catalogue (`docs/CATALOG.md`) décrit ce que le client achète et obtient, l'usage (`docs/USAGE.md`, étape B livrée, Issue #40) ce qu'il consomme et couvre notamment :
 
 - événements d'usage remontés par le client ;
 - règles de conversion configurables et leur versioning ;

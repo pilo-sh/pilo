@@ -63,6 +63,9 @@ pur_   purchase
 alc_   allocation
 grp_   offer group
 mkt_   market
+uev_   usage event
+grt_   credit grant
+led_   credit ledger entry
 key_   API key
 ear_   early access request
 ctm_   contact message

@@ -1,6 +1,6 @@
 # Platform — Usage et crédits
 
-> Statut : **proposition** (Issue #7, ADR-008), à valider avant implémentation. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
+> Statut : **étape B implémentée** (Issue #40, ADR-008) : compteurs, sources, événements, règles de tarif, allocations de crédits, ledger, agrégats. Les réservations et le règlement (§ 9, § 10) viennent avec l'étape C ; d'ici là, toute consommation est enregistrée et l'excédent devient une dette. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
 
 ## 1. Principe
 
@@ -43,6 +43,7 @@ GET  /v1/admin/usage/sources · PATCH /v1/admin/usage/sources/{key}   { displayN
 
 - L'authentification reste celle des clés API de l'instance (rotatives, révocables). Une clé peut être **liée à une source** : elle ne remonte alors que pour cette source. Une rotation de clé ne change pas la source, donc ne casse pas la déduplication.
 - Le modèle de clés existant (`api-keys`) reçoit seulement une liaison facultative vers une source ; pas de second système d'identifiants.
+- Étape B : la liaison clé → source n'est pas encore livrée ; toute clé API active de l'instance remonte pour n'importe quelle source active.
 
 ## 4. Événements d'usage
 
@@ -61,10 +62,11 @@ POST /v1/usage-events
   ],
   "metadata": { … }                     ← facultatif, non interprété
 }
-→ 201 { id, credits, pricingVersion, available }
+→ 201 { id, credits, pricingVersion, items, available }
 ```
 
-- Unicité sur `(source, id)`. Même clé et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`. La comparaison se fait sur une empreinte du contenu.
+- `reservationId` arrive avec l'étape C.
+- Unicité sur `(source, id)`, toutes organisations confondues : un id réutilisé pour une autre organisation est un contenu différent. Même clé et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`. La comparaison se fait sur une empreinte du contenu.
 - Un événement est toujours enregistré : la consommation a déjà eu lieu (§ 10).
 
 ## 5. Dimensions
@@ -117,7 +119,7 @@ Le catalogue définit deux sortes d'allocations (`docs/CATALOG.md` → Allocatio
 ```text
 CreditGrant
 - id, organization_id
-- origin        subscription | purchase | transition | migration | manual …  (+ référence catalogue)
+- origin        catalog (+ id de l'allocation du catalogue) | manual (+ motif)
 - amount, remaining
 - granted_at, expires_at (null = n'expire pas)
 - period_start  (allocations récurrentes)
@@ -127,7 +129,8 @@ CreditGrant
 POST /v1/admin/organizations/{id}/credit-grants   { credits, reason, expiresAt? }
 ```
 
-- Créées par le catalogue (abonnement, renouvellement, achat, transition, migration) par un port, ou par un geste manuel.
+- Importées depuis le catalogue (abonnement, renouvellement, achat, transition, migration) ou créées par un geste manuel.
+- Import **tiré** : à chaque mouvement ou lecture, `usage` lit les allocations de l'organisation par un port (le catalogue applique d'abord son renouvellement paresseux et ses offres par défaut) et importe celles qu'il n'a pas encore, dans l'ordre des périodes. L'import est idempotent par id d'allocation : le catalogue n'a pas à connaître `usage`, et aucune allocation ne se perd si un mouvement échoue.
 - Crédits disponibles = Σ `remaining` des allocations non expirées − dette − réservé en cours.
 - Une consommation puise d'abord dans les allocations qui **expirent le plus tôt** (sans expiration en dernier). Une allocation expirée écrit une entrée `expiry` au ledger pour son reste.
 
@@ -186,18 +189,19 @@ Politique de dépassement   que faire si la consommation réelle dépasse la ré
 ```text
 credit_ledger
 - id, organization_id
-- kind          grant | consumption | expiry | reservation | release | adjustment | debt
+- kind          grant | consumption | expiry | adjustment   (reservation, release : étape C)
 - amount (micro-crédits, signé), grant_id, usage_event_id, reservation_id
 - created_at
 ```
 
 - Append-only : rien n'est modifié ni supprimé ; une correction est une entrée `adjustment`.
+- Une consommation écrit son coût complet ; la part non couverte est la dette du compte. Invariant : Σ `remaining` des allocations − dette = Σ ledger.
 - Chaque mouvement de solde (débit, allocation, réservation, libération, expiration) écrit sa ligne dans la même transaction, sous verrou du compte de l'organisation.
 
 ## 12. Renouvellement des allocations
 
 - Les allocations de crédits récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation ; les quantités incluses de compteurs se calculent sur la même période.
-- Renouvellement paresseux (à la lecture, à la réservation ou au débit après la fin de période), idempotent (une allocation par organisation, définition et période), complété par un job périodique.
+- Renouvellement paresseux (à la lecture, à la réservation ou au débit après la fin de période), idempotent (une allocation par organisation, définition et période). Un job périodique pourra le compléter ; l'étape B ne s'appuie que sur le renouvellement paresseux.
 - L'expiration (`end_of_period`, `never`, durée) vient de la définition ; les gestes manuels choisissent la leur.
 
 ## 13. Transitions et allocations
@@ -225,6 +229,7 @@ GET /v1/organizations/{id}/usage?from&to&groupBy=day|meter|project   (session, b
 GET /v1/admin/organizations/{id}/ledger                               (admin)
 ```
 
+- Le rapport couvre chaque jour UTC touché par `[from, to)`, 366 jours au plus. `groupBy=project` regroupe sous une clé vide les événements sans projet.
 - **L'application de quotas est hors périmètre** : pas de moteur de quotas, pas de politique d'entitlements sur l'usage, pas de facturation du dépassement, tant qu'un besoin réel n'est pas décrit. Les agrégats permettront de les ajouter sans changer le modèle.
 
 ## Persistance
@@ -244,7 +249,7 @@ Les tables par organisation ont la RLS forcée, comme le reste.
 
 - `catalog` (`docs/CATALOG.md`) : offres, prix, droits, définitions d'allocations, abonnements, achats, transitions.
 - `usage` : compteurs, sources, événements, règles de tarif, allocations, réservations, règlement, ledger, agrégats.
-- Le catalogue publie les allocations vers `usage` par un port branché dans `apps/api/src/bridges` ; l'appartenance de la personne vient de `organizations` ; la liaison clé API → source vient de `api-keys`.
+- `usage` lit les allocations du catalogue par un port (`ALLOCATION_SOURCE`) branché dans `apps/api/src/bridges` sur le cas d'usage public `ListOrganizationAllocations` ; l'appartenance de la personne vient de `organizations` ; la liaison clé API → source viendra de `api-keys`.
 
 ## 16. Profil Pilo
 
@@ -272,10 +277,11 @@ BFF ou Core ── settle à la fin de l'opération ──▶ Platform
 
 Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») restent du côté de Pilo : Platform ne les connaît pas.
 
-## Décisions à valider
+## Décisions
 
 1. Découpage catalogue / usage et mécanismes / politiques (ADR-008), et le profil Pilo.
 2. Réservations obligatoires pour autoriser une opération (plus de vérification `balance > 0`).
 3. Consommation réelle toujours enregistrée ; les limites ne bloquent que les prochaines réservations.
 4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.
-5. Ordre de livraison : (A) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
+5. Ordre de livraison : (A, livré) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
+6. Allocations de crédits tirées du catalogue par `usage` (import idempotent par id d'allocation), plutôt que poussées par le catalogue ; liaison clé API → source reportée.
