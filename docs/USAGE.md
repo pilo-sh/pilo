@@ -72,7 +72,7 @@ POST /v1/usage-events
 → 201 { id, credits, pricingVersion, items, available }
 ```
 
-- `reservationId` : une réservation de la même organisation et de la même source, sinon 422 `UNKNOWN_RESERVATION`. Le coût de l'événement compte contre elle, quel que soit son statut (§ 9).
+- `reservationId` : une réservation **en cours** de la même organisation et de la même source, sinon 422 `UNKNOWN_RESERVATION` ; une réservation réglée, libérée ou échue donne 409 `RESERVATION_CLOSED` (§ 9).
 - Unicité sur `(source, id)`, toutes organisations confondues : un producteur émet des ids uniques dans tout l'espace de sa source (UUID, ULID, ou un id d'opération déjà unique). Piège à éviter : `orgA: event-42` puis `orgB: event-42` ; le second a un contenu différent, il est refusé.
 - Même id et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`.
 - Le contenu se compare sur une empreinte canonique (clés triées, sha256) des champs sémantiques : source, id, organisation, projet, `occurredAt` et les lignes (compteur, quantité, dimensions). Les dimensions y figurent puisqu'elles choisissent le tarif.
@@ -185,19 +185,27 @@ Règlement     rapproche les deux et libère le reste
 Invariants :
 
 1. Une réservation n'écrit rien dans le ledger ; sa libération et son expiration non plus.
-2. Une réservation en cours réduit la capacité réservable : `retenu = montant − consommé` (au moins 0) tant qu'elle est `PENDING` et non échue.
+2. Une réservation en cours réduit la capacité réservable de ce qu'elle retient **encore** : `retenu = max(montant − consommé, 0)` tant qu'elle est `PENDING` et non échue. L'usage déjà enregistré est déduit des crédits par le ledger : il n'est jamais retenu une seconde fois.
 3. Une réservation ne modifie jamais le reste des grants et ne possède aucun grant.
 4. L'expiration d'un grant (ou une future révocation) n'annule jamais une réservation déjà accordée : l'autorisation tient, le règlement peut alors produire une dette.
-5. Le règlement garde l'usage réel, même si les crédits ont changé depuis la réservation.
+5. Le règlement garde l'usage réel, même si les crédits ont changé depuis la réservation. Il est **final** : une réservation réglée, libérée ou échue n'accepte plus de nouvel événement (409 `RESERVATION_CLOSED`) ; le renvoi d'un événement déjà enregistré reste idempotent ; la source rapporte une consommation tardive sans `reservationId`, elle n'est donc jamais perdue.
 6. Un dépassement devient une dette, au fil des événements.
 7. `reserve` est idempotent par `(source, idempotencyKey)` (même contenu → même réservation) ; `settle` et `release` sont idempotents ; régler une réservation libérée ou échue, ou libérer une réservation réglée, donne 409 `RESERVATION_CLOSED`.
 8. Toutes les mutations comptables d'une organisation (réservations, événements, octrois, expirations, et la future révocation) passent sous le même verrou : deux appels concurrents ne réservent jamais les mêmes crédits.
 
-- **Capacité réservable** = crédits disponibles (moins la dette) − retenu des réservations en cours, + la limite de dette sous `ALLOW_DEBT`.
+- **Capacité réservable**, définition canonique unique :
+
+```text
+retenu      = Σ max(montant − consommé, 0)     réservations PENDING non échues
+disponible  = Σ reste des grants utilisables − dette      (net : la dette n'existe que sans crédit utilisable)
+capacité    = disponible − retenu + (ALLOW_DEBT ? limite de dette : 0)
+```
+
+  La dette n'est soustraite qu'une fois, dans `disponible`. Exemples : 100 crédits, A réserve 80 et consomme 30 sans régler : 70 disponibles, A retient 50, capacité 20 ; A consomme 90 : 10 disponibles, A retient 0, capacité 10.
 - Une réservation appartient à la **source** de la clé API qui l'a créée : seule cette source la lit, la règle, la libère ou lui rattache des événements ; les autres reçoivent 404. Les clés d'idempotence sont uniques dans tout l'espace de la source, comme les ids d'événements.
-- Les événements portant `reservationId` consomment comme les autres (grants qui expirent en premier, puis dette) et augmentent le `consumed` de la réservation. Un événement arrivé après le règlement, la libération ou l'expiration est enregistré quand même.
+- Les événements portant `reservationId` consomment comme les autres (grants qui expirent en premier, puis dette) et augmentent le `consumed` de la réservation. Le contrôle du statut et le règlement passent sous le même verrou : pas de course entre un événement et un `settle`.
 - Durée de vie : `expiresAt` fourni par l'appelant, sinon la durée par défaut de l'instance ; au-delà du maximum de l'instance, 400. `reservation.expiresAt` (l'autorisation n'est plus utilisable) est indépendant de `grant.expiresAt` (ces crédits ne sont plus disponibles).
-- Expiration paresseuse, comme le renouvellement : à chaque interaction de l'organisation.
+- Expiration paresseuse, comme le renouvellement : sans job, une réservation échue ne retient plus rien dès la prochaine interaction de l'organisation, passe `EXPIRED` et n'écrit rien au ledger.
 - Authentification : clé API liée à une source ; la personne n'a pas besoin d'être identifiée.
 
 ## 10. Règlement (settlement)
