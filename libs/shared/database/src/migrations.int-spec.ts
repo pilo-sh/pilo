@@ -32,6 +32,11 @@ describe('runMigrations', () => {
       'auth_verifications',
       'authentication_attempts',
       'auto_created_organizations',
+      'catalog_allocations',
+      'catalog_offer_revisions',
+      'catalog_offers',
+      'catalog_prices',
+      'catalog_settings',
       'contact_messages',
       'contact_settings',
       'contact_topics',
@@ -53,8 +58,10 @@ describe('runMigrations', () => {
       'project_pins',
       'project_settings',
       'projects',
+      'purchases',
       'rate_limit_counters',
       'roles',
+      'subscriptions',
     ]);
   });
 });

@@ -19,4 +19,8 @@ export const TENANT_SETTINGS = {
   accountEmail: 'app.account_email',
   tokenHash: 'app.token_hash',
   projectId: 'app.project_id',
+  crossTenant: 'app.cross_tenant',
 } as const;
+
+// Value of the cross-tenant setting for explicit admin operations across organizations.
+export const CROSS_TENANT_ON = 'on';

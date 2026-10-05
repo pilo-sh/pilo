@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import type { DatabaseConfig } from '@pilo-platform/config';
 import {
+  CROSS_TENANT_ON,
   PG_FOREIGN_KEY_VIOLATION,
   PG_UNIQUE_VIOLATION,
   READINESS_TIMEOUT_MS,
@@ -79,6 +80,6 @@ export async function setTenantContext(
   context: TenantContext,
 ): Promise<void> {
   await tx.execute(
-    sql`select set_config(${TENANT_SETTINGS.organizationId}, ${context.organizationId ?? ''}, true), set_config(${TENANT_SETTINGS.accountId}, ${context.accountId ?? ''}, true), set_config(${TENANT_SETTINGS.accountEmail}, ${context.accountEmail ?? ''}, true), set_config(${TENANT_SETTINGS.tokenHash}, ${context.tokenHash ?? ''}, true), set_config(${TENANT_SETTINGS.projectId}, ${context.projectId ?? ''}, true)`,
+    sql`select set_config(${TENANT_SETTINGS.organizationId}, ${context.organizationId ?? ''}, true), set_config(${TENANT_SETTINGS.accountId}, ${context.accountId ?? ''}, true), set_config(${TENANT_SETTINGS.accountEmail}, ${context.accountEmail ?? ''}, true), set_config(${TENANT_SETTINGS.tokenHash}, ${context.tokenHash ?? ''}, true), set_config(${TENANT_SETTINGS.projectId}, ${context.projectId ?? ''}, true), set_config(${TENANT_SETTINGS.crossTenant}, ${context.crossTenant ? CROSS_TENANT_ON : ''}, true)`,
   );
 }
