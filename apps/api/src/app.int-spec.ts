@@ -270,6 +270,29 @@ describe('Platform API', () => {
   const runtime = () => ({ authorization: `Bearer ${apiKey}` });
   const visitor = (ip = '203.0.113.7') => ({ ...runtime(), 'x-client-ip': ip });
 
+  // A person with granted access (the default) and a session.
+  const signUpAs = async (firstName: string, ip: string) => {
+    const email = `${firstName.toLowerCase()}@example.com`;
+    await http()
+      .post('/v1/auth/sign-up')
+      .set(visitor(ip))
+      .send({ email, password: 'correct-horse-battery', firstName, locale: 'fr' })
+      .expect(202);
+    const verified = await http()
+      .post('/v1/auth/sign-up/verify')
+      .set(visitor(ip))
+      .send({ email, code: await latestCode(email) })
+      .expect(200);
+    const { session, account } = verified.body as {
+      session: { token: string };
+      account: { id: string };
+    };
+    return {
+      accountId: account.id,
+      as: () => ({ ...runtime(), 'x-session-token': session.token }),
+    };
+  };
+
   beforeAll(async () => {
     app = await createApp(configFor(testDatabaseUrl()));
     await app.init();
@@ -1330,6 +1353,201 @@ describe('Platform API', () => {
         .set(admin)
         .send({ access: 'GRANTED' })
         .expect(404);
+    });
+  });
+
+  describe('organizations', () => {
+    it('creates the first organization automatically, once', async () => {
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({ autoCreateOrganization: true, defaultOrganizationName: 'Espace de {firstName}' })
+        .expect(200);
+      const ada = await signUpAs('Ada', '203.0.113.10');
+      const [first, second] = await Promise.all([
+        http().get('/v1/organizations').set(ada.as()).expect(200),
+        http().get('/v1/organizations').set(ada.as()).expect(200),
+      ]);
+      expect(first.body.items).toEqual([
+        expect.objectContaining({
+          id: expect.stringMatching(/^org_/),
+          name: 'Espace de Ada',
+          createdBy: ada.accountId,
+          role: { id: 'rol_builtin_owner', name: 'Owner' },
+          permissions: expect.arrayContaining(['organization.delete', 'project.share']),
+        }),
+      ]);
+      expect(second.body.items).toEqual(first.body.items);
+    });
+
+    it('requires a valid session and granted access', async () => {
+      const missing = await http().get('/v1/organizations').set(runtime()).expect(401);
+      expect(missing.body.code).toBe('SESSION_REQUIRED');
+      const invalid = await http()
+        .get('/v1/organizations')
+        .set({ ...runtime(), 'x-session-token': 'nope' })
+        .expect(401);
+      expect(invalid.body.code).toBe('SESSION_INVALID');
+      const ada = await signUpAs('Ada', '203.0.113.11');
+      await http()
+        .patch(`/v1/admin/accounts/${ada.accountId}`)
+        .set(admin)
+        .send({ access: 'WAITLIST' })
+        .expect(200);
+      const pending = await http().get('/v1/organizations').set(ada.as()).expect(403);
+      expect(pending.body.code).toBe('ACCESS_PENDING');
+    });
+
+    it('manages an organization, its members and roles', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.12');
+      const bob = await signUpAs('Bob', '203.0.113.13');
+      const created = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: ' Acme ' })
+        .expect(201);
+      const organizationId = created.body.id as string;
+      expect(created.body).toMatchObject({ name: 'Acme', role: { id: 'rol_builtin_owner' } });
+
+      // Bob is not a member: the organization does not exist for him.
+      const hidden = await http()
+        .get(`/v1/organizations/${organizationId}`)
+        .set(bob.as())
+        .expect(404);
+      expect(hidden.body.code).toBe('ORGANIZATION_NOT_FOUND');
+      await http().get('/v1/organizations/org_unknown').set(ada.as()).expect(404);
+
+      // Members join through invitations (#6): inserted directly here.
+      await pool.query(
+        `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at)
+         values ('mem_01jbz3k6w0q8m2v4t6y8a0c2e4', $1, $2, 'rol_builtin_member', now(), now())`,
+        [organizationId, bob.accountId],
+      );
+      const forbidden = await http()
+        .patch(`/v1/organizations/${organizationId}`)
+        .set(bob.as())
+        .send({ name: 'Bob Inc' })
+        .expect(403);
+      expect(forbidden.body).toMatchObject({
+        code: 'FORBIDDEN',
+        details: { permission: 'organization.update' },
+      });
+      await http()
+        .patch(`/v1/organizations/${organizationId}`)
+        .set(ada.as())
+        .send({ name: 'Acme Inc' })
+        .expect(200);
+
+      const members = await http()
+        .get(`/v1/organizations/${organizationId}/members`)
+        .set(bob.as())
+        .expect(200);
+      expect(members.body.items).toEqual([
+        expect.objectContaining({
+          accountId: ada.accountId,
+          firstName: 'Ada',
+          email: 'ada@example.com',
+        }),
+        expect.objectContaining({
+          id: 'mem_01jbz3k6w0q8m2v4t6y8a0c2e4',
+          role: { id: 'rol_builtin_member', name: 'Member' },
+        }),
+      ]);
+      const adaMembershipId = created.body.membershipId as string;
+      const lastOwner = await http()
+        .delete(`/v1/organizations/${organizationId}/members/${adaMembershipId}`)
+        .set(ada.as())
+        .expect(409);
+      expect(lastOwner.body.code).toBe('LAST_OWNER');
+
+      // A custom role created by the admin, with a permission of the customer's product.
+      const role = await http()
+        .post('/v1/admin/roles')
+        .set(admin)
+        .send({
+          name: 'Publisher',
+          scope: 'organization',
+          permissions: ['project.view', 'pilo:apps.publish'],
+        })
+        .expect(201);
+      const promoted = await http()
+        .patch(`/v1/organizations/${organizationId}/members/mem_01jbz3k6w0q8m2v4t6y8a0c2e4`)
+        .set(ada.as())
+        .send({ roleId: role.body.id })
+        .expect(200);
+      expect(promoted.body.role).toEqual({ id: role.body.id, name: 'Publisher' });
+      const bobView = await http()
+        .get(`/v1/organizations/${organizationId}`)
+        .set(bob.as())
+        .expect(200);
+      expect(bobView.body.permissions).toEqual(['project.view', 'pilo:apps.publish']);
+      const inUse = await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(409);
+      expect(inUse.body.code).toBe('ROLE_IN_USE');
+
+      const roles = await http()
+        .get(`/v1/organizations/${organizationId}/roles`)
+        .set(bob.as())
+        .expect(200);
+      expect(roles.body.items.map((item: { id: string }) => item.id)).toEqual(
+        expect.arrayContaining(['rol_builtin_owner', 'rol_builtin_viewer', role.body.id]),
+      );
+
+      // Bob leaves; then Ada deletes the organization.
+      await http()
+        .delete(`/v1/organizations/${organizationId}/members/mem_01jbz3k6w0q8m2v4t6y8a0c2e4`)
+        .set(bob.as())
+        .expect(204);
+      await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(204);
+      await http().delete(`/v1/organizations/${organizationId}`).set(ada.as()).expect(204);
+      await http().get(`/v1/organizations/${organizationId}`).set(ada.as()).expect(404);
+    });
+
+    it('lets the admin manage roles and lists the permission catalog', async () => {
+      const permissions = await http().get('/v1/admin/permissions').set(admin).expect(200);
+      expect(permissions.body.project).toEqual([
+        'project.view',
+        'project.edit',
+        'project.delete',
+        'project.share',
+      ]);
+      const projectRoles = await http().get('/v1/admin/roles?scope=project').set(admin).expect(200);
+      expect(projectRoles.body.items.map((item: { key: string }) => item.key)).toEqual([
+        'editor',
+        'viewer',
+      ]);
+
+      const invalid = await http()
+        .post('/v1/admin/roles')
+        .set(admin)
+        .send({ name: 'Bad', scope: 'project', permissions: ['members.manage'] })
+        .expect(400);
+      expect(invalid.body.code).toBe('INVALID_REQUEST');
+      const role = await http()
+        .post('/v1/admin/roles')
+        .set(admin)
+        .send({ name: 'Client', scope: 'project', permissions: ['project.view'] })
+        .expect(201);
+      const taken = await http()
+        .post('/v1/admin/roles')
+        .set(admin)
+        .send({ name: 'Client', scope: 'project', permissions: [] })
+        .expect(409);
+      expect(taken.body.code).toBe('ROLE_NAME_TAKEN');
+      const updated = await http()
+        .patch(`/v1/admin/roles/${role.body.id}`)
+        .set(admin)
+        .send({ permissions: ['project.view', 'project.edit'] })
+        .expect(200);
+      expect(updated.body.permissions).toEqual(['project.edit', 'project.view']);
+      const owner = await http()
+        .patch('/v1/admin/roles/rol_builtin_owner')
+        .set(admin)
+        .send({ name: 'Boss' })
+        .expect(409);
+      expect(owner.body.code).toBe('ROLE_PROTECTED');
+      await http().delete('/v1/admin/roles/rol_builtin_viewer').set(admin).expect(409);
+      await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(204);
+      await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(404);
     });
   });
 });

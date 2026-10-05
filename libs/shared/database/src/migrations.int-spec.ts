@@ -31,6 +31,7 @@ describe('runMigrations', () => {
       'auth_users',
       'auth_verifications',
       'authentication_attempts',
+      'auto_created_organizations',
       'contact_messages',
       'contact_settings',
       'contact_topics',
@@ -41,7 +42,11 @@ describe('runMigrations', () => {
       'email_templates',
       'identity_settings',
       'oauth_providers',
+      'organization_memberships',
+      'organization_settings',
+      'organizations',
       'rate_limit_counters',
+      'roles',
     ]);
   });
 });

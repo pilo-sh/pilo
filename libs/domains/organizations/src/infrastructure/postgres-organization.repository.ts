@@ -1,0 +1,91 @@
+import { and, asc, eq, isNull } from 'drizzle-orm';
+import {
+  type Database,
+  type DatabaseTransaction,
+  withTenantContext,
+} from '@pilo-platform/database';
+import type { MemberAccess, OrganizationRepository } from '../application/organizations.types.js';
+import type { Membership } from '../domain/membership.js';
+import type { Organization } from '../domain/organization.js';
+import { toMembership, toOrganization, toRole } from './organizations.mapping.js';
+import {
+  autoCreatedOrganizations,
+  organizationMemberships,
+  organizations,
+  roles,
+} from './organizations.schema.js';
+
+export class PostgresOrganizationRepository implements OrganizationRepository {
+  constructor(private readonly db: Database) {}
+
+  listForAccount(accountId: string): Promise<MemberAccess[]> {
+    return withTenantContext(this.db, { accountId }, (tx) => this.accesses(tx, accountId));
+  }
+
+  async findAccess(organizationId: string, accountId: string): Promise<MemberAccess | null> {
+    const [access] = await withTenantContext(this.db, { accountId }, (tx) =>
+      this.accesses(tx, accountId, organizationId),
+    );
+    return access ?? null;
+  }
+
+  async create(organization: Organization, owner: Membership): Promise<void> {
+    await withTenantContext(this.db, { organizationId: organization.id }, async (tx) => {
+      await tx.insert(organizations).values(organization.toState());
+      await tx.insert(organizationMemberships).values(owner.toState());
+    });
+  }
+
+  createAutomatically(organization: Organization, owner: Membership): Promise<boolean> {
+    return withTenantContext(this.db, { organizationId: organization.id }, async (tx) => {
+      // Concurrent first visits wait on this key: only one creates the organization.
+      const claimed = await tx
+        .insert(autoCreatedOrganizations)
+        .values({
+          accountId: owner.accountId,
+          organizationId: organization.id,
+          createdAt: organization.toState().createdAt,
+        })
+        .onConflictDoNothing()
+        .returning({ accountId: autoCreatedOrganizations.accountId });
+      if (claimed.length === 0) {
+        return false;
+      }
+      await tx.insert(organizations).values(organization.toState());
+      await tx.insert(organizationMemberships).values(owner.toState());
+      return true;
+    });
+  }
+
+  async save(organization: Organization): Promise<void> {
+    const { id, ...state } = organization.toState();
+    await withTenantContext(this.db, { organizationId: id }, (tx) =>
+      tx.update(organizations).set(state).where(eq(organizations.id, id)),
+    );
+  }
+
+  private async accesses(
+    tx: DatabaseTransaction,
+    accountId: string,
+    organizationId?: string,
+  ): Promise<MemberAccess[]> {
+    const rows = await tx
+      .select({ organization: organizations, membership: organizationMemberships, role: roles })
+      .from(organizationMemberships)
+      .innerJoin(organizations, eq(organizations.id, organizationMemberships.organizationId))
+      .innerJoin(roles, eq(roles.id, organizationMemberships.roleId))
+      .where(
+        and(
+          eq(organizationMemberships.accountId, accountId),
+          isNull(organizations.deletedAt),
+          organizationId === undefined ? undefined : eq(organizations.id, organizationId),
+        ),
+      )
+      .orderBy(asc(organizationMemberships.createdAt), asc(organizationMemberships.id));
+    return rows.map((row) => ({
+      organization: toOrganization(row.organization),
+      membership: toMembership(row.membership),
+      role: toRole(row.role),
+    }));
+  }
+}

@@ -9,6 +9,7 @@ import { EncryptionModule } from '@pilo-platform/encryption';
 import { IdentityModule } from '@pilo-platform/identity';
 import { JobsModule } from '@pilo-platform/jobs';
 import { NotificationsModule } from '@pilo-platform/notifications';
+import { OrganizationsModule } from '@pilo-platform/organizations';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
 import { API_CONFIG } from './api.constants.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
@@ -34,6 +35,7 @@ export class AppModule {
         EarlyAccessModule,
         ContactModule,
         NotificationsModule,
+        OrganizationsModule,
       ],
       controllers: [HealthController],
       providers: [

@@ -50,6 +50,13 @@
       "when": 1791152110870,
       "tag": "0006_oauth_provider_types",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791158309751,
+      "tag": "0007_organizations",
+      "breakpoints": true
     }
   ]
 }

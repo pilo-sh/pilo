@@ -1,0 +1,178 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import { CreateRole } from '../../application/create-role.js';
+import { DeleteRole } from '../../application/delete-role.js';
+import { GetOrganizationSettings } from '../../application/get-organization-settings.js';
+import { ListPermissions } from '../../application/list-permissions.js';
+import { ListRoles } from '../../application/list-roles.js';
+import { UpdateOrganizationSettings } from '../../application/update-organization-settings.js';
+import { UpdateRole } from '../../application/update-role.js';
+import { ROLE_SCOPES } from '../../domain/organizations.constants.js';
+import { ROLE_ID_EXAMPLE } from './organizations.constants.js';
+import { isRoleId } from './organizations.ids.js';
+import {
+  roleNotFound,
+  toOrganizationSettingsResponse,
+  toOrganizationsHttpError,
+  toPermissionCatalogResponse,
+  toRoleResponse,
+} from './organizations.mapper.js';
+import {
+  CREATE_ROLE_OPENAPI,
+  createRoleSchema,
+  ORGANIZATION_SETTINGS_OPENAPI,
+  ORGANIZATION_SETTINGS_RESPONSE_OPENAPI,
+  organizationSettingsSchema,
+  PERMISSION_CATALOG_RESPONSE_OPENAPI,
+  ROLE_LIST_RESPONSE_OPENAPI,
+  ROLE_RESPONSE_OPENAPI,
+  roleListQuerySchema,
+  UPDATE_ROLE_OPENAPI,
+  updateRoleSchema,
+} from './organizations.schemas.js';
+import type {
+  CreateRoleBody,
+  OrganizationSettingsBody,
+  OrganizationSettingsResponse,
+  PermissionCatalogResponse,
+  RoleListQuery,
+  RoleListResponse,
+  RoleResponse,
+  UpdateRoleBody,
+} from './organizations.types.js';
+
+// Instance configuration of organizations (ADR-007): roles are instance data.
+@ApiTags('Admin · Organizations')
+@AdminRoute()
+@Controller('admin')
+export class OrganizationsAdminController {
+  constructor(
+    @Inject(CreateRole) private readonly createRole: CreateRole,
+    @Inject(ListRoles) private readonly listRoles: ListRoles,
+    @Inject(UpdateRole) private readonly updateRole: UpdateRole,
+    @Inject(DeleteRole) private readonly deleteRole: DeleteRole,
+    @Inject(ListPermissions) private readonly listPermissions: ListPermissions,
+    @Inject(GetOrganizationSettings) private readonly getSettings: GetOrganizationSettings,
+    @Inject(UpdateOrganizationSettings)
+    private readonly updateSettings: UpdateOrganizationSettings,
+  ) {}
+
+  @Get('permissions')
+  @ApiOperation({
+    summary: 'Permissions Platform enforces, by role scope',
+    description: 'Roles may also hold custom permissions `prefix:name`, enforced by your backend.',
+  })
+  @ApiResponse({ status: 200, schema: PERMISSION_CATALOG_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401)
+  permissions(): PermissionCatalogResponse {
+    return toPermissionCatalogResponse(this.listPermissions.execute());
+  }
+
+  @Get('roles')
+  @ApiOperation({ summary: 'List roles (built-in and custom)' })
+  @ApiQuery({ name: 'scope', required: false, enum: ROLE_SCOPES })
+  @ApiResponse({ status: 200, schema: ROLE_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401)
+  async list(
+    @Query(new ZodValidationPipe(roleListQuerySchema)) query: RoleListQuery,
+  ): Promise<RoleListResponse> {
+    return { items: (await this.listRoles.execute(query)).map(toRoleResponse) };
+  }
+
+  @Post('roles')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Create a role', description: 'Names are unique per scope.' })
+  @ApiBody({ schema: CREATE_ROLE_OPENAPI })
+  @ApiResponse({ status: 201, schema: ROLE_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 409)
+  async create(
+    @Body(new ZodValidationPipe(createRoleSchema)) body: CreateRoleBody,
+  ): Promise<RoleResponse> {
+    try {
+      return toRoleResponse(await this.createRole.execute(body));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Patch('roles/:id')
+  @ApiOperation({
+    summary: 'Rename a role or change its permissions',
+    description:
+      'Applies at once to every member holding it. The owner role cannot be changed (`ROLE_PROTECTED`).',
+  })
+  @ApiParam({ name: 'id', type: String, example: ROLE_ID_EXAMPLE })
+  @ApiBody({ schema: UPDATE_ROLE_OPENAPI })
+  @ApiResponse({ status: 200, schema: ROLE_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404, 409)
+  async update(
+    @Param('id') roleId: string,
+    @Body(new ZodValidationPipe(updateRoleSchema)) body: UpdateRoleBody,
+  ): Promise<RoleResponse> {
+    if (!isRoleId(roleId)) {
+      throw roleNotFound();
+    }
+    try {
+      return toRoleResponse(await this.updateRole.execute({ roleId, ...body }));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Delete('roles/:id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete a custom role',
+    description:
+      'Built-in roles cannot be deleted (`ROLE_PROTECTED`), nor roles still assigned (`ROLE_IN_USE`).',
+  })
+  @ApiParam({ name: 'id', type: String, example: ROLE_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Role deleted.' })
+  @ApiErrorResponses(401, 404, 409)
+  async delete(@Param('id') roleId: string): Promise<void> {
+    if (!isRoleId(roleId)) {
+      throw roleNotFound();
+    }
+    try {
+      await this.deleteRole.execute({ roleId });
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Get('organizations/settings')
+  @ApiOperation({ summary: 'Organization settings of the instance' })
+  @ApiResponse({ status: 200, schema: ORGANIZATION_SETTINGS_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401)
+  async settings(): Promise<OrganizationSettingsResponse> {
+    return toOrganizationSettingsResponse(await this.getSettings.execute());
+  }
+
+  @Put('organizations/settings')
+  @ApiOperation({ summary: 'Change the organization settings of the instance' })
+  @ApiBody({ schema: ORGANIZATION_SETTINGS_OPENAPI })
+  @ApiResponse({ status: 200, schema: ORGANIZATION_SETTINGS_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401)
+  async putSettings(
+    @Body(new ZodValidationPipe(organizationSettingsSchema)) body: OrganizationSettingsBody,
+  ): Promise<OrganizationSettingsResponse> {
+    try {
+      return toOrganizationSettingsResponse(await this.updateSettings.execute(body));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+}

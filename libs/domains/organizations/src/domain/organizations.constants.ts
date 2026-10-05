@@ -1,0 +1,83 @@
+export const ORGANIZATION_ID_PREFIX = 'org';
+export const MEMBERSHIP_ID_PREFIX = 'mem';
+export const ROLE_ID_PREFIX = 'rol';
+
+export const ROLE_SCOPES = ['organization', 'project'] as const;
+
+// Permissions Platform enforces itself. Organization roles may also hold project permissions:
+// they then apply to every project of the organization the member can see.
+export const ORGANIZATION_PERMISSIONS = [
+  'organization.update',
+  'organization.delete',
+  'members.invite',
+  'members.manage',
+  'billing.manage',
+  'projects.create',
+  'projects.view_all',
+] as const;
+export const PROJECT_PERMISSIONS = [
+  'project.view',
+  'project.edit',
+  'project.delete',
+  'project.share',
+] as const;
+
+// Permissions of the customer's own product (e.g. `pilo:apps.publish`): stored and returned
+// by Platform, enforced by the customer's backend.
+export const CUSTOM_PERMISSION_PATTERN = /^[a-z][a-z0-9-]{0,30}:[a-z][a-z0-9._-]{0,63}$/;
+export const MAX_ROLE_PERMISSIONS = 100;
+
+// Built-in roles seeded in every instance (migration). `owner` always holds every permission
+// and cannot be changed; the others can be renamed and adjusted, not deleted.
+export const BUILT_IN_ROLE_KEYS = ['owner', 'admin', 'member', 'editor', 'viewer'] as const;
+export const OWNER_ROLE_KEY = 'owner';
+export const BUILT_IN_ROLE_IDS = {
+  owner: 'rol_builtin_owner',
+  admin: 'rol_builtin_admin',
+  member: 'rol_builtin_member',
+  editor: 'rol_builtin_editor',
+  viewer: 'rol_builtin_viewer',
+} as const;
+
+export const ROLE_NAME_MAX_LENGTH = 50;
+export const ORGANIZATION_NAME_MAX_LENGTH = 100;
+// Default name of organizations created automatically; `{firstName}` is replaced.
+export const FIRST_NAME_PLACEHOLDER = '{firstName}';
+export const DEFAULT_ORGANIZATION_NAME_TEMPLATE = '{firstName}';
+
+// Seeded by migration 0007 (checked by an integration test). The owner's stored permissions
+// are informative: it always holds every permission.
+export const BUILT_IN_ROLES = [
+  {
+    key: 'owner',
+    name: 'Owner',
+    scope: 'organization',
+    permissions: [...ORGANIZATION_PERMISSIONS, ...PROJECT_PERMISSIONS],
+  },
+  {
+    key: 'admin',
+    name: 'Admin',
+    scope: 'organization',
+    permissions: [
+      'organization.update',
+      'members.invite',
+      'members.manage',
+      'projects.create',
+      'projects.view_all',
+      ...PROJECT_PERMISSIONS,
+    ],
+  },
+  {
+    key: 'member',
+    name: 'Member',
+    scope: 'organization',
+    permissions: ['projects.create', 'project.view', 'project.edit'],
+  },
+  {
+    key: 'editor',
+    name: 'Editor',
+    scope: 'project',
+    permissions: ['project.view', 'project.edit', 'project.share'],
+  },
+  { key: 'viewer', name: 'Viewer', scope: 'project', permissions: ['project.view'] },
+] as const;

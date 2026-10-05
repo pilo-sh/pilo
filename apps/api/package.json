@@ -26,6 +26,7 @@
     "@pilo-platform/ids": "workspace:^",
     "@pilo-platform/jobs": "workspace:*",
     "@pilo-platform/notifications": "workspace:*",
+    "@pilo-platform/organizations": "workspace:*",
     "@pilo-platform/rate-limit": "workspace:^",
     "@scalar/nestjs-api-reference": "^1.2.26",
     "kysely": "^0.29.6",
