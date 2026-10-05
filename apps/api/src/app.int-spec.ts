@@ -1759,4 +1759,171 @@ describe('Platform API', () => {
       expect(decided.body.code).toBe('ACCESS_REQUEST_NOT_PENDING');
     });
   });
+
+  describe('projects', () => {
+    it('creates projects, checks access and shares restricted ones', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.50');
+      const bob = await signUpAs('Bob', '203.0.113.51');
+      const gus = await signUpAs('Gus', '203.0.113.52');
+      const organization = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: 'Acme' })
+        .expect(201);
+      const organizationId = organization.body.id as string;
+      await pool.query(
+        `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at)
+         values ('mem_01jbz3k6w0q8m2v4t6y8a0c2e4', $1, $2, 'rol_builtin_member', now(), now())`,
+        [organizationId, bob.accountId],
+      );
+
+      const created = await http()
+        .post(`/v1/organizations/${organizationId}/projects`)
+        .set(bob.as())
+        .send({ name: 'Landing', externalReference: 'app_1', metadata: { color: 'blue' } })
+        .expect(201);
+      expect(created.body).toMatchObject({
+        id: expect.stringMatching(/^prj_/),
+        organization: { id: organizationId, name: 'Acme' },
+        visibility: 'organization',
+        externalReference: 'app_1',
+        metadata: { color: 'blue' },
+        role: { id: 'rol_builtin_editor', name: 'Editor' },
+        pinned: false,
+      });
+      const projectId = created.body.id as string;
+      const checked = await http().get(`/v1/projects/${projectId}`).set(ada.as()).expect(200);
+      expect(checked.body.permissions).toEqual([
+        'project.delete',
+        'project.edit',
+        'project.share',
+        'project.view',
+      ]);
+      const hidden = await http().get(`/v1/projects/${projectId}`).set(gus.as()).expect(404);
+      expect(hidden.body.code).toBe('PROJECT_NOT_FOUND');
+
+      // Ada restricts a project of hers: Bob no longer sees it until she shares it.
+      const secret = await http()
+        .post(`/v1/organizations/${organizationId}/projects`)
+        .set(ada.as())
+        .send({ name: 'Secret', visibility: 'restricted' })
+        .expect(201);
+      const secretId = secret.body.id as string;
+      await http().get(`/v1/projects/${secretId}`).set(bob.as()).expect(404);
+      const listed = await http()
+        .get(`/v1/organizations/${organizationId}/projects`)
+        .set(bob.as())
+        .expect(200);
+      expect(listed.body.items.map((item: { id: string }) => item.id)).toEqual([projectId]);
+      const outsider = await http()
+        .post(`/v1/projects/${secretId}/members`)
+        .set(ada.as())
+        .send({ accountId: gus.accountId, roleId: 'rol_builtin_viewer' })
+        .expect(422);
+      expect(outsider.body.code).toBe('NOT_ORGANIZATION_MEMBER');
+      const shared = await http()
+        .post(`/v1/projects/${secretId}/members`)
+        .set(ada.as())
+        .send({ accountId: bob.accountId, roleId: 'rol_builtin_viewer' })
+        .expect(201);
+      expect(shared.body).toMatchObject({
+        firstName: 'Bob',
+        organizationMember: true,
+        role: { id: 'rol_builtin_viewer' },
+      });
+      const bobView = await http().get(`/v1/projects/${secretId}`).set(bob.as()).expect(200);
+      expect(bobView.body.permissions).toEqual(['project.edit', 'project.view']);
+      const visibility = await http()
+        .patch(`/v1/projects/${secretId}`)
+        .set(bob.as())
+        .send({ visibility: 'organization' })
+        .expect(403);
+      expect(visibility.body).toMatchObject({
+        code: 'FORBIDDEN',
+        details: { permission: 'project.share' },
+      });
+      await http()
+        .patch(`/v1/projects/${secretId}`)
+        .set(bob.as())
+        .send({ name: 'Secret 2' })
+        .expect(200);
+
+      // Pins are personal.
+      await http().put(`/v1/projects/${projectId}/pin`).set(bob.as()).expect(204);
+      expect((await http().get(`/v1/projects/${projectId}`).set(bob.as())).body.pinned).toBe(true);
+      expect((await http().get(`/v1/projects/${projectId}`).set(ada.as())).body.pinned).toBe(false);
+
+      const members = await http()
+        .get(`/v1/projects/${secretId}/members`)
+        .set(bob.as())
+        .expect(200);
+      expect(members.body.items.map((item: { firstName: string }) => item.firstName)).toEqual([
+        'Ada',
+        'Bob',
+      ]);
+      await http()
+        .delete(`/v1/projects/${secretId}/members/${shared.body.id}`)
+        .set(bob.as())
+        .expect(204);
+      await http().get(`/v1/projects/${secretId}`).set(bob.as()).expect(404);
+
+      await http().delete(`/v1/projects/${projectId}`).set(bob.as()).expect(403);
+      await http().delete(`/v1/projects/${projectId}`).set(ada.as()).expect(204);
+      await http().get(`/v1/projects/${projectId}`).set(ada.as()).expect(404);
+    });
+
+    it('lets guests see their projects, and protects assigned project roles', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.53');
+      const gus = await signUpAs('Gus', '203.0.113.54');
+      await http()
+        .put('/v1/admin/projects/settings')
+        .set(admin)
+        .send({ defaultVisibility: 'restricted' })
+        .expect(200);
+      const organization = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: 'Agency' })
+        .expect(201);
+      const organizationId = organization.body.id as string;
+      const project = await http()
+        .post(`/v1/organizations/${organizationId}/projects`)
+        .set(ada.as())
+        .send({ name: 'Client site' })
+        .expect(201);
+      expect(project.body.visibility).toBe('restricted');
+      const role = await http()
+        .post('/v1/admin/roles')
+        .set(admin)
+        .send({ name: 'Client', scope: 'project', permissions: ['project.view'] })
+        .expect(201);
+      // Guests join through project invitations: inserted directly here.
+      await pool.query(
+        `insert into project_members (id, project_id, organization_id, account_id, role_id, created_at, updated_at)
+         values ('pmb_01jbz3k6w0q8m2v4t6y8a0c2e4', $1, $2, $3, $4, now(), now())`,
+        [project.body.id, organizationId, gus.accountId, role.body.id],
+      );
+      const sharedWithGus = await http().get('/v1/projects/shared').set(gus.as()).expect(200);
+      expect(sharedWithGus.body.items).toEqual([
+        expect.objectContaining({
+          id: project.body.id,
+          permissions: ['project.view'],
+          role: { id: role.body.id, name: 'Client' },
+        }),
+      ]);
+      const inOrganization = await http()
+        .get(`/v1/organizations/${organizationId}/projects`)
+        .set(gus.as())
+        .expect(200);
+      expect(inOrganization.body.items).toHaveLength(1);
+      await http()
+        .post(`/v1/organizations/${organizationId}/projects`)
+        .set(gus.as())
+        .send({ name: 'X' })
+        .expect(404);
+
+      const inUse = await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(409);
+      expect(inUse.body.code).toBe('ROLE_IN_USE');
+    });
+  });
 });
