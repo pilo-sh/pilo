@@ -1,0 +1,239 @@
+import { QUANTITY_MAX } from './catalog.constants.js';
+import type {
+  BillingCadence,
+  CancelTiming,
+  OfferKind,
+  PendingChange,
+  SubscriptionState,
+  SubscriptionStatus,
+} from './catalog.types.js';
+import { CatalogInvalidError, SubscriptionEndedError } from './errors.js';
+import { boundary } from './periods.js';
+
+export function assertQuantity(quantity: number, kind: OfferKind): number {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > QUANTITY_MAX) {
+    throw new CatalogInvalidError(`quantity must be between 1 and ${QUANTITY_MAX}`);
+  }
+  if (kind === 'plan' && quantity !== 1) {
+    throw new CatalogInvalidError('A plan is subscribed once');
+  }
+  return quantity;
+}
+
+// An organization's recurring access to an offer, at a price. Exists without payment: the
+// admin API creates it today, a payment provider later.
+export class Subscription {
+  private constructor(private state: SubscriptionState) {}
+
+  static start(input: {
+    id: string;
+    organizationId: string;
+    offerId: string;
+    offerKind: OfferKind;
+    revisionId: string;
+    priceId: string;
+    cadence: BillingCadence;
+    quantity: number;
+    now: Date;
+  }): Subscription {
+    return new Subscription({
+      id: input.id,
+      organizationId: input.organizationId,
+      offerId: input.offerId,
+      offerKind: input.offerKind,
+      revisionId: input.revisionId,
+      priceId: input.priceId,
+      quantity: assertQuantity(input.quantity, input.offerKind),
+      status: 'active',
+      startedAt: input.now,
+      billingAnchor: input.now,
+      currentPeriodStart: input.now,
+      currentPeriodEnd: boundary(input.now, input.cadence.interval, input.cadence.intervalCount, 1),
+      allocatedUntil: input.now,
+      pendingChange: null,
+      canceledAt: null,
+      endsAt: null,
+      createdAt: input.now,
+      updatedAt: input.now,
+    });
+  }
+
+  static restore(state: SubscriptionState): Subscription {
+    return new Subscription(structuredClone(state));
+  }
+
+  get isLive(): boolean {
+    return this.state.status !== 'ended';
+  }
+
+  private assertLive(): void {
+    if (!this.isLive) {
+      throw new SubscriptionEndedError();
+    }
+  }
+
+  // Moves to the next billing period, applying a scheduled change or the end of a canceled
+  // subscription at the boundary. Returns false when the subscription has ended.
+  advance(cadenceOf: (priceId: string) => BillingCadence): boolean {
+    const boundaryAt = this.state.currentPeriodEnd;
+    if (this.state.endsAt !== null && this.state.endsAt <= boundaryAt) {
+      this.state = { ...this.state, status: 'ended', updatedAt: boundaryAt };
+      return false;
+    }
+    const change = this.state.pendingChange;
+    if (change !== null && change.effectiveAt <= boundaryAt) {
+      const previous = cadenceOf(this.state.priceId);
+      const next = cadenceOf(change.priceId);
+      const restart =
+        previous.interval !== next.interval || previous.intervalCount !== next.intervalCount;
+      this.state = {
+        ...this.state,
+        offerId: change.offerId,
+        revisionId: change.revisionId,
+        priceId: change.priceId,
+        quantity: change.quantity,
+        pendingChange: null,
+        billingAnchor: restart ? boundaryAt : this.state.billingAnchor,
+      };
+    }
+    const cadence = cadenceOf(this.state.priceId);
+    this.state = {
+      ...this.state,
+      currentPeriodStart: boundaryAt,
+      currentPeriodEnd: this.nextBoundaryAfter(boundaryAt, cadence),
+      updatedAt: boundaryAt,
+    };
+    return true;
+  }
+
+  private nextBoundaryAfter(at: Date, cadence: BillingCadence): Date {
+    let index = 1;
+    while (
+      boundary(this.state.billingAnchor, cadence.interval, cadence.intervalCount, index) <= at
+    ) {
+      index += 1;
+    }
+    return boundary(this.state.billingAnchor, cadence.interval, cadence.intervalCount, index);
+  }
+
+  // Changes offer, revision or price now. The allocation anchor stays; the billing period
+  // restarts only when the price cadence changes.
+  changeNow(
+    change: Omit<PendingChange, 'effectiveAt'>,
+    cadence: { previous: BillingCadence; next: BillingCadence },
+    now: Date,
+  ): void {
+    this.assertLive();
+    const restart =
+      cadence.previous.interval !== cadence.next.interval ||
+      cadence.previous.intervalCount !== cadence.next.intervalCount;
+    this.state = {
+      ...this.state,
+      offerId: change.offerId,
+      revisionId: change.revisionId,
+      priceId: change.priceId,
+      quantity: assertQuantity(change.quantity, this.state.offerKind),
+      pendingChange: null,
+      ...(restart
+        ? {
+            billingAnchor: now,
+            currentPeriodStart: now,
+            currentPeriodEnd: boundary(now, cadence.next.interval, cadence.next.intervalCount, 1),
+          }
+        : {}),
+      updatedAt: now,
+    };
+  }
+
+  // Schedules a change at the end of the current period; replaces a scheduled one.
+  scheduleChange(change: Omit<PendingChange, 'effectiveAt'>, now: Date): void {
+    this.assertLive();
+    this.state = {
+      ...this.state,
+      pendingChange: {
+        ...change,
+        quantity: assertQuantity(change.quantity, this.state.offerKind),
+        effectiveAt: this.state.currentPeriodEnd,
+      },
+      updatedAt: now,
+    };
+  }
+
+  cancel(timing: CancelTiming, now: Date): void {
+    this.assertLive();
+    this.state =
+      timing === 'IMMEDIATE'
+        ? {
+            ...this.state,
+            status: 'ended',
+            canceledAt: now,
+            endsAt: now,
+            pendingChange: null,
+            updatedAt: now,
+          }
+        : {
+            ...this.state,
+            status: 'canceled',
+            canceledAt: now,
+            endsAt: this.state.currentPeriodEnd,
+            pendingChange: null,
+            updatedAt: now,
+          };
+  }
+
+  markAllocatedUntil(at: Date): void {
+    this.state = { ...this.state, allocatedUntil: at };
+  }
+
+  get id(): string {
+    return this.state.id;
+  }
+
+  get organizationId(): string {
+    return this.state.organizationId;
+  }
+
+  get offerId(): string {
+    return this.state.offerId;
+  }
+
+  get offerKind(): OfferKind {
+    return this.state.offerKind;
+  }
+
+  get revisionId(): string {
+    return this.state.revisionId;
+  }
+
+  get priceId(): string {
+    return this.state.priceId;
+  }
+
+  get quantity(): number {
+    return this.state.quantity;
+  }
+
+  get status(): SubscriptionStatus {
+    return this.state.status;
+  }
+
+  get startedAt(): Date {
+    return this.state.startedAt;
+  }
+
+  get currentPeriodEnd(): Date {
+    return this.state.currentPeriodEnd;
+  }
+
+  get allocatedUntil(): Date {
+    return this.state.allocatedUntil;
+  }
+
+  get pendingChange(): PendingChange | null {
+    return this.state.pendingChange;
+  }
+
+  toState(): SubscriptionState {
+    return structuredClone(this.state);
+  }
+}

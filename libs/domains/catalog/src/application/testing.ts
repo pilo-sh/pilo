@@ -1,0 +1,259 @@
+import { generateId } from '@pilo-platform/ids';
+import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
+import { CatalogSettings } from '../domain/catalog-settings.js';
+import type {
+  AllocationState,
+  AllocationToGrant,
+  EntitlementType,
+  OfferRevisionState,
+  OfferState,
+  Person,
+  PriceState,
+  PurchaseState,
+  SubscriptionState,
+} from '../domain/catalog.types.js';
+import { OfferRevision } from '../domain/offer-revision.js';
+import { Offer } from '../domain/offer.js';
+import { Price } from '../domain/price.js';
+import { Purchase } from '../domain/purchase.js';
+import { Subscription } from '../domain/subscription.js';
+import type {
+  CatalogSettingsRepository,
+  CommerceStore,
+  OfferRepository,
+  OfferRevisionRepository,
+  OrganizationCommerce,
+  OrganizationDirectory,
+  OrganizationMembership,
+  PersonResolver,
+  PriceRepository,
+} from './catalog.types.js';
+
+// In-memory fakes for use case tests (docs/TESTING.md → Application).
+
+export class InMemoryOffers implements OfferRepository {
+  readonly rows = new Map<string, OfferState>();
+  readonly sold = new Set<string>();
+
+  constructor(private readonly revisions: InMemoryRevisions) {}
+
+  async list() {
+    return [...this.rows.values()].map((state) => Offer.restore(state));
+  }
+
+  async findByKey(key: string) {
+    const state = [...this.rows.values()].find((candidate) => candidate.key === key);
+    return state ? Offer.restore(state) : null;
+  }
+
+  async findById(id: string) {
+    const state = this.rows.get(id);
+    return state ? Offer.restore(state) : null;
+  }
+
+  async insert(offer: Offer, firstRevision: OfferRevision) {
+    if (await this.findByKey(offer.key)) {
+      return 'key_taken' as const;
+    }
+    this.rows.set(offer.id, offer.toState());
+    this.revisions.rows.set(firstRevision.id, firstRevision.toState());
+    return 'saved' as const;
+  }
+
+  async save(offer: Offer) {
+    this.rows.set(offer.id, offer.toState());
+  }
+
+  async isSold(offerId: string) {
+    return this.sold.has(offerId);
+  }
+
+  async delete(offerId: string) {
+    this.rows.delete(offerId);
+  }
+}
+
+export class InMemoryRevisions implements OfferRevisionRepository {
+  readonly rows = new Map<string, OfferRevisionState>();
+  offers?: InMemoryOffers;
+
+  async findById(id: string) {
+    const state = this.rows.get(id);
+    return state ? OfferRevision.restore(state) : null;
+  }
+
+  async findByNumber(offerId: string, number: number) {
+    const state = [...this.rows.values()].find(
+      (candidate) => candidate.offerId === offerId && candidate.number === number,
+    );
+    return state ? OfferRevision.restore(state) : null;
+  }
+
+  async listForOffer(offerId: string) {
+    return [...this.rows.values()]
+      .filter((state) => state.offerId === offerId)
+      .map((state) => OfferRevision.restore(state));
+  }
+
+  async publish(offer: Offer, revision: OfferRevision) {
+    this.offers?.rows.set(offer.id, offer.toState());
+    this.rows.set(revision.id, revision.toState());
+  }
+
+  async entitlementTypes() {
+    const types = new Map<string, EntitlementType>();
+    for (const revision of this.rows.values()) {
+      for (const grant of revision.entitlements) {
+        types.set(grant.key, grant.type);
+      }
+    }
+    return types;
+  }
+}
+
+export class InMemoryPrices implements PriceRepository {
+  readonly rows = new Map<string, PriceState>();
+
+  async findById(id: string) {
+    const state = this.rows.get(id);
+    return state ? Price.restore(state) : null;
+  }
+
+  async listForOffer(offerId: string) {
+    return [...this.rows.values()]
+      .filter((state) => state.offerId === offerId)
+      .map((state) => Price.restore(state));
+  }
+
+  async insert(price: Price) {
+    this.rows.set(price.id, price.toState());
+  }
+
+  async save(price: Price) {
+    this.rows.set(price.id, price.toState());
+  }
+}
+
+export class InMemoryCatalogSettings implements CatalogSettingsRepository {
+  state = CatalogSettings.initial().toState();
+
+  async get() {
+    return CatalogSettings.restore(this.state);
+  }
+
+  async save(settings: CatalogSettings) {
+    this.state = settings.toState();
+  }
+}
+
+export class InMemoryCommerce implements CommerceStore {
+  readonly subscriptions = new Map<string, SubscriptionState>();
+  readonly purchases = new Map<string, PurchaseState>();
+  readonly allocations: AllocationState[] = [];
+
+  forOrganization<T>(
+    organizationId: string,
+    work: (commerce: OrganizationCommerce) => Promise<T>,
+  ): Promise<T> {
+    return work({
+      subscriptions: async () =>
+        [...this.subscriptions.values()]
+          .filter((state) => state.organizationId === organizationId)
+          .map((state) => Subscription.restore(state)),
+      purchases: async () =>
+        [...this.purchases.values()]
+          .filter((state) => state.organizationId === organizationId)
+          .map((state) => Purchase.restore(state)),
+      allocations: async (owner) =>
+        this.allocations.filter(
+          (allocation) =>
+            (owner.subscriptionId !== undefined &&
+              allocation.subscriptionId === owner.subscriptionId) ||
+            (owner.purchaseId !== undefined && allocation.purchaseId === owner.purchaseId),
+        ),
+      allAllocations: async () =>
+        this.allocations.filter((allocation) => allocation.organizationId === organizationId),
+      insertSubscription: async (subscription) => {
+        const state = subscription.toState();
+        const planExists = [...this.subscriptions.values()].some(
+          (candidate) =>
+            candidate.organizationId === organizationId &&
+            candidate.offerKind === 'plan' &&
+            candidate.status !== 'ended',
+        );
+        if (state.offerKind === 'plan' && planExists) {
+          return 'plan_exists';
+        }
+        this.subscriptions.set(state.id, state);
+        return 'saved';
+      },
+      saveSubscription: async (subscription) => {
+        this.subscriptions.set(subscription.id, subscription.toState());
+      },
+      insertPurchase: async (purchase) => {
+        this.purchases.set(purchase.id, purchase.toState());
+      },
+      savePurchase: async (purchase) => {
+        this.purchases.set(purchase.id, purchase.toState());
+      },
+      grant: async (owner, allocations: AllocationToGrant[], now) => {
+        for (const allocation of allocations) {
+          if (
+            allocation.idempotencyKey !== null &&
+            this.allocations.some(
+              (existing) => existing.idempotencyKey === allocation.idempotencyKey,
+            )
+          ) {
+            continue;
+          }
+          this.allocations.push({
+            id: generateId(ALLOCATION_ID_PREFIX),
+            organizationId: owner.organizationId,
+            subscriptionId: owner.subscriptionId ?? null,
+            purchaseId: owner.purchaseId ?? null,
+            ...allocation,
+            createdAt: now,
+          });
+        }
+      },
+    });
+  }
+
+  async organizationOfSubscription(subscriptionId: string) {
+    return this.subscriptions.get(subscriptionId)?.organizationId ?? null;
+  }
+
+  async organizationOfPurchase(purchaseId: string) {
+    return this.purchases.get(purchaseId)?.organizationId ?? null;
+  }
+
+  async organizationsWithRevisions(revisionIds: string[]) {
+    return [
+      ...new Set(
+        [...this.subscriptions.values(), ...this.purchases.values()]
+          .filter((state) => revisionIds.includes(state.revisionId))
+          .map((state) => state.organizationId),
+      ),
+    ];
+  }
+}
+
+export class InMemoryOrganizations implements OrganizationDirectory, PersonResolver {
+  readonly organizations = new Set<string>();
+  readonly members = new Map<string, string[]>();
+  readonly people = new Map<string, Person>();
+
+  async membership(
+    organizationId: string,
+    accountId: string,
+  ): Promise<OrganizationMembership | null> {
+    if (!this.organizations.has(organizationId)) {
+      return null;
+    }
+    return { permissions: this.members.get(`${organizationId}:${accountId}`) ?? null };
+  }
+
+  async resolve(sessionToken: string) {
+    return this.people.get(sessionToken) ?? null;
+  }
+}

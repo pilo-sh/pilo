@@ -1,0 +1,46 @@
+export const OFFER_ID_PREFIX = 'off';
+export const OFFER_REVISION_ID_PREFIX = 'orv';
+export const PRICE_ID_PREFIX = 'prc';
+export const SUBSCRIPTION_ID_PREFIX = 'sub';
+export const PURCHASE_ID_PREFIX = 'pur';
+export const ALLOCATION_ID_PREFIX = 'alc';
+
+export const OFFER_KINDS = ['plan', 'add_on'] as const;
+export const OFFER_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$/;
+export const OFFER_NAME_MAX_LENGTH = 100;
+
+export const PRICE_TYPES = ['recurring', 'one_time'] as const;
+export const PRICE_INTERVALS = ['month', 'year'] as const;
+export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+// Amounts in minor units (2900 = 29.00).
+export const PRICE_AMOUNT_MAX = 100_000_000_00;
+export const INTERVAL_COUNT_MAX = 12;
+
+export const ENTITLEMENT_TYPES = ['boolean', 'limit'] as const;
+export const ENTITLEMENT_MODES = ['SET', 'INCREMENT'] as const;
+export const ENTITLEMENT_KEY_PATTERN = /^[a-z][a-z0-9_.:-]{0,63}$/;
+export const UNLIMITED = 'unlimited';
+export const LIMIT_MAX = 1_000_000_000;
+export const MAX_ENTITLEMENTS_PER_REVISION = 100;
+
+// `credits` or `meter:<meter key>`.
+export const CREDITS_UNIT = 'credits';
+export const METER_UNIT_PREFIX = 'meter:';
+export const METER_KEY_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/;
+export const ALLOCATION_CADENCES = ['once', 'week', 'month', 'year'] as const;
+export const ALLOCATION_EXPIRATIONS = ['end_of_period', 'never', 'after'] as const;
+export const ALLOCATION_AMOUNT_MAX = 1_000_000_000_000;
+export const EXPIRATION_DAYS_MAX = 3650;
+export const MAX_ALLOCATIONS_PER_REVISION = 20;
+
+export const SUBSCRIPTION_STATUSES = ['active', 'canceled', 'ended'] as const;
+export const PURCHASE_STATUSES = ['completed', 'refunded'] as const;
+export const CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
+export const CANCEL_TIMINGS = ['IMMEDIATE', 'END_OF_PERIOD'] as const;
+export const ALLOCATION_REASONS = ['start', 'renewal', 'transition', 'purchase'] as const;
+export const QUANTITY_MAX = 10_000;
+
+export const DAY_IN_MS = 86_400_000;
+export const DAYS_PER_WEEK = 7;
+export const MONTHS_PER_YEAR = 12;
+export const WEEKS_PER_YEAR = 52;

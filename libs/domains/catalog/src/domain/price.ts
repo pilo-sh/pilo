@@ -1,0 +1,87 @@
+import { CURRENCY_PATTERN, INTERVAL_COUNT_MAX, PRICE_AMOUNT_MAX } from './catalog.constants.js';
+import type { PriceInterval, PriceState, PriceType } from './catalog.types.js';
+import { CatalogInvalidError } from './errors.js';
+
+// How an offer is paid: catalog data only, no payment is implemented. Immutable except its
+// availability: a subscription keeps the price it was taken at.
+export class Price {
+  private constructor(private state: PriceState) {}
+
+  static create(input: {
+    id: string;
+    offerId: string;
+    type: PriceType;
+    amount: number;
+    currency: string;
+    interval?: PriceInterval | null;
+    intervalCount?: number;
+    now: Date;
+  }): Price {
+    if (!Number.isInteger(input.amount) || input.amount < 0 || input.amount > PRICE_AMOUNT_MAX) {
+      throw new CatalogInvalidError('amount must be a whole number of minor units');
+    }
+    if (!CURRENCY_PATTERN.test(input.currency)) {
+      throw new CatalogInvalidError('currency must be an ISO 4217 code (EUR)');
+    }
+    const interval = input.interval ?? null;
+    const intervalCount = input.intervalCount ?? 1;
+    if ((input.type === 'recurring') !== (interval !== null)) {
+      throw new CatalogInvalidError('A recurring price has an interval, a one-time price has none');
+    }
+    if (
+      !Number.isInteger(intervalCount) ||
+      intervalCount < 1 ||
+      intervalCount > INTERVAL_COUNT_MAX
+    ) {
+      throw new CatalogInvalidError(`intervalCount must be between 1 and ${INTERVAL_COUNT_MAX}`);
+    }
+    return new Price({
+      id: input.id,
+      offerId: input.offerId,
+      type: input.type,
+      amount: input.amount,
+      currency: input.currency,
+      interval,
+      intervalCount,
+      active: true,
+      createdAt: input.now,
+      updatedAt: input.now,
+    });
+  }
+
+  static restore(state: PriceState): Price {
+    return new Price({ ...state });
+  }
+
+  setActive(active: boolean, now: Date): void {
+    this.state = { ...this.state, active, updatedAt: now };
+  }
+
+  get id(): string {
+    return this.state.id;
+  }
+
+  get offerId(): string {
+    return this.state.offerId;
+  }
+
+  get type(): PriceType {
+    return this.state.type;
+  }
+
+  get interval(): PriceInterval | null {
+    return this.state.interval;
+  }
+
+  get intervalCount(): number {
+    return this.state.intervalCount;
+  }
+
+  get active(): boolean {
+    return this.state.active;
+  }
+
+  toState(): PriceState {
+    return { ...this.state };
+  }
+}

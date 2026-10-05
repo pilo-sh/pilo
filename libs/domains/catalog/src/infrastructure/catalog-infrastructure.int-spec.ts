@@ -1,0 +1,170 @@
+import { createDatabaseConnection } from '@pilo-platform/database';
+import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CommerceEngine } from '../application/commerce-engine.js';
+import { OfferRevision } from '../domain/offer-revision.js';
+import { Offer } from '../domain/offer.js';
+import { Price } from '../domain/price.js';
+import { PostgresCatalogSettingsRepository } from './postgres-catalog-settings.repository.js';
+import { PostgresCommerceStore } from './postgres-commerce.store.js';
+import { PostgresOfferRevisionRepository } from './postgres-offer-revision.repository.js';
+import { PostgresOfferRepository } from './postgres-offer.repository.js';
+import { PostgresPriceRepository } from './postgres-price.repository.js';
+
+const now = new Date('2026-10-05T10:00:00.000Z');
+// Like the API's database user in production: neither superuser nor BYPASSRLS.
+const APP_ROLE = 'platform_rls_test';
+
+describe('catalog persistence', () => {
+  const admin = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const restrictedPool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
+  restrictedPool.on('connect', (client) => {
+    void client.query(`set role ${APP_ROLE}`);
+  });
+  const db = drizzle({ client: restrictedPool });
+  const offers = new PostgresOfferRepository(db);
+  const revisions = new PostgresOfferRevisionRepository(db);
+  const prices = new PostgresPriceRepository(db);
+  const settings = new PostgresCatalogSettingsRepository(db);
+  const store = new PostgresCommerceStore(db);
+  const engine = new CommerceEngine(offers, revisions, prices, settings);
+
+  beforeAll(async () => {
+    await admin.pool.query(`
+      do $$ begin
+        if not exists (select from pg_roles where rolname = '${APP_ROLE}') then
+          create role ${APP_ROLE} nologin nosuperuser nobypassrls;
+        end if;
+      end $$;
+      grant usage on schema public to ${APP_ROLE};
+      grant select, insert, update, delete on all tables in schema public to ${APP_ROLE};
+    `);
+  });
+  beforeEach(() => truncateAllTables(admin.pool));
+  afterAll(async () => {
+    await restrictedPool.end();
+    await admin.pool.end();
+  });
+
+  async function proPlan() {
+    const offer = Offer.create({ id: 'off_pro', key: 'PRO', name: 'Pro', kind: 'plan', now });
+    const revision = OfferRevision.create({
+      id: 'orv_pro_1',
+      offerId: offer.id,
+      number: 1,
+      entitlements: [{ key: 'projects.max', type: 'limit', mode: 'SET', value: 20 }],
+      allocations: [
+        {
+          unit: 'credits',
+          amount: 10_000,
+          cadence: 'month',
+          expiration: 'end_of_period',
+          expirationDays: null,
+        },
+      ],
+      knownTypes: new Map(),
+      now,
+    });
+    await expect(offers.insert(offer, revision)).resolves.toBe('saved');
+    await expect(
+      offers.insert(
+        Offer.create({ id: 'off_other', key: 'PRO', name: 'Other', kind: 'plan', now }),
+        revision,
+      ),
+    ).resolves.toBe('key_taken');
+    const price = Price.create({
+      id: 'prc_pro',
+      offerId: offer.id,
+      type: 'recurring',
+      amount: 2900,
+      currency: 'EUR',
+      interval: 'month',
+      now,
+    });
+    await prices.insert(price);
+    return { offer, revision, price };
+  }
+
+  it('isolates what organizations own and allows explicit cross-organization reads', async () => {
+    const { offer, revision, price } = await proPlan();
+    const subscribe = (organizationId: string) =>
+      store.forOrganization(organizationId, (commerce) =>
+        engine.start(commerce, engine.reader(), {
+          organizationId,
+          revision,
+          price,
+          quantity: 1,
+          now,
+        }),
+      );
+    const { subscription } = await subscribe('org_a');
+    await subscribe('org_b');
+    expect((await subscribe('org_a')).result).toBe('plan_exists');
+
+    const { rows } = await restrictedPool.query('select id from subscriptions');
+    expect(rows).toEqual([]);
+    await expect(store.organizationOfSubscription(subscription.id)).resolves.toBe('org_a');
+    expect((await store.organizationsWithRevisions([revision.id])).toSorted()).toEqual([
+      'org_a',
+      'org_b',
+    ]);
+    await expect(offers.isSold(offer.id)).resolves.toBe(true);
+
+    // An offer referenced only by a scheduled change is sold too.
+    const other = Offer.create({ id: 'off_team', key: 'TEAM', name: 'Team', kind: 'plan', now });
+    await offers.insert(
+      other,
+      OfferRevision.restore({ ...revision.toState(), id: 'orv_team_1', offerId: other.id }),
+    );
+    await expect(offers.isSold(other.id)).resolves.toBe(false);
+    await admin.pool.query(`update subscriptions set pending_change = $1 where id = $2`, [
+      {
+        offerId: other.id,
+        revisionId: 'orv_team_1',
+        priceId: price.id,
+        quantity: 1,
+        effectiveAt: now.toISOString(),
+      },
+      subscription.id,
+    ]);
+    await expect(offers.isSold(other.id)).resolves.toBe(true);
+
+    const view = await store.forOrganization('org_a', (commerce) =>
+      engine.describe(commerce, engine.reader(), 'org_a', now),
+    );
+    expect(view.subscriptions.map((item) => item.subscription.organizationId)).toEqual(['org_a']);
+    expect(view.entitlements).toEqual({ 'projects.max': 20 });
+    expect(view.allocations.map((allocation) => allocation.amount)).toEqual([10_000]);
+  });
+
+  it('renews allocations once, even under concurrent reads', async () => {
+    const { revision, price } = await proPlan();
+    await store.forOrganization('org_a', (commerce) =>
+      engine.start(commerce, engine.reader(), {
+        organizationId: 'org_a',
+        revision,
+        price,
+        quantity: 1,
+        now,
+      }),
+    );
+    const later = new Date(now.getTime() + 70 * 86_400_000);
+    await Promise.all(
+      [1, 2, 3].map(() =>
+        store.forOrganization('org_a', (commerce) =>
+          engine.describe(commerce, engine.reader(), 'org_a', later),
+        ),
+      ),
+    );
+    const { rows } = await admin.pool.query<{ period_start: Date }>(
+      'select period_start from catalog_allocations order by period_start',
+    );
+    expect(rows.map((row) => row.period_start.toISOString())).toEqual([
+      '2026-10-05T10:00:00.000Z',
+      '2026-11-05T10:00:00.000Z',
+      '2026-12-05T10:00:00.000Z',
+    ]);
+  });
+});

@@ -29,6 +29,16 @@ function configFor(databaseUrl: string) {
   });
 }
 
+// A monthly credit allocation that expires at the end of its period.
+function creditsPerMonth(amount: number) {
+  return {
+    unit: 'credits',
+    amount,
+    cadence: 'month',
+    expiration: 'end_of_period',
+  };
+}
+
 // Token of an invitation link.
 function tokenOf(url: string | undefined): string {
   return url ? (new URL(url).searchParams.get('token') ?? '') : '';
@@ -304,6 +314,28 @@ describe('Platform API', () => {
         accessRequestUrlTemplate: 'https://app.example.com/p/{projectId}/requests/{requestId}',
       })
       .expect(200);
+  const createOffer = (body: object) =>
+    http().post('/v1/admin/catalog/offers').set(admin).send(body).expect(201);
+  const addPrice = async (offerKey: string, body: object) =>
+    (
+      await http()
+        .post(`/v1/admin/catalog/offers/${offerKey}/prices`)
+        .set(admin)
+        .send(body)
+        .expect(201)
+    ).body as { id: string };
+  const commerce = async (organizationId: string) =>
+    (await http().get(`/v1/admin/organizations/${organizationId}/commerce`).set(admin).expect(200))
+      .body;
+  const organizationOf = async (firstName: string, ip: string) => {
+    const owner = await signUpAs(firstName, ip);
+    const created = await http()
+      .post('/v1/organizations')
+      .set(owner.as())
+      .send({ name: firstName })
+      .expect(201);
+    return { owner, organizationId: created.body.id as string };
+  };
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
     const email = `${firstName.toLowerCase()}@example.com`;
@@ -2059,6 +2091,278 @@ describe('Platform API', () => {
         .send({})
         .expect(409);
       expect(again.body.code).toBe('ALREADY_HAS_ACCESS');
+    });
+  });
+
+  describe('catalog (step A)', () => {
+    it('runs the four scenarios of docs/CATALOG.md without payment', async () => {
+      const x = await organizationOf('Ada', '203.0.113.90');
+      const y = await organizationOf('Bob', '203.0.113.91');
+
+      // 1. PRO, two prices, attributed to org X.
+      await createOffer({
+        key: 'PRO',
+        kind: 'plan',
+        name: 'Pro',
+        entitlements: [
+          { key: 'projects.max', type: 'limit', value: 20 },
+          { key: 'members.max', type: 'limit', value: 5 },
+          { key: 'custom_domain', type: 'boolean', value: true },
+        ],
+        allocations: [creditsPerMonth(10_000)],
+      });
+      const monthly = await addPrice('PRO', {
+        type: 'recurring',
+        amount: 2900,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      await addPrice('PRO', {
+        type: 'recurring',
+        amount: 29_000,
+        currency: 'EUR',
+        interval: 'year',
+      });
+      const offer = await http().get('/v1/admin/catalog/offers/PRO').set(admin).expect(200);
+      expect(offer.body.prices.map((price: { interval: string }) => price.interval)).toEqual([
+        'month',
+        'year',
+      ]);
+      const subscribed = await http()
+        .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
+        .set(admin)
+        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .expect(201);
+      expect(subscribed.body).toMatchObject({
+        id: expect.stringMatching(/^sub_/),
+        offer: { key: 'PRO', kind: 'plan' },
+        revision: 1,
+        price: { amount: 2900, currency: 'EUR', interval: 'month' },
+        status: 'active',
+      });
+      const again = await http()
+        .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
+        .set(admin)
+        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .expect(409);
+      expect(again.body.code).toBe('PLAN_ALREADY_ACTIVE');
+      const entitlements = await http()
+        .get(`/v1/organizations/${x.organizationId}/entitlements`)
+        .set(x.owner.as())
+        .expect(200);
+      expect(entitlements.body).toEqual({
+        entitlements: { 'projects.max': 20, 'members.max': 5, custom_domain: true },
+        plan: { key: 'PRO', name: 'Pro', revision: 1 },
+      });
+      const allocations = await http()
+        .get(`/v1/organizations/${x.organizationId}/allocations`)
+        .set(x.owner.as())
+        .expect(200);
+      expect(allocations.body.items).toEqual([
+        expect.objectContaining({
+          unit: 'credits',
+          amount: 10_000,
+          reason: 'start',
+          subscriptionId: subscribed.body.id,
+        }),
+      ]);
+
+      // 2. LIFETIME, one-time, attributed to org Y: a purchase, no subscription.
+      await createOffer({
+        key: 'LIFETIME',
+        kind: 'plan',
+        name: 'Lifetime',
+        entitlements: [{ key: 'app_access', type: 'boolean', value: true }],
+      });
+      const once = await addPrice('LIFETIME', {
+        type: 'one_time',
+        amount: 19_900,
+        currency: 'EUR',
+      });
+      const bought = await http()
+        .post(`/v1/admin/organizations/${y.organizationId}/purchases`)
+        .set(admin)
+        .send({ offerKey: 'LIFETIME', priceId: once.id })
+        .expect(201);
+      expect(bought.body).toMatchObject({
+        id: expect.stringMatching(/^pur_/),
+        status: 'completed',
+      });
+      const yCommerce = await commerce(y.organizationId);
+      expect(yCommerce).toMatchObject({ entitlements: { app_access: true }, subscriptions: [] });
+
+      // 3. Extra seats add-on on org X, without changing plan.
+      await createOffer({
+        key: 'SEATS',
+        kind: 'add_on',
+        name: 'Extra seats',
+        entitlements: [{ key: 'members.max', type: 'limit', mode: 'INCREMENT', value: 5 }],
+      });
+      const seats = await addPrice('SEATS', {
+        type: 'recurring',
+        amount: 1000,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      await http()
+        .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
+        .set(admin)
+        .send({ offerKey: 'SEATS', priceId: seats.id })
+        .expect(201);
+      const withSeats = await commerce(x.organizationId);
+      expect(withSeats.entitlements['members.max']).toBe(10);
+      expect(withSeats.plan.key).toBe('PRO');
+
+      // 4. PRO revision 2: org X keeps revision 1 until a NEXT_PERIOD migration.
+      await http()
+        .post('/v1/admin/catalog/offers/PRO/revisions')
+        .set(admin)
+        .send({
+          entitlements: [{ key: 'projects.max', type: 'limit', value: 50 }],
+          allocations: [creditsPerMonth(20_000)],
+        })
+        .expect(201);
+      expect((await commerce(x.organizationId)).plan.revision).toBe(1);
+      const migrated = await http()
+        .post('/v1/admin/catalog/offers/PRO/revisions/2/migrate')
+        .set(admin)
+        .send({ fromRevisions: [1], effective: 'NEXT_PERIOD' })
+        .expect(200);
+      expect(migrated.body).toEqual({ subscriptions: 1, purchases: 0 });
+      const scheduled = (await commerce(x.organizationId)).subscriptions.find(
+        (item: { offer: { key: string } }) => item.offer.key === 'PRO',
+      );
+      expect(scheduled).toMatchObject({ revision: 1, pendingChange: { revision: 2 } });
+      // Travel one month and a day: the whole subscription moves back in time.
+      await pool.query(
+        `update subscriptions
+         set started_at = started_at - interval '1 month 1 day',
+             billing_anchor = billing_anchor - interval '1 month 1 day',
+             current_period_start = current_period_start - interval '1 month 1 day',
+             current_period_end = current_period_end - interval '1 month 1 day',
+             allocated_until = allocated_until - interval '1 month 1 day',
+             pending_change = jsonb_set(
+               pending_change,
+               '{effectiveAt}',
+               to_jsonb(to_char((current_period_end - interval '1 month 1 day') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+             )
+         where id = $1`,
+        [subscribed.body.id],
+      );
+      const renewed = await commerce(x.organizationId);
+      expect(renewed.plan.revision).toBe(2);
+      expect(renewed.entitlements['projects.max']).toBe(50);
+      expect(
+        renewed.allocations
+          .filter(
+            (allocation: { unit: string; reason: string }) =>
+              allocation.unit === 'credits' && allocation.reason === 'renewal',
+          )
+          .map((allocation: { amount: number }) => allocation.amount),
+      ).toEqual([20_000]);
+    });
+
+    it('checks permissions, the default plan and plan changes', async () => {
+      const x = await organizationOf('Ada', '203.0.113.92');
+      const bob = await signUpAs('Bob', '203.0.113.93');
+      await pool.query(
+        `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at)
+         values ('mem_01jbz3k6w0q8m2v4t6y8a0c2e4', $1, $2, 'rol_builtin_member', now(), now())`,
+        [x.organizationId, bob.accountId],
+      );
+      await createOffer({
+        key: 'FREE',
+        kind: 'plan',
+        name: 'Free',
+        allocations: [creditsPerMonth(500)],
+      });
+      const free = await addPrice('FREE', {
+        type: 'recurring',
+        amount: 0,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      await createOffer({
+        key: 'TEAM',
+        kind: 'plan',
+        name: 'Team',
+        allocations: [creditsPerMonth(25_000)],
+      });
+      const team = await addPrice('TEAM', {
+        type: 'recurring',
+        amount: 9900,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      const settings = await http()
+        .put('/v1/admin/catalog/settings')
+        .set(admin)
+        .send({ defaultPlan: { offerKey: 'FREE', priceId: free.id } })
+        .expect(200);
+      expect(settings.body).toMatchObject({
+        defaultPlan: { offerKey: 'FREE', priceId: free.id },
+        upgradeTiming: 'IMMEDIATE',
+        downgradeTiming: 'NEXT_PERIOD',
+      });
+
+      // Every member sees the entitlements; billing needs billing.manage.
+      const bobEntitlements = await http()
+        .get(`/v1/organizations/${x.organizationId}/entitlements`)
+        .set(bob.as())
+        .expect(200);
+      expect(bobEntitlements.body.plan).toEqual({ key: 'FREE', name: 'Free', revision: 1 });
+      const forbidden = await http()
+        .get(`/v1/organizations/${x.organizationId}/subscriptions`)
+        .set(bob.as())
+        .expect(403);
+      expect(forbidden.body).toMatchObject({
+        code: 'FORBIDDEN',
+        details: { permission: 'billing.manage' },
+      });
+
+      // Upgrade now with the differential, then a scheduled downgrade.
+      const [freeSubscription] = (
+        await http()
+          .get(`/v1/organizations/${x.organizationId}/subscriptions`)
+          .set(x.owner.as())
+          .expect(200)
+      ).body.items;
+      const upgraded = await http()
+        .patch(`/v1/admin/subscriptions/${freeSubscription.id}`)
+        .set(admin)
+        .send({ offerKey: 'TEAM', priceId: team.id })
+        .expect(200);
+      expect(upgraded.body).toMatchObject({ offer: { key: 'TEAM' }, pendingChange: null });
+      const credits = (await commerce(x.organizationId)).allocations
+        .filter((allocation: { unit: string }) => allocation.unit === 'credits')
+        .map((allocation: { amount: number; reason: string }) => [
+          allocation.reason,
+          allocation.amount,
+        ]);
+      expect(credits).toEqual([
+        ['start', 500],
+        ['transition', 24_500],
+      ]);
+      const downgraded = await http()
+        .patch(`/v1/admin/subscriptions/${freeSubscription.id}`)
+        .set(admin)
+        .send({ offerKey: 'FREE', priceId: free.id })
+        .expect(200);
+      expect(downgraded.body).toMatchObject({
+        offer: { key: 'TEAM' },
+        pendingChange: { offer: { key: 'FREE' } },
+      });
+
+      const canceled = await http()
+        .post(`/v1/admin/subscriptions/${freeSubscription.id}/cancel`)
+        .set(admin)
+        .send({ effective: 'IMMEDIATE' })
+        .expect(200);
+      expect(canceled.body.status).toBe('ended');
+      // The default plan takes over.
+      expect((await commerce(x.organizationId)).plan.key).toBe('FREE');
+      const inUse = await http().delete('/v1/admin/catalog/offers/TEAM').set(admin).expect(409);
+      expect(inUse.body.code).toBe('OFFER_IN_USE');
     });
   });
 });

@@ -1,0 +1,86 @@
+import type { OfferKind, PurchaseState } from './catalog.types.js';
+import { CatalogInvalidError } from './errors.js';
+import { assertQuantity } from './subscription.js';
+
+// A one-time purchase: its entitlements last without end and its one-time allocations are
+// granted once; no subscription is created.
+export class Purchase {
+  private constructor(private state: PurchaseState) {}
+
+  static complete(input: {
+    id: string;
+    organizationId: string;
+    offerId: string;
+    offerKind: OfferKind;
+    revisionId: string;
+    priceId: string;
+    quantity: number;
+    now: Date;
+  }): Purchase {
+    return new Purchase({
+      id: input.id,
+      organizationId: input.organizationId,
+      offerId: input.offerId,
+      revisionId: input.revisionId,
+      priceId: input.priceId,
+      quantity: assertQuantity(input.quantity, input.offerKind),
+      status: 'completed',
+      purchasedAt: input.now,
+      refundedAt: null,
+      createdAt: input.now,
+      updatedAt: input.now,
+    });
+  }
+
+  static restore(state: PurchaseState): Purchase {
+    return new Purchase({ ...state });
+  }
+
+  // Entitlements stop; credits already consumed stay consumed.
+  refund(now: Date): void {
+    if (this.state.status === 'refunded') {
+      throw new CatalogInvalidError('This purchase is already refunded');
+    }
+    this.state = { ...this.state, status: 'refunded', refundedAt: now, updatedAt: now };
+  }
+
+  moveToRevision(revisionId: string, now: Date): void {
+    this.state = { ...this.state, revisionId, updatedAt: now };
+  }
+
+  get id(): string {
+    return this.state.id;
+  }
+
+  get organizationId(): string {
+    return this.state.organizationId;
+  }
+
+  get offerId(): string {
+    return this.state.offerId;
+  }
+
+  get revisionId(): string {
+    return this.state.revisionId;
+  }
+
+  get priceId(): string {
+    return this.state.priceId;
+  }
+
+  get quantity(): number {
+    return this.state.quantity;
+  }
+
+  get isActive(): boolean {
+    return this.state.status === 'completed';
+  }
+
+  get purchasedAt(): Date {
+    return this.state.purchasedAt;
+  }
+
+  toState(): PurchaseState {
+    return { ...this.state };
+  }
+}
