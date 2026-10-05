@@ -132,7 +132,7 @@ export const recordUsageSchema = z.strictObject({
     .max(MAX_EVENT_ITEMS),
   reservationId: z.string().min(1).nullable().optional().meta({
     description:
-      'A reservation of the same organization and source: the event cost counts against it.',
+      'A pending reservation of the same organization and source: the event cost counts against it. A settled, released or expired one: `RESERVATION_CLOSED`.',
     example: RESERVATION_ID_EXAMPLE,
   }),
   metadata: z.record(z.string(), z.unknown()).optional().meta({

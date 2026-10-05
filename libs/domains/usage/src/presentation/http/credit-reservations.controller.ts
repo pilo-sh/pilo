@@ -95,7 +95,7 @@ export class CreditReservationsController {
   @ApiOperation({
     summary: 'Settle a reservation: the operation is over',
     description:
-      'The usage events attributed to the reservation are its real consumption (any overspending already became debt); the rest is freed. Idempotent. A released or expired reservation: `RESERVATION_CLOSED`.',
+      'Final: the usage events attributed to the reservation are its real consumption (any overspending already became debt), the rest is freed, and no new event may name it. Idempotent. A released or expired reservation: `RESERVATION_CLOSED`.',
   })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'reservationId', type: String, example: RESERVATION_ID_EXAMPLE })

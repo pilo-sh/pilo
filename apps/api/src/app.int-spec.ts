@@ -2804,6 +2804,16 @@ describe('Platform API', () => {
         .set(r.owner.as())
         .expect(200);
       expect(credits.body).toMatchObject({ available: 80, reserved: 40 });
+      // The 20 already consumed are not held twice: 80 − 40 = 40 reservable.
+      const partial = await reserve({ amount: 41, idempotencyKey: 'op_41' }).expect(402);
+      expect(partial.body.details).toEqual({ available: 40 });
+      // An event of another organization cannot use the reservation.
+      const elsewhere = await organizationOf('Eli', '203.0.113.100');
+      const foreign = await reportUsage(elsewhere.organizationId, {
+        ...usageTokens('build-foreign', 1),
+        reservationId: created.body.id,
+      }).expect(422);
+      expect(foreign.body.code).toBe('UNKNOWN_RESERVATION');
 
       const settled = await http()
         .post(`${reservations}/${created.body.id}/settle`)
@@ -2819,6 +2829,16 @@ describe('Platform API', () => {
         code: 'RESERVATION_CLOSED',
         details: { status: 'SETTLED' },
       });
+      // Settled is final: no new event; a retry of a recorded one is still answered.
+      const late = await reportUsage(r.organizationId, {
+        ...usageTokens('build-late', 1),
+        reservationId: created.body.id,
+      }).expect(409);
+      expect(late.body.code).toBe('RESERVATION_CLOSED');
+      await reportUsage(r.organizationId, {
+        ...usageTokens('build-1', 5000),
+        reservationId: created.body.id,
+      }).expect(200);
 
       // Released: the capacity comes back; ALLOW_DEBT adds the debt limit.
       const second = await reserve({ amount: 80, idempotencyKey: 'op_3' }).expect(201);

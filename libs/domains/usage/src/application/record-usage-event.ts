@@ -63,14 +63,15 @@ export class RecordUsageEvent {
         const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
         return { event: replay, created: false, availableMicro: account.available(now) };
       }
-      // Events remain the truth of consumption: the reservation only records what they cost,
-      // whatever its status.
+      // Events remain the truth of consumption; a closed reservation accepts no new event (a
+      // retry of a recorded one was answered above).
       const reservation = input.reservationId
         ? await credits.findReservation(input.reservationId)
         : null;
       if (input.reservationId && reservation?.sourceKey !== source.key) {
         throw new UnknownReservationError(input.reservationId);
       }
+      reservation?.assertOpen(now);
       const event = UsageEvent.record({
         id: generateId(USAGE_EVENT_ID_PREFIX),
         organizationId: input.organizationId,
@@ -97,7 +98,7 @@ export class RecordUsageEvent {
       }
       const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
       if (reservation) {
-        reservation.attribute(event.costMicro);
+        reservation.attribute(event.costMicro, now);
         await credits.saveReservation(reservation);
       }
       if (event.costMicro > 0) {

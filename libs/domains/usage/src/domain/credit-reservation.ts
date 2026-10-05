@@ -84,9 +84,18 @@ export class CreditReservation {
     return Math.max(0, this.state.amountMicro - this.state.consumedMicro);
   }
 
-  // A usage event attributed to the reservation; recorded whatever its status, since the
-  // consumption already happened.
-  attribute(costMicro: number): void {
+  // Settling, releasing or expiring finalizes a reservation: it accepts no new usage event. The
+  // source reports later consumption without the reservation.
+  assertOpen(now: Date): void {
+    this.expireIfDue(now);
+    if (this.state.status !== 'PENDING') {
+      throw new ReservationClosedError(this.state.status);
+    }
+  }
+
+  // A usage event attributed to the pending reservation.
+  attribute(costMicro: number, now: Date): void {
+    this.assertOpen(now);
     this.state = {
       ...this.state,
       consumedMicro: addMicro(this.state.consumedMicro, costMicro, 'A reservation consumption'),

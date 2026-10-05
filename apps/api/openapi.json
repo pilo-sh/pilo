@@ -36144,7 +36144,7 @@
                     }
                   },
                   "reservationId": {
-                    "description": "A reservation of the same organization and source: the event cost counts against it.",
+                    "description": "A pending reservation of the same organization and source: the event cost counts against it. A settled, released or expired one: `RESERVATION_CLOSED`.",
                     "example": "crs_01jbz3k6w0q8m2v4t6y8a0c2e4",
                     "anyOf": [
                       {
@@ -37914,7 +37914,7 @@
     },
     "/v1/organizations/{id}/credit-reservations/{reservationId}/settle": {
       "post": {
-        "description": "The usage events attributed to the reservation are its real consumption (any overspending already became debt); the rest is freed. Idempotent. A released or expired reservation: `RESERVATION_CLOSED`.",
+        "description": "Final: the usage events attributed to the reservation are its real consumption (any overspending already became debt), the rest is freed, and no new event may name it. Idempotent. A released or expired reservation: `RESERVATION_CLOSED`.",
         "operationId": "CreditReservationsController_settle",
         "parameters": [
           {

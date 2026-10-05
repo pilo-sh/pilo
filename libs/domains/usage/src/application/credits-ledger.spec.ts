@@ -102,7 +102,13 @@ type Operation =
   | { kind: 'settle' | 'release'; index: number }
   | { kind: 'allocation'; credits: number; days: number }
   | { kind: 'grant'; credits: number; expiresInDays: number | null }
-  | { kind: 'usage'; id: string; quantity: number; occurredAt: string; reservation: number | null }
+  | {
+      kind: 'usage';
+      id: string;
+      quantity: number;
+      occurredAt: string;
+      reservationId: string | null;
+    }
   | { kind: 'read' }
   | { kind: 'travel'; days: number };
 
@@ -111,6 +117,7 @@ function pick(
   step: number,
   now: Date,
   sent: Extract<Operation, { kind: 'usage' }>[],
+  reservationIds: string[],
 ): Operation {
   const roll = rng.next();
   if (roll < 0.08) {
@@ -139,7 +146,11 @@ function pick(
       id: `e${step}`,
       quantity: rng.int(0, 3000),
       occurredAt: now.toISOString(),
-      reservation: rng.next() < 0.5 ? rng.int(0, 9) : null,
+      // Fixed when drawn: a retry keeps the same content.
+      reservationId:
+        rng.next() < 0.5 && reservationIds.length > 0
+          ? reservationIds[rng.int(0, reservationIds.length - 1)]!
+          : null,
     };
   }
   if (roll < 0.85) {
@@ -156,7 +167,7 @@ async function run(seed: number) {
   const reservationIds: string[] = [];
   for (let step = 0; step < STEPS; step += 1) {
     const now = context.clock();
-    const operation = pick(rng, step, now, sent);
+    const operation = pick(rng, step, now, sent, reservationIds);
     operations.push(operation);
     // Sequential by nature: each operation sees the state left by the previous one.
     // oxlint-disable no-await-in-loop
@@ -225,17 +236,23 @@ async function run(seed: number) {
         });
         break;
       case 'usage':
-        await context.record.execute({
-          apiKeyId: 'key_core',
-          id: operation.id,
-          organizationId: 'org_1',
-          occurredAt: new Date(operation.occurredAt),
-          items: [{ meter: 'llm.tokens', quantity: operation.quantity, dimensions: {} }],
-          reservationId:
-            operation.reservation === null ? null : (reservationIds[operation.reservation] ?? null),
-        });
-        if (!sent.includes(operation)) {
-          sent.push(operation);
+        try {
+          await context.record.execute({
+            apiKeyId: 'key_core',
+            id: operation.id,
+            organizationId: 'org_1',
+            occurredAt: new Date(operation.occurredAt),
+            items: [{ meter: 'llm.tokens', quantity: operation.quantity, dimensions: {} }],
+            reservationId: operation.reservationId,
+          });
+          if (!sent.includes(operation)) {
+            sent.push(operation);
+          }
+        } catch (error) {
+          // A settled, released or expired reservation accepts no new event.
+          if (!(error instanceof ReservationClosedError) || sent.includes(operation)) {
+            throw error;
+          }
         }
         break;
       case 'read':
