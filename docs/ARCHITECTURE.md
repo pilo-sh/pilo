@@ -190,7 +190,8 @@ Implemented:
 - `early-access`: early access requests with personal referral codes, the instance's profile whitelist and referral link settings;
 - `contact`: contact messages, the instance's topic whitelist and team notification recipients;
 - `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker;
-- `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables.
+- `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables;
+- `projects`: projects of an organization with an external reference and metadata, visibility (`organization` or `restricted`), project members with a project role (including guests from outside the organization), personal pins, soft deletion, the access check of a project; memberships and roles come from `organizations` through the `OrganizationDirectory` port.
 
 Planned:
 
@@ -216,25 +217,25 @@ It resolves the signed-in person and members' profiles, and gives access to invi
 
 Owns the Platform `Project` concept.
 
-Example:
-
 ```text
 Project
 ├── id
 ├── organizationId
 ├── name
-├── slug
+├── visibility        organization | restricted
 ├── externalReference
 ├── metadata
-├── status
 ├── createdBy
 ├── createdAt
-└── updatedAt
+├── updatedAt
+└── deletedAt / deletedBy
 ```
 
 `externalReference` is a free reference set by the caller to relate the project to any object of its own product (for Pilo: the Core app ID). `metadata` holds caller-defined JSON.
 
 Platform never calls the referenced system and never replicates its state.
+
+Effective permissions on a project: the project permissions (and custom ones) of the person's organization role when the project is visible to them (visibility `organization`, `projects.view_all`, or project membership), plus their project role. Without `project.view`, the project is not found.
 
 ### subscriptions
 
@@ -301,14 +302,7 @@ Owns transactional product notifications such as:
 
 ## Project status
 
-Initial statuses:
-
-```text
-active
-archived
-```
-
-Statuses of objects in the customer's other systems (for Pilo: `generating`, `building`, `publishing`…) do not belong to Platform.
+Platform keeps no project status for now: projects are live or deleted. Statuses of objects in the customer's other systems (for Pilo: `generating`, `building`, `publishing`…) do not belong to Platform.
 
 ## Processes
 

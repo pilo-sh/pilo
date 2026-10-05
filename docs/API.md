@@ -43,7 +43,6 @@ Use one consistent application ID strategy.
 Recommended readable prefixes when applicable:
 
 ```text
-prj_
 sub_
 usr_   account
 ses_   session
@@ -52,6 +51,8 @@ mem_   organization membership
 rol_   role (built-in roles: rol_builtin_<key>)
 inv_   invitation
 acr_   access request
+prj_   project
+pmb_   project member
 key_   API key
 ear_   early access request
 ctm_   contact message

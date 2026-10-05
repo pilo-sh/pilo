@@ -86,6 +86,9 @@ select set_config('app.organization_id', 'org_xxx', true), set_config('app.accou
 - `app.account_id`: the account's own memberships and access requests, and the organizations it belongs to.
 - `app.account_email`: invitations sent to the signed-in person's email address (and their organizations' names).
 - `app.token_hash`: the one invitation whose link token the caller holds (and its organization's name).
+- `app.project_id`: one project read by id, before the use case computes the person's rights on it (projects are then not found unless the person holds `project.view`).
+
+Project members reference roles of the organizations domain through a foreign key declared in migration 0009 only: integrity across domains, without one domain's code reading the other's tables.
 - Without a context, nothing is visible and nothing can be written.
 
 Superusers and roles with `BYPASSRLS` ignore every policy: the API's database user must have neither (docs/DEPLOY.md → Database). Integration tests check the policies with such a restricted role.
