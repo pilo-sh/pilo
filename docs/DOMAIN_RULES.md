@@ -186,15 +186,9 @@ Platform n'invente pas de métriques techniques dont le système du client est l
 
 ---
 
-## Future usage model
+## Usage model
 
-Le détail du calcul fera l'objet d'un document séparé :
-
-```text
-USAGE.md
-```
-
-Ce document définira notamment :
+Le détail du calcul est décrit dans `docs/USAGE.md` (proposition à valider, Issue #7), qui couvre notamment :
 
 - événements d'usage remontés par le client ;
 - règles de conversion configurables et leur versioning ;
