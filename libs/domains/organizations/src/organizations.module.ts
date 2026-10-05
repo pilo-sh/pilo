@@ -27,6 +27,7 @@ import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
 import { UpdateOrganizationSettings } from './application/update-organization-settings.js';
 import { UpdateRole } from './application/update-role.js';
+import { GetOrganizationMembers } from './application/get-organization-members.js';
 import { GetOrganizationMembership } from './application/get-organization-membership.js';
 import { ListPermissions } from './application/list-permissions.js';
 import { OrganizationAccess } from './application/organization-access.js';
@@ -300,6 +301,15 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     },
     { provide: ListPermissions, useFactory: () => new ListPermissions() },
     {
+      provide: GetOrganizationMembers,
+      useFactory: (
+        organizations: OrganizationRepository,
+        memberships: MembershipRepository,
+        roles: RoleRepository,
+      ) => new GetOrganizationMembers(organizations, memberships, roles),
+      inject: [ORGANIZATION_REPOSITORY, MEMBERSHIP_REPOSITORY, ROLE_REPOSITORY],
+    },
+    {
       provide: GetOrganizationMembership,
       useFactory: (organizations: OrganizationRepository) =>
         new GetOrganizationMembership(organizations),
@@ -424,6 +434,6 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     },
   ],
   // Other domains reach memberships and roles through apps/api bridges.
-  exports: [GetOrganizationMembership, ListRoles],
+  exports: [GetOrganizationMembership, GetOrganizationMembers, ListRoles],
 })
 export class OrganizationsModule {}
