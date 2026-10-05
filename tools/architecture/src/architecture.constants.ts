@@ -15,3 +15,7 @@ export const TYPES_FILE_PATTERN = /\.types\.ts$/;
 export const CONSTANTS_FILE_PATTERN = /\.(constants|schemas|schema)\.ts$/;
 export const TOP_LEVEL_TYPE_PATTERN = /^(export )?(interface |type [A-Za-z]+\s?[=<])/m;
 export const TOP_LEVEL_CONST_PATTERN = /^(export )?const (?!\w+ = createParamDecorator\()/m;
+
+// Every package (app, tool, shared library, domain) is a commit scope (commitlint.config.mjs).
+export const PACKAGE_DIRECTORIES = ['apps', 'tools', 'libs/shared', 'libs/domains'];
+export const COMMITLINT_CONFIG = 'commitlint.config.mjs';
