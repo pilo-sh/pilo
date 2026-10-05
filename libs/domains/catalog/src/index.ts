@@ -10,7 +10,11 @@ export type {
   PersonResolver as CatalogPersonResolver,
 } from './application/catalog.types.js';
 export { CatalogModule } from './catalog.module.js';
+export { CatalogWorkerModule } from './catalog-worker.module.js';
 export { FindPrice } from './application/find-price.js';
+export { PrepareBillingSale } from './application/prepare-billing-sale.js';
+export { RecordBillingPurchase } from './application/record-billing-purchase.js';
+export type { BillingSale as CatalogBillingSale } from './application/catalog.types.js';
 export { ListOrganizationAllocations } from './application/list-organization-allocations.js';
 export { CREDITS_UNIT, METER_UNIT_PREFIX } from './domain/catalog.constants.js';
 export type { AllocationState as CatalogAllocation } from './domain/catalog.types.js';

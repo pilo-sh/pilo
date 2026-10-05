@@ -25,6 +25,7 @@ export const CATALOG_CONSTRAINTS = {
   purchaseStatusCheck: 'purchases_status_check',
   purchaseOrganizationIndex: 'purchases_organization_idx',
   purchaseRevisionIndex: 'purchases_revision_idx',
+  uniquePurchaseReference: 'purchases_reference_unique',
   uniqueAllocationKey: 'catalog_allocations_idempotency_key_unique',
   allocationOrganizationIndex: 'catalog_allocations_organization_idx',
 } as const;

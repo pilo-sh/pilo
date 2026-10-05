@@ -13,6 +13,8 @@ import { DeleteOfferGroup } from './application/delete-offer-group.js';
 import { DeleteOfferTranslation } from './application/delete-offer-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { FindPrice } from './application/find-price.js';
+import { PrepareBillingSale } from './application/prepare-billing-sale.js';
+import { RecordBillingPurchase } from './application/record-billing-purchase.js';
 import { GetCatalogSettings } from './application/get-catalog-settings.js';
 import { GetMyOrganizationCommerce } from './application/get-my-organization-commerce.js';
 import { GetOffer } from './application/get-offer.js';
@@ -354,6 +356,29 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [COMMERCE_STORE, CommerceEngine],
     },
     {
+      provide: PrepareBillingSale,
+      useFactory: (
+        offers: OfferRepository,
+        revisions: OfferRevisionRepository,
+        prices: PriceRepository,
+        store: CommerceStore,
+        engine: CommerceEngine,
+      ) => new PrepareBillingSale({ offers, revisions, prices, store, engine }),
+      inject: [
+        OFFER_REPOSITORY,
+        OFFER_REVISION_REPOSITORY,
+        PRICE_REPOSITORY,
+        COMMERCE_STORE,
+        CommerceEngine,
+      ],
+    },
+    {
+      provide: RecordBillingPurchase,
+      useFactory: (store: CommerceStore, engine: CommerceEngine) =>
+        new RecordBillingPurchase(store, engine),
+      inject: [COMMERCE_STORE, CommerceEngine],
+    },
+    {
       provide: FindPrice,
       useFactory: (prices: PriceRepository) => new FindPrice(prices),
       inject: [PRICE_REPOSITORY],
@@ -387,6 +412,6 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ],
     },
   ],
-  exports: [ListOrganizationAllocations, FindPrice],
+  exports: [ListOrganizationAllocations, FindPrice, PrepareBillingSale, RecordBillingPurchase],
 })
 export class CatalogModule {}

@@ -265,6 +265,7 @@ export const purchases = pgTable(
     status: text('status').notNull(),
     purchasedAt: timestamp('purchased_at', { withTimezone: true }).notNull(),
     refundedAt: timestamp('refunded_at', { withTimezone: true }),
+    reference: text('reference'),
     ...timestamps,
   },
   (table) => [
@@ -289,6 +290,7 @@ export const purchases = pgTable(
     ),
     index(CATALOG_CONSTRAINTS.purchaseOrganizationIndex).on(table.organizationId),
     index(CATALOG_CONSTRAINTS.purchaseRevisionIndex).on(table.revisionId),
+    unique(CATALOG_CONSTRAINTS.uniquePurchaseReference).on(table.reference),
     pgPolicy(CATALOG_POLICIES.purchases, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,

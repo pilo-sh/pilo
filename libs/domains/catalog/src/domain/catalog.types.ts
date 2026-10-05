@@ -126,6 +126,8 @@ export interface PurchaseState {
   status: PurchaseStatus;
   purchasedAt: Date;
   refundedAt: Date | null;
+  // Set by the domain that sold it (billing): a purchase is recorded once per reference.
+  reference: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
