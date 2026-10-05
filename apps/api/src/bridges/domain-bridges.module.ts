@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { CATALOG_ORGANIZATION_DIRECTORY, CATALOG_PERSON_RESOLVER } from '@pilo-platform/catalog';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo-platform/contact';
 import {
   ChangeAccountAccess,
@@ -31,6 +32,7 @@ import { EmailProjectNotifier } from './email-project-notifier.js';
 import { IdentityAccessGranter } from './identity-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
 import { IdentityPersonResolver } from './identity-person-resolver.js';
+import { OrganizationsCatalogDirectory } from './organizations-catalog-directory.js';
 import { OrganizationsDirectory } from './organizations-directory.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
@@ -101,6 +103,17 @@ import { OrganizationsDirectory } from './organizations-directory.js';
       useFactory: (queueEmail: QueueEmail) => new EmailProjectNotifier(queueEmail),
       inject: [QueueEmail],
     },
+    {
+      provide: CATALOG_PERSON_RESOLVER,
+      useFactory: (currentSession: GetCurrentSession) => new IdentityPersonResolver(currentSession),
+      inject: [GetCurrentSession],
+    },
+    {
+      provide: CATALOG_ORGANIZATION_DIRECTORY,
+      useFactory: (getMembership: GetOrganizationMembership) =>
+        new OrganizationsCatalogDirectory(getMembership),
+      inject: [GetOrganizationMembership],
+    },
   ],
   exports: [
     CONTACT_TEAM_NOTIFIER,
@@ -114,6 +127,8 @@ import { OrganizationsDirectory } from './organizations-directory.js';
     ORGANIZATION_DIRECTORY,
     PROJECT_ACCESS_GRANTER,
     PROJECT_NOTIFIER,
+    CATALOG_PERSON_RESOLVER,
+    CATALOG_ORGANIZATION_DIRECTORY,
   ],
 })
 export class DomainBridgesModule {}

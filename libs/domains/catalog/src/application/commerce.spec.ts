@@ -1,0 +1,617 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AccessPendingError,
+  CatalogInvalidError,
+  GroupAlreadyActiveError,
+  OfferInUseError,
+  OfferNotFoundError,
+  PermissionDeniedError,
+  PriceCadenceTakenError,
+} from '../domain/errors.js';
+import { AddPrice } from './add-price.js';
+import { BrowseCatalog } from './browse-catalog.js';
+import { CancelSubscription } from './cancel-subscription.js';
+import { ChangeSubscription } from './change-subscription.js';
+import { CommerceEngine } from './commerce-engine.js';
+import { CreateMarket } from './create-market.js';
+import { CreateOfferGroup } from './create-offer-group.js';
+import { CreateOffer } from './create-offer.js';
+import { DeleteOffer } from './delete-offer.js';
+import { DescribeOrganizationCommerce } from './describe-organization-commerce.js';
+import { GetMyOrganizationCommerce } from './get-my-organization-commerce.js';
+import { MigrateRevision } from './migrate-revision.js';
+import { PublishRevision } from './publish-revision.js';
+import { PurchaseOffer } from './purchase-offer.js';
+import { PutOfferTranslation } from './put-offer-translation.js';
+import { RefundPurchase } from './refund-purchase.js';
+import { Subscribe } from './subscribe.js';
+import {
+  InMemoryCatalogSettings,
+  InMemoryCommerce,
+  InMemoryGroups,
+  InMemoryMarkets,
+  InMemoryOffers,
+  InMemoryOrganizations,
+  InMemoryPrices,
+  InMemoryRevisions,
+  InMemoryTranslations,
+} from './testing.js';
+import { UpdateCatalogSettings } from './update-catalog-settings.js';
+import { UpdateOfferGroup } from './update-offer-group.js';
+
+const DAY = 86_400_000;
+const monthlyCredits = (amount: number) => ({
+  unit: 'credits',
+  amount,
+  cadence: 'month' as const,
+  expiration: 'end_of_period' as const,
+  expirationDays: null,
+});
+const monthly = { type: 'recurring' as const, currency: 'EUR', interval: 'month' as const };
+
+function setup() {
+  let now = new Date('2026-01-12T00:00:00Z');
+  const clock = () => now;
+  const revisions = new InMemoryRevisions();
+  const offers = new InMemoryOffers(revisions);
+  revisions.offers = offers;
+  const prices = new InMemoryPrices();
+  const groups = new InMemoryGroups(offers);
+  const markets = new InMemoryMarkets();
+  const translations = new InMemoryTranslations();
+  const settings = new InMemoryCatalogSettings();
+  const store = new InMemoryCommerce();
+  const organizations = new InMemoryOrganizations();
+  organizations.organizations.add('org_x').add('org_y');
+  organizations.members.set('org_x:usr_ada', ['billing.manage']);
+  organizations.members.set('org_x:usr_bob', ['project.view']);
+  organizations.people.set('ada', {
+    accountId: 'usr_ada',
+    email: 'ada@example.com',
+    firstName: 'Ada',
+    hasAccess: true,
+  });
+  organizations.people.set('bob', {
+    accountId: 'usr_bob',
+    email: 'bob@example.com',
+    firstName: 'Bob',
+    hasAccess: true,
+  });
+  organizations.people.set('wes', {
+    accountId: 'usr_wes',
+    email: 'wes@example.com',
+    firstName: 'Wes',
+    hasAccess: false,
+  });
+  const engine = new CommerceEngine({ offers, revisions, prices, groups, markets, settings });
+  const deps = { offers, revisions, prices, store, engine, organizations, settings, clock };
+  const describeCommerce = new DescribeOrganizationCommerce(store, engine, organizations, clock);
+  return {
+    offers,
+    store,
+    travel: (days: number) => {
+      now = new Date(now.getTime() + days * DAY);
+    },
+    createGroup: new CreateOfferGroup(groups, clock),
+    updateGroup: new UpdateOfferGroup(groups, offers, prices, clock),
+    createOffer: new CreateOffer(offers, revisions, groups, clock),
+    publish: new PublishRevision(offers, revisions, clock),
+    addPrice: new AddPrice(offers, prices, markets, clock),
+    createMarket: new CreateMarket(markets, clock),
+    translate: new PutOfferTranslation(offers, revisions, translations, settings, clock),
+    browse: new BrowseCatalog({
+      offers,
+      revisions,
+      prices,
+      groups,
+      markets,
+      translations,
+      settings,
+    }),
+    deleteOffer: new DeleteOffer(offers),
+    updateSettings: new UpdateCatalogSettings(settings, groups, clock),
+    subscribe: new Subscribe(deps),
+    change: new ChangeSubscription(deps),
+    cancel: new CancelSubscription(store, engine, clock),
+    purchase: new PurchaseOffer(deps),
+    refund: new RefundPurchase(store, engine, clock),
+    migrate: new MigrateRevision(offers, revisions, store, engine, clock),
+    describe: describeCommerce,
+    mine: new GetMyOrganizationCommerce(organizations, organizations, describeCommerce),
+  };
+}
+
+type Context = ReturnType<typeof setup>;
+
+// The PRO plan of docs/CATALOG.md → Étape A, in the exclusive `main` group.
+async function pro(context: Context) {
+  await context.createGroup.execute({ key: 'main', name: 'Main plan', selection: 'SINGLE' });
+  await context.updateSettings.execute({ primaryGroupKey: 'main' });
+  await context.createOffer.execute({
+    key: 'PRO',
+    kind: 'plan',
+    name: 'Pro',
+    groupKey: 'main',
+    entitlements: [
+      { key: 'projects.max', type: 'limit', mode: 'SET', value: 20 },
+      { key: 'members.max', type: 'limit', mode: 'SET', value: 5 },
+      { key: 'custom_domain', type: 'boolean', mode: 'SET', value: true },
+    ],
+    allocations: [monthlyCredits(10_000)],
+  });
+  const monthlyPrice = await context.addPrice.execute({
+    offerKey: 'PRO',
+    ...monthly,
+    amount: 2900,
+  });
+  const yearlyPrice = await context.addPrice.execute({
+    offerKey: 'PRO',
+    type: 'recurring',
+    amount: 29000,
+    currency: 'EUR',
+    interval: 'year',
+  });
+  return { monthly: monthlyPrice.price, yearly: yearlyPrice.price };
+}
+
+async function offerIn(
+  context: Context,
+  key: string,
+  groupKey: string | null,
+  credits = 0,
+  amount = 1000,
+) {
+  await context.createOffer.execute({
+    key,
+    kind: 'plan',
+    name: key,
+    groupKey,
+    entitlements: [],
+    allocations: credits > 0 ? [monthlyCredits(credits)] : [],
+  });
+  return (await context.addPrice.execute({ offerKey: key, ...monthly, amount })).price;
+}
+
+const credits = (view: { allocations: { unit: string; amount: number }[] }) =>
+  view.allocations
+    .filter((allocation) => allocation.unit === 'credits')
+    .reduce((sum, allocation) => sum + allocation.amount, 0);
+
+describe('step A scenarios', () => {
+  it('1. subscribes an organization to PRO without payment', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    const subscribed = await context.subscribe.execute({
+      organizationId: 'org_x',
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    expect(subscribed.subscription.toState()).toMatchObject({ status: 'active', quantity: 1 });
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.entitlements).toEqual({
+      'projects.max': 20,
+      'members.max': 5,
+      custom_domain: true,
+    });
+    expect(view.primaryOffer).toMatchObject({
+      origin: 'subscription',
+      offer: expect.objectContaining({ key: 'PRO' }),
+    });
+    expect(view.allocations).toEqual([
+      expect.objectContaining({
+        unit: 'credits',
+        amount: 10_000,
+        reason: 'start',
+        expiresAt: new Date('2026-02-12T00:00:00Z'),
+      }),
+    ]);
+    await expect(
+      context.subscribe.execute({
+        organizationId: 'org_x',
+        offerKey: 'PRO',
+        priceId: prices.monthly.id,
+      }),
+    ).rejects.toThrow(GroupAlreadyActiveError);
+  });
+
+  it('2. sells a lifetime offer once; a SINGLE group counts purchases too', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    await context.createOffer.execute({
+      key: 'LIFETIME',
+      kind: 'plan',
+      name: 'Lifetime',
+      groupKey: 'main',
+      entitlements: [{ key: 'app_access', type: 'boolean', mode: 'SET', value: true }],
+      allocations: [],
+    });
+    const once = (
+      await context.addPrice.execute({
+        offerKey: 'LIFETIME',
+        type: 'one_time',
+        amount: 19900,
+        currency: 'EUR',
+      })
+    ).price;
+    await expect(
+      context.subscribe.execute({
+        organizationId: 'org_y',
+        offerKey: 'LIFETIME',
+        priceId: once.id,
+      }),
+    ).rejects.toThrow(CatalogInvalidError);
+    const bought = await context.purchase.execute({
+      organizationId: 'org_y',
+      offerKey: 'LIFETIME',
+      priceId: once.id,
+    });
+    const view = await context.describe.execute({ organizationId: 'org_y' });
+    expect(view).toMatchObject({
+      entitlements: { app_access: true },
+      subscriptions: [],
+      primaryOffer: { origin: 'purchase' },
+    });
+    await expect(
+      context.subscribe.execute({
+        organizationId: 'org_y',
+        offerKey: 'PRO',
+        priceId: prices.monthly.id,
+      }),
+    ).rejects.toThrow(GroupAlreadyActiveError);
+    // The purchase stays in the history; once refunded, the group is free again.
+    await context.refund.execute({ purchaseId: bought.purchase.id });
+    await context.subscribe.execute({
+      organizationId: 'org_y',
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    expect((await context.describe.execute({ organizationId: 'org_y' })).purchases).toHaveLength(1);
+  });
+
+  it('3. adds seats with an add-on, without changing plan', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    await context.subscribe.execute({
+      organizationId: 'org_x',
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    await context.createOffer.execute({
+      key: 'SEATS',
+      kind: 'add_on',
+      name: 'Extra seats',
+      entitlements: [{ key: 'members.max', type: 'limit', mode: 'INCREMENT', value: 5 }],
+      allocations: [],
+    });
+    const seats = (await context.addPrice.execute({ offerKey: 'SEATS', ...monthly, amount: 1000 }))
+      .price;
+    await context.subscribe.execute({
+      organizationId: 'org_x',
+      offerKey: 'SEATS',
+      priceId: seats.id,
+      quantity: 2,
+    });
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.entitlements['members.max']).toBe(15);
+    expect(view.primaryOffer?.offer.key).toBe('PRO');
+  });
+
+  it('4. keeps existing customers on their revision until an explicit migration', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    await context.subscribe.execute({
+      organizationId: 'org_x',
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    await context.publish.execute({
+      offerKey: 'PRO',
+      entitlements: [{ key: 'projects.max', type: 'limit', mode: 'SET', value: 50 }],
+      allocations: [monthlyCredits(20_000)],
+    });
+    expect(
+      (await context.describe.execute({ organizationId: 'org_x' })).primaryOffer?.revision.number,
+    ).toBe(1);
+    const migrated = await context.migrate.execute({
+      offerKey: 'PRO',
+      toRevision: 2,
+      fromRevisions: [1],
+      effective: 'NEXT_PERIOD',
+    });
+    expect(migrated).toEqual({ subscriptions: 1, purchases: 0 });
+    context.travel(31);
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.primaryOffer?.revision.number).toBe(2);
+    expect(view.entitlements['projects.max']).toBe(50);
+    expect(credits(view)).toBe(20_000);
+  });
+});
+
+describe('modules, bundles and services', () => {
+  it('sells modules only, at different cadences, with no plan at all', async () => {
+    const context = setup();
+    await context.createGroup.execute({ key: 'modules', name: 'Modules', selection: 'MULTIPLE' });
+    for (const key of ['invoice', 'stock']) {
+      await context.createOffer.execute({
+        key,
+        kind: 'add_on',
+        name: key,
+        groupKey: 'modules',
+        entitlements: [{ key: `${key}.enabled`, type: 'boolean', mode: 'SET', value: true }],
+        allocations: [],
+      });
+    }
+    const invoice = (
+      await context.addPrice.execute({ offerKey: 'invoice', ...monthly, amount: 1500 })
+    ).price;
+    const stock = (
+      await context.addPrice.execute({
+        offerKey: 'stock',
+        type: 'recurring',
+        amount: 20000,
+        currency: 'EUR',
+        interval: 'year',
+      })
+    ).price;
+    await context.subscribe.execute({
+      organizationId: 'org_x',
+      offerKey: 'invoice',
+      priceId: invoice.id,
+    });
+    await context.subscribe.execute({
+      organizationId: 'org_x',
+      offerKey: 'stock',
+      priceId: stock.id,
+    });
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.entitlements).toEqual({ 'invoice.enabled': true, 'stock.enabled': true });
+    expect(view.subscriptions.map((item) => item.price.price.interval)).toEqual(['month', 'year']);
+    expect(view.primaryOffer).toBeNull();
+  });
+
+  it('sells a human service without entitlements', async () => {
+    const context = setup();
+    await context.createOffer.execute({
+      key: 'migration',
+      kind: 'service',
+      name: 'Assisted migration',
+      entitlements: [],
+      allocations: [],
+    });
+    const once = (
+      await context.addPrice.execute({
+        offerKey: 'migration',
+        type: 'one_time',
+        amount: 49900,
+        currency: 'EUR',
+      })
+    ).price;
+    await context.purchase.execute({
+      organizationId: 'org_x',
+      offerKey: 'migration',
+      priceId: once.id,
+    });
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.entitlements).toEqual({});
+    expect(view.purchases.map((item) => item.offer.kind)).toEqual(['service']);
+  });
+});
+
+describe('transitions within a SINGLE group', () => {
+  it('upgrades now with the differential, downgrades at the end of the period', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    const team = await offerIn(context, 'TEAM', 'main', 25_000, 9900);
+    const subscription = (
+      await context.subscribe.execute({
+        organizationId: 'org_x',
+        offerKey: 'PRO',
+        priceId: prices.monthly.id,
+      })
+    ).subscription;
+    context.travel(5);
+    expect(
+      (
+        await context.change.execute({
+          subscriptionId: subscription.id,
+          offerKey: 'TEAM',
+          priceId: team.id,
+        })
+      ).offer.key,
+    ).toBe('TEAM');
+    expect(credits(await context.describe.execute({ organizationId: 'org_x' }))).toBe(25_000);
+    const downgraded = await context.change.execute({
+      subscriptionId: subscription.id,
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    expect(downgraded.pendingChange?.offer.key).toBe('PRO');
+    await context.change.execute({
+      subscriptionId: subscription.id,
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+      effective: 'IMMEDIATE',
+    });
+    await context.change.execute({
+      subscriptionId: subscription.id,
+      offerKey: 'TEAM',
+      priceId: team.id,
+    });
+    expect(credits(await context.describe.execute({ organizationId: 'org_x' }))).toBe(25_000);
+  });
+
+  it('refuses to change for an offer outside the group', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    const loose = await offerIn(context, 'LOOSE', null);
+    const subscription = (
+      await context.subscribe.execute({
+        organizationId: 'org_x',
+        offerKey: 'PRO',
+        priceId: prices.monthly.id,
+      })
+    ).subscription;
+    await expect(
+      context.change.execute({
+        subscriptionId: subscription.id,
+        offerKey: 'LOOSE',
+        priceId: loose.id,
+      }),
+    ).rejects.toThrow(CatalogInvalidError);
+  });
+
+  it('switches to the yearly price, keeping monthly credits', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    const subscription = (
+      await context.subscribe.execute({
+        organizationId: 'org_x',
+        offerKey: 'PRO',
+        priceId: prices.monthly.id,
+      })
+    ).subscription;
+    const changed = await context.change.execute({
+      subscriptionId: subscription.id,
+      priceId: prices.yearly.id,
+      effective: 'IMMEDIATE',
+    });
+    expect(changed.subscription.currentPeriodEnd).toEqual(new Date('2027-01-12T00:00:00Z'));
+    context.travel(31);
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(credits(view)).toBe(10_000);
+    expect(view.allocations[0]?.periodStart).toEqual(new Date('2026-02-12T00:00:00Z'));
+  });
+
+  it('gives the group default offer and falls back to it when an offer ends', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    const free = await offerIn(context, 'FREE', 'main', 500, 0);
+    await context.updateGroup.execute({
+      groupKey: 'main',
+      defaultOffer: { offerKey: 'FREE', priceId: free.id },
+    });
+    expect(
+      (await context.describe.execute({ organizationId: 'org_y' })).primaryOffer?.offer.key,
+    ).toBe('FREE');
+    const free2 = await context.describe.execute({ organizationId: 'org_x' });
+    const subscription = free2.subscriptions[0]!.subscription;
+    await context.change.execute({
+      subscriptionId: subscription.id,
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    await context.cancel.execute({ subscriptionId: subscription.id, effective: 'END_OF_PERIOD' });
+    expect(
+      (await context.describe.execute({ organizationId: 'org_x' })).primaryOffer?.offer.key,
+    ).toBe('PRO');
+    context.travel(31);
+    expect(
+      (await context.describe.execute({ organizationId: 'org_x' })).primaryOffer?.offer.key,
+    ).toBe('FREE');
+  });
+});
+
+describe('catalog for a pricing page', () => {
+  it('describes offers in a locale and resolves prices per market and cadence', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    await context.createMarket.execute({
+      key: 'FR',
+      name: 'France',
+      countries: ['FR'],
+      currency: 'EUR',
+    });
+    await context.createMarket.execute({
+      key: 'US',
+      name: 'USA',
+      countries: ['US'],
+      currency: 'USD',
+    });
+    await context.addPrice.execute({
+      offerKey: 'PRO',
+      marketKey: 'US',
+      type: 'recurring',
+      amount: 3500,
+      currency: 'USD',
+      interval: 'month',
+    });
+    await expect(
+      context.addPrice.execute({
+        offerKey: 'PRO',
+        marketKey: 'US',
+        type: 'recurring',
+        amount: 3900,
+        currency: 'USD',
+        interval: 'month',
+      }),
+    ).rejects.toThrow(PriceCadenceTakenError);
+    await context.updateSettings.execute({
+      defaultLocale: 'en-US',
+      supportedLocales: ['en-US', 'fr-FR'],
+    });
+    await context.translate.execute({
+      offerKey: 'PRO',
+      revision: 1,
+      locale: 'fr-FR',
+      content: {
+        name: 'Pro',
+        shortDescription: 'Pour les équipes',
+        description: null,
+        highlights: ['20 projets'],
+      },
+    });
+    await expect(
+      context.translate.execute({
+        offerKey: 'PRO',
+        revision: 1,
+        locale: 'de-DE',
+        content: { name: 'Pro', shortDescription: null, description: null, highlights: [] },
+      }),
+    ).rejects.toThrow(CatalogInvalidError);
+
+    const [fr] = await context.browse.list({ locale: 'fr-FR', marketKey: 'FR' });
+    expect(fr?.translation?.toState()).toMatchObject({
+      locale: 'fr-FR',
+      shortDescription: 'Pour les équipes',
+    });
+    expect(fr?.prices.map((item) => item.price.id)).toEqual([prices.monthly.id, prices.yearly.id]);
+    const [us] = await context.browse.list({ locale: 'en-US', marketKey: 'US' });
+    // The locale never picks the price; the EUR yearly default is not shown on the USD market.
+    expect(us?.prices.map((item) => [item.price.currency, item.market?.key ?? null])).toEqual([
+      ['USD', 'US'],
+    ]);
+    expect(us?.translation).toBeNull();
+    await offerIn(context, 'EU_ONLY', null);
+    expect(
+      (await context.browse.list({ marketKey: 'US' })).map((entry) => entry.offer.key),
+    ).toEqual(['PRO']);
+    await expect(context.browse.get({ offerKey: 'EU_ONLY', marketKey: 'US' })).rejects.toThrow(
+      OfferNotFoundError,
+    );
+  });
+});
+
+describe('access for the signed-in person', () => {
+  it('shows entitlements to members and billing to billing.manage', async () => {
+    const context = setup();
+    await pro(context);
+    expect(
+      (await context.mine.execute({ sessionToken: 'bob', organizationId: 'org_x', billing: false }))
+        .entitlements,
+    ).toEqual({});
+    await expect(
+      context.mine.execute({ sessionToken: 'bob', organizationId: 'org_x', billing: true }),
+    ).rejects.toThrow(PermissionDeniedError);
+    await context.mine.execute({ sessionToken: 'ada', organizationId: 'org_x', billing: true });
+    await expect(
+      context.mine.execute({ sessionToken: 'wes', organizationId: 'org_x', billing: false }),
+    ).rejects.toThrow(AccessPendingError);
+  });
+
+  it('refuses to delete a sold offer', async () => {
+    const context = setup();
+    await pro(context);
+    context.offers.sold.add([...context.offers.rows.values()][0]!.id);
+    await expect(context.deleteOffer.execute({ offerKey: 'PRO' })).rejects.toThrow(OfferInUseError);
+  });
+});

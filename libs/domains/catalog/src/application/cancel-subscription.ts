@@ -1,0 +1,39 @@
+import { SubscriptionNotFoundError } from '../domain/errors.js';
+import type { CommerceEngine } from './commerce-engine.js';
+import type {
+  CancelSubscriptionInput,
+  Clock,
+  CommerceStore,
+  SubscriptionView,
+} from './catalog.types.js';
+
+// Admin: ends a subscription now or at the end of its period. Allocations already granted
+// keep their expiry.
+export class CancelSubscription {
+  constructor(
+    private readonly store: CommerceStore,
+    private readonly engine: CommerceEngine,
+    private readonly clock: Clock = () => new Date(),
+  ) {}
+
+  async execute(input: CancelSubscriptionInput): Promise<SubscriptionView> {
+    const organizationId = await this.store.organizationOfSubscription(input.subscriptionId);
+    if (!organizationId) {
+      throw new SubscriptionNotFoundError();
+    }
+    const now = this.clock();
+    const reader = this.engine.reader();
+    return this.store.forOrganization(organizationId, async (commerce) => {
+      await this.engine.sync(commerce, reader, now);
+      const subscription = (await commerce.subscriptions()).find(
+        (candidate) => candidate.id === input.subscriptionId,
+      );
+      if (!subscription) {
+        throw new SubscriptionNotFoundError();
+      }
+      subscription.cancel(input.effective, now);
+      await commerce.saveSubscription(subscription);
+      return this.engine.subscriptionView(reader, subscription);
+    });
+  }
+}

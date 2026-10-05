@@ -1,0 +1,325 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgPolicy,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core';
+import {
+  GROUP_SELECTIONS,
+  OFFER_KINDS,
+  PRICE_TYPES,
+  PURCHASE_STATUSES,
+  SUBSCRIPTION_STATUSES,
+} from '../domain/catalog.constants.js';
+import type { AllocationDefinition, EntitlementGrant } from '../domain/catalog.types.js';
+import {
+  CATALOG_CONSTRAINTS,
+  CATALOG_POLICIES,
+  CATALOG_SETTINGS_ROW_ID,
+  CROSS_TENANT_VALUE,
+  TENANT_SETTING_NAMES,
+} from './catalog.constants.js';
+import type { StoredPendingChange } from './catalog.types.js';
+
+// Private to the catalog domain. The catalog itself is instance data (no row level
+// security); what organizations own is tenant-owned, with row level security forced in the
+// migration.
+
+const currentOrganization = sql.raw(
+  `current_setting('${TENANT_SETTING_NAMES.organizationId}', true)`,
+);
+const crossTenant = sql.raw(
+  `current_setting('${TENANT_SETTING_NAMES.crossTenant}', true) = '${CROSS_TENANT_VALUE}'`,
+);
+
+function inList(values: readonly string[]) {
+  return sql.raw(values.map((value) => `'${value}'`).join(', '));
+}
+
+const timestamps = {
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+};
+
+export const catalogOfferGroups = pgTable(
+  'catalog_offer_groups',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull(),
+    name: text('name').notNull(),
+    selection: text('selection').notNull(),
+    defaultOfferId: text('default_offer_id'),
+    defaultPriceId: text('default_price_id'),
+    ...timestamps,
+  },
+  (table) => [
+    unique(CATALOG_CONSTRAINTS.uniqueGroupKey).on(table.key),
+    check(
+      CATALOG_CONSTRAINTS.groupSelectionCheck,
+      sql`${table.selection} in (${inList(GROUP_SELECTIONS)})`,
+    ),
+  ],
+);
+
+export const catalogMarkets = pgTable(
+  'catalog_markets',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull(),
+    name: text('name').notNull(),
+    countries: text('countries').array().notNull(),
+    currency: text('currency').notNull(),
+    active: boolean('active').notNull(),
+    ...timestamps,
+  },
+  (table) => [unique(CATALOG_CONSTRAINTS.uniqueMarketKey).on(table.key)],
+);
+
+export const catalogOffers = pgTable(
+  'catalog_offers',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull(),
+    name: text('name').notNull(),
+    kind: text('kind').notNull(),
+    groupId: text('group_id'),
+    currentRevision: integer('current_revision').notNull(),
+    active: boolean('active').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    unique(CATALOG_CONSTRAINTS.uniqueOfferKey).on(table.key),
+    check(CATALOG_CONSTRAINTS.offerKindCheck, sql`${table.kind} in (${inList(OFFER_KINDS)})`),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.offerGroupForeignKey,
+      columns: [table.groupId],
+      foreignColumns: [catalogOfferGroups.id],
+    }),
+  ],
+);
+
+export const catalogOfferRevisions = pgTable(
+  'catalog_offer_revisions',
+  {
+    id: text('id').primaryKey(),
+    offerId: text('offer_id').notNull(),
+    number: integer('number').notNull(),
+    entitlements: jsonb('entitlements').$type<EntitlementGrant[]>().notNull(),
+    allocations: jsonb('allocations').$type<AllocationDefinition[]>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(CATALOG_CONSTRAINTS.uniqueRevisionNumber).on(table.offerId, table.number),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.revisionOfferForeignKey,
+      columns: [table.offerId],
+      foreignColumns: [catalogOffers.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+export const catalogPrices = pgTable(
+  'catalog_prices',
+  {
+    id: text('id').primaryKey(),
+    offerId: text('offer_id').notNull(),
+    marketId: text('market_id'),
+    type: text('type').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    interval: text('interval'),
+    intervalCount: integer('interval_count').notNull(),
+    active: boolean('active').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.priceOfferForeignKey,
+      columns: [table.offerId],
+      foreignColumns: [catalogOffers.id],
+    }).onDelete('cascade'),
+    check(CATALOG_CONSTRAINTS.priceTypeCheck, sql`${table.type} in (${inList(PRICE_TYPES)})`),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.priceMarketForeignKey,
+      columns: [table.marketId],
+      foreignColumns: [catalogMarkets.id],
+    }),
+  ],
+);
+
+// Editorial descriptions of revisions, editable (docs/CATALOG.md → Traductions).
+export const catalogOfferTranslations = pgTable(
+  'catalog_offer_translations',
+  {
+    revisionId: text('revision_id').notNull(),
+    locale: text('locale').notNull(),
+    name: text('name').notNull(),
+    shortDescription: text('short_description'),
+    description: text('description'),
+    highlights: text('highlights').array().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: CATALOG_CONSTRAINTS.translationPrimaryKey,
+      columns: [table.revisionId, table.locale],
+    }),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.translationRevisionForeignKey,
+      columns: [table.revisionId],
+      foreignColumns: [catalogOfferRevisions.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+export const catalogSettings = pgTable(
+  'catalog_settings',
+  {
+    id: smallint('id').primaryKey().default(CATALOG_SETTINGS_ROW_ID),
+    primaryGroupId: text('primary_group_id'),
+    defaultLocale: text('default_locale').notNull(),
+    supportedLocales: text('supported_locales').array().notNull(),
+    upgradeTiming: text('upgrade_timing').notNull(),
+    downgradeTiming: text('downgrade_timing').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      CATALOG_CONSTRAINTS.singleSettingsRowCheck,
+      sql`${table.id} = ${sql.raw(String(CATALOG_SETTINGS_ROW_ID))}`,
+    ),
+  ],
+);
+
+// Tenant-owned; reached across organizations only by explicit admin operations.
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    id: text('id').primaryKey(),
+    // Organization id; no foreign key across domains.
+    organizationId: text('organization_id').notNull(),
+    offerId: text('offer_id').notNull(),
+    revisionId: text('revision_id').notNull(),
+    priceId: text('price_id').notNull(),
+    quantity: integer('quantity').notNull(),
+    status: text('status').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    billingAnchor: timestamp('billing_anchor', { withTimezone: true }).notNull(),
+    currentPeriodStart: timestamp('current_period_start', { withTimezone: true }).notNull(),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }).notNull(),
+    allocatedUntil: timestamp('allocated_until', { withTimezone: true }).notNull(),
+    pendingChange: jsonb('pending_change').$type<StoredPendingChange>(),
+    canceledAt: timestamp('canceled_at', { withTimezone: true }),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.subscriptionOfferForeignKey,
+      columns: [table.offerId],
+      foreignColumns: [catalogOffers.id],
+    }),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.subscriptionRevisionForeignKey,
+      columns: [table.revisionId],
+      foreignColumns: [catalogOfferRevisions.id],
+    }),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.subscriptionPriceForeignKey,
+      columns: [table.priceId],
+      foreignColumns: [catalogPrices.id],
+    }),
+    check(
+      CATALOG_CONSTRAINTS.subscriptionStatusCheck,
+      sql`${table.status} in (${inList(SUBSCRIPTION_STATUSES)})`,
+    ),
+    index(CATALOG_CONSTRAINTS.subscriptionOrganizationIndex).on(table.organizationId),
+    index(CATALOG_CONSTRAINTS.subscriptionRevisionIndex).on(table.revisionId),
+    pgPolicy(CATALOG_POLICIES.subscriptions, {
+      for: 'all',
+      using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
+    }),
+  ],
+);
+
+export const purchases = pgTable(
+  'purchases',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    offerId: text('offer_id').notNull(),
+    revisionId: text('revision_id').notNull(),
+    priceId: text('price_id').notNull(),
+    quantity: integer('quantity').notNull(),
+    status: text('status').notNull(),
+    purchasedAt: timestamp('purchased_at', { withTimezone: true }).notNull(),
+    refundedAt: timestamp('refunded_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.purchaseOfferForeignKey,
+      columns: [table.offerId],
+      foreignColumns: [catalogOffers.id],
+    }),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.purchaseRevisionForeignKey,
+      columns: [table.revisionId],
+      foreignColumns: [catalogOfferRevisions.id],
+    }),
+    foreignKey({
+      name: CATALOG_CONSTRAINTS.purchasePriceForeignKey,
+      columns: [table.priceId],
+      foreignColumns: [catalogPrices.id],
+    }),
+    check(
+      CATALOG_CONSTRAINTS.purchaseStatusCheck,
+      sql`${table.status} in (${inList(PURCHASE_STATUSES)})`,
+    ),
+    index(CATALOG_CONSTRAINTS.purchaseOrganizationIndex).on(table.organizationId),
+    index(CATALOG_CONSTRAINTS.purchaseRevisionIndex).on(table.revisionId),
+    pgPolicy(CATALOG_POLICIES.purchases, {
+      for: 'all',
+      using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
+    }),
+  ],
+);
+
+// Allocations granted per period by subscriptions and purchases; they become credit
+// balances in the usage domain (docs/USAGE.md).
+export const catalogAllocations = pgTable(
+  'catalog_allocations',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    subscriptionId: text('subscription_id'),
+    purchaseId: text('purchase_id'),
+    unit: text('unit').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    reason: text('reason').notNull(),
+    periodStart: timestamp('period_start', { withTimezone: true }).notNull(),
+    periodEnd: timestamp('period_end', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    idempotencyKey: text('idempotency_key'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(CATALOG_CONSTRAINTS.uniqueAllocationKey).on(table.idempotencyKey),
+    index(CATALOG_CONSTRAINTS.allocationOrganizationIndex).on(table.organizationId),
+    pgPolicy(CATALOG_POLICIES.allocations, {
+      for: 'all',
+      using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
+    }),
+  ],
+);

@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ApiKeysModule } from '@pilo-platform/api-keys';
 import type { ApiConfig } from '@pilo-platform/config';
+import { CatalogModule } from '@pilo-platform/catalog';
 import { ContactModule } from '@pilo-platform/contact';
 import { DatabaseModule } from '@pilo-platform/database';
 import { EarlyAccessModule } from '@pilo-platform/early-access';
@@ -38,6 +39,7 @@ export class AppModule {
         NotificationsModule,
         OrganizationsModule,
         ProjectsModule,
+        CatalogModule,
       ],
       controllers: [HealthController],
       providers: [

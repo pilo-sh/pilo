@@ -191,6 +191,7 @@ Implemented:
 - `contact`: contact messages, the instance's topic whitelist and team notification recipients;
 - `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker;
 - `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables;
+- `catalog`: offer groups (`SINGLE`/`MULTIPLE`), offers (plans, bundles, modules, add-ons, services) with immutable revisions and editable translations, markets and prices, entitlements (`SET`/`INCREMENT`), allocation definitions, subscriptions and one-time purchases created by the admin API, transitions within a group with an allocation differential, revision migrations, group default offers, lazy renewal, a machine-to-machine catalog for pricing pages (ADR-008, `docs/CATALOG.md`);
 - `projects`: projects of an organization with an external reference and metadata, visibility (`organization` or `restricted`), project members with a project role (including guests from outside the organization, invited by email), project access requests, personal pins, soft deletion, the access check of a project; memberships and roles come from `organizations` through the `OrganizationDirectory` port, emails go through `notifications`.
 
 Planned:

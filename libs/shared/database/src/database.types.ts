@@ -23,4 +23,7 @@ export interface TenantContext {
   tokenHash?: string;
   // A project the use case reads by id before checking the person's rights on it.
   projectId?: string;
+  // Explicit admin operation across organizations (docs/SECURITY.md → Cross-tenant
+  // operations); only tables whose policy allows it are reached.
+  crossTenant?: boolean;
 }

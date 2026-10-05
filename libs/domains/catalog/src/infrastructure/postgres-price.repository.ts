@@ -1,0 +1,33 @@
+import { asc, eq } from 'drizzle-orm';
+import type { Database } from '@pilo-platform/database';
+import type { PriceRepository } from '../application/catalog.types.js';
+import type { Price } from '../domain/price.js';
+import { toPrice } from './catalog.mapping.js';
+import { catalogPrices } from './catalog.schema.js';
+
+export class PostgresPriceRepository implements PriceRepository {
+  constructor(private readonly db: Database) {}
+
+  async findById(id: string): Promise<Price | null> {
+    const [row] = await this.db.select().from(catalogPrices).where(eq(catalogPrices.id, id));
+    return row ? toPrice(row) : null;
+  }
+
+  async listForOffer(offerId: string): Promise<Price[]> {
+    const rows = await this.db
+      .select()
+      .from(catalogPrices)
+      .where(eq(catalogPrices.offerId, offerId))
+      .orderBy(asc(catalogPrices.createdAt));
+    return rows.map(toPrice);
+  }
+
+  async insert(price: Price): Promise<void> {
+    await this.db.insert(catalogPrices).values(price.toState());
+  }
+
+  async save(price: Price): Promise<void> {
+    const { id, active, updatedAt } = price.toState();
+    await this.db.update(catalogPrices).set({ active, updatedAt }).where(eq(catalogPrices.id, id));
+  }
+}

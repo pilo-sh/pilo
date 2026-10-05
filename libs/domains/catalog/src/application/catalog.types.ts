@@ -1,0 +1,298 @@
+import type { CatalogSettings } from '../domain/catalog-settings.js';
+import type { Market } from '../domain/market.js';
+import type { OfferGroup } from '../domain/offer-group.js';
+import type { OfferTranslation } from '../domain/offer-translation.js';
+import type {
+  AllocationDefinition,
+  AllocationState,
+  AllocationToGrant,
+  CancelTiming,
+  ChangeTiming,
+  EntitlementGrant,
+  EntitlementType,
+  EntitlementValue,
+  GroupSelection,
+  OfferKind,
+  Person,
+  PriceInterval,
+  PriceType,
+  TranslationContent,
+} from '../domain/catalog.types.js';
+import type { OfferRevision } from '../domain/offer-revision.js';
+import type { Offer } from '../domain/offer.js';
+import type { Price } from '../domain/price.js';
+import type { Purchase } from '../domain/purchase.js';
+import type { Subscription } from '../domain/subscription.js';
+
+// Ports implemented by the infrastructure layer.
+
+export interface OfferRepository {
+  list(): Promise<Offer[]>;
+  findByKey(key: string): Promise<Offer | null>;
+  findById(id: string): Promise<Offer | null>;
+  // 'key_taken' when another offer has the key.
+  insert(offer: Offer, firstRevision: OfferRevision): Promise<'saved' | 'key_taken'>;
+  save(offer: Offer): Promise<void>;
+  // Whether a subscription or purchase ever referenced the offer (across organizations).
+  isSold(offerId: string): Promise<boolean>;
+  delete(offerId: string): Promise<void>;
+}
+
+export interface OfferRevisionRepository {
+  findById(id: string): Promise<OfferRevision | null>;
+  findByNumber(offerId: string, number: number): Promise<OfferRevision | null>;
+  listForOffer(offerId: string): Promise<OfferRevision[]>;
+  // Publishes a new revision and makes it the offer's current one atomically.
+  publish(offer: Offer, revision: OfferRevision): Promise<void>;
+  // Type of every entitlement key used in the catalog.
+  entitlementTypes(): Promise<Map<string, EntitlementType>>;
+}
+
+export interface PriceRepository {
+  findById(id: string): Promise<Price | null>;
+  listForOffer(offerId: string): Promise<Price[]>;
+  insert(price: Price): Promise<void>;
+  save(price: Price): Promise<void>;
+}
+
+export interface OfferGroupRepository {
+  list(): Promise<OfferGroup[]>;
+  findByKey(key: string): Promise<OfferGroup | null>;
+  findById(id: string): Promise<OfferGroup | null>;
+  insert(group: OfferGroup): Promise<'saved' | 'key_taken'>;
+  save(group: OfferGroup): Promise<void>;
+  hasOffers(groupId: string): Promise<boolean>;
+  delete(groupId: string): Promise<void>;
+}
+
+export interface MarketRepository {
+  list(): Promise<Market[]>;
+  findByKey(key: string): Promise<Market | null>;
+  findById(id: string): Promise<Market | null>;
+  insert(market: Market): Promise<'saved' | 'key_taken'>;
+  save(market: Market): Promise<void>;
+}
+
+export interface OfferTranslationRepository {
+  listForRevisions(revisionIds: string[]): Promise<OfferTranslation[]>;
+  // Creates or replaces the translation of a revision in a locale.
+  put(translation: OfferTranslation): Promise<void>;
+  // false when there was none.
+  delete(revisionId: string, locale: string): Promise<boolean>;
+}
+
+export interface CatalogSettingsRepository {
+  get(): Promise<CatalogSettings>;
+  save(settings: CatalogSettings): Promise<void>;
+}
+
+// What one organization owns, read and changed under a lock on the organization.
+export interface OrganizationCommerce {
+  subscriptions(): Promise<Subscription[]>;
+  purchases(): Promise<Purchase[]>;
+  allocations(owner: { subscriptionId?: string; purchaseId?: string }): Promise<AllocationState[]>;
+  allAllocations(): Promise<AllocationState[]>;
+  insertSubscription(subscription: Subscription): Promise<void>;
+  saveSubscription(subscription: Subscription): Promise<void>;
+  insertPurchase(purchase: Purchase): Promise<void>;
+  savePurchase(purchase: Purchase): Promise<void>;
+  // Idempotent: allocations whose key was already recorded are skipped.
+  grant(
+    owner: { organizationId: string; subscriptionId?: string; purchaseId?: string },
+    allocations: AllocationToGrant[],
+    now: Date,
+  ): Promise<void>;
+}
+
+export interface CommerceStore {
+  // Runs `work` under a lock on the organization's commerce: concurrent changes and lazy
+  // renewals are serialized.
+  forOrganization<T>(
+    organizationId: string,
+    work: (commerce: OrganizationCommerce) => Promise<T>,
+  ): Promise<T>;
+  // Cross-organization reads (admin): where a subscription or purchase lives.
+  organizationOfSubscription(subscriptionId: string): Promise<string | null>;
+  organizationOfPurchase(purchaseId: string): Promise<string | null>;
+  // Organizations holding subscriptions or purchases of these revisions (revision migration).
+  organizationsWithRevisions(revisionIds: string[]): Promise<string[]>;
+}
+
+export interface PersonResolver {
+  resolve(sessionToken: string): Promise<Person | null>;
+}
+
+export interface OrganizationMembership {
+  // null when the account is not a member.
+  permissions: string[] | null;
+}
+
+// The organizations domain.
+export interface OrganizationDirectory {
+  // null when the organization does not exist or is deleted.
+  membership(organizationId: string, accountId: string): Promise<OrganizationMembership | null>;
+}
+
+export type Clock = () => Date;
+
+// Use case inputs and results.
+
+export interface OfferInput {
+  entitlements: EntitlementGrant[];
+  allocations: AllocationDefinition[];
+}
+
+export interface CreateOfferInput extends OfferInput {
+  key: string;
+  kind: OfferKind;
+  name: string;
+  groupKey?: string | null;
+}
+
+export interface PriceView {
+  price: Price;
+  market: Market | null;
+}
+
+export interface OfferView {
+  offer: Offer;
+  group: OfferGroup | null;
+  revisions: OfferRevision[];
+  translations: OfferTranslation[];
+  prices: PriceView[];
+}
+
+// One offer as a pricing page shows it: its current revision, resolved description and the
+// prices resolved for the market.
+export interface CatalogEntry {
+  offer: Offer;
+  group: OfferGroup | null;
+  revision: OfferRevision;
+  translation: OfferTranslation | null;
+  prices: PriceView[];
+}
+
+export interface BrowseCatalogInput {
+  locale?: string;
+  marketKey?: string;
+}
+
+export interface CreateOfferGroupInput {
+  key: string;
+  name: string;
+  selection: GroupSelection;
+}
+
+export interface UpdateOfferGroupInput {
+  groupKey: string;
+  name?: string;
+  defaultOffer?: { offerKey: string; priceId: string } | null;
+}
+
+export interface CreateMarketInput {
+  key: string;
+  name: string;
+  countries: string[];
+  currency: string;
+}
+
+export interface UpdateMarketInput {
+  marketKey: string;
+  name?: string;
+  countries?: string[];
+  active?: boolean;
+}
+
+export interface TranslationInput {
+  offerKey: string;
+  revision: number;
+  locale: string;
+}
+
+export interface AddPriceInput {
+  offerKey: string;
+  marketKey?: string | null;
+  type: PriceType;
+  amount: number;
+  currency: string;
+  interval?: PriceInterval | null;
+  intervalCount?: number;
+}
+
+export interface MigrateRevisionInput {
+  offerKey: string;
+  toRevision: number;
+  fromRevisions: number[];
+  effective: ChangeTiming;
+}
+
+export interface MigrationResult {
+  subscriptions: number;
+  purchases: number;
+}
+
+export interface SubscribeInput {
+  organizationId: string;
+  offerKey: string;
+  priceId: string;
+  quantity?: number;
+}
+
+export interface ChangeSubscriptionInput {
+  subscriptionId: string;
+  offerKey?: string;
+  priceId?: string;
+  quantity?: number;
+  effective?: ChangeTiming;
+}
+
+export interface CancelSubscriptionInput {
+  subscriptionId: string;
+  effective: CancelTiming;
+}
+
+export interface SubscriptionView {
+  subscription: Subscription;
+  offer: Offer;
+  revision: OfferRevision;
+  price: PriceView;
+  pendingChange: { offer: Offer; revision: OfferRevision; price: PriceView } | null;
+}
+
+export interface PurchaseView {
+  purchase: Purchase;
+  offer: Offer;
+  revision: OfferRevision;
+  price: PriceView;
+}
+
+// The active offer of the instance's primary group, from a subscription or a purchase.
+export interface PrimaryOffer {
+  offer: Offer;
+  revision: OfferRevision;
+  origin: 'subscription' | 'purchase';
+}
+
+export interface OrganizationCatalogView {
+  entitlements: Record<string, EntitlementValue>;
+  primaryOffer: PrimaryOffer | null;
+  subscriptions: SubscriptionView[];
+  purchases: PurchaseView[];
+  // Allocations in force now (not expired, current period).
+  allocations: AllocationState[];
+}
+
+export interface CatalogSettingsView {
+  settings: CatalogSettings;
+  primaryGroupKey: string | null;
+}
+
+export interface CatalogSettingsInput {
+  primaryGroupKey?: string | null;
+  defaultLocale?: string;
+  supportedLocales?: string[];
+  upgradeTiming?: ChangeTiming;
+  downgradeTiming?: ChangeTiming;
+}
+
+export type TranslationWrite = TranslationInput & { content: TranslationContent };

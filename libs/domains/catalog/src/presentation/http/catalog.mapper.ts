@@ -1,0 +1,340 @@
+import { HttpError } from '@pilo-platform/http';
+import { ID_PATTERN } from '@pilo-platform/ids';
+import type {
+  CatalogEntry,
+  CatalogSettingsView,
+  MigrationResult,
+  OfferView,
+  OrganizationCatalogView,
+  PriceView,
+  PurchaseView,
+  SubscriptionView,
+} from '../../application/catalog.types.js';
+import type { Market } from '../../domain/market.js';
+import type { OfferGroup } from '../../domain/offer-group.js';
+import type { OfferTranslation } from '../../domain/offer-translation.js';
+import {
+  PRICE_ID_PREFIX,
+  PURCHASE_ID_PREFIX,
+  SUBSCRIPTION_ID_PREFIX,
+} from '../../domain/catalog.constants.js';
+import type { AllocationState } from '../../domain/catalog.types.js';
+import {
+  AccessPendingError,
+  CatalogInvalidError,
+  GroupAlreadyActiveError,
+  MarketKeyTakenError,
+  MarketNotFoundError,
+  OfferGroupInUseError,
+  OfferGroupKeyTakenError,
+  OfferGroupNotFoundError,
+  OfferInUseError,
+  OfferKeyTakenError,
+  OfferNotFoundError,
+  OrganizationNotFoundError,
+  PermissionDeniedError,
+  PersonNotAuthenticatedError,
+  PriceCadenceTakenError,
+  PriceNotFoundError,
+  PurchaseNotFoundError,
+  RevisionNotFoundError,
+  SubscriptionEndedError,
+  SubscriptionNotFoundError,
+  TranslationNotFoundError,
+} from '../../domain/errors.js';
+import type { OfferRevision } from '../../domain/offer-revision.js';
+import type { Offer } from '../../domain/offer.js';
+import { CATALOG_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './catalog.constants.js';
+import type {
+  AllocationResponse,
+  CatalogEntryResponse,
+  CatalogSettingsResponse,
+  GroupResponse,
+  MarketResponse,
+  TranslationResponse,
+  CommerceResponse,
+  EntitlementsResponse,
+  MigrationResponse,
+  OfferResponse,
+  PriceResponse,
+  PurchaseResponse,
+  RevisionResponse,
+  SubscriptionResponse,
+} from './catalog.types.js';
+
+export function toPriceResponse(view: PriceView): PriceResponse {
+  const { id, type, amount, currency, interval, intervalCount, active, createdAt } =
+    view.price.toState();
+  return {
+    id,
+    market: view.market?.key ?? null,
+    type,
+    amount,
+    currency,
+    interval,
+    intervalCount,
+    active,
+    createdAt: createdAt.toISOString(),
+  };
+}
+
+export function toTranslationResponse(translation: OfferTranslation): TranslationResponse {
+  const { locale, name, shortDescription, description, highlights, updatedAt } =
+    translation.toState();
+  return {
+    locale,
+    name,
+    shortDescription,
+    description,
+    highlights,
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toRevisionResponse(
+  revision: OfferRevision,
+  translations: OfferTranslation[] = [],
+): RevisionResponse {
+  const { number, entitlements, allocations, createdAt } = revision.toState();
+  return {
+    number,
+    translations: translations
+      .filter((translation) => translation.revisionId === revision.id)
+      .map(toTranslationResponse),
+    entitlements,
+    allocations,
+    createdAt: createdAt.toISOString(),
+  };
+}
+
+export function toOfferResponse(view: OfferView): OfferResponse {
+  const { id, key, name, kind, active, currentRevision, createdAt, updatedAt } =
+    view.offer.toState();
+  return {
+    id,
+    key,
+    name,
+    kind,
+    group: view.group?.key ?? null,
+    active,
+    currentRevision,
+    revisions: view.revisions.map((revision) => toRevisionResponse(revision, view.translations)),
+    prices: view.prices.map(toPriceResponse),
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toMigrationResponse(result: MigrationResult): MigrationResponse {
+  return result;
+}
+
+export function toCatalogSettingsResponse(view: CatalogSettingsView): CatalogSettingsResponse {
+  const { defaultLocale, supportedLocales, upgradeTiming, downgradeTiming, updatedAt } =
+    view.settings.toState();
+  return {
+    primaryGroupKey: view.primaryGroupKey,
+    defaultLocale,
+    supportedLocales,
+    upgradeTiming,
+    downgradeTiming,
+    updatedAt: updatedAt?.toISOString() ?? null,
+  };
+}
+
+export function toGroupResponse(group: OfferGroup, offerKeys: Map<string, string>): GroupResponse {
+  const { key, name, selection, defaultOfferId, defaultPriceId, createdAt, updatedAt } =
+    group.toState();
+  return {
+    key,
+    name,
+    selection,
+    defaultOffer:
+      defaultOfferId && defaultPriceId
+        ? { offerKey: offerKeys.get(defaultOfferId) ?? defaultOfferId, priceId: defaultPriceId }
+        : null,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toMarketResponse(market: Market): MarketResponse {
+  const { key, name, countries, currency, active, createdAt, updatedAt } = market.toState();
+  return {
+    key,
+    name,
+    countries,
+    currency,
+    active,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toCatalogEntryResponse(entry: CatalogEntry): CatalogEntryResponse {
+  const translation = entry.translation?.toState() ?? null;
+  const { entitlements, allocations } = entry.revision.toState();
+  return {
+    key: entry.offer.key,
+    kind: entry.offer.kind,
+    group: entry.group ? { key: entry.group.key, selection: entry.group.selection } : null,
+    revision: entry.revision.number,
+    locale: translation?.locale ?? null,
+    name: translation?.name ?? entry.offer.toState().name,
+    shortDescription: translation?.shortDescription ?? null,
+    description: translation?.description ?? null,
+    highlights: translation?.highlights ?? [],
+    entitlements,
+    allocations,
+    prices: entry.prices.map(toPriceResponse),
+  };
+}
+
+function offerSummary(offer: Offer) {
+  const { key, name, kind } = offer.toState();
+  return { key, name, kind };
+}
+
+export function toSubscriptionResponse(view: SubscriptionView): SubscriptionResponse {
+  const state = view.subscription.toState();
+  return {
+    id: state.id,
+    organizationId: state.organizationId,
+    offer: offerSummary(view.offer),
+    revision: view.revision.number,
+    price: toPriceResponse(view.price),
+    quantity: state.quantity,
+    status: state.status,
+    startedAt: state.startedAt.toISOString(),
+    currentPeriod: {
+      start: state.currentPeriodStart.toISOString(),
+      end: state.currentPeriodEnd.toISOString(),
+    },
+    pendingChange:
+      view.pendingChange && state.pendingChange
+        ? {
+            offer: offerSummary(view.pendingChange.offer),
+            revision: view.pendingChange.revision.number,
+            price: toPriceResponse(view.pendingChange.price),
+            quantity: state.pendingChange.quantity,
+            effectiveAt: state.pendingChange.effectiveAt.toISOString(),
+          }
+        : null,
+    canceledAt: state.canceledAt?.toISOString() ?? null,
+    endsAt: state.endsAt?.toISOString() ?? null,
+  };
+}
+
+export function toPurchaseResponse(view: PurchaseView): PurchaseResponse {
+  const state = view.purchase.toState();
+  return {
+    id: state.id,
+    organizationId: state.organizationId,
+    offer: offerSummary(view.offer),
+    revision: view.revision.number,
+    price: toPriceResponse(view.price),
+    quantity: state.quantity,
+    status: state.status,
+    purchasedAt: state.purchasedAt.toISOString(),
+    refundedAt: state.refundedAt?.toISOString() ?? null,
+  };
+}
+
+export function toAllocationResponse(allocation: AllocationState): AllocationResponse {
+  return {
+    id: allocation.id,
+    unit: allocation.unit,
+    amount: allocation.amount,
+    reason: allocation.reason,
+    periodStart: allocation.periodStart.toISOString(),
+    periodEnd: allocation.periodEnd?.toISOString() ?? null,
+    expiresAt: allocation.expiresAt?.toISOString() ?? null,
+    subscriptionId: allocation.subscriptionId,
+    purchaseId: allocation.purchaseId,
+  };
+}
+
+export function toEntitlementsResponse(view: OrganizationCatalogView): EntitlementsResponse {
+  const primary = view.primaryOffer;
+  return {
+    entitlements: view.entitlements,
+    primaryOffer: primary
+      ? {
+          key: primary.offer.key,
+          name: primary.offer.toState().name,
+          revision: primary.revision.number,
+          origin: primary.origin,
+        }
+      : null,
+  };
+}
+
+export function toCommerceResponse(view: OrganizationCatalogView): CommerceResponse {
+  return {
+    ...toEntitlementsResponse(view),
+    subscriptions: view.subscriptions.map(toSubscriptionResponse),
+    purchases: view.purchases.map(toPurchaseResponse),
+    allocations: view.allocations.map(toAllocationResponse),
+  };
+}
+
+function hasPrefix(id: string, prefix: string): boolean {
+  return id.startsWith(`${prefix}_`) && ID_PATTERN.test(id);
+}
+
+// Malformed ids are not found, like unknown ones.
+export function assertId(
+  kind: 'organization' | 'subscription' | 'purchase' | 'price',
+  id: string,
+): void {
+  const rules = {
+    organization: [
+      ORGANIZATION_ID_PREFIX,
+      CATALOG_ERROR_CODES.organizationNotFound,
+      'Organization not found',
+    ],
+    subscription: [
+      SUBSCRIPTION_ID_PREFIX,
+      CATALOG_ERROR_CODES.subscriptionNotFound,
+      'Subscription not found',
+    ],
+    purchase: [PURCHASE_ID_PREFIX, CATALOG_ERROR_CODES.purchaseNotFound, 'Purchase not found'],
+    price: [PRICE_ID_PREFIX, CATALOG_ERROR_CODES.priceNotFound, 'Price not found'],
+  } as const;
+  const [prefix, code, message] = rules[kind];
+  if (!hasPrefix(id, prefix)) {
+    throw new HttpError(404, code, message);
+  }
+}
+
+export function toCatalogHttpError(error: unknown): unknown {
+  const statuses: [new (...args: never[]) => Error, number, string][] = [
+    [PersonNotAuthenticatedError, 401, CATALOG_ERROR_CODES.sessionInvalid],
+    [AccessPendingError, 403, CATALOG_ERROR_CODES.accessPending],
+    [OrganizationNotFoundError, 404, CATALOG_ERROR_CODES.organizationNotFound],
+    [OfferNotFoundError, 404, CATALOG_ERROR_CODES.offerNotFound],
+    [OfferKeyTakenError, 409, CATALOG_ERROR_CODES.offerKeyTaken],
+    [OfferInUseError, 409, CATALOG_ERROR_CODES.offerInUse],
+    [RevisionNotFoundError, 404, CATALOG_ERROR_CODES.revisionNotFound],
+    [PriceNotFoundError, 404, CATALOG_ERROR_CODES.priceNotFound],
+    [SubscriptionNotFoundError, 404, CATALOG_ERROR_CODES.subscriptionNotFound],
+    [SubscriptionEndedError, 409, CATALOG_ERROR_CODES.subscriptionEnded],
+    [PurchaseNotFoundError, 404, CATALOG_ERROR_CODES.purchaseNotFound],
+    [GroupAlreadyActiveError, 409, CATALOG_ERROR_CODES.groupAlreadyActive],
+    [OfferGroupNotFoundError, 404, CATALOG_ERROR_CODES.groupNotFound],
+    [OfferGroupKeyTakenError, 409, CATALOG_ERROR_CODES.groupKeyTaken],
+    [OfferGroupInUseError, 409, CATALOG_ERROR_CODES.groupInUse],
+    [MarketNotFoundError, 404, CATALOG_ERROR_CODES.marketNotFound],
+    [MarketKeyTakenError, 409, CATALOG_ERROR_CODES.marketKeyTaken],
+    [PriceCadenceTakenError, 409, CATALOG_ERROR_CODES.priceCadenceTaken],
+    [TranslationNotFoundError, 404, CATALOG_ERROR_CODES.translationNotFound],
+    [CatalogInvalidError, 400, CATALOG_ERROR_CODES.invalidRequest],
+  ];
+  if (error instanceof PermissionDeniedError) {
+    return new HttpError(403, CATALOG_ERROR_CODES.forbidden, error.message, {
+      details: { permission: error.permission },
+    });
+  }
+  const match = statuses.find(([type]) => error instanceof type);
+  return match && error instanceof Error ? new HttpError(match[1], match[2], error.message) : error;
+}
