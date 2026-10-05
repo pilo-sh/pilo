@@ -120,25 +120,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       useFactory: (db: Database) => new PostgresCommerceStore(db),
       inject: [DATABASE],
     },
-    {
-      provide: CommerceEngine,
-      useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
-        prices: PriceRepository,
-        groups: OfferGroupRepository,
-        markets: MarketRepository,
-        settings: CatalogSettingsRepository,
-      ) => new CommerceEngine({ offers, revisions, prices, groups, markets, settings }),
-      inject: [
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
-        PRICE_REPOSITORY,
-        OFFER_GROUP_REPOSITORY,
-        MARKET_REPOSITORY,
-        CATALOG_SETTINGS_REPOSITORY,
-      ],
-    },
+    { provide: CommerceEngine, useFactory: () => new CommerceEngine() },
     {
       provide: OfferViews,
       useFactory: (
@@ -351,22 +333,9 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
     {
       provide: ChangeSubscription,
-      useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
-        prices: PriceRepository,
-        settings: CatalogSettingsRepository,
-        store: CommerceStore,
-        engine: CommerceEngine,
-      ) => new ChangeSubscription({ offers, revisions, prices, settings, store, engine }),
-      inject: [
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
-        PRICE_REPOSITORY,
-        CATALOG_SETTINGS_REPOSITORY,
-        COMMERCE_STORE,
-        CommerceEngine,
-      ],
+      useFactory: (store: CommerceStore, engine: CommerceEngine) =>
+        new ChangeSubscription({ store, engine }),
+      inject: [COMMERCE_STORE, CommerceEngine],
     },
     {
       provide: CancelSubscription,

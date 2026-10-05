@@ -2,13 +2,9 @@ import { CatalogInvalidError, SubscriptionNotFoundError } from '../domain/errors
 import type { CommerceEngine } from './commerce-engine.js';
 import { sellableOffer } from './sellable-offer.js';
 import type {
-  CatalogSettingsRepository,
   ChangeSubscriptionInput,
   Clock,
   CommerceStore,
-  OfferRepository,
-  OfferRevisionRepository,
-  PriceRepository,
   SubscriptionView,
 } from './catalog.types.js';
 
@@ -18,10 +14,6 @@ import type {
 export class ChangeSubscription {
   constructor(
     private readonly deps: {
-      offers: OfferRepository;
-      revisions: OfferRevisionRepository;
-      prices: PriceRepository;
-      settings: CatalogSettingsRepository;
       store: CommerceStore;
       engine: CommerceEngine;
       clock?: Clock;
@@ -34,8 +26,8 @@ export class ChangeSubscription {
       throw new SubscriptionNotFoundError();
     }
     const now = this.deps.clock?.() ?? new Date();
-    const reader = this.deps.engine.reader();
     return this.deps.store.forOrganization(organizationId, async (commerce) => {
+      const reader = this.deps.engine.reader(commerce);
       await this.deps.engine.sync(commerce, reader, now);
       const subscription = (await commerce.subscriptions()).find(
         (candidate) => candidate.id === input.subscriptionId && candidate.isLive,
@@ -47,7 +39,7 @@ export class ChangeSubscription {
       const offerKey = input.offerKey ?? currentOffer.key;
       const offerChanges = offerKey !== currentOffer.key;
       const target = offerChanges
-        ? await sellableOffer(this.deps, {
+        ? await sellableOffer(commerce.lookups, {
             offerKey,
             priceId: input.priceId ?? '',
             priceType: 'recurring',
@@ -67,7 +59,7 @@ export class ChangeSubscription {
         (input.priceId === undefined || input.priceId === subscription.priceId
           ? await reader.price(subscription.priceId)
           : (
-              await sellableOffer(this.deps, {
+              await sellableOffer(commerce.lookups, {
                 offerKey,
                 priceId: input.priceId,
                 priceType: 'recurring',
@@ -84,7 +76,8 @@ export class ChangeSubscription {
         price,
         quantity: change.quantity,
       });
-      const timing = input.effective ?? (await this.deps.settings.get()).timingFor(isUpgrade);
+      const timing =
+        input.effective ?? (await commerce.lookups.settings.get()).timingFor(isUpgrade);
       if (timing === 'IMMEDIATE') {
         await this.deps.engine.changeNow(commerce, reader, subscription, change, now);
       } else {

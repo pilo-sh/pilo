@@ -36,8 +36,8 @@ export class Subscribe {
       priceType: 'recurring',
     });
     const now = this.deps.clock?.() ?? new Date();
-    const reader = this.deps.engine.reader();
     return this.deps.store.forOrganization(input.organizationId, async (commerce) => {
+      const reader = this.deps.engine.reader(commerce);
       await this.deps.engine.sync(commerce, reader, now);
       const subscription = await this.deps.engine.start(commerce, reader, {
         organizationId: input.organizationId,

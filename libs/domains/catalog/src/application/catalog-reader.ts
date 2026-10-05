@@ -10,14 +10,7 @@ import type { OfferGroup } from '../domain/offer-group.js';
 import type { OfferRevision } from '../domain/offer-revision.js';
 import type { Offer } from '../domain/offer.js';
 import type { Price } from '../domain/price.js';
-import type {
-  MarketRepository,
-  OfferGroupRepository,
-  OfferRepository,
-  OfferRevisionRepository,
-  PriceRepository,
-  PriceView,
-} from './catalog.types.js';
+import type { CatalogLookups, PriceView } from './catalog.types.js';
 
 function memoized<T>(
   cache: Map<string, Promise<T | null>>,
@@ -38,15 +31,7 @@ export class CatalogReader {
   private readonly groups = new Map<string, Promise<OfferGroup | null>>();
   private readonly markets = new Map<string, Promise<Market | null>>();
 
-  constructor(
-    private readonly repositories: {
-      offers: OfferRepository;
-      revisions: OfferRevisionRepository;
-      prices: PriceRepository;
-      groups: OfferGroupRepository;
-      markets: MarketRepository;
-    },
-  ) {}
+  constructor(private readonly repositories: CatalogLookups) {}
 
   async offer(id: string): Promise<Offer> {
     const offer = await memoized(this.offers, id, () => this.repositories.offers.findById(id));

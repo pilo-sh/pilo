@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { DatabaseExecutor } from '@pilo-platform/database';
 import type { OfferRevisionRepository } from '../application/catalog.types.js';
 import type { EntitlementType } from '../domain/catalog.types.js';
 import type { OfferRevision } from '../domain/offer-revision.js';
@@ -8,7 +8,7 @@ import { toRevision } from './catalog.mapping.js';
 import { catalogOfferRevisions, catalogOffers } from './catalog.schema.js';
 
 export class PostgresOfferRevisionRepository implements OfferRevisionRepository {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: DatabaseExecutor) {}
 
   async findById(id: string): Promise<OfferRevision | null> {
     const [row] = await this.db

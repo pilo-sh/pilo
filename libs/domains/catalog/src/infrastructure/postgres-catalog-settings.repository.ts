@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { DatabaseExecutor } from '@pilo-platform/database';
 import type { CatalogSettingsRepository } from '../application/catalog.types.js';
 import { CatalogSettings } from '../domain/catalog-settings.js';
 import { CATALOG_SETTINGS_ROW_ID } from './catalog.constants.js';
@@ -7,7 +7,7 @@ import { toSettings } from './catalog.mapping.js';
 import { catalogSettings } from './catalog.schema.js';
 
 export class PostgresCatalogSettingsRepository implements CatalogSettingsRepository {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: DatabaseExecutor) {}
 
   async get(): Promise<CatalogSettings> {
     const [row] = await this.db

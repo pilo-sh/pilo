@@ -24,6 +24,7 @@ import { Price } from '../domain/price.js';
 import { Purchase } from '../domain/purchase.js';
 import { Subscription } from '../domain/subscription.js';
 import type {
+  CatalogLookups,
   CatalogSettingsRepository,
   CommerceStore,
   MarketRepository,
@@ -248,11 +249,14 @@ export class InMemoryCommerce implements CommerceStore {
   readonly purchases = new Map<string, PurchaseState>();
   readonly allocations: AllocationState[] = [];
 
+  constructor(private readonly lookups: CatalogLookups) {}
+
   forOrganization<T>(
     organizationId: string,
     work: (commerce: OrganizationCommerce) => Promise<T>,
   ): Promise<T> {
     return work({
+      lookups: this.lookups,
       subscriptions: async () =>
         [...this.subscriptions.values()]
           .filter((state) => state.organizationId === organizationId)

@@ -16,6 +16,7 @@ export {
 export type {
   Database,
   DatabaseConnection,
+  DatabaseExecutor,
   DatabaseTransaction,
   TenantContext,
 } from './database.types.js';

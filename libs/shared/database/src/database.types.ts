@@ -12,6 +12,11 @@ export interface DatabaseConnection {
 
 export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
+// The pool or an open transaction. Work done under a lock held by a transaction reads through
+// that transaction: a second pooled connection there would deadlock the pool once every
+// connection waits for the lock.
+export type DatabaseExecutor = Database | DatabaseTransaction;
+
 // Who a tenant-aware query runs for: the row level security policies only expose the rows
 // of this organization and/or this account.
 export interface TenantContext {

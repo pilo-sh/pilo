@@ -49,8 +49,8 @@ export class PurchaseOffer {
       quantity: input.quantity ?? 1,
       now,
     });
-    const reader = this.deps.engine.reader();
     return this.deps.store.forOrganization(input.organizationId, async (commerce) => {
+      const reader = this.deps.engine.reader(commerce);
       await this.deps.engine.sync(commerce, reader, now);
       await this.deps.engine.assertGroupAvailable(commerce, reader, offer);
       await commerce.insertPurchase(purchase);

@@ -60,7 +60,7 @@ function setup() {
   const markets = new InMemoryMarkets();
   const translations = new InMemoryTranslations();
   const settings = new InMemoryCatalogSettings();
-  const store = new InMemoryCommerce();
+  const store = new InMemoryCommerce({ offers, revisions, prices, groups, markets, settings });
   const organizations = new InMemoryOrganizations();
   organizations.organizations.add('org_x').add('org_y');
   organizations.members.set('org_x:usr_ada', ['billing.manage']);
@@ -83,7 +83,7 @@ function setup() {
     firstName: 'Wes',
     hasAccess: false,
   });
-  const engine = new CommerceEngine({ offers, revisions, prices, groups, markets, settings });
+  const engine = new CommerceEngine();
   const deps = { offers, revisions, prices, store, engine, organizations, settings, clock };
   const describeCommerce = new DescribeOrganizationCommerce(store, engine, organizations, clock);
   return {

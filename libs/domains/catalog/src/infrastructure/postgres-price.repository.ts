@@ -1,12 +1,12 @@
 import { asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { DatabaseExecutor } from '@pilo-platform/database';
 import type { PriceRepository } from '../application/catalog.types.js';
 import type { Price } from '../domain/price.js';
 import { toPrice } from './catalog.mapping.js';
 import { catalogPrices } from './catalog.schema.js';
 
 export class PostgresPriceRepository implements PriceRepository {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: DatabaseExecutor) {}
 
   async findById(id: string): Promise<Price | null> {
     const [row] = await this.db.select().from(catalogPrices).where(eq(catalogPrices.id, id));

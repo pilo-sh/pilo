@@ -22,8 +22,8 @@ export class CancelSubscription {
       throw new SubscriptionNotFoundError();
     }
     const now = this.clock();
-    const reader = this.engine.reader();
     return this.store.forOrganization(organizationId, async (commerce) => {
+      const reader = this.engine.reader(commerce);
       await this.engine.sync(commerce, reader, now);
       const subscription = (await commerce.subscriptions()).find(
         (candidate) => candidate.id === input.subscriptionId,

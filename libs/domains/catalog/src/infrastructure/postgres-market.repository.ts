@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import { type Database, uniqueViolationConstraint } from '@pilo-platform/database';
+import { type DatabaseExecutor, uniqueViolationConstraint } from '@pilo-platform/database';
 import type { MarketRepository } from '../application/catalog.types.js';
 import type { Market } from '../domain/market.js';
 import { CATALOG_CONSTRAINTS } from './catalog.constants.js';
@@ -7,7 +7,7 @@ import { toMarket } from './catalog.mapping.js';
 import { catalogMarkets } from './catalog.schema.js';
 
 export class PostgresMarketRepository implements MarketRepository {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: DatabaseExecutor) {}
 
   async list(): Promise<Market[]> {
     const rows = await this.db.select().from(catalogMarkets).orderBy(asc(catalogMarkets.key));

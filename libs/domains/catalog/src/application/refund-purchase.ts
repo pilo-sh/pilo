@@ -24,7 +24,7 @@ export class RefundPurchase {
       }
       purchase.refund(this.clock());
       await commerce.savePurchase(purchase);
-      return this.engine.purchaseView(this.engine.reader(), purchase);
+      return this.engine.purchaseView(this.engine.reader(commerce), purchase);
     });
   }
 }
