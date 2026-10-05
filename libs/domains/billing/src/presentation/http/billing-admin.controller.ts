@@ -64,11 +64,11 @@ export class BillingAdminController {
   @ApiOperation({
     summary: "Plug the SaaS's own provider account into the instance",
     description:
-      'The secrets are checked with the provider, encrypted, and never returned. The new configuration becomes the active one; the previous one is kept for history. Register `/v1/billing/webhooks/{provider}` of this instance in the provider account first.',
+      "Choose a `key`, register `/v1/billing/webhooks/{provider}/{key}` of this instance in the provider account, then send its signing secret here with the API secret. The secrets are checked with the provider, encrypted, and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
   })
   @ApiBody({ schema: CONFIGURE_PROVIDER_OPENAPI })
   @ApiResponse({ status: 200, schema: PROVIDER_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 422, 502)
+  @ApiErrorResponses(400, 401, 409, 422, 502)
   async putProvider(
     @Body(new ZodValidationPipe(configureProviderSchema)) body: ConfigureProviderBody,
   ): Promise<ProviderResponse> {

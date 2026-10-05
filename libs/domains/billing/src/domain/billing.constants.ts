@@ -18,6 +18,10 @@ export const CHECKOUT_ID_PLACEHOLDER = '{checkoutId}';
 export const WEBHOOK_EVENT_STATUSES = ['RECEIVED', 'PROCESSED', 'IGNORED', 'FAILED'] as const;
 export const WEBHOOK_ERROR_MAX_LENGTH = 500;
 export const SECRET_MAX_LENGTH = 500;
+// Chosen by the SaaS before it registers the webhook endpoint at its provider: it addresses the
+// configuration in the webhook URL, so every configuration keeps receiving its own events.
+export const CONFIGURATION_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,49}$/;
+export const WEBHOOK_PATH_PREFIX = '/v1/billing/webhooks';
 export const EXTERNAL_ID_MAX_LENGTH = 255;
 
 // What a provider price must say exactly like the catalog price it is mapped to.

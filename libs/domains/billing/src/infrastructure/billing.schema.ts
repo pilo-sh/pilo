@@ -39,6 +39,7 @@ export const billingProviderConfigurations = pgTable(
   'billing_provider_configurations',
   {
     id: text('id').primaryKey(),
+    key: text('key').notNull(),
     provider: text('provider').$type<BillingProviderName>().notNull(),
     externalAccountId: text('external_account_id').notNull(),
     // Ciphertexts.
@@ -50,6 +51,7 @@ export const billingProviderConfigurations = pgTable(
   },
   // One active configuration at most, whatever the application does.
   (table) => [
+    unique(BILLING_CONSTRAINTS.uniqueConfigurationKey).on(table.key),
     uniqueIndex(BILLING_CONSTRAINTS.oneActiveConfiguration)
       .on(table.active)
       .where(sql`${table.active}`),

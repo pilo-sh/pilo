@@ -20,13 +20,15 @@ CREATE TABLE "billing_price_mappings" (
 --> statement-breakpoint
 CREATE TABLE "billing_provider_configurations" (
 	"id" text PRIMARY KEY NOT NULL,
+	"key" text NOT NULL,
 	"provider" text NOT NULL,
 	"external_account_id" text NOT NULL,
 	"api_secret" text NOT NULL,
 	"webhook_secret" text NOT NULL,
 	"active" boolean NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
-	"deactivated_at" timestamp with time zone
+	"deactivated_at" timestamp with time zone,
+	CONSTRAINT "billing_provider_configurations_key_unique" UNIQUE("key")
 );
 --> statement-breakpoint
 CREATE TABLE "billing_settings" (

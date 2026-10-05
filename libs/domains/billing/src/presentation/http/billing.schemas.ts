@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   BILLING_PROVIDERS,
   CANCELLATION_TIMINGS,
+  CONFIGURATION_KEY_PATTERN,
   EXTERNAL_ID_MAX_LENGTH,
   GRACE_EXPIRED_OUTCOMES,
   PROVIDER_MODES,
@@ -11,9 +12,18 @@ import {
   URL_TEMPLATE_MAX_LENGTH,
   WEBHOOK_EVENT_STATUSES,
 } from '../../domain/billing.constants.js';
-import { EXTERNAL_PRICE_ID_EXAMPLE, PROVIDER_EXAMPLE } from './billing.constants.js';
+import {
+  CONFIGURATION_KEY_EXAMPLE,
+  EXTERNAL_PRICE_ID_EXAMPLE,
+  PROVIDER_EXAMPLE,
+} from './billing.constants.js';
 
 export const configureProviderSchema = z.strictObject({
+  key: z.string().regex(CONFIGURATION_KEY_PATTERN).meta({
+    description:
+      'Chosen before registering the webhook endpoint at the provider: the endpoint is `/v1/billing/webhooks/{provider}/{key}` on the instance.',
+    example: CONFIGURATION_KEY_EXAMPLE,
+  }),
   provider: z.enum(BILLING_PROVIDERS).meta({ example: PROVIDER_EXAMPLE }),
   apiSecret: z
     .string()
@@ -56,6 +66,11 @@ export const webhookEventsQuerySchema = z.strictObject({
 export const providerResponseSchema = z.object({
   configured: z.boolean(),
   id: z.string().nullable(),
+  key: z.string().nullable(),
+  webhookPath: z
+    .string()
+    .nullable()
+    .meta({ description: "To register at the provider, on the instance's own host." }),
   provider: z.enum(BILLING_PROVIDERS).nullable(),
   mode: z.enum(PROVIDER_MODES).nullable(),
   externalAccountId: z

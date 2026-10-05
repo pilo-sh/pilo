@@ -1,5 +1,5 @@
 {
-  "id": "7ebfdb20-3cdc-467d-9203-c50f41eb78d2",
+  "id": "097f0102-6445-4ae4-b7e8-244884d12f92",
   "prevId": "424a59ae-576f-4c5d-b4d4-baf5fd12d617",
   "version": "7",
   "dialect": "postgresql",
@@ -226,6 +226,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "provider": {
           "name": "provider",
           "type": "text",
@@ -289,7 +295,15 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "billing_provider_configurations_key_unique": {
+          "name": "billing_provider_configurations_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

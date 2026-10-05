@@ -21,6 +21,18 @@ export class ProviderUnavailableError extends Error {
   }
 }
 
+export class ConfigurationKeyTakenError extends Error {
+  constructor() {
+    super('A provider configuration with this key already exists');
+  }
+}
+
+export class ConfigurationNotFoundError extends Error {
+  constructor() {
+    super('Provider configuration not found');
+  }
+}
+
 export class CatalogPriceNotFoundError extends Error {
   constructor() {
     super('Catalog price not found');

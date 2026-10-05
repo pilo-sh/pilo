@@ -11,7 +11,11 @@ import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ApiErrorResponses, HttpError, PublicRoute } from '@pilo-platform/http';
 import { ReceiveWebhook } from '../../application/receive-webhook.js';
-import { BILLING_ERROR_CODES, PROVIDER_EXAMPLE } from './billing.constants.js';
+import {
+  BILLING_ERROR_CODES,
+  CONFIGURATION_KEY_EXAMPLE,
+  PROVIDER_EXAMPLE,
+} from './billing.constants.js';
 import { toBillingHttpError } from './billing.mapper.js';
 
 // The provider calls the SaaS's instance, never Pilo (ADR-009). Public: authenticated by the
@@ -22,25 +26,32 @@ import { toBillingHttpError } from './billing.mapper.js';
 export class BillingWebhooksController {
   constructor(@Inject(ReceiveWebhook) private readonly receive: ReceiveWebhook) {}
 
-  @Post(':provider')
+  @Post(':provider/:configurationKey')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Receive a payment provider event',
     description:
-      'Verified with the active configuration, stored once per provider event, then processed by the worker. A replay is acknowledged without effect.',
+      "Verified with the secret of the configuration named in the path (active or not: a previous account keeps sending its customers' events), stored once per configuration and provider event, then processed by the worker. A replay is acknowledged without effect. No payload is kept.",
   })
   @ApiParam({ name: 'provider', type: String, example: PROVIDER_EXAMPLE })
+  @ApiParam({ name: 'configurationKey', type: String, example: CONFIGURATION_KEY_EXAMPLE })
   @ApiResponse({ status: 200, description: 'Received (or already received).' })
-  @ApiErrorResponses(400, 404, 409)
+  @ApiErrorResponses(400, 404)
   async receiveEvent(
     @Param('provider') provider: string,
+    @Param('configurationKey') configurationKey: string,
     @Req() request: RawBodyRequest<Request>,
   ): Promise<{ received: true }> {
     if (!request.rawBody) {
       throw new HttpError(400, BILLING_ERROR_CODES.webhookSignatureInvalid, 'Missing body');
     }
     try {
-      await this.receive.execute({ provider, rawBody: request.rawBody, headers: request.headers });
+      await this.receive.execute({
+        provider,
+        configurationKey,
+        rawBody: request.rawBody,
+        headers: request.headers,
+      });
       return { received: true };
     } catch (error) {
       throw toBillingHttpError(error);

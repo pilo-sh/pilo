@@ -41,12 +41,21 @@ export class InMemoryProviderConfigurations implements ProviderConfigurationRepo
     return state ? ProviderConfiguration.restore(state) : null;
   }
 
+  async findByKey(key: string) {
+    const state = this.rows.find((row) => row.key === key);
+    return state ? ProviderConfiguration.restore(state) : null;
+  }
+
   async activate(configuration: ProviderConfiguration, now: Date) {
+    if (this.rows.some((row) => row.key === configuration.key)) {
+      return 'key_taken' as const;
+    }
     for (const row of this.rows.filter((candidate) => candidate.active)) {
       row.active = false;
       row.deactivatedAt = now;
     }
     this.rows.push(configuration.toState());
+    return 'saved' as const;
   }
 }
 

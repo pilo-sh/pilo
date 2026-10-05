@@ -95,12 +95,19 @@ import { BillingWebhooksController } from './presentation/http/billing-webhooks.
     {
       provide: ReceiveWebhook,
       useFactory: (
-        access: ProviderAccess,
+        configurations: ProviderConfigurationRepository,
         registry: BillingProvidersRegistry,
+        cipher: SecretCipher,
         events: WebhookEventRepository,
         queue: JobQueue,
-      ) => new ReceiveWebhook({ access, registry, events, queue }),
-      inject: [ProviderAccess, BILLING_PROVIDERS_REGISTRY, WEBHOOK_EVENT_REPOSITORY, JOB_QUEUE],
+      ) => new ReceiveWebhook({ configurations, registry, cipher, events, queue }),
+      inject: [
+        PROVIDER_CONFIGURATION_REPOSITORY,
+        BILLING_PROVIDERS_REGISTRY,
+        SECRET_CIPHER,
+        WEBHOOK_EVENT_REPOSITORY,
+        JOB_QUEUE,
+      ],
     },
   ],
 })

@@ -4,7 +4,11 @@ import {
   PROVIDER_CONFIGURATION_ID_PREFIX,
   SECRET_MAX_LENGTH,
 } from '../domain/billing.constants.js';
-import { BillingInvalidError, UnknownProviderError } from '../domain/errors.js';
+import {
+  BillingInvalidError,
+  ConfigurationKeyTakenError,
+  UnknownProviderError,
+} from '../domain/errors.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { toProviderView } from './provider-view.js';
 import type {
@@ -16,7 +20,8 @@ import type {
 } from './billing.types.js';
 
 // Plugs the SaaS's own provider account into its instance: the secrets are checked with the
-// provider, encrypted, and the configuration becomes the active one (the previous one is kept).
+// provider, encrypted, and the configuration becomes the active one for new payments. The
+// previous one is kept and keeps receiving its customers' events at its own webhook path.
 export class ConfigureBillingProvider {
   constructor(
     private readonly configurations: ProviderConfigurationRepository,
@@ -45,13 +50,16 @@ export class ConfigureBillingProvider {
     const now = this.clock();
     const configuration = ProviderConfiguration.create({
       id: generateId(PROVIDER_CONFIGURATION_ID_PREFIX),
+      key: input.key,
       provider: input.provider,
       externalAccountId,
       apiSecret: this.cipher.encrypt(input.apiSecret),
       webhookSecret: this.cipher.encrypt(input.webhookSecret),
       now,
     });
-    await this.configurations.activate(configuration, now);
+    if ((await this.configurations.activate(configuration, now)) === 'key_taken') {
+      throw new ConfigurationKeyTakenError();
+    }
     return toProviderView(configuration);
   }
 }

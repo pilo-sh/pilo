@@ -3,6 +3,8 @@ import {
   BillingInvalidError,
   BillingNotConfiguredError,
   CatalogPriceNotFoundError,
+  ConfigurationKeyTakenError,
+  ConfigurationNotFoundError,
   PriceMismatchError,
   ProviderCredentialsRejectedError,
   ProviderPriceNotFoundError,
@@ -63,13 +65,19 @@ function setup() {
     putMapping: new PutPriceMapping(access, mappings, catalog, clock),
     deleteMapping: new DeletePriceMapping(configurations, mappings),
     listMappings: new ListPriceMappings(configurations, mappings),
-    receive: new ReceiveWebhook({ access, registry: world, events, queue, clock }),
+    receive: new ReceiveWebhook({ configurations, registry: world, cipher, events, queue, clock }),
     settings: new UpdateBillingSettings(new InMemoryBillingSettings(), clock),
   };
 }
 
-const webhook = (id: string, type = 'checkout.session.completed', secret = 'whsec_a') => ({
+const webhook = (
+  id: string,
+  type = 'checkout.session.completed',
+  secret = 'whsec_a',
+  configurationKey = 'stripe-a',
+) => ({
   provider: 'stripe',
+  configurationKey,
   rawBody: Buffer.from(JSON.stringify({ id, type, objectId: 'cs_1' })),
   headers: { 'x-fake-signature': `signed:${secret}` },
 });
@@ -79,6 +87,7 @@ describe('billing configuration', () => {
     const context = setup();
     await expect(context.provider.execute()).resolves.toMatchObject({ configured: false });
     const first = await context.configure.execute({
+      key: 'stripe-a',
       provider: 'stripe',
       apiSecret: 'sk_pilo_a',
       webhookSecret: 'whsec_a',
@@ -93,6 +102,7 @@ describe('billing configuration', () => {
     expect(context.configurations.rows[0]?.apiSecret).toBe('enc(sk_pilo_a)');
     // Moving to another account keeps the history.
     await context.configure.execute({
+      key: 'stripe-b',
       provider: 'stripe',
       apiSecret: 'sk_pilo_b',
       webhookSecret: 'whsec_b',
@@ -106,13 +116,24 @@ describe('billing configuration', () => {
   it('refuses unknown providers and secrets the provider rejects', async () => {
     const context = setup();
     await expect(
-      context.configure.execute({ provider: 'paypal', apiSecret: 'x', webhookSecret: 'y' }),
+      context.configure.execute({
+        key: 'pp',
+        provider: 'paypal',
+        apiSecret: 'x',
+        webhookSecret: 'y',
+      }),
     ).rejects.toThrow(UnknownProviderError);
     await expect(
-      context.configure.execute({ provider: 'stripe', apiSecret: 'sk_wrong', webhookSecret: 'y' }),
+      context.configure.execute({
+        key: 'stripe-x',
+        provider: 'stripe',
+        apiSecret: 'sk_wrong',
+        webhookSecret: 'y',
+      }),
     ).rejects.toThrow(ProviderCredentialsRejectedError);
     await expect(
       context.configure.execute({
+        key: 'stripe-a',
         provider: 'stripe',
         apiSecret: 'sk_pilo_a',
         webhookSecret: ' ',
@@ -153,6 +174,7 @@ describe('price mappings', () => {
       context.putMapping.execute({ catalogPriceId: 'prc_pro', externalPriceId: 'price_pro' }),
     ).rejects.toThrow(BillingNotConfiguredError);
     await context.configure.execute({
+      key: 'stripe-a',
       provider: 'stripe',
       apiSecret: 'sk_pilo_a',
       webhookSecret: 'whsec_a',
@@ -176,6 +198,7 @@ describe('price mappings', () => {
     expect(await context.listMappings.execute()).toHaveLength(1);
     // Another account starts without mappings; the previous ones are kept.
     await context.configure.execute({
+      key: 'stripe-b',
       provider: 'stripe',
       apiSecret: 'sk_pilo_b',
       webhookSecret: 'whsec_b',
@@ -192,9 +215,10 @@ describe('webhook inbox', () => {
   it('stores each signed event once and enqueues its processing', async () => {
     const context = setup();
     await expect(context.receive.execute(webhook('evt_1'))).rejects.toThrow(
-      BillingNotConfiguredError,
+      ConfigurationNotFoundError,
     );
     await context.configure.execute({
+      key: 'stripe-a',
       provider: 'stripe',
       apiSecret: 'sk_pilo_a',
       webhookSecret: 'whsec_a',
@@ -218,9 +242,50 @@ describe('webhook inbox', () => {
     ]);
   });
 
+  it('keeps receiving the events of a configuration the SaaS moved away from', async () => {
+    const context = setup();
+    await context.configure.execute({
+      key: 'stripe-a',
+      provider: 'stripe',
+      apiSecret: 'sk_pilo_a',
+      webhookSecret: 'whsec_a',
+    });
+    await context.configure.execute({
+      key: 'stripe-b',
+      provider: 'stripe',
+      apiSecret: 'sk_pilo_b',
+      webhookSecret: 'whsec_b',
+    });
+    // Account A still renews, fails, refunds and retries for its customers.
+    await expect(context.receive.execute(webhook('evt_1'))).resolves.toEqual({ duplicate: false });
+    // The same provider event id under another configuration is another event.
+    await expect(
+      context.receive.execute(webhook('evt_1', undefined, 'whsec_b', 'stripe-b')),
+    ).resolves.toEqual({ duplicate: false });
+    // Each configuration verifies with its own secret only.
+    await expect(
+      context.receive.execute(webhook('evt_2', undefined, 'whsec_b', 'stripe-a')),
+    ).rejects.toThrow(WebhookSignatureError);
+    expect(
+      context.events.rows.map((row) => [row.providerConfigurationId, row.externalEventId]),
+    ).toEqual([
+      [context.configurations.rows[0]?.id, 'evt_1'],
+      [context.configurations.rows[1]?.id, 'evt_1'],
+    ]);
+    await expect(
+      context.configure.execute({
+        key: 'stripe-a',
+        provider: 'stripe',
+        apiSecret: 'sk_pilo_a',
+        webhookSecret: 'whsec_a',
+      }),
+    ).rejects.toThrow(ConfigurationKeyTakenError);
+  });
+
   it('ignores events without handler, and records failures for the retry', async () => {
     const context = setup();
     await context.configure.execute({
+      key: 'stripe-a',
       provider: 'stripe',
       apiSecret: 'sk_pilo_a',
       webhookSecret: 'whsec_a',

@@ -38470,7 +38470,7 @@
     },
     "/v1/admin/billing/provider": {
       "put": {
-        "description": "The secrets are checked with the provider, encrypted, and never returned. The new configuration becomes the active one; the previous one is kept for history. Register `/v1/billing/webhooks/{provider}` of this instance in the provider account first.",
+        "description": "Choose a `key`, register `/v1/billing/webhooks/{provider}/{key}` of this instance in the provider account, then send its signing secret here with the API secret. The secrets are checked with the provider, encrypted, and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
         "operationId": "BillingAdminController_putProvider",
         "parameters": [],
         "requestBody": {
@@ -38480,6 +38480,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,49}$",
+                    "description": "Chosen before registering the webhook endpoint at the provider: the endpoint is `/v1/billing/webhooks/{provider}/{key}` on the instance.",
+                    "example": "stripe-main"
+                  },
                   "provider": {
                     "type": "string",
                     "enum": [
@@ -38501,6 +38507,7 @@
                   }
                 },
                 "required": [
+                  "key",
                   "provider",
                   "apiSecret",
                   "webhookSecret"
@@ -38522,6 +38529,19 @@
                       "type": "boolean"
                     },
                     "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "webhookPath": {
+                      "description": "To register at the provider, on the instance's own host.",
                       "type": [
                         "string",
                         "null"
@@ -38565,6 +38585,8 @@
                   "required": [
                     "configured",
                     "id",
+                    "key",
+                    "webhookPath",
                     "provider",
                     "mode",
                     "externalAccountId"
@@ -38614,6 +38636,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38757,6 +38817,19 @@
                         "null"
                       ]
                     },
+                    "key": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "webhookPath": {
+                      "description": "To register at the provider, on the instance's own host.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "provider": {
                       "anyOf": [
                         {
@@ -38795,6 +38868,8 @@
                   "required": [
                     "configured",
                     "id",
+                    "key",
+                    "webhookPath",
                     "provider",
                     "mode",
                     "externalAccountId"
@@ -39989,11 +40064,20 @@
         ]
       }
     },
-    "/v1/billing/webhooks/{provider}": {
+    "/v1/billing/webhooks/{provider}/{configurationKey}": {
       "post": {
-        "description": "Verified with the active configuration, stored once per provider event, then processed by the worker. A replay is acknowledged without effect.",
+        "description": "Verified with the secret of the configuration named in the path (active or not: a previous account keeps sending its customers' events), stored once per configuration and provider event, then processed by the worker. A replay is acknowledged without effect. No payload is kept.",
         "operationId": "BillingWebhooksController_receiveEvent",
         "parameters": [
+          {
+            "name": "configurationKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "stripe-main",
+              "type": "string"
+            }
+          },
           {
             "name": "provider",
             "required": true,
@@ -40048,44 +40132,6 @@
           },
           "404": {
             "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "requestId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "description": "Stable, machine-readable error code."
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Human-readable message."
-                    },
-                    "requestId": {
-                      "type": "string",
-                      "description": "Correlation ID of the request."
-                    },
-                    "details": {
-                      "type": "object",
-                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
-                    }
-                  },
-                  "example": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Invalid request: email: Invalid email address",
-                    "requestId": "req_01jabc"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business or resource conflict.",
             "content": {
               "application/json": {
                 "schema": {

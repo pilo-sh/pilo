@@ -14,6 +14,7 @@ const APP_ROLE = 'platform_rls_test';
 const configuration = (id: string) =>
   ProviderConfiguration.create({
     id,
+    key: id.replace('bpc_', 'stripe-'),
     provider: 'stripe',
     externalAccountId: `acct_${id}`,
     apiSecret: 'ciphertext',

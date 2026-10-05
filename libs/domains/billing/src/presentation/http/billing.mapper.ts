@@ -5,6 +5,8 @@ import {
   BillingInvalidError,
   BillingNotConfiguredError,
   CatalogPriceNotFoundError,
+  ConfigurationKeyTakenError,
+  ConfigurationNotFoundError,
   PriceMappingNotFoundError,
   PriceMismatchError,
   ProviderCredentialsRejectedError,
@@ -55,6 +57,8 @@ export function toBillingHttpError(error: unknown): unknown {
   const statuses: [new (...args: never[]) => Error, number, string][] = [
     [BillingNotConfiguredError, 409, BILLING_ERROR_CODES.billingNotConfigured],
     [UnknownProviderError, 404, BILLING_ERROR_CODES.providerNotFound],
+    [ConfigurationNotFoundError, 404, BILLING_ERROR_CODES.configurationNotFound],
+    [ConfigurationKeyTakenError, 409, BILLING_ERROR_CODES.configurationKeyTaken],
     [ProviderCredentialsRejectedError, 422, BILLING_ERROR_CODES.credentialsRejected],
     [ProviderUnavailableError, 502, BILLING_ERROR_CODES.providerUnavailable],
     [CatalogPriceNotFoundError, 404, BILLING_ERROR_CODES.priceNotFound],

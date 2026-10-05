@@ -14,8 +14,10 @@ import type { WebhookEvent } from '../domain/webhook-event.js';
 export interface ProviderConfigurationRepository {
   active(): Promise<ProviderConfiguration | null>;
   findById(id: string): Promise<ProviderConfiguration | null>;
+  // Active or not: an inactive configuration still receives its customers' events.
+  findByKey(key: string): Promise<ProviderConfiguration | null>;
   // Inserts the configuration as the active one; the previous one is deactivated, never deleted.
-  activate(configuration: ProviderConfiguration, now: Date): Promise<void>;
+  activate(configuration: ProviderConfiguration, now: Date): Promise<'saved' | 'key_taken'>;
 }
 
 export interface BillingSettingsRepository {
@@ -79,6 +81,7 @@ export type Clock = () => Date;
 // Use case inputs and results.
 
 export interface ConfigureProviderInput {
+  key: string;
   provider: string;
   apiSecret: string;
   webhookSecret: string;
@@ -87,6 +90,9 @@ export interface ConfigureProviderInput {
 export interface ProviderView {
   configured: boolean;
   id: string | null;
+  key: string | null;
+  // To register at the provider, on the instance's own host.
+  webhookPath: string | null;
   provider: BillingProviderName | null;
   mode: ProviderMode | null;
   externalAccountId: string | null;
@@ -97,6 +103,7 @@ export type WebhookHeaders = Record<string, string | string[] | undefined>;
 
 export interface ReceiveWebhookInput {
   provider: string;
+  configurationKey: string;
   rawBody: Buffer;
   headers: WebhookHeaders;
 }

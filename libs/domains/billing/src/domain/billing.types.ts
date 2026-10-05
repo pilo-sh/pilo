@@ -18,12 +18,16 @@ export type WebhookEventStatus = (typeof WEBHOOK_EVENT_STATUSES)[number];
 // previous ones are kept so that customers and mappings keep their history.
 export interface ProviderConfigurationState {
   id: string;
+  // Addresses the configuration in its webhook URL (not secret).
+  key: string;
   provider: BillingProviderName;
   // The account at the provider, as the provider names it (not secret).
   externalAccountId: string;
   // Ciphertexts (SecretCipher): never returned, never logged.
   apiSecret: string;
   webhookSecret: string;
+  // Used for new payments. Every configuration, active or not, keeps its obligations: renewals,
+  // failures, refunds and webhook retries of its customers.
   active: boolean;
   createdAt: Date;
   deactivatedAt: Date | null;

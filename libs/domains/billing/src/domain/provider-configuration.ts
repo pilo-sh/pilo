@@ -1,8 +1,10 @@
+import { CONFIGURATION_KEY_PATTERN, WEBHOOK_PATH_PREFIX } from './billing.constants.js';
 import type {
   BillingProviderName,
   ProviderConfigurationState,
   ProviderMode,
 } from './billing.types.js';
+import { BillingInvalidError } from './errors.js';
 
 // The SaaS's own account at its payment provider (ADR-009): Pilo never stands between them.
 export class ProviderConfiguration {
@@ -10,12 +12,18 @@ export class ProviderConfiguration {
 
   static create(input: {
     id: string;
+    key: string;
     provider: BillingProviderName;
     externalAccountId: string;
     apiSecret: string;
     webhookSecret: string;
     now: Date;
   }): ProviderConfiguration {
+    if (!CONFIGURATION_KEY_PATTERN.test(input.key)) {
+      throw new BillingInvalidError(
+        'key must contain 2 to 50 lowercase letters, digits or `-`, starting with a letter or digit',
+      );
+    }
     return new ProviderConfiguration({
       ...input,
       active: true,
@@ -30,6 +38,15 @@ export class ProviderConfiguration {
 
   get id(): string {
     return this.state.id;
+  }
+
+  get key(): string {
+    return this.state.key;
+  }
+
+  // Where the provider sends this configuration's events, on the instance's own host.
+  get webhookPath(): string {
+    return `${WEBHOOK_PATH_PREFIX}/${this.state.provider}/${this.state.key}`;
   }
 
   get provider(): BillingProviderName {

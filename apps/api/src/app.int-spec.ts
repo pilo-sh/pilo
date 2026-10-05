@@ -3021,12 +3021,16 @@ describe('Platform API', () => {
         if (!url.startsWith('https://api.stripe.com/')) {
           return realFetch(input, init);
         }
-        const authorization = new Headers(init?.headers).get('authorization');
-        if (authorization !== 'Bearer sk_test_pilo') {
+        // Two Stripe accounts of the SaaS: the one it starts with, and the one it moves to.
+        const account = {
+          'Bearer sk_test_pilo': 'acct_pilo',
+          'Bearer sk_test_pilo_b': 'acct_pilo_b',
+        }[new Headers(init?.headers).get('authorization') ?? ''];
+        if (!account) {
           return stripeError(401, 'Invalid API Key provided');
         }
         if (url === 'https://api.stripe.com/v1/account') {
-          return json({ id: 'acct_pilo', object: 'account' });
+          return json({ id: account, object: 'account' });
         }
         const price = /\/v1\/prices\/(\w+)$/.exec(url)?.[1];
         if (price === 'price_pro_monthly' || price === 'price_pro_yearly') {
@@ -3062,6 +3066,8 @@ describe('Platform API', () => {
       expect(unconfigured.body).toEqual({
         configured: false,
         id: null,
+        key: null,
+        webhookPath: null,
         provider: null,
         mode: null,
         externalAccountId: null,
@@ -3069,19 +3075,29 @@ describe('Platform API', () => {
       const rejected = await http()
         .put('/v1/admin/billing/provider')
         .set(admin)
-        .send({ provider: 'stripe', apiSecret: 'sk_test_wrong', webhookSecret: 'whsec_pilo' })
+        .send({
+          key: 'stripe-main',
+          provider: 'stripe',
+          apiSecret: 'sk_test_wrong',
+          webhookSecret: 'whsec_pilo',
+        })
         .expect(422);
       expect(rejected.body.code).toBe('PROVIDER_CREDENTIALS_REJECTED');
       expect(JSON.stringify(rejected.body)).not.toContain('sk_test');
       await http()
         .put('/v1/admin/billing/provider')
         .set(admin)
-        .send({ provider: 'paypal', apiSecret: 'x', webhookSecret: 'y' })
+        .send({ key: 'pp', provider: 'paypal', apiSecret: 'x', webhookSecret: 'y' })
         .expect(400);
       const configured = await http()
         .put('/v1/admin/billing/provider')
         .set(admin)
-        .send({ provider: 'stripe', apiSecret: 'sk_test_pilo', webhookSecret: 'whsec_pilo' })
+        .send({
+          key: 'stripe-main',
+          provider: 'stripe',
+          apiSecret: 'sk_test_pilo',
+          webhookSecret: 'whsec_pilo',
+        })
         .expect(200);
       expect(configured.body).toMatchObject({
         configured: true,
@@ -3089,6 +3105,8 @@ describe('Platform API', () => {
         provider: 'stripe',
         mode: 'PAYMENT_PROCESSOR',
         externalAccountId: 'acct_pilo',
+        key: 'stripe-main',
+        webhookPath: '/v1/billing/webhooks/stripe/stripe-main',
       });
       // Secrets are encrypted at rest and never returned.
       const { rows } = await pool.query<{ api_secret: string }>(
@@ -3171,17 +3189,22 @@ describe('Platform API', () => {
 
     it('keeps verified webhooks once in the inbox, without any key', async () => {
       const payload = stripeEvent('evt_test_1');
-      const deliver = (body: string, signature: string, provider = 'stripe') =>
+      const deliver = (body: string, signature: string, path = 'stripe/stripe-main') =>
         http()
-          .post(`/v1/billing/webhooks/${provider}`)
+          .post(`/v1/billing/webhooks/${path}`)
           .set({ 'content-type': 'application/json', 'stripe-signature': signature })
           .send(body);
-      const notConfigured = await deliver(payload, signed(payload)).expect(409);
-      expect(notConfigured.body.code).toBe('BILLING_NOT_CONFIGURED');
+      const notConfigured = await deliver(payload, signed(payload)).expect(404);
+      expect(notConfigured.body.code).toBe('CONFIGURATION_NOT_FOUND');
       await http()
         .put('/v1/admin/billing/provider')
         .set(admin)
-        .send({ provider: 'stripe', apiSecret: 'sk_test_pilo', webhookSecret: 'whsec_pilo' })
+        .send({
+          key: 'stripe-main',
+          provider: 'stripe',
+          apiSecret: 'sk_test_pilo',
+          webhookSecret: 'whsec_pilo',
+        })
         .expect(200);
 
       await deliver(payload, signed(payload)).expect(200, { received: true });
@@ -3193,7 +3216,8 @@ describe('Platform API', () => {
         signed(payload),
       ).expect(400);
       expect(tampered.body.code).toBe('WEBHOOK_SIGNATURE_INVALID');
-      await deliver(payload, signed(payload), 'paddle').expect(404);
+      await deliver(payload, signed(payload), 'paddle/stripe-main').expect(404);
+      await deliver(payload, signed(payload), 'stripe/unknown').expect(404);
 
       const events = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
       expect(events.body.items).toEqual([
@@ -3208,6 +3232,37 @@ describe('Platform API', () => {
         `select data from pgboss.job where name = 'billing.process-webhook-event'`,
       );
       expect(rows).toEqual([{ data: { webhookEventId: events.body.items[0].id } }]);
+
+      // The SaaS moves to another Stripe account: new payments go to B, while account A keeps
+      // sending renewals, failures and retries for its customers, at its own path.
+      const moved = await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          key: 'stripe-b',
+          provider: 'stripe',
+          apiSecret: 'sk_test_pilo_b',
+          webhookSecret: 'whsec_pilo_b',
+        })
+        .expect(200);
+      expect(moved.body).toMatchObject({ externalAccountId: 'acct_pilo_b', key: 'stripe-b' });
+      const later = stripeEvent('evt_test_2');
+      await deliver(later, signed(later)).expect(200);
+      await deliver(later, signed(later, 'whsec_pilo_b'), 'stripe/stripe-b').expect(200);
+      await deliver(later, signed(later, 'whsec_pilo_b')).expect(400);
+      const taken = await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          key: 'stripe-b',
+          provider: 'stripe',
+          apiSecret: 'sk_test_pilo_b',
+          webhookSecret: 'whsec_pilo_b',
+        })
+        .expect(409);
+      expect(taken.body.code).toBe('CONFIGURATION_KEY_TAKEN');
+      const inbox = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
+      expect(inbox.body.items).toHaveLength(3);
     });
   });
 });
