@@ -16,4 +16,6 @@ export const PG_FOREIGN_KEY_VIOLATION = '23503';
 export const TENANT_SETTINGS = {
   organizationId: 'app.organization_id',
   accountId: 'app.account_id',
+  accountEmail: 'app.account_email',
+  tokenHash: 'app.token_hash',
 } as const;

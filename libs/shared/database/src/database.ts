@@ -67,9 +67,18 @@ export function withTenantContext<T>(
   work: (tx: DatabaseTransaction) => Promise<T>,
 ): Promise<T> {
   return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select set_config(${TENANT_SETTINGS.organizationId}, ${context.organizationId ?? ''}, true), set_config(${TENANT_SETTINGS.accountId}, ${context.accountId ?? ''}, true)`,
-    );
+    await setTenantContext(tx, context);
     return work(tx);
   });
+}
+
+// Replaces the tenant context within a transaction, e.g. once a token proved access to an
+// organization's row.
+export async function setTenantContext(
+  tx: DatabaseTransaction,
+  context: TenantContext,
+): Promise<void> {
+  await tx.execute(
+    sql`select set_config(${TENANT_SETTINGS.organizationId}, ${context.organizationId ?? ''}, true), set_config(${TENANT_SETTINGS.accountId}, ${context.accountId ?? ''}, true), set_config(${TENANT_SETTINGS.accountEmail}, ${context.accountEmail ?? ''}, true), set_config(${TENANT_SETTINGS.tokenHash}, ${context.tokenHash ?? ''}, true)`,
+  );
 }

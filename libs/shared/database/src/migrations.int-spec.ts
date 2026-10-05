@@ -42,6 +42,8 @@ describe('runMigrations', () => {
       'email_templates',
       'identity_settings',
       'oauth_providers',
+      'organization_access_requests',
+      'organization_invitations',
       'organization_memberships',
       'organization_settings',
       'organizations',
