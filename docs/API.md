@@ -45,12 +45,13 @@ Recommended readable prefixes when applicable:
 ```text
 prj_
 sub_
-inv_
 usr_   account
 ses_   session
 org_   organization
 mem_   organization membership
 rol_   role (built-in roles: rol_builtin_<key>)
+inv_   invitation
+acr_   access request
 key_   API key
 ear_   early access request
 ctm_   contact message

@@ -57,7 +57,14 @@ Roles are instance data managed through the admin API: a name, a scope (`organiz
 - The built-in `owner` role always holds every permission and cannot be changed; built-in roles cannot be deleted, nor roles still assigned.
 - Only owners give, change or remove the owner role; an organization always keeps one owner.
 - A person who is not a member gets `ORGANIZATION_NOT_FOUND`: an organization's existence is not disclosed.
-- A person on the waitlist gets `ACCESS_PENDING` on every organization route.
+- A person on the waitlist gets `ACCESS_PENDING` on every organization route, except to answer an invitation sent to them (accepting gives access when the instance enables `invitationsGrantAccess`).
+
+### Invitations and access requests
+
+- Invitation links carry a random 256-bit token; only its SHA-256 hash is stored. Tokens travel in request bodies, never in URLs of the API. A link is valid 7 days; reissuing an invitation invalidates the previous link.
+- Only the account whose email address matches the invitation can accept or decline it (`INVITATION_EMAIL_MISMATCH`).
+- Inviting needs `members.invite`; only owners invite as owner or give the owner role when accepting an access request.
+- Access requests are limited to one pending request per person and organization, and rate limited per account; invitations are rate limited per organization.
 
 ## Multi-tenancy
 
@@ -75,8 +82,10 @@ Use PostgreSQL RLS as an additional isolation boundary. Tenant-owned tables enab
 select set_config('app.organization_id', 'org_xxx', true), set_config('app.account_id', 'usr_xxx', true);
 ```
 
-- `app.organization_id`: rows of that organization; set only once the use case has checked the person's membership.
-- `app.account_id`: the account's own memberships and the organizations it belongs to.
+- `app.organization_id`: rows of that organization; set once the use case has authorized the action (the person's membership, or an explicit flow such as an access request to an organization whose id the person was given).
+- `app.account_id`: the account's own memberships and access requests, and the organizations it belongs to.
+- `app.account_email`: invitations sent to the signed-in person's email address (and their organizations' names).
+- `app.token_hash`: the one invitation whose link token the caller holds (and its organization's name).
 - Without a context, nothing is visible and nothing can be written.
 
 Superusers and roles with `BYPASSRLS` ignore every policy: the API's database user must have neither (docs/DEPLOY.md → Database). Integration tests check the policies with such a restricted role.

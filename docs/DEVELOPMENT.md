@@ -193,8 +193,9 @@ Roles and organization settings (built-in roles are seeded by the migrations):
 curl -s localhost:3000/v1/admin/permissions -H "$ADMIN"
 curl -s -X POST localhost:3000/v1/admin/roles -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"name":"Client","scope":"project","permissions":["project.view"]}'
+# Settings left out keep their value. Invitation and access request emails link to your front.
 curl -s -X PUT localhost:3000/v1/admin/organizations/settings -H "$ADMIN" -H 'content-type: application/json' \
-  -d '{"autoCreateOrganization":true,"defaultOrganizationName":"{firstName}"}'
+  -d '{"autoCreateOrganization":true,"defaultOrganizationName":"{firstName}","invitationUrlTemplate":"http://localhost:3001/invitations?token={token}","accessRequestUrlTemplate":"http://localhost:3001/o/{organizationId}/access-requests/{requestId}"}'
 ```
 
 ## HTTP contract
