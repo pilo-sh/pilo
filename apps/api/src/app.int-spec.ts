@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { generateKeyPairSync } from 'node:crypto';
+import { createHmac, generateKeyPairSync } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
 import request from 'supertest';
@@ -44,6 +44,26 @@ const usageTokens = (id: string, quantity: number, model = 'large') => ({
   occurredAt: RUN_STARTED_AT,
   items: [{ meter: 'llm.tokens', quantity, dimensions: { model } }],
 });
+
+// Fake Stripe responses and webhooks (billing).
+const stripeError = (status: number, message: string) =>
+  new Response(JSON.stringify({ error: { type: 'invalid_request_error', message } }), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+// Stripe signs `<timestamp>.<raw body>` with the endpoint's secret.
+const signed = (payload: string, secret = 'whsec_pilo') => {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');
+  return `t=${timestamp},v1=${signature}`;
+};
+const stripeEvent = (id: string) =>
+  JSON.stringify({
+    id,
+    object: 'event',
+    type: 'checkout.session.completed',
+    data: { object: { id: 'cs_test_1', object: 'checkout.session' } },
+  });
 
 // A monthly credit allocation that expires at the end of its period.
 function creditsPerMonth(amount: number) {
@@ -2988,6 +3008,206 @@ describe('Platform API', () => {
         .get(`/v1/organizations/${y.organizationId}/usage?from=2026-10-01T00:00:00.000Z`)
         .set(y.owner.as())
         .expect(400);
+    });
+  });
+
+  describe('billing (D1)', () => {
+    const realFetch = globalThis.fetch;
+    beforeAll(() => {
+      // A fake Stripe account; everything else goes to the network as usual.
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (!url.startsWith('https://api.stripe.com/')) {
+          return realFetch(input, init);
+        }
+        const authorization = new Headers(init?.headers).get('authorization');
+        if (authorization !== 'Bearer sk_test_pilo') {
+          return stripeError(401, 'Invalid API Key provided');
+        }
+        if (url === 'https://api.stripe.com/v1/account') {
+          return json({ id: 'acct_pilo', object: 'account' });
+        }
+        const price = /\/v1\/prices\/(\w+)$/.exec(url)?.[1];
+        if (price === 'price_pro_monthly' || price === 'price_pro_yearly') {
+          return json({
+            id: price,
+            object: 'price',
+            active: true,
+            currency: 'eur',
+            type: 'recurring',
+            unit_amount: 2900,
+            recurring: {
+              interval: price === 'price_pro_monthly' ? 'month' : 'year',
+              interval_count: 1,
+            },
+          });
+        }
+        if (price === 'price_outage') {
+          return new Response(
+            JSON.stringify({ error: { type: 'api_error', message: 'sk_test_pilo leaked?' } }),
+            { status: 500, headers: { 'content-type': 'application/json' } },
+          );
+        }
+        return stripeError(404, 'No such price');
+      });
+    });
+
+    afterAll(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("plugs the SaaS's Stripe account in and maps catalog prices", async () => {
+      const unconfigured = await http().get('/v1/admin/billing/provider').set(admin).expect(200);
+      expect(unconfigured.body).toEqual({
+        configured: false,
+        id: null,
+        provider: null,
+        mode: null,
+        externalAccountId: null,
+      });
+      const rejected = await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({ provider: 'stripe', apiSecret: 'sk_test_wrong', webhookSecret: 'whsec_pilo' })
+        .expect(422);
+      expect(rejected.body.code).toBe('PROVIDER_CREDENTIALS_REJECTED');
+      expect(JSON.stringify(rejected.body)).not.toContain('sk_test');
+      await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({ provider: 'paypal', apiSecret: 'x', webhookSecret: 'y' })
+        .expect(400);
+      const configured = await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({ provider: 'stripe', apiSecret: 'sk_test_pilo', webhookSecret: 'whsec_pilo' })
+        .expect(200);
+      expect(configured.body).toMatchObject({
+        configured: true,
+        id: expect.stringMatching(/^bpc_/),
+        provider: 'stripe',
+        mode: 'PAYMENT_PROCESSOR',
+        externalAccountId: 'acct_pilo',
+      });
+      // Secrets are encrypted at rest and never returned.
+      const { rows } = await pool.query<{ api_secret: string }>(
+        'select api_secret from billing_provider_configurations',
+      );
+      expect(rows[0]?.api_secret).not.toContain('sk_test_pilo');
+      expect(JSON.stringify(configured.body)).not.toContain('sk_test_pilo');
+
+      await createOffer({
+        key: 'PRO',
+        kind: 'plan',
+        name: 'Pro',
+        entitlements: [],
+        allocations: [],
+      });
+      const monthly = await addPrice('PRO', {
+        type: 'recurring',
+        amount: 2900,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      const mismatch = await http()
+        .put(`/v1/admin/billing/prices/${monthly.id}`)
+        .set(admin)
+        .send({ externalPriceId: 'price_pro_yearly' })
+        .expect(422);
+      expect(mismatch.body).toMatchObject({
+        code: 'PRICE_MISMATCH',
+        details: { fields: ['interval'] },
+      });
+      const missing = await http()
+        .put(`/v1/admin/billing/prices/${monthly.id}`)
+        .set(admin)
+        .send({ externalPriceId: 'price_none' })
+        .expect(422);
+      expect(missing.body.code).toBe('PROVIDER_PRICE_NOT_FOUND');
+      // Only the provider's error kind leaves the adapter, never its message.
+      const outage = await http()
+        .put(`/v1/admin/billing/prices/${monthly.id}`)
+        .set(admin)
+        .send({ externalPriceId: 'price_outage' })
+        .expect(502);
+      expect(outage.body).toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
+      expect(JSON.stringify(outage.body)).not.toContain('sk_test');
+      await http()
+        .put('/v1/admin/billing/prices/prc_00000000000000000000000000')
+        .set(admin)
+        .send({ externalPriceId: 'price_pro_monthly' })
+        .expect(404);
+      const mapped = await http()
+        .put(`/v1/admin/billing/prices/${monthly.id}`)
+        .set(admin)
+        .send({ externalPriceId: 'price_pro_monthly' })
+        .expect(200);
+      expect(mapped.body).toMatchObject({
+        catalogPriceId: monthly.id,
+        providerConfigurationId: configured.body.id,
+        externalPriceId: 'price_pro_monthly',
+      });
+      const listed = await http().get('/v1/admin/billing/prices').set(admin).expect(200);
+      expect(listed.body.items).toHaveLength(1);
+      await http().delete(`/v1/admin/billing/prices/${monthly.id}`).set(admin).expect(204);
+      await http().delete(`/v1/admin/billing/prices/${monthly.id}`).set(admin).expect(404);
+
+      const settings = await http()
+        .put('/v1/admin/billing/settings')
+        .set(admin)
+        .send({
+          successUrlTemplate: 'https://app.example.com/billing/done?checkout={checkoutId}',
+          gracePeriodDays: 3,
+        })
+        .expect(200);
+      expect(settings.body).toMatchObject({
+        gracePeriodDays: 3,
+        onGraceExpired: 'DOWNGRADE_TO_DEFAULT',
+        refundPolicy: 'FULL_REFUND_REFUNDS_PURCHASE',
+        cancellationTiming: 'END_OF_PERIOD',
+      });
+    });
+
+    it('keeps verified webhooks once in the inbox, without any key', async () => {
+      const payload = stripeEvent('evt_test_1');
+      const deliver = (body: string, signature: string, provider = 'stripe') =>
+        http()
+          .post(`/v1/billing/webhooks/${provider}`)
+          .set({ 'content-type': 'application/json', 'stripe-signature': signature })
+          .send(body);
+      const notConfigured = await deliver(payload, signed(payload)).expect(409);
+      expect(notConfigured.body.code).toBe('BILLING_NOT_CONFIGURED');
+      await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({ provider: 'stripe', apiSecret: 'sk_test_pilo', webhookSecret: 'whsec_pilo' })
+        .expect(200);
+
+      await deliver(payload, signed(payload)).expect(200, { received: true });
+      await deliver(payload, signed(payload)).expect(200, { received: true });
+      const forged = await deliver(payload, signed(payload, 'whsec_attacker')).expect(400);
+      expect(forged.body.code).toBe('WEBHOOK_SIGNATURE_INVALID');
+      const tampered = await deliver(
+        payload.replace('cs_test_1', 'cs_test_2'),
+        signed(payload),
+      ).expect(400);
+      expect(tampered.body.code).toBe('WEBHOOK_SIGNATURE_INVALID');
+      await deliver(payload, signed(payload), 'paddle').expect(404);
+
+      const events = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
+      expect(events.body.items).toEqual([
+        expect.objectContaining({
+          externalEventId: 'evt_test_1',
+          type: 'checkout.session.completed',
+          externalObjectId: 'cs_test_1',
+          status: 'RECEIVED',
+        }),
+      ]);
+      const { rows } = await pool.query(
+        `select data from pgboss.job where name = 'billing.process-webhook-event'`,
+      );
+      expect(rows).toEqual([{ data: { webhookEventId: events.body.items[0].id } }]);
     });
   });
 });

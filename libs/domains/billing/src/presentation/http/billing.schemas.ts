@@ -1,0 +1,109 @@
+import { toOpenApiSchema } from '@pilo-platform/http';
+import { z } from 'zod';
+import {
+  BILLING_PROVIDERS,
+  CANCELLATION_TIMINGS,
+  EXTERNAL_ID_MAX_LENGTH,
+  GRACE_EXPIRED_OUTCOMES,
+  PROVIDER_MODES,
+  REFUND_POLICIES,
+  SECRET_MAX_LENGTH,
+  URL_TEMPLATE_MAX_LENGTH,
+  WEBHOOK_EVENT_STATUSES,
+} from '../../domain/billing.constants.js';
+import { EXTERNAL_PRICE_ID_EXAMPLE, PROVIDER_EXAMPLE } from './billing.constants.js';
+
+export const configureProviderSchema = z.strictObject({
+  provider: z.enum(BILLING_PROVIDERS).meta({ example: PROVIDER_EXAMPLE }),
+  apiSecret: z
+    .string()
+    .min(1)
+    .max(SECRET_MAX_LENGTH)
+    .meta({ description: "The SaaS's own secret API key at its provider. Write only." }),
+  webhookSecret: z.string().min(1).max(SECRET_MAX_LENGTH).meta({
+    description:
+      "The signing secret of the webhook endpoint registered in the SaaS's provider account. Write only.",
+  }),
+});
+
+const urlTemplate = (description: string) =>
+  z.string().max(URL_TEMPLATE_MAX_LENGTH).nullable().optional().meta({ description });
+
+export const billingSettingsSchema = z.strictObject({
+  successUrlTemplate: urlTemplate(
+    'Where the customer returns after paying; `{checkoutId}` is replaced.',
+  ),
+  cancelUrlTemplate: urlTemplate('Where the customer returns after giving up the payment.'),
+  portalReturnUrlTemplate: urlTemplate("Where the provider's customer portal sends back."),
+  gracePeriodDays: z.number().int().optional().meta({ example: 7 }),
+  onGraceExpired: z.enum(GRACE_EXPIRED_OUTCOMES).optional(),
+  refundPolicy: z.enum(REFUND_POLICIES).optional(),
+  cancellationTiming: z.enum(CANCELLATION_TIMINGS).optional(),
+});
+
+export const putPriceMappingSchema = z.strictObject({
+  externalPriceId: z
+    .string()
+    .min(1)
+    .max(EXTERNAL_ID_MAX_LENGTH)
+    .meta({ description: 'The price at the provider.', example: EXTERNAL_PRICE_ID_EXAMPLE }),
+});
+
+export const webhookEventsQuerySchema = z.strictObject({
+  status: z.enum(WEBHOOK_EVENT_STATUSES).optional(),
+});
+
+export const providerResponseSchema = z.object({
+  configured: z.boolean(),
+  id: z.string().nullable(),
+  provider: z.enum(BILLING_PROVIDERS).nullable(),
+  mode: z.enum(PROVIDER_MODES).nullable(),
+  externalAccountId: z
+    .string()
+    .nullable()
+    .meta({ description: "The SaaS's account at the provider (not secret)." }),
+});
+
+export const billingSettingsResponseSchema = z.object({
+  successUrlTemplate: z.string().nullable(),
+  cancelUrlTemplate: z.string().nullable(),
+  portalReturnUrlTemplate: z.string().nullable(),
+  gracePeriodDays: z.number().int(),
+  onGraceExpired: z.enum(GRACE_EXPIRED_OUTCOMES),
+  refundPolicy: z.enum(REFUND_POLICIES),
+  cancellationTiming: z.enum(CANCELLATION_TIMINGS),
+  updatedAt: z.iso.datetime().nullable(),
+});
+
+export const priceMappingResponseSchema = z.object({
+  catalogPriceId: z.string(),
+  providerConfigurationId: z.string(),
+  externalPriceId: z.string(),
+  createdAt: z.iso.datetime(),
+});
+
+export const webhookEventResponseSchema = z.object({
+  id: z.string(),
+  providerConfigurationId: z.string(),
+  externalEventId: z.string(),
+  type: z.string(),
+  externalObjectId: z.string().nullable(),
+  status: z.enum(WEBHOOK_EVENT_STATUSES),
+  attempts: z.number().int(),
+  lastError: z.string().nullable(),
+  receivedAt: z.iso.datetime(),
+  processedAt: z.iso.datetime().nullable(),
+});
+
+export const CONFIGURE_PROVIDER_OPENAPI = toOpenApiSchema(configureProviderSchema, 'input');
+export const BILLING_SETTINGS_OPENAPI = toOpenApiSchema(billingSettingsSchema, 'input');
+export const PUT_PRICE_MAPPING_OPENAPI = toOpenApiSchema(putPriceMappingSchema, 'input');
+export const PROVIDER_RESPONSE_OPENAPI = toOpenApiSchema(providerResponseSchema);
+export const BILLING_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(billingSettingsResponseSchema);
+export const PRICE_MAPPING_RESPONSE_OPENAPI = toOpenApiSchema(priceMappingResponseSchema);
+export const PRICE_MAPPING_LIST_OPENAPI = toOpenApiSchema(
+  z.object({ items: z.array(priceMappingResponseSchema) }),
+);
+export const WEBHOOK_EVENT_LIST_OPENAPI = toOpenApiSchema(
+  z.object({ items: z.array(webhookEventResponseSchema) }),
+);

@@ -16,6 +16,7 @@
     "@nestjs/swagger": "^12.0.2",
     "@opentelemetry/api": "^1.9.1",
     "@pilo-platform/api-keys": "workspace:*",
+    "@pilo-platform/billing": "workspace:*",
     "@pilo-platform/catalog": "workspace:*",
     "@pilo-platform/config": "workspace:^",
     "@pilo-platform/contact": "workspace:^",
