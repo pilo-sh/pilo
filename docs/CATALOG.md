@@ -1,6 +1,6 @@
 # Platform — Catalogue : offres, prix, droits et allocations
 
-> Statut : **proposition** (Issue #7, ADR-008), à valider avant implémentation. Ce que le client achète et obtient ; ce qu'il consomme est décrit dans `docs/USAGE.md`.
+> Statut : **validé** (ADR-008) ; étape A implémentée (Issue #38, domaine `catalog`). Ce que le client achète et obtient ; ce qu'il consomme est décrit dans `docs/USAGE.md`.
 
 ## 1. Principe
 
@@ -122,13 +122,16 @@ Subscription
 ```
 
 ```text
-POST   /v1/admin/organizations/{id}/subscriptions   { offer, price, effective? }
-PATCH  /v1/admin/subscriptions/{id}                 { offer?, price?, effective? }
-DELETE /v1/admin/subscriptions/{id}                 { effective?: "IMMEDIATE" | "END_OF_PERIOD" }
+POST   /v1/admin/organizations/{id}/subscriptions   { offerKey, priceId, quantity? }
+PATCH  /v1/admin/subscriptions/{id}                 { offerKey?, priceId?, quantity?, effective? }
+POST   /v1/admin/subscriptions/{id}/cancel          { effective: "IMMEDIATE" | "END_OF_PERIOD" }
+GET    /v1/admin/organizations/{id}/commerce        droits, abonnements, achats, allocations en cours
 GET    /v1/organizations/{id}/subscriptions         (session, billing.manage)
+GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 ```
 
-- La période de l'abonnement suit l'**intervalle du prix** ; les allocations suivent leur propre cadence.
+- `quantity` (1 par défaut, add-ons seulement) multiplie les `INCREMENT` et les allocations : un pack de 5 places souscrit 2 fois donne +10.
+- La période de l'abonnement suit l'**intervalle du prix** ; les allocations suivent leur propre cadence, ancrée sur le début de l'abonnement.
 - Une organisation sans abonnement de type plan reçoit le **plan par défaut** de l'instance (réglage), s'il est configuré.
 - Renouvellement paresseux à la lecture, complété par un job périodique ; idempotent.
 
@@ -142,11 +145,13 @@ Purchase
 ```
 
 ```text
-POST /v1/admin/organizations/{id}/purchases   { offer, price }
+POST /v1/admin/organizations/{id}/purchases   { offerKey, priceId, quantity? }
+POST /v1/admin/purchases/{id}/refund
 GET  /v1/organizations/{id}/purchases         (session, billing.manage)
 ```
 
-- Un achat accorde ses droits **sans fin** et ses allocations `once` ; aucun abonnement n'est créé.
+- Un achat accorde ses droits **sans fin** et ses allocations `once` (ses allocations récurrentes ne s'appliquent pas) ; aucun abonnement n'est créé.
+- Une migration de révision `NEXT_PERIOD` ne concerne que les abonnements : un achat n'a pas de période et ne migre qu'avec `IMMEDIATE`.
 - Un remboursement retire les droits ; les crédits déjà consommés restent consommés (le ledger représente la réalité).
 
 ## 8. Transitions de plan
@@ -184,9 +189,13 @@ GET/PUT /v1/admin/catalog/settings   { defaultPlan, upgradePolicy, downgradePoli
 ```text
 catalog_offers, catalog_offer_revisions, catalog_prices, catalog_settings
 subscriptions (+ changement programmé), purchases
+catalog_allocations      allocations accordées par période (abonnement, renouvellement, transition, achat)
 ```
 
-Domaine `catalog`. Il publie les allocations accordées (abonnement, renouvellement, achat, transition) vers `usage` par un port branché dans `apps/api/src/bridges`, et répond aux droits effectifs. Les membres viennent de `organizations`.
+Domaine `catalog`. Il enregistre les allocations accordées (abonnement, renouvellement, achat, transition) ; l'étape B les publiera vers `usage` par un port branché dans `apps/api/src/bridges`. Il répond aux droits effectifs. L'appartenance des personnes vient de `organizations`.
+
+- Abonnements, achats et allocations sont propres à chaque organisation (RLS forcée). Les opérations admin qui traversent les organisations (retrouver l'organisation d'un abonnement, migration de révision, savoir si une offre a été vendue) passent par un contexte explicite `crossTenant`.
+- Les changements d'une organisation sont sérialisés par un verrou sur l'organisation ; le renouvellement paresseux est idempotent.
 
 ## Étape A : périmètre et démonstration
 

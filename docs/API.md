@@ -55,6 +55,12 @@ prj_   project
 pmb_   project member
 pinv_  project invitation
 pacr_  project access request
+off_   offer
+orv_   offer revision
+prc_   price
+sub_   subscription
+pur_   purchase
+alc_   allocation
 key_   API key
 ear_   early access request
 ctm_   contact message

@@ -205,6 +205,17 @@ curl -s -X PUT localhost:3000/v1/admin/projects/settings -H "$ADMIN" -H 'content
   -d '{"defaultVisibility":"organization","invitationUrlTemplate":"http://localhost:3001/project-invitations?token={token}","accessRequestUrlTemplate":"http://localhost:3001/p/{projectId}/access-requests/{requestId}"}'
 ```
 
+The catalog starts empty: create offers, prices and, optionally, a default plan, then attribute them (no payment):
+
+```bash
+curl -s -X POST localhost:3000/v1/admin/catalog/offers -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"key":"FREE","kind":"plan","name":"Free","entitlements":[{"key":"projects.max","type":"limit","value":3}],"allocations":[{"unit":"credits","amount":500,"cadence":"month","expiration":"end_of_period"}]}'
+curl -s -X POST localhost:3000/v1/admin/catalog/offers/FREE/prices -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"type":"recurring","amount":0,"currency":"EUR","interval":"month"}'
+curl -s -X PUT localhost:3000/v1/admin/catalog/settings -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"defaultPlan":{"offerKey":"FREE","priceId":"prc_…"}}'
+```
+
 ## HTTP contract
 
 The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:

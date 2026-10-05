@@ -100,6 +100,8 @@ Never disable RLS to simplify repository implementation.
 
 Any operation crossing tenant boundaries must be explicit and privileged.
 
+Such reads set `crossTenant` in the tenant context (`app.cross_tenant`); only tables whose policy allows it are reached (today: subscriptions, purchases and catalog allocations, for admin operations such as revision migrations).
+
 Future admin/support capabilities must use dedicated use cases and auditing.
 
 ## Secrets
