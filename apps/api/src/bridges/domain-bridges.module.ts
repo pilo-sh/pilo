@@ -11,15 +11,23 @@ import { NotificationsModule, QueueEmail } from '@pilo-platform/notifications';
 import {
   ACCESS_GRANTER,
   ACCOUNT_DIRECTORY,
+  GetOrganizationMembership,
+  ListRoles,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
 } from '@pilo-platform/organizations';
+import {
+  ORGANIZATION_DIRECTORY,
+  PROJECT_ACCOUNT_DIRECTORY,
+  PROJECT_PERSON_RESOLVER,
+} from '@pilo-platform/projects';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
 import { EmailOrganizationNotifier } from './email-organization-notifier.js';
 import { IdentityAccessGranter } from './identity-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
 import { IdentityPersonResolver } from './identity-person-resolver.js';
+import { OrganizationsDirectory } from './organizations-directory.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
 // composition root implements it with another domain's public API. Domains never import
@@ -59,6 +67,23 @@ import { IdentityPersonResolver } from './identity-person-resolver.js';
       useFactory: (queueEmail: QueueEmail) => new EmailOrganizationNotifier(queueEmail),
       inject: [QueueEmail],
     },
+    {
+      provide: PROJECT_PERSON_RESOLVER,
+      useFactory: (currentSession: GetCurrentSession) => new IdentityPersonResolver(currentSession),
+      inject: [GetCurrentSession],
+    },
+    {
+      provide: PROJECT_ACCOUNT_DIRECTORY,
+      useFactory: (getAccounts: GetAccounts, findAccount: FindAccount) =>
+        new IdentityAccountDirectory(getAccounts, findAccount),
+      inject: [GetAccounts, FindAccount],
+    },
+    {
+      provide: ORGANIZATION_DIRECTORY,
+      useFactory: (getMembership: GetOrganizationMembership, listRoles: ListRoles) =>
+        new OrganizationsDirectory(getMembership, listRoles),
+      inject: [GetOrganizationMembership, ListRoles],
+    },
   ],
   exports: [
     CONTACT_TEAM_NOTIFIER,
@@ -67,6 +92,9 @@ import { IdentityPersonResolver } from './identity-person-resolver.js';
     ACCOUNT_DIRECTORY,
     ACCESS_GRANTER,
     ORGANIZATION_NOTIFIER,
+    PROJECT_PERSON_RESOLVER,
+    PROJECT_ACCOUNT_DIRECTORY,
+    ORGANIZATION_DIRECTORY,
   ],
 })
 export class DomainBridgesModule {}

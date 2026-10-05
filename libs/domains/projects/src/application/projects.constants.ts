@@ -1,0 +1,9 @@
+export const PROJECT_REPOSITORY = Symbol('PROJECT_REPOSITORY');
+export const PROJECT_MEMBER_REPOSITORY = Symbol('PROJECT_MEMBER_REPOSITORY');
+export const PROJECT_PIN_REPOSITORY = Symbol('PROJECT_PIN_REPOSITORY');
+export const PROJECT_SETTINGS_REPOSITORY = Symbol('PROJECT_SETTINGS_REPOSITORY');
+
+// Ports implemented by apps/api with the identity and organizations domains.
+export const PROJECT_PERSON_RESOLVER = Symbol('PROJECT_PERSON_RESOLVER');
+export const PROJECT_ACCOUNT_DIRECTORY = Symbol('PROJECT_ACCOUNT_DIRECTORY');
+export const ORGANIZATION_DIRECTORY = Symbol('ORGANIZATION_DIRECTORY');

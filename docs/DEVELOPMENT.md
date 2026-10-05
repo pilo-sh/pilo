@@ -198,6 +198,13 @@ curl -s -X PUT localhost:3000/v1/admin/organizations/settings -H "$ADMIN" -H 'co
   -d '{"autoCreateOrganization":true,"defaultOrganizationName":"{firstName}","invitationUrlTemplate":"http://localhost:3001/invitations?token={token}","accessRequestUrlTemplate":"http://localhost:3001/o/{organizationId}/access-requests/{requestId}"}'
 ```
 
+Projects are visible to the whole organization by default:
+
+```bash
+curl -s -X PUT localhost:3000/v1/admin/projects/settings -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"defaultVisibility":"organization"}'
+```
+
 ## HTTP contract
 
 The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:

@@ -67,18 +67,16 @@
    - ownership ;
    - organization ;
    - metadata SaaS ;
-   - statut du Project.
+   - visibilité et partage du Project.
 4. Un Project peut porter une référence externe libre (`externalReference`) et des `metadata` définies par l'appelant, pour le relier à n'importe quel objet du produit du client (pour Pilo : l'identifiant de l'App Core).
 5. La référence externe est une référence, pas une copie de l'objet référencé.
 6. Platform n'appelle jamais le système référencé : la création, la synchronisation et la suppression des objets liés relèvent du backend du client (pour Pilo : le BFF crée et supprime l'App Core).
 7. Platform ne réplique pas les états internes du système référencé.
-
-Statuts initiaux :
-
-```text
-active
-archived
-```
+8. Visibilité : `organization` (tous les membres de l'Organization le voient) ou `restricted` (ses membres de projet, et les rôles d'organisation ayant `projects.view_all`). La valeur par défaut est un réglage d'instance.
+9. Un membre de projet a un rôle de portée `project` ; un invité extérieur à l'Organization ne voit que ses projets.
+10. Le créateur d'un Project en devient membre avec le rôle `editor`.
+11. Les épingles sont personnelles.
+12. La suppression est logique (`deletedAt`, `deletedBy`) ; un Project supprimé, ou dont l'Organization est supprimée, n'est plus visible.
 
 ---
 

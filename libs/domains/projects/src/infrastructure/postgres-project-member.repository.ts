@@ -1,0 +1,63 @@
+import { and, asc, eq } from 'drizzle-orm';
+import { type Database, withTenantContext } from '@pilo-platform/database';
+import type { ProjectMemberRepository } from '../application/projects.types.js';
+import type { ProjectMember } from '../domain/project-member.js';
+import type { Project } from '../domain/project.js';
+import { toProjectMember } from './projects.mapping.js';
+import { projectMembers } from './projects.schema.js';
+
+// Called once the use case checked the person's rights on the project: queries run in the
+// project's context.
+export class PostgresProjectMemberRepository implements ProjectMemberRepository {
+  constructor(private readonly db: Database) {}
+
+  list(project: Project): Promise<ProjectMember[]> {
+    return withTenantContext(this.db, { projectId: project.id }, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(projectMembers)
+        .where(eq(projectMembers.projectId, project.id))
+        .orderBy(asc(projectMembers.createdAt), asc(projectMembers.id));
+      return rows.map(toProjectMember);
+    });
+  }
+
+  async findById(project: Project, memberId: string): Promise<ProjectMember | null> {
+    const [row] = await withTenantContext(this.db, { projectId: project.id }, (tx) =>
+      tx
+        .select()
+        .from(projectMembers)
+        .where(and(eq(projectMembers.projectId, project.id), eq(projectMembers.id, memberId))),
+    );
+    return row ? toProjectMember(row) : null;
+  }
+
+  async insert(project: Project, member: ProjectMember): Promise<boolean> {
+    const inserted = await withTenantContext(this.db, { projectId: project.id }, (tx) =>
+      tx
+        .insert(projectMembers)
+        .values(member.toState())
+        .onConflictDoNothing()
+        .returning({ id: projectMembers.id }),
+    );
+    return inserted.length > 0;
+  }
+
+  async save(project: Project, member: ProjectMember): Promise<void> {
+    const { id, roleId, updatedAt } = member.toState();
+    await withTenantContext(this.db, { projectId: project.id }, (tx) =>
+      tx
+        .update(projectMembers)
+        .set({ roleId, updatedAt })
+        .where(and(eq(projectMembers.projectId, project.id), eq(projectMembers.id, id))),
+    );
+  }
+
+  async delete(project: Project, memberId: string): Promise<void> {
+    await withTenantContext(this.db, { projectId: project.id }, (tx) =>
+      tx
+        .delete(projectMembers)
+        .where(and(eq(projectMembers.projectId, project.id), eq(projectMembers.id, memberId))),
+    );
+  }
+}
