@@ -1,20 +1,22 @@
-# Platform — Usage, crédits et plans
+# Platform — Usage et crédits
 
-> Statut : **proposition** (Issue #7), à valider avant implémentation. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
+> Statut : **proposition** (Issue #7, ADR-008), à valider avant implémentation. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
 
 ## 1. Principe
 
 **Platform fournit des mécanismes ; chaque instance définit ses politiques.**
 
-Mécanismes de Platform (le code) : compteurs, sources d'usage, événements idempotents, dimensions, règles de tarif versionnées, allocations, réservations, règlement, ledger, plans, transitions de plan, politiques de réservation et de dépassement, agrégats.
+Mécanismes de Platform (le code) : compteurs, sources d'usage, événements idempotents, dimensions, règles de tarif versionnées, allocations, réservations, règlement, ledger, politiques de réservation et de dépassement, agrégats.
 
-Politiques d'une instance (la configuration, par l'API admin) : quels compteurs, quels taux, quelle unité, quels plans, quelle cadence, report ou non, upgrade immédiat ou différé, dette autorisée ou non. Le profil Pilo (§ 16) n'est qu'une configuration parmi d'autres.
+Politiques d'une instance (la configuration, par l'API admin) : quels compteurs, quels taux, quelle unité, dette autorisée ou non ; côté catalogue, quelles offres, quelles allocations, quelle cadence. Le profil Pilo (§ 16) n'est qu'une configuration parmi d'autres.
+
+L'usage est **facultatif** : un SaaS sans usage mesuré n'a ni compteur, ni solde, ni ledger (ADR-008).
 
 Platform ne mesure rien : une source d'usage autorisée mesure la consommation et la remonte par l'API runtime. Platform ne connaît ni « build », ni « LLM », ni aucun concept du produit, et n'appelle jamais les systèmes du client.
 
-Besoins couverts pour Pilo (`docs/platform-needs.md` → Credits, Workspaces) : consommation convertie en crédits et débitée, refus des nouvelles actions sans crédits (`INSUFFICIENT_CREDITS`), affichage consommé / total / renouvellement, plans et crédits mensuels comme données d'instance.
+Besoins couverts pour Pilo (`docs/platform-needs.md` → Credits, Workspaces) : consommation convertie en crédits et débitée, refus des nouvelles actions sans crédits (`INSUFFICIENT_CREDITS`), affichage consommé / total / renouvellement. Les plans et leurs crédits mensuels sont des offres du catalogue.
 
-Hors périmètre : paiement, factures, prestataire de paiement, facturation du dépassement, application de quotas (§ 15).
+Hors périmètre : paiement, tarification de l'usage en argent et facturation du dépassement (billing), application de quotas (§ 15).
 
 ## 2. Compteurs (meters)
 
@@ -71,9 +73,9 @@ POST /v1/usage-events
 - Elles servent à choisir la règle de tarif (§ 6) et au reporting.
 - Limites : 10 dimensions par ligne, clés et valeurs courtes, format vérifié.
 
-## 6. Règles de tarif (rating)
+## 6. Règles de tarif (rating rules)
 
-Une règle convertit un compteur en crédits, éventuellement selon des dimensions :
+« Règle de tarif » désigne la conversion d'un usage en crédits ; le **prix** (argent) appartient au catalogue. Une règle convertit un compteur en crédits, éventuellement selon des dimensions :
 
 ```text
 meter: llm.output_tokens                                 rate: 0.004   priority: 0
@@ -106,24 +108,30 @@ GET  /v1/admin/usage/pricing-versions
 - Taux en micro-crédits par unité ; coût d'une ligne = quantité × taux, arrondi au micro-crédit supérieur ; coût de l'événement = somme des lignes.
 - Le nom de l'unité commerciale est un réglage d'instance (`unitName`).
 
-## 8. Allocations (credit grants)
+## 8. Allocations (grants)
+
+Une allocation ajoute une quantité d'une **unité** à une organisation :
 
 ```text
-CreditGrant
+Grant
 - id, organization_id
-- source        plan | manual | promotion | purchase …
+- unit          credits | <clé de compteur>
+- origin        subscription | purchase | transition | manual …  (+ référence catalogue)
 - amount, remaining
 - granted_at, expires_at (null = n'expire pas)
-- period_start  (allocations de plan)
+- period_start  (allocations récurrentes)
 ```
+
+Les allocations viennent du catalogue (abonnement, renouvellement, achat, transition : `docs/CATALOG.md`), par un port, ou d'un geste manuel :
 
 ```text
-POST /v1/admin/organizations/{id}/credit-grants   { credits, source, reason, expiresAt? }
+POST /v1/admin/organizations/{id}/grants   { unit, amount, reason, expiresAt? }
 ```
 
-- Les crédits disponibles d'une organisation = Σ `remaining` des allocations non expirées − dette − montants réservés en cours.
-- Une consommation puise d'abord dans les allocations qui **expirent le plus tôt** (sans expiration en dernier).
-- Une allocation expirée écrit une entrée `expiry` au ledger pour son reste.
+Deux comportements partagent ce mécanisme sans se confondre :
+
+- **`credits`** : un solde consommable. Crédits disponibles = Σ `remaining` des allocations de crédits non expirées − dette − réservé en cours. Une consommation puise d'abord dans les allocations qui **expirent le plus tôt** (sans expiration en dernier). Une allocation expirée écrit une entrée `expiry` au ledger pour son reste.
+- **`<compteur>`** : une quantité incluse d'un compteur (« 100 000 appels inclus par mois »). L'usage de ce compteur sur la période est comparé à l'inclus et exposé (inclus, consommé, restant). Il ne passe pas par les crédits et rien ne le bloque tant que les quotas sont hors périmètre ; l'excédent servira plus tard au billing.
 
 ## 9. Réservations
 
@@ -182,47 +190,26 @@ credit_ledger
 - Append-only : rien n'est modifié ni supprimé ; une correction est une entrée `adjustment`.
 - Chaque mouvement de solde (débit, allocation, réservation, libération, expiration) écrit sa ligne dans la même transaction, sous verrou du compte de l'organisation.
 
-## 12. Plans et allocations de plan
+## 12. Renouvellement des allocations
 
-```text
-POST /v1/admin/plans
-{
-  "key": "PRO",
-  "name": "Pro",
-  "allowance": { "credits": 25000, "interval": "month", "rollover": false },
-  "limits": {}
-}
-GET /v1/admin/plans · PATCH /v1/admin/plans/{key} · DELETE (si inutilisé)
-GET/PUT /v1/admin/subscriptions/settings   { defaultPlan, upgradePolicy, downgradePolicy }
-```
+- Les allocations récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation.
+- Renouvellement paresseux (à la lecture, à la réservation ou au débit après la fin de période), idempotent (une allocation par organisation, définition et période), complété par un job périodique.
+- L'expiration (`end_of_period`, `never`, durée) vient de la définition ; les gestes manuels choisissent la leur.
 
-- La **cadence des crédits** (`allowance.interval` : `week`, `month`, `year`) est indépendante de la future cadence de facturation (billing). Un plan facturé à l'année peut donner des crédits chaque mois.
-- Chaque période d'allocation crée une allocation de source `plan` qui expire en fin de période si `rollover` est faux.
-- Une organisation sans abonnement prend le plan par défaut à sa première lecture.
-- `limits` est réservé aux futurs entitlements ; rien n'y est appliqué pour l'instant.
-- Le renouvellement est paresseux (à la lecture ou au débit après la fin de période), idempotent (une allocation de plan par organisation et par période), complété par un job périodique.
+## 13. Transitions et allocations
 
-## 13. Transitions de plan
-
-```text
-PUT /v1/admin/organizations/{id}/plan   { plan, effective?: "IMMEDIATE" | "NEXT_PERIOD" }
-```
-
-- `effective` absent → politique de l'instance (`upgradePolicy` si la nouvelle allocation est plus grande, `downgradePolicy` sinon).
-- **`IMMEDIATE`** : la période en cours est **conservée** ; on ajoute une allocation du **différentiel** = allocation de plan de la nouvelle offre − allocation de plan déjà accordée pour la période (si positif). Exemple : période à 10 000, 8 000 consommés, passage à 25 000 → +15 000, reste 17 000 ; sur la période, l'organisation a bien disposé de 25 000.
-- **`NEXT_PERIOD`** : le changement est programmé (`effective_at` = fin de période) ; la période en cours ne change pas. Un nouveau changement remplace celui programmé.
-- Propriété garantie : **changer de plan ne fabrique pas de crédits**. Un aller-retour 10 000 → 25 000 → 10 000 → 25 000 dans la même période n'accorde jamais plus de 25 000 au total, parce que le différentiel se calcule sur ce qui a déjà été accordé pour la période.
-- Aucun prorata financier : c'est l'affaire du billing.
+Les transitions de plan sont décidées par le catalogue (`docs/CATALOG.md` → Transitions). Côté usage, une transition `IMMEDIATE` se traduit par une allocation de **différentiel** (nouvelle allocation − allocation déjà accordée pour la période, si positif), jamais par une remise à zéro : changer de plan ne fabrique pas de crédits.
 
 ## 14. Lecture et vérification
 
 ```text
 GET /v1/organizations/{id}/credits      (session, tout membre)
-→ { unitName, available, reserved, debt, plan: { key, name },
-    period: { start, end }, allowance, used, scheduledChange }
+→ { unitName, available, reserved, debt,
+    period: { start, end }, allowance, used,
+    included: [ { meter, amount, used, remaining } ] }
 ```
 
-- `used` = crédits consommés sur la période ; `allowance` = allocation de plan accordée pour la période.
+- `period`, `allowance` = période et allocation de crédits récurrente en cours ; `used` = crédits consommés sur cette période ; `included` = quantités incluses des compteurs. Le plan et son changement programmé se lisent dans le catalogue.
 - Il n'y a pas de vérification par lecture du solde (sujette aux courses entre requêtes) : l'autorisation d'une opération passe par une **réservation** (§ 9).
 
 ## 15. Agrégats
@@ -243,33 +230,29 @@ usage_meters, usage_sources, usage_pricing_versions (règles jsonb)
 usage_events (source, id, organization_id, project_id, reservation_id, occurred_at,
               items valorisés, pricing_version, cost, payload_hash)
 usage_daily_aggregates
-plans, subscriptions (plan, période, changement programmé), subscription_settings
-credit_accounts (organization_id, debt)        ← verrouillé pendant chaque mouvement
-credit_grants, credit_reservations, credit_ledger
+usage_accounts (organization_id, debt)          ← verrouillé pendant chaque mouvement
+usage_grants, credit_reservations, credit_ledger
 ```
 
 Les tables par organisation ont la RLS forcée, comme le reste.
 
 ## Domaines
 
-- `subscriptions` : plans, abonnements, périodes, transitions, plan par défaut.
-- `usage` : compteurs, sources, événements, tarifs, allocations, réservations, règlement, ledger, agrégats.
-- `usage` obtient le plan et la période de `subscriptions` par un port branché dans `apps/api/src/bridges` ; l'appartenance de la personne vient de `organizations` ; la liaison clé API → source vient de `api-keys`.
+- `catalog` (`docs/CATALOG.md`) : offres, prix, droits, définitions d'allocations, abonnements, achats, transitions.
+- `usage` : compteurs, sources, événements, règles de tarif, allocations, réservations, règlement, ledger, agrégats.
+- Le catalogue publie les allocations vers `usage` par un port branché dans `apps/api/src/bridges` ; l'appartenance de la personne vient de `organizations` ; la liaison clé API → source vient de `api-keys`.
 
 ## 16. Profil Pilo
 
-Configuration de l'instance Pilo, pas du code :
+Configuration de l'instance Pilo, pas du code (offres et allocations : `docs/CATALOG.md` → Profil Pilo) :
 
 ```text
 unitName        Acme Token
-meters          llm.calls, llm.input_tokens, llm.output_tokens, sandbox.seconds, wall.seconds
-                (dimensions provider, model)
-pricing         taux à définir par Pilo (coût réel + marge)
+meters          llm.calls, llm.input_tokens, llm.output_tokens, sandbox.seconds, wall.seconds,
+                image.generated (dimensions provider, model)
+rating rules    taux à définir par Pilo (coût réel + marge)
 source          acme-core : la source d'usage qui fait foi
-plans           FREE, PRO, TEAM ; plan par défaut FREE
-allowance       mensuelle, sans report (rollover = false)
-upgrade         IMMEDIATE, différentiel, période inchangée
-downgrade       NEXT_PERIOD
+allocations     crédits mensuels par offre, expirent en fin de période (sans report)
 reservation     ALLOW_DEBT, limite de dette configurable
 overage         RECORD_DEBT
 ```
@@ -287,8 +270,8 @@ Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») res
 
 ## Décisions à valider
 
-1. Découpage mécanismes / politiques et le profil Pilo ci-dessus.
+1. Découpage catalogue / usage et mécanismes / politiques (ADR-008), et le profil Pilo.
 2. Réservations obligatoires pour autoriser une opération (plus de vérification `balance > 0`).
 3. Consommation réelle toujours enregistrée ; les limites ne bloquent que les prochaines réservations.
-4. Différentiel d'upgrade calculé sur l'allocation déjà accordée pour la période.
-5. Ordre de livraison proposé : (a) compteurs, sources, tarifs, événements, allocations, ledger, plans et périodes ; (b) réservations et règlement ; (c) transitions programmées et agrégats.
+4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.
+5. Ordre de livraison : (A) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
