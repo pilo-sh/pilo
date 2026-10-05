@@ -2746,6 +2746,56 @@ describe('Platform API', () => {
         .expect(404);
     });
 
+    it('imports a purchased credit pack once, repaying the debt first', async () => {
+      const z = await organizationOf('Cid', '203.0.113.98');
+      await setUpUsage();
+      await createOffer({
+        key: 'credits-5000',
+        kind: 'add_on',
+        name: '5 000 credits',
+        entitlements: [],
+        allocations: [{ unit: 'credits', amount: 5000, cadence: 'once', expiration: 'never' }],
+      });
+      const pack = await addPrice('credits-5000', {
+        type: 'one_time',
+        amount: 2000,
+        currency: 'EUR',
+      });
+      // 200 000 tokens at 0.004: 800 credits of debt before the purchase.
+      await reportUsage(z.organizationId, usageTokens('before-pack', 200_000)).expect(201);
+      await http()
+        .post(`/v1/admin/organizations/${z.organizationId}/purchases`)
+        .set(admin)
+        .send({ offerKey: 'credits-5000', priceId: pack.id })
+        .expect(201);
+      for (const _ of [1, 2, 3]) {
+        const credits = await http()
+          .get(`/v1/organizations/${z.organizationId}/credits`)
+          .set(z.owner.as())
+          .expect(200);
+        // A one-time pack is not a periodic allowance.
+        expect(credits.body).toMatchObject({
+          available: 4200,
+          debt: 0,
+          period: null,
+          allowance: 0,
+        });
+      }
+      const ledger = await http()
+        .get(`/v1/admin/organizations/${z.organizationId}/ledger`)
+        .set(admin)
+        .expect(200);
+      expect(
+        ledger.body.items.map((entry: { kind: string; credits: number }) => [
+          entry.kind,
+          entry.credits,
+        ]),
+      ).toEqual([
+        ['grant', 5000],
+        ['consumption', -800],
+      ]);
+    });
+
     it('records consumption beyond the credits as debt, repaid by the next grant', async () => {
       const y = await organizationOf('Bob', '203.0.113.96');
       const stranger = await signUpAs('Eve', '203.0.113.97');
