@@ -21,4 +21,6 @@ export interface TenantContext {
   accountEmail?: string;
   // Hash of a secret link token proving access to one row (e.g. an invitation).
   tokenHash?: string;
+  // A project the use case reads by id before checking the person's rights on it.
+  projectId?: string;
 }

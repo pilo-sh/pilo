@@ -47,6 +47,10 @@ describe('runMigrations', () => {
       'organization_memberships',
       'organization_settings',
       'organizations',
+      'project_members',
+      'project_pins',
+      'project_settings',
+      'projects',
       'rate_limit_counters',
       'roles',
     ]);

@@ -18,4 +18,5 @@ export const TENANT_SETTINGS = {
   accountId: 'app.account_id',
   accountEmail: 'app.account_email',
   tokenHash: 'app.token_hash',
+  projectId: 'app.project_id',
 } as const;

@@ -79,6 +79,6 @@ export async function setTenantContext(
   context: TenantContext,
 ): Promise<void> {
   await tx.execute(
-    sql`select set_config(${TENANT_SETTINGS.organizationId}, ${context.organizationId ?? ''}, true), set_config(${TENANT_SETTINGS.accountId}, ${context.accountId ?? ''}, true), set_config(${TENANT_SETTINGS.accountEmail}, ${context.accountEmail ?? ''}, true), set_config(${TENANT_SETTINGS.tokenHash}, ${context.tokenHash ?? ''}, true)`,
+    sql`select set_config(${TENANT_SETTINGS.organizationId}, ${context.organizationId ?? ''}, true), set_config(${TENANT_SETTINGS.accountId}, ${context.accountId ?? ''}, true), set_config(${TENANT_SETTINGS.accountEmail}, ${context.accountEmail ?? ''}, true), set_config(${TENANT_SETTINGS.tokenHash}, ${context.tokenHash ?? ''}, true), set_config(${TENANT_SETTINGS.projectId}, ${context.projectId ?? ''}, true)`,
   );
 }
