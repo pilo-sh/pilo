@@ -124,10 +124,18 @@ describe('ListEmailTemplates', () => {
     const listed = await new ListEmailTemplates(templates).execute();
     expect(listed.map((template) => [template.type, template.locale, template.customized])).toEqual(
       [
+        ['access_request_accepted', 'en', false],
+        ['access_request_accepted', 'fr', false],
+        ['access_request_received', 'en', false],
+        ['access_request_received', 'fr', false],
+        ['access_request_refused', 'en', false],
+        ['access_request_refused', 'fr', false],
         ['contact_message_received', 'en', true],
         ['contact_message_received', 'fr', false],
         ['email_verification_code', 'en', false],
         ['email_verification_code', 'fr', false],
+        ['organization_invitation', 'en', false],
+        ['organization_invitation', 'fr', false],
         ['password_reset', 'en', false],
         ['password_reset', 'fr', false],
       ],

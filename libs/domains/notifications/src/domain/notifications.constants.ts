@@ -3,12 +3,32 @@ export const EMAIL_TYPES = [
   'contact_message_received',
   'email_verification_code',
   'password_reset',
+  'organization_invitation',
+  'access_request_received',
+  'access_request_accepted',
+  'access_request_refused',
 ] as const;
 
 export const EMAIL_TYPE_VARIABLES = {
   contact_message_received: ['name', 'email', 'topic', 'message'],
   email_verification_code: ['code', 'firstName', 'expiresInMinutes'],
   password_reset: ['firstName', 'resetUrl', 'expiresInMinutes'],
+  organization_invitation: [
+    'inviterName',
+    'organizationName',
+    'roleName',
+    'invitationUrl',
+    'expiresInDays',
+  ],
+  access_request_received: [
+    'requesterName',
+    'requesterEmail',
+    'organizationName',
+    'message',
+    'reviewUrl',
+  ],
+  access_request_accepted: ['organizationName'],
+  access_request_refused: ['organizationName'],
 } as const satisfies Record<(typeof EMAIL_TYPES)[number], readonly string[]>;
 
 // Built-in templates exist in these locales; the instance may override any type and locale.
