@@ -3,10 +3,13 @@ import type {
   CatalogOrganizationMembership,
 } from '@pilo-platform/catalog';
 import type { GetOrganizationMembership } from '@pilo-platform/organizations';
+import type { UsageOrganizationDirectory } from '@pilo-platform/usage';
 
-// Connects the catalog domain to the organizations domain: whether an organization exists,
-// and the permissions of a person in it.
-export class OrganizationsCatalogDirectory implements CatalogOrganizationDirectory {
+// Connects the catalog and usage domains to the organizations domain: whether an organization
+// exists, and the permissions of a person in it.
+export class OrganizationsMembershipDirectory
+  implements CatalogOrganizationDirectory, UsageOrganizationDirectory
+{
   constructor(private readonly getMembership: GetOrganizationMembership) {}
 
   async membership(

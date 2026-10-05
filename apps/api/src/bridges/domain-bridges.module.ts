@@ -1,5 +1,9 @@
 import { Global, Module } from '@nestjs/common';
-import { CATALOG_ORGANIZATION_DIRECTORY, CATALOG_PERSON_RESOLVER } from '@pilo-platform/catalog';
+import {
+  CATALOG_ORGANIZATION_DIRECTORY,
+  CATALOG_PERSON_RESOLVER,
+  ListOrganizationAllocations,
+} from '@pilo-platform/catalog';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo-platform/contact';
 import {
   ChangeAccountAccess,
@@ -25,6 +29,12 @@ import {
   PROJECT_NOTIFIER,
   PROJECT_PERSON_RESOLVER,
 } from '@pilo-platform/projects';
+import {
+  ALLOCATION_SOURCE,
+  USAGE_ORGANIZATION_DIRECTORY,
+  USAGE_PERSON_RESOLVER,
+} from '@pilo-platform/usage';
+import { CatalogAllocationSource } from './catalog-allocation-source.js';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
 import { EmailOrganizationNotifier } from './email-organization-notifier.js';
@@ -32,8 +42,8 @@ import { EmailProjectNotifier } from './email-project-notifier.js';
 import { IdentityAccessGranter } from './identity-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
 import { IdentityPersonResolver } from './identity-person-resolver.js';
-import { OrganizationsCatalogDirectory } from './organizations-catalog-directory.js';
 import { OrganizationsDirectory } from './organizations-directory.js';
+import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
 // composition root implements it with another domain's public API. Domains never import
@@ -111,8 +121,25 @@ import { OrganizationsDirectory } from './organizations-directory.js';
     {
       provide: CATALOG_ORGANIZATION_DIRECTORY,
       useFactory: (getMembership: GetOrganizationMembership) =>
-        new OrganizationsCatalogDirectory(getMembership),
+        new OrganizationsMembershipDirectory(getMembership),
       inject: [GetOrganizationMembership],
+    },
+    {
+      provide: USAGE_PERSON_RESOLVER,
+      useFactory: (currentSession: GetCurrentSession) => new IdentityPersonResolver(currentSession),
+      inject: [GetCurrentSession],
+    },
+    {
+      provide: USAGE_ORGANIZATION_DIRECTORY,
+      useFactory: (getMembership: GetOrganizationMembership) =>
+        new OrganizationsMembershipDirectory(getMembership),
+      inject: [GetOrganizationMembership],
+    },
+    {
+      provide: ALLOCATION_SOURCE,
+      useFactory: (listAllocations: ListOrganizationAllocations) =>
+        new CatalogAllocationSource(listAllocations),
+      inject: [ListOrganizationAllocations],
     },
   ],
   exports: [
@@ -129,6 +156,9 @@ import { OrganizationsDirectory } from './organizations-directory.js';
     PROJECT_NOTIFIER,
     CATALOG_PERSON_RESOLVER,
     CATALOG_ORGANIZATION_DIRECTORY,
+    USAGE_PERSON_RESOLVER,
+    USAGE_ORGANIZATION_DIRECTORY,
+    ALLOCATION_SOURCE,
   ],
 })
 export class DomainBridgesModule {}

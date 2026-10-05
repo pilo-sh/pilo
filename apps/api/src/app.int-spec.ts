@@ -29,6 +29,14 @@ function configFor(databaseUrl: string) {
   });
 }
 
+// A usage event reporting LLM tokens.
+const usageTokens = (id: string, quantity: number, model = 'large') => ({
+  source: 'backend',
+  id,
+  occurredAt: '2026-10-05T10:00:00.000Z',
+  items: [{ meter: 'llm.tokens', quantity, dimensions: { model } }],
+});
+
 // A monthly credit allocation that expires at the end of its period.
 function creditsPerMonth(amount: number) {
   return {
@@ -348,6 +356,41 @@ describe('Platform API', () => {
       .send({ primaryGroupKey: 'main' })
       .expect(200);
   };
+  const setUpUsage = async () => {
+    for (const meter of [
+      { key: 'llm.tokens', unit: 'token' },
+      { key: 'sandbox.seconds', unit: 'second' },
+    ]) {
+      await http().post('/v1/admin/usage/meters').set(admin).send(meter).expect(201);
+    }
+    await http()
+      .post('/v1/admin/usage/sources')
+      .set(admin)
+      .send({ key: 'backend', displayName: 'Product backend' })
+      .expect(201);
+    await http()
+      .put('/v1/admin/usage/settings')
+      .set(admin)
+      .send({ unitName: 'Tokens' })
+      .expect(200);
+    const published = await http()
+      .post('/v1/admin/usage/pricing-versions')
+      .set(admin)
+      .send({
+        rules: [
+          { meter: 'llm.tokens', dimensions: {}, rate: 0.001 },
+          { meter: 'llm.tokens', dimensions: { model: 'large' }, rate: 0.004 },
+          { meter: 'sandbox.seconds', dimensions: {}, rate: 0.01 },
+        ],
+      })
+      .expect(201);
+    expect(published.body).toMatchObject({ number: 1 });
+  };
+  const reportUsage = (organizationId: string, body: object) =>
+    http()
+      .post('/v1/usage-events')
+      .set(runtime())
+      .send({ organizationId, ...body });
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
     const email = `${firstName.toLowerCase()}@example.com`;
@@ -2544,6 +2587,186 @@ describe('Platform API', () => {
       ]);
       await http().get('/v1/catalog/offers/enterprise?market=US').set(runtime()).expect(404);
       await http().get('/v1/catalog/offers?market=XX').set(runtime()).expect(404);
+    });
+  });
+
+  describe('usage (step B)', () => {
+    it('rates usage, consumes plan credits and reports included meter quantities', async () => {
+      const x = await organizationOf('Ada', '203.0.113.95');
+      await setUpUsage();
+      await createOffer({
+        key: 'PRO',
+        kind: 'plan',
+        name: 'Pro',
+        entitlements: [],
+        allocations: [
+          creditsPerMonth(1000),
+          { unit: 'meter:sandbox.seconds', amount: 3600, cadence: 'month' },
+        ],
+      });
+      const monthly = await addPrice('PRO', {
+        type: 'recurring',
+        amount: 2900,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      await http()
+        .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
+        .set(admin)
+        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .expect(201);
+
+      const event = {
+        source: 'backend',
+        id: 'run-1',
+        projectId: 'prj_alpha',
+        occurredAt: '2026-10-05T10:00:00.000Z',
+        items: [
+          { meter: 'llm.tokens', quantity: 5000, dimensions: { model: 'large' } },
+          { meter: 'llm.tokens', quantity: 1000, dimensions: { model: 'small' } },
+          { meter: 'sandbox.seconds', quantity: 100, dimensions: {} },
+        ],
+      };
+      const recorded = await reportUsage(x.organizationId, event).expect(201);
+      expect(recorded.body).toMatchObject({
+        id: expect.stringMatching(/^uev_/),
+        eventId: 'run-1',
+        pricingVersion: 1,
+        credits: 22,
+        available: 978,
+      });
+      expect(recorded.body.items.map((item: { credits: number }) => item.credits)).toEqual([
+        20, 1, 1,
+      ]);
+      // Retrying is safe; a different content under the same id is refused.
+      const replay = await reportUsage(x.organizationId, event).expect(200);
+      expect(replay.body.id).toBe(recorded.body.id);
+      const conflict = await reportUsage(x.organizationId, {
+        ...event,
+        items: [event.items[0]],
+      }).expect(409);
+      expect(conflict.body.code).toBe('USAGE_EVENT_CONFLICT');
+      const unknownMeter = await reportUsage(x.organizationId, {
+        ...usageTokens('run-2', 1),
+        items: [{ meter: 'gpu.seconds', quantity: 1, dimensions: {} }],
+      }).expect(422);
+      expect(unknownMeter.body.code).toBe('UNKNOWN_METER');
+      const unknownSource = await reportUsage(x.organizationId, {
+        ...usageTokens('run-3', 1),
+        source: 'other',
+      }).expect(422);
+      expect(unknownSource.body.code).toBe('UNKNOWN_USAGE_SOURCE');
+      await reportUsage('org_00000000000000000000000000', usageTokens('run-4', 1)).expect(404);
+      // The admin secret never reports usage.
+      await http().post('/v1/usage-events').set(admin).send(event).expect(401);
+
+      const credits = await http()
+        .get(`/v1/organizations/${x.organizationId}/credits`)
+        .set(x.owner.as())
+        .expect(200);
+      expect(credits.body).toMatchObject({
+        unitName: 'Tokens',
+        available: 978,
+        reserved: 0,
+        debt: 0,
+        allowance: 1000,
+        used: 22,
+        included: [expect.objectContaining({ meter: 'sandbox.seconds', amount: 3600, used: 100 })],
+      });
+      const byMeter = await http()
+        .get(
+          `/v1/organizations/${x.organizationId}/usage?from=2026-10-01T00:00:00.000Z&to=2026-11-01T00:00:00.000Z&groupBy=meter`,
+        )
+        .set(x.owner.as())
+        .expect(200);
+      expect(byMeter.body.items).toEqual([
+        { key: 'llm.tokens', quantity: 6000, credits: 21, lines: 2 },
+        { key: 'sandbox.seconds', quantity: 100, credits: 1, lines: 1 },
+      ]);
+      const byProject = await http()
+        .get(
+          `/v1/organizations/${x.organizationId}/usage?from=2026-10-01T00:00:00.000Z&to=2026-11-01T00:00:00.000Z&groupBy=project`,
+        )
+        .set(x.owner.as())
+        .expect(200);
+      expect(byProject.body.items).toEqual([
+        { key: 'prj_alpha', quantity: 6100, credits: 22, lines: 3 },
+      ]);
+
+      const ledger = await http()
+        .get(`/v1/admin/organizations/${x.organizationId}/ledger`)
+        .set(admin)
+        .expect(200);
+      expect(
+        ledger.body.items.map((entry: { kind: string; credits: number }) => [
+          entry.kind,
+          entry.credits,
+        ]),
+      ).toEqual([
+        ['consumption', -22],
+        ['grant', 1000],
+      ]);
+    });
+
+    it('records consumption beyond the credits as debt, repaid by the next grant', async () => {
+      const y = await organizationOf('Bob', '203.0.113.96');
+      const stranger = await signUpAs('Eve', '203.0.113.97');
+      await setUpUsage();
+
+      const recorded = await reportUsage(y.organizationId, usageTokens('run-1', 10_000)).expect(
+        201,
+      );
+      expect(recorded.body).toMatchObject({ credits: 40, available: -40 });
+      const granted = await http()
+        .post(`/v1/admin/organizations/${y.organizationId}/credit-grants`)
+        .set(admin)
+        .send({ credits: 100, reason: 'Early access' })
+        .expect(201);
+      expect(granted.body).toMatchObject({ available: 60, debt: 0, period: null, allowance: 0 });
+
+      // A new pricing version applies to events recorded from now on.
+      await http()
+        .post('/v1/admin/usage/pricing-versions')
+        .set(admin)
+        .send({ rules: [{ meter: 'llm.tokens', dimensions: {}, rate: 0.002 }] })
+        .expect(201);
+      const later = await reportUsage(y.organizationId, usageTokens('run-2', 1000)).expect(201);
+      expect(later.body).toMatchObject({ pricingVersion: 2, credits: 2, available: 58 });
+
+      // More concurrent events on one organization than pooled connections (10).
+      const burst = await Promise.all(
+        Array.from({ length: 25 }, (_, index) =>
+          reportUsage(y.organizationId, usageTokens(`burst-${index}`, 1)),
+        ),
+      );
+      expect(burst.map((response) => response.status)).toEqual(
+        Array.from({ length: 25 }, () => 201),
+      );
+      const afterBurst = await http()
+        .get(`/v1/admin/organizations/${y.organizationId}/credits`)
+        .set(admin)
+        .expect(200);
+      expect(afterBurst.body.available).toBe(57.95);
+
+      // A deactivated meter is no longer accepted; it stays listed.
+      await http()
+        .patch('/v1/admin/usage/meters/llm.tokens')
+        .set(admin)
+        .send({ active: false })
+        .expect(200);
+      await reportUsage(y.organizationId, usageTokens('run-3', 1)).expect(422);
+      const meters = await http().get('/v1/admin/usage/meters').set(admin).expect(200);
+      expect(meters.body.items).toHaveLength(2);
+
+      await http()
+        .get(`/v1/organizations/${y.organizationId}/credits`)
+        .set(stranger.as())
+        .expect(404);
+      await http().get(`/v1/organizations/${y.organizationId}/credits`).set(runtime()).expect(401);
+      await http()
+        .get(`/v1/organizations/${y.organizationId}/usage?from=2026-10-01T00:00:00.000Z`)
+        .set(y.owner.as())
+        .expect(400);
     });
   });
 });
