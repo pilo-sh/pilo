@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (Issue #44). Details in `docs/BILLING.md`.
+Accepted (Issue #44, design merged in #45). Details in `docs/BILLING.md`. D1 implemented (Issue #46).
 
 ## Context
 

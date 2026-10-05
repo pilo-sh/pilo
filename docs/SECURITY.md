@@ -159,6 +159,10 @@ Webhook consumers must:
 
 ## Billing
 
+Billing is a capability of each instance: the SaaS's own provider account, never a Pilo one (ADR-009). The provider's API secret and webhook signing secret are secrets configured at runtime (above): encrypted, never returned, checked with the provider before they are stored. Provider errors leave the adapter as a code only (`PROVIDER_UNAVAILABLE` with the provider's error kind), never with the provider's message.
+
+`POST /v1/billing/webhooks/{provider}` is a public route: it is authenticated by the provider's signature on the raw request body, with the active configuration's secret, never by an API key. A forged or tampered event is refused with 400 and stored nowhere; a replayed one is stored once.
+
 Billing provider payloads are external input.
 
 Validate all relevant fields.

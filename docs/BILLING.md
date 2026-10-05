@@ -1,6 +1,6 @@
 # Platform — Billing : paiement des offres
 
-> Statut : **proposition** (Issue #44, ADR-009), à valider avant implémentation. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks. D2 à D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
 
@@ -266,6 +266,21 @@ interface BillingProvider {
 - Ports vers le catalogue (`PurchaseOffer`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
 
 ## 10. Sous-étapes
+
+D1, en pratique :
+
+```text
+PUT  /v1/admin/billing/provider { provider: "stripe", apiSecret, webhookSecret }
+     → la clé est vérifiée chez Stripe (compte courant), les secrets chiffrés ; 422 PROVIDER_CREDENTIALS_REJECTED sinon
+PUT  /v1/admin/billing/prices/{catalogPriceId} { externalPriceId }
+     → 422 PRICE_MISMATCH { details.fields } · 422 PROVIDER_PRICE_NOT_FOUND · 404 PRICE_NOT_FOUND
+POST /v1/billing/webhooks/stripe   (en-tête Stripe-Signature, corps brut)
+     → 200 { received: true } (aussi pour un renvoi) · 400 WEBHOOK_SIGNATURE_INVALID · 409 BILLING_NOT_CONFIGURED
+GET  /v1/admin/billing/webhook-events?status=FAILED
+```
+
+- Une panne du prestataire donne 502 `PROVIDER_UNAVAILABLE` avec seulement le type d'erreur du prestataire : son message ne sort jamais de l'adapter.
+- Le worker traite l'inbox (`billing.process-webhook-event`) ; en D1, aucun gestionnaire n'est enregistré : les événements passent `IGNORED`. D2 ajoute le premier.
 
 | Étape | Contenu | Fini quand |
 | --- | --- | --- |

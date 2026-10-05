@@ -125,6 +125,11 @@ Do not use schema validation as a substitute for domain invariants.
 
 - pg-boss (consumed by `apps/worker`)
 
+## Payments
+
+- Stripe's official Node.js SDK (`stripe`), the first adapter behind the `BillingProvider` port of the billing domain (ADR-009). Chosen over hand-written HTTP calls: webhook signatures, request encoding, errors, API versions and idempotency keys are where payment code must not be home-made. Confined to `libs/domains/billing/src/infrastructure/stripe`, with a pinned API version and the `fetch` HTTP client.
+- Each instance plugs in the SaaS's own provider account; Pilo never processes payments.
+
 ## Email
 
 - Nodemailer (SMTP), behind the `EmailTransport` port of the notifications domain
@@ -230,6 +235,8 @@ Better Auth
 Zod / Standard Schema
 
 pg-boss
+
+Stripe SDK (billing adapter)
 
 OpenAPI 3.1
 Scalar
