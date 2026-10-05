@@ -1,5 +1,6 @@
 import { generateId } from '@pilo-platform/ids';
 import { Membership } from '../domain/membership.js';
+import type { OrganizationSettings } from '../domain/organization-settings.js';
 import { Organization } from '../domain/organization.js';
 import {
   BUILT_IN_ROLE_IDS,
@@ -29,17 +30,22 @@ export class ListMyOrganizations {
   async execute(input: SessionInput): Promise<MemberAccess[]> {
     const person = await this.access.person(input.sessionToken);
     const current = await this.organizations.listForAccount(person.accountId);
-    if (current.length > 0 || !(await this.createFirstOrganization(person))) {
+    if (current.length > 0) {
       return current;
     }
+    const settings = await this.settings.get();
+    if (!settings.autoCreateOrganization) {
+      return current;
+    }
+    // Read again whatever the outcome: a concurrent first visit may have created it.
+    await this.createFirstOrganization(person, settings);
     return this.organizations.listForAccount(person.accountId);
   }
 
-  private async createFirstOrganization(person: Person): Promise<boolean> {
-    const settings = await this.settings.get();
-    if (!settings.autoCreateOrganization) {
-      return false;
-    }
+  private async createFirstOrganization(
+    person: Person,
+    settings: OrganizationSettings,
+  ): Promise<void> {
     const now = this.clock();
     const organization = Organization.create({
       id: generateId(ORGANIZATION_ID_PREFIX),
@@ -54,6 +60,6 @@ export class ListMyOrganizations {
       roleId: BUILT_IN_ROLE_IDS.owner,
       now,
     });
-    return this.organizations.createAutomatically(organization, owner);
+    await this.organizations.createAutomatically(organization, owner);
   }
 }

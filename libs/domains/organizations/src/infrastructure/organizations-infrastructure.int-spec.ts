@@ -4,11 +4,15 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { builtInRoleStates } from '../application/testing.js';
+import { AccessRequest } from '../domain/access-request.js';
+import { Invitation } from '../domain/invitation.js';
 import { Membership } from '../domain/membership.js';
 import { Organization } from '../domain/organization.js';
 import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import type { RoleState } from '../domain/organizations.types.js';
 import { Role } from '../domain/role.js';
+import { PostgresAccessRequestRepository } from './postgres-access-request.repository.js';
+import { PostgresInvitationRepository } from './postgres-invitation.repository.js';
 import { PostgresMembershipRepository } from './postgres-membership.repository.js';
 import { PostgresOrganizationRepository } from './postgres-organization.repository.js';
 import { PostgresRoleRepository } from './postgres-role.repository.js';
@@ -49,6 +53,8 @@ describe('organizations persistence', () => {
   const organizations = new PostgresOrganizationRepository(db);
   const memberships = new PostgresMembershipRepository(db);
   const roles = new PostgresRoleRepository(db);
+  const invitations = new PostgresInvitationRepository(db);
+  const accessRequests = new PostgresAccessRequestRepository(db);
 
   beforeAll(async () => {
     await admin.pool.query(`
@@ -156,5 +162,85 @@ describe('organizations persistence', () => {
     await expect(roles.delete(role.id)).resolves.toBe('in_use');
     await memberships.change('org_ada', (members) => members.delete('mem_bob'));
     await expect(roles.delete(role.id)).resolves.toBe('deleted');
+  });
+
+  it('lets the invitee reach an invitation only through its token or their email', async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    await organizations.create(ada.organization, ada.owner);
+    const issue = (email: string, tokenHash: string) =>
+      Invitation.issue({
+        id: `inv_${tokenHash}`,
+        organizationId: 'org_ada',
+        email,
+        roleId: BUILT_IN_ROLE_IDS.member,
+        tokenHash,
+        invitedBy: 'usr_ada',
+        now,
+      });
+    await expect(invitations.insert(issue('bob@example.com', 'h1'))).resolves.toBe('saved');
+    await expect(invitations.insert(issue('bob@example.com', 'h2'))).resolves.toBe(
+      'pending_exists',
+    );
+    await expect(invitations.insert(issue('carol@example.com', 'h3'))).resolves.toBe('saved');
+
+    expect((await invitations.findByTokenHash('h1'))?.email).toBe('bob@example.com');
+    await expect(invitations.findByTokenHash('unknown')).resolves.toBeNull();
+    expect(
+      (await invitations.listPendingForEmail('bob@example.com')).map((item) => item.id),
+    ).toEqual(['inv_h1']);
+    // The invitation also shows its organization's name, nothing more.
+    const visible = await withTenantContext(db, { tokenHash: 'h1' }, async (tx) => {
+      const result = await tx.execute('select id from organizations');
+      const others = await tx.execute('select id from organization_invitations');
+      return [result.rows, others.rows];
+    });
+    expect(visible).toEqual([[{ id: 'org_ada' }], [{ id: 'inv_h1' }]]);
+    const { rows } = await restrictedPool.query('select id from organization_invitations');
+    expect(rows).toEqual([]);
+
+    const invitation = await invitations.findByTokenHash('h1');
+    invitation?.accept('usr_bob', now);
+    const membership = Membership.create({
+      id: 'mem_bob',
+      organizationId: 'org_ada',
+      accountId: 'usr_bob',
+      roleId: BUILT_IN_ROLE_IDS.member,
+      now,
+    });
+    await expect(invitations.accept(invitation!, membership)).resolves.toBe(true);
+    await expect(memberships.isMember('org_ada', 'usr_bob')).resolves.toBe(true);
+    // A new pending invitation for the same email is possible once the first one is used.
+    await expect(invitations.insert(issue('bob@example.com', 'h4'))).resolves.toBe('saved');
+  });
+
+  it('lets requesters write and read only their own access requests', async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    await organizations.create(ada.organization, ada.owner);
+    await expect(organizations.findName('org_ada')).resolves.toBe('Org ada');
+    const request = (id: string) =>
+      AccessRequest.create({
+        id,
+        organizationId: 'org_ada',
+        accountId: 'usr_bob',
+        message: 'Hi',
+        now,
+      });
+    await expect(accessRequests.insert(request('acr_1'))).resolves.toBe('saved');
+    await expect(accessRequests.insert(request('acr_2'))).resolves.toBe('pending_exists');
+    expect((await accessRequests.findOwn('usr_bob', 'acr_1'))?.id).toBe('acr_1');
+    await expect(accessRequests.findOwn('usr_eve', 'acr_1')).resolves.toBeNull();
+    expect((await accessRequests.listPending('org_ada')).map((item) => item.id)).toEqual(['acr_1']);
+
+    const pending = await accessRequests.findById('org_ada', 'acr_1');
+    pending?.accept(BUILT_IN_ROLE_IDS.member, 'usr_ada', now);
+    const membership = Membership.create({
+      id: 'mem_bob',
+      organizationId: 'org_ada',
+      accountId: 'usr_bob',
+      roleId: BUILT_IN_ROLE_IDS.member,
+      now,
+    });
+    await expect(accessRequests.accept(pending!, membership)).resolves.toBe(true);
+    await expect(accessRequests.findPending('org_ada', 'usr_bob')).resolves.toBeNull();
   });
 });

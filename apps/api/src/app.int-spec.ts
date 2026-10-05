@@ -29,6 +29,11 @@ function configFor(databaseUrl: string) {
   });
 }
 
+// Token of an invitation link.
+function tokenOf(url: string | undefined): string {
+  return url ? (new URL(url).searchParams.get('token') ?? '') : '';
+}
+
 function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 }
@@ -270,6 +275,25 @@ describe('Platform API', () => {
   const runtime = () => ({ authorization: `Bearer ${apiKey}` });
   const visitor = (ip = '203.0.113.7') => ({ ...runtime(), 'x-client-ip': ip });
 
+  // Variables of the latest queued email of a type to an address.
+  const latestEmail = async (type: string, to: string) => {
+    const { rows } = await pool.query(
+      `select data from pgboss.job
+       where name = 'notifications.deliver-email' and data->>'type' = $1 and data->>'to' = $2
+       order by created_on desc limit 1`,
+      [type, to],
+    );
+    return (rows[0]?.data as { variables: Record<string, string> } | undefined)?.variables;
+  };
+  const configureLinks = () =>
+    http()
+      .put('/v1/admin/organizations/settings')
+      .set(admin)
+      .send({
+        invitationUrlTemplate: 'https://app.example.com/invite?token={token}',
+        accessRequestUrlTemplate: 'https://app.example.com/o/{organizationId}/requests/{requestId}',
+      })
+      .expect(200);
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
     const email = `${firstName.toLowerCase()}@example.com`;
@@ -755,10 +779,18 @@ describe('Platform API', () => {
           (item: { type: string; locale: string }) => `${item.type}:${item.locale}`,
         ),
       ).toEqual([
+        'access_request_accepted:en',
+        'access_request_accepted:fr',
+        'access_request_received:en',
+        'access_request_received:fr',
+        'access_request_refused:en',
+        'access_request_refused:fr',
         'contact_message_received:en',
         'contact_message_received:fr',
         'email_verification_code:en',
         'email_verification_code:fr',
+        'organization_invitation:en',
+        'organization_invitation:fr',
         'password_reset:en',
         'password_reset:fr',
       ]);
@@ -1548,6 +1580,183 @@ describe('Platform API', () => {
       await http().delete('/v1/admin/roles/rol_builtin_viewer').set(admin).expect(409);
       await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(204);
       await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(404);
+    });
+  });
+
+  describe('invitations and access requests', () => {
+    it('invites by email, describes the link and attaches the account on acceptance', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.30');
+      const created = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: 'Acme' })
+        .expect(201);
+      const organizationId = created.body.id as string;
+      const invite = () =>
+        http()
+          .post(`/v1/organizations/${organizationId}/invitations`)
+          .set(ada.as())
+          .send({ email: 'Bob@Example.com', roleId: 'rol_builtin_admin' });
+
+      const notConfigured = await invite().expect(422);
+      expect(notConfigured.body.code).toBe('INVITATIONS_NOT_CONFIGURED');
+      await configureLinks();
+      const invited = await invite().expect(201);
+      expect(invited.body).toMatchObject({
+        id: expect.stringMatching(/^inv_/),
+        organization: { id: organizationId, name: 'Acme' },
+        email: 'bob@example.com',
+        role: { id: 'rol_builtin_admin', name: 'Admin' },
+        status: 'pending',
+        invitedBy: { accountId: ada.accountId, firstName: 'Ada' },
+      });
+      const email = await latestEmail('organization_invitation', 'bob@example.com');
+      expect(email).toMatchObject({
+        inviterName: 'Ada',
+        organizationName: 'Acme',
+        roleName: 'Admin',
+      });
+      const token = tokenOf(email?.invitationUrl);
+      expect(token.length).toBeGreaterThan(30);
+
+      // Before signing in, the link is described.
+      const inspected = await http()
+        .post('/v1/invitations/inspect')
+        .set(runtime())
+        .send({ token })
+        .expect(200);
+      expect(inspected.body.status).toBe('pending');
+      await http()
+        .post('/v1/invitations/inspect')
+        .set(runtime())
+        .send({ token: 'nope' })
+        .expect(404);
+
+      const eve = await signUpAs('Eve', '203.0.113.31');
+      const mismatch = await http()
+        .post('/v1/invitations/accept')
+        .set(eve.as())
+        .send({ token })
+        .expect(403);
+      expect(mismatch.body.code).toBe('INVITATION_EMAIL_MISMATCH');
+
+      // Bob signs up later and lands on the waitlist: accepting gives him access.
+      const bob = await signUpAs('Bob', '203.0.113.32');
+      await http()
+        .patch(`/v1/admin/accounts/${bob.accountId}`)
+        .set(admin)
+        .send({ access: 'WAITLIST' })
+        .expect(200);
+      const mine = await http().get('/v1/invitations').set(bob.as()).expect(200);
+      expect(mine.body.items.map((item: { id: string }) => item.id)).toEqual([invited.body.id]);
+      const joined = await http()
+        .post('/v1/invitations/accept')
+        .set(bob.as())
+        .send({ token })
+        .expect(200);
+      expect(joined.body).toMatchObject({ id: organizationId, role: { id: 'rol_builtin_admin' } });
+      const session = await http().get('/v1/auth/session').set(bob.as()).expect(200);
+      expect(session.body.account.access).toBe('GRANTED');
+
+      const used = await http()
+        .post('/v1/invitations/accept')
+        .set(bob.as())
+        .send({ token })
+        .expect(409);
+      expect(used.body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'accepted' },
+      });
+      const again = await invite().expect(409);
+      expect(again.body.code).toBe('ALREADY_MEMBER');
+
+      // Revoking a pending invitation.
+      const carol = await http()
+        .post(`/v1/organizations/${organizationId}/invitations`)
+        .set(bob.as())
+        .send({ email: 'carol@example.com', roleId: 'rol_builtin_member' })
+        .expect(201);
+      const pending = await http()
+        .get(`/v1/organizations/${organizationId}/invitations`)
+        .set(ada.as())
+        .expect(200);
+      expect(pending.body.items.map((item: { email: string }) => item.email)).toEqual([
+        'carol@example.com',
+      ]);
+      await http()
+        .delete(`/v1/organizations/${organizationId}/invitations/${carol.body.id}`)
+        .set(ada.as())
+        .expect(204);
+      const revoked = await http()
+        .post('/v1/invitations/inspect')
+        .set(runtime())
+        .send({
+          token: tokenOf(
+            (await latestEmail('organization_invitation', 'carol@example.com'))?.invitationUrl,
+          ),
+        })
+        .expect(200);
+      expect(revoked.body.status).toBe('revoked');
+    });
+
+    it('emails access requests to members who can invite, then the decision', async () => {
+      await configureLinks();
+      const ada = await signUpAs('Ada', '203.0.113.33');
+      const bob = await signUpAs('Bob', '203.0.113.34');
+      const created = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: 'Acme' })
+        .expect(201);
+      const organizationId = created.body.id as string;
+
+      await http()
+        .post('/v1/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e4/access-requests')
+        .set(bob.as())
+        .send({})
+        .expect(404);
+      const requested = await http()
+        .post(`/v1/organizations/${organizationId}/access-requests`)
+        .set(bob.as())
+        .send({ message: 'Hi, I work on Acme.' })
+        .expect(201);
+      expect(requested.body).toMatchObject({
+        id: expect.stringMatching(/^acr_/),
+        status: 'pending',
+        requester: { accountId: bob.accountId, firstName: 'Bob' },
+      });
+      await http()
+        .post(`/v1/organizations/${organizationId}/access-requests`)
+        .set(bob.as())
+        .send({})
+        .expect(200);
+      expect(await latestEmail('access_request_received', 'ada@example.com')).toMatchObject({
+        requesterName: 'Bob',
+        requesterEmail: 'bob@example.com',
+        message: 'Hi, I work on Acme.',
+        reviewUrl: `https://app.example.com/o/${organizationId}/requests/${requested.body.id}`,
+      });
+
+      const listed = await http()
+        .get(`/v1/organizations/${organizationId}/access-requests`)
+        .set(ada.as())
+        .expect(200);
+      expect(listed.body.items).toHaveLength(1);
+      const accepted = await http()
+        .post(`/v1/organizations/${organizationId}/access-requests/${requested.body.id}/accept`)
+        .set(ada.as())
+        .send({ roleId: 'rol_builtin_member' })
+        .expect(200);
+      expect(accepted.body).toMatchObject({ status: 'accepted', roleId: 'rol_builtin_member' });
+      expect(await latestEmail('access_request_accepted', 'bob@example.com')).toEqual({
+        organizationName: 'Acme',
+      });
+      await http().get(`/v1/organizations/${organizationId}`).set(bob.as()).expect(200);
+      const decided = await http()
+        .post(`/v1/organizations/${organizationId}/access-requests/${requested.body.id}/refuse`)
+        .set(ada.as())
+        .expect(409);
+      expect(decided.body.code).toBe('ACCESS_REQUEST_NOT_PENDING');
     });
   });
 });

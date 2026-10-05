@@ -17,4 +17,8 @@ export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>
 export interface TenantContext {
   organizationId?: string;
   accountId?: string;
+  // The account's email address, e.g. to reach invitations sent to it.
+  accountEmail?: string;
+  // Hash of a secret link token proving access to one row (e.g. an invitation).
+  tokenHash?: string;
 }

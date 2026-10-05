@@ -38,4 +38,52 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: '<p>Bonjour {{firstName}},</p><p>Pour choisir un nouveau mot de passe, ouvrez ce lien (valable {{expiresInMinutes}} minutes) :</p><p><a href="{{resetUrl}}">Choisir un nouveau mot de passe</a></p><p>Si vous ne l\'avez pas demandé, ignorez cet email : votre mot de passe ne change pas.</p>',
     },
   },
+  organization_invitation: {
+    en: {
+      subject: '{{inviterName}} invites you to join {{organizationName}}',
+      text: 'Hello,\n\n{{inviterName}} invites you to join {{organizationName}} as {{roleName}}.\n\nOpen this link to accept (valid {{expiresInDays}} days):\n{{invitationUrl}}\n\nIf you do not know {{inviterName}}, ignore this email.\n',
+      html: '<p>Hello,</p><p>{{inviterName}} invites you to join <strong>{{organizationName}}</strong> as {{roleName}}.</p><p><a href="{{invitationUrl}}">Accept the invitation</a> (valid {{expiresInDays}} days)</p><p>If you do not know {{inviterName}}, ignore this email.</p>',
+    },
+    fr: {
+      subject: '{{inviterName}} vous invite à rejoindre {{organizationName}}',
+      text: 'Bonjour,\n\n{{inviterName}} vous invite à rejoindre {{organizationName}} en tant que {{roleName}}.\n\nOuvrez ce lien pour accepter (valable {{expiresInDays}} jours) :\n{{invitationUrl}}\n\nSi vous ne connaissez pas {{inviterName}}, ignorez cet email.\n',
+      html: '<p>Bonjour,</p><p>{{inviterName}} vous invite à rejoindre <strong>{{organizationName}}</strong> en tant que {{roleName}}.</p><p><a href="{{invitationUrl}}">Accepter l\'invitation</a> (valable {{expiresInDays}} jours)</p><p>Si vous ne connaissez pas {{inviterName}}, ignorez cet email.</p>',
+    },
+  },
+  access_request_received: {
+    en: {
+      subject: '{{requesterName}} asks to join {{organizationName}}',
+      text: 'Hello,\n\n{{requesterName}} ({{requesterEmail}}) asks to join {{organizationName}}.\n\n{{message}}\n\nReview the request:\n{{reviewUrl}}\n',
+      html: '<p>Hello,</p><p>{{requesterName}} ({{requesterEmail}}) asks to join <strong>{{organizationName}}</strong>.</p><blockquote>{{message}}</blockquote><p><a href="{{reviewUrl}}">Review the request</a></p>',
+    },
+    fr: {
+      subject: '{{requesterName}} demande à rejoindre {{organizationName}}',
+      text: 'Bonjour,\n\n{{requesterName}} ({{requesterEmail}}) demande à rejoindre {{organizationName}}.\n\n{{message}}\n\nExaminer la demande :\n{{reviewUrl}}\n',
+      html: '<p>Bonjour,</p><p>{{requesterName}} ({{requesterEmail}}) demande à rejoindre <strong>{{organizationName}}</strong>.</p><blockquote>{{message}}</blockquote><p><a href="{{reviewUrl}}">Examiner la demande</a></p>',
+    },
+  },
+  access_request_accepted: {
+    en: {
+      subject: 'You have joined {{organizationName}}',
+      text: 'Hello,\n\nYour request to join {{organizationName}} was accepted.\n',
+      html: '<p>Hello,</p><p>Your request to join <strong>{{organizationName}}</strong> was accepted.</p>',
+    },
+    fr: {
+      subject: 'Vous avez rejoint {{organizationName}}',
+      text: 'Bonjour,\n\nVotre demande pour rejoindre {{organizationName}} a été acceptée.\n',
+      html: '<p>Bonjour,</p><p>Votre demande pour rejoindre <strong>{{organizationName}}</strong> a été acceptée.</p>',
+    },
+  },
+  access_request_refused: {
+    en: {
+      subject: 'Your request to join {{organizationName}}',
+      text: 'Hello,\n\nYour request to join {{organizationName}} was not accepted.\n',
+      html: '<p>Hello,</p><p>Your request to join <strong>{{organizationName}}</strong> was not accepted.</p>',
+    },
+    fr: {
+      subject: 'Votre demande pour rejoindre {{organizationName}}',
+      text: "Bonjour,\n\nVotre demande pour rejoindre {{organizationName}} n'a pas été acceptée.\n",
+      html: "<p>Bonjour,</p><p>Votre demande pour rejoindre <strong>{{organizationName}}</strong> n'a pas été acceptée.</p>",
+    },
+  },
 };

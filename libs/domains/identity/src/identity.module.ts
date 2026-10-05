@@ -313,7 +313,7 @@ export class IdentityModule {
         },
       ],
       // Other domains resolve the signed-in person and accounts through apps/api bridges.
-      exports: [GetCurrentSession, GetAccounts],
+      exports: [GetCurrentSession, GetAccounts, FindAccount, ChangeAccountAccess],
     };
   }
 }

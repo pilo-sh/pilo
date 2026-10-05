@@ -1,11 +1,21 @@
 import { HttpError } from '@pilo-platform/http';
 import type {
+  AccessRequestView,
+  InvitationView,
   MemberAccess,
   MemberView,
   PermissionCatalog,
 } from '../../application/organizations.types.js';
 import {
   AccessPendingError,
+  AccessRequestNotFoundError,
+  AccessRequestNotPendingError,
+  AccessRequestsNotConfiguredError,
+  AlreadyMemberError,
+  InvitationEmailMismatchError,
+  InvitationNotFoundError,
+  InvitationNotPendingError,
+  InvitationsNotConfiguredError,
   LastOwnerError,
   MembershipNotFoundError,
   OrganizationNotFoundError,
@@ -22,6 +32,8 @@ import type { OrganizationSettings } from '../../domain/organization-settings.js
 import type { Role } from '../../domain/role.js';
 import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
+  AccessRequestResponse,
+  InvitationResponse,
   MemberResponse,
   OrganizationResponse,
   OrganizationSettingsResponse,
@@ -77,12 +89,54 @@ export function toPermissionCatalogResponse(catalog: PermissionCatalog): Permiss
 export function toOrganizationSettingsResponse(
   settings: OrganizationSettings,
 ): OrganizationSettingsResponse {
-  const { autoCreateOrganization, defaultOrganizationName, updatedAt } = settings.toState();
+  const { updatedAt, ...state } = settings.toState();
+  return { ...state, updatedAt: updatedAt?.toISOString() ?? null };
+}
+
+export function toInvitationResponse(view: InvitationView): InvitationResponse {
+  const state = view.invitation.toState();
   return {
-    autoCreateOrganization,
-    defaultOrganizationName,
-    updatedAt: updatedAt?.toISOString() ?? null,
+    id: state.id,
+    organization: { id: state.organizationId, name: view.organizationName },
+    email: state.email,
+    role: { id: view.role.id, name: view.role.toState().name },
+    status: view.status,
+    invitedBy: { accountId: state.invitedBy, firstName: view.inviterName },
+    expiresAt: state.expiresAt.toISOString(),
+    respondedAt: state.respondedAt?.toISOString() ?? null,
+    createdAt: state.createdAt.toISOString(),
   };
+}
+
+export function toAccessRequestResponse(view: AccessRequestView): AccessRequestResponse {
+  const state = view.request.toState();
+  return {
+    id: state.id,
+    organizationId: state.organizationId,
+    requester: {
+      accountId: state.accountId,
+      email: view.profile?.email ?? null,
+      firstName: view.profile?.firstName ?? null,
+      avatarUrl: view.profile?.avatarUrl ?? null,
+    },
+    message: state.message,
+    status: state.status,
+    roleId: state.roleId,
+    createdAt: state.createdAt.toISOString(),
+    decidedAt: state.decidedAt?.toISOString() ?? null,
+  };
+}
+
+export function invitationNotFound(): HttpError {
+  return new HttpError(404, ORGANIZATIONS_ERROR_CODES.invitationNotFound, 'Invitation not found');
+}
+
+export function accessRequestNotFound(): HttpError {
+  return new HttpError(
+    404,
+    ORGANIZATIONS_ERROR_CODES.accessRequestNotFound,
+    'Access request not found',
+  );
 }
 
 export function organizationNotFound(): HttpError {
@@ -136,6 +190,34 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   }
   if (error instanceof RoleNameTakenError) {
     return new HttpError(409, ORGANIZATIONS_ERROR_CODES.roleNameTaken, error.message);
+  }
+  if (error instanceof AlreadyMemberError) {
+    return new HttpError(409, ORGANIZATIONS_ERROR_CODES.alreadyMember, error.message);
+  }
+  if (error instanceof InvitationNotFoundError) {
+    return invitationNotFound();
+  }
+  if (error instanceof InvitationNotPendingError) {
+    return new HttpError(409, ORGANIZATIONS_ERROR_CODES.invitationNotPending, error.message, {
+      details: { status: error.status },
+    });
+  }
+  if (error instanceof InvitationEmailMismatchError) {
+    return new HttpError(403, ORGANIZATIONS_ERROR_CODES.invitationEmailMismatch, error.message);
+  }
+  if (error instanceof InvitationsNotConfiguredError) {
+    return new HttpError(422, ORGANIZATIONS_ERROR_CODES.invitationsNotConfigured, error.message);
+  }
+  if (error instanceof AccessRequestNotFoundError) {
+    return accessRequestNotFound();
+  }
+  if (error instanceof AccessRequestNotPendingError) {
+    return new HttpError(409, ORGANIZATIONS_ERROR_CODES.accessRequestNotPending, error.message, {
+      details: { status: error.status },
+    });
+  }
+  if (error instanceof AccessRequestsNotConfiguredError) {
+    return new HttpError(422, ORGANIZATIONS_ERROR_CODES.accessRequestsNotConfigured, error.message);
   }
   if (error instanceof OrganizationsInvalidError) {
     return new HttpError(400, ORGANIZATIONS_ERROR_CODES.invalidRequest, error.message);

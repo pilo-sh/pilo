@@ -10,8 +10,13 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { ROLE_SCOPES } from '../domain/organizations.constants.js';
+import {
+  ACCESS_REQUEST_STATUSES,
+  INVITATION_STATUSES,
+  ROLE_SCOPES,
+} from '../domain/organizations.constants.js';
 import {
   ORGANIZATION_SETTINGS_ROW_ID,
   ORGANIZATIONS_CONSTRAINTS,
@@ -25,9 +30,16 @@ const currentOrganization = sql.raw(
   `current_setting('${TENANT_SETTING_NAMES.organizationId}', true)`,
 );
 const currentAccount = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountId}', true)`);
+const currentEmail = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountEmail}', true)`);
+const currentTokenHash = sql.raw(`current_setting('${TENANT_SETTING_NAMES.tokenHash}', true)`);
 
-// Tenant-owned: visible within the organization's context, or to its members. Row level
-// security is forced in the migration so that it also applies to the table owner.
+function inList(values: readonly string[]) {
+  return sql.raw(values.map((value) => `'${value}'`).join(', '));
+}
+
+// Tenant-owned: visible within the organization's context, to its members, and to people
+// holding one of its invitations (to show its name). Row level security is forced in the
+// migrations so that it also applies to the table owner.
 export const organizations = pgTable(
   'organizations',
   {
@@ -42,7 +54,7 @@ export const organizations = pgTable(
   (table) => [
     pgPolicy(ORGANIZATIONS_POLICIES.organizations, {
       for: 'all',
-      using: sql`${table.id} = ${currentOrganization} or ${table.id} in (select organization_id from organization_memberships where account_id = ${currentAccount})`,
+      using: sql`${table.id} = ${currentOrganization} or ${table.id} in (select organization_id from organization_memberships where account_id = ${currentAccount}) or ${table.id} in (select organization_id from organization_invitations where token_hash = ${currentTokenHash} or email = ${currentEmail})`,
     }),
   ],
 );
@@ -64,7 +76,7 @@ export const roles = pgTable(
     unique(ORGANIZATIONS_CONSTRAINTS.uniqueRoleName).on(table.scope, table.name),
     check(
       ORGANIZATIONS_CONSTRAINTS.roleScopeCheck,
-      sql`${table.scope} in (${sql.raw(ROLE_SCOPES.map((scope) => `'${scope}'`).join(', '))})`,
+      sql`${table.scope} in (${inList(ROLE_SCOPES)})`,
     ),
   ],
 );
@@ -116,6 +128,9 @@ export const organizationSettings = pgTable(
     id: smallint('id').primaryKey().default(ORGANIZATION_SETTINGS_ROW_ID),
     autoCreateOrganization: boolean('auto_create_organization').notNull(),
     defaultOrganizationName: text('default_organization_name').notNull(),
+    invitationUrlTemplate: text('invitation_url_template'),
+    accessRequestUrlTemplate: text('access_request_url_template'),
+    invitationsGrantAccess: boolean('invitations_grant_access').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
@@ -123,5 +138,93 @@ export const organizationSettings = pgTable(
       ORGANIZATIONS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(ORGANIZATION_SETTINGS_ROW_ID))}`,
     ),
+  ],
+);
+
+// Tenant-owned: visible within the organization's context, and to the invitee through the
+// link token or their email address.
+export const organizationInvitations = pgTable(
+  'organization_invitations',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    email: text('email').notNull(),
+    roleId: text('role_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    invitedBy: text('invited_by').notNull(),
+    status: text('status').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    respondedBy: text('responded_by'),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(ORGANIZATIONS_CONSTRAINTS.uniqueInvitationTokenHash).on(table.tokenHash),
+    // One pending invitation per organization and email.
+    uniqueIndex(ORGANIZATIONS_CONSTRAINTS.uniquePendingInvitation)
+      .on(table.organizationId, table.email)
+      .where(sql`${table.status} = 'pending'`),
+    index(ORGANIZATIONS_CONSTRAINTS.invitationEmailIndex).on(table.email),
+    check(
+      ORGANIZATIONS_CONSTRAINTS.invitationStatusCheck,
+      sql`${table.status} in (${inList(INVITATION_STATUSES)})`,
+    ),
+    foreignKey({
+      name: ORGANIZATIONS_CONSTRAINTS.invitationOrganizationForeignKey,
+      columns: [table.organizationId],
+      foreignColumns: [organizations.id],
+    }),
+    foreignKey({
+      name: ORGANIZATIONS_CONSTRAINTS.invitationRoleForeignKey,
+      columns: [table.roleId],
+      foreignColumns: [roles.id],
+    }).onDelete('restrict'),
+    pgPolicy(ORGANIZATIONS_POLICIES.invitations, {
+      for: 'all',
+      using: sql`${table.organizationId} = ${currentOrganization} or ${table.tokenHash} = ${currentTokenHash} or ${table.email} = ${currentEmail}`,
+    }),
+  ],
+);
+
+// Tenant-owned: visible within the organization's context, and to the requester.
+export const organizationAccessRequests = pgTable(
+  'organization_access_requests',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    accountId: text('account_id').notNull(),
+    message: text('message'),
+    status: text('status').notNull(),
+    roleId: text('role_id'),
+    decidedBy: text('decided_by'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // One pending request per organization and person.
+    uniqueIndex(ORGANIZATIONS_CONSTRAINTS.uniquePendingAccessRequest)
+      .on(table.organizationId, table.accountId)
+      .where(sql`${table.status} = 'pending'`),
+    index(ORGANIZATIONS_CONSTRAINTS.accessRequestAccountIndex).on(table.accountId),
+    check(
+      ORGANIZATIONS_CONSTRAINTS.accessRequestStatusCheck,
+      sql`${table.status} in (${inList(ACCESS_REQUEST_STATUSES)})`,
+    ),
+    foreignKey({
+      name: ORGANIZATIONS_CONSTRAINTS.accessRequestOrganizationForeignKey,
+      columns: [table.organizationId],
+      foreignColumns: [organizations.id],
+    }),
+    foreignKey({
+      name: ORGANIZATIONS_CONSTRAINTS.accessRequestRoleForeignKey,
+      columns: [table.roleId],
+      foreignColumns: [roles.id],
+    }).onDelete('restrict'),
+    pgPolicy(ORGANIZATIONS_POLICIES.accessRequests, {
+      for: 'all',
+      using: sql`${table.organizationId} = ${currentOrganization} or ${table.accountId} = ${currentAccount}`,
+    }),
   ],
 );

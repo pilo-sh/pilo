@@ -9,6 +9,7 @@ export {
   createDatabaseConnection,
   foreignKeyViolationConstraint,
   isDatabaseReachable,
+  setTenantContext,
   uniqueViolationConstraint,
   withTenantContext,
 } from './database.js';

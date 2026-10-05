@@ -1,5 +1,7 @@
 // Public API of the identity domain: the module, session and account resolution for apps/api
 // bridges, and the email notifier port apps/api provides.
+export { ChangeAccountAccess } from './application/change-account-access.js';
+export { FindAccount } from './application/find-account.js';
 export { GetAccounts } from './application/get-accounts.js';
 export { GetCurrentSession } from './application/get-current-session.js';
 export { IDENTITY_EMAIL_NOTIFIER } from './application/identity.constants.js';

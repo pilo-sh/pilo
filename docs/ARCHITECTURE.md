@@ -190,7 +190,7 @@ Implemented:
 - `early-access`: early access requests with personal referral codes, the instance's profile whitelist and referral link settings;
 - `contact`: contact messages, the instance's topic whitelist and team notification recipients;
 - `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker;
-- `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, organization settings; row level security on tenant-owned tables.
+- `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables.
 
 Planned:
 
@@ -207,10 +207,10 @@ Owns:
 - Organization;
 - Membership;
 - roles;
-- invitations (planned);
+- invitations and access requests;
 - organization settings.
 
-It resolves the signed-in person and members' profiles through ports (`PersonResolver`, `AccountDirectory`) that apps/api implements with the identity domain.
+It resolves the signed-in person and members' profiles, and gives access to invited people on the waitlist, through ports (`PersonResolver`, `AccountDirectory`, `AccessGranter`) that apps/api implements with the identity domain; its emails go through `OrganizationNotifier`, implemented with the notifications domain.
 
 ### projects
 

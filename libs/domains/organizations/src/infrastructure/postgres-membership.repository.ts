@@ -26,6 +26,21 @@ export class PostgresMembershipRepository implements MembershipRepository {
     });
   }
 
+  async isMember(organizationId: string, accountId: string): Promise<boolean> {
+    const rows = await withTenantContext(this.db, { organizationId }, (tx) =>
+      tx
+        .select({ id: organizationMemberships.id })
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, organizationId),
+            eq(organizationMemberships.accountId, accountId),
+          ),
+        ),
+    );
+    return rows.length > 0;
+  }
+
   // Locks the organization row: changes to its memberships are serialized.
   change<T>(organizationId: string, work: (members: LockedMemberships) => Promise<T>): Promise<T> {
     return withTenantContext(this.db, { organizationId }, async (tx) => {

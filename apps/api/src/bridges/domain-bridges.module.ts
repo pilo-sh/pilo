@@ -1,10 +1,23 @@
 import { Global, Module } from '@nestjs/common';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo-platform/contact';
-import { GetAccounts, GetCurrentSession, IDENTITY_EMAIL_NOTIFIER } from '@pilo-platform/identity';
+import {
+  ChangeAccountAccess,
+  FindAccount,
+  GetAccounts,
+  GetCurrentSession,
+  IDENTITY_EMAIL_NOTIFIER,
+} from '@pilo-platform/identity';
 import { NotificationsModule, QueueEmail } from '@pilo-platform/notifications';
-import { ACCOUNT_DIRECTORY, PERSON_RESOLVER } from '@pilo-platform/organizations';
+import {
+  ACCESS_GRANTER,
+  ACCOUNT_DIRECTORY,
+  ORGANIZATION_NOTIFIER,
+  PERSON_RESOLVER,
+} from '@pilo-platform/organizations';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
+import { EmailOrganizationNotifier } from './email-organization-notifier.js';
+import { IdentityAccessGranter } from './identity-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
 import { IdentityPersonResolver } from './identity-person-resolver.js';
 
@@ -32,10 +45,28 @@ import { IdentityPersonResolver } from './identity-person-resolver.js';
     },
     {
       provide: ACCOUNT_DIRECTORY,
-      useFactory: (getAccounts: GetAccounts) => new IdentityAccountDirectory(getAccounts),
-      inject: [GetAccounts],
+      useFactory: (getAccounts: GetAccounts, findAccount: FindAccount) =>
+        new IdentityAccountDirectory(getAccounts, findAccount),
+      inject: [GetAccounts, FindAccount],
+    },
+    {
+      provide: ACCESS_GRANTER,
+      useFactory: (changeAccess: ChangeAccountAccess) => new IdentityAccessGranter(changeAccess),
+      inject: [ChangeAccountAccess],
+    },
+    {
+      provide: ORGANIZATION_NOTIFIER,
+      useFactory: (queueEmail: QueueEmail) => new EmailOrganizationNotifier(queueEmail),
+      inject: [QueueEmail],
     },
   ],
-  exports: [CONTACT_TEAM_NOTIFIER, IDENTITY_EMAIL_NOTIFIER, PERSON_RESOLVER, ACCOUNT_DIRECTORY],
+  exports: [
+    CONTACT_TEAM_NOTIFIER,
+    IDENTITY_EMAIL_NOTIFIER,
+    PERSON_RESOLVER,
+    ACCOUNT_DIRECTORY,
+    ACCESS_GRANTER,
+    ORGANIZATION_NOTIFIER,
+  ],
 })
 export class DomainBridgesModule {}

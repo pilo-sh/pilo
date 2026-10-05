@@ -1,7 +1,15 @@
+import type { AccessRequest } from '../domain/access-request.js';
+import type { Invitation } from '../domain/invitation.js';
 import type { Membership } from '../domain/membership.js';
 import type { OrganizationSettings } from '../domain/organization-settings.js';
 import type { Organization } from '../domain/organization.js';
-import type { Permission, Person, RoleScope } from '../domain/organizations.types.js';
+import type {
+  InvitationStatus,
+  OrganizationSettingsChanges,
+  Permission,
+  Person,
+  RoleScope,
+} from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';
 
 // Ports implemented by the infrastructure layer.
@@ -20,6 +28,9 @@ export interface OrganizationRepository {
   findAccess(organizationId: string, accountId: string): Promise<MemberAccess | null>;
   // Creates the organization and its first owner atomically.
   create(organization: Organization, owner: Membership): Promise<void>;
+  // Name of an organization (not deleted), read without membership: callers prove a reason
+  // to know it (an invitation token, an organization id given by the front).
+  findName(organizationId: string): Promise<string | null>;
   // Same, at most once per account: false when one was already created automatically.
   createAutomatically(organization: Organization, owner: Membership): Promise<boolean>;
   save(organization: Organization): Promise<void>;
@@ -36,6 +47,7 @@ export interface LockedMemberships {
 
 export interface MembershipRepository {
   list(organizationId: string): Promise<Membership[]>;
+  isMember(organizationId: string, accountId: string): Promise<boolean>;
   change<T>(organizationId: string, work: (members: LockedMemberships) => Promise<T>): Promise<T>;
 }
 
@@ -65,10 +77,89 @@ export interface AccountProfile {
   email: string;
   firstName: string;
   avatarUrl: string | null;
+  locale: string;
 }
 
 export interface AccountDirectory {
   profiles(accountIds: string[]): Promise<AccountProfile[]>;
+  findByEmail(email: string): Promise<AccountProfile | null>;
+}
+
+// Gives access to an account still on the waitlist (identity domain).
+export interface AccessGranter {
+  grantAccess(accountId: string): Promise<void>;
+}
+
+export type InvitationWriteResult = 'saved' | 'pending_exists';
+
+export interface InvitationRepository {
+  findById(organizationId: string, invitationId: string): Promise<Invitation | null>;
+  findPendingByEmail(organizationId: string, email: string): Promise<Invitation | null>;
+  listPending(organizationId: string): Promise<Invitation[]>;
+  // Reached by the invitee: through the link token, or their email address.
+  findByTokenHash(tokenHash: string): Promise<Invitation | null>;
+  listPendingForEmail(email: string): Promise<Invitation[]>;
+  // 'pending_exists' when another pending invitation exists for the same email.
+  insert(invitation: Invitation): Promise<InvitationWriteResult>;
+  save(invitation: Invitation): Promise<void>;
+  // Saves the accepted invitation and adds the membership atomically; false when the account
+  // was already a member (the invitation is accepted anyway).
+  accept(invitation: Invitation, membership: Membership): Promise<boolean>;
+}
+
+export interface AccessRequestRepository {
+  findById(organizationId: string, requestId: string): Promise<AccessRequest | null>;
+  // The requester's own requests.
+  findOwn(accountId: string, requestId: string): Promise<AccessRequest | null>;
+  findPending(organizationId: string, accountId: string): Promise<AccessRequest | null>;
+  listPending(organizationId: string): Promise<AccessRequest[]>;
+  // 'pending_exists' when the person already has a pending request for the organization.
+  insert(request: AccessRequest): Promise<InvitationWriteResult>;
+  save(request: AccessRequest): Promise<void>;
+  accept(request: AccessRequest, membership: Membership): Promise<boolean>;
+}
+
+export interface GeneratedToken {
+  token: string;
+  hash: string;
+}
+
+export interface TokenGenerator {
+  generate(): GeneratedToken;
+  hash(token: string): string;
+}
+
+export interface InvitationEmail {
+  to: string;
+  organizationName: string;
+  inviterName: string;
+  roleName: string;
+  invitationUrl: string;
+  expiresInDays: number;
+}
+
+export interface AccessRequestEmail {
+  to: string;
+  locale: string;
+  organizationName: string;
+  requesterName: string;
+  requesterEmail: string;
+  message: string;
+  reviewUrl: string;
+}
+
+export interface AccessRequestDecisionEmail {
+  to: string;
+  locale: string;
+  organizationName: string;
+  accepted: boolean;
+}
+
+// Emails sent by the notifications domain (apps/api bridge).
+export interface OrganizationNotifier {
+  sendInvitation(email: InvitationEmail): Promise<void>;
+  sendAccessRequest(email: AccessRequestEmail): Promise<void>;
+  sendAccessRequestDecision(email: AccessRequestDecisionEmail): Promise<void>;
 }
 
 export type Clock = () => Date;
@@ -104,6 +195,43 @@ export interface RoleChanges {
   name?: string;
   permissions?: Permission[];
 }
+
+export interface InvitationView {
+  invitation: Invitation;
+  status: InvitationStatus;
+  role: Role;
+  organizationName: string;
+  // null when the inviter's account no longer exists.
+  inviterName: string | null;
+}
+
+export interface InviteMemberInput extends OrganizationInput {
+  email: string;
+  roleId: string;
+}
+
+export interface InvitationTokenInput extends SessionInput {
+  token: string;
+}
+
+export interface AccessRequestView {
+  request: AccessRequest;
+  profile: AccountProfile | null;
+}
+
+export interface RequestAccessInput extends OrganizationInput {
+  message?: string;
+}
+
+export interface RequestAccessResult extends AccessRequestView {
+  created: boolean;
+}
+
+export interface AccessRequestInput extends OrganizationInput {
+  requestId: string;
+}
+
+export type UpdateOrganizationSettingsInput = OrganizationSettingsChanges;
 
 export interface PermissionCatalog {
   organization: readonly Permission[];

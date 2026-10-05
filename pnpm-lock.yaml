@@ -438,6 +438,9 @@ importers:
       '@pilo-platform/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo-platform/rate-limit':
+        specifier: workspace:^
+        version: link:../../shared/rate-limit
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)

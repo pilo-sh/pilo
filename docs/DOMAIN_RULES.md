@@ -48,6 +48,17 @@
 
 ---
 
+## Invitations and access requests
+
+1. Une invitation vise une adresse email avec un rôle d'organisation ; elle est valable 7 jours et reste décrite une fois acceptée, refusée, révoquée ou expirée.
+2. Une seule invitation en attente par organisation et adresse : inviter à nouveau renvoie un nouveau lien avec le nouveau rôle.
+3. Seul le compte de l'adresse invitée accepte ou refuse ; accepter rattache le compte à l'organisation, et donne l'accès à une personne en liste d'attente si l'instance l'active.
+4. Une demande d'accès vient d'une personne avec accès, non membre ; une seule demande en attente par personne et organisation.
+5. Les membres ayant `members.invite` sont prévenus par email, acceptent (avec un rôle) ou refusent ; le demandeur est prévenu par email et peut annuler sa demande.
+6. Les liens des emails pointent vers le front du client (modèles d'URL de l'instance) : sans modèle configuré, invitations et demandes sont refusées.
+
+---
+
 ## Project
 
 1. Un Project appartient à exactement une Organization.

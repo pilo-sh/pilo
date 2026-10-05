@@ -1,8 +1,17 @@
+import {
+  type RateLimiter,
+  type RateLimitRule,
+  RateLimitExceededError,
+} from '@pilo-platform/rate-limit';
+import { AccessRequest } from '../domain/access-request.js';
+import { Invitation } from '../domain/invitation.js';
 import { Membership } from '../domain/membership.js';
 import { OrganizationSettings } from '../domain/organization-settings.js';
 import { Organization } from '../domain/organization.js';
 import { BUILT_IN_ROLE_IDS, BUILT_IN_ROLES } from '../domain/organizations.constants.js';
 import type {
+  AccessRequestState,
+  InvitationState,
   MembershipState,
   OrganizationState,
   Person,
@@ -11,8 +20,17 @@ import type {
 } from '../domain/organizations.types.js';
 import { Role } from '../domain/role.js';
 import type {
+  AccessGranter,
+  AccessRequestDecisionEmail,
+  AccessRequestEmail,
+  AccessRequestRepository,
   AccountDirectory,
   AccountProfile,
+  InvitationEmail,
+  InvitationRepository,
+  InvitationWriteResult,
+  OrganizationNotifier,
+  TokenGenerator,
   LockedMemberships,
   MemberAccess,
   MembershipRepository,
@@ -94,6 +112,26 @@ export class InMemoryMemberships implements MembershipRepository {
       .map((row) => Membership.restore(row));
   }
 
+  async isMember(organizationId: string, accountId: string) {
+    return [...this.rows.values()].some(
+      (row) => row.organizationId === organizationId && row.accountId === accountId,
+    );
+  }
+
+  // Adds a membership unless the account is already a member.
+  add(membership: Membership): boolean {
+    const state = membership.toState();
+    if (
+      [...this.rows.values()].some(
+        (row) => row.organizationId === state.organizationId && row.accountId === state.accountId,
+      )
+    ) {
+      return false;
+    }
+    this.rows.set(state.id, state);
+    return true;
+  }
+
   change<T>(organizationId: string, work: (members: LockedMemberships) => Promise<T>): Promise<T> {
     const inOrganization = (id: string) => {
       const row = this.rows.get(id);
@@ -123,6 +161,8 @@ export class InMemoryMemberships implements MembershipRepository {
 export class InMemoryOrganizations implements OrganizationRepository {
   readonly rows = new Map<string, OrganizationState>();
   readonly autoCreatedFor = new Set<string>();
+  // Simulates a concurrent first visit that creates the organization just before ours.
+  concurrentAutoCreation?: { organization: Organization; owner: Membership };
 
   constructor(
     private readonly memberships: InMemoryMemberships,
@@ -155,12 +195,22 @@ export class InMemoryOrganizations implements OrganizationRepository {
     };
   }
 
+  async findName(organizationId: string) {
+    const row = this.rows.get(organizationId);
+    return row && row.deletedAt === null ? row.name : null;
+  }
+
   async create(organization: Organization, owner: Membership) {
     this.rows.set(organization.id, organization.toState());
     this.memberships.rows.set(owner.id, owner.toState());
   }
 
   async createAutomatically(organization: Organization, owner: Membership) {
+    if (this.concurrentAutoCreation) {
+      const concurrent = this.concurrentAutoCreation;
+      this.concurrentAutoCreation = undefined;
+      await this.createAutomatically(concurrent.organization, concurrent.owner);
+    }
     if (this.autoCreatedFor.has(owner.accountId)) {
       return false;
     }
@@ -187,27 +237,204 @@ export class InMemoryOrganizationSettings implements OrganizationSettingsReposit
 }
 
 export class InMemoryPeople implements PersonResolver, AccountDirectory {
-  readonly people = new Map<string, Person & { email: string }>();
+  readonly people = new Map<string, Person>();
 
-  add(token: string, person: Person): void {
-    this.people.set(token, { ...person, email: `${person.accountId}@example.com` });
+  add(token: string, person: Omit<Person, 'email'> & { email?: string }): void {
+    this.people.set(token, { ...person, email: person.email ?? `${person.accountId}@example.com` });
   }
 
   async resolve(sessionToken: string): Promise<Person | null> {
     const person = this.people.get(sessionToken);
-    return person
-      ? { accountId: person.accountId, firstName: person.firstName, hasAccess: person.hasAccess }
-      : null;
+    return person ? { ...person } : null;
   }
 
   async profiles(accountIds: string[]): Promise<AccountProfile[]> {
     return [...this.people.values()]
       .filter((person) => accountIds.includes(person.accountId))
-      .map((person) => ({
-        accountId: person.accountId,
-        email: person.email,
-        firstName: person.firstName,
-        avatarUrl: null,
-      }));
+      .map((person) => this.profile(person));
+  }
+
+  async findByEmail(email: string): Promise<AccountProfile | null> {
+    const person = [...this.people.values()].find((candidate) => candidate.email === email);
+    return person ? this.profile(person) : null;
+  }
+
+  private profile(person: Person): AccountProfile {
+    return {
+      accountId: person.accountId,
+      email: person.email,
+      firstName: person.firstName,
+      avatarUrl: null,
+      locale: 'fr',
+    };
+  }
+}
+
+export class InMemoryInvitations implements InvitationRepository {
+  readonly rows = new Map<string, InvitationState>();
+
+  constructor(private readonly memberships: InMemoryMemberships) {}
+
+  private find(predicate: (row: InvitationState) => boolean) {
+    const row = [...this.rows.values()].find(predicate);
+    return row ? Invitation.restore(row) : null;
+  }
+
+  async findById(organizationId: string, id: string) {
+    return this.find((row) => row.organizationId === organizationId && row.id === id);
+  }
+
+  async findPendingByEmail(organizationId: string, email: string) {
+    return this.find(
+      (row) =>
+        row.organizationId === organizationId && row.email === email && row.status === 'pending',
+    );
+  }
+
+  async listPending(organizationId: string) {
+    return [...this.rows.values()]
+      .filter((row) => row.organizationId === organizationId && row.status === 'pending')
+      .map((row) => Invitation.restore(row));
+  }
+
+  async findByTokenHash(tokenHash: string) {
+    return this.find((row) => row.tokenHash === tokenHash);
+  }
+
+  async listPendingForEmail(email: string) {
+    return [...this.rows.values()]
+      .filter((row) => row.email === email && row.status === 'pending')
+      .map((row) => Invitation.restore(row));
+  }
+
+  async insert(invitation: Invitation): Promise<InvitationWriteResult> {
+    const state = invitation.toState();
+    if (await this.findPendingByEmail(state.organizationId, state.email)) {
+      return 'pending_exists';
+    }
+    this.rows.set(state.id, state);
+    return 'saved';
+  }
+
+  async save(invitation: Invitation) {
+    this.rows.set(invitation.id, invitation.toState());
+  }
+
+  async accept(invitation: Invitation, membership: Membership) {
+    await this.save(invitation);
+    return this.memberships.add(membership);
+  }
+}
+
+export class InMemoryAccessRequests implements AccessRequestRepository {
+  readonly rows = new Map<string, AccessRequestState>();
+
+  constructor(private readonly memberships: InMemoryMemberships) {}
+
+  private find(predicate: (row: AccessRequestState) => boolean) {
+    const row = [...this.rows.values()].find(predicate);
+    return row ? AccessRequest.restore(row) : null;
+  }
+
+  async findById(organizationId: string, id: string) {
+    return this.find((row) => row.organizationId === organizationId && row.id === id);
+  }
+
+  async findOwn(accountId: string, id: string) {
+    return this.find((row) => row.accountId === accountId && row.id === id);
+  }
+
+  async findPending(organizationId: string, accountId: string) {
+    return this.find(
+      (row) =>
+        row.organizationId === organizationId &&
+        row.accountId === accountId &&
+        row.status === 'pending',
+    );
+  }
+
+  async listPending(organizationId: string) {
+    return [...this.rows.values()]
+      .filter((row) => row.organizationId === organizationId && row.status === 'pending')
+      .map((row) => AccessRequest.restore(row));
+  }
+
+  async insert(request: AccessRequest): Promise<InvitationWriteResult> {
+    const state = request.toState();
+    if (await this.findPending(state.organizationId, state.accountId)) {
+      return 'pending_exists';
+    }
+    this.rows.set(state.id, state);
+    return 'saved';
+  }
+
+  async save(request: AccessRequest) {
+    this.rows.set(request.id, request.toState());
+  }
+
+  async accept(request: AccessRequest, membership: Membership) {
+    await this.save(request);
+    return this.memberships.add(membership);
+  }
+}
+
+// Tokens are predictable in tests: `token-1`, `token-2`… hashed as `hash(token-1)`.
+export class SequentialTokens implements TokenGenerator {
+  private sequence = 0;
+
+  generate() {
+    this.sequence += 1;
+    const token = `token-${this.sequence}`;
+    return { token, hash: this.hash(token) };
+  }
+
+  hash(token: string) {
+    return `hash(${token})`;
+  }
+}
+
+export class RecordingNotifier implements OrganizationNotifier {
+  readonly invitations: InvitationEmail[] = [];
+  readonly accessRequests: AccessRequestEmail[] = [];
+  readonly decisions: AccessRequestDecisionEmail[] = [];
+
+  async sendInvitation(email: InvitationEmail) {
+    this.invitations.push(email);
+  }
+
+  async sendAccessRequest(email: AccessRequestEmail) {
+    this.accessRequests.push(email);
+  }
+
+  async sendAccessRequestDecision(email: AccessRequestDecisionEmail) {
+    this.decisions.push(email);
+  }
+}
+
+export class RecordingAccessGranter implements AccessGranter {
+  readonly granted: string[] = [];
+
+  constructor(private readonly people?: InMemoryPeople) {}
+
+  async grantAccess(accountId: string) {
+    this.granted.push(accountId);
+    for (const person of this.people?.people.values() ?? []) {
+      if (person.accountId === accountId) {
+        person.hasAccess = true;
+      }
+    }
+  }
+}
+
+export class CountingRateLimiter implements RateLimiter {
+  readonly hits = new Map<string, number>();
+
+  async consume(rule: RateLimitRule, subject: string) {
+    const key = `${rule.name}:${subject}`;
+    const hits = (this.hits.get(key) ?? 0) + 1;
+    this.hits.set(key, hits);
+    if (hits > rule.limit) {
+      throw new RateLimitExceededError(rule.name, rule.windowSeconds);
+    }
   }
 }

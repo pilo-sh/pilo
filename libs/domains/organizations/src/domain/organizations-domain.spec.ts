@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { OrganizationsInvalidError, RoleProtectedError } from './errors.js';
+import {
+  InvitationNotPendingError,
+  OrganizationsInvalidError,
+  RoleProtectedError,
+} from './errors.js';
+import { Invitation } from './invitation.js';
 import { OrganizationSettings } from './organization-settings.js';
 import { Role } from './role.js';
 
@@ -87,5 +92,55 @@ describe('OrganizationSettings', () => {
       now,
     );
     expect(settings.defaultNameFor('Ada')).toBe('Espace de Ada');
+  });
+
+  it('validates and fills the links of the front, keeping fields left out', () => {
+    const settings = OrganizationSettings.initial();
+    settings.change({ invitationUrlTemplate: 'https://app.example.com/invite/{token}' }, now);
+    settings.change(
+      { accessRequestUrlTemplate: 'https://app.example.com/o/{organizationId}' },
+      now,
+    );
+    expect(settings.invitationUrl('a b')).toBe('https://app.example.com/invite/a%20b');
+    expect(settings.accessRequestUrl('org_1', 'acr_1')).toBe('https://app.example.com/o/org_1');
+    for (const invitationUrlTemplate of [
+      'https://app.example.com/invite',
+      'ftp://app.example.com/{token}',
+      '/invite/{token}',
+      'https://app.example.com/{token}/{token}',
+    ]) {
+      expect(() => settings.change({ invitationUrlTemplate }, now)).toThrow(
+        OrganizationsInvalidError,
+      );
+    }
+    expect(() =>
+      settings.change({ accessRequestUrlTemplate: 'https://app.example.com/requests' }, now),
+    ).toThrow(OrganizationsInvalidError);
+  });
+});
+
+describe('Invitation', () => {
+  it('expires after seven days and can be reissued', () => {
+    const invitation = Invitation.issue({
+      id: 'inv_1',
+      organizationId: 'org_1',
+      email: 'Bob@Example.com',
+      roleId: 'rol_builtin_member',
+      tokenHash: 'h1',
+      invitedBy: 'usr_ada',
+      now,
+    });
+    expect(invitation.email).toBe('bob@example.com');
+    const later = new Date(now.getTime() + 7 * 86_400_000);
+    expect(invitation.statusAt(later)).toBe('expired');
+    expect(() => invitation.accept('usr_bob', later)).toThrow(InvitationNotPendingError);
+    invitation.reissue({
+      roleId: 'rol_builtin_admin',
+      tokenHash: 'h2',
+      invitedBy: 'usr_ada',
+      now: later,
+    });
+    invitation.accept('usr_bob', later);
+    expect(invitation.statusAt(later)).toBe('accepted');
   });
 });
