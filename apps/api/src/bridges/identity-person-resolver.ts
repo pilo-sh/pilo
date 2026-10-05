@@ -10,6 +10,7 @@ export class IdentityPersonResolver implements PersonResolver {
       const { account } = await this.currentSession.execute({ sessionToken });
       return {
         accountId: account.id,
+        email: account.email,
         firstName: account.firstName,
         hasAccess: account.toState().access === 'GRANTED',
       };

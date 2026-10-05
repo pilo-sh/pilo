@@ -1,14 +1,25 @@
 import { toOpenApiSchema } from '@pilo-platform/http';
 import { z } from 'zod';
 import {
+  ACCESS_REQUEST_MESSAGE_MAX_LENGTH,
+  ACCESS_REQUEST_STATUSES,
   BUILT_IN_ROLE_KEYS,
+  EMAIL_MAX_LENGTH,
+  INVITATION_STATUSES,
   MAX_ROLE_PERMISSIONS,
   ORGANIZATION_NAME_MAX_LENGTH,
   ROLE_NAME_MAX_LENGTH,
   ROLE_SCOPES,
+  URL_TEMPLATE_MAX_LENGTH,
 } from '../../domain/organizations.constants.js';
 import {
+  ACCESS_REQUEST_ID_EXAMPLE,
+  ACCESS_REQUEST_URL_TEMPLATE_EXAMPLE,
   ACCOUNT_ID_EXAMPLE,
+  INVITATION_ID_EXAMPLE,
+  INVITATION_TOKEN_EXAMPLE,
+  INVITATION_TOKEN_MAX_LENGTH,
+  INVITATION_URL_TEMPLATE_EXAMPLE,
   MEMBERSHIP_ID_EXAMPLE,
   ORGANIZATION_ID_EXAMPLE,
   PERMISSION_EXAMPLES,
@@ -126,7 +137,7 @@ export const permissionCatalogResponseSchema = z.object({
   project: z.array(z.string()).meta({ description: 'Permissions on a project.' }),
 });
 
-export const organizationSettingsSchema = z.strictObject({
+const settingsFields = {
   autoCreateOrganization: z.boolean().meta({
     description: 'Create an organization for each person at their first visit with access.',
   }),
@@ -134,11 +145,104 @@ export const organizationSettingsSchema = z.strictObject({
     description: 'Name of automatically created organizations; `{firstName}` is replaced.',
     example: '{firstName}',
   }),
-});
+  invitationUrlTemplate: z.string().max(URL_TEMPLATE_MAX_LENGTH).nullable().meta({
+    description:
+      'Invitation page of your front, an absolute http(s) URL containing `{token}` once. Invitations are refused (`INVITATIONS_NOT_CONFIGURED`) until it is set.',
+    example: INVITATION_URL_TEMPLATE_EXAMPLE,
+  }),
+  accessRequestUrlTemplate: z.string().max(URL_TEMPLATE_MAX_LENGTH).nullable().meta({
+    description:
+      'Page of your front where an access request is reviewed, with `{organizationId}` and/or `{requestId}`. Access requests are refused (`ACCESS_REQUESTS_NOT_CONFIGURED`) until it is set.',
+    example: ACCESS_REQUEST_URL_TEMPLATE_EXAMPLE,
+  }),
+  invitationsGrantAccess: z.boolean().meta({
+    description: 'Accepting an invitation gives access to a person still on the waitlist.',
+  }),
+};
 
-export const organizationSettingsResponseSchema = organizationSettingsSchema.extend({
+export const organizationSettingsSchema = z
+  .strictObject({
+    autoCreateOrganization: settingsFields.autoCreateOrganization.optional(),
+    defaultOrganizationName: settingsFields.defaultOrganizationName.optional(),
+    invitationUrlTemplate: settingsFields.invitationUrlTemplate.optional(),
+    accessRequestUrlTemplate: settingsFields.accessRequestUrlTemplate.optional(),
+    invitationsGrantAccess: settingsFields.invitationsGrantAccess.optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { message: 'at least one setting is required' })
+  .meta({ description: 'Settings left out keep their value.' });
+
+export const organizationSettingsResponseSchema = z.object({
+  ...settingsFields,
   updatedAt: z.iso.datetime().nullable(),
 });
+
+// Invitations and access requests.
+
+const accountSummarySchema = z.object({
+  accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+  email: z.string().nullable(),
+  firstName: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+});
+
+export const inviteMemberSchema = z.strictObject({
+  email: z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'bob@example.com' }),
+  roleId: z
+    .string()
+    .min(1)
+    .meta({ description: 'An organization role.', example: ROLE_ID_EXAMPLE }),
+});
+
+export const invitationResponseSchema = z.object({
+  id: z.string().meta({ example: INVITATION_ID_EXAMPLE }),
+  organization: z.object({
+    id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+    name: z.string(),
+  }),
+  email: z.string(),
+  role: roleSummarySchema,
+  status: z.enum([...INVITATION_STATUSES, 'expired']),
+  invitedBy: z.object({
+    accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+    firstName: z.string().nullable(),
+  }),
+  expiresAt: z.iso.datetime(),
+  respondedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+});
+
+export const invitationListResponseSchema = z.object({ items: z.array(invitationResponseSchema) });
+
+export const invitationTokenSchema = z.strictObject({
+  token: z.string().min(1).max(INVITATION_TOKEN_MAX_LENGTH).meta({
+    description: 'Token of the invitation link (the `{token}` of `invitationUrlTemplate`).',
+    example: INVITATION_TOKEN_EXAMPLE,
+  }),
+});
+
+export const requestAccessSchema = z.strictObject({
+  message: z.string().max(ACCESS_REQUEST_MESSAGE_MAX_LENGTH).optional().meta({
+    description: 'Shown to the members who review the request.',
+    example: 'Hi, I work on the Acme project.',
+  }),
+});
+
+export const accessRequestResponseSchema = z.object({
+  id: z.string().meta({ example: ACCESS_REQUEST_ID_EXAMPLE }),
+  organizationId: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+  requester: accountSummarySchema,
+  message: z.string().nullable(),
+  status: z.enum(ACCESS_REQUEST_STATUSES),
+  roleId: z.string().nullable().meta({ description: 'Role given when accepted.' }),
+  createdAt: z.iso.datetime(),
+  decidedAt: z.iso.datetime().nullable(),
+});
+
+export const accessRequestListResponseSchema = z.object({
+  items: z.array(accessRequestResponseSchema),
+});
+
+export const acceptAccessRequestSchema = changeMemberRoleSchema;
 
 export const ORGANIZATION_NAME_OPENAPI = toOpenApiSchema(organizationNameBodySchema, 'input');
 export const ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(organizationResponseSchema);
@@ -155,3 +259,13 @@ export const ORGANIZATION_SETTINGS_OPENAPI = toOpenApiSchema(organizationSetting
 export const ORGANIZATION_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(
   organizationSettingsResponseSchema,
 );
+export const INVITE_MEMBER_OPENAPI = toOpenApiSchema(inviteMemberSchema, 'input');
+export const INVITATION_RESPONSE_OPENAPI = toOpenApiSchema(invitationResponseSchema);
+export const INVITATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(invitationListResponseSchema);
+export const INVITATION_TOKEN_OPENAPI = toOpenApiSchema(invitationTokenSchema, 'input');
+export const REQUEST_ACCESS_OPENAPI = toOpenApiSchema(requestAccessSchema, 'input');
+export const ACCESS_REQUEST_RESPONSE_OPENAPI = toOpenApiSchema(accessRequestResponseSchema);
+export const ACCESS_REQUEST_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  accessRequestListResponseSchema,
+);
+export const ACCEPT_ACCESS_REQUEST_OPENAPI = toOpenApiSchema(acceptAccessRequestSchema, 'input');

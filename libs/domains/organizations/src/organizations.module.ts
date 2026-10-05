@@ -1,5 +1,17 @@
 import { Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo-platform/database';
+import { RATE_LIMITER, type RateLimiter } from '@pilo-platform/rate-limit';
+import { CancelAccessRequest } from './application/cancel-access-request.js';
+import { DecideAccessRequest } from './application/decide-access-request.js';
+import { InspectInvitation } from './application/inspect-invitation.js';
+import { InvitationViews } from './application/invitation-views.js';
+import { InviteMember } from './application/invite-member.js';
+import { ListAccessRequests } from './application/list-access-requests.js';
+import { ListInvitations } from './application/list-invitations.js';
+import { ListMyInvitations } from './application/list-my-invitations.js';
+import { RequestAccess } from './application/request-access.js';
+import { AcceptInvitation, DeclineInvitation } from './application/respond-to-invitation.js';
+import { RevokeInvitation } from './application/revoke-invitation.js';
 import { ChangeMemberRole } from './application/change-member-role.js';
 import { CreateOrganization } from './application/create-organization.js';
 import { CreateRole } from './application/create-role.js';
@@ -18,32 +30,53 @@ import { UpdateRole } from './application/update-role.js';
 import { ListPermissions } from './application/list-permissions.js';
 import { OrganizationAccess } from './application/organization-access.js';
 import {
+  ACCESS_GRANTER,
+  ACCESS_REQUEST_REPOSITORY,
   ACCOUNT_DIRECTORY,
+  INVITATION_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
+  ORGANIZATION_NOTIFIER,
   ORGANIZATION_REPOSITORY,
   ORGANIZATION_SETTINGS_REPOSITORY,
   PERSON_RESOLVER,
   ROLE_REPOSITORY,
+  TOKEN_GENERATOR,
 } from './application/organizations.constants.js';
 import type {
+  AccessGranter,
+  AccessRequestRepository,
   AccountDirectory,
+  InvitationRepository,
   MembershipRepository,
+  OrganizationNotifier,
   OrganizationRepository,
   OrganizationSettingsRepository,
   PersonResolver,
   RoleRepository,
+  TokenGenerator,
 } from './application/organizations.types.js';
+import { CryptoTokenGenerator } from './infrastructure/crypto-token-generator.js';
+import { PostgresAccessRequestRepository } from './infrastructure/postgres-access-request.repository.js';
+import { PostgresInvitationRepository } from './infrastructure/postgres-invitation.repository.js';
 import { PostgresMembershipRepository } from './infrastructure/postgres-membership.repository.js';
 import { PostgresOrganizationSettingsRepository } from './infrastructure/postgres-organization-settings.repository.js';
 import { PostgresOrganizationRepository } from './infrastructure/postgres-organization.repository.js';
 import { PostgresRoleRepository } from './infrastructure/postgres-role.repository.js';
+import { InvitationsController } from './presentation/http/invitations.controller.js';
+import { OrganizationAccessController } from './presentation/http/organization-access.controller.js';
 import { OrganizationsAdminController } from './presentation/http/organizations-admin.controller.js';
 import { OrganizationsController } from './presentation/http/organizations.controller.js';
 
-// Use cases stay framework-free: they are wired here with factories. PERSON_RESOLVER and
-// ACCOUNT_DIRECTORY are provided by apps/api (bridges to the identity domain).
+// Use cases stay framework-free: they are wired here with factories. PERSON_RESOLVER,
+// ACCOUNT_DIRECTORY, ACCESS_GRANTER (identity) and ORGANIZATION_NOTIFIER (notifications) are
+// provided by apps/api bridges.
 @Module({
-  controllers: [OrganizationsController, OrganizationsAdminController],
+  controllers: [
+    OrganizationsController,
+    OrganizationAccessController,
+    InvitationsController,
+    OrganizationsAdminController,
+  ],
   providers: [
     {
       provide: ORGANIZATION_REPOSITORY,
@@ -72,6 +105,195 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         organizationRepository: OrganizationRepository,
       ) => new OrganizationAccess(personResolver, organizationRepository),
       inject: [PERSON_RESOLVER, ORGANIZATION_REPOSITORY],
+    },
+    {
+      provide: INVITATION_REPOSITORY,
+      useFactory: (db: Database) => new PostgresInvitationRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: ACCESS_REQUEST_REPOSITORY,
+      useFactory: (db: Database) => new PostgresAccessRequestRepository(db),
+      inject: [DATABASE],
+    },
+    { provide: TOKEN_GENERATOR, useClass: CryptoTokenGenerator },
+    {
+      provide: InvitationViews,
+      useFactory: (
+        organizationRepository: OrganizationRepository,
+        roleRepository: RoleRepository,
+        accountDirectory: AccountDirectory,
+      ) => new InvitationViews(organizationRepository, roleRepository, accountDirectory),
+      inject: [ORGANIZATION_REPOSITORY, ROLE_REPOSITORY, ACCOUNT_DIRECTORY],
+    },
+    {
+      provide: InviteMember,
+      useFactory: (
+        access: OrganizationAccess,
+        invitations: InvitationRepository,
+        memberships: MembershipRepository,
+        roles: RoleRepository,
+        settings: OrganizationSettingsRepository,
+        accounts: AccountDirectory,
+        tokens: TokenGenerator,
+        notifier: OrganizationNotifier,
+        rateLimiter: RateLimiter,
+        views: InvitationViews,
+      ) =>
+        new InviteMember({
+          access,
+          invitations,
+          memberships,
+          roles,
+          settings,
+          accounts,
+          tokens,
+          notifier,
+          rateLimiter,
+          views,
+        }),
+      inject: [
+        OrganizationAccess,
+        INVITATION_REPOSITORY,
+        MEMBERSHIP_REPOSITORY,
+        ROLE_REPOSITORY,
+        ORGANIZATION_SETTINGS_REPOSITORY,
+        ACCOUNT_DIRECTORY,
+        TOKEN_GENERATOR,
+        ORGANIZATION_NOTIFIER,
+        RATE_LIMITER,
+        InvitationViews,
+      ],
+    },
+    {
+      provide: ListInvitations,
+      useFactory: (
+        access: OrganizationAccess,
+        invitations: InvitationRepository,
+        views: InvitationViews,
+      ) => new ListInvitations(access, invitations, views),
+      inject: [OrganizationAccess, INVITATION_REPOSITORY, InvitationViews],
+    },
+    {
+      provide: RevokeInvitation,
+      useFactory: (access: OrganizationAccess, invitations: InvitationRepository) =>
+        new RevokeInvitation(access, invitations),
+      inject: [OrganizationAccess, INVITATION_REPOSITORY],
+    },
+    {
+      provide: InspectInvitation,
+      useFactory: (
+        invitations: InvitationRepository,
+        tokens: TokenGenerator,
+        views: InvitationViews,
+      ) => new InspectInvitation(invitations, tokens, views),
+      inject: [INVITATION_REPOSITORY, TOKEN_GENERATOR, InvitationViews],
+    },
+    {
+      provide: AcceptInvitation,
+      useFactory: (
+        access: OrganizationAccess,
+        invitations: InvitationRepository,
+        tokens: TokenGenerator,
+        organizations: OrganizationRepository,
+        settings: OrganizationSettingsRepository,
+        accessGranter: AccessGranter,
+      ) =>
+        new AcceptInvitation(access, invitations, tokens, organizations, settings, accessGranter),
+      inject: [
+        OrganizationAccess,
+        INVITATION_REPOSITORY,
+        TOKEN_GENERATOR,
+        ORGANIZATION_REPOSITORY,
+        ORGANIZATION_SETTINGS_REPOSITORY,
+        ACCESS_GRANTER,
+      ],
+    },
+    {
+      provide: DeclineInvitation,
+      useFactory: (
+        access: OrganizationAccess,
+        invitations: InvitationRepository,
+        tokens: TokenGenerator,
+      ) => new DeclineInvitation(access, invitations, tokens),
+      inject: [OrganizationAccess, INVITATION_REPOSITORY, TOKEN_GENERATOR],
+    },
+    {
+      provide: ListMyInvitations,
+      useFactory: (
+        access: OrganizationAccess,
+        invitations: InvitationRepository,
+        views: InvitationViews,
+      ) => new ListMyInvitations(access, invitations, views),
+      inject: [OrganizationAccess, INVITATION_REPOSITORY, InvitationViews],
+    },
+    {
+      provide: RequestAccess,
+      useFactory: (
+        access: OrganizationAccess,
+        organizations: OrganizationRepository,
+        memberships: MembershipRepository,
+        requests: AccessRequestRepository,
+        roles: RoleRepository,
+        settings: OrganizationSettingsRepository,
+        accounts: AccountDirectory,
+        notifier: OrganizationNotifier,
+        rateLimiter: RateLimiter,
+      ) =>
+        new RequestAccess({
+          access,
+          organizations,
+          memberships,
+          requests,
+          roles,
+          settings,
+          accounts,
+          notifier,
+          rateLimiter,
+        }),
+      inject: [
+        OrganizationAccess,
+        ORGANIZATION_REPOSITORY,
+        MEMBERSHIP_REPOSITORY,
+        ACCESS_REQUEST_REPOSITORY,
+        ROLE_REPOSITORY,
+        ORGANIZATION_SETTINGS_REPOSITORY,
+        ACCOUNT_DIRECTORY,
+        ORGANIZATION_NOTIFIER,
+        RATE_LIMITER,
+      ],
+    },
+    {
+      provide: ListAccessRequests,
+      useFactory: (
+        access: OrganizationAccess,
+        requests: AccessRequestRepository,
+        accounts: AccountDirectory,
+      ) => new ListAccessRequests(access, requests, accounts),
+      inject: [OrganizationAccess, ACCESS_REQUEST_REPOSITORY, ACCOUNT_DIRECTORY],
+    },
+    {
+      provide: DecideAccessRequest,
+      useFactory: (
+        access: OrganizationAccess,
+        requests: AccessRequestRepository,
+        roles: RoleRepository,
+        accounts: AccountDirectory,
+        notifier: OrganizationNotifier,
+      ) => new DecideAccessRequest(access, requests, roles, accounts, notifier),
+      inject: [
+        OrganizationAccess,
+        ACCESS_REQUEST_REPOSITORY,
+        ROLE_REPOSITORY,
+        ACCOUNT_DIRECTORY,
+        ORGANIZATION_NOTIFIER,
+      ],
+    },
+    {
+      provide: CancelAccessRequest,
+      useFactory: (access: OrganizationAccess, requests: AccessRequestRepository) =>
+        new CancelAccessRequest(access, requests),
+      inject: [OrganizationAccess, ACCESS_REQUEST_REPOSITORY],
     },
     { provide: ListPermissions, useFactory: () => new ListPermissions() },
     {

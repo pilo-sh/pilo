@@ -1,5 +1,7 @@
 import type {
+  ACCESS_REQUEST_STATUSES,
   BUILT_IN_ROLE_KEYS,
+  INVITATION_STATUSES,
   ORGANIZATION_PERMISSIONS,
   PROJECT_PERMISSIONS,
   ROLE_SCOPES,
@@ -47,12 +49,57 @@ export interface OrganizationSettingsState {
   autoCreateOrganization: boolean;
   // Name of automatically created organizations; `{firstName}` is replaced.
   defaultOrganizationName: string;
+  // Invitation link of the front, with `{token}`; invitations are refused until it is set.
+  invitationUrlTemplate: string | null;
+  // Page of the front where access requests are reviewed, with `{organizationId}` and/or
+  // `{requestId}`; access requests are refused until it is set.
+  accessRequestUrlTemplate: string | null;
+  // Accepting an invitation gives access to a person still on the waitlist (default true).
+  invitationsGrantAccess: boolean;
   updatedAt: Date | null;
 }
+
+export type OrganizationSettingsChanges = Partial<Omit<OrganizationSettingsState, 'updatedAt'>>;
 
 // The person a caller acts for, resolved from the session by the identity domain.
 export interface Person {
   accountId: string;
+  email: string;
   firstName: string;
   hasAccess: boolean;
+}
+
+export type StoredInvitationStatus = (typeof INVITATION_STATUSES)[number];
+export type InvitationStatus = StoredInvitationStatus | 'expired';
+
+export interface InvitationState {
+  id: string;
+  organizationId: string;
+  email: string;
+  roleId: string;
+  // SHA-256 of the link token; the token itself is only emailed.
+  tokenHash: string;
+  invitedBy: string;
+  status: StoredInvitationStatus;
+  expiresAt: Date;
+  respondedBy: string | null;
+  respondedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type AccessRequestStatus = (typeof ACCESS_REQUEST_STATUSES)[number];
+
+export interface AccessRequestState {
+  id: string;
+  organizationId: string;
+  accountId: string;
+  message: string | null;
+  status: AccessRequestStatus;
+  // Role given when accepted.
+  roleId: string | null;
+  decidedBy: string | null;
+  decidedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 }

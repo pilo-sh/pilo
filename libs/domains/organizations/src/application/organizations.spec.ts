@@ -10,6 +10,8 @@ import {
   RoleNameTakenError,
   RoleProtectedError,
 } from '../domain/errors.js';
+import { Membership } from '../domain/membership.js';
+import { Organization } from '../domain/organization.js';
 import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import { ChangeMemberRole } from './change-member-role.js';
 import { CreateOrganization } from './create-organization.js';
@@ -81,6 +83,27 @@ describe('ListMyOrganizations', () => {
     expect(first?.organization.toState().name).toBe('Espace de Ada');
     expect(first?.role.isOwner).toBe(true);
     expect(await list.execute({ sessionToken: 'ada' })).toHaveLength(1);
+  });
+
+  it('returns the organization a concurrent first visit created', async () => {
+    const { list, organizations } = setup();
+    organizations.concurrentAutoCreation = {
+      organization: Organization.create({
+        id: 'org_other',
+        name: 'Other',
+        createdBy: 'usr_ada',
+        now,
+      }),
+      owner: Membership.create({
+        id: 'mem_other',
+        organizationId: 'org_other',
+        accountId: 'usr_ada',
+        roleId: BUILT_IN_ROLE_IDS.owner,
+        now,
+      }),
+    };
+    const listed = await list.execute({ sessionToken: 'ada' });
+    expect(listed.map((access) => access.organization.id)).toEqual(['org_other']);
   });
 
   it('does not recreate an organization the person left', async () => {

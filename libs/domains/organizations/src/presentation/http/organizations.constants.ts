@@ -11,6 +11,14 @@ export const ORGANIZATIONS_ERROR_CODES = {
   roleProtected: 'ROLE_PROTECTED',
   roleInUse: 'ROLE_IN_USE',
   roleNameTaken: 'ROLE_NAME_TAKEN',
+  alreadyMember: 'ALREADY_MEMBER',
+  invitationNotFound: 'INVITATION_NOT_FOUND',
+  invitationNotPending: 'INVITATION_NOT_PENDING',
+  invitationEmailMismatch: 'INVITATION_EMAIL_MISMATCH',
+  invitationsNotConfigured: 'INVITATIONS_NOT_CONFIGURED',
+  accessRequestNotFound: 'ACCESS_REQUEST_NOT_FOUND',
+  accessRequestNotPending: 'ACCESS_REQUEST_NOT_PENDING',
+  accessRequestsNotConfigured: 'ACCESS_REQUESTS_NOT_CONFIGURED',
 } as const;
 
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';
@@ -20,3 +28,10 @@ export const ACCOUNT_ID_EXAMPLE = 'usr_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PERMISSION_EXAMPLES = ['projects.create', 'project.view', 'pilo:apps.publish'];
 // Loose shape check: the domain validates permissions against the catalog of the role's scope.
 export const PERMISSION_PATTERN = /^[a-z][a-z0-9._:-]{0,95}$/;
+export const INVITATION_ID_EXAMPLE = 'inv_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const ACCESS_REQUEST_ID_EXAMPLE = 'acr_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const INVITATION_TOKEN_EXAMPLE = 'n3Jv0d7oQ2xk9Yt1Rr4c8Wm6Zs5Lp0Aa2Bb3Cc4Dd5E';
+export const INVITATION_URL_TEMPLATE_EXAMPLE = 'https://app.example.com/invitations?token={token}';
+export const ACCESS_REQUEST_URL_TEMPLATE_EXAMPLE =
+  'https://app.example.com/organizations/{organizationId}/access-requests/{requestId}';
+export const INVITATION_TOKEN_MAX_LENGTH = 200;

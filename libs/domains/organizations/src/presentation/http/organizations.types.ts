@@ -1,6 +1,14 @@
 import type { z } from 'zod';
 import type {
+  acceptAccessRequestSchema,
+  accessRequestListResponseSchema,
+  accessRequestResponseSchema,
   changeMemberRoleSchema,
+  invitationListResponseSchema,
+  invitationResponseSchema,
+  invitationTokenSchema,
+  inviteMemberSchema,
+  requestAccessSchema,
   createRoleSchema,
   memberListResponseSchema,
   memberResponseSchema,
@@ -30,3 +38,11 @@ export type RoleListQuery = z.output<typeof roleListQuerySchema>;
 export type PermissionCatalogResponse = z.infer<typeof permissionCatalogResponseSchema>;
 export type OrganizationSettingsBody = z.output<typeof organizationSettingsSchema>;
 export type OrganizationSettingsResponse = z.infer<typeof organizationSettingsResponseSchema>;
+export type InviteMemberBody = z.output<typeof inviteMemberSchema>;
+export type InvitationResponse = z.infer<typeof invitationResponseSchema>;
+export type InvitationListResponse = z.infer<typeof invitationListResponseSchema>;
+export type InvitationTokenBody = z.output<typeof invitationTokenSchema>;
+export type RequestAccessBody = z.output<typeof requestAccessSchema>;
+export type AccessRequestResponse = z.infer<typeof accessRequestResponseSchema>;
+export type AccessRequestListResponse = z.infer<typeof accessRequestListResponseSchema>;
+export type AcceptAccessRequestBody = z.output<typeof acceptAccessRequestSchema>;

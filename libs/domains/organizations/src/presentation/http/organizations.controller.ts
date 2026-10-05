@@ -27,10 +27,9 @@ import { ListOrganizationRoles } from '../../application/list-organization-roles
 import { RemoveMember } from '../../application/remove-member.js';
 import { RenameOrganization } from '../../application/rename-organization.js';
 import { MEMBERSHIP_ID_EXAMPLE, ORGANIZATION_ID_EXAMPLE } from './organizations.constants.js';
-import { isMembershipId, isOrganizationId } from './organizations.ids.js';
+import { assertOrganizationId, isMembershipId } from './organizations.ids.js';
 import {
   membershipNotFound,
-  organizationNotFound,
   toMemberResponse,
   toOrganizationResponse,
   toOrganizationsHttpError,
@@ -56,12 +55,6 @@ import type {
   OrganizationResponse,
   RoleListResponse,
 } from './organizations.types.js';
-
-function assertOrganizationId(id: string): void {
-  if (!isOrganizationId(id)) {
-    throw organizationNotFound();
-  }
-}
 
 // Routes acting as the signed-in person (API key + X-Session-Token). People still on the
 // waitlist get ACCESS_PENDING; organizations the person is not a member of are not found.

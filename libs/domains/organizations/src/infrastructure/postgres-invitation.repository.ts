@@ -1,0 +1,135 @@
+import { and, asc, eq } from 'drizzle-orm';
+import {
+  type Database,
+  type DatabaseTransaction,
+  uniqueViolationConstraint,
+  withTenantContext,
+} from '@pilo-platform/database';
+import type {
+  InvitationRepository,
+  InvitationWriteResult,
+} from '../application/organizations.types.js';
+import type { Invitation } from '../domain/invitation.js';
+import type { Membership } from '../domain/membership.js';
+import { ORGANIZATIONS_CONSTRAINTS } from './organizations.constants.js';
+import { toInvitation } from './organizations.mapping.js';
+import { organizationInvitations, organizationMemberships } from './organizations.schema.js';
+
+export class PostgresInvitationRepository implements InvitationRepository {
+  constructor(private readonly db: Database) {}
+
+  async findById(organizationId: string, invitationId: string): Promise<Invitation | null> {
+    const [row] = await withTenantContext(this.db, { organizationId }, (tx) =>
+      tx
+        .select()
+        .from(organizationInvitations)
+        .where(
+          and(
+            eq(organizationInvitations.organizationId, organizationId),
+            eq(organizationInvitations.id, invitationId),
+          ),
+        ),
+    );
+    return row ? toInvitation(row) : null;
+  }
+
+  async findPendingByEmail(organizationId: string, email: string): Promise<Invitation | null> {
+    const [row] = await withTenantContext(this.db, { organizationId }, (tx) =>
+      tx
+        .select()
+        .from(organizationInvitations)
+        .where(
+          and(
+            eq(organizationInvitations.organizationId, organizationId),
+            eq(organizationInvitations.email, email),
+            eq(organizationInvitations.status, 'pending'),
+          ),
+        ),
+    );
+    return row ? toInvitation(row) : null;
+  }
+
+  async listPending(organizationId: string): Promise<Invitation[]> {
+    const rows = await withTenantContext(this.db, { organizationId }, (tx) =>
+      tx
+        .select()
+        .from(organizationInvitations)
+        .where(
+          and(
+            eq(organizationInvitations.organizationId, organizationId),
+            eq(organizationInvitations.status, 'pending'),
+          ),
+        )
+        .orderBy(asc(organizationInvitations.createdAt), asc(organizationInvitations.id)),
+    );
+    return rows.map(toInvitation);
+  }
+
+  async findByTokenHash(tokenHash: string): Promise<Invitation | null> {
+    const [row] = await withTenantContext(this.db, { tokenHash }, (tx) =>
+      tx
+        .select()
+        .from(organizationInvitations)
+        .where(eq(organizationInvitations.tokenHash, tokenHash)),
+    );
+    return row ? toInvitation(row) : null;
+  }
+
+  async listPendingForEmail(email: string): Promise<Invitation[]> {
+    const rows = await withTenantContext(this.db, { accountEmail: email }, (tx) =>
+      tx
+        .select()
+        .from(organizationInvitations)
+        .where(
+          and(
+            eq(organizationInvitations.email, email),
+            eq(organizationInvitations.status, 'pending'),
+          ),
+        )
+        .orderBy(asc(organizationInvitations.createdAt), asc(organizationInvitations.id)),
+    );
+    return rows.map(toInvitation);
+  }
+
+  async insert(invitation: Invitation): Promise<InvitationWriteResult> {
+    try {
+      await withTenantContext(this.db, { organizationId: invitation.organizationId }, (tx) =>
+        tx.insert(organizationInvitations).values(invitation.toState()),
+      );
+      return 'saved';
+    } catch (error) {
+      if (uniqueViolationConstraint(error) === ORGANIZATIONS_CONSTRAINTS.uniquePendingInvitation) {
+        return 'pending_exists';
+      }
+      throw error;
+    }
+  }
+
+  async save(invitation: Invitation): Promise<void> {
+    await withTenantContext(this.db, { organizationId: invitation.organizationId }, (tx) =>
+      this.update(tx, invitation),
+    );
+  }
+
+  accept(invitation: Invitation, membership: Membership): Promise<boolean> {
+    return withTenantContext(this.db, { organizationId: invitation.organizationId }, async (tx) => {
+      await this.update(tx, invitation);
+      const inserted = await tx
+        .insert(organizationMemberships)
+        .values(membership.toState())
+        .onConflictDoNothing()
+        .returning({ id: organizationMemberships.id });
+      return inserted.length > 0;
+    });
+  }
+
+  private update(tx: DatabaseTransaction, invitation: Invitation) {
+    const {
+      id,
+      organizationId: _organizationId,
+      createdAt: _createdAt,
+      ...state
+    } = invitation.toState();
+    return tx.update(organizationInvitations).set(state).where(eq(organizationInvitations.id, id));
+  }
+}

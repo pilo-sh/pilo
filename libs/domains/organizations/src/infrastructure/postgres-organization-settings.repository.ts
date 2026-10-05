@@ -17,18 +17,17 @@ export class PostgresOrganizationSettingsRepository implements OrganizationSetti
       ? OrganizationSettings.restore({
           autoCreateOrganization: row.autoCreateOrganization,
           defaultOrganizationName: row.defaultOrganizationName,
+          invitationUrlTemplate: row.invitationUrlTemplate,
+          accessRequestUrlTemplate: row.accessRequestUrlTemplate,
+          invitationsGrantAccess: row.invitationsGrantAccess,
           updatedAt: row.updatedAt,
         })
       : OrganizationSettings.initial();
   }
 
   async save(settings: OrganizationSettings): Promise<void> {
-    const { autoCreateOrganization, defaultOrganizationName, updatedAt } = settings.toState();
-    const values = {
-      autoCreateOrganization,
-      defaultOrganizationName,
-      updatedAt: updatedAt ?? new Date(),
-    };
+    const { updatedAt, ...state } = settings.toState();
+    const values = { ...state, updatedAt: updatedAt ?? new Date() };
     await this.db
       .insert(organizationSettings)
       .values({ id: ORGANIZATION_SETTINGS_ROW_ID, ...values })

@@ -8,6 +8,17 @@ export const ORGANIZATIONS_CONSTRAINTS = {
   uniqueRoleName: 'roles_scope_name_unique',
   roleScopeCheck: 'roles_scope_check',
   singleSettingsRowCheck: 'organization_settings_single_row_check',
+  invitationOrganizationForeignKey: 'organization_invitations_organization_fk',
+  invitationRoleForeignKey: 'organization_invitations_role_fk',
+  uniqueInvitationTokenHash: 'organization_invitations_token_hash_unique',
+  uniquePendingInvitation: 'organization_invitations_pending_email_unique',
+  invitationEmailIndex: 'organization_invitations_email_idx',
+  invitationStatusCheck: 'organization_invitations_status_check',
+  accessRequestOrganizationForeignKey: 'organization_access_requests_organization_fk',
+  accessRequestRoleForeignKey: 'organization_access_requests_role_fk',
+  uniquePendingAccessRequest: 'organization_access_requests_pending_account_unique',
+  accessRequestAccountIndex: 'organization_access_requests_account_idx',
+  accessRequestStatusCheck: 'organization_access_requests_status_check',
 } as const;
 
 export const ORGANIZATION_SETTINGS_ROW_ID = 1;
@@ -16,6 +27,8 @@ export const ORGANIZATION_SETTINGS_ROW_ID = 1;
 export const ORGANIZATIONS_POLICIES = {
   organizations: 'organizations_tenant_isolation',
   memberships: 'organization_memberships_tenant_isolation',
+  invitations: 'organization_invitations_tenant_isolation',
+  accessRequests: 'organization_access_requests_tenant_isolation',
 } as const;
 
 // Same names as TENANT_SETTINGS of @pilo-platform/database (set by withTenantContext):
@@ -24,4 +37,10 @@ export const ORGANIZATIONS_POLICIES = {
 export const TENANT_SETTING_NAMES = {
   organizationId: 'app.organization_id',
   accountId: 'app.account_id',
+  accountEmail: 'app.account_email',
+  tokenHash: 'app.token_hash',
 } as const;
+
+export const TOKEN_HASH_ALGORITHM = 'sha256';
+// 32 random bytes, base64url: 256 bits, a fast hash is enough.
+export const TOKEN_BYTES = 32;

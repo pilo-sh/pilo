@@ -18,12 +18,18 @@ export class OrganizationAccess {
     private readonly organizations: OrganizationRepository,
   ) {}
 
-  // The person behind the session; people still on the waitlist cannot use organizations.
-  async person(sessionToken: string): Promise<Person> {
+  // The person behind the session, with or without access (e.g. to answer an invitation).
+  async authenticated(sessionToken: string): Promise<Person> {
     const person = await this.persons.resolve(sessionToken);
     if (!person) {
       throw new PersonNotAuthenticatedError();
     }
+    return person;
+  }
+
+  // The person behind the session; people still on the waitlist cannot use organizations.
+  async person(sessionToken: string): Promise<Person> {
+    const person = await this.authenticated(sessionToken);
     if (!person.hasAccess) {
       throw new AccessPendingError();
     }
