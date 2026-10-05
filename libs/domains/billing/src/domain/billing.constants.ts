@@ -1,6 +1,15 @@
 export const PROVIDER_CONFIGURATION_ID_PREFIX = 'bpc';
 export const BILLING_CUSTOMER_ID_PREFIX = 'bcu';
 export const WEBHOOK_EVENT_ID_PREFIX = 'bwe';
+export const CHECKOUT_ID_PREFIX = 'chk';
+export const BILLING_PURCHASE_ID_PREFIX = 'bpu';
+
+export const CHECKOUT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'EXPIRED'] as const;
+export const MAX_CHECKOUT_QUANTITY = 100;
+
+// What a provider event means for Platform, whatever the provider calls it: adapters translate
+// their own event names, handlers only know these.
+export const WEBHOOK_EVENT_KINDS = ['CHECKOUT_UPDATED', 'CHECKOUT_PAYMENT_FAILED'] as const;
 
 // Adapters Platform ships; an instance chooses one (ADR-009 § 8).
 export const BILLING_PROVIDERS = ['stripe'] as const;

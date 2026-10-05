@@ -2,6 +2,8 @@ import type { z } from 'zod';
 import type {
   billingSettingsResponseSchema,
   billingSettingsSchema,
+  checkoutResponseSchema,
+  createCheckoutSchema,
   configureProviderSchema,
   priceMappingResponseSchema,
   providerResponseSchema,
@@ -18,3 +20,5 @@ export type ProviderResponse = z.infer<typeof providerResponseSchema>;
 export type BillingSettingsResponse = z.infer<typeof billingSettingsResponseSchema>;
 export type PriceMappingResponse = z.infer<typeof priceMappingResponseSchema>;
 export type WebhookEventResponse = z.infer<typeof webhookEventResponseSchema>;
+export type CreateCheckoutBody = z.output<typeof createCheckoutSchema>;
+export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;

@@ -1,6 +1,6 @@
 # Platform — Billing : paiement des offres
 
-> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks. D2 à D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits. D3 à D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
 
@@ -112,16 +112,36 @@ GET    /v1/admin/billing/prices
 ### 5.1 Achat unique (pack de crédits) — D2
 
 ```text
-BFF ── POST /v1/organizations/{id}/checkouts { priceId, quantity? } ──▶ Billing   (session, billing.manage)
-Billing ── session de paiement ──▶ Prestataire ;  ◀── { url } ── le front y redirige
-Prestataire ── webhook (session terminée, paiement confirmé) ──▶ inbox ──▶ worker
-Billing ── relit la session et le paiement chez le prestataire ──▶ Payment SUCCEEDED
-Billing ── PurchaseOffer (catalog) ──▶ allocation ──▶ usage : +5 000 crédits
+BFF ── POST /v1/organizations/{id}/checkouts { priceId, quantity? } ──▶ Billing     (session, billing.manage)
+          vérifie le prix du catalogue, l'offre, sa révision, la correspondance, le groupe
+          crée BillingCheckout PENDING (instantané de la vente), puis la session chez le prestataire
+     ◀── { id, url } ── le front redirige                     [aucun droit ici, ni au retour]
+Prestataire ── webhook ──▶ inbox ──▶ worker
+          relit la session exacte chez le prestataire de CETTE configuration
+          vérifie montant et devise contre l'instantané ; converge vers PENDING | PAID | FAILED | EXPIRED
+          seule la transition vers PAID agit :
+          BillingPurchase (une fois) ──▶ achat du catalogue (révision de l'instantané) ──▶ allocation
+Usage ── import paresseux à la prochaine interaction ──▶ +5 000 crédits
 ```
 
-- L'achat du catalogue est créé **une seule fois** par checkout (idempotence par checkout), même si le webhook arrive plusieurs fois.
-- Un paiement asynchrone (prélèvement) attend sa confirmation ; un échec ne crée rien.
-- Les URLs de retour viennent des modèles de l'instance (`{checkoutId}` remplacé), jamais du client : pas de redirection ouverte.
+Invariants :
+
+1. **Aucun droit depuis le navigateur** : ni la réponse du checkout ni l'URL de retour n'accordent quoi que ce soit ; seul un paiement confirmé chez le prestataire, traité par le worker, crée l'achat.
+2. **Un checkout terminé n'est pas un checkout payé** : la session relue doit être payée (un moyen de paiement asynchrone peut terminer la session avant le paiement).
+3. **L'intention commerciale ne vient jamais du client** : le navigateur donne un prix du catalogue (et une quantité) ; Platform résout l'offre, la révision, la correspondance et le montant. Jamais de prix du prestataire, de montant ni de crédits envoyés par le client.
+4. **Instantané de la vente** : le checkout retient prix et révision du catalogue, montant, devise, configuration et prix du prestataire. Un prix modifié entre le checkout et le paiement ne change pas ce qui a été vendu.
+5. **Deux niveaux d'idempotence** : le webhook (configuration, événement) ; le métier, avec un `BillingCheckout` unique par (configuration, session du prestataire) et un `BillingPurchase` unique par checkout, par (configuration, paiement du prestataire) et par achat du catalogue. Plusieurs événements sur un même paiement créent au plus un achat ; deux checkouts réellement payés sont deux achats.
+6. **Achat du catalogue idempotent** par une référence (l'id du `BillingPurchase`) : un crash entre l'achat et son enregistrement côté billing ne crée pas de second achat au rejeu.
+7. **Pas de transaction imbriquée** : billing enregistre le paiement dans sa transaction, la valide, puis appelle le catalogue (qui a la sienne), puis enregistre l'id de l'achat. Jamais une seconde connexion sous un verrou.
+8. **Le checkout utilise la configuration active** ; ses événements sont traités avec la configuration qui l'a créé, active ou non.
+9. Un montant ou une devise relus différents de l'instantané : rien n'est accordé, l'événement passe `FAILED` dans l'inbox pour l'admin.
+
+- Les URLs de retour viennent des modèles de l'instance (`{checkoutId}` remplacé), jamais du client : pas de redirection ouverte. Sans modèles configurés, pas de checkout.
+- La page de retour peut lire `GET /v1/organizations/{id}/checkouts/{checkoutId}` pour afficher « paiement en cours » jusqu'à `PAID`.
+- Le client du prestataire (`BillingCustomer`) est créé au premier checkout de l'organisation, puis réutilisé.
+- Seuls les prix uniques se paient en D2 (`422 PRICE_NOT_PAYABLE`, `reason: SUBSCRIPTIONS_NOT_SUPPORTED_YET` pour un prix récurrent) ; un prix sans correspondance (`PRICE_NOT_MAPPED`), non vendable (`NOT_SELLABLE`) ou dont le groupe `SINGLE` est déjà occupé (`GROUP_ALREADY_ACTIVE`) est refusé avant tout appel au prestataire.
+- Les noms d'événements du prestataire ne sortent pas de l'adapter : il les traduit en types Platform (`CHECKOUT_UPDATED`, `CHECKOUT_PAYMENT_FAILED`), stockés dans l'inbox ; les gestionnaires du worker sont indexés sur ces types.
+- Le worker enregistre l'achat dans le catalogue par un module minimal (`CatalogWorkerModule`) et un bridge de `apps/worker` : il n'embarque pas tout le catalogue.
 
 ### 5.2 Souscription — D3
 
@@ -221,7 +241,8 @@ GET /v1/admin/billing/settings
 
 ```text
 Runtime (clé API + session, billing.manage)
-POST /v1/organizations/{id}/checkouts                       → { id, url }
+POST /v1/organizations/{id}/checkouts                       → { id, status, url, … }   (D2)
+GET  /v1/organizations/{id}/checkouts/{checkoutId}          statut, pour la page de retour (D2)
 POST /v1/organizations/{id}/billing/portal                  → { url }                      (D5)
 POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel                              (D3)
 POST /v1/organizations/{id}/billing/subscriptions/{id}/change                              (D4)

@@ -12,6 +12,7 @@
     "@nestjs/common": "^12.1.2",
     "@nestjs/core": "^12.1.2",
     "@pilo-platform/billing": "workspace:*",
+    "@pilo-platform/catalog": "workspace:*",
     "@pilo-platform/config": "workspace:^",
     "@pilo-platform/database": "workspace:^",
     "@pilo-platform/encryption": "workspace:^",

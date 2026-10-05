@@ -14,6 +14,7 @@ export class Purchase {
     revisionId: string;
     priceId: string;
     quantity: number;
+    reference?: string | null;
     now: Date;
   }): Purchase {
     return new Purchase({
@@ -26,6 +27,7 @@ export class Purchase {
       status: 'completed',
       purchasedAt: input.now,
       refundedAt: null,
+      reference: input.reference ?? null,
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -53,6 +55,10 @@ export class Purchase {
 
   get organizationId(): string {
     return this.state.organizationId;
+  }
+
+  get reference(): string | null {
+    return this.state.reference;
   }
 
   get offerId(): string {

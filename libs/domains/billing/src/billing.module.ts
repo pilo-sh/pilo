@@ -3,21 +3,32 @@ import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo-platform/jobs';
 import {
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_SALES,
+  BILLING_ORGANIZATION_DIRECTORY,
+  BILLING_PERSON_RESOLVER,
   BILLING_PROVIDERS_REGISTRY,
   BILLING_SETTINGS_REPOSITORY,
   PRICE_MAPPING_REPOSITORY,
   PROVIDER_CONFIGURATION_REPOSITORY,
+  SALES_STORE,
   WEBHOOK_EVENT_REPOSITORY,
 } from './application/billing.constants.js';
 import type {
   BillingProvidersRegistry,
   BillingSettingsRepository,
   CatalogPrices,
+  CatalogSales,
+  OrganizationDirectory,
+  PersonResolver,
+  SalesStore,
   PriceMappingRepository,
   ProviderConfigurationRepository,
   WebhookEventRepository,
 } from './application/billing.types.js';
+import { BillingAccess } from './application/billing-access.js';
 import { ConfigureBillingProvider } from './application/configure-billing-provider.js';
+import { CreateCheckout } from './application/create-checkout.js';
+import { GetCheckout } from './application/get-checkout.js';
 import { DeletePriceMapping } from './application/delete-price-mapping.js';
 import { GetBillingProvider } from './application/get-billing-provider.js';
 import { GetBillingSettings } from './application/get-billing-settings.js';
@@ -30,13 +41,46 @@ import { UpdateBillingSettings } from './application/update-billing-settings.js'
 import { billingInfrastructureProviders } from './billing.providers.js';
 import { BillingAdminController } from './presentation/http/billing-admin.controller.js';
 import { BillingWebhooksController } from './presentation/http/billing-webhooks.controller.js';
+import { CheckoutsController } from './presentation/http/checkouts.controller.js';
 
 // Billing is a capability of each instance (ADR-009). Use cases stay framework-free: they are
-// wired here with factories. BILLING_CATALOG_PRICES (catalog) is provided by apps/api bridges.
+// wired here with factories. BILLING_CATALOG_PRICES and BILLING_CATALOG_SALES (catalog),
+// BILLING_PERSON_RESOLVER (identity) and BILLING_ORGANIZATION_DIRECTORY (organizations) are
+// provided by apps/api bridges.
 @Module({
-  controllers: [BillingAdminController, BillingWebhooksController],
+  controllers: [BillingAdminController, BillingWebhooksController, CheckoutsController],
   providers: [
     ...billingInfrastructureProviders(),
+    {
+      provide: BillingAccess,
+      useFactory: (persons: PersonResolver, organizations: OrganizationDirectory) =>
+        new BillingAccess(persons, organizations),
+      inject: [BILLING_PERSON_RESOLVER, BILLING_ORGANIZATION_DIRECTORY],
+    },
+    {
+      provide: CreateCheckout,
+      useFactory: (
+        access: BillingAccess,
+        providers: ProviderAccess,
+        settings: BillingSettingsRepository,
+        mappings: PriceMappingRepository,
+        catalog: CatalogSales,
+        store: SalesStore,
+      ) => new CreateCheckout({ access, providers, settings, mappings, catalog, store }),
+      inject: [
+        BillingAccess,
+        ProviderAccess,
+        BILLING_SETTINGS_REPOSITORY,
+        PRICE_MAPPING_REPOSITORY,
+        BILLING_CATALOG_SALES,
+        SALES_STORE,
+      ],
+    },
+    {
+      provide: GetCheckout,
+      useFactory: (access: BillingAccess, store: SalesStore) => new GetCheckout(access, store),
+      inject: [BillingAccess, SALES_STORE],
+    },
     {
       provide: ConfigureBillingProvider,
       useFactory: (

@@ -291,11 +291,14 @@ describe('webhook inbox', () => {
       webhookSecret: 'whsec_a',
     });
     await context.receive.execute(webhook('evt_1', 'customer.created'));
-    await context.receive.execute(webhook('evt_2', 'boom'));
+    await context.receive.execute({
+      ...webhook('evt_2'),
+      rawBody: Buffer.from(JSON.stringify({ id: 'evt_2', type: 'x', kind: 'CHECKOUT_UPDATED' })),
+    });
     const [ignored, failing] = context.events.rows.map((row) => row.id);
     const handled: WebhookEvent[] = [];
     const process = new ProcessWebhookEvent(context.events, {
-      boom: async (event) => {
+      CHECKOUT_UPDATED: async (event) => {
         handled.push(event);
         throw new Error('provider unreachable');
       },

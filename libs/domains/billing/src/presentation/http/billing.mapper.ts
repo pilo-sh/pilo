@@ -1,8 +1,16 @@
 import { HttpError } from '@pilo-platform/http';
+import { ID_PATTERN } from '@pilo-platform/ids';
+import type { Checkout } from '../../domain/checkout.js';
 import type { ProviderView } from '../../application/billing.types.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
 import {
+  AccessPendingError,
   BillingInvalidError,
+  CheckoutNotFoundError,
+  NotPayableError,
+  OrganizationNotFoundError,
+  PermissionDeniedError,
+  PersonNotAuthenticatedError,
   BillingNotConfiguredError,
   CatalogPriceNotFoundError,
   ConfigurationKeyTakenError,
@@ -17,9 +25,10 @@ import {
 } from '../../domain/errors.js';
 import type { PriceMapping } from '../../domain/price-mapping.js';
 import type { WebhookEvent } from '../../domain/webhook-event.js';
-import { BILLING_ERROR_CODES } from './billing.constants.js';
+import { BILLING_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './billing.constants.js';
 import type {
   BillingSettingsResponse,
+  CheckoutResponse,
   PriceMappingResponse,
   ProviderResponse,
   WebhookEventResponse,
@@ -48,7 +57,41 @@ export function toWebhookEventResponse(event: WebhookEvent): WebhookEventRespons
   };
 }
 
+export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
+  const state = checkout.toState();
+  return {
+    id: state.id,
+    organizationId: state.organizationId,
+    status: state.status,
+    url: state.url,
+    offerName: state.offerName,
+    catalogPriceId: state.catalogPriceId,
+    quantity: state.quantity,
+    amount: state.amount,
+    currency: state.currency,
+    createdAt: state.createdAt.toISOString(),
+    updatedAt: state.updatedAt.toISOString(),
+  };
+}
+
+// Malformed ids are not found, like unknown ones.
+export function assertOrganizationId(id: string): void {
+  if (!id.startsWith(`${ORGANIZATION_ID_PREFIX}_`) || !ID_PATTERN.test(id)) {
+    throw new HttpError(404, BILLING_ERROR_CODES.organizationNotFound, 'Organization not found');
+  }
+}
+
 export function toBillingHttpError(error: unknown): unknown {
+  if (error instanceof NotPayableError) {
+    return new HttpError(422, BILLING_ERROR_CODES.priceNotPayable, error.message, {
+      details: { reason: error.reason },
+    });
+  }
+  if (error instanceof PermissionDeniedError) {
+    return new HttpError(403, BILLING_ERROR_CODES.forbidden, error.message, {
+      details: { permission: error.permission },
+    });
+  }
   if (error instanceof PriceMismatchError) {
     return new HttpError(422, BILLING_ERROR_CODES.priceMismatch, error.message, {
       details: { fields: error.fields },
@@ -65,6 +108,10 @@ export function toBillingHttpError(error: unknown): unknown {
     [ProviderPriceNotFoundError, 422, BILLING_ERROR_CODES.providerPriceNotFound],
     [PriceMappingNotFoundError, 404, BILLING_ERROR_CODES.priceMappingNotFound],
     [WebhookSignatureError, 400, BILLING_ERROR_CODES.webhookSignatureInvalid],
+    [CheckoutNotFoundError, 404, BILLING_ERROR_CODES.checkoutNotFound],
+    [PersonNotAuthenticatedError, 401, BILLING_ERROR_CODES.sessionInvalid],
+    [AccessPendingError, 403, BILLING_ERROR_CODES.accessPending],
+    [OrganizationNotFoundError, 404, BILLING_ERROR_CODES.organizationNotFound],
     [BillingInvalidError, 400, BILLING_ERROR_CODES.invalidRequest],
   ];
   const match = statuses.find(([type]) => error instanceof type);

@@ -70,6 +70,8 @@ crs_   credit reservation
 bpc_   billing provider configuration
 bcu_   billing customer
 bwe_   billing webhook event
+chk_   billing checkout
+bpu_   billing purchase
 key_   API key
 ear_   early access request
 ctm_   contact message

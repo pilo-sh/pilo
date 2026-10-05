@@ -309,3 +309,30 @@ export interface CatalogSettingsInput {
 }
 
 export type TranslationWrite = TranslationInput & { content: TranslationContent };
+
+// What billing may sell, as the catalog declares it now (billing keeps it as the sale's
+// snapshot).
+export type BillingSale =
+  | {
+      sellable: true;
+      offerId: string;
+      offerName: string;
+      revisionId: string;
+      priceId: string;
+      type: PriceType;
+      amount: number;
+      currency: string;
+      interval: PriceInterval | null;
+      intervalCount: number;
+    }
+  | { sellable: false; reason: 'PRICE_NOT_FOUND' | 'NOT_SELLABLE' | 'GROUP_ALREADY_ACTIVE' };
+
+export interface RecordBillingPurchaseInput {
+  organizationId: string;
+  // The revision and price of the sale's snapshot, not the current ones.
+  revisionId: string;
+  priceId: string;
+  quantity: number;
+  // Billing's purchase id: the catalog purchase is recorded once per reference.
+  reference: string;
+}

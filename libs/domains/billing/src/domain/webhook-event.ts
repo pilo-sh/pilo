@@ -1,5 +1,5 @@
 import { WEBHOOK_ERROR_MAX_LENGTH } from './billing.constants.js';
-import type { WebhookEventState } from './billing.types.js';
+import type { WebhookEventKind, WebhookEventState } from './billing.types.js';
 
 // A provider event in the inbox: stored once per provider event id, then processed by the
 // worker, which re-reads the provider's current state rather than trusting the event.
@@ -11,6 +11,7 @@ export class WebhookEvent {
     providerConfigurationId: string;
     externalEventId: string;
     type: string;
+    kind: WebhookEventKind | null;
     externalObjectId: string | null;
     now: Date;
   }): WebhookEvent {
@@ -19,6 +20,7 @@ export class WebhookEvent {
       providerConfigurationId: input.providerConfigurationId,
       externalEventId: input.externalEventId,
       type: input.type,
+      kind: input.kind,
       externalObjectId: input.externalObjectId,
       status: 'RECEIVED',
       attempts: 0,
@@ -38,6 +40,18 @@ export class WebhookEvent {
 
   get type(): string {
     return this.state.type;
+  }
+
+  get kind(): WebhookEventKind | null {
+    return this.state.kind;
+  }
+
+  get providerConfigurationId(): string {
+    return this.state.providerConfigurationId;
+  }
+
+  get externalObjectId(): string | null {
+    return this.state.externalObjectId;
   }
 
   get isDone(): boolean {

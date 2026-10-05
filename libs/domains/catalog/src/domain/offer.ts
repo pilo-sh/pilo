@@ -70,6 +70,10 @@ export class Offer {
     return this.state.id;
   }
 
+  get name(): string {
+    return this.state.name;
+  }
+
   get key(): string {
     return this.state.key;
   }

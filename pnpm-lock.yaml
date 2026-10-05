@@ -162,6 +162,9 @@ importers:
       '@pilo-platform/billing':
         specifier: workspace:*
         version: link:../../libs/domains/billing
+      '@pilo-platform/catalog':
+        specifier: workspace:*
+        version: link:../../libs/domains/catalog
       '@pilo-platform/config':
         specifier: workspace:^
         version: link:../../libs/shared/config

@@ -246,6 +246,11 @@ curl -s -X PUT localhost:3000/v1/admin/billing/provider -H "$ADMIN" -H 'content-
 curl -s -X PUT localhost:3000/v1/admin/billing/prices/prc_… -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"externalPriceId":"price_…"}'
 
+# Pay for a credit pack (member with billing.manage): redirect to `url`; the worker grants it
+# once Stripe confirms the payment (`stripe listen` forwards the webhooks)
+curl -s -X POST localhost:3000/v1/organizations/org_…/checkouts -H "Authorization: Bearer $KEY" \
+  -H "X-Session-Token: $SESSION" -H 'content-type: application/json' -d '{"priceId":"prc_…"}'
+
 # Reserve before an operation, report usage against the reservation, then settle (API key)
 curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations -H "Authorization: Bearer $KEY" \
   -H 'content-type: application/json' -d '{"amount":500,"idempotencyKey":"op_1"}'

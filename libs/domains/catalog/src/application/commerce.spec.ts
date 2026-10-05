@@ -21,7 +21,9 @@ import { DescribeOrganizationCommerce } from './describe-organization-commerce.j
 import { GetMyOrganizationCommerce } from './get-my-organization-commerce.js';
 import { MigrateRevision } from './migrate-revision.js';
 import { PublishRevision } from './publish-revision.js';
+import { PrepareBillingSale } from './prepare-billing-sale.js';
 import { PurchaseOffer } from './purchase-offer.js';
+import { RecordBillingPurchase } from './record-billing-purchase.js';
 import { PutOfferTranslation } from './put-offer-translation.js';
 import { RefundPurchase } from './refund-purchase.js';
 import { Subscribe } from './subscribe.js';
@@ -114,6 +116,8 @@ function setup() {
     change: new ChangeSubscription(deps),
     cancel: new CancelSubscription(store, engine, clock),
     purchase: new PurchaseOffer(deps),
+    prepareSale: new PrepareBillingSale(deps),
+    recordBillingPurchase: new RecordBillingPurchase(store, engine, clock),
     refund: new RefundPurchase(store, engine, clock),
     migrate: new MigrateRevision(offers, revisions, store, engine, clock),
     describe: describeCommerce,
@@ -588,6 +592,102 @@ describe('catalog for a pricing page', () => {
     await expect(context.browse.get({ offerKey: 'EU_ONLY', marketKey: 'US' })).rejects.toThrow(
       OfferNotFoundError,
     );
+  });
+});
+
+describe('sales confirmed by billing', () => {
+  it('prepares a sale from the catalog declaration only', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    await context.createOffer.execute({
+      key: 'credits-5000',
+      kind: 'add_on',
+      name: '5000 credits',
+      entitlements: [],
+      allocations: [],
+    });
+    const pack = (
+      await context.addPrice.execute({
+        offerKey: 'credits-5000',
+        type: 'one_time',
+        amount: 2000,
+        currency: 'EUR',
+      })
+    ).price;
+    await expect(
+      context.prepareSale.execute({ organizationId: 'org_x', priceId: pack.id }),
+    ).resolves.toMatchObject({ sellable: true, type: 'one_time', amount: 2000, currency: 'EUR' });
+    await expect(
+      context.prepareSale.execute({ organizationId: 'org_x', priceId: 'prc_none' }),
+    ).resolves.toEqual({ sellable: false, reason: 'PRICE_NOT_FOUND' });
+    await context.subscribe.execute({
+      organizationId: 'org_x',
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    const team = await offerIn(context, 'TEAM', 'main');
+    await expect(
+      context.prepareSale.execute({ organizationId: 'org_x', priceId: team.id }),
+    ).resolves.toEqual({ sellable: false, reason: 'GROUP_ALREADY_ACTIVE' });
+  });
+
+  it('records a paid sale once per reference, at the revision that was sold', async () => {
+    const context = setup();
+    await context.createOffer.execute({
+      key: 'credits-5000',
+      kind: 'add_on',
+      name: '5000 credits',
+      entitlements: [],
+      allocations: [
+        {
+          unit: 'credits',
+          amount: 5000,
+          cadence: 'once',
+          expiration: 'never',
+          expirationDays: null,
+        },
+      ],
+    });
+    const pack = (
+      await context.addPrice.execute({
+        offerKey: 'credits-5000',
+        type: 'one_time',
+        amount: 2000,
+        currency: 'EUR',
+      })
+    ).price;
+    const sale = await context.prepareSale.execute({ organizationId: 'org_x', priceId: pack.id });
+    if (!sale.sellable) {
+      throw new Error('expected a sellable price');
+    }
+    // A new revision published after the checkout does not change what was sold.
+    await context.publish.execute({
+      offerKey: 'credits-5000',
+      entitlements: [],
+      allocations: [
+        {
+          unit: 'credits',
+          amount: 6000,
+          cadence: 'once',
+          expiration: 'never',
+          expirationDays: null,
+        },
+      ],
+    });
+    const record = () =>
+      context.recordBillingPurchase.execute({
+        organizationId: 'org_x',
+        revisionId: sale.revisionId,
+        priceId: sale.priceId,
+        quantity: 1,
+        reference: 'bpu_1',
+      });
+    const first = await record();
+    const again = await record();
+    expect(again.purchaseId).toBe(first.purchaseId);
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.purchases.map((item) => item.revision.number)).toEqual([1]);
+    expect(credits(view)).toBe(5000);
   });
 });
 

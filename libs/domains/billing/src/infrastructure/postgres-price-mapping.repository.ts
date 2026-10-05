@@ -16,6 +16,22 @@ export class PostgresPriceMappingRepository implements PriceMappingRepository {
     return rows.map((row) => PriceMapping.restore(row));
   }
 
+  async find(
+    catalogPriceId: string,
+    providerConfigurationId: string,
+  ): Promise<PriceMapping | null> {
+    const [row] = await this.db
+      .select()
+      .from(billingPriceMappings)
+      .where(
+        and(
+          eq(billingPriceMappings.catalogPriceId, catalogPriceId),
+          eq(billingPriceMappings.providerConfigurationId, providerConfigurationId),
+        ),
+      );
+    return row ? PriceMapping.restore(row) : null;
+  }
+
   async put(mapping: PriceMapping): Promise<void> {
     const state = mapping.toState();
     await this.db

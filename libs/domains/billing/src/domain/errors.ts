@@ -59,6 +59,50 @@ export class PriceMappingNotFoundError extends Error {
   }
 }
 
+export class CheckoutNotFoundError extends Error {
+  constructor() {
+    super('Checkout not found');
+  }
+}
+
+// The catalog refuses the sale, or the price cannot be paid (no mapping, not one-time yet).
+export class NotPayableError extends Error {
+  constructor(readonly reason: string) {
+    super(`This price cannot be paid: ${reason}`);
+  }
+}
+
+// The provider's checkout says something else than what was sold: nothing is granted.
+export class CheckoutMismatchError extends Error {
+  constructor(field: string) {
+    super(`The provider's checkout differs from the sale on ${field}`);
+  }
+}
+
+export class OrganizationNotFoundError extends Error {
+  constructor() {
+    super('Organization not found');
+  }
+}
+
+export class PersonNotAuthenticatedError extends Error {
+  constructor() {
+    super('The session is invalid or has expired');
+  }
+}
+
+export class AccessPendingError extends Error {
+  constructor() {
+    super('This account is on the waitlist: access is not granted yet');
+  }
+}
+
+export class PermissionDeniedError extends Error {
+  constructor(readonly permission: string) {
+    super(`Permission "${permission}" is required`);
+  }
+}
+
 export class WebhookSignatureError extends Error {
   constructor() {
     super('Invalid webhook signature');
