@@ -50,6 +50,15 @@ type ActorContext = {
 }
 ```
 
+### Roles and permissions
+
+Roles are instance data managed through the admin API: a name, a scope (`organization` or `project`) and permissions. Platform enforces its own permissions (`GET /v1/admin/permissions`); custom permissions `prefix:name` are stored and returned (`permissions` of an organization) for the customer's backend to enforce.
+
+- The built-in `owner` role always holds every permission and cannot be changed; built-in roles cannot be deleted, nor roles still assigned.
+- Only owners give, change or remove the owner role; an organization always keeps one owner.
+- A person who is not a member gets `ORGANIZATION_NOT_FOUND`: an organization's existence is not disclosed.
+- A person on the waitlist gets `ACCESS_PENDING` on every organization route.
+
 ## Multi-tenancy
 
 Tenant boundary:
@@ -60,13 +69,17 @@ organizationId
 
 Every tenant-owned resource must be scoped to an organization.
 
-Use PostgreSQL RLS as an additional isolation boundary.
-
-Tenant-aware database operations use:
+Use PostgreSQL RLS as an additional isolation boundary. Tenant-owned tables enable and **force** row level security; their policies read two transaction-local settings, set by `withTenantContext` (`libs/shared/database`):
 
 ```sql
-SET LOCAL app.organization_id = 'org_xxx';
+select set_config('app.organization_id', 'org_xxx', true), set_config('app.account_id', 'usr_xxx', true);
 ```
+
+- `app.organization_id`: rows of that organization; set only once the use case has checked the person's membership.
+- `app.account_id`: the account's own memberships and the organizations it belongs to.
+- Without a context, nothing is visible and nothing can be written.
+
+Superusers and roles with `BYPASSRLS` ignore every policy: the API's database user must have neither (docs/DEPLOY.md → Database). Integration tests check the policies with such a restricted role.
 
 Never disable RLS to simplify repository implementation.
 
@@ -173,7 +186,7 @@ Production DB access should be restricted with:
 
 - TLS;
 - private networking/firewalls where supported;
-- least-privilege credentials;
+- least-privilege credentials (the API and worker user is neither superuser nor `BYPASSRLS`);
 - separate environment credentials.
 
 ## Dependency security

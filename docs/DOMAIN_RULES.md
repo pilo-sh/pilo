@@ -21,11 +21,30 @@
 
 ---
 
+5. Chaque front choisit son libellé (« workspace » pour Pilo) ; le concept Platform reste Organization.
+6. Une personne avec accès reçoit une Organization à sa première visite si l'instance l'active (`autoCreateOrganization`), une seule fois par compte.
+7. La suppression d'une Organization est logique (`deletedAt`, `deletedBy`).
+8. Une personne encore en liste d'attente (WAITLIST) n'accède à aucune Organization.
+
+---
+
 ## Membership
 
-1. Une Membership relie un User à une Organization.
+1. Une Membership relie un User à une Organization, avec un rôle de portée `organization`.
 2. Les rôles et permissions sont évalués dans le contexte d'une Organization.
 3. Une Membership ne doit jamais donner implicitement accès à une autre Organization.
+4. Une Organization garde toujours au moins un owner ; seuls les owners donnent ou retirent le rôle owner.
+5. Tout membre peut quitter l'Organization, sauf le dernier owner.
+
+---
+
+## Roles
+
+1. Un rôle est une donnée de l'instance : nom, portée (`organization` ou `project`) et permissions.
+2. Les rôles par défaut (owner, admin, member ; editor, viewer pour les projets) sont créés par la migration. Ils sont modifiables, sauf owner, mais jamais supprimables.
+3. Un rôle d'organisation peut contenir des permissions de projet : elles s'appliquent aux projets visibles par le membre.
+4. Les permissions personnalisées (`prefix:name`) sont stockées et renvoyées par Platform ; le backend du client les applique.
+5. Un rôle encore attribué ne peut pas être supprimé ; les noms sont uniques par portée.
 
 ---
 

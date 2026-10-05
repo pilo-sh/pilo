@@ -327,6 +327,8 @@ Possible providers include:
 
 Avoid unnecessary provider-specific PostgreSQL extensions.
 
+Database user: the API and the worker connect with a user that is neither superuser nor `BYPASSRLS`, otherwise row level security does not apply (docs/SECURITY.md → Multi-tenancy). It may own the tables: row level security is forced on tenant-owned tables. Managed providers' default admin users are often superusers or `BYPASSRLS`: create a dedicated user for the instance.
+
 ## Stateless vs stateful portability
 
 Stateless:
