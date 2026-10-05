@@ -35691,7 +35691,7 @@
                     }
                   },
                   "metadata": {
-                    "description": "Not interpreted (4 KB at most).",
+                    "description": "Informative, not interpreted (4 KB at most). Excluded from idempotency: a retry keeps the first metadata.",
                     "type": "object",
                     "propertyNames": {
                       "type": "string"

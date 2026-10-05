@@ -40,6 +40,8 @@ export class RecordUsageEvent {
       throw new UnknownSourceError(input.source);
     }
     await access.assertExists(input.organizationId);
+    // The fields that make the event and its cost: metadata is informative and stays out, so
+    // a retry with another trace id is still the same event (the first metadata is kept).
     const payloadHash = hasher.hash({
       source: input.source,
       id: input.id,
@@ -47,7 +49,6 @@ export class RecordUsageEvent {
       projectId: input.projectId ?? null,
       occurredAt: input.occurredAt.toISOString(),
       items: input.items,
-      metadata: input.metadata ?? {},
     });
     const now = this.deps.clock?.() ?? new Date();
     const [activeMeters, version, allocations] = await Promise.all([

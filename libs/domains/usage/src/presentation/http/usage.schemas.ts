@@ -108,10 +108,10 @@ export const recordUsageSchema = z.strictObject({
     )
     .min(1)
     .max(MAX_EVENT_ITEMS),
-  metadata: z
-    .record(z.string(), z.unknown())
-    .optional()
-    .meta({ description: 'Not interpreted (4 KB at most).' }),
+  metadata: z.record(z.string(), z.unknown()).optional().meta({
+    description:
+      'Informative, not interpreted (4 KB at most). Excluded from idempotency: a retry keeps the first metadata.',
+  }),
 });
 
 export const usageReportQuerySchema = z.strictObject({

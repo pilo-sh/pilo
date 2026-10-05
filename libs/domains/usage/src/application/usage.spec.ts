@@ -118,6 +118,11 @@ describe('usage events', () => {
     expect(again).toMatchObject({ created: false, availableMicro: 7_000_000 });
     expect(again.event.id).toBe(first.event.id);
     await expect(context.record.execute(tokens(301))).rejects.toThrow(UsageEventConflictError);
+    // Metadata is informative: a retry with other metadata is the same event, kept as first
+    // written.
+    const traced = await context.record.execute({ ...tokens(300), metadata: { traceId: 'B' } });
+    expect(traced.event.id).toBe(first.event.id);
+    expect(traced.event.toState().metadata).toEqual({});
     expect(context.store.ledger.map((entry) => [entry.kind, entry.amountMicro])).toEqual([
       ['grant', 10_000_000],
       ['consumption', -3_000_000],

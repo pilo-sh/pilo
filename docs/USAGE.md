@@ -60,13 +60,16 @@ POST /v1/usage-events
     { "meter": "llm.output_tokens", "quantity": 5420, "dimensions": { "provider": "p1", "model": "m1" } },
     { "meter": "sandbox.seconds", "quantity": 42.5 }
   ],
-  "metadata": { … }                     ← facultatif, non interprété
+  "metadata": { … }                     ← facultatif, informatif, hors empreinte
 }
 → 201 { id, credits, pricingVersion, items, available }
 ```
 
 - `reservationId` arrive avec l'étape C.
-- Unicité sur `(source, id)`, toutes organisations confondues : un id réutilisé pour une autre organisation est un contenu différent. Même clé et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`. La comparaison se fait sur une empreinte du contenu.
+- Unicité sur `(source, id)`, toutes organisations confondues : un producteur émet des ids uniques dans tout l'espace de sa source (UUID, ULID, ou un id d'opération déjà unique). Piège à éviter : `orgA: event-42` puis `orgB: event-42` ; le second a un contenu différent, il est refusé.
+- Même id et même contenu → 200 avec le résultat déjà enregistré ; contenu différent → 409 `USAGE_EVENT_CONFLICT`.
+- Le contenu se compare sur une empreinte canonique (clés triées, sha256) des champs sémantiques : source, id, organisation, projet, `occurredAt` et les lignes (compteur, quantité, dimensions). Les dimensions y figurent puisqu'elles choisissent le tarif.
+- `metadata` est informative, non interprétée et **exclue de l'empreinte**. En cas de renvoi d'un événement existant, la metadata originale est conservée (première écriture gagnante) : un renvoi ne modifie jamais l'événement.
 - Un événement est toujours enregistré : la consommation a déjà eu lieu (§ 10).
 
 ## 5. Dimensions
