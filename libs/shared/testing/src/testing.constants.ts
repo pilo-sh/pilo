@@ -10,3 +10,7 @@ export const MAILPIT_WAIT_TIMEOUT_MS = 20_000;
 
 // pg-boss job table (schema installed by tools/migrate).
 export const JOBS_TABLE = 'pgboss.job';
+
+// Tables holding rows seeded by migrations, with the condition selecting the rows tests add.
+// Tests changing seeded rows restore them.
+export const SEEDED_TABLES: Record<string, string> = { roles: 'key is null' };

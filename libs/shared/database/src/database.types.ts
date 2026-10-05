@@ -9,3 +9,12 @@ export interface DatabaseConnection {
   pool: Pool;
   db: Database;
 }
+
+export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+// Who a tenant-aware query runs for: the row level security policies only expose the rows
+// of this organization and/or this account.
+export interface TenantContext {
+  organizationId?: string;
+  accountId?: string;
+}
