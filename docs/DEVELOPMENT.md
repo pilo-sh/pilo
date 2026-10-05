@@ -238,6 +238,11 @@ curl -s -X POST localhost:3000/v1/admin/usage/pricing-versions -H "$ADMIN" -H 'c
 curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
   -d '{"id":"task_1","organizationId":"org_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
+
+# Reserve before an operation, report usage against the reservation, then settle (API key)
+curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations -H "Authorization: Bearer $KEY" \
+  -H 'content-type: application/json' -d '{"amount":500,"idempotencyKey":"op_1"}'
+curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations/crs_…/settle -H "Authorization: Bearer $KEY"
 ```
 
 ## HTTP contract

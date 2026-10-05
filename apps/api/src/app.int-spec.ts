@@ -2746,6 +2746,134 @@ describe('Platform API', () => {
         .expect(404);
     });
 
+    it('reserves, settles and releases credits', async () => {
+      const r = await organizationOf('Dan', '203.0.113.99');
+      await setUpUsage();
+      await http()
+        .post(`/v1/admin/organizations/${r.organizationId}/credit-grants`)
+        .set(admin)
+        .send({ credits: 100, reason: 'Trial' })
+        .expect(201);
+      const reservations = `/v1/organizations/${r.organizationId}/credit-reservations`;
+      const reserve = (body: object) => http().post(reservations).set(runtime()).send(body);
+
+      const created = await reserve({
+        amount: 60,
+        idempotencyKey: 'op_1',
+        reference: 'build 1',
+      }).expect(201);
+      expect(created.body).toMatchObject({
+        id: expect.stringMatching(/^crs_/),
+        source: 'backend',
+        status: 'PENDING',
+        amount: 60,
+        consumed: 0,
+        held: 60,
+      });
+      const replay = await reserve({
+        amount: 60,
+        idempotencyKey: 'op_1',
+        reference: 'build 1',
+      }).expect(200);
+      expect(replay.body.id).toBe(created.body.id);
+      const conflict = await reserve({ amount: 61, idempotencyKey: 'op_1' }).expect(409);
+      expect(conflict.body.code).toBe('RESERVATION_CONFLICT');
+      const short = await reserve({ amount: 50, idempotencyKey: 'op_2' }).expect(402);
+      expect(short.body).toMatchObject({
+        code: 'INSUFFICIENT_CREDITS',
+        details: { available: 40 },
+      });
+
+      // 5 000 large-model tokens: 20 credits, counted against the reservation.
+      await reportUsage(r.organizationId, {
+        ...usageTokens('build-1', 5000),
+        reservationId: created.body.id,
+      }).expect(201);
+      const unknown = await reportUsage(r.organizationId, {
+        ...usageTokens('build-x', 1),
+        reservationId: 'crs_00000000000000000000000000',
+      }).expect(422);
+      expect(unknown.body.code).toBe('UNKNOWN_RESERVATION');
+      const shown = await http()
+        .get(`${reservations}/${created.body.id}`)
+        .set(runtime())
+        .expect(200);
+      expect(shown.body).toMatchObject({ consumed: 20, held: 40 });
+      const credits = await http()
+        .get(`/v1/organizations/${r.organizationId}/credits`)
+        .set(r.owner.as())
+        .expect(200);
+      expect(credits.body).toMatchObject({ available: 80, reserved: 40 });
+      // The 20 already consumed are not held twice: 80 − 40 = 40 reservable.
+      const partial = await reserve({ amount: 41, idempotencyKey: 'op_41' }).expect(402);
+      expect(partial.body.details).toEqual({ available: 40 });
+      // An event of another organization cannot use the reservation.
+      const elsewhere = await organizationOf('Eli', '203.0.113.100');
+      const foreign = await reportUsage(elsewhere.organizationId, {
+        ...usageTokens('build-foreign', 1),
+        reservationId: created.body.id,
+      }).expect(422);
+      expect(foreign.body.code).toBe('UNKNOWN_RESERVATION');
+
+      const settled = await http()
+        .post(`${reservations}/${created.body.id}/settle`)
+        .set(runtime())
+        .expect(200);
+      expect(settled.body).toMatchObject({ status: 'SETTLED', consumed: 20, held: 0 });
+      await http().post(`${reservations}/${created.body.id}/settle`).set(runtime()).expect(200);
+      const closed = await http()
+        .post(`${reservations}/${created.body.id}/release`)
+        .set(runtime())
+        .expect(409);
+      expect(closed.body).toMatchObject({
+        code: 'RESERVATION_CLOSED',
+        details: { status: 'SETTLED' },
+      });
+      // Settled is final: no new event; a retry of a recorded one is still answered.
+      const late = await reportUsage(r.organizationId, {
+        ...usageTokens('build-late', 1),
+        reservationId: created.body.id,
+      }).expect(409);
+      expect(late.body.code).toBe('RESERVATION_CLOSED');
+      await reportUsage(r.organizationId, {
+        ...usageTokens('build-1', 5000),
+        reservationId: created.body.id,
+      }).expect(200);
+
+      // Released: the capacity comes back; ALLOW_DEBT adds the debt limit.
+      const second = await reserve({ amount: 80, idempotencyKey: 'op_3' }).expect(201);
+      await http().post(`${reservations}/${second.body.id}/release`).set(runtime()).expect(200);
+      await http()
+        .put('/v1/admin/usage/settings')
+        .set(admin)
+        .send({ reservationPolicy: 'ALLOW_DEBT', debtLimit: 10 })
+        .expect(200);
+      await reserve({ amount: 90, idempotencyKey: 'op_4' }).expect(201);
+      const settings = await http().get('/v1/admin/usage/settings').set(admin).expect(200);
+      expect(settings.body).toMatchObject({
+        unitName: 'Tokens',
+        reservationPolicy: 'ALLOW_DEBT',
+        debtLimit: 10,
+        reservationDefaultTtlSeconds: 3600,
+      });
+
+      // Another source's key never sees the reservation.
+      const other = await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Worker' });
+      await http()
+        .post('/v1/admin/usage/sources')
+        .set(admin)
+        .send({ key: 'worker', displayName: 'Worker' })
+        .expect(201);
+      await http()
+        .put(`/v1/admin/usage/sources/worker/credentials/${other.body.id}`)
+        .set(admin)
+        .expect(200);
+      await http()
+        .get(`${reservations}/${created.body.id}`)
+        .set({ authorization: `Bearer ${other.body.secret}` })
+        .expect(404);
+    });
+
     it('imports a purchased credit pack once, repaying the debt first', async () => {
       const z = await organizationOf('Cid', '203.0.113.98');
       await setUpUsage();

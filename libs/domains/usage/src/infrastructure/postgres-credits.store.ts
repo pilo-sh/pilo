@@ -13,10 +13,11 @@ import type {
 import { DAY_IN_MS } from '../application/usage.constants.js';
 import { assertSafeMicro } from '../domain/micro.js';
 import { NO_PROJECT } from './usage.constants.js';
-import { toEvent, toGrant, toLedgerEntry } from './usage.mapping.js';
+import { toEvent, toGrant, toLedgerEntry, toReservation } from './usage.mapping.js';
 import {
   creditGrants,
   creditLedger,
+  creditReservations,
   usageAccounts,
   usageDailyAggregates,
   usageEvents,
@@ -103,6 +104,54 @@ export class PostgresCreditsStore implements CreditsStore {
           .onConflictDoNothing({ target: [usageEvents.source, usageEvents.externalId] })
           .returning({ id: usageEvents.id });
         return inserted.length > 0;
+      },
+      pendingReservations: async () =>
+        (
+          await tx
+            .select()
+            .from(creditReservations)
+            .where(
+              and(
+                eq(creditReservations.organizationId, organizationId),
+                eq(creditReservations.status, 'PENDING'),
+              ),
+            )
+        ).map(toReservation),
+      findReservation: async (id) => {
+        const [row] = await tx
+          .select()
+          .from(creditReservations)
+          .where(
+            and(
+              eq(creditReservations.organizationId, organizationId),
+              eq(creditReservations.id, id),
+            ),
+          );
+        return row ? toReservation(row) : null;
+      },
+      findReservationByKey: async (sourceKey, idempotencyKey) => {
+        const [row] = await tx
+          .select()
+          .from(creditReservations)
+          .where(
+            and(
+              eq(creditReservations.sourceKey, sourceKey),
+              eq(creditReservations.idempotencyKey, idempotencyKey),
+            ),
+          );
+        return row ? toReservation(row) : null;
+      },
+      insertReservation: async (reservation) => {
+        const inserted = await tx
+          .insert(creditReservations)
+          .values(reservation.toState())
+          .onConflictDoNothing()
+          .returning({ id: creditReservations.id });
+        return inserted.length > 0;
+      },
+      saveReservation: async (reservation) => {
+        const { id, ...state } = reservation.toState();
+        await tx.update(creditReservations).set(state).where(eq(creditReservations.id, id));
       },
       addToAggregates: async (event) => {
         const state = event.toState();

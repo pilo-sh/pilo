@@ -66,6 +66,7 @@ mkt_   market
 uev_   usage event
 grt_   credit grant
 led_   credit ledger entry
+crs_   credit reservation
 key_   API key
 ear_   early access request
 ctm_   contact message

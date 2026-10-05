@@ -71,6 +71,39 @@ export class CredentialLinkedElsewhereError extends Error {
 // The authenticated API key may not report for this source.
 export class SourceForbiddenError extends Error {}
 
+// The reservation does not fit in the reservable capacity (in micro-credits).
+export class InsufficientCreditsError extends Error {
+  constructor(readonly capacityMicro: number) {
+    super('Not enough credits to reserve this amount');
+  }
+}
+
+export class ReservationNotFoundError extends Error {
+  constructor() {
+    super('Reservation not found');
+  }
+}
+
+// A usage event names a reservation that does not exist for this organization and source.
+export class UnknownReservationError extends Error {
+  constructor(reservationId: string) {
+    super(`Unknown reservation "${reservationId}"`);
+  }
+}
+
+export class ReservationConflictError extends Error {
+  constructor() {
+    super('This idempotency key was already used with a different content');
+  }
+}
+
+// Settling a released or expired reservation, or releasing a settled one.
+export class ReservationClosedError extends Error {
+  constructor(readonly status: string) {
+    super(`This reservation is already ${status.toLowerCase()}`);
+  }
+}
+
 export class UsageEventConflictError extends Error {
   constructor() {
     super('This event id was already used with a different content');

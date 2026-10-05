@@ -1,4 +1,5 @@
 import { CreditGrant } from '../domain/credit-grant.js';
+import { CreditReservation } from '../domain/credit-reservation.js';
 import { Meter } from '../domain/meter.js';
 import { PricingVersion } from '../domain/pricing-version.js';
 import { UsageEvent } from '../domain/usage-event.js';
@@ -9,6 +10,7 @@ import type {
   LedgerRow,
   MeterRow,
   PricingVersionRow,
+  ReservationRow,
   SourceRow,
   UsageEventRow,
 } from './usage.types.js';
@@ -35,4 +37,8 @@ export function toGrant(row: CreditGrantRow): CreditGrant {
 
 export function toLedgerEntry(row: LedgerRow): LedgerEntryState {
   return { ...row, kind: row.kind as LedgerKind };
+}
+
+export function toReservation(row: ReservationRow): CreditReservation {
+  return CreditReservation.restore(row);
 }

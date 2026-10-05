@@ -47,6 +47,7 @@ export const ERROR_ENVELOPE_SCHEMA: SchemaObject = {
 export const ERROR_RESPONSE_DESCRIPTIONS: Record<number, string> = {
   400: 'Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).',
   401: 'Missing or invalid credentials (`UNAUTHENTICATED`).',
+  402: 'Not enough credits (`INSUFFICIENT_CREDITS`); `details.available` gives what can still be reserved.',
   404: 'Resource not found.',
   409: 'Business or resource conflict.',
   422: 'Value not allowed by the instance configuration.',

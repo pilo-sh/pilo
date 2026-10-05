@@ -4,6 +4,7 @@ import { CreditsEngine } from './application/credits-engine.js';
 import { DefineMeter } from './application/define-meter.js';
 import { GetMyCredits } from './application/get-my-credits.js';
 import { GetOrganizationCredits } from './application/get-organization-credits.js';
+import { GetReservation } from './application/get-reservation.js';
 import { GetUsageReport } from './application/get-usage-report.js';
 import { GetUsageSettings } from './application/get-usage-settings.js';
 import { GrantCredits } from './application/grant-credits.js';
@@ -16,6 +17,9 @@ import { OrganizationAccess } from './application/organization-access.js';
 import { PublishPricingVersion } from './application/publish-pricing-version.js';
 import { RecordUsageEvent } from './application/record-usage-event.js';
 import { RegisterSource } from './application/register-source.js';
+import { ReleaseReservation } from './application/release-reservation.js';
+import { ReserveCredits } from './application/reserve-credits.js';
+import { SettleReservation } from './application/settle-reservation.js';
 import { UnlinkSourceCredential } from './application/unlink-source-credential.js';
 import { UpdateMeter } from './application/update-meter.js';
 import { UpdateSource } from './application/update-source.js';
@@ -51,6 +55,7 @@ import { PostgresPricingVersionRepository } from './infrastructure/postgres-pric
 import { PostgresUsageSettingsRepository } from './infrastructure/postgres-usage-settings.repository.js';
 import { PostgresUsageSourceRepository } from './infrastructure/postgres-usage-source.repository.js';
 import { CreditsAdminController } from './presentation/http/credits-admin.controller.js';
+import { CreditReservationsController } from './presentation/http/credit-reservations.controller.js';
 import { CreditsController } from './presentation/http/credits.controller.js';
 import { UsageAdminController } from './presentation/http/usage-admin.controller.js';
 import { UsageEventsController } from './presentation/http/usage-events.controller.js';
@@ -64,6 +69,7 @@ import { UsageEventsController } from './presentation/http/usage-events.controll
     CreditsAdminController,
     UsageEventsController,
     CreditsController,
+    CreditReservationsController,
   ],
   providers: [
     {
@@ -195,6 +201,41 @@ import { UsageEventsController } from './presentation/http/usage-events.controll
       useFactory: (access: OrganizationAccess, store: CreditsStore) =>
         new GetUsageReport(access, store),
       inject: [OrganizationAccess, CREDITS_STORE],
+    },
+    {
+      provide: ReserveCredits,
+      useFactory: (
+        access: OrganizationAccess,
+        sources: UsageSourceRepository,
+        store: CreditsStore,
+        engine: CreditsEngine,
+        hasher: PayloadHasher,
+      ) => new ReserveCredits({ access, sources, store, engine, hasher }),
+      inject: [
+        OrganizationAccess,
+        USAGE_SOURCE_REPOSITORY,
+        CREDITS_STORE,
+        CreditsEngine,
+        PAYLOAD_HASHER,
+      ],
+    },
+    {
+      provide: GetReservation,
+      useFactory: (sources: UsageSourceRepository, store: CreditsStore) =>
+        new GetReservation(sources, store),
+      inject: [USAGE_SOURCE_REPOSITORY, CREDITS_STORE],
+    },
+    {
+      provide: SettleReservation,
+      useFactory: (sources: UsageSourceRepository, store: CreditsStore) =>
+        new SettleReservation(sources, store),
+      inject: [USAGE_SOURCE_REPOSITORY, CREDITS_STORE],
+    },
+    {
+      provide: ReleaseReservation,
+      useFactory: (sources: UsageSourceRepository, store: CreditsStore) =>
+        new ReleaseReservation(sources, store),
+      inject: [USAGE_SOURCE_REPOSITORY, CREDITS_STORE],
     },
     {
       provide: RecordUsageEvent,

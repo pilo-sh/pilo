@@ -1,6 +1,8 @@
 import { generateId } from '@pilo-platform/ids';
 import { CreditAccount } from '../domain/credit-account.js';
 import { CreditGrant } from '../domain/credit-grant.js';
+import { addMicro } from '../domain/micro.js';
+import type { UsageSettings } from '../domain/usage-settings.js';
 import {
   CREDIT_GRANT_ID_PREFIX,
   LEDGER_ENTRY_ID_PREFIX,
@@ -53,7 +55,7 @@ export class CreditsEngine {
       this.fetchAllocations(organizationId),
       this.settings.get(),
     ]);
-    return { allocations, unitName: settings.unitName };
+    return { allocations, settings };
   }
 
   // Brings the account up to date and returns it with the grants it holds.
@@ -115,7 +117,32 @@ export class CreditsEngine {
     }
     await credits.setDebt(account.debtMicro);
     await credits.appendLedger(ledger);
+    // Reservations expire lazily too; expiry writes nothing to the ledger.
+    for (const reservation of await credits.pendingReservations()) {
+      if (reservation.expireIfDue(now)) {
+        await credits.saveReservation(reservation);
+      }
+    }
     return account;
+  }
+
+  // What pending reservations still hold.
+  async reservedMicro(credits: OrganizationCredits, now: Date): Promise<number> {
+    return (await credits.pendingReservations()).reduce(
+      (sum, reservation) => addMicro(sum, reservation.heldMicro(now), 'The reserved credits'),
+      0,
+    );
+  }
+
+  // What a new reservation may engage: available credits (minus debt) not held by pending
+  // reservations, plus the debt limit under ALLOW_DEBT. Grants are never touched.
+  capacityMicro(
+    account: CreditAccount,
+    reservedMicro: number,
+    settings: UsageSettings,
+    now: Date,
+  ): number {
+    return account.available(now) - reservedMicro + settings.overdraftMicro;
   }
 
   async view(
@@ -123,7 +150,7 @@ export class CreditsEngine {
     account: CreditAccount,
     prepared: {
       allocations: { credits: CreditAllocation[]; meters: MeterInclusion[] };
-      unitName: string;
+      settings: UsageSettings;
     },
     now: Date,
   ): Promise<CreditsView> {
@@ -169,7 +196,8 @@ export class CreditsEngine {
       }),
     );
     return {
-      unitName: prepared.unitName,
+      unitName: prepared.settings.unitName,
+      reservedMicro: await this.reservedMicro(credits, now),
       availableMicro: account.available(now),
       debtMicro: account.debtMicro,
       period,

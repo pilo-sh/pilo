@@ -5,16 +5,21 @@ import {
   DESCRIPTION_MAX_LENGTH,
   EXTERNAL_ID_MAX_LENGTH,
   GRANT_REASON_MAX_LENGTH,
+  IDEMPOTENCY_KEY_MAX_LENGTH,
   LEDGER_KINDS,
   MAX_EVENT_ITEMS,
   MAX_RULES_PER_VERSION,
   NAME_MAX_LENGTH,
+  RESERVATION_POLICIES,
+  RESERVATION_REFERENCE_MAX_LENGTH,
+  RESERVATION_STATUSES,
   UNIT_MAX_LENGTH,
   UNIT_NAME_MAX_LENGTH,
 } from '../../domain/usage.constants.js';
 import {
   METER_KEY_EXAMPLE,
   ORGANIZATION_ID_EXAMPLE,
+  RESERVATION_ID_EXAMPLE,
   SOURCE_KEY_EXAMPLE,
 } from './usage.constants.js';
 
@@ -74,10 +79,21 @@ export const publishPricingSchema = z.strictObject({
 });
 
 export const usageSettingsSchema = z.strictObject({
-  unitName: z.string().min(1).max(UNIT_NAME_MAX_LENGTH).meta({
+  unitName: z.string().min(1).max(UNIT_NAME_MAX_LENGTH).optional().meta({
     description: 'Name of the commercial unit shown to customers.',
     example: 'Acme Token',
   }),
+  reservationPolicy: z.enum(RESERVATION_POLICIES).optional().meta({
+    description:
+      '`DENY_OVER_AVAILABLE`: a reservation fits in the available credits. `ALLOW_DEBT`: it may also use the debt limit.',
+  }),
+  debtLimit: z
+    .number()
+    .nonnegative()
+    .optional()
+    .meta({ description: 'In credits: how far reservations may go into debt under `ALLOW_DEBT`.' }),
+  reservationDefaultTtlSeconds: z.number().int().optional().meta({ example: 3600 }),
+  reservationMaxTtlSeconds: z.number().int().optional().meta({ example: 86_400 }),
 });
 
 export const grantCreditsSchema = z.strictObject({
@@ -114,6 +130,11 @@ export const recordUsageSchema = z.strictObject({
     )
     .min(1)
     .max(MAX_EVENT_ITEMS),
+  reservationId: z.string().min(1).nullable().optional().meta({
+    description:
+      'A pending reservation of the same organization and source: the event cost counts against it. A settled, released or expired one: `RESERVATION_CLOSED`.',
+    example: RESERVATION_ID_EXAMPLE,
+  }),
   metadata: z.record(z.string(), z.unknown()).optional().meta({
     description:
       'Informative, not interpreted (4 KB at most). Excluded from idempotency: a retry keeps the first metadata.',
@@ -168,7 +189,49 @@ export const pricingVersionResponseSchema = z.object({
 
 export const usageSettingsResponseSchema = z.object({
   unitName: z.string(),
+  reservationPolicy: z.enum(RESERVATION_POLICIES),
+  debtLimit: z.number(),
+  reservationDefaultTtlSeconds: z.number().int(),
+  reservationMaxTtlSeconds: z.number().int(),
   updatedAt: z.iso.datetime().nullable(),
+});
+
+export const reserveCreditsSchema = z.strictObject({
+  amount: z.number().positive().meta({
+    description: 'Credits to engage, 6 decimals at most. Platform does not estimate it.',
+    example: 500,
+  }),
+  idempotencyKey: z.string().min(1).max(IDEMPOTENCY_KEY_MAX_LENGTH).meta({
+    description:
+      'Unique across the source: a retry with the same content returns the same reservation.',
+    example: 'op_123',
+  }),
+  reference: z
+    .string()
+    .max(RESERVATION_REFERENCE_MAX_LENGTH)
+    .nullable()
+    .optional()
+    .meta({ description: 'Free reference of the operation, not interpreted.' }),
+  expiresAt: z.iso
+    .datetime()
+    .nullable()
+    .optional()
+    .meta({ description: 'Defaults to the instance default; at most the instance maximum ahead.' }),
+});
+
+export const reservationResponseSchema = z.object({
+  id: z.string().meta({ example: RESERVATION_ID_EXAMPLE }),
+  organizationId: z.string(),
+  source: z.string(),
+  idempotencyKey: z.string(),
+  reference: z.string().nullable(),
+  status: z.enum(RESERVATION_STATUSES),
+  amount: credits('Credits reserved.'),
+  consumed: credits('Cost of the usage events attributed to the reservation.'),
+  held: credits('What the reservation still holds of the reservable capacity.'),
+  expiresAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+  closedAt: z.iso.datetime().nullable(),
 });
 
 export const usageEventResponseSchema = z.object({
@@ -193,7 +256,7 @@ export const usageEventResponseSchema = z.object({
 export const creditsResponseSchema = z.object({
   unitName: z.string().meta({ example: 'Acme Token' }),
   available: credits('Remaining credits of grants not expired, minus debt.'),
-  reserved: credits('Credits reserved by operations in progress (step C).'),
+  reserved: credits('Credits held by pending reservations.'),
   debt: credits('Consumption not covered by credits, repaid by the next grant.'),
   period: z
     .object({ start: z.iso.datetime(), end: z.iso.datetime() })
@@ -260,6 +323,8 @@ export const PRICING_VERSION_OPENAPI = toOpenApiSchema(pricingVersionResponseSch
 export const PRICING_VERSION_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(pricingVersionResponseSchema) }),
 );
+export const RESERVE_CREDITS_OPENAPI = toOpenApiSchema(reserveCreditsSchema, 'input');
+export const RESERVATION_RESPONSE_OPENAPI = toOpenApiSchema(reservationResponseSchema);
 export const USAGE_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(usageSettingsResponseSchema);
 export const USAGE_EVENT_RESPONSE_OPENAPI = toOpenApiSchema(usageEventResponseSchema);
 export const CREDITS_RESPONSE_OPENAPI = toOpenApiSchema(creditsResponseSchema);

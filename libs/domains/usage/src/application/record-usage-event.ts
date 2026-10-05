@@ -1,12 +1,9 @@
 import { generateId } from '@pilo-platform/ids';
-import {
-  SourceForbiddenError,
-  UnknownSourceError,
-  UsageEventConflictError,
-} from '../domain/errors.js';
+import { UnknownReservationError, UsageEventConflictError } from '../domain/errors.js';
 import { UsageEvent } from '../domain/usage-event.js';
 import { USAGE_EVENT_ID_PREFIX } from '../domain/usage.constants.js';
 import { type CreditsEngine, ledgerEntry } from './credits-engine.js';
+import { sourceOfKey } from './source-of-key.js';
 import type { OrganizationAccess } from './organization-access.js';
 import type {
   Clock,
@@ -39,19 +36,7 @@ export class RecordUsageEvent {
 
   async execute(input: RecordUsageInput): Promise<RecordUsageResult> {
     const { access, sources, meters, pricing, store, engine, hasher } = this.deps;
-    // The source is the authenticated key's: a caller never chooses it.
-    const source = await sources.findByCredential(input.apiKeyId);
-    if (!source) {
-      throw new SourceForbiddenError('This API key is not linked to any usage source');
-    }
-    if (input.source !== undefined && input.source !== source.key) {
-      throw new SourceForbiddenError(
-        `This API key reports for the usage source "${source.key}", not "${input.source}"`,
-      );
-    }
-    if (!source.active) {
-      throw new UnknownSourceError(source.key);
-    }
+    const source = await sourceOfKey(sources, input.apiKeyId, input.source);
     await access.assertExists(input.organizationId);
     // The fields that make the event and its cost: metadata is informative and stays out, so
     // a retry with another trace id is still the same event (the first metadata is kept).
@@ -62,6 +47,7 @@ export class RecordUsageEvent {
       projectId: input.projectId ?? null,
       occurredAt: input.occurredAt.toISOString(),
       items: input.items,
+      reservationId: input.reservationId ?? null,
     });
     const now = this.deps.clock?.() ?? new Date();
     const [activeMeters, version, allocations] = await Promise.all([
@@ -77,6 +63,15 @@ export class RecordUsageEvent {
         const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
         return { event: replay, created: false, availableMicro: account.available(now) };
       }
+      // Events remain the truth of consumption; a closed reservation accepts no new event (a
+      // retry of a recorded one was answered above).
+      const reservation = input.reservationId
+        ? await credits.findReservation(input.reservationId)
+        : null;
+      if (input.reservationId && reservation?.sourceKey !== source.key) {
+        throw new UnknownReservationError(input.reservationId);
+      }
+      reservation?.assertOpen(now);
       const event = UsageEvent.record({
         id: generateId(USAGE_EVENT_ID_PREFIX),
         organizationId: input.organizationId,
@@ -87,6 +82,7 @@ export class RecordUsageEvent {
         items: input.items,
         metadata: input.metadata ?? {},
         payloadHash,
+        reservationId: input.reservationId ?? null,
         pricing: version,
         activeMeters,
         now,
@@ -101,6 +97,10 @@ export class RecordUsageEvent {
         return { event: concurrent, created: false, availableMicro: account.available(now) };
       }
       const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
+      if (reservation) {
+        reservation.attribute(event.costMicro, now);
+        await credits.saveReservation(reservation);
+      }
       if (event.costMicro > 0) {
         const { taken } = account.consume(event.costMicro, now);
         await Promise.all(taken.map(({ grant }) => credits.saveGrant(grant)));

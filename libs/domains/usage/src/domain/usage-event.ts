@@ -25,6 +25,7 @@ export class UsageEvent {
     items: UsageItemInput[];
     metadata: Record<string, unknown>;
     payloadHash: string;
+    reservationId: string | null;
     pricing: PricingVersion | null;
     activeMeters: Set<string>;
     now: Date;
@@ -75,6 +76,7 @@ export class UsageEvent {
       costMicro: total,
       payloadHash: input.payloadHash,
       metadata: input.metadata,
+      reservationId: input.reservationId,
       recordedAt: input.now,
     });
   }
