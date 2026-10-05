@@ -212,7 +212,8 @@ credit_ledger
 ## 12. Renouvellement des allocations
 
 - Les allocations de crédits récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation ; les quantités incluses de compteurs se calculent sur la même période.
-- Renouvellement paresseux (à la lecture, à la réservation ou au débit après la fin de période), idempotent (une allocation par organisation, définition et période). Un job périodique pourra le compléter ; l'étape B ne s'appuie que sur le renouvellement paresseux.
+- Renouvellement **paresseux mais déterministe** : chaque interaction pertinente (`GET /v1/organizations/{id}/credits`, crédits côté admin, événement d'usage, octroi manuel) fait avancer les périodes du catalogue, puis importe exactement une fois les allocations manquantes. Le solde est donc toujours juste quand on le lit par l'API ; aucun cron n'est nécessaire à sa correction.
+- Platform ne garantit pas qu'une allocation soit matérialisée **à l'instant** du changement de période sans interaction. Un écran, un export ou un futur webhook qui lirait la base sans passer par les cas d'usage verrait l'état de la dernière interaction. Un job périodique pourra rendre l'état proactif ; il n'est pas nécessaire à la correction.
 - L'expiration (`end_of_period`, `never`, durée) vient de la définition ; les gestes manuels choisissent la leur.
 
 ## 13. Transitions et allocations
