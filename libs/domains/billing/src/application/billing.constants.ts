@@ -1,0 +1,22 @@
+import type { JobDefinition } from '@pilo-platform/jobs';
+import type { ProcessWebhookEventJob } from './billing.types.js';
+
+export const PROVIDER_CONFIGURATION_REPOSITORY = Symbol('PROVIDER_CONFIGURATION_REPOSITORY');
+export const BILLING_SETTINGS_REPOSITORY = Symbol('BILLING_SETTINGS_REPOSITORY');
+export const PRICE_MAPPING_REPOSITORY = Symbol('PRICE_MAPPING_REPOSITORY');
+export const WEBHOOK_EVENT_REPOSITORY = Symbol('WEBHOOK_EVENT_REPOSITORY');
+export const BILLING_PROVIDERS_REGISTRY = Symbol('BILLING_PROVIDERS_REGISTRY');
+
+// Ports implemented by apps/api with the catalog domain.
+export const BILLING_CATALOG_PRICES = Symbol('BILLING_CATALOG_PRICES');
+
+// The provider retries undelivered webhooks for days; processing failures are retried here
+// with backoff for about an hour, then stay FAILED in the inbox for the admin to see.
+export const PROCESS_WEBHOOK_EVENT_JOB: JobDefinition<ProcessWebhookEventJob> = {
+  name: 'billing.process-webhook-event',
+  retryLimit: 8,
+  retryDelaySeconds: 30,
+  retryBackoff: true,
+  expireInSeconds: 120,
+};
+export const WEBHOOK_EVENTS_PAGE_SIZE = 100;

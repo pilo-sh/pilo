@@ -239,6 +239,13 @@ curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -
   -d '{"id":"task_1","organizationId":"org_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
 
+# Billing: plug a Stripe test account into the local instance; `stripe listen` gives the webhook secret
+stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev
+curl -s -X PUT localhost:3000/v1/admin/billing/provider -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"key":"stripe-dev","provider":"stripe","apiSecret":"sk_test_…","webhookSecret":"whsec_…"}'
+curl -s -X PUT localhost:3000/v1/admin/billing/prices/prc_… -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"externalPriceId":"price_…"}'
+
 # Reserve before an operation, report usage against the reservation, then settle (API key)
 curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations -H "Authorization: Bearer $KEY" \
   -H 'content-type: application/json' -d '{"amount":500,"idempotencyKey":"op_1"}'

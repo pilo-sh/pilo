@@ -65,6 +65,9 @@ importers:
       '@pilo-platform/api-keys':
         specifier: workspace:*
         version: link:../../libs/domains/api-keys
+      '@pilo-platform/billing':
+        specifier: workspace:*
+        version: link:../../libs/domains/billing
       '@pilo-platform/catalog':
         specifier: workspace:*
         version: link:../../libs/domains/catalog
@@ -156,6 +159,9 @@ importers:
       '@nestjs/core':
         specifier: ^12.1.2
         version: 12.1.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.1.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@pilo-platform/billing':
+        specifier: workspace:*
+        version: link:../../libs/domains/billing
       '@pilo-platform/config':
         specifier: workspace:^
         version: link:../../libs/shared/config
@@ -227,6 +233,67 @@ importers:
       '@pilo-platform/testing':
         specifier: workspace:^
         version: link:../../shared/testing
+
+  libs/domains/billing:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.1.2
+        version: 12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/swagger':
+        specifier: ^12.0.2
+        version: 12.0.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.1.2)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      '@opentelemetry/api':
+        specifier: ^1.9.1
+        version: 1.9.1
+      '@pilo-platform/database':
+        specifier: workspace:^
+        version: link:../../shared/database
+      '@pilo-platform/encryption':
+        specifier: workspace:*
+        version: link:../../shared/encryption
+      '@pilo-platform/http':
+        specifier: workspace:^
+        version: link:../../shared/http
+      '@pilo-platform/ids':
+        specifier: workspace:^
+        version: link:../../shared/ids
+      '@pilo-platform/jobs':
+        specifier: workspace:*
+        version: link:../../shared/jobs
+      '@pilo-platform/rate-limit':
+        specifier: workspace:^
+        version: link:../../shared/rate-limit
+      drizzle-orm:
+        specifier: ^0.45.3
+        version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      kysely:
+        specifier: ^0.29.6
+        version: 0.29.6
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      stripe:
+        specifier: ^23.0.0
+        version: 23.0.0(@types/node@22.20.5)
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pilo-platform/testing':
+        specifier: workspace:^
+        version: link:../../shared/testing
+      '@types/express':
+        specifier: ^5.0.6
+        version: 5.0.6
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
 
   libs/domains/catalog:
     dependencies:
@@ -3915,6 +3982,15 @@ packages:
     resolution: {integrity: sha512-vavAMRXOgBVNF6nyEEmL3DBK19iRpDcoIwW+swQ+CbGiu7lju6t+JklA1MHweoWtadgt4ISVUsXLyDq34ddcwA==}
     engines: {node: '>=4'}
 
+  stripe@23.0.0:
+    resolution: {integrity: sha512-MDE2A5ZVVluYURORaZEVghSmnLJc3w6aHAlZSxDQMsOjOb3V0O6ro/CiaeFlJS4N7uIVmsg98ocRsPmUK6YfyA==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@types/node': '>=20'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
+
   strtok3@10.3.5:
     resolution: {integrity: sha512-ki4hZQfh5rX0QDLLkOCj+h+CVNkqmp/CMf8v8kZpkNVK6jGQooMytqzLZYUVYIZcFZ6yDB70EfD8POcFXiF5oA==}
     engines: {node: '>=18'}
@@ -7031,6 +7107,10 @@ snapshots:
       ansi-regex: 6.4.0
 
   strip-bom@3.0.0: {}
+
+  stripe@23.0.0(@types/node@22.20.5):
+    optionalDependencies:
+      '@types/node': 22.20.5
 
   strtok3@10.3.5:
     dependencies:

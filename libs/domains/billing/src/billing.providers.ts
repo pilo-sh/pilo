@@ -1,0 +1,56 @@
+import type { Provider } from '@nestjs/common';
+import { DATABASE, type Database } from '@pilo-platform/database';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
+import {
+  BILLING_PROVIDERS_REGISTRY,
+  BILLING_SETTINGS_REPOSITORY,
+  PRICE_MAPPING_REPOSITORY,
+  PROVIDER_CONFIGURATION_REPOSITORY,
+  WEBHOOK_EVENT_REPOSITORY,
+} from './application/billing.constants.js';
+import type {
+  BillingProvidersRegistry,
+  ProviderConfigurationRepository,
+} from './application/billing.types.js';
+import { ProviderAccess } from './application/provider-access.js';
+import { ShippedBillingProviders } from './infrastructure/billing-providers-registry.js';
+import { PostgresBillingSettingsRepository } from './infrastructure/postgres-billing-settings.repository.js';
+import { PostgresPriceMappingRepository } from './infrastructure/postgres-price-mapping.repository.js';
+import { PostgresProviderConfigurationRepository } from './infrastructure/postgres-provider-configuration.repository.js';
+import { PostgresWebhookEventRepository } from './infrastructure/postgres-webhook-event.repository.js';
+
+// Adapters shared by the API module and the worker module.
+export function billingInfrastructureProviders(): Provider[] {
+  return [
+    {
+      provide: PROVIDER_CONFIGURATION_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProviderConfigurationRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: BILLING_SETTINGS_REPOSITORY,
+      useFactory: (db: Database) => new PostgresBillingSettingsRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: PRICE_MAPPING_REPOSITORY,
+      useFactory: (db: Database) => new PostgresPriceMappingRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: WEBHOOK_EVENT_REPOSITORY,
+      useFactory: (db: Database) => new PostgresWebhookEventRepository(db),
+      inject: [DATABASE],
+    },
+    { provide: BILLING_PROVIDERS_REGISTRY, useClass: ShippedBillingProviders },
+    {
+      provide: ProviderAccess,
+      useFactory: (
+        configurations: ProviderConfigurationRepository,
+        registry: BillingProvidersRegistry,
+        cipher: SecretCipher,
+      ) => new ProviderAccess(configurations, registry, cipher),
+      inject: [PROVIDER_CONFIGURATION_REPOSITORY, BILLING_PROVIDERS_REGISTRY, SECRET_CIPHER],
+    },
+  ];
+}

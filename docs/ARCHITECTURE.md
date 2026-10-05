@@ -193,6 +193,7 @@ Implemented:
 - `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables;
 - `catalog`: offer groups (`SINGLE`/`MULTIPLE`), offers (plans, bundles, modules, add-ons, services) with immutable revisions and editable translations, markets and prices, entitlements (`SET`/`INCREMENT`), allocation definitions, subscriptions and one-time purchases created by the admin API, transitions within a group with an allocation differential, revision migrations, group default offers, lazy renewal, a machine-to-machine catalog for pricing pages (ADR-008, `docs/CATALOG.md`);
 - `usage`: meters, usage sources and the API keys allowed to report for them (one source per key), idempotent usage events rated by versioned rating rules, credit grants imported from the catalog's allocations (through the `ALLOCATION_SOURCE` port) or granted by hand, debt repaid by the next grant, lazy expiry, an append-only credit ledger, daily aggregates and included meter quantities (ADR-008, `docs/USAGE.md`); credit reservations (authorizations outside the ledger, owned by a usage source) settled against the usage events attributed to them;
+- `billing`: a capability of each instance with the SaaS's own payment provider (ADR-009, `docs/BILLING.md`): provider configurations with encrypted secrets (one active for new payments, every one operational for its customers, addressed by its own webhook URL), instance billing policies, price mappings checked against the provider, billing customers, and a verified, idempotent webhook inbox per configuration, without provider payloads, processed by the worker; Stripe is the first adapter behind the `BillingProvider` port. Checkouts and subscriptions come next (D2 to D5);
 - `projects`: projects of an organization with an external reference and metadata, visibility (`organization` or `restricted`), project members with a project role (including guests from outside the organization, invited by email), project access requests, personal pins, soft deletion, the access check of a project; memberships and roles come from `organizations` through the `OrganizationDirectory` port, emails go through `notifications`.
 
 Planned:
@@ -252,7 +253,7 @@ What a customer buys and obtains (ADR-008, `docs/CATALOG.md`):
 
 A capability of each instance, with the SaaS's own payment provider; Pilo is never a financial intermediary. Billing says why an organization owns what it owns, financially (ADR-009, `docs/BILLING.md`, proposed):
 
-- provider configurations (the SaaS's own account: provider choice, encrypted secrets; one active, previous ones kept) and billing customers (the SaaS's end customers);
+- provider configurations (the SaaS's own account: provider choice, encrypted secrets; one active for new payments, previous ones still operational) and billing customers (the SaaS's end customers);
 - price mappings from catalog prices to provider prices, checked against the provider (the catalog never carries provider ids);
 - checkouts, paid subscriptions (linked to, not the same as, catalog subscriptions), payments and refunds;
 - a webhook inbox: verified, idempotent, out-of-order tolerant, processed by the worker;

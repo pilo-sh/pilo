@@ -46,6 +46,7 @@ export default {
         'testing',
         // libs/domains
         'api-keys',
+        'billing',
         'catalog',
         'contact',
         'early-access',

@@ -67,6 +67,9 @@ uev_   usage event
 grt_   credit grant
 led_   credit ledger entry
 crs_   credit reservation
+bpc_   billing provider configuration
+bcu_   billing customer
+bwe_   billing webhook event
 key_   API key
 ear_   early access request
 ctm_   contact message

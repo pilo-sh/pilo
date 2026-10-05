@@ -4,6 +4,7 @@ import { DatabaseModule } from '@pilo-platform/database';
 import { EncryptionModule } from '@pilo-platform/encryption';
 import { JobsModule } from '@pilo-platform/jobs';
 import { NotificationsWorkerModule } from '@pilo-platform/notifications';
+import { BillingWorkerModule } from '@pilo-platform/billing';
 
 // Composition root of the worker process: infrastructure plus each domain's worker module,
 // which registers its job consumers. No HTTP, no business logic.
@@ -17,6 +18,7 @@ export class WorkerModule {
         EncryptionModule.forRoot(config.encryptionKey),
         JobsModule.forRoot({ ...config.jobs, role: 'worker' }),
         NotificationsWorkerModule,
+        BillingWorkerModule,
       ],
     };
   }

@@ -16,6 +16,8 @@ import { requestIdMiddleware } from './request-id.js';
 
 export async function createApp(config: ApiConfig): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), {
+    // Payment providers sign the raw body of their webhooks (billing).
+    rawBody: true,
     logger: new ConsoleLogger({
       json: config.nodeEnv === 'production',
       logLevels: LOG_LEVELS.slice(0, LOG_LEVELS.indexOf(config.logLevel) + 1),

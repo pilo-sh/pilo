@@ -1,6 +1,6 @@
 # Platform — Billing : paiement des offres
 
-> Statut : **proposition** (Issue #44, ADR-009), à valider avant implémentation. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks. D2 à D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
 
@@ -16,7 +16,7 @@ Prestataire du SaaS       son compte marchand, son contrat, ses paiements, rembo
 
 - Le SaaS possède son contrat avec le prestataire, son compte marchand, ses paiements, ses remboursements, ses factures et, selon le prestataire, sa fiscalité. Pilo fournit le logiciel qui les orchestre, pas un service de paiement centralisé.
 - Pilo branche son compte Stripe sur son instance ; un autre client peut brancher son compte Paddle sur la sienne. Les paiements ne transitent jamais par Pilo, qui ne voit ni clients finaux ni paiements.
-- Les webhooks arrivent sur l'instance du SaaS (`https://api.<instance>…/v1/billing/webhooks/stripe`), jamais sur Pilo.
+- Les webhooks arrivent sur l'instance du SaaS (`https://api.<instance>…/v1/billing/webhooks/stripe/<clé>`), jamais sur Pilo.
 
 ## 1. Principe
 
@@ -54,9 +54,10 @@ MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, fac
 ## 3. Objets du domaine
 
 ```text
-ProviderConfiguration      (le compte du SaaS chez son prestataire ; une seule active par instance,
-                           les précédentes conservées pour l'historique)
-- id (bpc_), provider      stripe | … (adapters disponibles), active
+ProviderConfiguration      (le compte du SaaS chez son prestataire)
+- id (bpc_), key           clé choisie par le SaaS : adresse la configuration dans l'URL de ses webhooks
+- provider                 stripe | … (adapters disponibles)
+- active                   pour les nouveaux paiements ; une seule à la fois
 - mode                     découle du prestataire : PAYMENT_PROCESSOR (Stripe)
 - credentials              secret API, secret de signature des webhooks : chiffrés, jamais renvoyés
 
@@ -89,6 +90,7 @@ WebhookEvent               provider, external_event_id (unique), type, received_
 ```
 
 - Deux sortes de comptes, jamais confondues : la **configuration de l'instance** (le compte du SaaS chez son prestataire) et le **client de facturation** (un client final du SaaS).
+- **Active ≠ opérationnelle.** « Active » désigne la configuration des **nouveaux** paiements. Une configuration que le SaaS a quittée reste **opérationnelle** pour ses obligations existantes : renouvellements, échecs, annulations, remboursements et retries de webhooks de ses clients, pendant des mois. Elle n'est jamais inutilisable du seul fait de ne plus être active ; un retrait explicite (plus aucune obligation) viendra quand le besoin se présentera.
 - Aucun identifiant du prestataire sur `Organization`, `Price` ou `Subscription` du catalogue : les correspondances vivent dans billing. Un autre adapter pourra associer le même prix autrement.
 - Clients et correspondances sont rattachés à une **configuration**, pas à un nom de prestataire : passer d'un compte Stripe A à un compte B, ou à Paddle, garde l'historique sans migration pénible.
 - Les identifiants non secrets (compte, client, prix chez le prestataire) restent en clair ; seuls les secrets sont chiffrés.
@@ -184,34 +186,35 @@ BFF ── changement ──▶ Billing ── demande au prestataire ──▶ 
 ## 6. Webhooks
 
 ```text
-POST /v1/billing/webhooks/{provider}      route publique, authentifiée par la signature du prestataire
+POST /v1/billing/webhooks/{provider}/{key}      route publique, authentifiée par la signature du prestataire
 ```
 
 Invariants :
 
-1. La signature est vérifiée sur le corps brut, avec le secret de l'instance ; sinon 400, rien n'est enregistré.
-2. Chaque événement est enregistré une fois (`provider`, `external_event_id` unique) puis acquitté rapidement ; le traitement se fait dans le worker (pg-boss, ADR-006).
+1. La clé de l'URL désigne la configuration, **active ou non** ; la signature est vérifiée sur le corps brut avec **son** secret ; sinon 400, rien n'est enregistré. Changer de compte ne rend jamais invérifiables les événements de l'ancien.
+2. Chaque événement est enregistré une fois par configuration (`provider_configuration_id`, `external_event_id` unique) puis acquitté rapidement ; le traitement se fait dans le worker (pg-boss, ADR-006). Le même id d'événement sous deux configurations désigne deux événements.
 3. Les événements peuvent arriver dans le désordre : le traitement **relit l'état courant** de l'objet chez le prestataire au lieu d'appliquer le contenu de l'événement.
 4. Un retry ne produit aucun effet supplémentaire : chaque effet sur le catalogue est idempotent (par checkout, par abonnement et période, par remboursement).
 5. Le catalogue n'est modifié qu'après un état financier confirmé.
 6. Un traitement en échec est réessayé avec un délai croissant ; l'inbox garde l'historique et explique pourquoi un abonnement du catalogue est dans tel état.
 
 - Les événements inconnus ou inutiles sont `IGNORED`, pas en erreur.
-- Les webhooks arrivent sur l'instance du SaaS, jamais sur Pilo. Platform ne connaît pas son nom d'hôte (ADR-007) : le SaaS, ou Pilo pour son compte, enregistre `https://<hôte de l'instance>/v1/billing/webhooks/{provider}` dans **le compte du SaaS** chez le prestataire et donne le secret de signature à l'instance par l'API admin.
+- **Rétention** : l'inbox ne conserve **aucun payload** du prestataire, seulement l'id de l'événement, son type, l'id de l'objet concerné et l'état du traitement. Le traitement relit l'état courant chez le prestataire, qui reste la source de ses données (e-mails, adresses, moyens de paiement, factures). Si un payload devait un jour être conservé (rejeu, audit), ce serait pour une durée bornée et configurable, jamais en archive permanente.
+- Les webhooks arrivent sur l'instance du SaaS, jamais sur Pilo. Platform ne connaît pas son nom d'hôte (ADR-007). Ordre de mise en place : le SaaS (ou Pilo pour son compte) choisit une clé, enregistre `https://<hôte de l'instance>/v1/billing/webhooks/{provider}/{clé}` dans **son** compte chez le prestataire, qui lui donne le secret de signature, puis envoie clé et secrets à l'instance par l'API admin.
 
 ## 7. Configuration et secrets
 
 ```text
-PUT /v1/admin/billing/provider      { provider, apiSecret, webhookSigningSecret }   écriture seule
+PUT /v1/admin/billing/provider      { key, provider, apiSecret, webhookSecret }   secrets en écriture seule
                                     vérifie les secrets chez le prestataire, devient la configuration active
-                                    (la précédente est désactivée, jamais supprimée)
-GET /v1/admin/billing/provider      { provider, configured, id }      jamais les secrets
+                                    pour les nouveaux paiements ; la précédente reste opérationnelle
+GET /v1/admin/billing/provider      { configured, id, key, webhookPath, provider, mode, externalAccountId }
 PUT /v1/admin/billing/settings      URLs de retour, politiques (champs omis inchangés)
 GET /v1/admin/billing/settings
 ```
 
 - Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Chiffrés avec `ENCRYPTION_KEY`, comme ceux des fournisseurs OAuth ; jamais renvoyés ni journalisés.
-- Ce que Pilo peut lire : `{ provider, configured }`. Jamais les secrets, les clients finaux ni les paiements.
+- Ce que Pilo peut lire : `{ provider, configured }` (et le chemin du webhook). Jamais les secrets, les clients finaux ni les paiements.
 - Une instance sans billing configuré fonctionne comme aujourd'hui : attribution par l'admin, aucune route de paiement disponible (`BILLING_NOT_CONFIGURED`).
 
 ## 8. API
@@ -266,6 +269,22 @@ interface BillingProvider {
 - Ports vers le catalogue (`PurchaseOffer`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
 
 ## 10. Sous-étapes
+
+D1, en pratique :
+
+```text
+PUT  /v1/admin/billing/provider { key: "stripe-main", provider: "stripe", apiSecret, webhookSecret }
+     → la clé API est vérifiée chez Stripe (compte courant), les secrets chiffrés ; 422 PROVIDER_CREDENTIALS_REJECTED
+       sinon ; 409 CONFIGURATION_KEY_TAKEN
+PUT  /v1/admin/billing/prices/{catalogPriceId} { externalPriceId }
+     → 422 PRICE_MISMATCH { details.fields } · 422 PROVIDER_PRICE_NOT_FOUND · 404 PRICE_NOT_FOUND
+POST /v1/billing/webhooks/stripe/stripe-main   (en-tête Stripe-Signature, corps brut)
+     → 200 { received: true } (aussi pour un renvoi) · 400 WEBHOOK_SIGNATURE_INVALID · 404 CONFIGURATION_NOT_FOUND
+GET  /v1/admin/billing/webhook-events?status=FAILED
+```
+
+- Une panne du prestataire donne 502 `PROVIDER_UNAVAILABLE` avec seulement le type d'erreur du prestataire : son message ne sort jamais de l'adapter.
+- Le worker traite l'inbox (`billing.process-webhook-event`) ; en D1, aucun gestionnaire n'est enregistré : les événements passent `IGNORED`. D2 ajoute le premier.
 
 | Étape | Contenu | Fini quand |
 | --- | --- | --- |
