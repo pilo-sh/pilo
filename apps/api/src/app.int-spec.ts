@@ -294,6 +294,16 @@ describe('Platform API', () => {
         accessRequestUrlTemplate: 'https://app.example.com/o/{organizationId}/requests/{requestId}',
       })
       .expect(200);
+  const configureProjectLinks = () =>
+    http()
+      .put('/v1/admin/projects/settings')
+      .set(admin)
+      .send({
+        defaultVisibility: 'restricted',
+        invitationUrlTemplate: 'https://app.example.com/p/invite?token={token}',
+        accessRequestUrlTemplate: 'https://app.example.com/p/{projectId}/requests/{requestId}',
+      })
+      .expect(200);
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
     const email = `${firstName.toLowerCase()}@example.com`;
@@ -793,6 +803,14 @@ describe('Platform API', () => {
         'organization_invitation:fr',
         'password_reset:en',
         'password_reset:fr',
+        'project_access_request_accepted:en',
+        'project_access_request_accepted:fr',
+        'project_access_request_received:en',
+        'project_access_request_received:fr',
+        'project_access_request_refused:en',
+        'project_access_request_refused:fr',
+        'project_invitation:en',
+        'project_invitation:fr',
       ]);
 
       const path = '/v1/admin/email/templates/contact_message_received/de';
@@ -1924,6 +1942,123 @@ describe('Platform API', () => {
 
       const inUse = await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(409);
       expect(inUse.body.code).toBe('ROLE_IN_USE');
+    });
+  });
+
+  describe('project invitations and access requests', () => {
+    it('invites a guest by email and lets members ask for a restricted project', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.70');
+      const bob = await signUpAs('Bob', '203.0.113.71');
+      const organization = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: 'Agency' })
+        .expect(201);
+      const organizationId = organization.body.id as string;
+      await pool.query(
+        `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at)
+         values ('mem_01jbz3k6w0q8m2v4t6y8a0c2e4', $1, $2, 'rol_builtin_member', now(), now())`,
+        [organizationId, bob.accountId],
+      );
+      const project = await http()
+        .post(`/v1/organizations/${organizationId}/projects`)
+        .set(ada.as())
+        .send({ name: 'Client site', visibility: 'restricted' })
+        .expect(201);
+      const projectId = project.body.id as string;
+      const invite = () =>
+        http()
+          .post(`/v1/projects/${projectId}/invitations`)
+          .set(ada.as())
+          .send({ email: 'gus@example.com', roleId: 'rol_builtin_viewer' });
+
+      expect((await invite().expect(422)).body.code).toBe('INVITATIONS_NOT_CONFIGURED');
+      await configureProjectLinks();
+      const invited = await invite().expect(201);
+      expect(invited.body).toMatchObject({
+        id: expect.stringMatching(/^pinv_/),
+        project: { id: projectId, name: 'Client site' },
+        organization: { id: organizationId, name: 'Agency' },
+        status: 'pending',
+      });
+      const email = await latestEmail('project_invitation', 'gus@example.com');
+      expect(email).toMatchObject({
+        projectName: 'Client site',
+        organizationName: 'Agency',
+        roleName: 'Viewer',
+      });
+      const token = tokenOf(email?.invitationUrl);
+      const inspected = await http()
+        .post('/v1/project-invitations/inspect')
+        .set(runtime())
+        .send({ token })
+        .expect(200);
+      expect(inspected.body.status).toBe('pending');
+
+      // Gus signs up later with the invited address and accepts: he sees only this project.
+      const gus = await signUpAs('Gus', '203.0.113.72');
+      expect(
+        (await http().get('/v1/project-invitations').set(gus.as()).expect(200)).body.items,
+      ).toHaveLength(1);
+      const joined = await http()
+        .post('/v1/project-invitations/accept')
+        .set(gus.as())
+        .send({ token })
+        .expect(200);
+      expect(joined.body).toMatchObject({ id: projectId, permissions: ['project.view'] });
+      const shared = await http().get('/v1/projects/shared').set(gus.as()).expect(200);
+      expect(shared.body.items.map((item: { id: string }) => item.id)).toEqual([projectId]);
+      const used = await http()
+        .post('/v1/project-invitations/accept')
+        .set(gus.as())
+        .send({ token })
+        .expect(409);
+      expect(used.body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'accepted' },
+      });
+
+      // Bob, a member who does not see the restricted project, asks for it.
+      await http().get(`/v1/projects/${projectId}`).set(bob.as()).expect(404);
+      const asked = await http()
+        .post(`/v1/projects/${projectId}/access-requests`)
+        .set(bob.as())
+        .send({ message: 'I work on this client.' })
+        .expect(201);
+      expect(asked.body).toMatchObject({ id: expect.stringMatching(/^pacr_/), status: 'pending' });
+      await http()
+        .post(`/v1/projects/${projectId}/access-requests`)
+        .set(bob.as())
+        .send({})
+        .expect(200);
+      expect(await latestEmail('project_access_request_received', 'ada@example.com')).toMatchObject(
+        {
+          requesterName: 'Bob',
+          projectName: 'Client site',
+          reviewUrl: `https://app.example.com/p/${projectId}/requests/${asked.body.id}`,
+        },
+      );
+      const listed = await http()
+        .get(`/v1/projects/${projectId}/access-requests`)
+        .set(ada.as())
+        .expect(200);
+      expect(listed.body.items).toHaveLength(1);
+      await http()
+        .post(`/v1/projects/${projectId}/access-requests/${asked.body.id}/accept`)
+        .set(ada.as())
+        .send({ roleId: 'rol_builtin_editor' })
+        .expect(200);
+      expect(await latestEmail('project_access_request_accepted', 'bob@example.com')).toEqual({
+        projectName: 'Client site',
+      });
+      const bobView = await http().get(`/v1/projects/${projectId}`).set(bob.as()).expect(200);
+      expect(bobView.body.role).toEqual({ id: 'rol_builtin_editor', name: 'Editor' });
+      const again = await http()
+        .post(`/v1/projects/${projectId}/access-requests`)
+        .set(bob.as())
+        .send({})
+        .expect(409);
+      expect(again.body.code).toBe('ALREADY_HAS_ACCESS');
     });
   });
 });

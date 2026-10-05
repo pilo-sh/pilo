@@ -17,14 +17,17 @@ export class PostgresProjectSettingsRepository implements ProjectSettingsReposit
     return row
       ? ProjectSettings.restore({
           defaultVisibility: row.defaultVisibility as ProjectVisibility,
+          invitationUrlTemplate: row.invitationUrlTemplate,
+          accessRequestUrlTemplate: row.accessRequestUrlTemplate,
+          invitationsGrantAccess: row.invitationsGrantAccess,
           updatedAt: row.updatedAt,
         })
       : ProjectSettings.initial();
   }
 
   async save(settings: ProjectSettings): Promise<void> {
-    const { defaultVisibility, updatedAt } = settings.toState();
-    const values = { defaultVisibility, updatedAt: updatedAt ?? new Date() };
+    const { updatedAt, ...state } = settings.toState();
+    const values = { ...state, updatedAt: updatedAt ?? new Date() };
     await this.db
       .insert(projectSettings)
       .values({ id: PROJECT_SETTINGS_ROW_ID, ...values })

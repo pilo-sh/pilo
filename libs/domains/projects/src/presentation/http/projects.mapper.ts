@@ -1,8 +1,21 @@
 import { HttpError } from '@pilo-platform/http';
 import { ID_PATTERN } from '@pilo-platform/ids';
-import type { ProjectMemberView, ProjectView } from '../../application/projects.types.js';
+import type {
+  ProjectAccessRequestView,
+  ProjectInvitationView,
+  ProjectMemberView,
+  ProjectView,
+} from '../../application/projects.types.js';
 import {
   AccessPendingError,
+  AccessRequestNotFoundError,
+  AccessRequestNotPendingError,
+  AccessRequestsNotConfiguredError,
+  AlreadyHasAccessError,
+  InvitationEmailMismatchError,
+  InvitationNotFoundError,
+  InvitationNotPendingError,
+  InvitationsNotConfiguredError,
   AlreadyProjectMemberError,
   NotOrganizationMemberError,
   OrganizationNotFoundError,
@@ -14,9 +27,16 @@ import {
   RoleNotFoundError,
 } from '../../domain/errors.js';
 import type { ProjectSettings } from '../../domain/project-settings.js';
-import { PROJECT_ID_PREFIX, PROJECT_MEMBER_ID_PREFIX } from '../../domain/projects.constants.js';
+import {
+  PROJECT_ACCESS_REQUEST_ID_PREFIX,
+  PROJECT_ID_PREFIX,
+  PROJECT_INVITATION_ID_PREFIX,
+  PROJECT_MEMBER_ID_PREFIX,
+} from '../../domain/projects.constants.js';
 import { ORGANIZATION_ID_PREFIX, PROJECTS_ERROR_CODES } from './projects.constants.js';
 import type {
+  ProjectAccessRequestResponse,
+  ProjectInvitationResponse,
   ProjectMemberResponse,
   ProjectResponse,
   ProjectSettingsResponse,
@@ -55,8 +75,47 @@ export function toProjectMemberResponse(view: ProjectMemberView): ProjectMemberR
 }
 
 export function toProjectSettingsResponse(settings: ProjectSettings): ProjectSettingsResponse {
-  const { defaultVisibility, updatedAt } = settings.toState();
-  return { defaultVisibility, updatedAt: updatedAt?.toISOString() ?? null };
+  const { updatedAt, ...state } = settings.toState();
+  return { ...state, updatedAt: updatedAt?.toISOString() ?? null };
+}
+
+export function toProjectInvitationResponse(
+  view: ProjectInvitationView,
+): ProjectInvitationResponse {
+  const state = view.invitation.toState();
+  return {
+    id: state.id,
+    project: { id: state.projectId, name: view.projectName },
+    organization: { id: state.organizationId, name: view.organizationName },
+    email: state.email,
+    role: { id: view.role.id, name: view.role.name },
+    status: view.status,
+    invitedBy: { accountId: state.invitedBy, firstName: view.inviterName },
+    expiresAt: state.expiresAt.toISOString(),
+    respondedAt: state.respondedAt?.toISOString() ?? null,
+    createdAt: state.createdAt.toISOString(),
+  };
+}
+
+export function toProjectAccessRequestResponse(
+  view: ProjectAccessRequestView,
+): ProjectAccessRequestResponse {
+  const state = view.request.toState();
+  return {
+    id: state.id,
+    projectId: state.projectId,
+    requester: {
+      accountId: state.accountId,
+      email: view.profile?.email ?? null,
+      firstName: view.profile?.firstName ?? null,
+      avatarUrl: view.profile?.avatarUrl ?? null,
+    },
+    message: state.message,
+    status: state.status,
+    roleId: state.roleId,
+    createdAt: state.createdAt.toISOString(),
+    decidedAt: state.decidedAt?.toISOString() ?? null,
+  };
 }
 
 function hasPrefix(id: string, prefix: string): boolean {
@@ -82,6 +141,22 @@ export function assertProjectMemberId(id: string): void {
       404,
       PROJECTS_ERROR_CODES.projectMemberNotFound,
       'Project member not found',
+    );
+  }
+}
+
+export function assertProjectInvitationId(id: string): void {
+  if (!hasPrefix(id, PROJECT_INVITATION_ID_PREFIX)) {
+    throw new HttpError(404, PROJECTS_ERROR_CODES.invitationNotFound, 'Invitation not found');
+  }
+}
+
+export function assertProjectAccessRequestId(id: string): void {
+  if (!hasPrefix(id, PROJECT_ACCESS_REQUEST_ID_PREFIX)) {
+    throw new HttpError(
+      404,
+      PROJECTS_ERROR_CODES.accessRequestNotFound,
+      'Access request not found',
     );
   }
 }
@@ -115,6 +190,34 @@ export function toProjectsHttpError(error: unknown): unknown {
   }
   if (error instanceof RoleNotFoundError) {
     return new HttpError(404, PROJECTS_ERROR_CODES.roleNotFound, error.message);
+  }
+  if (error instanceof AlreadyHasAccessError) {
+    return new HttpError(409, PROJECTS_ERROR_CODES.alreadyHasAccess, error.message);
+  }
+  if (error instanceof InvitationNotFoundError) {
+    return new HttpError(404, PROJECTS_ERROR_CODES.invitationNotFound, error.message);
+  }
+  if (error instanceof InvitationNotPendingError) {
+    return new HttpError(409, PROJECTS_ERROR_CODES.invitationNotPending, error.message, {
+      details: { status: error.status },
+    });
+  }
+  if (error instanceof InvitationEmailMismatchError) {
+    return new HttpError(403, PROJECTS_ERROR_CODES.invitationEmailMismatch, error.message);
+  }
+  if (error instanceof InvitationsNotConfiguredError) {
+    return new HttpError(422, PROJECTS_ERROR_CODES.invitationsNotConfigured, error.message);
+  }
+  if (error instanceof AccessRequestNotFoundError) {
+    return new HttpError(404, PROJECTS_ERROR_CODES.accessRequestNotFound, error.message);
+  }
+  if (error instanceof AccessRequestNotPendingError) {
+    return new HttpError(409, PROJECTS_ERROR_CODES.accessRequestNotPending, error.message, {
+      details: { status: error.status },
+    });
+  }
+  if (error instanceof AccessRequestsNotConfiguredError) {
+    return new HttpError(422, PROJECTS_ERROR_CODES.accessRequestsNotConfigured, error.message);
   }
   if (error instanceof ProjectsInvalidError) {
     return new HttpError(400, PROJECTS_ERROR_CODES.invalidRequest, error.message);

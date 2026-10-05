@@ -1,9 +1,13 @@
+import type { ProjectAccessRequest } from '../domain/project-access-request.js';
+import type { ProjectInvitation } from '../domain/project-invitation.js';
 import type { ProjectMember } from '../domain/project-member.js';
 import type { ProjectSettings } from '../domain/project-settings.js';
 import type { Project } from '../domain/project.js';
 import type {
+  InvitationStatus,
   Person,
   ProjectChanges,
+  ProjectSettingsChanges,
   ProjectMetadata,
   ProjectVisibility,
   RoleGrant,
@@ -25,6 +29,9 @@ export interface ProjectRepository {
   listForOrganization(organizationId: string, accountId: string): Promise<ProjectEntry[]>;
   // Projects (not deleted) the account is a project member of.
   listForMember(accountId: string): Promise<ProjectEntry[]>;
+  // A project (not deleted) read without checking rights: callers prove a reason to know it
+  // (an invitation token, a project id given by the front).
+  findById(projectId: string): Promise<Project | null>;
   // Creates the project and its creator's project membership atomically.
   create(project: Project, creator: ProjectMember): Promise<void>;
   save(project: Project): Promise<void>;
@@ -63,6 +70,82 @@ export interface AccountProfile {
 
 export interface AccountDirectory {
   profiles(accountIds: string[]): Promise<AccountProfile[]>;
+  findByEmail(email: string): Promise<AccountProfile | null>;
+}
+
+// Gives access to an account still on the waitlist (identity domain).
+export interface AccessGranter {
+  grantAccess(accountId: string): Promise<void>;
+}
+
+export type WriteResult = 'saved' | 'pending_exists';
+
+export interface ProjectInvitationRepository {
+  findById(projectId: string, invitationId: string): Promise<ProjectInvitation | null>;
+  findPendingByEmail(projectId: string, email: string): Promise<ProjectInvitation | null>;
+  listPending(projectId: string): Promise<ProjectInvitation[]>;
+  // Reached by the invitee: through the link token, or their email address.
+  findByTokenHash(tokenHash: string): Promise<ProjectInvitation | null>;
+  listPendingForEmail(email: string): Promise<ProjectInvitation[]>;
+  insert(invitation: ProjectInvitation): Promise<WriteResult>;
+  save(invitation: ProjectInvitation): Promise<void>;
+  // Saves the accepted invitation and adds the project member atomically; false when the
+  // account was already a project member.
+  accept(invitation: ProjectInvitation, member: ProjectMember): Promise<boolean>;
+}
+
+export interface ProjectAccessRequestRepository {
+  findById(projectId: string, requestId: string): Promise<ProjectAccessRequest | null>;
+  findOwn(accountId: string, requestId: string): Promise<ProjectAccessRequest | null>;
+  findPending(projectId: string, accountId: string): Promise<ProjectAccessRequest | null>;
+  listPending(projectId: string): Promise<ProjectAccessRequest[]>;
+  insert(request: ProjectAccessRequest): Promise<WriteResult>;
+  save(request: ProjectAccessRequest): Promise<void>;
+  accept(request: ProjectAccessRequest, member: ProjectMember): Promise<boolean>;
+}
+
+export interface GeneratedToken {
+  token: string;
+  hash: string;
+}
+
+export interface TokenGenerator {
+  generate(): GeneratedToken;
+  hash(token: string): string;
+}
+
+export interface ProjectInvitationEmail {
+  to: string;
+  projectName: string;
+  organizationName: string;
+  inviterName: string;
+  roleName: string;
+  invitationUrl: string;
+  expiresInDays: number;
+}
+
+export interface ProjectAccessRequestEmail {
+  to: string;
+  locale: string;
+  projectName: string;
+  requesterName: string;
+  requesterEmail: string;
+  message: string;
+  reviewUrl: string;
+}
+
+export interface ProjectAccessRequestDecisionEmail {
+  to: string;
+  locale: string;
+  projectName: string;
+  accepted: boolean;
+}
+
+// Emails sent by the notifications domain (apps/api bridge).
+export interface ProjectNotifier {
+  sendInvitation(email: ProjectInvitationEmail): Promise<void>;
+  sendAccessRequest(email: ProjectAccessRequestEmail): Promise<void>;
+  sendAccessRequestDecision(email: ProjectAccessRequestDecisionEmail): Promise<void>;
 }
 
 export interface OrganizationMembership {
@@ -75,6 +158,8 @@ export interface OrganizationMembership {
 export interface OrganizationDirectory {
   // null when the organization does not exist or is deleted.
   membership(organizationId: string, accountId: string): Promise<OrganizationMembership | null>;
+  // Members of an organization (not deleted) with their role.
+  members(organizationId: string): Promise<{ accountId: string; role: RoleGrant }[]>;
   projectRoles(): Promise<RoleGrant[]>;
   // Project role given to the creator of a project.
   creatorRoleId(): string;
@@ -124,4 +209,38 @@ export interface ProjectMemberView {
 
 export interface ProjectMemberInput extends ProjectInput {
   memberId: string;
+}
+
+export type UpdateProjectSettingsInput = ProjectSettingsChanges;
+
+export interface ProjectInvitationView {
+  invitation: ProjectInvitation;
+  status: InvitationStatus;
+  role: RoleGrant;
+  projectName: string;
+  organizationName: string;
+  // null when the inviter's account no longer exists.
+  inviterName: string | null;
+}
+
+export interface InviteToProjectInput extends ProjectInput {
+  email: string;
+  roleId: string;
+}
+
+export interface InvitationTokenInput extends SessionInput {
+  token: string;
+}
+
+export interface ProjectAccessRequestView {
+  request: ProjectAccessRequest;
+  profile: AccountProfile | null;
+}
+
+export interface RequestProjectAccessResult extends ProjectAccessRequestView {
+  created: boolean;
+}
+
+export interface ProjectAccessRequestInput extends ProjectInput {
+  requestId: string;
 }

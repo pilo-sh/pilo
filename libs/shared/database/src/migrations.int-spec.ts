@@ -47,6 +47,8 @@ describe('runMigrations', () => {
       'organization_memberships',
       'organization_settings',
       'organizations',
+      'project_access_requests',
+      'project_invitations',
       'project_members',
       'project_pins',
       'project_settings',

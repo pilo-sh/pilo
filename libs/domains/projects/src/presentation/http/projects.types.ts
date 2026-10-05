@@ -1,6 +1,13 @@
 import type { z } from 'zod';
 import type {
   addProjectMemberSchema,
+  invitationTokenSchema,
+  inviteToProjectSchema,
+  projectAccessRequestListResponseSchema,
+  projectAccessRequestResponseSchema,
+  projectInvitationListResponseSchema,
+  projectInvitationResponseSchema,
+  requestProjectAccessSchema,
   changeProjectMemberRoleSchema,
   createProjectSchema,
   projectListResponseSchema,
@@ -22,3 +29,12 @@ export type ProjectMemberResponse = z.infer<typeof projectMemberResponseSchema>;
 export type ProjectMemberListResponse = z.infer<typeof projectMemberListResponseSchema>;
 export type ProjectSettingsBody = z.output<typeof projectSettingsSchema>;
 export type ProjectSettingsResponse = z.infer<typeof projectSettingsResponseSchema>;
+export type InviteToProjectBody = z.output<typeof inviteToProjectSchema>;
+export type ProjectInvitationResponse = z.infer<typeof projectInvitationResponseSchema>;
+export type ProjectInvitationListResponse = z.infer<typeof projectInvitationListResponseSchema>;
+export type InvitationTokenBody = z.output<typeof invitationTokenSchema>;
+export type RequestProjectAccessBody = z.output<typeof requestProjectAccessSchema>;
+export type ProjectAccessRequestResponse = z.infer<typeof projectAccessRequestResponseSchema>;
+export type ProjectAccessRequestListResponse = z.infer<
+  typeof projectAccessRequestListResponseSchema
+>;

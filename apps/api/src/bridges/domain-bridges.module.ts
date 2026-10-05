@@ -11,6 +11,7 @@ import { NotificationsModule, QueueEmail } from '@pilo-platform/notifications';
 import {
   ACCESS_GRANTER,
   ACCOUNT_DIRECTORY,
+  GetOrganizationMembers,
   GetOrganizationMembership,
   ListRoles,
   ORGANIZATION_NOTIFIER,
@@ -18,12 +19,15 @@ import {
 } from '@pilo-platform/organizations';
 import {
   ORGANIZATION_DIRECTORY,
+  PROJECT_ACCESS_GRANTER,
   PROJECT_ACCOUNT_DIRECTORY,
+  PROJECT_NOTIFIER,
   PROJECT_PERSON_RESOLVER,
 } from '@pilo-platform/projects';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
 import { EmailOrganizationNotifier } from './email-organization-notifier.js';
+import { EmailProjectNotifier } from './email-project-notifier.js';
 import { IdentityAccessGranter } from './identity-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
 import { IdentityPersonResolver } from './identity-person-resolver.js';
@@ -80,9 +84,22 @@ import { OrganizationsDirectory } from './organizations-directory.js';
     },
     {
       provide: ORGANIZATION_DIRECTORY,
-      useFactory: (getMembership: GetOrganizationMembership, listRoles: ListRoles) =>
-        new OrganizationsDirectory(getMembership, listRoles),
-      inject: [GetOrganizationMembership, ListRoles],
+      useFactory: (
+        getMembership: GetOrganizationMembership,
+        getMembers: GetOrganizationMembers,
+        listRoles: ListRoles,
+      ) => new OrganizationsDirectory(getMembership, getMembers, listRoles),
+      inject: [GetOrganizationMembership, GetOrganizationMembers, ListRoles],
+    },
+    {
+      provide: PROJECT_ACCESS_GRANTER,
+      useFactory: (changeAccess: ChangeAccountAccess) => new IdentityAccessGranter(changeAccess),
+      inject: [ChangeAccountAccess],
+    },
+    {
+      provide: PROJECT_NOTIFIER,
+      useFactory: (queueEmail: QueueEmail) => new EmailProjectNotifier(queueEmail),
+      inject: [QueueEmail],
     },
   ],
   exports: [
@@ -95,6 +112,8 @@ import { OrganizationsDirectory } from './organizations-directory.js';
     PROJECT_PERSON_RESOLVER,
     PROJECT_ACCOUNT_DIRECTORY,
     ORGANIZATION_DIRECTORY,
+    PROJECT_ACCESS_GRANTER,
+    PROJECT_NOTIFIER,
   ],
 })
 export class DomainBridgesModule {}

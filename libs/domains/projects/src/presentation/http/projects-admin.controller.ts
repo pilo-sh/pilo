@@ -3,7 +3,7 @@ import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
 import { GetProjectSettings } from '../../application/get-project-settings.js';
 import { UpdateProjectSettings } from '../../application/update-project-settings.js';
-import { toProjectSettingsResponse } from './projects.mapper.js';
+import { toProjectSettingsResponse, toProjectsHttpError } from './projects.mapper.js';
 import {
   PROJECT_SETTINGS_OPENAPI,
   PROJECT_SETTINGS_RESPONSE_OPENAPI,
@@ -36,6 +36,10 @@ export class ProjectsAdminController {
   async putSettings(
     @Body(new ZodValidationPipe(projectSettingsSchema)) body: ProjectSettingsBody,
   ): Promise<ProjectSettingsResponse> {
-    return toProjectSettingsResponse(await this.updateSettings.execute(body));
+    try {
+      return toProjectSettingsResponse(await this.updateSettings.execute(body));
+    } catch (error) {
+      throw toProjectsHttpError(error);
+    }
   }
 }

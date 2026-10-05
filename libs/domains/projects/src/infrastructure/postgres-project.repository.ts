@@ -40,6 +40,16 @@ export class PostgresProjectRepository implements ProjectRepository {
     return entries.filter((entry) => entry.membership !== null);
   }
 
+  async findById(projectId: string): Promise<Project | null> {
+    const [row] = await withTenantContext(this.db, { projectId }, (tx) =>
+      tx
+        .select()
+        .from(projects)
+        .where(and(eq(projects.id, projectId), isNull(projects.deletedAt))),
+    );
+    return row ? toProject(row) : null;
+  }
+
   async create(project: Project, creator: ProjectMember): Promise<void> {
     await withTenantContext(
       this.db,

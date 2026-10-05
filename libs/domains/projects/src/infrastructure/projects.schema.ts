@@ -11,8 +11,14 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
+  boolean,
 } from 'drizzle-orm/pg-core';
-import { PROJECT_VISIBILITIES } from '../domain/projects.constants.js';
+import {
+  ACCESS_REQUEST_STATUSES,
+  INVITATION_STATUSES,
+  PROJECT_VISIBILITIES,
+} from '../domain/projects.constants.js';
 import type { ProjectMetadata } from '../domain/projects.types.js';
 import {
   PROJECT_SETTINGS_ROW_ID,
@@ -28,9 +34,16 @@ const currentOrganization = sql.raw(
 );
 const currentAccount = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountId}', true)`);
 const currentProject = sql.raw(`current_setting('${TENANT_SETTING_NAMES.projectId}', true)`);
+const currentEmail = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountEmail}', true)`);
+const currentTokenHash = sql.raw(`current_setting('${TENANT_SETTING_NAMES.tokenHash}', true)`);
+
+function inList(values: readonly string[]) {
+  return sql.raw(values.map((value) => `'${value}'`).join(', '));
+}
 
 // Tenant-owned: visible within the organization's context, by id when a use case reads one
-// project before checking rights, and to its project members.
+// project before checking rights, to its project members, and to people holding one of its
+// invitations (to show its name).
 export const projects = pgTable(
   'projects',
   {
@@ -50,12 +63,12 @@ export const projects = pgTable(
   (table) => [
     check(
       PROJECTS_CONSTRAINTS.visibilityCheck,
-      sql`${table.visibility} in (${sql.raw(PROJECT_VISIBILITIES.map((value) => `'${value}'`).join(', '))})`,
+      sql`${table.visibility} in (${inList(PROJECT_VISIBILITIES)})`,
     ),
     index(PROJECTS_CONSTRAINTS.organizationIndex).on(table.organizationId, table.updatedAt),
     pgPolicy(PROJECTS_POLICIES.projects, {
       for: 'all',
-      using: sql`${table.organizationId} = ${currentOrganization} or ${table.id} = ${currentProject} or ${table.id} in (select project_id from project_members where account_id = ${currentAccount})`,
+      using: sql`${table.organizationId} = ${currentOrganization} or ${table.id} = ${currentProject} or ${table.id} in (select project_id from project_members where account_id = ${currentAccount}) or ${table.id} in (select project_id from project_invitations where token_hash = ${currentTokenHash} or email = ${currentEmail})`,
     }),
   ],
 );
@@ -118,6 +131,9 @@ export const projectSettings = pgTable(
   {
     id: smallint('id').primaryKey().default(PROJECT_SETTINGS_ROW_ID),
     defaultVisibility: text('default_visibility').notNull(),
+    invitationUrlTemplate: text('invitation_url_template'),
+    accessRequestUrlTemplate: text('access_request_url_template'),
+    invitationsGrantAccess: boolean('invitations_grant_access').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
@@ -125,5 +141,85 @@ export const projectSettings = pgTable(
       PROJECTS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(PROJECT_SETTINGS_ROW_ID))}`,
     ),
+  ],
+);
+
+// Tenant-owned: visible within the project's context, and to the invitee through the link
+// token or their email address.
+export const projectInvitations = pgTable(
+  'project_invitations',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id').notNull(),
+    organizationId: text('organization_id').notNull(),
+    email: text('email').notNull(),
+    roleId: text('role_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    invitedBy: text('invited_by').notNull(),
+    status: text('status').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    respondedBy: text('responded_by'),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(PROJECTS_CONSTRAINTS.uniqueInvitationTokenHash).on(table.tokenHash),
+    // One pending invitation per project and email.
+    uniqueIndex(PROJECTS_CONSTRAINTS.uniquePendingInvitation)
+      .on(table.projectId, table.email)
+      .where(sql`${table.status} = 'pending'`),
+    index(PROJECTS_CONSTRAINTS.invitationEmailIndex).on(table.email),
+    check(
+      PROJECTS_CONSTRAINTS.invitationStatusCheck,
+      sql`${table.status} in (${inList(INVITATION_STATUSES)})`,
+    ),
+    foreignKey({
+      name: PROJECTS_CONSTRAINTS.invitationProjectForeignKey,
+      columns: [table.projectId],
+      foreignColumns: [projects.id],
+    }),
+    pgPolicy(PROJECTS_POLICIES.invitations, {
+      for: 'all',
+      using: sql`${table.projectId} = ${currentProject} or ${table.tokenHash} = ${currentTokenHash} or ${table.email} = ${currentEmail}`,
+    }),
+  ],
+);
+
+// Tenant-owned: visible within the project's context, and to the requester.
+export const projectAccessRequests = pgTable(
+  'project_access_requests',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id').notNull(),
+    organizationId: text('organization_id').notNull(),
+    accountId: text('account_id').notNull(),
+    message: text('message'),
+    status: text('status').notNull(),
+    roleId: text('role_id'),
+    decidedBy: text('decided_by'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // One pending request per project and person.
+    uniqueIndex(PROJECTS_CONSTRAINTS.uniquePendingAccessRequest)
+      .on(table.projectId, table.accountId)
+      .where(sql`${table.status} = 'pending'`),
+    index(PROJECTS_CONSTRAINTS.accessRequestAccountIndex).on(table.accountId),
+    check(
+      PROJECTS_CONSTRAINTS.accessRequestStatusCheck,
+      sql`${table.status} in (${inList(ACCESS_REQUEST_STATUSES)})`,
+    ),
+    foreignKey({
+      name: PROJECTS_CONSTRAINTS.accessRequestProjectForeignKey,
+      columns: [table.projectId],
+      foreignColumns: [projects.id],
+    }),
+    pgPolicy(PROJECTS_POLICIES.accessRequests, {
+      for: 'all',
+      using: sql`${table.projectId} = ${currentProject} or ${table.accountId} = ${currentAccount}`,
+    }),
   ],
 );
