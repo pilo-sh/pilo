@@ -7,6 +7,8 @@ export const USAGE_CONSTRAINTS = {
   ledgerOrganizationIndex: 'credit_ledger_organization_created_idx',
   singleSettingsRowCheck: 'usage_settings_single_row_check',
   credentialSourceIndex: 'usage_source_credentials_source_idx',
+  uniqueReservationKey: 'credit_reservations_source_key_unique',
+  reservationOrganizationIndex: 'credit_reservations_organization_status_idx',
 } as const;
 
 export const USAGE_POLICIES = {
@@ -15,6 +17,7 @@ export const USAGE_POLICIES = {
   accounts: 'usage_accounts_tenant_isolation',
   grants: 'credit_grants_tenant_isolation',
   ledger: 'credit_ledger_tenant_isolation',
+  reservations: 'credit_reservations_tenant_isolation',
 } as const;
 
 export const USAGE_SETTINGS_ROW_ID = 1;

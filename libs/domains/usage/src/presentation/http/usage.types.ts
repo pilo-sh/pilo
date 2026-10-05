@@ -10,6 +10,8 @@ import type {
   publishPricingSchema,
   recordUsageSchema,
   registerSourceSchema,
+  reservationResponseSchema,
+  reserveCreditsSchema,
   sourceResponseSchema,
   updateMeterSchema,
   updateSourceSchema,
@@ -38,3 +40,5 @@ export type UsageEventResponse = z.infer<typeof usageEventResponseSchema>;
 export type CreditsResponse = z.infer<typeof creditsResponseSchema>;
 export type LedgerResponse = z.infer<typeof ledgerResponseSchema>;
 export type UsageReportResponse = z.infer<typeof usageReportResponseSchema>;
+export type ReserveCreditsBody = z.output<typeof reserveCreditsSchema>;
+export type ReservationResponse = z.infer<typeof reservationResponseSchema>;

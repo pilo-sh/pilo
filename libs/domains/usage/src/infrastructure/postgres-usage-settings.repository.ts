@@ -13,14 +13,16 @@ export class PostgresUsageSettingsRepository implements UsageSettingsRepository 
       .select()
       .from(usageSettings)
       .where(eq(usageSettings.id, USAGE_SETTINGS_ROW_ID));
-    return row
-      ? UsageSettings.restore({ unitName: row.unitName, updatedAt: row.updatedAt })
-      : UsageSettings.initial();
+    if (!row) {
+      return UsageSettings.initial();
+    }
+    const { id: _id, ...state } = row;
+    return UsageSettings.restore(state);
   }
 
   async save(settings: UsageSettings): Promise<void> {
-    const { unitName, updatedAt } = settings.toState();
-    const values = { unitName, updatedAt: updatedAt ?? new Date() };
+    const { updatedAt, ...state } = settings.toState();
+    const values = { ...state, updatedAt: updatedAt ?? new Date() };
     await this.db
       .insert(usageSettings)
       .values({ id: USAGE_SETTINGS_ROW_ID, ...values })

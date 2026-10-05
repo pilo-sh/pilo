@@ -1,0 +1,30 @@
+import type { CreditReservation } from '../domain/credit-reservation.js';
+import { ownedReservation } from './owned-reservation.js';
+import { sourceOfKey } from './source-of-key.js';
+import type {
+  Clock,
+  CreditsStore,
+  ReservationInput,
+  UsageSourceRepository,
+} from './usage.types.js';
+
+// The operation is canceled: the rest is freed; events already attributed stay recorded.
+// Idempotent; nothing is written to the ledger.
+export class ReleaseReservation {
+  constructor(
+    private readonly sources: UsageSourceRepository,
+    private readonly store: CreditsStore,
+    private readonly clock: Clock = () => new Date(),
+  ) {}
+
+  async execute(input: ReservationInput): Promise<CreditReservation> {
+    const source = await sourceOfKey(this.sources, input.apiKeyId);
+    const now = this.clock();
+    return this.store.forOrganization(input.organizationId, async (credits) => {
+      const reservation = await ownedReservation(credits, input.reservationId, source.key);
+      reservation.release(now);
+      await credits.saveReservation(reservation);
+      return reservation;
+    });
+  }
+}

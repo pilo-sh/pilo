@@ -138,6 +138,7 @@ describe('UsageEvent', () => {
         ],
         metadata: {},
         payloadHash: 'h',
+        reservationId: null,
         pricing,
         activeMeters: meters,
         now,

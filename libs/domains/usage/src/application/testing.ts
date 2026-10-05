@@ -1,4 +1,5 @@
 import { CreditGrant } from '../domain/credit-grant.js';
+import { CreditReservation } from '../domain/credit-reservation.js';
 import { Meter } from '../domain/meter.js';
 import { PricingVersion } from '../domain/pricing-version.js';
 import { UsageEvent } from '../domain/usage-event.js';
@@ -7,6 +8,7 @@ import { UsageSource } from '../domain/usage-source.js';
 import type {
   CreditAllocation,
   CreditGrantState,
+  CreditReservationState,
   LedgerEntryState,
   MeterState,
   Person,
@@ -157,6 +159,7 @@ export class InMemoryUsageSettings implements UsageSettingsRepository {
 
 export class InMemoryCredits implements CreditsStore {
   readonly grants = new Map<string, CreditGrantState>();
+  readonly reservations = new Map<string, CreditReservationState>();
   readonly events: UsageEventState[] = [];
   readonly ledger: LedgerEntryState[] = [];
   readonly debts = new Map<string, number>();
@@ -212,6 +215,38 @@ export class InMemoryCredits implements CreditsStore {
         return true;
       },
       addToAggregates: async () => undefined,
+      pendingReservations: async () =>
+        [...this.reservations.values()]
+          .filter((state) => state.organizationId === organizationId && state.status === 'PENDING')
+          .map((state) => CreditReservation.restore(state)),
+      findReservation: async (id) => {
+        const state = this.reservations.get(id);
+        return state?.organizationId === organizationId ? CreditReservation.restore(state) : null;
+      },
+      findReservationByKey: async (sourceKey, idempotencyKey) => {
+        const state = [...this.reservations.values()].find(
+          (candidate) =>
+            candidate.sourceKey === sourceKey && candidate.idempotencyKey === idempotencyKey,
+        );
+        return state ? CreditReservation.restore(state) : null;
+      },
+      insertReservation: async (reservation) => {
+        const state = reservation.toState();
+        if (
+          [...this.reservations.values()].some(
+            (existing) =>
+              existing.sourceKey === state.sourceKey &&
+              existing.idempotencyKey === state.idempotencyKey,
+          )
+        ) {
+          return false;
+        }
+        this.reservations.set(state.id, state);
+        return true;
+      },
+      saveReservation: async (reservation) => {
+        this.reservations.set(reservation.id, reservation.toState());
+      },
       usageSince: async (since) => {
         const recent = events().filter((event) => event.occurredAt >= since);
         const quantityMicroByMeter = new Map<string, number>();

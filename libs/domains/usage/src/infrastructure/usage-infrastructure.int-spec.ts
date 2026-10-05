@@ -9,6 +9,8 @@ import { OrganizationAccess } from '../application/organization-access.js';
 import { PublishPricingVersion } from '../application/publish-pricing-version.js';
 import { RecordUsageEvent } from '../application/record-usage-event.js';
 import { RegisterSource } from '../application/register-source.js';
+import { ReserveCredits } from '../application/reserve-credits.js';
+import { InsufficientCreditsError } from '../domain/errors.js';
 import { InMemoryOrganizations } from '../application/testing.js';
 import type { AllocationSource } from '../application/usage.types.js';
 import { CryptoPayloadHasher } from './crypto-payload-hasher.js';
@@ -150,6 +152,59 @@ describe('usage persistence', () => {
     expect(aggregates).toEqual([{ lines: 4, cost_micro: '40000000' }]);
     const last = await record.execute(tokens('org_a', 'e5', 0));
     expect(last.availableMicro).toBe(60_000_000);
+  });
+
+  it('never reserves the same credits twice under concurrency', async () => {
+    const reserve = new ReserveCredits({
+      access: new OrganizationAccess(organizations, organizations),
+      sources,
+      store,
+      engine,
+      hasher: new CryptoPayloadHasher(),
+      clock: () => now,
+    });
+    // 100 credits: ten concurrent reservations of 30, three fit.
+    const results = await Promise.allSettled(
+      Array.from({ length: 10 }, (_, index) =>
+        reserve.execute({
+          apiKeyId: 'key_core',
+          organizationId: 'org_a',
+          amount: 30,
+          idempotencyKey: `op_${index}`,
+        }),
+      ),
+    );
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(3);
+    expect(
+      results.filter(
+        (result) =>
+          result.status === 'rejected' && result.reason instanceof InsufficientCreditsError,
+      ),
+    ).toHaveLength(7);
+    // The same key concurrently: one reservation.
+    const same = await Promise.all(
+      [1, 2, 3, 4].map(() =>
+        reserve.execute({
+          apiKeyId: 'key_core',
+          organizationId: 'org_b',
+          amount: 10,
+          idempotencyKey: 'op_same',
+        }),
+      ),
+    );
+    expect(same.filter((result) => result.created)).toHaveLength(1);
+    expect(new Set(same.map((result) => result.reservation.id)).size).toBe(1);
+    // Tenant-owned, nothing in the ledger.
+    const { rows: visible } = await restrictedPool.query('select id from credit_reservations');
+    expect(visible).toEqual([]);
+    const { rows: kinds } = await admin.pool.query<{ kind: string }>(
+      'select distinct kind from credit_ledger',
+    );
+    expect(kinds).toEqual([{ kind: 'grant' }]);
+    const reserved = await store.forOrganization('org_a', (credits) =>
+      engine.reservedMicro(credits, now),
+    );
+    expect(reserved).toBe(90_000_000);
   });
 
   it('links an API key to one source at most, even under concurrency', async () => {

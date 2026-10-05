@@ -45,6 +45,7 @@ describe('runMigrations', () => {
       'contact_topics',
       'credit_grants',
       'credit_ledger',
+      'credit_reservations',
       'early_access_profiles',
       'early_access_requests',
       'early_access_settings',

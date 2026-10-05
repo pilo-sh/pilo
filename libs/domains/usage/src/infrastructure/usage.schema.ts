@@ -15,7 +15,17 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core';
-import type { RatedItem, RatingRule } from '../domain/usage.types.js';
+import {
+  DEFAULT_RESERVATION_MAX_TTL_SECONDS,
+  DEFAULT_RESERVATION_POLICY,
+  DEFAULT_RESERVATION_TTL_SECONDS,
+} from '../domain/usage.constants.js';
+import type {
+  RatedItem,
+  RatingRule,
+  ReservationPolicy,
+  ReservationStatus,
+} from '../domain/usage.types.js';
 import {
   NO_PROJECT,
   TENANT_SETTING_NAMES,
@@ -80,6 +90,18 @@ export const usageSettings = pgTable(
   {
     id: smallint('id').primaryKey().default(USAGE_SETTINGS_ROW_ID),
     unitName: text('unit_name').notNull(),
+    // Defaults keep the rows written before reservations existed valid.
+    reservationPolicy: text('reservation_policy')
+      .$type<ReservationPolicy>()
+      .notNull()
+      .default(DEFAULT_RESERVATION_POLICY),
+    debtLimitMicro: micro('debt_limit_micro').notNull().default(0),
+    reservationDefaultTtlSeconds: integer('reservation_default_ttl_seconds')
+      .notNull()
+      .default(DEFAULT_RESERVATION_TTL_SECONDS),
+    reservationMaxTtlSeconds: integer('reservation_max_ttl_seconds')
+      .notNull()
+      .default(DEFAULT_RESERVATION_MAX_TTL_SECONDS),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
@@ -105,6 +127,7 @@ export const usageEvents = pgTable(
     costMicro: micro('cost_micro').notNull(),
     payloadHash: text('payload_hash').notNull(),
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull(),
+    reservationId: text('reservation_id'),
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull(),
   },
   (table) => [
@@ -161,6 +184,31 @@ export const creditGrants = pgTable(
     unique(USAGE_CONSTRAINTS.uniqueGrantAllocation).on(table.allocationId),
     index(USAGE_CONSTRAINTS.grantOrganizationIndex).on(table.organizationId),
     tenantPolicy(USAGE_POLICIES.grants, table.organizationId),
+  ],
+);
+
+// Authorizations, not ledger movements (docs/USAGE.md → Réservations). Idempotent per source,
+// like usage events.
+export const creditReservations = pgTable(
+  'credit_reservations',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    sourceKey: text('source_key').notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    payloadHash: text('payload_hash').notNull(),
+    reference: text('reference'),
+    amountMicro: micro('amount_micro').notNull(),
+    consumedMicro: micro('consumed_micro').notNull(),
+    status: text('status').$type<ReservationStatus>().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (table) => [
+    unique(USAGE_CONSTRAINTS.uniqueReservationKey).on(table.sourceKey, table.idempotencyKey),
+    index(USAGE_CONSTRAINTS.reservationOrganizationIndex).on(table.organizationId, table.status),
+    tenantPolicy(USAGE_POLICIES.reservations, table.organizationId),
   ],
 );
 

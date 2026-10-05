@@ -1,4 +1,9 @@
-import type { GRANT_ORIGINS, LEDGER_KINDS } from './usage.constants.js';
+import type {
+  GRANT_ORIGINS,
+  LEDGER_KINDS,
+  RESERVATION_POLICIES,
+  RESERVATION_STATUSES,
+} from './usage.constants.js';
 
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 export type GrantOrigin = (typeof GRANT_ORIGINS)[number];
@@ -71,6 +76,8 @@ export interface UsageEventState {
   costMicro: number;
   payloadHash: string;
   metadata: Record<string, unknown>;
+  // The reservation the source attributed the event to.
+  reservationId: string | null;
   recordedAt: Date;
 }
 
@@ -98,9 +105,36 @@ export interface LedgerEntryState {
   createdAt: Date;
 }
 
+export type ReservationPolicy = (typeof RESERVATION_POLICIES)[number];
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+
 export interface UsageSettingsState {
   unitName: string;
+  reservationPolicy: ReservationPolicy;
+  // ALLOW_DEBT: how far reservations may take the organization into debt.
+  debtLimitMicro: number;
+  reservationDefaultTtlSeconds: number;
+  reservationMaxTtlSeconds: number;
   updatedAt: Date | null;
+}
+
+// An authorization to engage credits, not a ledger movement: it holds part of the reservable
+// capacity until it is settled, released or expired. It owns no grant.
+export interface CreditReservationState {
+  id: string;
+  organizationId: string;
+  // The usage source of the API key that created it: only that source settles it.
+  sourceKey: string;
+  idempotencyKey: string;
+  payloadHash: string;
+  reference: string | null;
+  amountMicro: number;
+  // Cost of the usage events attributed to it (the truth of consumption).
+  consumedMicro: number;
+  status: ReservationStatus;
+  expiresAt: Date;
+  createdAt: Date;
+  closedAt: Date | null;
 }
 
 // A credit allocation as the catalog records it.

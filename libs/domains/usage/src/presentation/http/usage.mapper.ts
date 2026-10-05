@@ -15,6 +15,11 @@ import {
   PermissionDeniedError,
   PersonNotAuthenticatedError,
   CreditLimitExceededError,
+  InsufficientCreditsError,
+  ReservationClosedError,
+  ReservationConflictError,
+  ReservationNotFoundError,
+  UnknownReservationError,
   CredentialLinkedElsewhereError,
   CredentialNotFoundError,
   SourceForbiddenError,
@@ -28,6 +33,7 @@ import {
 import type { Meter } from '../../domain/meter.js';
 import { fromMicro } from '../../domain/micro.js';
 import type { PricingVersion } from '../../domain/pricing-version.js';
+import type { CreditReservation } from '../../domain/credit-reservation.js';
 import type { UsageSettings } from '../../domain/usage-settings.js';
 import type { LedgerEntryState } from '../../domain/usage.types.js';
 import { ORGANIZATION_ID_PREFIX, USAGE_ERROR_CODES } from './usage.constants.js';
@@ -36,6 +42,7 @@ import type {
   LedgerResponse,
   MeterResponse,
   PricingVersionResponse,
+  ReservationResponse,
   SourceResponse,
   UsageEventResponse,
   UsageReportResponse,
@@ -81,8 +88,12 @@ export function toPricingVersionResponse(version: PricingVersion): PricingVersio
 }
 
 export function toUsageSettingsResponse(settings: UsageSettings): UsageSettingsResponse {
-  const { unitName, updatedAt } = settings.toState();
-  return { unitName, updatedAt: updatedAt?.toISOString() ?? null };
+  const { updatedAt, debtLimitMicro, ...state } = settings.toState();
+  return {
+    ...state,
+    debtLimit: fromMicro(debtLimitMicro),
+    updatedAt: updatedAt?.toISOString() ?? null,
+  };
 }
 
 export function toUsageEventResponse(result: RecordUsageResult): UsageEventResponse {
@@ -109,7 +120,7 @@ export function toCreditsResponse(view: CreditsView): CreditsResponse {
   return {
     unitName: view.unitName,
     available: fromMicro(view.availableMicro),
-    reserved: 0,
+    reserved: fromMicro(view.reservedMicro),
     debt: fromMicro(view.debtMicro),
     period: view.period
       ? { start: view.period.start.toISOString(), end: view.period.end.toISOString() }
@@ -158,6 +169,24 @@ export function toUsageReportResponse(
   };
 }
 
+export function toReservationResponse(reservation: CreditReservation): ReservationResponse {
+  const state = reservation.toState();
+  return {
+    id: state.id,
+    organizationId: state.organizationId,
+    source: state.sourceKey,
+    idempotencyKey: state.idempotencyKey,
+    reference: state.reference,
+    status: state.status,
+    amount: fromMicro(state.amountMicro),
+    consumed: fromMicro(state.consumedMicro),
+    held: fromMicro(reservation.heldMicro(new Date())),
+    expiresAt: state.expiresAt.toISOString(),
+    createdAt: state.createdAt.toISOString(),
+    closedAt: state.closedAt?.toISOString() ?? null,
+  };
+}
+
 // Malformed ids are not found, like unknown ones.
 export function assertOrganizationId(id: string): void {
   if (!id.startsWith(`${ORGANIZATION_ID_PREFIX}_`) || !ID_PATTERN.test(id)) {
@@ -181,8 +210,21 @@ export function toUsageHttpError(error: unknown): unknown {
     [CredentialLinkedElsewhereError, 409, USAGE_ERROR_CODES.apiKeyAlreadyLinked],
     [UsageEventConflictError, 409, USAGE_ERROR_CODES.eventConflict],
     [CreditLimitExceededError, 422, USAGE_ERROR_CODES.creditLimitExceeded],
+    [ReservationNotFoundError, 404, USAGE_ERROR_CODES.reservationNotFound],
+    [UnknownReservationError, 422, USAGE_ERROR_CODES.unknownReservation],
+    [ReservationConflictError, 409, USAGE_ERROR_CODES.reservationConflict],
     [UsageInvalidError, 400, USAGE_ERROR_CODES.invalidRequest],
   ];
+  if (error instanceof InsufficientCreditsError) {
+    return new HttpError(402, USAGE_ERROR_CODES.insufficientCredits, error.message, {
+      details: { available: fromMicro(error.capacityMicro) },
+    });
+  }
+  if (error instanceof ReservationClosedError) {
+    return new HttpError(409, USAGE_ERROR_CODES.reservationClosed, error.message, {
+      details: { status: error.status },
+    });
+  }
   if (error instanceof PermissionDeniedError) {
     return new HttpError(403, USAGE_ERROR_CODES.forbidden, error.message, {
       details: { permission: error.permission },

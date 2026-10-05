@@ -15,10 +15,16 @@ export const USAGE_ERROR_CODES = {
   apiKeyAlreadyLinked: 'API_KEY_ALREADY_LINKED',
   eventConflict: 'USAGE_EVENT_CONFLICT',
   creditLimitExceeded: 'CREDIT_LIMIT_EXCEEDED',
+  insufficientCredits: 'INSUFFICIENT_CREDITS',
+  reservationNotFound: 'RESERVATION_NOT_FOUND',
+  unknownReservation: 'UNKNOWN_RESERVATION',
+  reservationConflict: 'RESERVATION_CONFLICT',
+  reservationClosed: 'RESERVATION_CLOSED',
 } as const;
 
 export const ORGANIZATION_ID_PREFIX = 'org';
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const METER_KEY_EXAMPLE = 'llm.output_tokens';
 export const SOURCE_KEY_EXAMPLE = 'product-backend';
+export const RESERVATION_ID_EXAMPLE = 'crs_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const API_KEY_ID_EXAMPLE = 'key_01jbz3k6w0q8m2v4t6y8a0c2e4';

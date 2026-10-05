@@ -1,4 +1,5 @@
 import type { CreditGrant } from '../domain/credit-grant.js';
+import type { CreditReservation } from '../domain/credit-reservation.js';
 import type { Meter } from '../domain/meter.js';
 import type { PricingVersion } from '../domain/pricing-version.js';
 import type { UsageEvent } from '../domain/usage-event.js';
@@ -79,6 +80,16 @@ export interface OrganizationCredits {
   // false when the (source, id) pair already exists.
   insertEvent(event: UsageEvent): Promise<boolean>;
   addToAggregates(event: UsageEvent): Promise<void>;
+  // Reservations still PENDING (possibly past their expiry, which is lazy).
+  pendingReservations(): Promise<CreditReservation[]>;
+  findReservation(id: string): Promise<CreditReservation | null>;
+  findReservationByKey(
+    sourceKey: string,
+    idempotencyKey: string,
+  ): Promise<CreditReservation | null>;
+  // false when the (source, idempotency key) pair already exists.
+  insertReservation(reservation: CreditReservation): Promise<boolean>;
+  saveReservation(reservation: CreditReservation): Promise<void>;
   // Consumption of events that occurred since `since`.
   usageSince(since: Date): Promise<UsageSince>;
   ledger(limit: number, before: Date | null): Promise<LedgerEntryState[]>;
@@ -143,12 +154,36 @@ export interface RecordUsageInput {
   apiKeyId: string;
   // Deprecated: when sent, it must be the key's source.
   source?: string;
+  // A reservation of the same organization and source.
+  reservationId?: string | null;
   id: string;
   organizationId: string;
   projectId?: string | null;
   occurredAt: Date;
   items: UsageItemInput[];
   metadata?: Record<string, unknown>;
+}
+
+export interface ReserveCreditsInput {
+  apiKeyId: string;
+  organizationId: string;
+  // In credits, 6 decimals at most.
+  amount: number;
+  idempotencyKey: string;
+  reference?: string | null;
+  expiresAt?: Date | null;
+}
+
+export interface ReservationResult {
+  reservation: CreditReservation;
+  // false on a retry with the same idempotency key and content.
+  created: boolean;
+}
+
+export interface ReservationInput {
+  apiKeyId: string;
+  organizationId: string;
+  reservationId: string;
 }
 
 export interface RecordUsageResult {
@@ -160,6 +195,8 @@ export interface RecordUsageResult {
 export interface CreditsView {
   unitName: string;
   availableMicro: number;
+  // Held by pending reservations.
+  reservedMicro: number;
   debtMicro: number;
   // The current recurring credit allocations, when any.
   period: { start: Date; end: Date } | null;

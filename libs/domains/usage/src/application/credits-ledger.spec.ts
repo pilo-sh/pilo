@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CreditGrant } from '../domain/credit-grant.js';
+import { CreditReservation } from '../domain/credit-reservation.js';
+import { InsufficientCreditsError, ReservationClosedError } from '../domain/errors.js';
 import { CreditsEngine } from './credits-engine.js';
 import { DefineMeter } from './define-meter.js';
 import { GetOrganizationCredits } from './get-organization-credits.js';
@@ -9,6 +11,9 @@ import { OrganizationAccess } from './organization-access.js';
 import { PublishPricingVersion } from './publish-pricing-version.js';
 import { RecordUsageEvent } from './record-usage-event.js';
 import { RegisterSource } from './register-source.js';
+import { ReleaseReservation } from './release-reservation.js';
+import { ReserveCredits } from './reserve-credits.js';
+import { SettleReservation } from './settle-reservation.js';
 import {
   InMemoryAllocations,
   InMemoryApiKeys,
@@ -78,14 +83,26 @@ async function world() {
       clock,
     }),
     grant: new GrantCredits(access, store, engine, clock),
+    reserve: new ReserveCredits({
+      access,
+      sources,
+      store,
+      engine,
+      hasher: new JsonHasher(),
+      clock,
+    }),
+    settle: new SettleReservation(sources, store, clock),
+    release: new ReleaseReservation(sources, store, clock),
     read: new GetOrganizationCredits(access, store, engine, clock),
   };
 }
 
 type Operation =
+  | { kind: 'reserve'; credits: number; key: string }
+  | { kind: 'settle' | 'release'; index: number }
   | { kind: 'allocation'; credits: number; days: number }
   | { kind: 'grant'; credits: number; expiresInDays: number | null }
-  | { kind: 'usage'; id: string; quantity: number; occurredAt: string }
+  | { kind: 'usage'; id: string; quantity: number; occurredAt: string; reservation: number | null }
   | { kind: 'read' }
   | { kind: 'travel'; days: number };
 
@@ -96,7 +113,13 @@ function pick(
   sent: Extract<Operation, { kind: 'usage' }>[],
 ): Operation {
   const roll = rng.next();
-  if (roll < 0.15) {
+  if (roll < 0.08) {
+    return { kind: 'reserve', credits: rng.int(1, 60), key: `op_${step}` };
+  }
+  if (roll < 0.12) {
+    return { kind: rng.next() < 0.5 ? 'settle' : 'release', index: rng.int(0, 9) };
+  }
+  if (roll < 0.2) {
     return { kind: 'allocation', credits: rng.int(1, 50), days: rng.int(1, 30) };
   }
   if (roll < 0.25) {
@@ -116,6 +139,7 @@ function pick(
       id: `e${step}`,
       quantity: rng.int(0, 3000),
       occurredAt: now.toISOString(),
+      reservation: rng.next() < 0.5 ? rng.int(0, 9) : null,
     };
   }
   if (roll < 0.85) {
@@ -129,13 +153,55 @@ async function run(seed: number) {
   const context = await world();
   const operations: Operation[] = [];
   const sent: Extract<Operation, { kind: 'usage' }>[] = [];
+  const reservationIds: string[] = [];
   for (let step = 0; step < STEPS; step += 1) {
     const now = context.clock();
     const operation = pick(rng, step, now, sent);
     operations.push(operation);
     // Sequential by nature: each operation sees the state left by the previous one.
     // oxlint-disable no-await-in-loop
+    // Lazy renewal and expiry happen first; only then may the reservation itself be judged.
+    if (['reserve', 'settle', 'release'].includes(operation.kind)) {
+      await context.read.execute({ organizationId: 'org_1' });
+    }
+    const grantsBefore = JSON.stringify([...context.store.grants.values()]);
+    const ledgerBefore = context.store.ledger.length;
+    let reserved = false;
     switch (operation.kind) {
+      case 'reserve':
+        try {
+          const { reservation } = await context.reserve.execute({
+            apiKeyId: 'key_core',
+            organizationId: 'org_1',
+            amount: operation.credits,
+            idempotencyKey: operation.key,
+          });
+          reservationIds.push(reservation.id);
+          reserved = true;
+        } catch (error) {
+          if (!(error instanceof InsufficientCreditsError)) {
+            throw error;
+          }
+        }
+        break;
+      case 'settle':
+      case 'release': {
+        const reservationId = reservationIds[operation.index];
+        if (reservationId) {
+          try {
+            await context[operation.kind].execute({
+              apiKeyId: 'key_core',
+              organizationId: 'org_1',
+              reservationId,
+            });
+          } catch (error) {
+            if (!(error instanceof ReservationClosedError)) {
+              throw error;
+            }
+          }
+        }
+        break;
+      }
       case 'allocation': {
         const end = new Date(now.getTime() + operation.days * DAY);
         context.allocations.credits.push({
@@ -165,6 +231,8 @@ async function run(seed: number) {
           organizationId: 'org_1',
           occurredAt: new Date(operation.occurredAt),
           items: [{ meter: 'llm.tokens', quantity: operation.quantity, dimensions: {} }],
+          reservationId:
+            operation.reservation === null ? null : (reservationIds[operation.reservation] ?? null),
         });
         if (!sent.includes(operation)) {
           sent.push(operation);
@@ -204,6 +272,21 @@ async function run(seed: number) {
       grants.every((grant) => grant.remainingMicro >= 0) && debt >= 0,
       `negative balance\n${report()}`,
     ).toBe(true);
+    // Reservations are authorizations: they never move grants or the ledger.
+    if (['reserve', 'settle', 'release'].includes(operation.kind)) {
+      expect(JSON.stringify([...context.store.grants.values()]), `grants moved\n${report()}`).toBe(
+        grantsBefore,
+      );
+      expect(context.store.ledger.length, `ledger moved\n${report()}`).toBe(ledgerBefore);
+    }
+    const held = [...context.store.reservations.values()]
+      .map((state) => CreditReservation.restore(state).heldMicro(context.clock()))
+      .reduce((sum, value) => sum + value, 0);
+    expect(held >= 0, `negative hold\n${report()}`).toBe(true);
+    // A granted reservation never oversubscribes the available credits.
+    if (reserved) {
+      expect(remaining - debt - held >= 0, `oversubscribed\n${report()}`).toBe(true);
+    }
     // Debt only exists once every spendable credit is used: new credits repay it first.
     expect(debt === 0 || spendable === 0, `debt next to spendable credits\n${report()}`).toBe(true);
   }
@@ -212,7 +295,7 @@ async function run(seed: number) {
 }
 
 describe('credits ledger (property)', () => {
-  it(`keeps Σ remaining − debt = Σ ledger over ${SEEDS} random runs`, async () => {
+  it(`keeps the ledger and reservation invariants over ${SEEDS} random runs`, async () => {
     for (let seed = 1; seed <= SEEDS; seed += 1) {
       // oxlint-disable-next-line no-await-in-loop
       await run(seed);
