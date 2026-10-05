@@ -24,11 +24,17 @@ export class ProjectAccess {
     private readonly organizations: OrganizationDirectory,
   ) {}
 
-  async person(sessionToken: string): Promise<Person> {
+  // The person behind the session, with or without access (e.g. to answer an invitation).
+  async authenticated(sessionToken: string): Promise<Person> {
     const person = await this.persons.resolve(sessionToken);
     if (!person) {
       throw new PersonNotAuthenticatedError();
     }
+    return person;
+  }
+
+  async person(sessionToken: string): Promise<Person> {
+    const person = await this.authenticated(sessionToken);
     if (!person.hasAccess) {
       throw new AccessPendingError();
     }

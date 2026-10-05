@@ -1,5 +1,6 @@
 import {
   BUILT_IN_ROLE_IDS,
+  type GetOrganizationMembers,
   type GetOrganizationMembership,
   type ListRoles,
   type Role,
@@ -18,6 +19,7 @@ function toGrant(role: Role): RoleGrant {
 export class OrganizationsDirectory implements OrganizationDirectory {
   constructor(
     private readonly getMembership: GetOrganizationMembership,
+    private readonly getMembers: GetOrganizationMembers,
     private readonly listRoles: ListRoles,
   ) {}
 
@@ -33,6 +35,11 @@ export class OrganizationsDirectory implements OrganizationDirectory {
       organizationName: membership.organizationName,
       role: membership.role ? toGrant(membership.role) : null,
     };
+  }
+
+  async members(organizationId: string): Promise<{ accountId: string; role: RoleGrant }[]> {
+    const members = await this.getMembers.execute({ organizationId });
+    return members.map((member) => ({ accountId: member.accountId, role: toGrant(member.role) }));
   }
 
   async projectRoles(): Promise<RoleGrant[]> {

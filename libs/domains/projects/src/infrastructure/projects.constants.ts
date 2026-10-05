@@ -10,12 +10,23 @@ export const PROJECTS_CONSTRAINTS = {
   pinPrimaryKey: 'project_pins_pk',
   pinProjectForeignKey: 'project_pins_project_fk',
   singleSettingsRowCheck: 'project_settings_single_row_check',
+  invitationProjectForeignKey: 'project_invitations_project_fk',
+  uniqueInvitationTokenHash: 'project_invitations_token_hash_unique',
+  uniquePendingInvitation: 'project_invitations_pending_email_unique',
+  invitationEmailIndex: 'project_invitations_email_idx',
+  invitationStatusCheck: 'project_invitations_status_check',
+  accessRequestProjectForeignKey: 'project_access_requests_project_fk',
+  uniquePendingAccessRequest: 'project_access_requests_pending_account_unique',
+  accessRequestAccountIndex: 'project_access_requests_account_idx',
+  accessRequestStatusCheck: 'project_access_requests_status_check',
 } as const;
 
 export const PROJECTS_POLICIES = {
   projects: 'projects_tenant_isolation',
   members: 'project_members_tenant_isolation',
   pins: 'project_pins_owner_isolation',
+  invitations: 'project_invitations_tenant_isolation',
+  accessRequests: 'project_access_requests_tenant_isolation',
 } as const;
 
 export const PROJECT_SETTINGS_ROW_ID = 1;
@@ -25,4 +36,10 @@ export const TENANT_SETTING_NAMES = {
   organizationId: 'app.organization_id',
   accountId: 'app.account_id',
   projectId: 'app.project_id',
+  accountEmail: 'app.account_email',
+  tokenHash: 'app.token_hash',
 } as const;
+
+export const TOKEN_HASH_ALGORITHM = 'sha256';
+// 32 random bytes, base64url: 256 bits, a fast hash is enough.
+export const TOKEN_BYTES = 32;

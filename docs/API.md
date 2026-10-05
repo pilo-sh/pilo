@@ -53,6 +53,8 @@ inv_   invitation
 acr_   access request
 prj_   project
 pmb_   project member
+pinv_  project invitation
+pacr_  project access request
 key_   API key
 ear_   early access request
 ctm_   contact message

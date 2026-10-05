@@ -191,7 +191,7 @@ Implemented:
 - `contact`: contact messages, the instance's topic whitelist and team notification recipients;
 - `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker;
 - `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables;
-- `projects`: projects of an organization with an external reference and metadata, visibility (`organization` or `restricted`), project members with a project role (including guests from outside the organization), personal pins, soft deletion, the access check of a project; memberships and roles come from `organizations` through the `OrganizationDirectory` port.
+- `projects`: projects of an organization with an external reference and metadata, visibility (`organization` or `restricted`), project members with a project role (including guests from outside the organization, invited by email), project access requests, personal pins, soft deletion, the access check of a project; memberships and roles come from `organizations` through the `OrganizationDirectory` port, emails go through `notifications`.
 
 Planned:
 

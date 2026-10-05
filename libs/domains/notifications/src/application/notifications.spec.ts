@@ -138,6 +138,14 @@ describe('ListEmailTemplates', () => {
         ['organization_invitation', 'fr', false],
         ['password_reset', 'en', false],
         ['password_reset', 'fr', false],
+        ['project_access_request_accepted', 'en', false],
+        ['project_access_request_accepted', 'fr', false],
+        ['project_access_request_received', 'en', false],
+        ['project_access_request_received', 'fr', false],
+        ['project_access_request_refused', 'en', false],
+        ['project_access_request_refused', 'fr', false],
+        ['project_invitation', 'en', false],
+        ['project_invitation', 'fr', false],
       ],
     );
   });

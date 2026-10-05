@@ -198,11 +198,11 @@ curl -s -X PUT localhost:3000/v1/admin/organizations/settings -H "$ADMIN" -H 'co
   -d '{"autoCreateOrganization":true,"defaultOrganizationName":"{firstName}","invitationUrlTemplate":"http://localhost:3001/invitations?token={token}","accessRequestUrlTemplate":"http://localhost:3001/o/{organizationId}/access-requests/{requestId}"}'
 ```
 
-Projects are visible to the whole organization by default:
+Projects are visible to the whole organization by default; project invitations and access requests link to your front (settings left out keep their value):
 
 ```bash
 curl -s -X PUT localhost:3000/v1/admin/projects/settings -H "$ADMIN" -H 'content-type: application/json' \
-  -d '{"defaultVisibility":"organization"}'
+  -d '{"defaultVisibility":"organization","invitationUrlTemplate":"http://localhost:3001/project-invitations?token={token}","accessRequestUrlTemplate":"http://localhost:3001/p/{projectId}/access-requests/{requestId}"}'
 ```
 
 ## HTTP contract

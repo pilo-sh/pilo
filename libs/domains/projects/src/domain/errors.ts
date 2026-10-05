@@ -68,3 +68,59 @@ export class RoleNotFoundError extends Error {
     this.name = 'RoleNotFoundError';
   }
 }
+
+export class AlreadyHasAccessError extends Error {
+  constructor() {
+    super('This person can already see the project');
+    this.name = 'AlreadyHasAccessError';
+  }
+}
+
+export class InvitationNotFoundError extends Error {
+  constructor() {
+    super('Invitation not found');
+    this.name = 'InvitationNotFoundError';
+  }
+}
+
+export class InvitationNotPendingError extends Error {
+  constructor(readonly status: string) {
+    super(`This invitation is ${status}`);
+    this.name = 'InvitationNotPendingError';
+  }
+}
+
+export class InvitationEmailMismatchError extends Error {
+  constructor() {
+    super('This invitation was sent to another email address');
+    this.name = 'InvitationEmailMismatchError';
+  }
+}
+
+export class InvitationsNotConfiguredError extends Error {
+  constructor() {
+    super('Project invitations are not configured on this instance (invitationUrlTemplate)');
+    this.name = 'InvitationsNotConfiguredError';
+  }
+}
+
+export class AccessRequestNotFoundError extends Error {
+  constructor() {
+    super('Access request not found');
+    this.name = 'AccessRequestNotFoundError';
+  }
+}
+
+export class AccessRequestNotPendingError extends Error {
+  constructor(readonly status: string) {
+    super(`This access request is ${status}`);
+    this.name = 'AccessRequestNotPendingError';
+  }
+}
+
+export class AccessRequestsNotConfiguredError extends Error {
+  constructor() {
+    super('Project access requests are not configured on this instance (accessRequestUrlTemplate)');
+    this.name = 'AccessRequestsNotConfiguredError';
+  }
+}

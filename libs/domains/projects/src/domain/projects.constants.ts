@@ -23,3 +23,23 @@ export const PROJECTS_VIEW_ALL_PERMISSION = 'projects.view_all';
 // permissions (`prefix:name`).
 export const PROJECT_PERMISSION_PREFIX = 'project.';
 export const CUSTOM_PERMISSION_SEPARATOR = ':';
+
+export const PROJECT_INVITATION_ID_PREFIX = 'pinv';
+export const PROJECT_ACCESS_REQUEST_ID_PREFIX = 'pacr';
+
+// Stored statuses; a pending invitation past its expiry is reported as `expired`.
+export const INVITATION_STATUSES = ['pending', 'accepted', 'declined', 'revoked'] as const;
+export const INVITATION_TTL_DAYS = 7;
+export const DAY_IN_MS = 86_400_000;
+export const ACCESS_REQUEST_STATUSES = ['pending', 'accepted', 'refused', 'cancelled'] as const;
+export const ACCESS_REQUEST_MESSAGE_MAX_LENGTH = 1000;
+
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_MAX_LENGTH = 254;
+
+// Links of the customer's front, configured on the instance.
+export const TOKEN_PLACEHOLDER = '{token}';
+export const PROJECT_ID_PLACEHOLDER = '{projectId}';
+export const REQUEST_ID_PLACEHOLDER = '{requestId}';
+export const URL_TEMPLATE_MAX_LENGTH = 500;
+export const URL_TEMPLATE_PROTOCOLS = ['https:', 'http:'];

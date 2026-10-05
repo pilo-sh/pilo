@@ -3,8 +3,12 @@ import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ProjectAccessRequest } from '../domain/project-access-request.js';
+import { ProjectInvitation } from '../domain/project-invitation.js';
 import { ProjectMember } from '../domain/project-member.js';
 import { Project } from '../domain/project.js';
+import { PostgresProjectAccessRequestRepository } from './postgres-project-access-request.repository.js';
+import { PostgresProjectInvitationRepository } from './postgres-project-invitation.repository.js';
 import { PostgresProjectMemberRepository } from './postgres-project-member.repository.js';
 import { PostgresProjectPinRepository } from './postgres-project-pin.repository.js';
 import { PostgresProjectRepository } from './postgres-project.repository.js';
@@ -48,6 +52,8 @@ describe('projects persistence', () => {
   const projects = new PostgresProjectRepository(db);
   const members = new PostgresProjectMemberRepository(db);
   const pins = new PostgresProjectPinRepository(db);
+  const invitations = new PostgresProjectInvitationRepository(db);
+  const accessRequests = new PostgresProjectAccessRequestRepository(db);
 
   beforeAll(async () => {
     await admin.pool.query(`
@@ -143,5 +149,79 @@ describe('projects persistence', () => {
     await expect(admin.pool.query(`delete from roles where id = 'rol_custom'`)).rejects.toThrow(
       /project_members_role_fk/,
     );
+  });
+
+  it('lets invitees reach a project invitation only through its token or their email', async () => {
+    const { project, creator } = projectOf('app', 'org_a', 'restricted');
+    await projects.create(project, creator);
+    const issue = (email: string, tokenHash: string) =>
+      ProjectInvitation.issue({
+        id: `pinv_${tokenHash}`,
+        projectId: project.id,
+        organizationId: 'org_a',
+        email,
+        roleId: 'rol_builtin_viewer',
+        tokenHash,
+        invitedBy: 'usr_ada',
+        now,
+      });
+    await expect(invitations.insert(issue('gus@example.com', 'h1'))).resolves.toBe('saved');
+    await expect(invitations.insert(issue('gus@example.com', 'h2'))).resolves.toBe(
+      'pending_exists',
+    );
+    expect((await invitations.findByTokenHash('h1'))?.email).toBe('gus@example.com');
+    expect(await invitations.listPendingForEmail('gus@example.com')).toHaveLength(1);
+    const visible = await withTenantContext(db, { tokenHash: 'h1' }, async (tx) => {
+      const result = await tx.execute('select id from projects');
+      return result.rows;
+    });
+    expect(visible).toEqual([{ id: project.id }]);
+    const { rows } = await restrictedPool.query('select id from project_invitations');
+    expect(rows).toEqual([]);
+
+    const invitation = await invitations.findByTokenHash('h1');
+    invitation!.accept('usr_gus', now);
+    const guest = ProjectMember.create({
+      id: 'pmb_gus',
+      projectId: project.id,
+      organizationId: 'org_a',
+      accountId: 'usr_gus',
+      roleId: 'rol_builtin_viewer',
+      now,
+    });
+    await expect(invitations.accept(invitation!, guest)).resolves.toBe(true);
+    expect((await projects.listForMember('usr_gus')).map((entry) => entry.project.id)).toEqual([
+      project.id,
+    ]);
+  });
+
+  it('lets requesters write and read only their own project access requests', async () => {
+    const { project, creator } = projectOf('app', 'org_a', 'restricted');
+    await projects.create(project, creator);
+    await expect(projects.findById(project.id)).resolves.not.toBeNull();
+    const request = (id: string) =>
+      ProjectAccessRequest.create({
+        id,
+        projectId: project.id,
+        organizationId: 'org_a',
+        accountId: 'usr_bob',
+        now,
+      });
+    await expect(accessRequests.insert(request('pacr_1'))).resolves.toBe('saved');
+    await expect(accessRequests.insert(request('pacr_2'))).resolves.toBe('pending_exists');
+    expect((await accessRequests.findOwn('usr_bob', 'pacr_1'))?.id).toBe('pacr_1');
+    await expect(accessRequests.findOwn('usr_eve', 'pacr_1')).resolves.toBeNull();
+    const pending = await accessRequests.findById(project.id, 'pacr_1');
+    pending!.accept('rol_builtin_viewer', 'usr_ada', now);
+    const member = ProjectMember.create({
+      id: 'pmb_bob',
+      projectId: project.id,
+      organizationId: 'org_a',
+      accountId: 'usr_bob',
+      roleId: 'rol_builtin_viewer',
+      now,
+    });
+    await expect(accessRequests.accept(pending!, member)).resolves.toBe(true);
+    await expect(accessRequests.findPending(project.id, 'usr_bob')).resolves.toBeNull();
   });
 });

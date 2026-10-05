@@ -77,6 +77,8 @@
 10. Le créateur d'un Project en devient membre avec le rôle `editor`.
 11. Les épingles sont personnelles.
 12. La suppression est logique (`deletedAt`, `deletedBy`) ; un Project supprimé, ou dont l'Organization est supprimée, n'est plus visible.
+13. Partager un Project avec une personne extérieure à l'Organization passe par une invitation par email avec un rôle de projet (`project.share`), sur le modèle des invitations d'organisation.
+14. Une personne avec accès qui ne voit pas un Project peut demander à le voir ; les personnes ayant `project.share` sur ce Project sont prévenues, acceptent (avec un rôle de projet) ou refusent.
 
 ---
 
