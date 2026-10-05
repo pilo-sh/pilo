@@ -12,6 +12,7 @@ import { DeleteOffer } from './application/delete-offer.js';
 import { DeleteOfferGroup } from './application/delete-offer-group.js';
 import { DeleteOfferTranslation } from './application/delete-offer-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
+import { FindPrice } from './application/find-price.js';
 import { GetCatalogSettings } from './application/get-catalog-settings.js';
 import { GetMyOrganizationCommerce } from './application/get-my-organization-commerce.js';
 import { GetOffer } from './application/get-offer.js';
@@ -353,6 +354,11 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [COMMERCE_STORE, CommerceEngine],
     },
     {
+      provide: FindPrice,
+      useFactory: (prices: PriceRepository) => new FindPrice(prices),
+      inject: [PRICE_REPOSITORY],
+    },
+    {
       provide: ListOrganizationAllocations,
       useFactory: (store: CommerceStore, engine: CommerceEngine) =>
         new ListOrganizationAllocations(store, engine),
@@ -381,6 +387,6 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ],
     },
   ],
-  exports: [ListOrganizationAllocations],
+  exports: [ListOrganizationAllocations, FindPrice],
 })
 export class CatalogModule {}

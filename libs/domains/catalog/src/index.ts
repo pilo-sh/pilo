@@ -1,5 +1,5 @@
 // Public API of the catalog domain: the module, the ports apps/api provides with the identity
-// and organizations domains, and the allocations other domains read.
+// and organizations domains, and the allocations and prices other domains read.
 export {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PERSON_RESOLVER,
@@ -10,6 +10,7 @@ export type {
   PersonResolver as CatalogPersonResolver,
 } from './application/catalog.types.js';
 export { CatalogModule } from './catalog.module.js';
+export { FindPrice } from './application/find-price.js';
 export { ListOrganizationAllocations } from './application/list-organization-allocations.js';
 export { CREDITS_UNIT, METER_UNIT_PREFIX } from './domain/catalog.constants.js';
 export type { AllocationState as CatalogAllocation } from './domain/catalog.types.js';
