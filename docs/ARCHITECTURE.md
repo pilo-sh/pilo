@@ -252,8 +252,8 @@ What a customer buys and obtains (ADR-008, `docs/CATALOG.md`):
 
 A capability of each instance, with the SaaS's own payment provider; Pilo is never a financial intermediary. Billing says why an organization owns what it owns, financially (ADR-009, `docs/BILLING.md`, proposed):
 
-- the instance's provider configuration (the SaaS's own account: provider choice, encrypted secrets) and billing customers (the SaaS's end customers);
-- price mappings from catalog prices to provider prices (the catalog never carries provider ids);
+- provider configurations (the SaaS's own account: provider choice, encrypted secrets; one active, previous ones kept) and billing customers (the SaaS's end customers);
+- price mappings from catalog prices to provider prices, checked against the provider (the catalog never carries provider ids);
 - checkouts, paid subscriptions (linked to, not the same as, catalog subscriptions), payments and refunds;
 - a webhook inbox: verified, idempotent, out-of-order tolerant, processed by the worker;
 - instance policies for payment failures and cancellation.

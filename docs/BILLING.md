@@ -54,26 +54,30 @@ MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, fac
 ## 3. Objets du domaine
 
 ```text
-InstanceBillingConfiguration   (une par instance : le compte du SaaS chez son prestataire)
-- provider                 stripe | … (adapters disponibles)
+ProviderConfiguration      (le compte du SaaS chez son prestataire ; une seule active par instance,
+                           les précédentes conservées pour l'historique)
+- id (bpc_), provider      stripe | … (adapters disponibles), active
 - mode                     découle du prestataire : PAYMENT_PROCESSOR (Stripe)
-- checkout URLs            successUrlTemplate, cancelUrlTemplate, portalReturnUrlTemplate
-- paymentFailurePolicy     { gracePeriodDays, onGraceExpired }
-- cancellationTiming       END_OF_PERIOD | IMMEDIATE      (par défaut END_OF_PERIOD)
-
 - credentials              secret API, secret de signature des webhooks : chiffrés, jamais renvoyés
 
-BillingCustomer            (un client final du SaaS : une par organisation qui a payé ou commencé à payer)
-- id (bcu_), organization_id, email de facturation, created_at
-- provider, external_customer_id
+BillingSettings            (politiques de l'instance)
+- checkout URLs            successUrlTemplate, cancelUrlTemplate, portalReturnUrlTemplate
+- paymentFailurePolicy     { gracePeriodDays, onGraceExpired: CANCEL | DOWNGRADE_TO_DEFAULT }
+- refundPolicy             FULL_REFUND_REFUNDS_PURCHASE | RECORD_ONLY
+- cancellationTiming       END_OF_PERIOD | IMMEDIATE      (par défaut END_OF_PERIOD)
 
-PriceMapping               catalog_price_id, provider, external_product_id, external_price_id
+BillingCustomer            (un client final du SaaS : une par organisation qui a payé ou commencé à payer)
+- id (bcu_), organization_id, provider_configuration_id, external_customer_id, email de facturation
+- unique (organization_id, provider_configuration_id)
+
+PriceMapping               catalog_price_id, provider_configuration_id, external_price_id
+                           unique (catalog_price_id, provider_configuration_id)
 
 Checkout                   id (chk_), organization_id, catalog_price_id, quantity, mode (payment | subscription),
                            external_session_id, status (OPEN | COMPLETED | EXPIRED), created_by (account)
 
 BillingSubscription        id (bsb_), billing_customer_id, catalog_subscription_id, external_subscription_id,
-                           status (ACTIVE | PAST_DUE | CANCELED | ENDED), paid_through,
+                           status (PENDING | ACTIVE | PAST_DUE | CANCELED | ENDED), paid_through,
                            current_period_start, current_period_end, cancel_at_period_end
 
 Payment                    id (pay_), billing_customer_id, external_payment_id, amount, currency,
@@ -86,6 +90,7 @@ WebhookEvent               provider, external_event_id (unique), type, received_
 
 - Deux sortes de comptes, jamais confondues : la **configuration de l'instance** (le compte du SaaS chez son prestataire) et le **client de facturation** (un client final du SaaS).
 - Aucun identifiant du prestataire sur `Organization`, `Price` ou `Subscription` du catalogue : les correspondances vivent dans billing. Un autre adapter pourra associer le même prix autrement.
+- Clients et correspondances sont rattachés à une **configuration**, pas à un nom de prestataire : passer d'un compte Stripe A à un compte B, ou à Paddle, garde l'historique sans migration pénible.
 - Les identifiants non secrets (compte, client, prix chez le prestataire) restent en clair ; seuls les secrets sont chiffrés.
 
 ## 4. Correspondance des prix
@@ -96,7 +101,7 @@ DELETE /v1/admin/billing/prices/{catalogPriceId}
 GET    /v1/admin/billing/prices
 ```
 
-- L'admin associe un prix du catalogue à un prix déjà créé chez le prestataire. Billing **vérifie** chez le prestataire que montant, devise, type et intervalle correspondent ; sinon, refus. Le catalogue fait foi, le prestataire doit le refléter.
+- L'admin associe un prix du catalogue à un prix déjà créé chez le prestataire, pour la configuration active. L'adapter **vérifie** chez le prestataire : type (récurrent / unique), devise, montant, intervalle, nombre d'intervalles, prix actif. Au moindre écart (catalogue 29 EUR/mois, prestataire 39 USD/an), refus. Le catalogue reste la déclaration commerciale du SaaS : la correspondance ne crée jamais une seconde réalité.
 - Un prix sans correspondance ne peut pas être payé (`PRICE_NOT_PAYABLE`) ; il reste attribuable par l'admin.
 - Création automatique des produits et prix chez le prestataire : plus tard, si le besoin se confirme.
 
@@ -118,8 +123,16 @@ Billing ── PurchaseOffer (catalog) ──▶ allocation ──▶ usage : +5
 
 ### 5.2 Souscription — D3
 
-- Checkout en mode abonnement. Quand le prestataire confirme le premier paiement, billing crée l'abonnement du catalogue **géré par billing**, avec la période confirmée par le prestataire.
-- **Abonnement géré** (changement du catalogue, additif) : sa période n'avance que lorsque billing confirme la suivante (`paid_through`). Le renouvellement paresseux du catalogue ne dépasse jamais cette date : pas de crédits du mois suivant sans paiement. Les abonnements attribués par l'admin gardent leur renouvellement paresseux.
+Deux objets distincts : l'abonnement de **billing** (la relation financière) et celui du **catalogue** (le droit commercial effectif).
+
+```text
+checkout → paiement en attente   → BillingSubscription PENDING    aucun droit au catalogue
+paiement confirmé                → BillingSubscription ACTIVE     Subscribe (catalogue), période du prestataire
+renouvellement payé              → billing avance sa période      le catalogue avance la sienne, nouvelles allocations
+échec temporaire                 → BillingSubscription PAST_DUE   le catalogue reste actif pendant la grâce
+```
+
+- **Abonnement du catalogue géré par billing** (provenance `BILLING`, changement additif du catalogue ; `AUTONOMOUS` pour les autres) : sa période n'avance que lorsque billing confirme la suivante (`paid_through`), jamais parce que sa date est arrivée. Pas de crédits du mois suivant sans paiement, pas deux horloges concurrentes. Les abonnements attribués par l'admin et gratuits gardent leur renouvellement paresseux autonome.
 - Renouvellement : facture payée pour la période suivante → billing étend l'abonnement du catalogue → les allocations de la période sont accordées.
 - Offre d'un groupe `SINGLE` : si l'organisation a l'offre par défaut du groupe (non gérée, gratuite), le paiement la **remplace** ; si elle a déjà une offre payée du groupe, le checkout est refusé (`GROUP_ALREADY_ACTIVE`) : on passe par un changement (§ 5.5).
 
@@ -132,8 +145,9 @@ Billing ── PurchaseOffer (catalog) ──▶ allocation ──▶ usage : +5
 onGraceExpired
   CANCEL                 l'abonnement du catalogue se termine
   DOWNGRADE_TO_DEFAULT   il se termine et l'offre par défaut du groupe reprend
-  SUSPEND                les droits s'arrêtent, l'abonnement est conservé (statut suspendu du catalogue, additif)
 ```
+
+- `SUSPEND` (droits coupés, abonnement conservé) attend qu'un SaaS en ait besoin : il soulève trop de questions (droits, allocations, add-ons, paiement tardif) pour un état du catalogue créé seulement pour résoudre un problème de billing.
 
 - Pendant la grâce, aucune allocation de la période impayée n'est accordée (l'abonnement géré n'avance pas).
 - Un paiement confirmé avant la fin de la grâce rétablit tout : la période avance et ses allocations sont accordées.
@@ -156,8 +170,10 @@ BFF ── changement ──▶ Billing ── demande au prestataire ──▶ 
 
 ### 5.6 Remboursement
 
-- Un remboursement confirmé (émis depuis l'admin ou le tableau de bord du prestataire) est enregistré sur le `Payment`.
-- Remboursement **intégral** d'un achat unique → `RefundPurchase` du catalogue. Remboursement partiel : enregistré seulement.
+- Billing **observe tous les remboursements** confirmés (émis depuis l'admin ou le tableau de bord du prestataire), intégraux ou partiels, et les enregistre sur le `Payment`.
+- Un remboursement financier n'altère pas automatiquement la possession : un commerçant peut rembourser un geste commercial et laisser le service. Seul un remboursement **intégral** d'un achat unique peut, selon `refundPolicy`, déclencher `RefundPurchase` dans le catalogue ; un remboursement partiel ne le fait jamais.
+- Profil Pilo : `FULL_REFUND_REFUNDS_PURCHASE`. C'est une politique d'instance, pas une vérité du domaine.
+- `RefundPurchase` ≠ `RevokeGrant`.
 - Les crédits déjà importés **restent** : la révocation (`FULL` / `REMAINING` / `NONE`) est différée (`docs/USAGE.md` → Révocation d'un grant).
 - Litiges (chargebacks) : enregistrés, sans effet automatique dans cette étape.
 
@@ -186,9 +202,12 @@ Invariants :
 ## 7. Configuration et secrets
 
 ```text
-PUT /v1/admin/billing/settings      provider, URLs de retour, politiques
-PUT /v1/admin/billing/credentials   { apiSecret, webhookSigningSecret }      écriture seule
-GET /v1/admin/billing/settings      réglages, prestataire et si les secrets sont configurés (jamais leur valeur)
+PUT /v1/admin/billing/provider      { provider, apiSecret, webhookSigningSecret }   écriture seule
+                                    vérifie les secrets chez le prestataire, devient la configuration active
+                                    (la précédente est désactivée, jamais supprimée)
+GET /v1/admin/billing/provider      { provider, configured, id }      jamais les secrets
+PUT /v1/admin/billing/settings      URLs de retour, politiques (champs omis inchangés)
+GET /v1/admin/billing/settings
 ```
 
 - Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Chiffrés avec `ENCRYPTION_KEY`, comme ceux des fournisseurs OAuth ; jamais renvoyés ni journalisés.
@@ -209,7 +228,7 @@ Public
 POST /v1/billing/webhooks/{provider}
 
 Admin
-PUT|GET /v1/admin/billing/settings · PUT /v1/admin/billing/credentials
+PUT|GET /v1/admin/billing/provider · PUT|GET /v1/admin/billing/settings
 PUT|DELETE|GET /v1/admin/billing/prices…
 GET  /v1/admin/organizations/{id}/billing
 GET  /v1/admin/billing/webhook-events?status=FAILED
@@ -219,7 +238,8 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 ## 9. Persistance et domaine
 
 ```text
-billing_configuration (secrets chiffrés), billing_price_mappings             données d'instance
+billing_provider_configurations (secrets chiffrés), billing_settings,
+billing_price_mappings                                                        données d'instance
 billing_customers, billing_checkouts,
 billing_subscriptions, billing_payments                                       par organisation (RLS forcée)
 billing_webhook_events                                                         instance (avant de connaître l'organisation)
@@ -241,14 +261,15 @@ interface BillingProvider {
 ```
 
 - Le port suit les parcours que Platform supporte, pas l'union imaginaire de tous les prestataires. Un seul adapter réel tant qu'un client n'en demande pas un autre.
-- L'adapter Stripe appelle l'API HTTP avec `fetch` et vérifie les signatures avec `node:crypto` : pas de SDK sans nécessité démontrée.
+- Aucun contrat de billing ne suppose que le compte marchand appartient à un prestataire tiers : une future offre de paiement de Pilo serait un `BillingProvider` comme un autre, sans changer le catalogue ni l'usage.
+- L'usage d'un SDK du prestataire est une décision d'infrastructure de l'adapter, pas un principe du domaine. Pour Stripe, le SDK officiel est préféré (signatures, encodage, erreurs, versions d'API, clés d'idempotence) ; il ne sort jamais de `infrastructure/stripe`.
 - Ports vers le catalogue (`PurchaseOffer`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
 
 ## 10. Sous-étapes
 
 | Étape | Contenu | Fini quand |
 | --- | --- | --- |
-| D1 | configuration de l'instance (choix du prestataire, secrets chiffrés), clients de facturation, correspondances de prix, inbox de webhooks vérifiés | un webhook signé est enregistré une fois ; un faux est refusé ; un prix incohérent avec le prestataire est refusé |
+| D1 | configuration du prestataire (choix, secrets chiffrés), réglages, clients de facturation, correspondances de prix vérifiées, inbox de webhooks, port `BillingProvider` et adapter Stripe ; rien ne s'achète encore | un webhook signé est enregistré une fois ; un faux est refusé ; un prix incohérent avec le prestataire est refusé |
 | D2 | checkout unique | un pack payé devient un achat, puis des crédits, une seule fois, même avec des webhooks répétés ou désordonnés |
 | D3 | souscription, renouvellements confirmés, échecs et politique, annulation | aucun crédit de période impayée ; la grâce puis la politique s'appliquent ; l'annulation passe par le prestataire d'abord |
 | D4 | changements `IMMEDIATE` / `NEXT_PERIOD` | le catalogue ne change qu'après acceptation du prestataire |
@@ -287,11 +308,12 @@ annulation             END_OF_PERIOD
 
 0. Billing est une capacité de chaque instance, avec le prestataire et le compte du SaaS ; Pilo n'est jamais intermédiaire financier.
 1. Billing domaine distinct ; abonnement du prestataire ≠ abonnement du catalogue (ADR-009 § 1-4).
-2. Abonnement du catalogue **géré par billing** : sa période n'avance qu'après paiement confirmé (ADR-009 § 5). C'est le seul changement du catalogue que demande billing, avec un statut suspendu si `SUSPEND` est retenu.
-3. Correspondance des prix **déclarée par l'admin et vérifiée** chez le prestataire, plutôt que créée automatiquement.
+2. Deux objets distincts ; abonnement du catalogue **géré par billing** (provenance `BILLING`) : sa période n'avance qu'après paiement confirmé (ADR-009 § 5). C'est le seul changement du catalogue que demande billing.
+3. Correspondance des prix **déclarée par l'admin et vérifiée** chez le prestataire (type, devise, montant, intervalle, nombre d'intervalles, actif) ; clients et correspondances rattachés à une configuration du prestataire.
 4. Le checkout est demandé par un membre ayant `billing.manage` (clé API + session) ; les URLs de retour viennent des modèles de l'instance.
 5. Le premier paiement d'une offre d'un groupe `SINGLE` remplace l'offre par défaut gratuite ; une offre payée du groupe se change, elle ne se souscrit pas une seconde fois.
-6. `SUSPEND` dans la politique d'échec dès D3, ou seulement `CANCEL` et `DOWNGRADE_TO_DEFAULT` d'abord.
-7. Remboursement intégral seulement répercuté au catalogue ; partiel enregistré ; pas de révocation des crédits.
-8. Adapter Stripe sans SDK (`fetch` + `node:crypto`).
+6. Politique d'échec : `CANCEL` ou `DOWNGRADE_TO_DEFAULT` ; `SUSPEND` reporté jusqu'à un besoin réel.
+7. Billing observe tous les remboursements ; seul un remboursement intégral peut, selon la politique de l'instance, rembourser l'achat du catalogue ; pas de révocation des crédits.
+8. SDK du prestataire : décision d'infrastructure de l'adapter (SDK officiel Stripe préféré), hors contrat du domaine.
 9. Ordre de livraison D1 → D5, le pack de crédits avant les abonnements.
+10. Aucun contrat ne suppose un prestataire tiers : une offre de paiement Pilo pourrait devenir un `BillingProvider` comme un autre.
