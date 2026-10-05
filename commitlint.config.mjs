@@ -53,6 +53,7 @@ export default {
         'notifications',
         'organizations',
         'projects',
+        'usage',
       ],
     ],
     'no-ai-attribution': [2, 'always'],

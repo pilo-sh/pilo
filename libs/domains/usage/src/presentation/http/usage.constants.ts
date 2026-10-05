@@ -1,0 +1,19 @@
+export const USAGE_ERROR_CODES = {
+  invalidRequest: 'INVALID_REQUEST',
+  sessionInvalid: 'SESSION_INVALID',
+  accessPending: 'ACCESS_PENDING',
+  forbidden: 'FORBIDDEN',
+  organizationNotFound: 'ORGANIZATION_NOT_FOUND',
+  meterNotFound: 'METER_NOT_FOUND',
+  meterKeyTaken: 'METER_KEY_TAKEN',
+  unknownMeter: 'UNKNOWN_METER',
+  sourceNotFound: 'USAGE_SOURCE_NOT_FOUND',
+  sourceKeyTaken: 'USAGE_SOURCE_KEY_TAKEN',
+  unknownSource: 'UNKNOWN_USAGE_SOURCE',
+  eventConflict: 'USAGE_EVENT_CONFLICT',
+} as const;
+
+export const ORGANIZATION_ID_PREFIX = 'org';
+export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const METER_KEY_EXAMPLE = 'llm.output_tokens';
+export const SOURCE_KEY_EXAMPLE = 'product-backend';

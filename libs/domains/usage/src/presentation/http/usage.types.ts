@@ -1,0 +1,40 @@
+import type { z } from 'zod';
+import type {
+  creditsResponseSchema,
+  defineMeterSchema,
+  grantCreditsSchema,
+  ledgerQuerySchema,
+  ledgerResponseSchema,
+  meterResponseSchema,
+  pricingVersionResponseSchema,
+  publishPricingSchema,
+  recordUsageSchema,
+  registerSourceSchema,
+  sourceResponseSchema,
+  updateMeterSchema,
+  updateSourceSchema,
+  usageEventResponseSchema,
+  usageReportQuerySchema,
+  usageReportResponseSchema,
+  usageSettingsResponseSchema,
+  usageSettingsSchema,
+} from './usage.schemas.js';
+
+export type DefineMeterBody = z.output<typeof defineMeterSchema>;
+export type UpdateMeterBody = z.output<typeof updateMeterSchema>;
+export type RegisterSourceBody = z.output<typeof registerSourceSchema>;
+export type UpdateSourceBody = z.output<typeof updateSourceSchema>;
+export type PublishPricingBody = z.output<typeof publishPricingSchema>;
+export type UsageSettingsBody = z.output<typeof usageSettingsSchema>;
+export type GrantCreditsBody = z.output<typeof grantCreditsSchema>;
+export type RecordUsageBody = z.output<typeof recordUsageSchema>;
+export type UsageReportQuery = z.output<typeof usageReportQuerySchema>;
+export type LedgerQuery = z.output<typeof ledgerQuerySchema>;
+export type MeterResponse = z.infer<typeof meterResponseSchema>;
+export type SourceResponse = z.infer<typeof sourceResponseSchema>;
+export type PricingVersionResponse = z.infer<typeof pricingVersionResponseSchema>;
+export type UsageSettingsResponse = z.infer<typeof usageSettingsResponseSchema>;
+export type UsageEventResponse = z.infer<typeof usageEventResponseSchema>;
+export type CreditsResponse = z.infer<typeof creditsResponseSchema>;
+export type LedgerResponse = z.infer<typeof ledgerResponseSchema>;
+export type UsageReportResponse = z.infer<typeof usageReportResponseSchema>;

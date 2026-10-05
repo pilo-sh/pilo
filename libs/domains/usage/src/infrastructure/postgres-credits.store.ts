@@ -1,0 +1,202 @@
+import { and, desc, eq, gte, isNotNull, lt, sql } from 'drizzle-orm';
+import {
+  type Database,
+  type DatabaseTransaction,
+  withTenantContext,
+} from '@pilo-platform/database';
+import type {
+  CreditsStore,
+  OrganizationCredits,
+  UsageGrouping,
+  UsageReportRow,
+} from '../application/usage.types.js';
+import { DAY_IN_MS } from '../application/usage.constants.js';
+import { NO_PROJECT } from './usage.constants.js';
+import { toEvent, toGrant, toLedgerEntry } from './usage.mapping.js';
+import {
+  creditGrants,
+  creditLedger,
+  usageAccounts,
+  usageDailyAggregates,
+  usageEvents,
+} from './usage.schema.js';
+
+function day(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export class PostgresCreditsStore implements CreditsStore {
+  constructor(private readonly db: Database) {}
+
+  // Organization context, and a transaction-scoped advisory lock on the organization's credits.
+  forOrganization<T>(
+    organizationId: string,
+    work: (credits: OrganizationCredits) => Promise<T>,
+  ): Promise<T> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`usage:${organizationId}`}, 0))`,
+      );
+      return work(this.credits(tx, organizationId));
+    });
+  }
+
+  private credits(tx: DatabaseTransaction, organizationId: string): OrganizationCredits {
+    return {
+      grants: async () =>
+        (
+          await tx
+            .select()
+            .from(creditGrants)
+            .where(eq(creditGrants.organizationId, organizationId))
+        ).map(toGrant),
+      debtMicro: async () => {
+        const [row] = await tx
+          .select({ debtMicro: usageAccounts.debtMicro })
+          .from(usageAccounts)
+          .where(eq(usageAccounts.organizationId, organizationId));
+        return row?.debtMicro ?? 0;
+      },
+      importedAllocationIds: async () => {
+        const rows = await tx
+          .select({ allocationId: creditGrants.allocationId })
+          .from(creditGrants)
+          .where(
+            and(
+              eq(creditGrants.organizationId, organizationId),
+              isNotNull(creditGrants.allocationId),
+            ),
+          );
+        return new Set(rows.map((row) => row.allocationId!));
+      },
+      insertGrant: async (grant) => {
+        await tx.insert(creditGrants).values(grant.toState());
+      },
+      saveGrant: async (grant) => {
+        const { id, remainingMicro } = grant.toState();
+        await tx.update(creditGrants).set({ remainingMicro }).where(eq(creditGrants.id, id));
+      },
+      setDebt: async (debtMicro) => {
+        const values = { debtMicro, updatedAt: new Date() };
+        await tx
+          .insert(usageAccounts)
+          .values({ organizationId, ...values })
+          .onConflictDoUpdate({ target: usageAccounts.organizationId, set: values });
+      },
+      appendLedger: async (entries) => {
+        if (entries.length > 0) {
+          await tx.insert(creditLedger).values(entries);
+        }
+      },
+      findEvent: async (source, externalId) => {
+        const [row] = await tx
+          .select()
+          .from(usageEvents)
+          .where(and(eq(usageEvents.source, source), eq(usageEvents.externalId, externalId)));
+        return row ? toEvent(row) : null;
+      },
+      insertEvent: async (event) => {
+        const inserted = await tx
+          .insert(usageEvents)
+          .values(event.toState())
+          .onConflictDoNothing({ target: [usageEvents.source, usageEvents.externalId] })
+          .returning({ id: usageEvents.id });
+        return inserted.length > 0;
+      },
+      addToAggregates: async (event) => {
+        const state = event.toState();
+        for (const item of state.items) {
+          // oxlint-disable-next-line no-await-in-loop -- one upsert per line, same transaction
+          await tx
+            .insert(usageDailyAggregates)
+            .values({
+              organizationId,
+              day: day(state.occurredAt),
+              meter: item.meter,
+              projectKey: state.projectId ?? NO_PROJECT,
+              quantityMicro: item.quantityMicro,
+              costMicro: item.costMicro,
+              lines: 1,
+            })
+            .onConflictDoUpdate({
+              target: [
+                usageDailyAggregates.organizationId,
+                usageDailyAggregates.day,
+                usageDailyAggregates.meter,
+                usageDailyAggregates.projectKey,
+              ],
+              set: {
+                quantityMicro: sql`${usageDailyAggregates.quantityMicro} + excluded.quantity_micro`,
+                costMicro: sql`${usageDailyAggregates.costMicro} + excluded.cost_micro`,
+                lines: sql`${usageDailyAggregates.lines} + 1`,
+              },
+            });
+        }
+      },
+      usageSince: async (since) => {
+        const [total] = await tx
+          .select({ costMicro: sql<string>`coalesce(sum(${usageEvents.costMicro}), 0)` })
+          .from(usageEvents)
+          .where(
+            and(eq(usageEvents.organizationId, organizationId), gte(usageEvents.occurredAt, since)),
+          );
+        const rows = await tx.execute<{ meter: string; quantity_micro: string }>(sql`
+          select item->>'meter' as meter, sum((item->>'quantityMicro')::bigint) as quantity_micro
+          from ${usageEvents}, jsonb_array_elements(${usageEvents.items}) as item
+          where ${usageEvents.organizationId} = ${organizationId} and ${usageEvents.occurredAt} >= ${since}
+          group by 1`);
+        return {
+          costMicro: Number(total?.costMicro ?? 0),
+          quantityMicroByMeter: new Map(
+            rows.rows.map((row) => [row.meter, Number(row.quantity_micro)]),
+          ),
+        };
+      },
+      ledger: async (limit, before) => {
+        const rows = await tx
+          .select()
+          .from(creditLedger)
+          .where(
+            and(
+              eq(creditLedger.organizationId, organizationId),
+              before ? lt(creditLedger.createdAt, before) : undefined,
+            ),
+          )
+          .orderBy(desc(creditLedger.createdAt), desc(creditLedger.id))
+          .limit(limit);
+        return rows.map(toLedgerEntry);
+      },
+      report: async (from, to, groupBy: UsageGrouping): Promise<UsageReportRow[]> => {
+        const key = {
+          day: usageDailyAggregates.day,
+          meter: usageDailyAggregates.meter,
+          project: usageDailyAggregates.projectKey,
+        }[groupBy];
+        const rows = await tx
+          .select({
+            key,
+            quantityMicro: sql<string>`sum(${usageDailyAggregates.quantityMicro})`,
+            costMicro: sql<string>`sum(${usageDailyAggregates.costMicro})`,
+            lines: sql<string>`sum(${usageDailyAggregates.lines})`,
+          })
+          .from(usageDailyAggregates)
+          .where(
+            and(
+              eq(usageDailyAggregates.organizationId, organizationId),
+              gte(usageDailyAggregates.day, day(from)),
+              // Every UTC day the period touches.
+              lt(usageDailyAggregates.day, day(new Date(to.getTime() + DAY_IN_MS - 1))),
+            ),
+          )
+          .groupBy(key)
+          .orderBy(key);
+        return rows.map((row) => ({
+          key: row.key,
+          quantityMicro: Number(row.quantityMicro),
+          costMicro: Number(row.costMicro),
+          lines: Number(row.lines),
+        }));
+      },
+    };
+  }
+}

@@ -1,0 +1,122 @@
+import { generateId } from '@pilo-platform/ids';
+import { UnknownSourceError, UsageEventConflictError } from '../domain/errors.js';
+import { UsageEvent } from '../domain/usage-event.js';
+import { USAGE_EVENT_ID_PREFIX } from '../domain/usage.constants.js';
+import { type CreditsEngine, ledgerEntry } from './credits-engine.js';
+import type { OrganizationAccess } from './organization-access.js';
+import type {
+  Clock,
+  CreditsStore,
+  MeterRepository,
+  OrganizationCredits,
+  PayloadHasher,
+  PricingVersionRepository,
+  RecordUsageInput,
+  RecordUsageResult,
+  UsageSourceRepository,
+} from './usage.types.js';
+
+// A usage source reports consumption for an organization: rated with the pricing version in
+// force and always recorded (the consumption already happened); credits are taken from the
+// grants expiring first, the rest becomes debt. Idempotent on (source, id).
+export class RecordUsageEvent {
+  constructor(
+    private readonly deps: {
+      access: OrganizationAccess;
+      sources: UsageSourceRepository;
+      meters: MeterRepository;
+      pricing: PricingVersionRepository;
+      store: CreditsStore;
+      engine: CreditsEngine;
+      hasher: PayloadHasher;
+      clock?: Clock;
+    },
+  ) {}
+
+  async execute(input: RecordUsageInput): Promise<RecordUsageResult> {
+    const { access, sources, meters, pricing, store, engine, hasher } = this.deps;
+    const source = await sources.findByKey(input.source);
+    if (!source?.active) {
+      throw new UnknownSourceError(input.source);
+    }
+    await access.assertExists(input.organizationId);
+    const payloadHash = hasher.hash({
+      source: input.source,
+      id: input.id,
+      organizationId: input.organizationId,
+      projectId: input.projectId ?? null,
+      occurredAt: input.occurredAt.toISOString(),
+      items: input.items,
+      metadata: input.metadata ?? {},
+    });
+    const now = this.deps.clock?.() ?? new Date();
+    const [activeMeters, version, allocations] = await Promise.all([
+      meters
+        .list()
+        .then((list) => new Set(list.filter((meter) => meter.active).map((meter) => meter.key))),
+      pricing.current(),
+      engine.fetchAllocations(input.organizationId),
+    ]);
+    return store.forOrganization(input.organizationId, async (credits) => {
+      const replay = await this.replay(credits, input, payloadHash);
+      if (replay) {
+        const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
+        return { event: replay, created: false, availableMicro: account.available(now) };
+      }
+      const event = UsageEvent.record({
+        id: generateId(USAGE_EVENT_ID_PREFIX),
+        organizationId: input.organizationId,
+        source: input.source,
+        externalId: input.id,
+        projectId: input.projectId ?? null,
+        occurredAt: input.occurredAt,
+        items: input.items,
+        metadata: input.metadata ?? {},
+        payloadHash,
+        pricing: version,
+        activeMeters,
+        now,
+      });
+      if (!(await credits.insertEvent(event))) {
+        // The same (source, id) was recorded concurrently, or for another organization.
+        const concurrent = await this.replay(credits, input, payloadHash);
+        if (!concurrent) {
+          throw new UsageEventConflictError();
+        }
+        const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
+        return { event: concurrent, created: false, availableMicro: account.available(now) };
+      }
+      const account = await engine.sync(credits, input.organizationId, allocations.credits, now);
+      if (event.costMicro > 0) {
+        const { taken } = account.consume(event.costMicro, now);
+        await Promise.all(taken.map(({ grant }) => credits.saveGrant(grant)));
+        await credits.setDebt(account.debtMicro);
+        await credits.appendLedger([
+          ledgerEntry({
+            organizationId: input.organizationId,
+            kind: 'consumption',
+            amountMicro: -event.costMicro,
+            usageEventId: event.id,
+            createdAt: now,
+          }),
+        ]);
+      }
+      await credits.addToAggregates(event);
+      return { event, created: true, availableMicro: account.available(now) };
+    });
+  }
+
+  // The event already recorded for this (source, id): same content → the recorded result;
+  // different content → conflict.
+  private async replay(
+    credits: OrganizationCredits,
+    input: RecordUsageInput,
+    payloadHash: string,
+  ): Promise<UsageEvent | null> {
+    const existing = await credits.findEvent(input.source, input.id);
+    if (existing && existing.payloadHash !== payloadHash) {
+      throw new UsageEventConflictError();
+    }
+    return existing;
+  }
+}
