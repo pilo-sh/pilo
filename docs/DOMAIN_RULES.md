@@ -109,10 +109,11 @@ Platform construit un contexte métier autorisé avant l'exécution des use case
 
 ## Subscription
 
-1. Une Organization peut avoir un abonnement au SaaS servi par l'instance.
-2. L'abonnement détermine notamment les capacités et ressources commerciales disponibles.
-3. Les plans sont créés via l'API admin de l'instance ; leurs noms commerciaux ne doivent pas être utilisés directement dans le métier.
-4. Les capacités concrètes passent par le système d'Entitlements.
+1. Une Organization peut avoir un abonnement à une offre `plan`, des abonnements ou achats d'offres `add_on`, et des achats uniques (`docs/CATALOG.md`).
+2. Prix, droits, allocations et usage sont indépendants (ADR-008) : une offre peut n'avoir aucun usage mesuré, un achat unique ne crée pas d'abonnement.
+3. Les offres sont créées via l'API admin de l'instance ; leurs noms commerciaux ne doivent pas être utilisés directement dans le métier.
+4. Les capacités concrètes passent par les droits (entitlements) ; Platform n'applique que ceux qui portent sur ses propres ressources.
+5. Abonnements et achats existent sans paiement ; un prestataire de paiement les déclenchera plus tard sans changer le modèle.
 
 Éviter :
 
@@ -186,15 +187,9 @@ Platform n'invente pas de métriques techniques dont le système du client est l
 
 ---
 
-## Future usage model
+## Usage model
 
-Le détail du calcul fera l'objet d'un document séparé :
-
-```text
-USAGE.md
-```
-
-Ce document définira notamment :
+Le modèle commercial suit l'ADR-008 : le catalogue (`docs/CATALOG.md`) décrit ce que le client achète et obtient, l'usage (`docs/USAGE.md`, propositions à valider, Issue #7) ce qu'il consomme et couvre notamment :
 
 - événements d'usage remontés par le client ;
 - règles de conversion configurables et leur versioning ;

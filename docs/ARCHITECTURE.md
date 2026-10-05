@@ -18,7 +18,7 @@ It owns, for that product:
 - projects and project ownership;
 - generic references to objects of the customer's other systems;
 - plans;
-- subscriptions;
+- catalog: offers, prices, entitlements, subscriptions and purchases;
 - billing;
 - entitlements;
 - billable usage;
@@ -67,7 +67,7 @@ libs/
     identity/
     organizations/
     projects/
-    subscriptions/
+    catalog/
     billing/
     entitlements/
     usage/
@@ -237,16 +237,14 @@ Platform never calls the referenced system and never replicates its state.
 
 Effective permissions on a project: the project permissions (and custom ones) of the person's organization role when the project is visible to them (visibility `organization`, `projects.view_all`, or project membership), plus their project role. Without `project.view`, the project is not found.
 
-### subscriptions
+### catalog
 
-Owns:
+What a customer buys and obtains (ADR-008, `docs/CATALOG.md`):
 
-- Plan;
-- Subscription;
-- trial;
-- subscription status;
-- billing period;
-- plan assignment.
+- offers (`plan` or `add_on`) and their prices (recurring or one-time);
+- entitlements and allocation definitions;
+- subscriptions and one-time purchases, created by the admin API until a payment provider triggers them;
+- plan transitions (`IMMEDIATE` with an allocation differential, `NEXT_PERIOD`).
 
 ### billing
 
@@ -280,7 +278,7 @@ Business code must not scatter checks such as `plan === "PRO"`.
 
 ### usage
 
-Stores product- and billing-relevant consumption, not general infrastructure telemetry.
+What a customer consumes (ADR-008, `docs/USAGE.md`): meters, usage sources, idempotent usage events, rating rules converting usage into credits, grants, reservations, ledger and aggregates. Optional: a SaaS without measured usage uses none of it. Stores product- and billing-relevant consumption, not general infrastructure telemetry.
 
 Possible usage dimensions:
 
