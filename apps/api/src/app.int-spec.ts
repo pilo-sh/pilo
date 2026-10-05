@@ -29,11 +29,19 @@ function configFor(databaseUrl: string) {
   });
 }
 
+// Usage happens on the run's real clock (subscriptions start now): one fixed instant, so a
+// retry keeps the same content.
+const RUN_STARTED_AT = new Date().toISOString();
+const DAY_MS = 86_400_000;
+// A report range around now, whatever the day the tests run.
+const usageRange = () =>
+  `from=${new Date(Date.now() - DAY_MS).toISOString()}&to=${new Date(Date.now() + DAY_MS).toISOString()}`;
+
 // A usage event reporting LLM tokens.
 const usageTokens = (id: string, quantity: number, model = 'large') => ({
   source: 'backend',
   id,
-  occurredAt: '2026-10-05T10:00:00.000Z',
+  occurredAt: RUN_STARTED_AT,
   items: [{ meter: 'llm.tokens', quantity, dimensions: { model } }],
 });
 
@@ -2623,11 +2631,12 @@ describe('Platform API', () => {
         .send({ offerKey: 'PRO', priceId: monthly.id })
         .expect(201);
 
+      // After the subscription started: counted in its period.
       const event = {
         source: 'backend',
         id: 'run-1',
         projectId: 'prj_alpha',
-        occurredAt: '2026-10-05T10:00:00.000Z',
+        occurredAt: new Date().toISOString(),
         items: [
           { meter: 'llm.tokens', quantity: 5000, dimensions: { model: 'large' } },
           { meter: 'llm.tokens', quantity: 1000, dimensions: { model: 'small' } },
@@ -2681,9 +2690,7 @@ describe('Platform API', () => {
         included: [expect.objectContaining({ meter: 'sandbox.seconds', amount: 3600, used: 100 })],
       });
       const byMeter = await http()
-        .get(
-          `/v1/organizations/${x.organizationId}/usage?from=2026-10-01T00:00:00.000Z&to=2026-11-01T00:00:00.000Z&groupBy=meter`,
-        )
+        .get(`/v1/organizations/${x.organizationId}/usage?${usageRange()}&groupBy=meter`)
         .set(x.owner.as())
         .expect(200);
       expect(byMeter.body.items).toEqual([
@@ -2691,9 +2698,7 @@ describe('Platform API', () => {
         { key: 'sandbox.seconds', quantity: 100, credits: 1, lines: 1 },
       ]);
       const byProject = await http()
-        .get(
-          `/v1/organizations/${x.organizationId}/usage?from=2026-10-01T00:00:00.000Z&to=2026-11-01T00:00:00.000Z&groupBy=project`,
-        )
+        .get(`/v1/organizations/${x.organizationId}/usage?${usageRange()}&groupBy=project`)
         .set(x.owner.as())
         .expect(200);
       expect(byProject.body.items).toEqual([
