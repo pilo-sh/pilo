@@ -250,15 +250,15 @@ What a customer buys and obtains (ADR-008, `docs/CATALOG.md`):
 
 ### billing
 
-Owns:
+Why an organization owns what it owns, financially (ADR-009, `docs/BILLING.md`, proposed):
 
-- BillingAccount;
-- PaymentMethod;
-- Invoice;
-- Payment;
-- CreditBalance.
+- billing accounts and their provider customers;
+- price mappings from catalog prices to provider prices (the catalog never carries provider ids);
+- checkouts, paid subscriptions (linked to, not the same as, catalog subscriptions), payments and refunds;
+- a webhook inbox: verified, idempotent, out-of-order tolerant, processed by the worker;
+- instance policies for payment failures and cancellation.
 
-Provider-specific billing concepts stay in infrastructure adapters.
+The provider never creates entitlements: billing changes the catalog through its public use cases after a confirmed financial state. Credits stay in `usage`. Provider-specific concepts stay in infrastructure adapters (Stripe first, behind a `PaymentProvider` port).
 
 ### entitlements
 

@@ -1,0 +1,278 @@
+# Platform — Billing : paiement des offres
+
+> Statut : **proposition** (Issue #44, ADR-009), à valider avant implémentation. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+
+## 1. Principe
+
+```text
+Prestataire (Stripe…)    exécute les paiements
+        │ webhooks vérifiés
+        ▼
+Billing                  la relation financière : comptes, checkouts, abonnements payés, paiements, remboursements
+        │ cas d'usage publics, après un état financier confirmé
+        ▼
+Catalog                  ce que l'organisation possède : abonnements, achats, droits, allocations
+        │ allocations
+        ▼
+Usage                    ce qu'elle consomme : crédits, ledger
+```
+
+- **Billing est un domaine à part entière**, même petit. Le prestataire parle de `checkout_session`, `invoice`, `payment_intent`, retries, refunds, disputes ; le catalogue n'en connaît rien.
+- **Un abonnement chez le prestataire n'est pas un abonnement du catalogue** : ils sont liés, pas confondus.
+- **Le prestataire ne crée jamais de droits.** Le catalogue ne change qu'après un état financier confirmé, par ses cas d'usage publics.
+- **Le catalogue reste la source de vérité commerciale** (offres, prix, droits) ; billing garde les correspondances avec le prestataire.
+- Platform fournit les mécanismes ; chaque instance choisit ses politiques (échec de paiement, annulation, URLs de retour).
+
+## 2. Modes de prestataire
+
+```text
+PAYMENT_PROCESSOR     le SaaS est le vendeur légal ; le prestataire traite les paiements
+                      (Stripe classique, y compris avec ses outils de taxe et de facturation)
+MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, factures et conformité
+                      (Paddle, Lemon Squeezy…)
+```
+
+- La V1 implémente **`PAYMENT_PROCESSOR`** avec Stripe. « TVA et factures chez Stripe » ne fait pas de Stripe un merchant of record.
+- Le mode est un réglage de l'instance ; le modèle ne prétend pas que les deux sont équivalents. Un merchant of record viendra avec son propre adapter quand un client en aura besoin.
+
+## 3. Objets du domaine
+
+```text
+BillingSettings            (une par instance)
+- mode                     PAYMENT_PROCESSOR
+- provider                 stripe
+- checkout URLs            successUrlTemplate, cancelUrlTemplate, portalReturnUrlTemplate
+- paymentFailurePolicy     { gracePeriodDays, onGraceExpired }
+- cancellationTiming       END_OF_PERIOD | IMMEDIATE      (par défaut END_OF_PERIOD)
+
+ProviderCredentials        secret API, secret de signature des webhooks : chiffrés, jamais renvoyés
+
+BillingAccount             (une par organisation qui a payé ou commencé à payer)
+- id (bac_), organization_id, email de facturation, created_at
+
+ProviderCustomer           billing_account_id, provider, external_customer_id
+
+PriceMapping               catalog_price_id, provider, external_product_id, external_price_id
+
+Checkout                   id (chk_), organization_id, catalog_price_id, quantity, mode (payment | subscription),
+                           external_session_id, status (OPEN | COMPLETED | EXPIRED), created_by (account)
+
+BillingSubscription        id (bsb_), billing_account_id, catalog_subscription_id, external_subscription_id,
+                           status (ACTIVE | PAST_DUE | CANCELED | ENDED), paid_through,
+                           current_period_start, current_period_end, cancel_at_period_end
+
+Payment                    id (pay_), billing_account_id, external_payment_id, amount, currency,
+                           status (SUCCEEDED | FAILED | REFUNDED | PARTIALLY_REFUNDED),
+                           checkout_id | billing_subscription_id, catalog_purchase_id
+
+WebhookEvent               provider, external_event_id (unique), type, received_at, processed_at,
+                           status (RECEIVED | PROCESSED | IGNORED | FAILED), attempts, last_error
+```
+
+- Aucun identifiant du prestataire sur `Organization`, `Price` ou `Subscription` du catalogue : les correspondances vivent dans billing. Un autre adapter pourra associer le même prix autrement.
+- Les identifiants non secrets (compte, client, prix chez le prestataire) restent en clair ; seuls les secrets sont chiffrés.
+
+## 4. Correspondance des prix
+
+```text
+PUT    /v1/admin/billing/prices/{catalogPriceId}   { externalPriceId }
+DELETE /v1/admin/billing/prices/{catalogPriceId}
+GET    /v1/admin/billing/prices
+```
+
+- L'admin associe un prix du catalogue à un prix déjà créé chez le prestataire. Billing **vérifie** chez le prestataire que montant, devise, type et intervalle correspondent ; sinon, refus. Le catalogue fait foi, le prestataire doit le refléter.
+- Un prix sans correspondance ne peut pas être payé (`PRICE_NOT_PAYABLE`) ; il reste attribuable par l'admin.
+- Création automatique des produits et prix chez le prestataire : plus tard, si le besoin se confirme.
+
+## 5. Parcours
+
+### 5.1 Achat unique (pack de crédits) — D2
+
+```text
+BFF ── POST /v1/organizations/{id}/checkouts { priceId, quantity? } ──▶ Billing   (session, billing.manage)
+Billing ── session de paiement ──▶ Prestataire ;  ◀── { url } ── le front y redirige
+Prestataire ── webhook (session terminée, paiement confirmé) ──▶ inbox ──▶ worker
+Billing ── relit la session et le paiement chez le prestataire ──▶ Payment SUCCEEDED
+Billing ── PurchaseOffer (catalog) ──▶ allocation ──▶ usage : +5 000 crédits
+```
+
+- L'achat du catalogue est créé **une seule fois** par checkout (idempotence par checkout), même si le webhook arrive plusieurs fois.
+- Un paiement asynchrone (prélèvement) attend sa confirmation ; un échec ne crée rien.
+- Les URLs de retour viennent des modèles de l'instance (`{checkoutId}` remplacé), jamais du client : pas de redirection ouverte.
+
+### 5.2 Souscription — D3
+
+- Checkout en mode abonnement. Quand le prestataire confirme le premier paiement, billing crée l'abonnement du catalogue **géré par billing**, avec la période confirmée par le prestataire.
+- **Abonnement géré** (changement du catalogue, additif) : sa période n'avance que lorsque billing confirme la suivante (`paid_through`). Le renouvellement paresseux du catalogue ne dépasse jamais cette date : pas de crédits du mois suivant sans paiement. Les abonnements attribués par l'admin gardent leur renouvellement paresseux.
+- Renouvellement : facture payée pour la période suivante → billing étend l'abonnement du catalogue → les allocations de la période sont accordées.
+- Offre d'un groupe `SINGLE` : si l'organisation a l'offre par défaut du groupe (non gérée, gratuite), le paiement la **remplace** ; si elle a déjà une offre payée du groupe, le checkout est refusé (`GROUP_ALREADY_ACTIVE`) : on passe par un changement (§ 5.5).
+
+### 5.3 Échec de paiement — D3
+
+- Un premier échec ne change rien : le prestataire réessaie (recouvrement). L'abonnement de billing passe `PAST_DUE` ; les droits restent.
+- Si aucun paiement n'est confirmé `gracePeriodDays` après la fin de la période payée, la politique de l'instance s'applique :
+
+```text
+onGraceExpired
+  CANCEL                 l'abonnement du catalogue se termine
+  DOWNGRADE_TO_DEFAULT   il se termine et l'offre par défaut du groupe reprend
+  SUSPEND                les droits s'arrêtent, l'abonnement est conservé (statut suspendu du catalogue, additif)
+```
+
+- Pendant la grâce, aucune allocation de la période impayée n'est accordée (l'abonnement géré n'avance pas).
+- Un paiement confirmé avant la fin de la grâce rétablit tout : la période avance et ses allocations sont accordées.
+- Profil Pilo : quelques jours de grâce, puis `DOWNGRADE_TO_DEFAULT`.
+
+### 5.4 Annulation — D3
+
+- Demandée par l'organisation (route billing, ou portail du prestataire) ou par l'admin. Billing la demande **d'abord** au prestataire ; sa confirmation annule l'abonnement du catalogue (`END_OF_PERIOD` ou `IMMEDIATE` selon la politique).
+- Jamais l'inverse : le catalogue ne change pas tant que le prestataire n'a pas accepté.
+
+### 5.5 Changement d'offre, de prix ou de quantité — D4
+
+```text
+BFF ── changement ──▶ Billing ── demande au prestataire ──▶ confirmé ──▶ ChangeSubscription (catalog)
+```
+
+- Le moment du changement suit les politiques du catalogue (`upgradeTiming`, `downgradeTiming`) : `IMMEDIATE` (le prestataire facture le prorata, le catalogue accorde le différentiel) ou `NEXT_PERIOD` (programmé à la fin de période des deux côtés).
+- Le prorata financier appartient au prestataire ; le différentiel de crédits au catalogue. Aucun des deux ne calcule l'autre.
+- Si le prestataire refuse ou échoue, le catalogue ne change pas.
+
+### 5.6 Remboursement
+
+- Un remboursement confirmé (émis depuis l'admin ou le tableau de bord du prestataire) est enregistré sur le `Payment`.
+- Remboursement **intégral** d'un achat unique → `RefundPurchase` du catalogue. Remboursement partiel : enregistré seulement.
+- Les crédits déjà importés **restent** : la révocation (`FULL` / `REMAINING` / `NONE`) est différée (`docs/USAGE.md` → Révocation d'un grant).
+- Litiges (chargebacks) : enregistrés, sans effet automatique dans cette étape.
+
+### 5.7 Portail client — D5
+
+- `POST /v1/organizations/{id}/billing/portal` (session, `billing.manage`) → URL du portail du prestataire : moyens de paiement, factures. Les changements faits dans le portail arrivent par webhooks, comme les autres.
+
+## 6. Webhooks
+
+```text
+POST /v1/billing/webhooks/{provider}      route publique, authentifiée par la signature du prestataire
+```
+
+Invariants :
+
+1. La signature est vérifiée sur le corps brut, avec le secret de l'instance ; sinon 400, rien n'est enregistré.
+2. Chaque événement est enregistré une fois (`provider`, `external_event_id` unique) puis acquitté rapidement ; le traitement se fait dans le worker (pg-boss, ADR-006).
+3. Les événements peuvent arriver dans le désordre : le traitement **relit l'état courant** de l'objet chez le prestataire au lieu d'appliquer le contenu de l'événement.
+4. Un retry ne produit aucun effet supplémentaire : chaque effet sur le catalogue est idempotent (par checkout, par abonnement et période, par remboursement).
+5. Le catalogue n'est modifié qu'après un état financier confirmé.
+6. Un traitement en échec est réessayé avec un délai croissant ; l'inbox garde l'historique et explique pourquoi un abonnement du catalogue est dans tel état.
+
+- Les événements inconnus ou inutiles sont `IGNORED`, pas en erreur.
+- Platform ne connaît pas son nom d'hôte (ADR-007) : Pilo, ou le client, enregistre `https://<hôte de l'instance>/v1/billing/webhooks/stripe` chez le prestataire et donne le secret de signature à Platform par l'API admin.
+
+## 7. Configuration et secrets
+
+```text
+PUT /v1/admin/billing/settings      mode, provider, URLs de retour, politiques
+PUT /v1/admin/billing/credentials   { apiSecret, webhookSigningSecret }      écriture seule
+GET /v1/admin/billing/settings      réglages, et si les secrets sont configurés (jamais leur valeur)
+```
+
+- Secrets chiffrés avec `ENCRYPTION_KEY`, comme ceux des fournisseurs OAuth ; jamais renvoyés ni journalisés.
+- Une instance sans billing configuré fonctionne comme aujourd'hui : attribution par l'admin, aucune route de paiement disponible (`BILLING_NOT_CONFIGURED`).
+
+## 8. API
+
+```text
+Runtime (clé API + session, billing.manage)
+POST /v1/organizations/{id}/checkouts                       → { id, url }
+POST /v1/organizations/{id}/billing/portal                  → { url }                      (D5)
+POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel                              (D3)
+POST /v1/organizations/{id}/billing/subscriptions/{id}/change                              (D4)
+GET  /v1/organizations/{id}/billing                         compte, abonnements payés, paiements récents
+
+Public
+POST /v1/billing/webhooks/{provider}
+
+Admin
+PUT|GET /v1/admin/billing/settings · PUT /v1/admin/billing/credentials
+PUT|DELETE|GET /v1/admin/billing/prices…
+GET  /v1/admin/organizations/{id}/billing
+GET  /v1/admin/billing/webhook-events?status=FAILED
+POST /v1/admin/billing/payments/{id}/refund   { amount? }
+```
+
+## 9. Persistance et domaine
+
+```text
+billing_settings, billing_credentials (chiffrés), billing_price_mappings      données d'instance
+billing_accounts, billing_provider_customers, billing_checkouts,
+billing_subscriptions, billing_payments                                       par organisation (RLS forcée)
+billing_webhook_events                                                         instance (avant de connaître l'organisation)
+```
+
+- Domaine `libs/domains/billing` ; port `PaymentProvider` en application, adapter Stripe en infrastructure :
+
+```ts
+interface PaymentProvider {
+  createCheckout(input): Promise<ProviderCheckout>;
+  createPortalSession(input): Promise<{ url: string }>;
+  cancelSubscription(input): Promise<void>;
+  changeSubscription(input): Promise<void>;
+  refundPayment(input): Promise<void>;
+  verifyWebhook(rawBody, signature): ProviderEvent;
+  // Lectures de l'état courant, pour un traitement indépendant de l'ordre des événements.
+  retrieveCheckout(id) · retrieveSubscription(id) · retrievePayment(id) · retrievePrice(id)
+}
+```
+
+- Le port suit les parcours que Platform supporte, pas l'union imaginaire de tous les prestataires. Un seul adapter réel tant qu'un client n'en demande pas un autre.
+- L'adapter Stripe appelle l'API HTTP avec `fetch` et vérifie les signatures avec `node:crypto` : pas de SDK sans nécessité démontrée.
+- Ports vers le catalogue (`PurchaseOffer`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
+
+## 10. Sous-étapes
+
+| Étape | Contenu | Fini quand |
+| --- | --- | --- |
+| D1 | réglages, secrets chiffrés, comptes, clients et correspondances de prix, inbox de webhooks vérifiés | un webhook signé est enregistré une fois ; un faux est refusé ; un prix incohérent avec le prestataire est refusé |
+| D2 | checkout unique | un pack payé devient un achat, puis des crédits, une seule fois, même avec des webhooks répétés ou désordonnés |
+| D3 | souscription, renouvellements confirmés, échecs et politique, annulation | aucun crédit de période impayée ; la grâce puis la politique s'appliquent ; l'annulation passe par le prestataire d'abord |
+| D4 | changements `IMMEDIATE` / `NEXT_PERIOD` | le catalogue ne change qu'après acceptation du prestataire |
+| D5 | portail client | les changements du portail arrivent par webhooks |
+
+## 11. Critères d'acceptation
+
+1. Un prix du catalogue ne porte aucun identifiant du prestataire.
+2. Le même prix peut être associé par un autre adapter sans changer le catalogue.
+3. Un webhook non signé, ou signé avec un autre secret, n'a aucun effet.
+4. Un événement reçu deux fois, ou dans le désordre, produit le même état final.
+5. Aucun droit ni crédit n'existe avant un paiement confirmé.
+6. Aucune allocation d'une période impayée n'est accordée.
+7. Un premier échec de paiement ne retire rien ; seule l'expiration de la grâce applique la politique de l'instance.
+8. Une annulation ou un changement refusé par le prestataire ne modifie pas le catalogue.
+9. Un remboursement intégral d'un achat le rembourse dans le catalogue ; les crédits importés restent (révocation différée).
+10. Une instance sans billing configuré fonctionne comme avant.
+11. Rien de propre à Stripe hors de l'adapter ; rien de propre à Pilo nulle part.
+
+## 12. Hors périmètre
+
+Usage facturé en argent, coupons, essais, facturation par siège, devis, factures personnalisées, gestion avancée des litiges, merchant of record, révocation automatique des crédits remboursés, plusieurs prestataires par instance.
+
+## 13. Profil Pilo (exemple)
+
+```text
+mode / provider        PAYMENT_PROCESSOR / stripe
+prix associés          PRO et TEAM mensuels (et annuels), packs de crédits
+groupe main            FREE par défaut, remplacé au premier paiement
+échec de paiement      grâce de quelques jours, puis DOWNGRADE_TO_DEFAULT
+annulation             END_OF_PERIOD
+```
+
+## Décisions à valider
+
+1. Billing domaine distinct ; abonnement du prestataire ≠ abonnement du catalogue (ADR-009 § 1-4).
+2. Abonnement du catalogue **géré par billing** : sa période n'avance qu'après paiement confirmé (ADR-009 § 5). C'est le seul changement du catalogue que demande billing, avec un statut suspendu si `SUSPEND` est retenu.
+3. Correspondance des prix **déclarée par l'admin et vérifiée** chez le prestataire, plutôt que créée automatiquement.
+4. Le checkout est demandé par un membre ayant `billing.manage` (clé API + session) ; les URLs de retour viennent des modèles de l'instance.
+5. Le premier paiement d'une offre d'un groupe `SINGLE` remplace l'offre par défaut gratuite ; une offre payée du groupe se change, elle ne se souscrit pas une seconde fois.
+6. `SUSPEND` dans la politique d'échec dès D3, ou seulement `CANCEL` et `DOWNGRADE_TO_DEFAULT` d'abord.
+7. Remboursement intégral seulement répercuté au catalogue ; partiel enregistré ; pas de révocation des crédits.
+8. Adapter Stripe sans SDK (`fetch` + `node:crypto`).
+9. Ordre de livraison D1 → D5, le pack de crédits avant les abonnements.
