@@ -28,6 +28,21 @@ export default defineConfig({
           hookTimeout: 180_000,
         },
       },
+      // Benchmarks only run on demand (`pnpm bench:usage`), never with `pnpm test` or in CI.
+      ...(process.env['BENCHMARK']
+        ? [
+            {
+              extends: true,
+              test: {
+                name: 'benchmark',
+                include: ['{apps,libs}/**/src/**/*.bench-spec.ts'],
+                globalSetup: ['./vitest.integration-setup.ts'],
+                testTimeout: 300_000,
+                hookTimeout: 180_000,
+              },
+            },
+          ]
+        : []),
     ],
   },
 });

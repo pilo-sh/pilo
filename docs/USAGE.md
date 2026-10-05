@@ -243,6 +243,23 @@ GET /v1/admin/organizations/{id}/ledger                               (admin)
 - Le rapport couvre chaque jour UTC touché par `[from, to)`, 366 jours au plus. `groupBy=project` regroupe sous une clé vide les événements sans projet.
 - **L'application de quotas est hors périmètre** : pas de moteur de quotas, pas de politique d'entitlements sur l'usage, pas de facturation du dépassement, tant qu'un besoin réel n'est pas décrit. Les agrégats permettront de les ajouter sans changer le modèle.
 
+## Débit et sérialisation
+
+- **Non-objectif V1** : la V1 sérialise les mutations comptables d'une organisation (verrou consultatif par organisation, côté catalogue puis côté crédits). Les organisations différentes avancent en parallèle. Le débit par organisation doit être mesuré avant de déclarer l'ingestion adaptée aux workloads à haute fréquence ; aucun seuil n'est contractuel.
+- Mesure à la demande, jamais en CI : `pnpm bench:usage` (`BENCHMARK_POOL_MAX` pour la taille du pool). Elle démarre l'API en processus sur le PostgreSQL jetable des tests d'intégration, avec un forfait par défaut et une règle de tarif, et envoie les événements en concurrence.
+- Premiers chiffres (poste de développement, PostgreSQL en conteneur, client et API dans le même processus) :
+
+```text
+organisations × événements    débit        p95
+1 × 10                        50-65 /s     150-190 ms
+1 × 50                        ~90 /s       ~550 ms
+1 × 100                       ~90 /s       ~1,1 s
+10 × 10                       ~145 /s      ~670 ms
+```
+
+- Lecture : une organisation plafonne vers 90 événements/s (environ 11 ms par événement sous verrou : import des allocations du catalogue, débit, ledger, agrégat). Dix organisations dépassent ce plafond, donc le verrou n'est pas global. Elles restent bornées par le processus unique : porter le pool de 10 à 20 connexions ne change rien.
+- Pistes si un client en a besoin, sans changer le modèle : éviter le passage par le verrou du catalogue quand les allocations de la période sont déjà importées, un endpoint par lots, plusieurs répliques d'API.
+
 ## Persistance
 
 ```text
