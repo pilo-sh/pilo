@@ -65,6 +65,7 @@ Roles are instance data managed through the admin API: a name, a scope (`organiz
 - Only the account whose email address matches the invitation can accept or decline it (`INVITATION_EMAIL_MISMATCH`).
 - Inviting needs `members.invite`; only owners invite as owner or give the owner role when accepting an access request.
 - Access requests are limited to one pending request per person and organization, and rate limited per account; invitations are rate limited per organization.
+- Projects follow the same rules: project invitations (`project.share`, the only way to add a guest from outside the organization) and project access requests (reviewed by people holding `project.share`), with their own instance links and `invitationsGrantAccess` setting.
 
 ## Multi-tenancy
 
