@@ -1,5 +1,6 @@
-// Public API of the identity domain: the module, session resolution for apps/api bridges, and
-// the email notifier port apps/api provides.
+// Public API of the identity domain: the module, session and account resolution for apps/api
+// bridges, and the email notifier port apps/api provides.
+export { GetAccounts } from './application/get-accounts.js';
 export { GetCurrentSession } from './application/get-current-session.js';
 export { IDENTITY_EMAIL_NOTIFIER } from './application/identity.constants.js';
 export type {
@@ -8,5 +9,7 @@ export type {
   PasswordResetLink,
   VerificationCode,
 } from './application/identity.types.js';
+export type { Account } from './domain/account.js';
+export { SessionInvalidError } from './domain/errors.js';
 export type { AccessLevel } from './domain/identity.types.js';
 export { IdentityModule } from './identity.module.js';
