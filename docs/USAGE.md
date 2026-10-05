@@ -244,6 +244,30 @@ GET /v1/admin/organizations/{id}/ledger                               (admin)
 - Le rapport couvre chaque jour UTC touché par `[from, to)`, 366 jours au plus. `groupBy=project` regroupe sous une clé vide les événements sans projet.
 - **L'application de quotas est hors périmètre** : pas de moteur de quotas, pas de politique d'entitlements sur l'usage, pas de facturation du dépassement, tant qu'un besoin réel n'est pas décrit. Les agrégats permettront de les ajouter sans changer le modèle.
 
+## Révocation d'un grant (différée)
+
+Un achat remboursé (un pack de crédits, par exemple) pose la réversibilité d'un grant. Ce n'est pas du ressort de l'étape C (réservations et règlement) : la décision est posée ici, l'implémentation viendra avec le billing.
+
+- `usage` devra offrir une primitive générique `RevokeGrant(grantId, amount?)`. Elle ne supprime jamais le grant ni les consommations : elle ajoute des mouvements compensatoires au ledger (`adjustment`). Elle retire d'abord le reste du grant, et le surplus devient une dette.
+- Propriété visée : une révocation complète ramène l'état comptable à ce qu'il aurait été sans ce grant, sans effacer l'historique. Seule exception : l'ordre de consommation déjà joué n'est pas rejoué ; des crédits d'autres grants expirés entre-temps ne sont pas recréés.
+
+```text
+grant pack              +5000
+consommation            -3000      (événements intacts)
+révocation complète     -5000      (adjustment)
+→ restant 0, dette 3000, Σ ledger = -3000 : l'invariant tient
+
+consommation (dette)     -800
+grant pack              +5000      (rembourse la dette : disponible 4200)
+révocation complète     -5000
+→ restant 0, dette 800 : l'état d'avant l'achat
+```
+
+- La **politique** appartient au domaine commercial (billing), jamais à une règle implicite de `usage` : `FULL` (tout le grant ; la part consommée redevient dette), `REMAINING` (le reste seulement ; la consommation passée est offerte), `NONE` (geste commercial, crédits conservés). Le comportement comptablement symétrique est `FULL`.
+- La traçabilité existe déjà : achat → allocation du catalogue (`purchaseId`) → grant (`origin = catalog`, `allocationId` unique). Le reste d'un pack précis se lit sur son grant, même mêlé à d'autres. Le modèle de l'étape C ne doit pas empêcher cette primitive.
+- Flux cible : remboursement chez le prestataire → billing (politique) → achat `refunded` dans le catalogue → `usage` révoque le grant importé.
+- D'ici là, un remboursement coupe les droits de l'achat, mais les crédits du pack déjà importés restent utilisables.
+
 ## Débit et sérialisation
 
 - **Non-objectif V1** : la V1 sérialise les mutations comptables d'une organisation (verrou consultatif par organisation, côté catalogue puis côté crédits). Les organisations différentes avancent en parallèle. Le débit par organisation doit être mesuré avant de déclarer l'ingestion adaptée aux workloads à haute fréquence ; aucun seuil n'est contractuel.
@@ -314,4 +338,5 @@ Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») res
 4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.
 5. Ordre de livraison : (A, livré) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
 6. Allocations de crédits tirées du catalogue par `usage` (import idempotent par id d'allocation), plutôt que poussées par le catalogue.
-7. La source d'un événement vient de la clé API authentifiée (une clé, une source au plus) ; le champ `source` du corps est déprécié.
+7. La source d'un événement vient de la clé API authentifiée (une clé, une source au plus) ; le champ `source` du corps est déprécié et sera retiré dans un nettoyage d'API distinct, jamais au passage d'une fonctionnalité.
+8. Révocation d'un grant (achat remboursé) différée au billing : primitive `RevokeGrant` par mouvements compensatoires, politique `FULL` / `REMAINING` / `NONE` fournie par le domaine commercial.
