@@ -1,6 +1,17 @@
 import 'reflect-metadata';
 import { createHmac, generateKeyPairSync } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import {
+  Global,
+  type INestApplication,
+  type INestApplicationContext,
+  Module,
+} from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { BILLING_CATALOG_PURCHASES, BillingWorkerModule } from '@pilo-platform/billing';
+import { CatalogWorkerModule, RecordBillingPurchase } from '@pilo-platform/catalog';
+import { DatabaseModule } from '@pilo-platform/database';
+import { EncryptionModule } from '@pilo-platform/encryption';
+import { JobsModule } from '@pilo-platform/jobs';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { loadApiConfig } from '@pilo-platform/config';
@@ -425,6 +436,21 @@ describe('Platform API', () => {
       .post('/v1/usage-events')
       .set(runtime())
       .send({ organizationId, ...body });
+  // Waits for the worker to settle every event of the inbox.
+  const processed = async () => {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const { rows } = await pool.query(
+        `select count(*)::int as pending from billing_webhook_events where status not in ('PROCESSED', 'IGNORED')`,
+      );
+      if (rows[0].pending === 0) {
+        return;
+      }
+      // oxlint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error('the worker did not process the inbox');
+  };
+
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
     const email = `${firstName.toLowerCase()}@example.com`;
@@ -3263,6 +3289,251 @@ describe('Platform API', () => {
       expect(taken.body.code).toBe('CONFIGURATION_KEY_TAKEN');
       const inbox = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
       expect(inbox.body.items).toHaveLength(3);
+    });
+  });
+
+  describe('billing (D2)', () => {
+    const realFetch = globalThis.fetch;
+    // The fake Stripe account's checkout sessions, as Stripe would return them.
+    const sessions = new Map<string, Record<string, unknown>>();
+    let worker: INestApplicationContext;
+
+    beforeAll(async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (!url.startsWith('https://api.stripe.com/')) {
+          return realFetch(input, init);
+        }
+        if (new Headers(init?.headers).get('authorization') !== 'Bearer sk_test_pilo') {
+          return stripeError(401, 'Invalid API Key provided');
+        }
+        const path = new URL(url).pathname;
+        if (path === '/v1/account') {
+          return json({ id: 'acct_pilo', object: 'account' });
+        }
+        if (path === '/v1/prices/price_pack') {
+          return json({
+            id: 'price_pack',
+            object: 'price',
+            active: true,
+            currency: 'eur',
+            type: 'one_time',
+            unit_amount: 2000,
+            recurring: null,
+          });
+        }
+        if (path === '/v1/customers') {
+          return json({ id: 'cus_pilo', object: 'customer' });
+        }
+        if (path === '/v1/checkout/sessions' && init?.method === 'POST') {
+          const form = new URLSearchParams(String(init.body));
+          const id = `cs_test_${sessions.size + 1}`;
+          const session = {
+            id,
+            object: 'checkout.session',
+            url: `https://checkout.stripe.test/${id}`,
+            status: 'open',
+            payment_status: 'unpaid',
+            payment_intent: null,
+            amount_total: 2000 * Number(form.get('line_items[0][quantity]')),
+            currency: 'eur',
+            client_reference_id: form.get('client_reference_id'),
+          };
+          sessions.set(id, session);
+          return json(session);
+        }
+        const sessionId = /^\/v1\/checkout\/sessions\/(\w+)$/.exec(path)?.[1];
+        if (sessionId && sessions.has(sessionId)) {
+          return json(sessions.get(sessionId));
+        }
+        return stripeError(404, 'No such object');
+      });
+      // The worker's billing side, as apps/worker composes it, in this process. NestJS modules
+      // are classes decorated with metadata only (like *.module.ts files).
+      @Global()
+      @Module({
+        providers: [
+          {
+            provide: BILLING_CATALOG_PURCHASES,
+            useFactory: (recordPurchase: RecordBillingPurchase) => ({
+              record: (input: Parameters<RecordBillingPurchase['execute']>[0]) =>
+                recordPurchase.execute(input),
+            }),
+            inject: [RecordBillingPurchase],
+          },
+        ],
+        exports: [BILLING_CATALOG_PURCHASES],
+      })
+      // oxlint-disable-next-line typescript/no-extraneous-class
+      class TestWorkerBridges {}
+      const config = configFor(testDatabaseUrl());
+      worker = await NestFactory.createApplicationContext(
+        {
+          // oxlint-disable-next-line typescript/no-extraneous-class
+          module: class BillingTestWorker {},
+          imports: [
+            DatabaseModule.forRoot(config.database),
+            EncryptionModule.forRoot(config.encryptionKey),
+            JobsModule.forRoot({ ...config.jobs, role: 'worker' }),
+            CatalogWorkerModule,
+            TestWorkerBridges,
+            BillingWorkerModule,
+          ],
+        },
+        { logger: false },
+      );
+      await worker.init();
+    });
+
+    afterAll(async () => {
+      await worker.close();
+      vi.restoreAllMocks();
+    });
+
+    it('turns a paid credit pack into one purchase and its credits, from the provider only', async () => {
+      const z = await organizationOf('Ines', '203.0.113.101');
+      await setUpUsage();
+      // 200 000 large-model tokens at 0.004: 800 credits of debt.
+      await reportUsage(z.organizationId, usageTokens('before-pack', 200_000)).expect(201);
+      await createOffer({
+        key: 'credits-5000',
+        kind: 'add_on',
+        name: '5 000 credits',
+        entitlements: [],
+        allocations: [{ unit: 'credits', amount: 5000, cadence: 'once', expiration: 'never' }],
+      });
+      const pack = await addPrice('credits-5000', {
+        type: 'one_time',
+        amount: 2000,
+        currency: 'EUR',
+      });
+      await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          key: 'stripe-main',
+          provider: 'stripe',
+          apiSecret: 'sk_test_pilo',
+          webhookSecret: 'whsec_pilo',
+        })
+        .expect(200);
+      await http()
+        .put(`/v1/admin/billing/prices/${pack.id}`)
+        .set(admin)
+        .send({ externalPriceId: 'price_pack' })
+        .expect(200);
+      const checkouts = `/v1/organizations/${z.organizationId}/checkouts`;
+      const notConfigured = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ priceId: pack.id })
+        .expect(409);
+      expect(notConfigured.body.code).toBe('BILLING_NOT_CONFIGURED');
+      await http()
+        .put('/v1/admin/billing/settings')
+        .set(admin)
+        .send({
+          successUrlTemplate: 'https://app.example.com/billing/done?checkout={checkoutId}',
+          cancelUrlTemplate: 'https://app.example.com/billing',
+        })
+        .expect(200);
+
+      const created = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ priceId: pack.id })
+        .expect(201);
+      expect(created.body).toMatchObject({
+        id: expect.stringMatching(/^chk_/),
+        status: 'PENDING',
+        url: 'https://checkout.stripe.test/cs_test_1',
+        offerName: '5 000 credits',
+        amount: 2000,
+        currency: 'EUR',
+      });
+      const credits = async () =>
+        (
+          await http()
+            .get(`/v1/organizations/${z.organizationId}/credits`)
+            .set(z.owner.as())
+            .expect(200)
+        ).body;
+      const deliver = (id: string, type: string) => {
+        const payload = JSON.stringify({
+          id,
+          object: 'event',
+          type,
+          data: { object: { id: 'cs_test_1', object: 'checkout.session' } },
+        });
+        return http()
+          .post('/v1/billing/webhooks/stripe/stripe-main')
+          .set({ 'content-type': 'application/json', 'stripe-signature': signed(payload) })
+          .send(payload)
+          .expect(200);
+      };
+
+      // The return page reads the checkout: nothing is granted.
+      await http().get(`${checkouts}/${created.body.id}`).set(z.owner.as()).expect(200);
+      expect(await credits()).toMatchObject({ available: -800, debt: 800 });
+      // A finished session whose payment is not confirmed grants nothing.
+      sessions.get('cs_test_1')!.status = 'complete';
+      await deliver('evt_d2_1', 'checkout.session.completed');
+      await processed();
+      expect(await credits()).toMatchObject({ available: -800, debt: 800 });
+
+      // The provider confirms the payment.
+      Object.assign(sessions.get('cs_test_1')!, {
+        payment_status: 'paid',
+        payment_intent: 'pi_test_1',
+      });
+      await deliver('evt_d2_2', 'checkout.session.async_payment_succeeded');
+      await processed();
+      const paid = await http()
+        .get(`${checkouts}/${created.body.id}`)
+        .set(z.owner.as())
+        .expect(200);
+      expect(paid.body.status).toBe('PAID');
+      expect(await credits()).toMatchObject({ available: 4200, debt: 0 });
+
+      // A retry, and another event about the same payment, change nothing.
+      await deliver('evt_d2_2', 'checkout.session.async_payment_succeeded');
+      await deliver('evt_d2_3', 'checkout.session.completed');
+      await processed();
+      expect(await credits()).toMatchObject({ available: 4200, debt: 0 });
+      const owned = await http()
+        .get(`/v1/admin/organizations/${z.organizationId}/commerce`)
+        .set(admin)
+        .expect(200);
+      expect(owned.body.purchases).toHaveLength(1);
+      const ledger = await http()
+        .get(`/v1/admin/organizations/${z.organizationId}/ledger`)
+        .set(admin)
+        .expect(200);
+      expect(ledger.body.items.filter((entry: { kind: string }) => entry.kind === 'grant')).toEqual(
+        [expect.objectContaining({ credits: 5000 })],
+      );
+      const inbox = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
+      expect(inbox.body.items.map((event: { kind: string }) => event.kind)).toEqual([
+        'CHECKOUT_UPDATED',
+        'CHECKOUT_UPDATED',
+        'CHECKOUT_UPDATED',
+      ]);
+    });
+
+    it('lets only billing managers pay, for mapped prices', async () => {
+      const z = await organizationOf('Jo', '203.0.113.102');
+      const missing = await http()
+        .post(`/v1/organizations/${z.organizationId}/checkouts`)
+        .set(z.owner.as())
+        .send({ priceId: 'prc_00000000000000000000000000' })
+        .expect(409);
+      expect(missing.body.code).toBe('BILLING_NOT_CONFIGURED');
+      await http()
+        .post(`/v1/organizations/${z.organizationId}/checkouts`)
+        .set(runtime())
+        .send({ priceId: 'prc_00000000000000000000000000' })
+        .expect(401);
     });
   });
 });

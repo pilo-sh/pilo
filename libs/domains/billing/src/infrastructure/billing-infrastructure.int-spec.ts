@@ -3,9 +3,12 @@ import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { BillingPurchase } from '../domain/billing-purchase.js';
+import { Checkout } from '../domain/checkout.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { PostgresProviderConfigurationRepository } from './postgres-provider-configuration.repository.js';
+import { PostgresSalesStore } from './postgres-sales.store.js';
 import { PostgresWebhookEventRepository } from './postgres-webhook-event.repository.js';
 
 const now = new Date('2026-10-05T10:00:00.000Z');
@@ -71,6 +74,7 @@ describe('billing persistence', () => {
           providerConfigurationId: 'bpc_a',
           externalEventId: 'evt_1',
           type: 'checkout.session.completed',
+          kind: 'CHECKOUT_UPDATED',
           externalObjectId: 'cs_1',
           now,
         }),
@@ -81,6 +85,57 @@ describe('billing persistence', () => {
     stored!.ignored(now);
     await events.save(stored!);
     expect(await events.list({ status: 'IGNORED', limit: 10 })).toHaveLength(1);
+  });
+
+  it('keeps one purchase per checkout and payment, whatever the events', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const sales = new PostgresSalesStore(db);
+    const checkout = Checkout.open({
+      id: 'chk_1',
+      organizationId: 'org_a',
+      providerConfigurationId: 'bpc_a',
+      accountId: 'usr_ada',
+      sale: {
+        catalogPriceId: 'prc_pack',
+        offerRevisionId: 'orv_pack_1',
+        offerName: 'Pack',
+        externalPriceId: 'price_pack',
+        amount: 2000,
+        currency: 'EUR',
+        quantity: 1,
+      },
+      now,
+    });
+    checkout.started('cs_1', 'https://pay.test/cs_1', now);
+    await sales.forOrganization('org_a', (organization) => organization.insertCheckout(checkout));
+    // Tenant-owned; the worker finds the organization from the provider's session only.
+    const { rows } = await restrictedPool.query('select id from billing_checkouts');
+    expect(rows).toEqual([]);
+    await expect(sales.organizationOfSession('bpc_a', 'cs_1')).resolves.toBe('org_a');
+    await expect(sales.organizationOfSession('bpc_a', 'cs_other')).resolves.toBeNull();
+    const purchase = (id: string, checkoutId: string, payment: string) =>
+      BillingPurchase.paid({
+        id,
+        organizationId: 'org_a',
+        checkoutId,
+        providerConfigurationId: 'bpc_a',
+        externalPaymentId: payment,
+        amount: 2000,
+        currency: 'EUR',
+        paidAt: now,
+      });
+    await sales.forOrganization('org_a', (organization) =>
+      organization.insertPurchase(purchase('bpu_1', 'chk_1', 'pi_1')),
+    );
+    await expect(
+      sales.forOrganization('org_a', (organization) =>
+        organization.insertPurchase(purchase('bpu_2', 'chk_1', 'pi_2')),
+      ),
+    ).rejects.toThrow();
+    const stored = await sales.forOrganization('org_a', (organization) =>
+      organization.purchaseOfCheckout('chk_1'),
+    );
+    expect(stored?.id).toBe('bpu_1');
   });
 
   it('isolates billing customers per organization', async () => {

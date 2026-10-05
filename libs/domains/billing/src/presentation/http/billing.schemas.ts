@@ -10,9 +10,13 @@ import {
   REFUND_POLICIES,
   SECRET_MAX_LENGTH,
   URL_TEMPLATE_MAX_LENGTH,
+  WEBHOOK_EVENT_KINDS,
   WEBHOOK_EVENT_STATUSES,
+  CHECKOUT_STATUSES,
+  MAX_CHECKOUT_QUANTITY,
 } from '../../domain/billing.constants.js';
 import {
+  CHECKOUT_ID_EXAMPLE,
   CONFIGURATION_KEY_EXAMPLE,
   EXTERNAL_PRICE_ID_EXAMPLE,
   PROVIDER_EXAMPLE,
@@ -101,7 +105,10 @@ export const webhookEventResponseSchema = z.object({
   id: z.string(),
   providerConfigurationId: z.string(),
   externalEventId: z.string(),
-  type: z.string(),
+  type: z.string().meta({ description: "The provider's event name." }),
+  kind: z.enum(WEBHOOK_EVENT_KINDS).nullable().meta({
+    description: "Platform's meaning of the event; null when Platform has nothing to do.",
+  }),
   externalObjectId: z.string().nullable(),
   status: z.enum(WEBHOOK_EVENT_STATUSES),
   attempts: z.number().int(),
@@ -110,6 +117,33 @@ export const webhookEventResponseSchema = z.object({
   processedAt: z.iso.datetime().nullable(),
 });
 
+export const createCheckoutSchema = z.strictObject({
+  priceId: z.string().min(1).meta({
+    description:
+      'A catalog price: Platform resolves the offer, its revision, the provider price and the amount.',
+  }),
+  quantity: z.number().int().min(1).max(MAX_CHECKOUT_QUANTITY).optional(),
+});
+
+export const checkoutResponseSchema = z.object({
+  id: z.string().meta({ example: CHECKOUT_ID_EXAMPLE }),
+  organizationId: z.string(),
+  status: z.enum(CHECKOUT_STATUSES).meta({
+    description:
+      'PAID only once the provider confirmed the payment; the return page grants nothing.',
+  }),
+  url: z.string().nullable().meta({ description: "The provider's payment page." }),
+  offerName: z.string(),
+  catalogPriceId: z.string(),
+  quantity: z.number().int(),
+  amount: z.number().int().meta({ description: 'Minor units, for the whole quantity.' }),
+  currency: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const CREATE_CHECKOUT_OPENAPI = toOpenApiSchema(createCheckoutSchema, 'input');
+export const CHECKOUT_RESPONSE_OPENAPI = toOpenApiSchema(checkoutResponseSchema);
 export const CONFIGURE_PROVIDER_OPENAPI = toOpenApiSchema(configureProviderSchema, 'input');
 export const BILLING_SETTINGS_OPENAPI = toOpenApiSchema(billingSettingsSchema, 'input');
 export const PUT_PRICE_MAPPING_OPENAPI = toOpenApiSchema(putPriceMappingSchema, 'input');

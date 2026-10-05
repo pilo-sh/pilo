@@ -1,7 +1,20 @@
-// Public API of the billing domain: the API and worker modules, and the port apps/api provides
-// with the catalog domain.
-export { BILLING_CATALOG_PRICES } from './application/billing.constants.js';
-export type { CatalogPrices as BillingCatalogPrices } from './application/billing.types.js';
+// Public API of the billing domain: the API and worker modules, and the ports apps/api and
+// apps/worker provide with the catalog, identity and organizations domains.
+export {
+  BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_PURCHASES,
+  BILLING_CATALOG_SALES,
+  BILLING_ORGANIZATION_DIRECTORY,
+  BILLING_PERSON_RESOLVER,
+} from './application/billing.constants.js';
+export type {
+  CatalogPrices as BillingCatalogPrices,
+  CatalogPurchases as BillingCatalogPurchases,
+  CatalogSale as BillingCatalogSale,
+  CatalogSales as BillingCatalogSales,
+  OrganizationDirectory as BillingOrganizationDirectory,
+  PersonResolver as BillingPersonResolver,
+} from './application/billing.types.js';
 export type { ComparablePrice as BillingComparablePrice } from './domain/billing.types.js';
 export { BillingWorkerModule } from './billing-worker.module.js';
 export { BillingModule } from './billing.module.js';

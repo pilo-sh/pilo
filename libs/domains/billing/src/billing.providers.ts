@@ -6,6 +6,7 @@ import {
   BILLING_SETTINGS_REPOSITORY,
   PRICE_MAPPING_REPOSITORY,
   PROVIDER_CONFIGURATION_REPOSITORY,
+  SALES_STORE,
   WEBHOOK_EVENT_REPOSITORY,
 } from './application/billing.constants.js';
 import type {
@@ -17,6 +18,7 @@ import { ShippedBillingProviders } from './infrastructure/billing-providers-regi
 import { PostgresBillingSettingsRepository } from './infrastructure/postgres-billing-settings.repository.js';
 import { PostgresPriceMappingRepository } from './infrastructure/postgres-price-mapping.repository.js';
 import { PostgresProviderConfigurationRepository } from './infrastructure/postgres-provider-configuration.repository.js';
+import { PostgresSalesStore } from './infrastructure/postgres-sales.store.js';
 import { PostgresWebhookEventRepository } from './infrastructure/postgres-webhook-event.repository.js';
 
 // Adapters shared by the API module and the worker module.
@@ -40,6 +42,11 @@ export function billingInfrastructureProviders(): Provider[] {
     {
       provide: WEBHOOK_EVENT_REPOSITORY,
       useFactory: (db: Database) => new PostgresWebhookEventRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: SALES_STORE,
+      useFactory: (db: Database) => new PostgresSalesStore(db),
       inject: [DATABASE],
     },
     { provide: BILLING_PROVIDERS_REGISTRY, useClass: ShippedBillingProviders },

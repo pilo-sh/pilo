@@ -1,0 +1,107 @@
+import { MAX_CHECKOUT_QUANTITY } from './billing.constants.js';
+import type { CheckoutState, ProviderCheckout, SaleSnapshot } from './billing.types.js';
+import { BillingInvalidError, CheckoutMismatchError } from './errors.js';
+
+// A sale in progress at the provider (ADR-009, docs/BILLING.md § 5.1). It keeps the snapshot of
+// what is sold and converges, from what the provider says when re-read, to PAID, FAILED or
+// EXPIRED. Only the transition to PAID grants anything: never the browser, never a finished but
+// unpaid session.
+export class Checkout {
+  private constructor(private state: CheckoutState) {}
+
+  static open(input: {
+    id: string;
+    organizationId: string;
+    providerConfigurationId: string;
+    accountId: string;
+    sale: SaleSnapshot;
+    now: Date;
+  }): Checkout {
+    if (
+      !Number.isInteger(input.sale.quantity) ||
+      input.sale.quantity < 1 ||
+      input.sale.quantity > MAX_CHECKOUT_QUANTITY
+    ) {
+      throw new BillingInvalidError(`quantity is between 1 and ${MAX_CHECKOUT_QUANTITY}`);
+    }
+    return new Checkout({
+      ...input.sale,
+      id: input.id,
+      organizationId: input.organizationId,
+      providerConfigurationId: input.providerConfigurationId,
+      accountId: input.accountId,
+      status: 'PENDING',
+      externalSessionId: null,
+      url: null,
+      externalPaymentId: null,
+      createdAt: input.now,
+      updatedAt: input.now,
+    });
+  }
+
+  static restore(state: CheckoutState): Checkout {
+    return new Checkout({ ...state });
+  }
+
+  // The provider's session exists: the customer can be sent there.
+  started(externalSessionId: string, url: string, now: Date): void {
+    this.state = { ...this.state, externalSessionId, url, updatedAt: now };
+  }
+
+  // The provider could not open the session.
+  abandoned(now: Date): void {
+    this.state = { ...this.state, status: 'FAILED', updatedAt: now };
+  }
+
+  // Converges to what the provider says now. Returns true only on the transition to PAID.
+  // Settled checkouts never move again: a late or replayed event changes nothing.
+  converge(provider: ProviderCheckout, now: Date): boolean {
+    if (this.state.status !== 'PENDING') {
+      return false;
+    }
+    if (provider.reference !== null && provider.reference !== this.state.id) {
+      throw new CheckoutMismatchError('reference');
+    }
+    if (provider.paymentStatus === 'paid' && provider.sessionStatus === 'complete') {
+      if (provider.amountTotal !== this.state.amount) {
+        throw new CheckoutMismatchError('amount');
+      }
+      if (provider.currency?.toUpperCase() !== this.state.currency) {
+        throw new CheckoutMismatchError('currency');
+      }
+      if (!provider.externalPaymentId) {
+        throw new CheckoutMismatchError('payment');
+      }
+      this.state = {
+        ...this.state,
+        status: 'PAID',
+        externalPaymentId: provider.externalPaymentId,
+        updatedAt: now,
+      };
+      return true;
+    }
+    if (provider.sessionStatus === 'expired') {
+      this.state = { ...this.state, status: 'EXPIRED', updatedAt: now };
+    }
+    return false;
+  }
+
+  // An asynchronous payment the provider reports as failed.
+  paymentFailed(now: Date): void {
+    if (this.state.status === 'PENDING') {
+      this.state = { ...this.state, status: 'FAILED', updatedAt: now };
+    }
+  }
+
+  get id(): string {
+    return this.state.id;
+  }
+
+  get status(): CheckoutState['status'] {
+    return this.state.status;
+  }
+
+  toState(): CheckoutState {
+    return { ...this.state };
+  }
+}

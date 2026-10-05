@@ -49,6 +49,7 @@ export class ReceiveWebhook {
       providerConfigurationId: configuration.id,
       externalEventId: providerEvent.id,
       type: providerEvent.type,
+      kind: providerEvent.kind,
       externalObjectId: providerEvent.externalObjectId,
       now: this.deps.clock?.() ?? new Date(),
     });

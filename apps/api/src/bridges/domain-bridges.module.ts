@@ -1,11 +1,17 @@
 import { Global, Module } from '@nestjs/common';
 import { ApiKeysModule, GetApiKey } from '@pilo-platform/api-keys';
-import { BILLING_CATALOG_PRICES } from '@pilo-platform/billing';
+import {
+  BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_SALES,
+  BILLING_ORGANIZATION_DIRECTORY,
+  BILLING_PERSON_RESOLVER,
+} from '@pilo-platform/billing';
 import {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PERSON_RESOLVER,
   FindPrice,
   ListOrganizationAllocations,
+  PrepareBillingSale,
 } from '@pilo-platform/catalog';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo-platform/contact';
 import {
@@ -41,6 +47,7 @@ import {
 import { ApiKeysCredentialDirectory } from './api-keys-credential-directory.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';
 import { CatalogBillingPrices } from './catalog-billing-prices.js';
+import { CatalogBillingSales } from './catalog-billing-sales.js';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
 import { EmailOrganizationNotifier } from './email-organization-notifier.js';
@@ -157,6 +164,22 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
       useFactory: (findPrice: FindPrice) => new CatalogBillingPrices(findPrice),
       inject: [FindPrice],
     },
+    {
+      provide: BILLING_CATALOG_SALES,
+      useFactory: (prepareSale: PrepareBillingSale) => new CatalogBillingSales(prepareSale),
+      inject: [PrepareBillingSale],
+    },
+    {
+      provide: BILLING_PERSON_RESOLVER,
+      useFactory: (currentSession: GetCurrentSession) => new IdentityPersonResolver(currentSession),
+      inject: [GetCurrentSession],
+    },
+    {
+      provide: BILLING_ORGANIZATION_DIRECTORY,
+      useFactory: (getMembership: GetOrganizationMembership) =>
+        new OrganizationsMembershipDirectory(getMembership),
+      inject: [GetOrganizationMembership],
+    },
   ],
   exports: [
     CONTACT_TEAM_NOTIFIER,
@@ -177,6 +200,9 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     ALLOCATION_SOURCE,
     USAGE_CREDENTIAL_DIRECTORY,
     BILLING_CATALOG_PRICES,
+    BILLING_CATALOG_SALES,
+    BILLING_PERSON_RESOLVER,
+    BILLING_ORGANIZATION_DIRECTORY,
   ],
 })
 export class DomainBridgesModule {}

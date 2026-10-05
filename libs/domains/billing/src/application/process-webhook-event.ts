@@ -1,13 +1,16 @@
+import type { WebhookEventKind } from '../domain/billing.types.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import type { Clock, WebhookEventRepository } from './billing.types.js';
 
-// Handles one inbox event in the worker. Handlers re-read the provider's current state, so an
-// event received twice or out of order leads to the same result. D1 has no handler: events
-// are ignored, not failed. D2 onwards registers handlers by event type.
+// Handles one inbox event in the worker, by Platform kind (never by provider event name).
+// Handlers re-read the provider's current state, so an event received twice or out of order
+// leads to the same result. Events without a handler are ignored, not failed.
 export class ProcessWebhookEvent {
   constructor(
     private readonly events: WebhookEventRepository,
-    private readonly handlers: Record<string, (event: WebhookEvent) => Promise<void>> = {},
+    private readonly handlers: Partial<
+      Record<WebhookEventKind, (event: WebhookEvent) => Promise<void>>
+    > = {},
     private readonly clock: Clock = () => new Date(),
   ) {}
 
@@ -16,7 +19,7 @@ export class ProcessWebhookEvent {
     if (!event || event.isDone) {
       return;
     }
-    const handler = this.handlers[event.type];
+    const handler = event.kind ? this.handlers[event.kind] : undefined;
     try {
       if (handler) {
         await handler(event);

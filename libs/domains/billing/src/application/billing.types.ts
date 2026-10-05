@@ -1,7 +1,12 @@
+import type { BillingPurchase } from '../domain/billing-purchase.js';
 import type { BillingSettings } from '../domain/billing-settings.js';
+import type { Checkout } from '../domain/checkout.js';
 import type {
+  BillingCustomerState,
   BillingProviderName,
   ComparablePrice,
+  ProviderCheckout,
+  WebhookEventKind,
   ProviderMode,
   WebhookEventStatus,
 } from '../domain/billing.types.js';
@@ -27,6 +32,7 @@ export interface BillingSettingsRepository {
 
 export interface PriceMappingRepository {
   list(providerConfigurationId: string): Promise<PriceMapping[]>;
+  find(catalogPriceId: string, providerConfigurationId: string): Promise<PriceMapping | null>;
   // Replaces the mapping of this catalog price for this configuration.
   put(mapping: PriceMapping): Promise<void>;
   // false when there was none.
@@ -41,11 +47,42 @@ export interface WebhookEventRepository {
   list(filter: { status?: WebhookEventStatus; limit: number }): Promise<WebhookEvent[]>;
 }
 
-// What the provider says about a webhook it signed.
+// What the provider says about a webhook it signed, with the adapter's translation into
+// Platform's meaning (`kind`), so that no provider event name reaches the handlers.
 export interface ProviderEvent {
   id: string;
   type: string;
+  kind: WebhookEventKind | null;
   externalObjectId: string | null;
+}
+
+// One organization's sales, read and changed under a lock on the organization (billing).
+export interface OrganizationSales {
+  customer(providerConfigurationId: string): Promise<BillingCustomerState | null>;
+  // The stored customer: the existing one when another checkout created it concurrently.
+  insertCustomer(customer: BillingCustomerState): Promise<BillingCustomerState>;
+  insertCheckout(checkout: Checkout): Promise<void>;
+  saveCheckout(checkout: Checkout): Promise<void>;
+  findCheckout(id: string): Promise<Checkout | null>;
+  findCheckoutBySession(
+    providerConfigurationId: string,
+    externalSessionId: string,
+  ): Promise<Checkout | null>;
+  purchaseOfCheckout(checkoutId: string): Promise<BillingPurchase | null>;
+  insertPurchase(purchase: BillingPurchase): Promise<void>;
+  savePurchase(purchase: BillingPurchase): Promise<void>;
+}
+
+export interface SalesStore {
+  forOrganization<T>(
+    organizationId: string,
+    work: (sales: OrganizationSales) => Promise<T>,
+  ): Promise<T>;
+  // Cross-organization read for the worker, which only knows the provider's session.
+  organizationOfSession(
+    providerConfigurationId: string,
+    externalSessionId: string,
+  ): Promise<string | null>;
 }
 
 // A payment provider, as Platform uses it (ADR-009 § 9): the journeys Platform supports, never
@@ -54,6 +91,22 @@ export interface ProviderEvent {
 export interface BillingProvider {
   // The account behind the API secret; throws ProviderCredentialsRejectedError.
   verifyCredentials(): Promise<{ externalAccountId: string }>;
+  // The SaaS's end customer at the provider.
+  createCustomer(input: {
+    organizationId: string;
+    email: string | null;
+  }): Promise<{ externalCustomerId: string }>;
+  // A payment session for a one-time price; `reference` is Platform's checkout id.
+  createCheckout(input: {
+    externalCustomerId: string;
+    externalPriceId: string;
+    quantity: number;
+    reference: string;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<{ externalSessionId: string; url: string }>;
+  // The session as it stands now.
+  retrieveCheckout(externalSessionId: string): Promise<ProviderCheckout>;
   // null when the provider has no such price.
   retrievePrice(externalPriceId: string): Promise<ComparablePrice | null>;
   // Throws WebhookSignatureError when the signature does not match. Each provider reads its own
@@ -74,6 +127,55 @@ export interface BillingProvidersRegistry {
 export interface CatalogPrices {
   // null when the price does not exist.
   find(priceId: string): Promise<ComparablePrice | null>;
+}
+
+// What the catalog would sell an organization now.
+export type CatalogSale =
+  | {
+      sellable: true;
+      offerName: string;
+      revisionId: string;
+      priceId: string;
+      type: 'recurring' | 'one_time';
+      amount: number;
+      currency: string;
+    }
+  | { sellable: false; reason: string };
+
+// The API side: what may be sold.
+export interface CatalogSales {
+  prepare(organizationId: string, priceId: string): Promise<CatalogSale>;
+}
+
+// The worker side: a paid sale becomes a catalog purchase.
+export interface CatalogPurchases {
+  // Idempotent per reference (the billing purchase id).
+  record(input: {
+    organizationId: string;
+    revisionId: string;
+    priceId: string;
+    quantity: number;
+    reference: string;
+  }): Promise<{ purchaseId: string }>;
+}
+
+// The identity and organizations domains.
+export interface Person {
+  accountId: string;
+  email: string;
+  hasAccess: boolean;
+}
+
+export interface PersonResolver {
+  resolve(sessionToken: string): Promise<Person | null>;
+}
+
+export interface OrganizationDirectory {
+  // null when the organization does not exist; permissions null when not a member.
+  membership(
+    organizationId: string,
+    accountId: string,
+  ): Promise<{ permissions: string[] | null } | null>;
 }
 
 export type Clock = () => Date;
@@ -110,4 +212,17 @@ export interface ReceiveWebhookInput {
 
 export interface ProcessWebhookEventJob {
   webhookEventId: string;
+}
+
+export interface CreateCheckoutInput {
+  sessionToken: string;
+  organizationId: string;
+  priceId: string;
+  quantity?: number;
+}
+
+export interface CheckoutInput {
+  sessionToken: string;
+  organizationId: string;
+  checkoutId: string;
 }
