@@ -7,6 +7,10 @@ export const EMAIL_TYPES = [
   'access_request_received',
   'access_request_accepted',
   'access_request_refused',
+  'project_invitation',
+  'project_access_request_received',
+  'project_access_request_accepted',
+  'project_access_request_refused',
 ] as const;
 
 export const EMAIL_TYPE_VARIABLES = {
@@ -29,6 +33,23 @@ export const EMAIL_TYPE_VARIABLES = {
   ],
   access_request_accepted: ['organizationName'],
   access_request_refused: ['organizationName'],
+  project_invitation: [
+    'inviterName',
+    'projectName',
+    'organizationName',
+    'roleName',
+    'invitationUrl',
+    'expiresInDays',
+  ],
+  project_access_request_received: [
+    'requesterName',
+    'requesterEmail',
+    'projectName',
+    'message',
+    'reviewUrl',
+  ],
+  project_access_request_accepted: ['projectName'],
+  project_access_request_refused: ['projectName'],
 } as const satisfies Record<(typeof EMAIL_TYPES)[number], readonly string[]>;
 
 // Built-in templates exist in these locales; the instance may override any type and locale.

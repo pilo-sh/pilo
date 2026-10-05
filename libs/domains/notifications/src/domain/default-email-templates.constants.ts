@@ -86,4 +86,52 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: "<p>Bonjour,</p><p>Votre demande pour rejoindre <strong>{{organizationName}}</strong> n'a pas été acceptée.</p>",
     },
   },
+  project_invitation: {
+    en: {
+      subject: '{{inviterName}} shares {{projectName}} with you',
+      text: 'Hello,\n\n{{inviterName}} invites you to the project {{projectName}} ({{organizationName}}) as {{roleName}}.\n\nOpen this link to accept (valid {{expiresInDays}} days):\n{{invitationUrl}}\n\nIf you do not know {{inviterName}}, ignore this email.\n',
+      html: '<p>Hello,</p><p>{{inviterName}} invites you to the project <strong>{{projectName}}</strong> ({{organizationName}}) as {{roleName}}.</p><p><a href="{{invitationUrl}}">Accept the invitation</a> (valid {{expiresInDays}} days)</p><p>If you do not know {{inviterName}}, ignore this email.</p>',
+    },
+    fr: {
+      subject: '{{inviterName}} partage {{projectName}} avec vous',
+      text: 'Bonjour,\n\n{{inviterName}} vous invite sur le projet {{projectName}} ({{organizationName}}) en tant que {{roleName}}.\n\nOuvrez ce lien pour accepter (valable {{expiresInDays}} jours) :\n{{invitationUrl}}\n\nSi vous ne connaissez pas {{inviterName}}, ignorez cet email.\n',
+      html: '<p>Bonjour,</p><p>{{inviterName}} vous invite sur le projet <strong>{{projectName}}</strong> ({{organizationName}}) en tant que {{roleName}}.</p><p><a href="{{invitationUrl}}">Accepter l\'invitation</a> (valable {{expiresInDays}} jours)</p><p>Si vous ne connaissez pas {{inviterName}}, ignorez cet email.</p>',
+    },
+  },
+  project_access_request_received: {
+    en: {
+      subject: '{{requesterName}} asks to see {{projectName}}',
+      text: 'Hello,\n\n{{requesterName}} ({{requesterEmail}}) asks to see the project {{projectName}}.\n\n{{message}}\n\nReview the request:\n{{reviewUrl}}\n',
+      html: '<p>Hello,</p><p>{{requesterName}} ({{requesterEmail}}) asks to see the project <strong>{{projectName}}</strong>.</p><blockquote>{{message}}</blockquote><p><a href="{{reviewUrl}}">Review the request</a></p>',
+    },
+    fr: {
+      subject: '{{requesterName}} demande à voir {{projectName}}',
+      text: 'Bonjour,\n\n{{requesterName}} ({{requesterEmail}}) demande à voir le projet {{projectName}}.\n\n{{message}}\n\nExaminer la demande :\n{{reviewUrl}}\n',
+      html: '<p>Bonjour,</p><p>{{requesterName}} ({{requesterEmail}}) demande à voir le projet <strong>{{projectName}}</strong>.</p><blockquote>{{message}}</blockquote><p><a href="{{reviewUrl}}">Examiner la demande</a></p>',
+    },
+  },
+  project_access_request_accepted: {
+    en: {
+      subject: 'You can now see {{projectName}}',
+      text: 'Hello,\n\nYour request to see the project {{projectName}} was accepted.\n',
+      html: '<p>Hello,</p><p>Your request to see the project <strong>{{projectName}}</strong> was accepted.</p>',
+    },
+    fr: {
+      subject: 'Vous avez maintenant accès à {{projectName}}',
+      text: 'Bonjour,\n\nVotre demande pour voir le projet {{projectName}} a été acceptée.\n',
+      html: '<p>Bonjour,</p><p>Votre demande pour voir le projet <strong>{{projectName}}</strong> a été acceptée.</p>',
+    },
+  },
+  project_access_request_refused: {
+    en: {
+      subject: 'Your request to see {{projectName}}',
+      text: 'Hello,\n\nYour request to see the project {{projectName}} was not accepted.\n',
+      html: '<p>Hello,</p><p>Your request to see the project <strong>{{projectName}}</strong> was not accepted.</p>',
+    },
+    fr: {
+      subject: 'Votre demande pour voir {{projectName}}',
+      text: "Bonjour,\n\nVotre demande pour voir le projet {{projectName}} n'a pas été acceptée.\n",
+      html: "<p>Bonjour,</p><p>Votre demande pour voir le projet <strong>{{projectName}}</strong> n'a pas été acceptée.</p>",
+    },
+  },
 };
