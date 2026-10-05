@@ -108,30 +108,34 @@ GET  /v1/admin/usage/pricing-versions
 - Taux en micro-crédits par unité ; coût d'une ligne = quantité × taux, arrondi au micro-crédit supérieur ; coût de l'événement = somme des lignes.
 - Le nom de l'unité commerciale est un réglage d'instance (`unitName`).
 
-## 8. Allocations (grants)
+## 8. Allocations
 
-Une allocation ajoute une quantité d'une **unité** à une organisation :
+Le catalogue définit deux sortes d'allocations (`docs/CATALOG.md` → Allocations). Elles partagent la notion, pas le mécanisme :
+
+### Crédits : allocations consommables (grants)
 
 ```text
-Grant
+CreditGrant
 - id, organization_id
-- unit          credits | <clé de compteur>
-- origin        subscription | purchase | transition | manual …  (+ référence catalogue)
+- origin        subscription | purchase | transition | migration | manual …  (+ référence catalogue)
 - amount, remaining
 - granted_at, expires_at (null = n'expire pas)
 - period_start  (allocations récurrentes)
 ```
 
-Les allocations viennent du catalogue (abonnement, renouvellement, achat, transition : `docs/CATALOG.md`), par un port, ou d'un geste manuel :
-
 ```text
-POST /v1/admin/organizations/{id}/grants   { unit, amount, reason, expiresAt? }
+POST /v1/admin/organizations/{id}/credit-grants   { credits, reason, expiresAt? }
 ```
 
-Deux comportements partagent ce mécanisme sans se confondre :
+- Créées par le catalogue (abonnement, renouvellement, achat, transition, migration) par un port, ou par un geste manuel.
+- Crédits disponibles = Σ `remaining` des allocations non expirées − dette − réservé en cours.
+- Une consommation puise d'abord dans les allocations qui **expirent le plus tôt** (sans expiration en dernier). Une allocation expirée écrit une entrée `expiry` au ledger pour son reste.
 
-- **`credits`** : un solde consommable. Crédits disponibles = Σ `remaining` des allocations de crédits non expirées − dette − réservé en cours. Une consommation puise d'abord dans les allocations qui **expirent le plus tôt** (sans expiration en dernier). Une allocation expirée écrit une entrée `expiry` au ledger pour son reste.
-- **`<compteur>`** : une quantité incluse d'un compteur (« 100 000 appels inclus par mois »). L'usage de ce compteur sur la période est comparé à l'inclus et exposé (inclus, consommé, restant). Il ne passe pas par les crédits et rien ne le bloque tant que les quotas sont hors périmètre ; l'excédent servira plus tard au billing.
+### Compteurs : quantités incluses, calculées
+
+- Une allocation `meter:<clé>` n'est **pas** un solde : pas de grant, pas de réservation, pas de ledger.
+- Son état est **calculé** à la lecture : quantité incluse (définitions actives du catalogue pour la période) − agrégat d'usage du compteur sur la période (§ 15).
+- Rien n'est bloqué tant que les quotas sont hors périmètre ; l'excédent servira plus tard au billing.
 
 ## 9. Réservations
 
@@ -192,13 +196,13 @@ credit_ledger
 
 ## 12. Renouvellement des allocations
 
-- Les allocations récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation.
+- Les allocations de crédits récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation ; les quantités incluses de compteurs se calculent sur la même période.
 - Renouvellement paresseux (à la lecture, à la réservation ou au débit après la fin de période), idempotent (une allocation par organisation, définition et période), complété par un job périodique.
 - L'expiration (`end_of_period`, `never`, durée) vient de la définition ; les gestes manuels choisissent la leur.
 
 ## 13. Transitions et allocations
 
-Les transitions de plan sont décidées par le catalogue (`docs/CATALOG.md` → Transitions). Côté usage, une transition `IMMEDIATE` se traduit par une allocation de **différentiel** (nouvelle allocation − allocation déjà accordée pour la période, si positif), jamais par une remise à zéro : changer de plan ne fabrique pas de crédits.
+Les transitions de plan et migrations de révision sont décidées par le catalogue (`docs/CATALOG.md` → Transitions, Révisions). Côté usage, une transition ou migration `IMMEDIATE` se traduit par une allocation de **différentiel** (nouvelle allocation − allocation déjà accordée pour la période, si positif), jamais par une remise à zéro : changer de plan ne fabrique pas de crédits.
 
 ## 14. Lecture et vérification
 
@@ -231,7 +235,7 @@ usage_events (source, id, organization_id, project_id, reservation_id, occurred_
               items valorisés, pricing_version, cost, payload_hash)
 usage_daily_aggregates
 usage_accounts (organization_id, debt)          ← verrouillé pendant chaque mouvement
-usage_grants, credit_reservations, credit_ledger
+credit_grants, credit_reservations, credit_ledger
 ```
 
 Les tables par organisation ont la RLS forcée, comme le reste.

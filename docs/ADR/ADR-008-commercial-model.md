@@ -23,6 +23,9 @@ Other SaaS products sold on Pilo will price differently: a flat monthly subscrip
 5. Vocabulary: **price** is money (catalog); **rating rule** converts usage into credits (usage). The two are never mixed.
 6. **Entitlements are returned, rarely enforced.** Platform enforces an entitlement only on resources it owns (for example `members.max`); the customer's backend enforces the others (for Pilo: `projects.max` on its own projects when they are business objects).
 7. Platform provides mechanisms; each instance defines its policies (cadences, rollover, plan transition and overage policies). Customer choices are configuration.
+8. **Offer revisions are immutable.** Entitlements and allocations live in revisions; subscriptions and purchases keep their revision, and moving existing customers to a new revision is an explicit migration. A catalog change never alters existing customers' rights retroactively.
+9. **Entitlements combine deterministically** through explicit modes (`SET`, `INCREMENT`), never through implicit rules such as « add-ons add up ».
+10. **Allocations share a notion, not a mechanism**: credits are consumable balances (grants, reservations, ledger); a meter allocation is an included quantity computed against usage aggregates, never a wallet.
 
 ## Acceptance criteria
 
@@ -37,6 +40,6 @@ And the Pilo model is expressed with the same primitives: offers FREE, PRO and T
 
 ## Consequences
 
-- `subscriptions` becomes a `catalog` domain: offers, prices, entitlements, allocation definitions, subscriptions, purchases, transitions.
+- `subscriptions` becomes a `catalog` domain: offers and revisions, prices, entitlements, allocation definitions, subscriptions, purchases, transitions and revision migrations.
 - `usage` owns meters, sources, events, rating rules, balances, grants, reservations and the ledger; allocations reach it from the catalog through a port.
 - Payment, invoices and usage-based money pricing stay out of scope until a customer needs them (`billing`, with provider adapters).
