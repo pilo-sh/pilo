@@ -233,6 +233,12 @@ export interface AccessRequestInput extends OrganizationInput {
 
 export type UpdateOrganizationSettingsInput = OrganizationSettingsChanges;
 
+export interface OrganizationMembershipView {
+  organizationName: string;
+  // null when the account is not a member.
+  role: Role | null;
+}
+
 export interface PermissionCatalog {
   organization: readonly Permission[];
   project: readonly Permission[];

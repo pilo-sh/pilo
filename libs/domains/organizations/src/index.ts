@@ -1,5 +1,5 @@
-// Public API of the organizations domain: the module, and the ports apps/api provides with the
-// identity and notifications domains.
+// Public API of the organizations domain: the module, the ports apps/api provides with the
+// identity and notifications domains, and memberships and roles for other domains' bridges.
 export {
   ACCESS_GRANTER,
   ACCOUNT_DIRECTORY,
@@ -16,5 +16,10 @@ export type {
   OrganizationNotifier,
   PersonResolver,
 } from './application/organizations.types.js';
+export { GetOrganizationMembership } from './application/get-organization-membership.js';
+export { ListRoles } from './application/list-roles.js';
+export type { OrganizationMembershipView } from './application/organizations.types.js';
+export { BUILT_IN_ROLE_IDS } from './domain/organizations.constants.js';
 export type { Person } from './domain/organizations.types.js';
+export type { Role } from './domain/role.js';
 export { OrganizationsModule } from './organizations.module.js';

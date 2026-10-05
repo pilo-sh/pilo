@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo-platform/database';
 import { RATE_LIMITER, type RateLimiter } from '@pilo-platform/rate-limit';
 import { CancelAccessRequest } from './application/cancel-access-request.js';
@@ -27,6 +27,7 @@ import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
 import { UpdateOrganizationSettings } from './application/update-organization-settings.js';
 import { UpdateRole } from './application/update-role.js';
+import { GetOrganizationMembership } from './application/get-organization-membership.js';
 import { ListPermissions } from './application/list-permissions.js';
 import { OrganizationAccess } from './application/organization-access.js';
 import {
@@ -67,9 +68,11 @@ import { OrganizationAccessController } from './presentation/http/organization-a
 import { OrganizationsAdminController } from './presentation/http/organizations-admin.controller.js';
 import { OrganizationsController } from './presentation/http/organizations.controller.js';
 
+// Global, so that the apps/api bridges (also global) can use the exported use cases.
 // Use cases stay framework-free: they are wired here with factories. PERSON_RESOLVER,
 // ACCOUNT_DIRECTORY, ACCESS_GRANTER (identity) and ORGANIZATION_NOTIFIER (notifications) are
 // provided by apps/api bridges.
+@Global()
 @Module({
   controllers: [
     OrganizationsController,
@@ -297,6 +300,12 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     },
     { provide: ListPermissions, useFactory: () => new ListPermissions() },
     {
+      provide: GetOrganizationMembership,
+      useFactory: (organizations: OrganizationRepository) =>
+        new GetOrganizationMembership(organizations),
+      inject: [ORGANIZATION_REPOSITORY],
+    },
+    {
       provide: ListMyOrganizations,
       useFactory: (
         organizationAccess: OrganizationAccess,
@@ -414,5 +423,7 @@ import { OrganizationsController } from './presentation/http/organizations.contr
       inject: [ORGANIZATION_SETTINGS_REPOSITORY],
     },
   ],
+  // Other domains reach memberships and roles through apps/api bridges.
+  exports: [GetOrganizationMembership, ListRoles],
 })
 export class OrganizationsModule {}
