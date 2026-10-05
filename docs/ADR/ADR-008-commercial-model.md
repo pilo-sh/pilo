@@ -61,4 +61,4 @@ And the Pilo model is expressed with the same primitives: offers FREE, PRO and T
 
 - `subscriptions` becomes a `catalog` domain: offer groups, offers and revisions, translations, markets and prices, entitlements, allocation definitions, subscriptions, purchases, transitions and revision migrations, and a machine-to-machine catalog for pricing pages.
 - `usage` owns meters, sources, events, rating rules, balances, grants, reservations and the ledger; allocations reach it from the catalog through a port.
-- Payment, invoices, taxes, currency conversion, coupons, usage-based money pricing, geolocation and automatic translation stay out of scope until a customer needs them (`billing`, with provider adapters).
+- Payment, invoices, taxes, currency conversion, coupons, usage-based money pricing, geolocation and automatic translation stay out of scope until a customer needs them (`billing`, with provider adapters). Billing is designed in ADR-009.

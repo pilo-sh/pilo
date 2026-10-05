@@ -219,6 +219,7 @@ GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 - `quantity` (1 par défaut) multiplie les `INCREMENT` et les allocations : un pack de 5 places souscrit 2 fois donne +10.
 - La période de l'abonnement suit l'**intervalle du prix** ; les allocations suivent leur propre cadence.
 - Renouvellement paresseux à la lecture (périodes, changements programmés, fins, allocations), complété plus tard par un job périodique ; idempotent.
+- Abonnement **payé** (billing, proposé : `docs/BILLING.md` § 5.2) : sa période n'avancera qu'après un paiement confirmé par billing, jamais par le seul renouvellement paresseux. Les abonnements attribués par l'admin ne changent pas.
 
 ## 9. Achats uniques
 
