@@ -4,8 +4,10 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BillingPurchase } from '../domain/billing-purchase.js';
+import { BillingSubscription } from '../domain/billing-subscription.js';
 import { Checkout } from '../domain/checkout.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
+import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { PostgresProviderConfigurationRepository } from './postgres-provider-configuration.repository.js';
 import { PostgresSalesStore } from './postgres-sales.store.js';
@@ -95,6 +97,7 @@ describe('billing persistence', () => {
       organizationId: 'org_a',
       providerConfigurationId: 'bpc_a',
       accountId: 'usr_ada',
+      mode: 'payment',
       sale: {
         catalogPriceId: 'prc_pack',
         offerRevisionId: 'orv_pack_1',
@@ -136,6 +139,116 @@ describe('billing persistence', () => {
       organization.purchaseOfCheckout('chk_1'),
     );
     expect(stored?.id).toBe('bpu_1');
+  });
+
+  it('keeps one subscription per checkout and provider subscription, and plans each action once', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const sales = new PostgresSalesStore(db);
+    const checkout = Checkout.open({
+      id: 'chk_1',
+      organizationId: 'org_a',
+      providerConfigurationId: 'bpc_a',
+      accountId: 'usr_ada',
+      mode: 'subscription',
+      sale: {
+        catalogPriceId: 'prc_pro',
+        offerRevisionId: 'orv_pro_1',
+        offerName: 'Pro',
+        externalPriceId: 'price_pro',
+        amount: 2900,
+        currency: 'EUR',
+        quantity: 1,
+      },
+      now,
+    });
+    checkout.started('cs_1', 'https://pay.test/cs_1', now);
+    const periodEnd = new Date('2026-11-05T10:00:00.000Z');
+    const subscription = (id: string, externalSubscriptionId: string) =>
+      BillingSubscription.started({
+        id,
+        organizationId: 'org_a',
+        checkoutId: 'chk_1',
+        providerConfigurationId: 'bpc_a',
+        provider: {
+          externalSubscriptionId,
+          status: 'active',
+          currentPeriodStart: now,
+          currentPeriodEnd: periodEnd,
+          cancelAtPeriodEnd: false,
+        },
+        now,
+      });
+    await sales.forOrganization('org_a', async (organization) => {
+      await organization.insertCheckout(checkout);
+      await organization.insertSubscription(subscription('bsb_1', 'sub_1'));
+    });
+    expect(
+      (await sales.forOrganization('org_a', (organization) => organization.findCheckout('chk_1')))
+        ?.mode,
+    ).toBe('subscription');
+    // Tenant-owned; the worker finds the organization from the provider's subscription only.
+    expect((await restrictedPool.query('select id from billing_subscriptions')).rows).toEqual([]);
+    await expect(sales.organizationOfSubscription('bpc_a', 'sub_1')).resolves.toBe('org_a');
+    await expect(sales.organizationOfSubscription('bpc_a', 'sub_x')).resolves.toBeNull();
+    await expect(
+      sales.forOrganization('org_b', (organization) => organization.findSubscription('bsb_1')),
+    ).resolves.toBeNull();
+    await expect(
+      sales.forOrganization('org_a', (organization) =>
+        organization.insertSubscription(subscription('bsb_2', 'sub_2')),
+      ),
+    ).rejects.toThrow();
+    const stored = await sales.forOrganization('org_a', async (organization) => {
+      const found = (await organization.findSubscriptionByExternal('bpc_a', 'sub_1'))!;
+      found.linked('sub_catalog');
+      found.converge(
+        {
+          externalSubscriptionId: 'sub_1',
+          status: 'past_due',
+          currentPeriodStart: now,
+          currentPeriodEnd: periodEnd,
+          cancelAtPeriodEnd: true,
+        },
+        now,
+      );
+      await organization.saveSubscription(found);
+      return organization.subscriptionOfCheckout('chk_1');
+    });
+    expect(stored?.toState()).toMatchObject({
+      id: 'bsb_1',
+      status: 'PAST_DUE',
+      catalogSubscriptionId: 'sub_catalog',
+      cancelAtPeriodEnd: true,
+      currentPeriodEnd: periodEnd,
+    });
+    const action = (id: string) =>
+      ScheduledAction.plan({
+        id,
+        organizationId: 'org_a',
+        billingSubscriptionId: 'bsb_1',
+        type: 'PAYMENT_GRACE_EXPIRED',
+        executeAt: periodEnd,
+        deduplicationKey: `grace:bsb_1:${periodEnd.toISOString()}`,
+        now,
+      });
+    const planned = await sales.forOrganization('org_a', async (organization) => [
+      await organization.insertAction(action('bsa_1')),
+      await organization.insertAction(action('bsa_2')),
+    ]);
+    expect(planned).toEqual([true, false]);
+    await sales.forOrganization('org_a', async (organization) => {
+      const found = (await organization.findAction('bsa_1'))!;
+      expect(await organization.pendingActions('bsb_1')).toHaveLength(1);
+      found.cancelled(now);
+      await organization.saveAction(found);
+      expect(await organization.pendingActions('bsb_1')).toEqual([]);
+    });
+    expect((await restrictedPool.query('select id from billing_scheduled_actions')).rows).toEqual(
+      [],
+    );
+    await expect(
+      sales.forOrganization('org_b', (organization) => organization.findAction('bsa_1')),
+    ).resolves.toBeNull();
   });
 
   it('isolates billing customers per organization', async () => {

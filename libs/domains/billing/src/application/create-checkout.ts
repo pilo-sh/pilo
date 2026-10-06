@@ -17,7 +17,8 @@ import type {
   SalesStore,
 } from './billing.types.js';
 
-// Starts paying for a one-time price (docs/BILLING.md § 5.1). The browser only names a catalog
+// Starts paying for a one-time price (a purchase, docs/BILLING.md § 5.1) or a recurring one (a
+// subscription, § 5.2). The browser only names a catalog
 // price; Platform resolves what is sold and freezes it in the checkout before the provider's
 // session exists. Nothing is granted here: only a payment the provider confirms will.
 export class CreateCheckout {
@@ -45,9 +46,6 @@ export class CreateCheckout {
     if (!sale.sellable) {
       throw new NotPayableError(sale.reason);
     }
-    if (sale.type !== 'one_time') {
-      throw new NotPayableError('SUBSCRIPTIONS_NOT_SUPPORTED_YET');
-    }
     const mapping = await mappings.find(sale.priceId, configuration.id);
     if (!mapping) {
       throw new NotPayableError('PRICE_NOT_MAPPED');
@@ -59,6 +57,7 @@ export class CreateCheckout {
       organizationId: input.organizationId,
       providerConfigurationId: configuration.id,
       accountId: person.accountId,
+      mode: sale.type === 'recurring' ? 'subscription' : 'payment',
       sale: {
         catalogPriceId: sale.priceId,
         offerRevisionId: sale.revisionId,
@@ -98,6 +97,7 @@ export class CreateCheckout {
         ).externalCustomerId;
       }
       const session = await provider.createCheckout({
+        mode: checkout.mode,
         externalCustomerId: customerId,
         externalPriceId: mapping.toState().externalPriceId,
         quantity,

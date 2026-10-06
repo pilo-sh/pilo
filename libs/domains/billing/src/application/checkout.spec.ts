@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { CheckoutMismatchError, NotPayableError, PermissionDeniedError } from '../domain/errors.js';
+import {
+  BillingInvalidError,
+  CheckoutMismatchError,
+  NotPayableError,
+  PermissionDeniedError,
+  SubscriptionNotFoundError,
+} from '../domain/errors.js';
+import type { WebhookEventKind } from '../domain/billing.types.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { BillingAccess } from './billing-access.js';
+import { CancelBillingSubscription } from './cancel-billing-subscription.js';
 import { ConfigureBillingProvider } from './configure-billing-provider.js';
 import { CreateCheckout } from './create-checkout.js';
+import { ExpirePaymentGrace } from './expire-payment-grace.js';
 import { GetCheckout } from './get-checkout.js';
+import { ListBillingSubscriptions } from './list-billing-subscriptions.js';
 import { ProviderAccess } from './provider-access.js';
 import { PutPriceMapping } from './put-price-mapping.js';
+import { SubscriptionLifecycle } from './subscription-lifecycle.js';
 import { SyncCheckout } from './sync-checkout.js';
+import { SyncSubscription } from './sync-subscription.js';
 import {
   FakeCatalogSales,
   FakeCipher,
@@ -18,11 +30,14 @@ import {
   InMemoryPriceMappings,
   InMemoryProviderConfigurations,
   InMemorySales,
+  RecordingQueue,
 } from './testing.js';
 import { UpdateBillingSettings } from './update-billing-settings.js';
 
 const now = new Date('2026-10-05T10:00:00Z');
-const clock = () => now;
+// Moves forward in the subscription scenarios; every setup starts again from `now`.
+let current = now;
+const clock = () => current;
 const PACK = {
   type: 'one_time' as const,
   amount: 2000,
@@ -40,20 +55,39 @@ const SALE = {
   amount: 2000,
   currency: 'EUR',
 };
+const PRO_MONTHLY = {
+  type: 'recurring' as const,
+  amount: 2900,
+  currency: 'EUR',
+  interval: 'month' as const,
+  intervalCount: 1,
+  active: true,
+};
+const PRO_SALE = {
+  sellable: true as const,
+  offerName: 'Pro',
+  revisionId: 'orv_pro_1',
+  priceId: 'prc_pro',
+  type: 'recurring' as const,
+  amount: 2900,
+  currency: 'EUR',
+};
+const day = (iso: string) => new Date(`${iso}T10:00:00Z`);
 
 async function setup() {
+  current = now;
   const configurations = new InMemoryProviderConfigurations();
   const world = new FakeProviderWorld();
   world.accounts.set('sk_pilo', 'acct_pilo');
-  world.prices.set('price_pack', PACK);
+  world.prices.set('price_pack', PACK).set('price_pro', PRO_MONTHLY);
   const cipher = new FakeCipher();
   const providers = new ProviderAccess(configurations, world, cipher);
   const settings = new InMemoryBillingSettings();
   const mappings = new InMemoryPriceMappings();
   const catalogPrices = new InMemoryCatalogPrices();
-  catalogPrices.prices.set('prc_pack', PACK);
+  catalogPrices.prices.set('prc_pack', PACK).set('prc_pro', PRO_MONTHLY);
   const catalog = new FakeCatalogSales();
-  catalog.sales.set('prc_pack', SALE);
+  catalog.sales.set('prc_pack', SALE).set('prc_pro', PRO_SALE);
   const store = new InMemorySales();
   const people = new InMemoryPeople();
   people.people.set('ada', { accountId: 'usr_ada', email: 'ada@x.test', hasAccess: true });
@@ -70,18 +104,74 @@ async function setup() {
   await new UpdateBillingSettings(settings, clock).execute({
     successUrlTemplate: 'https://app.test/billing/done?checkout={checkoutId}',
     cancelUrlTemplate: 'https://app.test/billing',
+    gracePeriodDays: 3,
   });
   await new PutPriceMapping(providers, mappings, catalogPrices, clock).execute({
     catalogPriceId: 'prc_pack',
     externalPriceId: 'price_pack',
   });
+  await new PutPriceMapping(providers, mappings, catalogPrices, clock).execute({
+    catalogPriceId: 'prc_pro',
+    externalPriceId: 'price_pro',
+  });
   const configurationId = configurations.rows[0]!.id;
-  const sync = new SyncCheckout({ configurations, registry: world, cipher, store, catalog, clock });
+  const queue = new RecordingQueue();
+  const lifecycle = new SubscriptionLifecycle({ store, catalog, queue, settings, clock });
+  const sync = new SyncCheckout({
+    configurations,
+    registry: world,
+    cipher,
+    store,
+    catalog,
+    lifecycle,
+    clock,
+  });
+  const syncSubscription = new SyncSubscription({
+    configurations,
+    registry: world,
+    cipher,
+    store,
+    lifecycle,
+    clock,
+  });
+  const providerEvent = (externalObjectId: string, kind: WebhookEventKind) =>
+    WebhookEvent.receive({
+      id: 'bwe_x',
+      providerConfigurationId: configurationId,
+      externalEventId: `evt_${Math.random()}`,
+      type: 'provider.event',
+      kind,
+      externalObjectId,
+      now: current,
+    });
   return {
     world,
     store,
     catalog,
     mappings,
+    queue,
+    list: new ListBillingSubscriptions(access, store),
+    cancel: new CancelBillingSubscription({
+      access,
+      configurations,
+      registry: world,
+      cipher,
+      settings,
+      store,
+      queue,
+      clock,
+    }),
+    grace: new ExpirePaymentGrace({
+      configurations,
+      registry: world,
+      cipher,
+      store,
+      lifecycle,
+      clock,
+    }),
+    // A provider event about a subscription (renewal, failure, end), as the inbox keeps it.
+    subscriptionEvent: (externalSubscriptionId: string) =>
+      syncSubscription.fromEvent(providerEvent(externalSubscriptionId, 'SUBSCRIPTION_UPDATED')),
     create: new CreateCheckout({
       access,
       providers,
@@ -96,18 +186,7 @@ async function setup() {
     event: (
       sessionId: string,
       kind: 'CHECKOUT_UPDATED' | 'CHECKOUT_PAYMENT_FAILED' = 'CHECKOUT_UPDATED',
-    ) =>
-      sync.execute(
-        WebhookEvent.receive({
-          id: 'bwe_x',
-          providerConfigurationId: configurationId,
-          externalEventId: `evt_${Math.random()}`,
-          type: 'provider.event',
-          kind,
-          externalObjectId: sessionId,
-          now,
-        }),
-      ),
+    ) => sync.execute(providerEvent(sessionId, kind)),
   };
 }
 
@@ -217,7 +296,7 @@ describe('one-time checkout (D2)', () => {
     await expect(context.event('cs_unknown')).resolves.toBeUndefined();
   });
 
-  it('only sells mapped one-time prices, to billing managers', async () => {
+  it('only sells mapped prices, to billing managers', async () => {
     const context = await setup();
     await expect(context.create.execute({ ...buy, sessionToken: 'bob' })).rejects.toThrow(
       PermissionDeniedError,
@@ -225,14 +304,195 @@ describe('one-time checkout (D2)', () => {
     await expect(context.create.execute({ ...buy, priceId: 'prc_none' })).rejects.toThrow(
       new NotPayableError('PRICE_NOT_FOUND'),
     );
-    context.catalog.sales.set('prc_plan', { ...SALE, priceId: 'prc_plan', type: 'recurring' });
-    await expect(context.create.execute({ ...buy, priceId: 'prc_plan' })).rejects.toThrow(
-      new NotPayableError('SUBSCRIPTIONS_NOT_SUPPORTED_YET'),
-    );
     context.catalog.sales.set('prc_other', { ...SALE, priceId: 'prc_other' });
     await expect(context.create.execute({ ...buy, priceId: 'prc_other' })).rejects.toThrow(
       new NotPayableError('PRICE_NOT_MAPPED'),
     );
     expect(context.store.checkouts.size).toBe(0);
+  });
+});
+
+const subscribe = { sessionToken: 'ada', organizationId: 'org_1', priceId: 'prc_pro' };
+const FIRST = { start: day('2026-10-05'), end: day('2026-11-05') };
+const SECOND = { start: day('2026-11-05'), end: day('2026-12-05') };
+
+// Subscribes and pays the first period: one billing subscription, linked to its catalog one.
+async function subscribed(context: Awaited<ReturnType<typeof setup>>) {
+  const checkout = await context.create.execute(subscribe);
+  expect(checkout.toState()).toMatchObject({ mode: 'subscription', externalSessionId: 'cs_1' });
+  context.world.pay('cs_1', FIRST);
+  await context.event('cs_1');
+  const [subscription] = await context.list.execute({
+    sessionToken: 'ada',
+    organizationId: 'org_1',
+  });
+  return subscription!;
+}
+
+describe('paid subscriptions (D3)', () => {
+  it('starts on the first payment and advances only on periods the provider confirms', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    expect(subscription.toState()).toMatchObject({
+      status: 'ACTIVE',
+      externalSubscriptionId: 'sub_cs_1',
+      catalogSubscriptionId: `sub_${subscription.id}`,
+      currentPeriodEnd: FIRST.end,
+    });
+    expect(context.catalog.subscriptions.get(subscription.id)).toEqual({
+      priceId: 'prc_pro',
+      periods: [FIRST],
+      ended: false,
+    });
+    // Replaying the checkout or the subscription events changes nothing.
+    await context.event('cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.size).toBe(1);
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST]);
+    // The period date passes: nothing advances until the provider confirms the renewal.
+    current = day('2026-11-06');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST]);
+    context.world.renew('sub_cs_1', SECOND);
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST, SECOND]);
+  });
+
+  it('keeps rights during grace, then the provider ends it before billing and the catalog', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    current = day('2026-11-05');
+    context.world.failRenewal('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    // Replayed failures plan the grace once, from the end of the paid period.
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)?.status).toBe('PAST_DUE');
+    expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(false);
+    const [action] = [...context.store.actions.values()];
+    expect(context.store.actions.size).toBe(1);
+    expect(action).toMatchObject({ status: 'PENDING', executeAt: day('2026-11-08') });
+    expect(context.queue.jobs.at(-1)).toEqual({
+      name: 'billing.payment-grace-expired',
+      data: { organizationId: 'org_1', actionId: action!.id },
+    });
+    expect(context.queue.options.at(-1)).toEqual({
+      startAfter: day('2026-11-08'),
+      singletonKey: action!.id,
+    });
+    // Grace expires, still unpaid: the provider ends it, billing then the catalog follow.
+    current = day('2026-11-08');
+    await context.grace.execute({ organizationId: 'org_1', actionId: action!.id });
+    expect(context.world.cancellations).toEqual([
+      { externalSubscriptionId: 'sub_cs_1', atPeriodEnd: false },
+    ]);
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'ENDED',
+      endReason: 'PAYMENT_FAILURE',
+    });
+    expect(context.store.actions.get(action!.id)?.status).toBe('DONE');
+    expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(true);
+    // A late or repeated job does nothing.
+    await context.grace.execute({ organizationId: 'org_1', actionId: action!.id });
+    expect(context.world.cancellations).toHaveLength(1);
+  });
+
+  it('cancels the grace when the provider recovers the payment', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    current = day('2026-11-05');
+    context.world.failRenewal('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    const [action] = [...context.store.actions.values()];
+    // The provider's retry succeeds: the next period is paid.
+    context.world.renew('sub_cs_1', SECOND);
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)?.status).toBe('ACTIVE');
+    expect(context.store.actions.get(action!.id)?.status).toBe('CANCELLED');
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST, SECOND]);
+    // The job still fires: the provider is never asked to end it.
+    current = day('2026-11-08');
+    await context.grace.execute({ organizationId: 'org_1', actionId: action!.id });
+    expect(context.world.cancellations).toEqual([]);
+    expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(false);
+  });
+
+  it('a recovery found when the grace expires cancels the end', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    current = day('2026-11-05');
+    context.world.failRenewal('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    const [action] = [...context.store.actions.values()];
+    // Paid at the provider, but its event is not processed yet.
+    context.world.renew('sub_cs_1', SECOND);
+    current = day('2026-11-08');
+    await context.grace.execute({ organizationId: 'org_1', actionId: action!.id });
+    expect(context.world.cancellations).toEqual([]);
+    expect(context.store.subscriptions.get(subscription.id)?.status).toBe('ACTIVE');
+    expect(context.store.actions.get(action!.id)?.status).toBe('CANCELLED');
+    expect(context.catalog.subscriptions.get(subscription.id)).toMatchObject({
+      periods: [FIRST, SECOND],
+      ended: false,
+    });
+  });
+
+  it('cancels at the provider first; rights end only once it confirms', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    const cancel = {
+      sessionToken: 'ada',
+      organizationId: 'org_1',
+      subscriptionId: subscription.id,
+    };
+    await expect(context.cancel.execute({ ...cancel, sessionToken: 'bob' })).rejects.toThrow(
+      PermissionDeniedError,
+    );
+    await expect(context.cancel.execute({ ...cancel, organizationId: 'org_2' })).rejects.toThrow();
+    await expect(context.cancel.execute({ ...cancel, subscriptionId: 'bsb_x' })).rejects.toThrow(
+      SubscriptionNotFoundError,
+    );
+    // The instance default: at the end of the paid period.
+    await context.cancel.execute(cancel);
+    expect(context.world.cancellations).toEqual([
+      { externalSubscriptionId: 'sub_cs_1', atPeriodEnd: true },
+    ]);
+    expect(context.queue.jobs.at(-1)).toEqual({
+      name: 'billing.sync-subscription',
+      data: {
+        providerConfigurationId: subscription.toState().providerConfigurationId,
+        externalSubscriptionId: 'sub_cs_1',
+      },
+    });
+    // The worker syncs: still paid until the period ends.
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'ACTIVE',
+      cancelAtPeriodEnd: true,
+    });
+    expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(false);
+    // The provider ends it at the period end.
+    current = FIRST.end;
+    context.world.subscriptions.get('sub_cs_1')!.status = 'ended';
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'ENDED',
+      endReason: 'USER_CANCELLED',
+    });
+    expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(true);
+    await expect(context.cancel.execute(cancel)).rejects.toThrow(BillingInvalidError);
+  });
+
+  it('an end decided at the provider ends billing then the catalog', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    context.world.subscriptions.get('sub_cs_1')!.status = 'ended';
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'ENDED',
+      endReason: 'PROVIDER_CANCELLED',
+    });
+    expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(true);
   });
 });

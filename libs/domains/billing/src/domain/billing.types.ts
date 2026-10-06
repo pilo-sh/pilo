@@ -1,22 +1,30 @@
 import type {
   BILLING_PROVIDERS,
   CANCELLATION_TIMINGS,
-  GRACE_EXPIRED_OUTCOMES,
   PROVIDER_MODES,
   REFUND_POLICIES,
   WEBHOOK_EVENT_STATUSES,
   CHECKOUT_STATUSES,
   WEBHOOK_EVENT_KINDS,
+  BILLING_SUBSCRIPTION_STATUSES,
+  CHECKOUT_MODES,
+  SCHEDULED_ACTION_STATUSES,
+  SCHEDULED_ACTION_TYPES,
+  SUBSCRIPTION_END_REASONS,
 } from './billing.constants.js';
 
 export type BillingProviderName = (typeof BILLING_PROVIDERS)[number];
 export type ProviderMode = (typeof PROVIDER_MODES)[number];
-export type GraceExpiredOutcome = (typeof GRACE_EXPIRED_OUTCOMES)[number];
 export type RefundPolicy = (typeof REFUND_POLICIES)[number];
 export type CancellationTiming = (typeof CANCELLATION_TIMINGS)[number];
 export type WebhookEventStatus = (typeof WEBHOOK_EVENT_STATUSES)[number];
 export type CheckoutStatus = (typeof CHECKOUT_STATUSES)[number];
 export type WebhookEventKind = (typeof WEBHOOK_EVENT_KINDS)[number];
+export type CheckoutMode = (typeof CHECKOUT_MODES)[number];
+export type BillingSubscriptionStatus = (typeof BILLING_SUBSCRIPTION_STATUSES)[number];
+export type SubscriptionEndReason = (typeof SUBSCRIPTION_END_REASONS)[number];
+export type ScheduledActionType = (typeof SCHEDULED_ACTION_TYPES)[number];
+export type ScheduledActionStatus = (typeof SCHEDULED_ACTION_STATUSES)[number];
 
 // The SaaS's own account at its payment provider, plugged into its instance. One is active;
 // previous ones are kept so that customers and mappings keep their history.
@@ -42,7 +50,6 @@ export interface BillingSettingsState {
   cancelUrlTemplate: string | null;
   portalReturnUrlTemplate: string | null;
   gracePeriodDays: number;
-  onGraceExpired: GraceExpiredOutcome;
   refundPolicy: RefundPolicy;
   cancellationTiming: CancellationTiming;
   updatedAt: Date | null;
@@ -111,6 +118,8 @@ export interface SaleSnapshot {
 
 export interface CheckoutState extends SaleSnapshot {
   id: string;
+  // payment: a one-time price; subscription: a recurring one.
+  mode: CheckoutMode;
   organizationId: string;
   providerConfigurationId: string;
   // The account that asked for it.
@@ -131,8 +140,65 @@ export interface ProviderCheckout {
   sessionStatus: 'open' | 'complete' | 'expired';
   paymentStatus: 'paid' | 'unpaid' | 'no_payment_required';
   externalPaymentId: string | null;
+  // The subscription it created (subscription mode).
+  externalSubscriptionId: string | null;
   amountTotal: number | null;
   currency: string | null;
+}
+
+// The provider's subscription as it stands now, re-read by the worker.
+export interface ProviderSubscription {
+  externalSubscriptionId: string;
+  // active: paid and current; past_due: a renewal failed, the provider retries; ended: canceled
+  // or expired at the provider.
+  status: 'active' | 'past_due' | 'ended' | 'incomplete';
+  currentPeriodStart: Date;
+  currentPeriodEnd: Date;
+  cancelAtPeriodEnd: boolean;
+}
+
+// The financial relation of a paid subscription (ADR-009 § 5): billing is its clock; the catalog
+// subscription it drives only applies the periods billing confirms.
+export interface BillingSubscriptionState {
+  id: string;
+  organizationId: string;
+  checkoutId: string;
+  providerConfigurationId: string;
+  externalSubscriptionId: string;
+  // null until the catalog started it (a retry completes it).
+  catalogSubscriptionId: string | null;
+  status: BillingSubscriptionStatus;
+  // The last period the provider confirmed paid.
+  currentPeriodStart: Date;
+  currentPeriodEnd: Date;
+  cancelAtPeriodEnd: boolean;
+  // Set when Platform asked the provider to end it, so the end is attributed correctly.
+  endRequestedFor: SubscriptionEndReason | null;
+  endReason: SubscriptionEndReason | null;
+  endedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// What a convergence asks the catalog and the scheduler to do, outside billing's lock.
+export interface SubscriptionEffects {
+  advance: { start: Date; end: Date } | null;
+  end: SubscriptionEndReason | null;
+  pastDue: boolean;
+  recovered: boolean;
+}
+
+// Durable business state of a planned action; pg-boss only wakes it up.
+export interface ScheduledActionState {
+  id: string;
+  organizationId: string;
+  billingSubscriptionId: string;
+  type: ScheduledActionType;
+  executeAt: Date;
+  status: ScheduledActionStatus;
+  deduplicationKey: string;
+  createdAt: Date;
+  doneAt: Date | null;
 }
 
 // A confirmed payment and the catalog purchase it bought: one per checkout, per provider

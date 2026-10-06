@@ -1,7 +1,6 @@
 import {
   CANCELLATION_TIMINGS,
   DEFAULT_GRACE_PERIOD_DAYS,
-  GRACE_EXPIRED_OUTCOMES,
   MAX_GRACE_PERIOD_DAYS,
   REFUND_POLICIES,
   URL_TEMPLATE_MAX_LENGTH,
@@ -21,7 +20,6 @@ export class BillingSettings {
       cancelUrlTemplate: null,
       portalReturnUrlTemplate: null,
       gracePeriodDays: DEFAULT_GRACE_PERIOD_DAYS,
-      onGraceExpired: 'DOWNGRADE_TO_DEFAULT',
       refundPolicy: 'FULL_REFUND_REFUNDS_PURCHASE',
       cancellationTiming: 'END_OF_PERIOD',
       updatedAt: null,
@@ -51,7 +49,6 @@ export class BillingSettings {
     ) {
       throw new BillingInvalidError(`gracePeriodDays is between 0 and ${MAX_GRACE_PERIOD_DAYS}`);
     }
-    assertOneOf('onGraceExpired', next.onGraceExpired, GRACE_EXPIRED_OUTCOMES);
     assertOneOf('refundPolicy', next.refundPolicy, REFUND_POLICIES);
     assertOneOf('cancellationTiming', next.cancellationTiming, CANCELLATION_TIMINGS);
     this.state = next;

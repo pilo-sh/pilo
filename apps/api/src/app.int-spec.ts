@@ -7,8 +7,18 @@ import {
   Module,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { BILLING_CATALOG_PURCHASES, BillingWorkerModule } from '@pilo-platform/billing';
-import { CatalogWorkerModule, RecordBillingPurchase } from '@pilo-platform/catalog';
+import {
+  BILLING_CATALOG_FULFILMENT,
+  type BillingCatalogFulfilment,
+  BillingWorkerModule,
+} from '@pilo-platform/billing';
+import {
+  AdvanceBillingSubscription,
+  CatalogWorkerModule,
+  EndBillingSubscription,
+  RecordBillingPurchase,
+  StartBillingSubscription,
+} from '@pilo-platform/catalog';
 import { DatabaseModule } from '@pilo-platform/database';
 import { EncryptionModule } from '@pilo-platform/encryption';
 import { JobsModule } from '@pilo-platform/jobs';
@@ -62,6 +72,45 @@ const stripeError = (status: number, message: string) =>
     status,
     headers: { 'content-type': 'application/json' },
   });
+// An invoice event names its subscription, which the worker re-reads.
+const invoiceOf = (subscriptionId: string) => ({
+  id: `in_${Math.random().toString(36).slice(2)}`,
+  object: 'invoice',
+  parent: { subscription_details: { subscription: subscriptionId } },
+});
+// Waits for a job the worker runs outside the inbox (sync after a cancellation, grace).
+const eventually = async <T>(read: () => Promise<T>, done: (value: T) => boolean) => {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    // oxlint-disable-next-line no-await-in-loop
+    const value = await read();
+    if (done(value)) {
+      return value;
+    }
+    // oxlint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('the worker did not reach the expected state');
+};
+// Stripe's dates are in seconds.
+const unix = (date: Date) => Math.floor(date.getTime() / 1000);
+const stripeSubscription = (id: string, period: { start: Date; end: Date }) => ({
+  id,
+  object: 'subscription',
+  status: 'active',
+  cancel_at_period_end: false,
+  start_date: unix(period.start),
+  items: {
+    object: 'list',
+    data: [
+      {
+        id: `si_${id}`,
+        object: 'subscription_item',
+        current_period_start: unix(period.start),
+        current_period_end: unix(period.end),
+      },
+    ],
+  },
+});
 // Stripe signs `<timestamp>.<raw body>` with the endpoint's secret.
 const signed = (payload: string, secret = 'whsec_pilo') => {
   const timestamp = Math.floor(Date.now() / 1000);
@@ -375,6 +424,40 @@ describe('Platform API', () => {
   const commerce = async (organizationId: string) =>
     (await http().get(`/v1/admin/organizations/${organizationId}/commerce`).set(admin).expect(200))
       .body;
+  const billingSubscriptions = async (z: Awaited<ReturnType<typeof organizationOf>>) =>
+    (
+      await http()
+        .get(`/v1/organizations/${z.organizationId}/billing/subscriptions`)
+        .set(z.owner.as())
+        .expect(200)
+    ).body.items;
+  // Every credit allocation ever granted, expired ones included (the admin view hides them).
+  const creditGrants = async (organizationId: string) =>
+    (
+      await pool.query(
+        `select amount::int from catalog_allocations where organization_id = $1 and unit = 'credits' order by amount`,
+        [organizationId],
+      )
+    ).rows.map((row: { amount: number }) => row.amount);
+  // The billing actions planned for the instance.
+  const scheduledActions = async () =>
+    (await pool.query('select status, execute_at from billing_scheduled_actions')).rows;
+  const primaryOffer = async (z: Awaited<ReturnType<typeof organizationOf>>) =>
+    (
+      await http()
+        .get(`/v1/organizations/${z.organizationId}/entitlements`)
+        .set(z.owner.as())
+        .expect(200)
+    ).body.primaryOffer?.key;
+  // A signed Stripe event about an object, delivered to the instance's webhook.
+  const deliverEvent = (id: string, type: string, object: Record<string, unknown>) => {
+    const payload = JSON.stringify({ id, object: 'event', type, data: { object } });
+    return http()
+      .post('/v1/billing/webhooks/stripe/stripe-main')
+      .set({ 'content-type': 'application/json', 'stripe-signature': signed(payload) })
+      .send(payload)
+      .expect(200);
+  };
   const organizationOf = async (firstName: string, ip: string) => {
     const owner = await signUpAs(firstName, ip);
     const created = await http()
@@ -395,6 +478,66 @@ describe('Platform API', () => {
       .set(admin)
       .send({ primaryGroupKey: 'main' })
       .expect(200);
+  };
+  // FREE by default, PRO sold through Stripe; 3 days of grace after a failed renewal.
+  const setUpPaidPlans = async () => {
+    await setUpMainGroup();
+    await createOffer({
+      key: 'FREE',
+      kind: 'plan',
+      name: 'Free',
+      groupKey: 'main',
+      allocations: [creditsPerMonth(500)],
+    });
+    const free = await addPrice('FREE', {
+      type: 'recurring',
+      amount: 0,
+      currency: 'EUR',
+      interval: 'month',
+    });
+    await http()
+      .patch('/v1/admin/catalog/groups/main')
+      .set(admin)
+      .send({ defaultOffer: { offerKey: 'FREE', priceId: free.id } })
+      .expect(200);
+    await createOffer({
+      key: 'PRO',
+      kind: 'plan',
+      name: 'Pro',
+      groupKey: 'main',
+      allocations: [creditsPerMonth(10_000)],
+    });
+    const pro = await addPrice('PRO', {
+      type: 'recurring',
+      amount: 2900,
+      currency: 'EUR',
+      interval: 'month',
+    });
+    await http()
+      .put('/v1/admin/billing/provider')
+      .set(admin)
+      .send({
+        key: 'stripe-main',
+        provider: 'stripe',
+        apiSecret: 'sk_test_pilo',
+        webhookSecret: 'whsec_pilo',
+      })
+      .expect(200);
+    await http()
+      .put(`/v1/admin/billing/prices/${pro.id}`)
+      .set(admin)
+      .send({ externalPriceId: 'price_pro' })
+      .expect(200);
+    await http()
+      .put('/v1/admin/billing/settings')
+      .set(admin)
+      .send({
+        successUrlTemplate: 'https://app.example.com/billing/done?checkout={checkoutId}',
+        cancelUrlTemplate: 'https://app.example.com/billing',
+        gracePeriodDays: 3,
+      })
+      .expect(200);
+    return pro;
   };
   const setUpUsage = async () => {
     for (const meter of [
@@ -3207,7 +3350,6 @@ describe('Platform API', () => {
         .expect(200);
       expect(settings.body).toMatchObject({
         gracePeriodDays: 3,
-        onGraceExpired: 'DOWNGRADE_TO_DEFAULT',
         refundPolicy: 'FULL_REFUND_REFUNDS_PURCHASE',
         cancellationTiming: 'END_OF_PERIOD',
       });
@@ -3292,10 +3434,12 @@ describe('Platform API', () => {
     });
   });
 
-  describe('billing (D2)', () => {
+  describe('billing (D2, D3)', () => {
     const realFetch = globalThis.fetch;
-    // The fake Stripe account's checkout sessions, as Stripe would return them.
+    // The fake Stripe account's checkout sessions and subscriptions, as Stripe would return them.
     const sessions = new Map<string, Record<string, unknown>>();
+    const subscriptions = new Map<string, Record<string, unknown>>();
+    const PRICE_AMOUNTS: Record<string, number> = { price_pack: 2000, price_pro: 2900 };
     let worker: INestApplicationContext;
 
     beforeAll(async () => {
@@ -3323,6 +3467,17 @@ describe('Platform API', () => {
             recurring: null,
           });
         }
+        if (path === '/v1/prices/price_pro') {
+          return json({
+            id: 'price_pro',
+            object: 'price',
+            active: true,
+            currency: 'eur',
+            type: 'recurring',
+            unit_amount: 2900,
+            recurring: { interval: 'month', interval_count: 1 },
+          });
+        }
         if (path === '/v1/customers') {
           return json({ id: 'cus_pilo', object: 'customer' });
         }
@@ -3332,11 +3487,15 @@ describe('Platform API', () => {
           const session = {
             id,
             object: 'checkout.session',
+            mode: form.get('mode'),
             url: `https://checkout.stripe.test/${id}`,
             status: 'open',
             payment_status: 'unpaid',
             payment_intent: null,
-            amount_total: 2000 * Number(form.get('line_items[0][quantity]')),
+            subscription: null,
+            amount_total:
+              (PRICE_AMOUNTS[form.get('line_items[0][price]') ?? ''] ?? 0) *
+              Number(form.get('line_items[0][quantity]')),
             currency: 'eur',
             client_reference_id: form.get('client_reference_id'),
           };
@@ -3347,6 +3506,18 @@ describe('Platform API', () => {
         if (sessionId && sessions.has(sessionId)) {
           return json(sessions.get(sessionId));
         }
+        const subscriptionId = /^\/v1\/subscriptions\/(\w+)$/.exec(path)?.[1];
+        const subscription = subscriptionId ? subscriptions.get(subscriptionId) : undefined;
+        if (subscription) {
+          // Ends now (DELETE), or at the end of the paid period (update).
+          if (init?.method === 'DELETE') {
+            subscription.status = 'canceled';
+          } else if (init?.method === 'POST') {
+            const form = new URLSearchParams(String(init.body));
+            subscription.cancel_at_period_end = form.get('cancel_at_period_end') === 'true';
+          }
+          return json(subscription);
+        }
         return stripeError(404, 'No such object');
       });
       // The worker's billing side, as apps/worker composes it, in this process. NestJS modules
@@ -3355,15 +3526,31 @@ describe('Platform API', () => {
       @Module({
         providers: [
           {
-            provide: BILLING_CATALOG_PURCHASES,
-            useFactory: (recordPurchase: RecordBillingPurchase) => ({
-              record: (input: Parameters<RecordBillingPurchase['execute']>[0]) =>
-                recordPurchase.execute(input),
+            provide: BILLING_CATALOG_FULFILMENT,
+            useFactory: (
+              recordPurchase: RecordBillingPurchase,
+              start: StartBillingSubscription,
+              advance: AdvanceBillingSubscription,
+              end: EndBillingSubscription,
+            ): BillingCatalogFulfilment => ({
+              record: (input) => recordPurchase.execute(input),
+              startSubscription: (input) => start.execute(input),
+              advanceSubscription: async (input) => {
+                await advance.execute(input);
+              },
+              endSubscription: async (input) => {
+                await end.execute(input);
+              },
             }),
-            inject: [RecordBillingPurchase],
+            inject: [
+              RecordBillingPurchase,
+              StartBillingSubscription,
+              AdvanceBillingSubscription,
+              EndBillingSubscription,
+            ],
           },
         ],
-        exports: [BILLING_CATALOG_PURCHASES],
+        exports: [BILLING_CATALOG_FULFILMENT],
       })
       // oxlint-disable-next-line typescript/no-extraneous-class
       class TestWorkerBridges {}
@@ -3389,6 +3576,11 @@ describe('Platform API', () => {
     afterAll(async () => {
       await worker.close();
       vi.restoreAllMocks();
+    });
+
+    beforeEach(() => {
+      sessions.clear();
+      subscriptions.clear();
     });
 
     it('turns a paid credit pack into one purchase and its credits, from the provider only', async () => {
@@ -3518,6 +3710,172 @@ describe('Platform API', () => {
         'CHECKOUT_UPDATED',
         'CHECKOUT_UPDATED',
         'CHECKOUT_UPDATED',
+      ]);
+    });
+
+    const renewed = (id: string, period: { start: Date; end: Date }) => {
+      const subscription = subscriptions.get(id)!;
+      subscription.status = 'active';
+      subscription.items = stripeSubscription(id, period).items;
+    };
+    // Subscribes to PRO and pays its first period at Stripe.
+    const subscribeToPro = async (
+      z: Awaited<ReturnType<typeof organizationOf>>,
+      priceId: string,
+      period: { start: Date; end: Date },
+    ) => {
+      const checkouts = `/v1/organizations/${z.organizationId}/checkouts`;
+      const created = await http().post(checkouts).set(z.owner.as()).send({ priceId }).expect(201);
+      expect(created.body).toMatchObject({ mode: 'subscription', status: 'PENDING', amount: 2900 });
+      // The browser comes back before the provider confirms: nothing changes.
+      await http().get(`${checkouts}/${created.body.id}`).set(z.owner.as()).expect(200);
+      expect(await primaryOffer(z)).toBe('FREE');
+      subscriptions.set('sub_test_1', stripeSubscription('sub_test_1', period));
+      Object.assign(sessions.get('cs_test_1')!, {
+        status: 'complete',
+        payment_status: 'paid',
+        subscription: 'sub_test_1',
+      });
+      await deliverEvent('evt_d3_paid', 'checkout.session.completed', {
+        id: 'cs_test_1',
+        object: 'checkout.session',
+      });
+      await processed();
+    };
+
+    it('follows a paid subscription from the provider: renewal failure, recovery, cancellation', async () => {
+      const z = await organizationOf('Kim', '203.0.113.103');
+      const pro = await setUpPaidPlans();
+      // 1. FREE by default.
+      expect(await primaryOffer(z)).toBe('FREE');
+      expect(await creditGrants(z.organizationId)).toEqual([500]);
+
+      // 2-6. Checkout, return, payment: one billing subscription, PRO managed by billing, one
+      // PRO allocation.
+      // The first period ends now: Stripe renews (or fails to) at its end.
+      const first = {
+        start: new Date(Date.now() - 30 * DAY_MS),
+        end: new Date(Date.now() - 60_000),
+      };
+      await subscribeToPro(z, pro.id, first);
+      const [subscription] = await billingSubscriptions(z);
+      expect(subscription).toMatchObject({
+        id: expect.stringMatching(/^bsb_/),
+        status: 'ACTIVE',
+        currentPeriodEnd: new Date(unix(first.end) * 1000).toISOString(),
+        cancelAtPeriodEnd: false,
+      });
+      expect(await primaryOffer(z)).toBe('PRO');
+      const owned = await commerce(z.organizationId);
+      const paid = owned.subscriptions.find(
+        (candidate: { offer: { key: string } }) => candidate.offer.key === 'PRO',
+      );
+      expect(paid).toMatchObject({ status: 'active', management: 'BILLING' });
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000]);
+      // Replays change nothing.
+      await deliverEvent('evt_d3_paid', 'checkout.session.completed', {
+        id: 'cs_test_1',
+        object: 'checkout.session',
+      });
+      await deliverEvent('evt_d3_sync', 'customer.subscription.updated', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect(await billingSubscriptions(z)).toHaveLength(1);
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000]);
+      // An admin never changes it behind the provider's back.
+      const managed = await http()
+        .patch(`/v1/admin/subscriptions/${paid.id}`)
+        .set(admin)
+        .send({ quantity: 2 })
+        .expect(409);
+      expect(managed.body.code).toBe('SUBSCRIPTION_BILLING_MANAGED');
+
+      // 7-8. The renewal fails: PAST_DUE, PRO stays during grace, a grace action is planned.
+      subscriptions.get('sub_test_1')!.status = 'past_due';
+      await deliverEvent('evt_d3_failed', 'invoice.payment_failed', invoiceOf('sub_test_1'));
+      await processed();
+      expect((await billingSubscriptions(z))[0].status).toBe('PAST_DUE');
+      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await scheduledActions()).toEqual([
+        { status: 'PENDING', execute_at: new Date(unix(first.end) * 1000 + 3 * DAY_MS) },
+      ]);
+
+      // 9-12. The provider's retry succeeds: the action becomes a no-op, the period advances
+      // once, its allocation is granted once.
+      const second = { start: first.end, end: new Date(first.end.getTime() + 30 * DAY_MS) };
+      renewed('sub_test_1', second);
+      await deliverEvent('evt_d3_recovered', 'invoice.paid', invoiceOf('sub_test_1'));
+      await deliverEvent('evt_d3_updated', 'customer.subscription.updated', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect(await scheduledActions()).toEqual([expect.objectContaining({ status: 'CANCELLED' })]);
+      expect((await billingSubscriptions(z))[0]).toMatchObject({
+        status: 'ACTIVE',
+        currentPeriodEnd: new Date(unix(second.end) * 1000).toISOString(),
+      });
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000, 10_000]);
+
+      // 13-14. Cancellation at the end of the period: asked to the provider, PRO stays.
+      const cancelled = await http()
+        .post(
+          `/v1/organizations/${z.organizationId}/billing/subscriptions/${subscription.id}/cancel`,
+        )
+        .set(z.owner.as())
+        .send({})
+        .expect(202);
+      expect(cancelled.body.status).toBe('ACTIVE');
+      expect(subscriptions.get('sub_test_1')!.cancel_at_period_end).toBe(true);
+      await eventually(
+        () => billingSubscriptions(z),
+        (items) => items[0].cancelAtPeriodEnd === true,
+      );
+      expect(await primaryOffer(z)).toBe('PRO');
+
+      // 15-16. The provider ends it at the period end: the catalog gives FREE back.
+      subscriptions.get('sub_test_1')!.status = 'canceled';
+      await deliverEvent('evt_d3_deleted', 'customer.subscription.deleted', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect((await billingSubscriptions(z))[0]).toMatchObject({
+        status: 'ENDED',
+        endReason: 'USER_CANCELLED',
+      });
+      expect(await primaryOffer(z)).toBe('FREE');
+      const inbox = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
+      expect(
+        inbox.body.items.every((event: { status: string }) => event.status === 'PROCESSED'),
+      ).toBe(true);
+    });
+
+    it('ends a subscription never paid again once grace expires, provider first', async () => {
+      const z = await organizationOf('Lou', '203.0.113.104');
+      const pro = await setUpPaidPlans();
+      // A period that ended 4 days ago: 3 days of grace are already over.
+      const first = {
+        start: new Date(Date.now() - 34 * DAY_MS),
+        end: new Date(Date.now() - 4 * DAY_MS),
+      };
+      await subscribeToPro(z, pro.id, first);
+      expect(await primaryOffer(z)).toBe('PRO');
+      subscriptions.get('sub_test_1')!.status = 'past_due';
+      await deliverEvent('evt_d3_failed', 'invoice.payment_failed', invoiceOf('sub_test_1'));
+      await processed();
+      // The grace job re-reads the provider, ends it there, then billing and the catalog follow.
+      const [ended] = await eventually(
+        () => billingSubscriptions(z),
+        (items) => items[0].status === 'ENDED',
+      );
+      expect(ended.endReason).toBe('PAYMENT_FAILURE');
+      expect(subscriptions.get('sub_test_1')!.status).toBe('canceled');
+      expect(await primaryOffer(z)).toBe('FREE');
+      expect((await pool.query('select status from billing_scheduled_actions')).rows).toEqual([
+        { status: 'DONE' },
       ]);
     });
 

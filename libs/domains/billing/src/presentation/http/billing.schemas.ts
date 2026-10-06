@@ -5,17 +5,20 @@ import {
   CANCELLATION_TIMINGS,
   CONFIGURATION_KEY_PATTERN,
   EXTERNAL_ID_MAX_LENGTH,
-  GRACE_EXPIRED_OUTCOMES,
   PROVIDER_MODES,
   REFUND_POLICIES,
   SECRET_MAX_LENGTH,
   URL_TEMPLATE_MAX_LENGTH,
   WEBHOOK_EVENT_KINDS,
+  BILLING_SUBSCRIPTION_STATUSES,
+  SUBSCRIPTION_END_REASONS,
   WEBHOOK_EVENT_STATUSES,
+  CHECKOUT_MODES,
   CHECKOUT_STATUSES,
   MAX_CHECKOUT_QUANTITY,
 } from '../../domain/billing.constants.js';
 import {
+  SUBSCRIPTION_ID_EXAMPLE,
   CHECKOUT_ID_EXAMPLE,
   CONFIGURATION_KEY_EXAMPLE,
   EXTERNAL_PRICE_ID_EXAMPLE,
@@ -49,8 +52,11 @@ export const billingSettingsSchema = z.strictObject({
   ),
   cancelUrlTemplate: urlTemplate('Where the customer returns after giving up the payment.'),
   portalReturnUrlTemplate: urlTemplate("Where the provider's customer portal sends back."),
-  gracePeriodDays: z.number().int().optional().meta({ example: 7 }),
-  onGraceExpired: z.enum(GRACE_EXPIRED_OUTCOMES).optional(),
+  gracePeriodDays: z.number().int().optional().meta({
+    description:
+      'After a failed renewal, how long the paid subscription keeps its rights while the provider retries; then it ends and the catalog applies its group rules.',
+    example: 7,
+  }),
   refundPolicy: z.enum(REFUND_POLICIES).optional(),
   cancellationTiming: z.enum(CANCELLATION_TIMINGS).optional(),
 });
@@ -88,7 +94,6 @@ export const billingSettingsResponseSchema = z.object({
   cancelUrlTemplate: z.string().nullable(),
   portalReturnUrlTemplate: z.string().nullable(),
   gracePeriodDays: z.number().int(),
-  onGraceExpired: z.enum(GRACE_EXPIRED_OUTCOMES),
   refundPolicy: z.enum(REFUND_POLICIES),
   cancellationTiming: z.enum(CANCELLATION_TIMINGS),
   updatedAt: z.iso.datetime().nullable(),
@@ -128,6 +133,9 @@ export const createCheckoutSchema = z.strictObject({
 export const checkoutResponseSchema = z.object({
   id: z.string().meta({ example: CHECKOUT_ID_EXAMPLE }),
   organizationId: z.string(),
+  mode: z.enum(CHECKOUT_MODES).meta({
+    description: 'payment: a one-time price (a purchase); subscription: a recurring one.',
+  }),
   status: z.enum(CHECKOUT_STATUSES).meta({
     description:
       'PAID only once the provider confirmed the payment; the return page grants nothing.',
@@ -142,6 +150,31 @@ export const checkoutResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+export const cancelSubscriptionSchema = z.strictObject({
+  atPeriodEnd: z.boolean().optional().meta({
+    description:
+      'true: rights stay until the end of the paid period; false: ends as soon as the provider confirms. Defaults to the instance cancellation timing.',
+  }),
+});
+
+export const billingSubscriptionResponseSchema = z.object({
+  id: z.string().meta({ example: SUBSCRIPTION_ID_EXAMPLE }),
+  status: z.enum(BILLING_SUBSCRIPTION_STATUSES).meta({
+    description: 'PAST_DUE: a renewal failed, the provider retries and rights stay during grace.',
+  }),
+  currentPeriodStart: z.iso.datetime(),
+  currentPeriodEnd: z.iso.datetime().meta({ description: 'End of the last period paid.' }),
+  cancelAtPeriodEnd: z.boolean(),
+  endReason: z.enum(SUBSCRIPTION_END_REASONS).nullable(),
+  endedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+});
+
+export const CANCEL_SUBSCRIPTION_OPENAPI = toOpenApiSchema(cancelSubscriptionSchema, 'input');
+export const BILLING_SUBSCRIPTION_OPENAPI = toOpenApiSchema(billingSubscriptionResponseSchema);
+export const BILLING_SUBSCRIPTION_LIST_OPENAPI = toOpenApiSchema(
+  z.object({ items: z.array(billingSubscriptionResponseSchema) }),
+);
 export const CREATE_CHECKOUT_OPENAPI = toOpenApiSchema(createCheckoutSchema, 'input');
 export const CHECKOUT_RESPONSE_OPENAPI = toOpenApiSchema(checkoutResponseSchema);
 export const CONFIGURE_PROVIDER_OPENAPI = toOpenApiSchema(configureProviderSchema, 'input');

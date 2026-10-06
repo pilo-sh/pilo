@@ -1,17 +1,22 @@
 import type { SecretCipher } from '@pilo-platform/encryption';
-import type { JobDefinition, JobQueue } from '@pilo-platform/jobs';
+import type { EnqueueOptions, JobDefinition, JobQueue } from '@pilo-platform/jobs';
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSettings } from '../domain/billing-settings.js';
+import { BillingSubscription } from '../domain/billing-subscription.js';
 import { Checkout } from '../domain/checkout.js';
 import type {
   BillingProviderName,
   BillingSettingsState,
   BillingCustomerState,
   BillingPurchaseState,
+  BillingSubscriptionState,
+  CheckoutMode,
   CheckoutState,
   ComparablePrice,
   PriceMappingState,
   ProviderCheckout,
+  ProviderSubscription,
+  ScheduledActionState,
   WebhookEventKind,
   ProviderConfigurationState,
   WebhookEventState,
@@ -20,13 +25,14 @@ import type {
 import { ProviderCredentialsRejectedError, WebhookSignatureError } from '../domain/errors.js';
 import { PriceMapping } from '../domain/price-mapping.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
+import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import type {
   BillingProvider,
   BillingProvidersRegistry,
   BillingSettingsRepository,
   CatalogPrices,
-  CatalogPurchases,
+  CatalogFulfilment,
   CatalogSale,
   CatalogSales,
   OrganizationDirectory,
@@ -199,6 +205,7 @@ export class FakeProvider implements BillingProvider {
   }
 
   async createCheckout(input: {
+    mode: CheckoutMode;
     externalCustomerId: string;
     externalPriceId: string;
     quantity: number;
@@ -214,15 +221,32 @@ export class FakeProvider implements BillingProvider {
       sessionStatus: 'open',
       paymentStatus: 'unpaid',
       externalPaymentId: null,
+      externalSubscriptionId: null,
       amountTotal: (price?.amount ?? 0) * input.quantity,
       currency: price?.currency.toLowerCase() ?? null,
     });
+    this.world.modes.set(id, input.mode);
     this.world.successUrls.push(input.successUrl);
     return { externalSessionId: id, url: `https://pay.example.test/${id}` };
   }
 
   async retrieveCheckout(externalSessionId: string) {
     return { ...this.world.sessions.get(externalSessionId)! };
+  }
+
+  async retrieveSubscription(externalSubscriptionId: string) {
+    return { ...this.world.subscriptions.get(externalSubscriptionId)! };
+  }
+
+  async cancelSubscription(externalSubscriptionId: string, timing: { atPeriodEnd: boolean }) {
+    this.world.cancellations.push({ externalSubscriptionId, ...timing });
+    const subscription = this.world.subscriptions.get(externalSubscriptionId)!;
+    if (timing.atPeriodEnd) {
+      subscription.cancelAtPeriodEnd = true;
+    } else {
+      subscription.status = 'ended';
+    }
+    return { ...subscription };
   }
 
   verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): ProviderEvent {
@@ -251,13 +275,43 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly customers: { organizationId: string; email: string | null }[] = [];
   readonly sessions = new Map<string, ProviderCheckout>();
   readonly successUrls: string[] = [];
+  readonly modes = new Map<string, CheckoutMode>();
+  readonly subscriptions = new Map<string, ProviderSubscription>();
+  readonly cancellations: { externalSubscriptionId: string; atPeriodEnd: boolean }[] = [];
 
-  // The customer pays: the session completes with a payment.
-  pay(sessionId: string) {
+  // The customer pays: the session completes with a payment, or with a subscription whose first
+  // period is paid.
+  pay(sessionId: string, period?: { start: Date; end: Date }) {
     const session = this.sessions.get(sessionId)!;
     session.sessionStatus = 'complete';
     session.paymentStatus = 'paid';
-    session.externalPaymentId = `pi_${sessionId}`;
+    if (this.modes.get(sessionId) === 'subscription') {
+      const id = `sub_${sessionId}`;
+      session.externalSubscriptionId = id;
+      this.subscriptions.set(id, {
+        externalSubscriptionId: id,
+        status: 'active',
+        currentPeriodStart: period!.start,
+        currentPeriodEnd: period!.end,
+        cancelAtPeriodEnd: false,
+      });
+    } else {
+      session.externalPaymentId = `pi_${sessionId}`;
+    }
+  }
+
+  // The provider renews: the next period is paid.
+  renew(subscriptionId: string, period: { start: Date; end: Date }) {
+    Object.assign(this.subscriptions.get(subscriptionId)!, {
+      status: 'active',
+      currentPeriodStart: period.start,
+      currentPeriodEnd: period.end,
+    });
+  }
+
+  // A renewal payment failed; the provider retries.
+  failRenewal(subscriptionId: string) {
+    this.subscriptions.get(subscriptionId)!.status = 'past_due';
   }
 
   supports(provider: string): provider is BillingProviderName {
@@ -291,8 +345,15 @@ export class FakeCipher implements SecretCipher {
 export class RecordingQueue implements JobQueue {
   readonly jobs: { name: string; data: object }[] = [];
 
-  async enqueue<TData extends object>(definition: JobDefinition<TData>, data: TData) {
+  readonly options: (EnqueueOptions | undefined)[] = [];
+
+  async enqueue<TData extends object>(
+    definition: JobDefinition<TData>,
+    data: TData,
+    options?: EnqueueOptions,
+  ) {
     this.jobs.push({ name: definition.name, data });
+    this.options.push(options);
     return `job_${this.jobs.length}`;
   }
 }
@@ -301,6 +362,8 @@ export class InMemorySales implements SalesStore {
   readonly customers: BillingCustomerState[] = [];
   readonly checkouts = new Map<string, CheckoutState>();
   readonly purchases = new Map<string, BillingPurchaseState>();
+  readonly subscriptions = new Map<string, BillingSubscriptionState>();
+  readonly actions = new Map<string, ScheduledActionState>();
 
   forOrganization<T>(organizationId: string, work: (sales: OrganizationSales) => Promise<T>) {
     const ofOrganization = (state: { organizationId: string } | undefined) =>
@@ -360,7 +423,79 @@ export class InMemorySales implements SalesStore {
       savePurchase: async (purchase) => {
         this.purchases.set(purchase.id, purchase.toState());
       },
+      subscriptionOfCheckout: async (checkoutId) => {
+        const state = [...this.subscriptions.values()].find(
+          (subscription) => subscription.checkoutId === checkoutId,
+        );
+        return state ? BillingSubscription.restore(state) : null;
+      },
+      findSubscription: async (id) => {
+        const state = this.subscriptions.get(id);
+        return ofOrganization(state) ? BillingSubscription.restore(state!) : null;
+      },
+      findSubscriptionByExternal: async (configurationId, externalSubscriptionId) => {
+        const state = [...this.subscriptions.values()].find(
+          (candidate) =>
+            candidate.providerConfigurationId === configurationId &&
+            candidate.externalSubscriptionId === externalSubscriptionId,
+        );
+        return ofOrganization(state) ? BillingSubscription.restore(state!) : null;
+      },
+      listSubscriptions: async () =>
+        [...this.subscriptions.values()]
+          .filter(ofOrganization)
+          .map((state) => BillingSubscription.restore(state)),
+      insertSubscription: async (subscription) => {
+        const state = subscription.toState();
+        if (
+          [...this.subscriptions.values()].some(
+            (existing) => existing.checkoutId === state.checkoutId,
+          )
+        ) {
+          throw new Error('duplicate billing subscription');
+        }
+        this.subscriptions.set(state.id, state);
+      },
+      saveSubscription: async (subscription) => {
+        this.subscriptions.set(subscription.id, subscription.toState());
+      },
+      insertAction: async (action) => {
+        const state = action.toState();
+        if (
+          [...this.actions.values()].some(
+            (existing) => existing.deduplicationKey === state.deduplicationKey,
+          )
+        ) {
+          return false;
+        }
+        this.actions.set(state.id, state);
+        return true;
+      },
+      findAction: async (id) => {
+        const state = this.actions.get(id);
+        return ofOrganization(state) ? ScheduledAction.restore(state!) : null;
+      },
+      pendingActions: async (billingSubscriptionId) =>
+        [...this.actions.values()]
+          .filter(
+            (state) =>
+              state.billingSubscriptionId === billingSubscriptionId && state.status === 'PENDING',
+          )
+          .map((state) => ScheduledAction.restore(state)),
+      saveAction: async (action) => {
+        this.actions.set(action.id, action.toState());
+      },
     });
+  }
+
+  async organizationOfSubscription(configurationId: string, externalSubscriptionId: string) {
+    return (
+      [...this.subscriptions.values()].find(
+        (subscription) =>
+          subscription.providerConfigurationId === configurationId &&
+          subscription.externalSubscriptionId === externalSubscriptionId,
+      )?.organizationId ?? null
+    );
   }
 
   async organizationOfSession(configurationId: string, sessionId: string) {
@@ -374,10 +509,50 @@ export class InMemorySales implements SalesStore {
   }
 }
 
-// The catalog's side of a sale: what it would sell, and the purchases recorded by reference.
-export class FakeCatalogSales implements CatalogSales, CatalogPurchases {
+// The catalog's side of a sale: what it would sell, the purchases recorded and the billing-managed
+// subscriptions, by reference.
+export class FakeCatalogSales implements CatalogSales, CatalogFulfilment {
   readonly sales = new Map<string, CatalogSale>();
   readonly recorded = new Map<string, { revisionId: string; priceId: string; quantity: number }>();
+  readonly subscriptions = new Map<
+    string,
+    { priceId: string; periods: { start: Date; end: Date }[]; ended: boolean }
+  >();
+
+  async startSubscription(input: {
+    organizationId: string;
+    revisionId: string;
+    priceId: string;
+    quantity: number;
+    reference: string;
+    periodStart: Date;
+    periodEnd: Date;
+  }) {
+    if (!this.subscriptions.has(input.reference)) {
+      this.subscriptions.set(input.reference, {
+        priceId: input.priceId,
+        periods: [{ start: input.periodStart, end: input.periodEnd }],
+        ended: false,
+      });
+    }
+    return { subscriptionId: `sub_${input.reference}` };
+  }
+
+  async advanceSubscription(input: {
+    organizationId: string;
+    reference: string;
+    periodStart: Date;
+    periodEnd: Date;
+  }) {
+    const subscription = this.subscriptions.get(input.reference)!;
+    if (input.periodEnd > subscription.periods.at(-1)!.end) {
+      subscription.periods.push({ start: input.periodStart, end: input.periodEnd });
+    }
+  }
+
+  async endSubscription(input: { organizationId: string; reference: string }) {
+    this.subscriptions.get(input.reference)!.ended = true;
+  }
 
   async prepare(_organizationId: string, priceId: string) {
     return this.sales.get(priceId) ?? { sellable: false as const, reason: 'PRICE_NOT_FOUND' };

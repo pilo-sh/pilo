@@ -16,11 +16,15 @@ import {
 import type {
   BillingProviderName,
   CancellationTiming,
-  GraceExpiredOutcome,
   RefundPolicy,
   WebhookEventKind,
   WebhookEventStatus,
   CheckoutStatus,
+  BillingSubscriptionStatus,
+  CheckoutMode,
+  ScheduledActionStatus,
+  ScheduledActionType,
+  SubscriptionEndReason,
 } from '../domain/billing.types.js';
 import {
   BILLING_CONSTRAINTS,
@@ -72,7 +76,9 @@ export const billingSettings = pgTable(
     cancelUrlTemplate: text('cancel_url_template'),
     portalReturnUrlTemplate: text('portal_return_url_template'),
     gracePeriodDays: integer('grace_period_days').notNull(),
-    onGraceExpired: text('on_grace_expired').$type<GraceExpiredOutcome>().notNull(),
+    // Unused since D3 (a paid subscription simply ends after grace); kept for the instances
+    // still running an older version during an upgrade, dropped later.
+    onGraceExpired: text('on_grace_expired').notNull().default('DOWNGRADE_TO_DEFAULT'),
     refundPolicy: text('refund_policy').$type<RefundPolicy>().notNull(),
     cancellationTiming: text('cancellation_timing').$type<CancellationTiming>().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
@@ -170,6 +176,8 @@ export const billingCheckouts = pgTable(
       .notNull()
       .references(() => billingProviderConfigurations.id),
     accountId: text('account_id').notNull(),
+    // Existing rows are one-time payments (D2).
+    mode: text('mode').$type<CheckoutMode>().notNull().default('payment'),
     // The sale's snapshot.
     catalogPriceId: text('catalog_price_id').notNull(),
     offerRevisionId: text('offer_revision_id').notNull(),
@@ -224,6 +232,70 @@ export const billingPurchases = pgTable(
     ),
     unique(BILLING_CONSTRAINTS.uniquePurchaseCatalog).on(table.catalogPurchaseId),
     pgPolicy(BILLING_POLICIES.purchases, {
+      for: 'all',
+      using: sql`${sql.identifier('organization_id')} = ${currentOrganization}`,
+    }),
+  ],
+);
+
+// The financial relation of a paid subscription: billing is its clock (docs/BILLING.md § 5.2).
+export const billingSubscriptions = pgTable(
+  'billing_subscriptions',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    checkoutId: text('checkout_id')
+      .notNull()
+      .references(() => billingCheckouts.id),
+    providerConfigurationId: text('provider_configuration_id')
+      .notNull()
+      .references(() => billingProviderConfigurations.id),
+    externalSubscriptionId: text('external_subscription_id').notNull(),
+    catalogSubscriptionId: text('catalog_subscription_id'),
+    status: text('status').$type<BillingSubscriptionStatus>().notNull(),
+    currentPeriodStart: timestamp('current_period_start', { withTimezone: true }).notNull(),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }).notNull(),
+    cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull(),
+    endRequestedFor: text('end_requested_for').$type<SubscriptionEndReason>(),
+    endReason: text('end_reason').$type<SubscriptionEndReason>(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(BILLING_CONSTRAINTS.uniqueSubscriptionCheckout).on(table.checkoutId),
+    unique(BILLING_CONSTRAINTS.uniqueSubscriptionExternal).on(
+      table.providerConfigurationId,
+      table.externalSubscriptionId,
+    ),
+    unique(BILLING_CONSTRAINTS.uniqueSubscriptionCatalog).on(table.catalogSubscriptionId),
+    pgPolicy(BILLING_POLICIES.subscriptions, {
+      for: 'all',
+      using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
+    }),
+  ],
+);
+
+// The business truth of planned actions; pg-boss only wakes them up.
+export const billingScheduledActions = pgTable(
+  'billing_scheduled_actions',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    billingSubscriptionId: text('billing_subscription_id')
+      .notNull()
+      .references(() => billingSubscriptions.id),
+    type: text('type').$type<ScheduledActionType>().notNull(),
+    executeAt: timestamp('execute_at', { withTimezone: true }).notNull(),
+    status: text('status').$type<ScheduledActionStatus>().notNull(),
+    deduplicationKey: text('deduplication_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    doneAt: timestamp('done_at', { withTimezone: true }),
+  },
+  (table) => [
+    unique(BILLING_CONSTRAINTS.uniqueActionKey).on(table.deduplicationKey),
+    index(BILLING_CONSTRAINTS.actionSubscriptionIndex).on(table.billingSubscriptionId),
+    pgPolicy(BILLING_POLICIES.actions, {
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization}`,
     }),
