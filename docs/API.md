@@ -72,6 +72,8 @@ bcu_   billing customer
 bwe_   billing webhook event
 chk_   billing checkout
 bpu_   billing purchase
+bsb_   billing subscription
+bsa_   billing scheduled action
 key_   API key
 ear_   early access request
 ctm_   contact message

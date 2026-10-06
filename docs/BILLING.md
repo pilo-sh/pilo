@@ -1,6 +1,6 @@
 # Platform — Billing : paiement des offres
 
-> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits. D3 à D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation. D4 et D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
 
@@ -63,7 +63,7 @@ ProviderConfiguration      (le compte du SaaS chez son prestataire)
 
 BillingSettings            (politiques de l'instance)
 - checkout URLs            successUrlTemplate, cancelUrlTemplate, portalReturnUrlTemplate
-- paymentFailurePolicy     { gracePeriodDays, onGraceExpired: CANCEL | DOWNGRADE_TO_DEFAULT }
+- gracePeriodDays          jours de grâce après un renouvellement échoué ; ensuite l'abonnement payé se termine
 - refundPolicy             FULL_REFUND_REFUNDS_PURCHASE | RECORD_ONLY
 - cancellationTiming       END_OF_PERIOD | IMMEDIATE      (par défaut END_OF_PERIOD)
 
@@ -77,9 +77,13 @@ PriceMapping               catalog_price_id, provider_configuration_id, external
 Checkout                   id (chk_), organization_id, catalog_price_id, quantity, mode (payment | subscription),
                            external_session_id, status (OPEN | COMPLETED | EXPIRED), created_by (account)
 
-BillingSubscription        id (bsb_), billing_customer_id, catalog_subscription_id, external_subscription_id,
-                           status (PENDING | ACTIVE | PAST_DUE | CANCELED | ENDED), paid_through,
-                           current_period_start, current_period_end, cancel_at_period_end
+BillingSubscription        id (bsb_), checkout_id (unique), provider_configuration_id, external_subscription_id,
+                           catalog_subscription_id, status (ACTIVE | PAST_DUE | ENDED),
+                           current_period_start, current_period_end (dernière période payée), cancel_at_period_end,
+                           end_reason (USER_CANCELLED | PAYMENT_FAILURE | PROVIDER_CANCELLED), ended_at
+
+BillingScheduledAction     id (bsa_), billing_subscription_id, type (PAYMENT_GRACE_EXPIRED), execute_at,
+                           status (PENDING | DONE | CANCELLED), deduplication_key (unique)
 
 Payment                    id (pay_), billing_customer_id, external_payment_id, amount, currency,
                            status (SUCCEEDED | FAILED | REFUNDED | PARTIALLY_REFUNDED),
@@ -139,46 +143,56 @@ Invariants :
 - Les URLs de retour viennent des modèles de l'instance (`{checkoutId}` remplacé), jamais du client : pas de redirection ouverte. Sans modèles configurés, pas de checkout.
 - La page de retour peut lire `GET /v1/organizations/{id}/checkouts/{checkoutId}` pour afficher « paiement en cours » jusqu'à `PAID`.
 - Le client du prestataire (`BillingCustomer`) est créé au premier checkout de l'organisation, puis réutilisé.
-- Seuls les prix uniques se paient en D2 (`422 PRICE_NOT_PAYABLE`, `reason: SUBSCRIPTIONS_NOT_SUPPORTED_YET` pour un prix récurrent) ; un prix sans correspondance (`PRICE_NOT_MAPPED`), non vendable (`NOT_SELLABLE`) ou dont le groupe `SINGLE` est déjà occupé (`GROUP_ALREADY_ACTIVE`) est refusé avant tout appel au prestataire.
-- Les noms d'événements du prestataire ne sortent pas de l'adapter : il les traduit en types Platform (`CHECKOUT_UPDATED`, `CHECKOUT_PAYMENT_FAILED`), stockés dans l'inbox ; les gestionnaires du worker sont indexés sur ces types.
+- Un prix unique ouvre un checkout `payment`, un prix récurrent un checkout `subscription` (§ 5.2). Un prix sans correspondance (`PRICE_NOT_MAPPED`), non vendable (`NOT_SELLABLE`) ou dont le groupe `SINGLE` est déjà occupé (`GROUP_ALREADY_ACTIVE`) est refusé avant tout appel au prestataire.
+- Les noms d'événements du prestataire ne sortent pas de l'adapter : il les traduit en types Platform (`CHECKOUT_UPDATED`, `CHECKOUT_PAYMENT_FAILED`, `SUBSCRIPTION_UPDATED`), stockés dans l'inbox ; les gestionnaires du worker sont indexés sur ces types.
 - Le worker enregistre l'achat dans le catalogue par un module minimal (`CatalogWorkerModule`) et un bridge de `apps/worker` : il n'embarque pas tout le catalogue.
 
 ### 5.2 Souscription — D3
 
-Deux objets distincts : l'abonnement de **billing** (la relation financière) et celui du **catalogue** (le droit commercial effectif).
+Deux objets distincts : l'abonnement de **billing** (la relation financière) et celui du **catalogue** (le droit commercial effectif). **Billing est l'horloge** des abonnements payés : le catalogue n'applique que les périodes que billing confirme.
 
 ```text
-checkout → paiement en attente   → BillingSubscription PENDING    aucun droit au catalogue
-paiement confirmé                → BillingSubscription ACTIVE     Subscribe (catalogue), période du prestataire
-renouvellement payé              → billing avance sa période      le catalogue avance la sienne, nouvelles allocations
-échec temporaire                 → BillingSubscription PAST_DUE   le catalogue reste actif pendant la grâce
+POST /v1/organizations/{id}/checkouts { priceId: <prix récurrent> }   → checkout mode subscription
+paiement en attente, retour navigateur   → rien : aucun abonnement, aucun droit
+paiement confirmé (relu chez le prestataire)
+                                         → BillingSubscription ACTIVE, période du prestataire
+                                         → abonnement du catalogue géré par billing (management BILLING)
+renouvellement payé (relu)               → billing avance sa période → le catalogue avance la sienne, une fois
 ```
 
-- **Abonnement du catalogue géré par billing** (provenance `BILLING`, changement additif du catalogue ; `AUTONOMOUS` pour les autres) : sa période n'avance que lorsque billing confirme la suivante (`paid_through`), jamais parce que sa date est arrivée. Pas de crédits du mois suivant sans paiement, pas deux horloges concurrentes. Les abonnements attribués par l'admin et gratuits gardent leur renouvellement paresseux autonome.
-- Renouvellement : facture payée pour la période suivante → billing étend l'abonnement du catalogue → les allocations de la période sont accordées.
-- Offre d'un groupe `SINGLE` : si l'organisation a l'offre par défaut du groupe (non gérée, gratuite), le paiement la **remplace** ; si elle a déjà une offre payée du groupe, le checkout est refusé (`GROUP_ALREADY_ACTIVE`) : on passe par un changement (§ 5.5).
+- **Abonnement du catalogue géré par billing** (`management: BILLING`, changement additif ; `AUTONOMOUS` pour les autres) : il reçoit les allocations de sa période payée à mesure que le temps passe, mais sa période n'avance que lorsque billing confirme la suivante, jamais parce que sa date est arrivée. Pas de crédits du mois suivant sans paiement, pas deux horloges concurrentes. Les abonnements attribués par l'admin et gratuits gardent leur renouvellement paresseux autonome.
+- Chaque effet est idempotent par référence opaque (l'id de l'abonnement de billing) : démarrer, avancer jusqu'à une fin de période, terminer. Un événement rejoué ou reçu dans le désordre converge vers le même état.
+- L'admin ne modifie ni n'annule un abonnement géré par billing (`409 SUBSCRIPTION_BILLING_MANAGED`) : tout passe par le prestataire d'abord (§ 5.4, § 5.5).
+- Offre d'un groupe `SINGLE` : si l'organisation a l'offre par défaut du groupe (non gérée), le paiement la **remplace** ; si elle a déjà une offre payée du groupe, le checkout est refusé (`GROUP_ALREADY_ACTIVE`) : on passe par un changement (§ 5.5).
 
 ### 5.3 Échec de paiement — D3
 
-- Un premier échec ne change rien : le prestataire réessaie (recouvrement). L'abonnement de billing passe `PAST_DUE` ; les droits restent.
-- Si aucun paiement n'est confirmé `gracePeriodDays` après la fin de la période payée, la politique de l'instance s'applique :
-
 ```text
-onGraceExpired
-  CANCEL                 l'abonnement du catalogue se termine
-  DOWNGRADE_TO_DEFAULT   il se termine et l'offre par défaut du groupe reprend
+renouvellement échoué (relu)   → BillingSubscription PAST_DUE ; le catalogue reste inchangé (grâce)
+                               → action planifiée PAYMENT_GRACE_EXPIRED à fin de période payée + gracePeriodDays
+paiement récupéré avant        → ACTIVE, la période avance ; l'action devient CANCELLED (sans effet si elle se réveille)
+grâce expirée                  → relire le prestataire : récupéré ou terminé entre-temps ? sinon
+                               → lui demander de terminer l'abonnement → sa réponse confirmée
+                               → BillingSubscription ENDED (PAYMENT_FAILURE) → l'abonnement du catalogue se termine
+                               → le catalogue choisit seul son repli (offre par défaut du groupe)
 ```
 
-- `SUSPEND` (droits coupés, abonnement conservé) attend qu'un SaaS en ait besoin : il soulève trop de questions (droits, allocations, add-ons, paiement tardif) pour un état du catalogue créé seulement pour résoudre un problème de billing.
-
+- Un premier échec ne retire rien : le prestataire réessaie (recouvrement) ; les droits restent.
 - Pendant la grâce, aucune allocation de la période impayée n'est accordée (l'abonnement géré n'avance pas).
-- Un paiement confirmé avant la fin de la grâce rétablit tout : la période avance et ses allocations sont accordées.
-- Profil Pilo : quelques jours de grâce, puis `DOWNGRADE_TO_DEFAULT`.
+- **L'action planifiée est la vérité métier** ; le job pg-boss différé (`startAfter`, `singletonKey`) ne fait que la réveiller. Une action déjà `DONE` ou `CANCELLED` ne fait rien : un job en retard, rejoué ou arrivé après une récupération est sans effet. Une seule action par période échouée (clé de déduplication).
+- Billing ne décide pas d'un repli : il termine l'abonnement, et les règles du groupe du catalogue (offre par défaut) décident de la suite. Il n'y a donc pas de politique `CANCEL` / `DOWNGRADE_TO_DEFAULT` : elles auraient le même effet.
+- `SUSPEND` (droits coupés, abonnement conservé) attend qu'un SaaS en ait besoin : il soulève trop de questions (droits, allocations, add-ons, paiement tardif) pour un état du catalogue créé seulement pour résoudre un problème de billing.
 
 ### 5.4 Annulation — D3
 
-- Demandée par l'organisation (route billing, ou portail du prestataire) ou par l'admin. Billing la demande **d'abord** au prestataire ; sa confirmation annule l'abonnement du catalogue (`END_OF_PERIOD` ou `IMMEDIATE` selon la politique).
-- Jamais l'inverse : le catalogue ne change pas tant que le prestataire n'a pas accepté.
+```text
+POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/cancel { atPeriodEnd? }   → 202
+```
+
+- Demandée par un membre ayant `billing.manage` (ou depuis le portail du prestataire, D5). Billing la demande **d'abord** au prestataire, à la fin de la période payée par défaut (`cancellationTiming`, ou `atPeriodEnd` explicite), puis le worker relit son état.
+- `202` : acceptée, pas encore effective. Les droits restent jusqu'à ce que le prestataire confirme la fin ; alors billing passe `ENDED` (`USER_CANCELLED`) et le catalogue termine son abonnement.
+- Jamais l'inverse : le catalogue ne change pas tant que le prestataire n'a pas confirmé. Une fin décidée chez le prestataire (tableau de bord) suit le même chemin (`PROVIDER_CANCELLED`).
+- Le motif de fin (`USER_CANCELLED`, `PAYMENT_FAILURE`, `PROVIDER_CANCELLED`) sert l'audit ; il ne change pas ce que fait le catalogue.
 
 ### 5.5 Changement d'offre, de prix ou de quantité — D4
 
@@ -244,7 +258,8 @@ Runtime (clé API + session, billing.manage)
 POST /v1/organizations/{id}/checkouts                       → { id, status, url, … }   (D2)
 GET  /v1/organizations/{id}/checkouts/{checkoutId}          statut, pour la page de retour (D2)
 POST /v1/organizations/{id}/billing/portal                  → { url }                      (D5)
-POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel                              (D3)
+GET  /v1/organizations/{id}/billing/subscriptions          abonnements payés              (D3)
+POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel   → 202                     (D3)
 POST /v1/organizations/{id}/billing/subscriptions/{id}/change                              (D4)
 GET  /v1/organizations/{id}/billing                         compte, abonnements payés, paiements récents
 
@@ -264,8 +279,8 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 ```text
 billing_provider_configurations (secrets chiffrés), billing_settings,
 billing_price_mappings                                                        données d'instance
-billing_customers, billing_checkouts,
-billing_subscriptions, billing_payments                                       par organisation (RLS forcée)
+billing_customers, billing_checkouts, billing_purchases,
+billing_subscriptions, billing_scheduled_actions, billing_payments            par organisation (RLS forcée)
 billing_webhook_events                                                         instance (avant de connaître l'organisation)
 ```
 
@@ -340,7 +355,7 @@ Usage facturé en argent, coupons, essais, facturation par siège, devis, factur
 prestataire            le compte Stripe de Pilo (PAYMENT_PROCESSOR), branché sur l'instance pilo
 prix associés          PRO et TEAM mensuels (et annuels), packs de crédits
 groupe main            FREE par défaut, remplacé au premier paiement
-échec de paiement      grâce de quelques jours, puis DOWNGRADE_TO_DEFAULT
+échec de paiement      grâce de quelques jours, puis fin de l'abonnement ; FREE reprend (offre par défaut)
 annulation             END_OF_PERIOD
 ```
 
@@ -352,7 +367,7 @@ annulation             END_OF_PERIOD
 3. Correspondance des prix **déclarée par l'admin et vérifiée** chez le prestataire (type, devise, montant, intervalle, nombre d'intervalles, actif) ; clients et correspondances rattachés à une configuration du prestataire.
 4. Le checkout est demandé par un membre ayant `billing.manage` (clé API + session) ; les URLs de retour viennent des modèles de l'instance.
 5. Le premier paiement d'une offre d'un groupe `SINGLE` remplace l'offre par défaut gratuite ; une offre payée du groupe se change, elle ne se souscrit pas une seconde fois.
-6. Politique d'échec : `CANCEL` ou `DOWNGRADE_TO_DEFAULT` ; `SUSPEND` reporté jusqu'à un besoin réel.
+6. Échec de paiement : après la grâce, billing termine l'abonnement (prestataire d'abord) et le catalogue choisit son repli ; `SUSPEND` reporté jusqu'à un besoin réel.
 7. Billing observe tous les remboursements ; seul un remboursement intégral peut, selon la politique de l'instance, rembourser l'achat du catalogue ; pas de révocation des crédits.
 8. SDK du prestataire : décision d'infrastructure de l'adapter (SDK officiel Stripe préféré), hors contrat du domaine.
 9. Ordre de livraison D1 → D5, le pack de crédits avant les abonnements.
