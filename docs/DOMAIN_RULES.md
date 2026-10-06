@@ -22,9 +22,24 @@
 ---
 
 5. Chaque front choisit son libellé (« workspace » pour Pilo) ; le concept Platform reste Organization.
-6. Une personne avec accès reçoit une Organization à sa première visite si l'instance l'active (`autoCreateOrganization`), une seule fois par compte.
+6. Une personne avec accès reçoit une Organization `TEAM` à sa première visite si l'instance l'active (`autoCreateOrganization`) et qu'elle n'en a aucune, une seule fois par compte.
 7. La suppression d'une Organization est logique (`deletedAt`, `deletedBy`).
 8. Une personne encore en liste d'attente (WAITLIST) n'accède à aucune Organization.
+
+### Organisations personnelles et d'équipe (#50)
+
+9. L'Organization reste la seule racine de tenancy : aucun `ownerType = USER | ORGANIZATION` nulle part. Une organisation a un `kind` : `PERSONAL` ou `TEAM`.
+10. Une `PERSONAL` appartient à un seul compte, qui en est l'unique membre actif ; un compte en possède au plus une (non supprimée) dans l'instance, garanti par la base.
+11. Une `PERSONAL` n'a pas de nom (`name: null`) : Platform n'en invente jamais (pas de « Ada's Organization ») ; le front affiche son propre libellé. Une `TEAM` est toujours nommée, garanti par la base.
+12. Inviter un membre, partager un projet ou renommer exige une `TEAM` (`409 ORGANIZATION_CONVERSION_REQUIRED`) : jamais de conversion silencieuse. Une demande d'accès à une `PERSONAL`, ou à l'un de ses projets, ne la révèle pas (`404`).
+13. La conversion `PERSONAL → TEAM` est explicite (`POST /v1/organizations/{id}/convert-to-team { name }`, `organization.update`) et à sens unique en V1 : une équipe revenue à un seul membre reste une `TEAM`.
+14. La conversion garde le même `organizationId` et ne déplace aucune ressource : projets, abonnements, achats, crédits, usage et facturation restent intacts. Les autres domaines ne connaissent que l'`organizationId`.
+15. Capacités de l'instance (réglages d'organisation), que ni le catalogue ni la facturation ne connaissent :
+    - `personalOrganizationEnabled` (défaut `false`) : une `PERSONAL` est permise ;
+    - `autoCreatePersonalOrganization` (défaut `false`) : tant qu'il est actif, chaque personne avec accès a sa `PERSONAL` (recréée vide après une conversion ou une suppression) ; exige `personalOrganizationEnabled`, exclusif avec `autoCreateOrganization` ;
+    - `teamOrganizationsEnabled` (défaut `true`) : créer une `TEAM` et convertir sa `PERSONAL` ; `autoCreateOrganization` l'exige.
+    Au moins un des deux types est permis. Les valeurs par défaut reproduisent le comportement antérieur ; les organisations existantes sont des `TEAM`, Platform ne devine jamais lesquelles « ressemblent » à des personnelles.
+16. Exemples : SaaS B2C (`PERSONAL` seule, créée automatiquement, équipes désactivées) ; SaaS B2B (`TEAM` seule) ; type GitHub (`PERSONAL` automatique et équipes).
 
 ---
 
