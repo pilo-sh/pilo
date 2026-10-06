@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   AccessPendingError,
   LastOwnerError,
+  OrganizationAlreadyTeamError,
+  OrganizationConversionRequiredError,
+  OrganizationKindDisabledError,
+  OrganizationsInvalidError,
+  PersonalOrganizationExistsError,
   OrganizationNotFoundError,
   OwnerRequiredError,
   PermissionDeniedError,
@@ -14,6 +19,7 @@ import { Membership } from '../domain/membership.js';
 import { Organization } from '../domain/organization.js';
 import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import { ChangeMemberRole } from './change-member-role.js';
+import { ConvertOrganizationToTeam } from './convert-organization-to-team.js';
 import { CreateOrganization } from './create-organization.js';
 import { CreateRole } from './create-role.js';
 import { DeleteOrganization } from './delete-organization.js';
@@ -52,7 +58,8 @@ function setup() {
     organizations,
     settings,
     list: new ListMyOrganizations(access, organizations, settings, clock),
-    create: new CreateOrganization(access, organizations, clock),
+    create: new CreateOrganization(access, organizations, settings, clock),
+    convert: new ConvertOrganizationToTeam(access, organizations, settings, clock),
     rename: new RenameOrganization(access, organizations, clock),
     remove: new DeleteOrganization(access, organizations, clock),
     members: new ListMembers(access, memberships, roles, people),
@@ -126,6 +133,97 @@ describe('ListMyOrganizations', () => {
       PersonNotAuthenticatedError,
     );
     await expect(list.execute({ sessionToken: 'wait' })).rejects.toThrow(AccessPendingError);
+  });
+});
+
+describe('personal and team organizations', () => {
+  it('keeps one unnamed PERSONAL organization per account, when the instance enables it', async () => {
+    const { create, settings } = setup();
+    await expect(create.execute({ sessionToken: 'ada', kind: 'PERSONAL' })).rejects.toThrow(
+      new OrganizationKindDisabledError('PERSONAL'),
+    );
+    settings.state.personalOrganizationEnabled = true;
+    const personal = await create.execute({ sessionToken: 'ada', kind: 'PERSONAL' });
+    expect(personal.organization.toState()).toMatchObject({ kind: 'PERSONAL', name: null });
+    expect(personal.role.isOwner).toBe(true);
+    await expect(create.execute({ sessionToken: 'ada', kind: 'PERSONAL' })).rejects.toThrow(
+      PersonalOrganizationExistsError,
+    );
+    await expect(
+      create.execute({ sessionToken: 'bob', kind: 'PERSONAL', name: 'Bob' }),
+    ).rejects.toThrow(OrganizationsInvalidError);
+    // A team is named; teams can be turned off.
+    await expect(create.execute({ sessionToken: 'bob' })).rejects.toThrow(
+      OrganizationsInvalidError,
+    );
+    settings.state.teamOrganizationsEnabled = false;
+    await expect(create.execute({ sessionToken: 'bob', name: 'Acme' })).rejects.toThrow(
+      new OrganizationKindDisabledError('TEAM'),
+    );
+  });
+
+  it('converts PERSONAL to TEAM explicitly, once, keeping the same organization', async () => {
+    const { create, convert, rename, settings, organizations } = setup();
+    settings.state.personalOrganizationEnabled = true;
+    const personal = await create.execute({ sessionToken: 'ada', kind: 'PERSONAL' });
+    const organizationId = personal.organization.id;
+    const input = { sessionToken: 'ada', organizationId };
+    // A personal organization has no name to change.
+    await expect(rename.execute({ ...input, name: 'Pilo' })).rejects.toThrow(
+      OrganizationConversionRequiredError,
+    );
+    await expect(
+      convert.execute({ ...input, sessionToken: 'bob', name: 'Pilo' }),
+    ).rejects.toThrow(OrganizationNotFoundError);
+    settings.state.teamOrganizationsEnabled = false;
+    await expect(convert.execute({ ...input, name: 'Pilo' })).rejects.toThrow(
+      new OrganizationKindDisabledError('TEAM'),
+    );
+    settings.state.teamOrganizationsEnabled = true;
+    const team = await convert.execute({ ...input, name: '  Pilo ' });
+    expect(team.organization.toState()).toMatchObject({
+      id: organizationId,
+      kind: 'TEAM',
+      name: 'Pilo',
+      createdBy: 'usr_ada',
+    });
+    expect(organizations.rows.get(organizationId)?.kind).toBe('TEAM');
+    // One-way.
+    await expect(convert.execute({ ...input, name: 'Again' })).rejects.toThrow(
+      OrganizationAlreadyTeamError,
+    );
+    // The account may have a PERSONAL organization again.
+    await expect(create.execute({ sessionToken: 'ada', kind: 'PERSONAL' })).resolves.toBeDefined();
+  });
+
+  it('creates the PERSONAL organization automatically, while enabled', async () => {
+    const context = setup();
+    context.settings.state.autoCreateOrganization = false;
+    context.settings.state.personalOrganizationEnabled = true;
+    context.settings.state.autoCreatePersonalOrganization = true;
+    // Bob already belongs to a team: he gets his personal space too.
+    await withTeam(context);
+    const bob = await context.list.execute({ sessionToken: 'bob' });
+    expect(bob.map((access) => access.organization.kind)).toEqual(['TEAM', 'PERSONAL']);
+    const [personal] = await context.list.execute({ sessionToken: 'eve' });
+    expect(personal?.organization.toState()).toMatchObject({ kind: 'PERSONAL', name: null });
+    expect(await context.list.execute({ sessionToken: 'eve' })).toHaveLength(1);
+    // Converted: a new personal space appears; the team keeps everything.
+    await context.convert.execute({
+      sessionToken: 'eve',
+      organizationId: personal!.organization.id,
+      name: 'Eve & co',
+    });
+    const after = await context.list.execute({ sessionToken: 'eve' });
+    expect(
+      after.map((access) => [
+        access.organization.id === personal!.organization.id,
+        access.organization.kind,
+      ]),
+    ).toEqual([
+      [true, 'TEAM'],
+      [false, 'PERSONAL'],
+    ]);
   });
 });
 

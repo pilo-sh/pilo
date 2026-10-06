@@ -15,8 +15,10 @@ import {
 import {
   ACCESS_REQUEST_STATUSES,
   INVITATION_STATUSES,
+  ORGANIZATION_KINDS,
   ROLE_SCOPES,
 } from '../domain/organizations.constants.js';
+import type { OrganizationKind } from '../domain/organizations.types.js';
 import {
   ORGANIZATION_SETTINGS_ROW_ID,
   ORGANIZATIONS_CONSTRAINTS,
@@ -44,7 +46,9 @@ export const organizations = pgTable(
   'organizations',
   {
     id: text('id').primaryKey(),
-    name: text('name').notNull(),
+    // Existing organizations are teams (#50).
+    kind: text('kind').$type<OrganizationKind>().notNull().default('TEAM'),
+    name: text('name'),
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
@@ -52,6 +56,19 @@ export const organizations = pgTable(
     deletedBy: text('deleted_by'),
   },
   (table) => [
+    check(
+      ORGANIZATIONS_CONSTRAINTS.organizationKindCheck,
+      sql`${table.kind} in (${inList(ORGANIZATION_KINDS)})`,
+    ),
+    // A team is always named; a personal organization never needs a name.
+    check(
+      ORGANIZATIONS_CONSTRAINTS.organizationTeamNameCheck,
+      sql`${table.kind} = 'PERSONAL' or ${table.name} is not null`,
+    ),
+    // One PERSONAL organization at most per account (its creator and only owner).
+    uniqueIndex(ORGANIZATIONS_CONSTRAINTS.uniquePersonalOrganization)
+      .on(table.createdBy)
+      .where(sql`${table.kind} = 'PERSONAL' and ${table.deletedAt} is null`),
     pgPolicy(ORGANIZATIONS_POLICIES.organizations, {
       for: 'all',
       using: sql`${table.id} = ${currentOrganization} or ${table.id} in (select organization_id from organization_memberships where account_id = ${currentAccount}) or ${table.id} in (select organization_id from organization_invitations where token_hash = ${currentTokenHash} or email = ${currentEmail})`,
@@ -127,6 +144,11 @@ export const organizationSettings = pgTable(
   {
     id: smallint('id').primaryKey().default(ORGANIZATION_SETTINGS_ROW_ID),
     autoCreateOrganization: boolean('auto_create_organization').notNull(),
+    personalOrganizationEnabled: boolean('personal_organization_enabled').notNull().default(false),
+    autoCreatePersonalOrganization: boolean('auto_create_personal_organization')
+      .notNull()
+      .default(false),
+    teamOrganizationsEnabled: boolean('team_organizations_enabled').notNull().default(true),
     defaultOrganizationName: text('default_organization_name').notNull(),
     invitationUrlTemplate: text('invitation_url_template'),
     accessRequestUrlTemplate: text('access_request_url_template'),

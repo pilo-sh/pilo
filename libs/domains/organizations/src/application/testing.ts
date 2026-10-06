@@ -195,9 +195,21 @@ export class InMemoryOrganizations implements OrganizationRepository {
     };
   }
 
-  async findName(organizationId: string) {
+  async findSummary(organizationId: string) {
     const row = this.rows.get(organizationId);
-    return row && row.deletedAt === null ? row.name : null;
+    return row && row.deletedAt === null ? { kind: row.kind, name: row.name } : null;
+  }
+
+  async createPersonal(organization: Organization, owner: Membership) {
+    const exists = [...this.rows.values()].some(
+      (row) =>
+        row.kind === 'PERSONAL' && row.deletedAt === null && row.createdBy === owner.accountId,
+    );
+    if (exists) {
+      return false;
+    }
+    await this.create(organization, owner);
+    return true;
   }
 
   async create(organization: Organization, owner: Membership) {

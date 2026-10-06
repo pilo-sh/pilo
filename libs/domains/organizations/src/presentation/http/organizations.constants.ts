@@ -19,6 +19,10 @@ export const ORGANIZATIONS_ERROR_CODES = {
   accessRequestNotFound: 'ACCESS_REQUEST_NOT_FOUND',
   accessRequestNotPending: 'ACCESS_REQUEST_NOT_PENDING',
   accessRequestsNotConfigured: 'ACCESS_REQUESTS_NOT_CONFIGURED',
+  conversionRequired: 'ORGANIZATION_CONVERSION_REQUIRED',
+  alreadyTeam: 'ORGANIZATION_ALREADY_TEAM',
+  personalOrganizationExists: 'PERSONAL_ORGANIZATION_EXISTS',
+  organizationKindDisabled: 'ORGANIZATION_KIND_DISABLED',
 } as const;
 
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';

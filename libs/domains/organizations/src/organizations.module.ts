@@ -25,6 +25,7 @@ import { ListOrganizationRoles } from './application/list-organization-roles.js'
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
+import { ConvertOrganizationToTeam } from './application/convert-organization-to-team.js';
 import { UpdateOrganizationSettings } from './application/update-organization-settings.js';
 import { UpdateRole } from './application/update-role.js';
 import { GetOrganizationMembers } from './application/get-organization-members.js';
@@ -334,8 +335,28 @@ import { OrganizationsController } from './presentation/http/organizations.contr
       useFactory: (
         organizationAccess: OrganizationAccess,
         organizationRepository: OrganizationRepository,
-      ) => new CreateOrganization(organizationAccess, organizationRepository),
-      inject: [OrganizationAccess, ORGANIZATION_REPOSITORY],
+        organizationSettingsRepository: OrganizationSettingsRepository,
+      ) =>
+        new CreateOrganization(
+          organizationAccess,
+          organizationRepository,
+          organizationSettingsRepository,
+        ),
+      inject: [OrganizationAccess, ORGANIZATION_REPOSITORY, ORGANIZATION_SETTINGS_REPOSITORY],
+    },
+    {
+      provide: ConvertOrganizationToTeam,
+      useFactory: (
+        organizationAccess: OrganizationAccess,
+        organizationRepository: OrganizationRepository,
+        organizationSettingsRepository: OrganizationSettingsRepository,
+      ) =>
+        new ConvertOrganizationToTeam(
+          organizationAccess,
+          organizationRepository,
+          organizationSettingsRepository,
+        ),
+      inject: [OrganizationAccess, ORGANIZATION_REPOSITORY, ORGANIZATION_SETTINGS_REPOSITORY],
     },
     {
       provide: GetOrganization,

@@ -17,8 +17,9 @@ import type {
   SessionInput,
 } from './organizations.types.js';
 
-// The organizations of the signed-in person. At their first visit with access, an
-// organization is created for them when the instance enables it (once per account).
+// The organizations of the signed-in person. With access, they get their PERSONAL organization
+// when the instance creates it automatically, or else a TEAM at their first visit when they
+// belong to none (once per account).
 export class ListMyOrganizations {
   constructor(
     private readonly access: OrganizationAccess,
@@ -30,16 +31,41 @@ export class ListMyOrganizations {
   async execute(input: SessionInput): Promise<MemberAccess[]> {
     const person = await this.access.person(input.sessionToken);
     const current = await this.organizations.listForAccount(person.accountId);
-    if (current.length > 0) {
-      return current;
-    }
     const settings = await this.settings.get();
-    if (!settings.autoCreateOrganization) {
+    // While enabled, a person with access always has their PERSONAL organization (again after
+    // converting or deleting it): the database keeps one at most per account.
+    if (
+      settings.autoCreatePersonalOrganization &&
+      !current.some((access) => access.organization.isPersonal)
+    ) {
+      await this.createPersonalOrganization(person);
+      return this.organizations.listForAccount(person.accountId);
+    }
+    if (current.length > 0 || !settings.autoCreateOrganization) {
       return current;
     }
     // Read again whatever the outcome: a concurrent first visit may have created it.
     await this.createFirstOrganization(person, settings);
     return this.organizations.listForAccount(person.accountId);
+  }
+
+  private async createPersonalOrganization(person: Person): Promise<void> {
+    const now = this.clock();
+    const organization = Organization.createPersonal({
+      id: generateId(ORGANIZATION_ID_PREFIX),
+      accountId: person.accountId,
+      now,
+    });
+    await this.organizations.createPersonal(
+      organization,
+      Membership.create({
+        id: generateId(MEMBERSHIP_ID_PREFIX),
+        organizationId: organization.id,
+        accountId: person.accountId,
+        roleId: BUILT_IN_ROLE_IDS.owner,
+        now,
+      }),
+    );
   }
 
   private async createFirstOrganization(

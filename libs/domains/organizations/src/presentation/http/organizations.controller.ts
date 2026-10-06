@@ -26,6 +26,7 @@ import { ListMyOrganizations } from '../../application/list-my-organizations.js'
 import { ListOrganizationRoles } from '../../application/list-organization-roles.js';
 import { RemoveMember } from '../../application/remove-member.js';
 import { RenameOrganization } from '../../application/rename-organization.js';
+import { ConvertOrganizationToTeam } from '../../application/convert-organization-to-team.js';
 import { MEMBERSHIP_ID_EXAMPLE, ORGANIZATION_ID_EXAMPLE } from './organizations.constants.js';
 import { assertOrganizationId, isMembershipId } from './organizations.ids.js';
 import {
@@ -41,8 +42,10 @@ import {
   MEMBER_LIST_RESPONSE_OPENAPI,
   MEMBER_RESPONSE_OPENAPI,
   ORGANIZATION_LIST_RESPONSE_OPENAPI,
+  CREATE_ORGANIZATION_OPENAPI,
   ORGANIZATION_NAME_OPENAPI,
   ORGANIZATION_RESPONSE_OPENAPI,
+  createOrganizationSchema,
   organizationNameBodySchema,
   ROLE_LIST_RESPONSE_OPENAPI,
 } from './organizations.schemas.js';
@@ -51,6 +54,7 @@ import type {
   MemberListResponse,
   MemberResponse,
   OrganizationListResponse,
+  CreateOrganizationBody,
   OrganizationNameBody,
   OrganizationResponse,
   RoleListResponse,
@@ -68,6 +72,8 @@ export class OrganizationsController {
     @Inject(CreateOrganization) private readonly createOrganization: CreateOrganization,
     @Inject(GetOrganization) private readonly getOrganization: GetOrganization,
     @Inject(RenameOrganization) private readonly renameOrganization: RenameOrganization,
+    @Inject(ConvertOrganizationToTeam)
+    private readonly convertOrganization: ConvertOrganizationToTeam,
     @Inject(DeleteOrganization) private readonly deleteOrganization: DeleteOrganization,
     @Inject(ListMembers) private readonly listMembers: ListMembers,
     @Inject(ChangeMemberRole) private readonly changeMemberRole: ChangeMemberRole,
@@ -79,7 +85,7 @@ export class OrganizationsController {
   @ApiOperation({
     summary: 'The signed-in person’s organizations',
     description:
-      'At the first call of a person with access, an organization is created for them when the instance enables it (once per account).',
+      'For a person with access: their PERSONAL organization is created when the instance enables autoCreatePersonalOrganization; otherwise, at their first call, a TEAM when they belong to none and autoCreateOrganization is on (once per account).',
   })
   @ApiResponse({ status: 200, schema: ORGANIZATION_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(401, 403)
@@ -93,13 +99,17 @@ export class OrganizationsController {
 
   @Post()
   @HttpCode(201)
-  @ApiOperation({ summary: 'Create an organization; the signed-in person becomes its owner' })
-  @ApiBody({ schema: ORGANIZATION_NAME_OPENAPI })
+  @ApiOperation({
+    summary: 'Create an organization; the signed-in person becomes its owner',
+    description:
+      'A TEAM (named) or the person’s PERSONAL organization, among the kinds the instance enables (ORGANIZATION_KIND_DISABLED otherwise).',
+  })
+  @ApiBody({ schema: CREATE_ORGANIZATION_OPENAPI })
   @ApiResponse({ status: 201, schema: ORGANIZATION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403)
+  @ApiErrorResponses(400, 401, 403, 409)
   async create(
     @SessionToken() sessionToken: string,
-    @Body(new ZodValidationPipe(organizationNameBodySchema)) body: OrganizationNameBody,
+    @Body(new ZodValidationPipe(createOrganizationSchema)) body: CreateOrganizationBody,
   ): Promise<OrganizationResponse> {
     try {
       return toOrganizationResponse(
@@ -144,6 +154,32 @@ export class OrganizationsController {
     try {
       return toOrganizationResponse(
         await this.renameOrganization.execute({ sessionToken, organizationId, ...body }),
+      );
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Post(':id/convert-to-team')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Convert a PERSONAL organization to a TEAM (organization.update)',
+    description:
+      'Explicit and one-way. The organization keeps its id: projects, subscriptions, purchases, credits, usage and billing stay where they are. Needed before inviting.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiBody({ schema: ORGANIZATION_NAME_OPENAPI })
+  @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 403, 404, 409)
+  async convertToTeam(
+    @SessionToken() sessionToken: string,
+    @Param('id') organizationId: string,
+    @Body(new ZodValidationPipe(organizationNameBodySchema)) body: OrganizationNameBody,
+  ): Promise<OrganizationResponse> {
+    assertOrganizationId(organizationId);
+    try {
+      return toOrganizationResponse(
+        await this.convertOrganization.execute({ sessionToken, organizationId, ...body }),
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);

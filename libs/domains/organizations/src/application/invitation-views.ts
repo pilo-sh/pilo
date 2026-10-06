@@ -21,7 +21,7 @@ export class InvitationViews {
       this.accounts.profiles(invitations.map((invitation) => invitation.invitedBy)),
       Promise.all(
         [...new Set(invitations.map((invitation) => invitation.organizationId))].map(
-          async (id) => [id, await this.organizations.findName(id)] as const,
+          async (id) => [id, (await this.organizations.findSummary(id))?.name ?? null] as const,
         ),
       ),
     ]);

@@ -11,9 +11,15 @@ export class GetOrganizationMembership {
   }): Promise<OrganizationMembershipView | null> {
     const access = await this.organizations.findAccess(input.organizationId, input.accountId);
     if (access) {
-      return { organizationName: access.organization.toState().name, role: access.role };
+      return {
+        organizationName: access.organization.toState().name,
+        personal: access.organization.isPersonal,
+        role: access.role,
+      };
     }
-    const organizationName = await this.organizations.findName(input.organizationId);
-    return organizationName === null ? null : { organizationName, role: null };
+    const summary = await this.organizations.findSummary(input.organizationId);
+    return summary === null
+      ? null
+      : { organizationName: summary.name, personal: summary.kind === 'PERSONAL', role: null };
   }
 }

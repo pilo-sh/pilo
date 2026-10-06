@@ -4,7 +4,11 @@ import {
   type DatabaseTransaction,
   withTenantContext,
 } from '@pilo-platform/database';
-import type { MemberAccess, OrganizationRepository } from '../application/organizations.types.js';
+import type {
+  MemberAccess,
+  OrganizationRepository,
+  OrganizationSummary,
+} from '../application/organizations.types.js';
 import type { Membership } from '../domain/membership.js';
 import type { Organization } from '../domain/organization.js';
 import { toMembership, toOrganization, toRole } from './organizations.mapping.js';
@@ -29,20 +33,36 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     return access ?? null;
   }
 
-  async findName(organizationId: string): Promise<string | null> {
+  async findSummary(organizationId: string): Promise<OrganizationSummary | null> {
     const [row] = await withTenantContext(this.db, { organizationId }, (tx) =>
       tx
-        .select({ name: organizations.name })
+        .select({ kind: organizations.kind, name: organizations.name })
         .from(organizations)
         .where(and(eq(organizations.id, organizationId), isNull(organizations.deletedAt))),
     );
-    return row?.name ?? null;
+    return row ?? null;
   }
 
   async create(organization: Organization, owner: Membership): Promise<void> {
     await withTenantContext(this.db, { organizationId: organization.id }, async (tx) => {
       await tx.insert(organizations).values(organization.toState());
       await tx.insert(organizationMemberships).values(owner.toState());
+    });
+  }
+
+  createPersonal(organization: Organization, owner: Membership): Promise<boolean> {
+    return withTenantContext(this.db, { organizationId: organization.id }, async (tx) => {
+      // The database keeps one per account: a concurrent or existing one wins.
+      const inserted = await tx
+        .insert(organizations)
+        .values(organization.toState())
+        .onConflictDoNothing()
+        .returning({ id: organizations.id });
+      if (inserted.length === 0) {
+        return false;
+      }
+      await tx.insert(organizationMemberships).values(owner.toState());
+      return true;
     });
   }
 

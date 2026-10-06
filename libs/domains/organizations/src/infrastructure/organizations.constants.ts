@@ -1,5 +1,8 @@
 // Constraint names: the repositories map violations to business outcomes through them.
 export const ORGANIZATIONS_CONSTRAINTS = {
+  organizationKindCheck: 'organizations_kind_check',
+  organizationTeamNameCheck: 'organizations_team_name_check',
+  uniquePersonalOrganization: 'organizations_personal_account_unique',
   uniqueMembership: 'organization_memberships_organization_account_unique',
   membershipAccountIndex: 'organization_memberships_account_idx',
   membershipRoleForeignKey: 'organization_memberships_role_fk',

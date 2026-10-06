@@ -14,6 +14,7 @@ import type {
   memberResponseSchema,
   organizationListResponseSchema,
   organizationNameBodySchema,
+  createOrganizationSchema,
   organizationResponseSchema,
   organizationSettingsResponseSchema,
   organizationSettingsSchema,
@@ -25,6 +26,7 @@ import type {
 } from './organizations.schemas.js';
 
 export type OrganizationNameBody = z.output<typeof organizationNameBodySchema>;
+export type CreateOrganizationBody = z.output<typeof createOrganizationSchema>;
 export type OrganizationResponse = z.infer<typeof organizationResponseSchema>;
 export type OrganizationListResponse = z.infer<typeof organizationListResponseSchema>;
 export type MemberResponse = z.infer<typeof memberResponseSchema>;

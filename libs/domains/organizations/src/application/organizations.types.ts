@@ -9,12 +9,19 @@ import type {
   Permission,
   Person,
   RoleScope,
+  OrganizationKind,
 } from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';
 
 // Ports implemented by the infrastructure layer.
 
 // An account's place in an organization.
+export interface OrganizationSummary {
+  kind: OrganizationKind;
+  // null for a PERSONAL organization.
+  name: string | null;
+}
+
 export interface MemberAccess {
   organization: Organization;
   membership: Membership;
@@ -28,9 +35,11 @@ export interface OrganizationRepository {
   findAccess(organizationId: string, accountId: string): Promise<MemberAccess | null>;
   // Creates the organization and its first owner atomically.
   create(organization: Organization, owner: Membership): Promise<void>;
-  // Name of an organization (not deleted), read without membership: callers prove a reason
-  // to know it (an invitation token, an organization id given by the front).
-  findName(organizationId: string): Promise<string | null>;
+  // Same for a PERSONAL organization: false when the account already has one (database).
+  createPersonal(organization: Organization, owner: Membership): Promise<boolean>;
+  // Kind and name of an organization (not deleted), read without membership: callers prove a
+  // reason to know it (an invitation token, an organization id given by the front).
+  findSummary(organizationId: string): Promise<OrganizationSummary | null>;
   // Same, at most once per account: false when one was already created automatically.
   createAutomatically(organization: Organization, owner: Membership): Promise<boolean>;
   save(organization: Organization): Promise<void>;
@@ -174,6 +183,13 @@ export interface OrganizationInput extends SessionInput {
   organizationId: string;
 }
 
+export interface CreateOrganizationInput extends SessionInput {
+  // TEAM by default.
+  kind?: OrganizationKind;
+  // Required for a TEAM, refused for a PERSONAL organization.
+  name?: string;
+}
+
 export interface MembershipInput extends OrganizationInput {
   membershipId: string;
 }
@@ -239,7 +255,9 @@ export interface OrganizationMemberGrant {
 }
 
 export interface OrganizationMembershipView {
-  organizationName: string;
+  // null for a PERSONAL organization.
+  organizationName: string | null;
+  personal: boolean;
   // null when the account is not a member.
   role: Role | null;
 }

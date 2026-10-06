@@ -1,3 +1,5 @@
+import type { OrganizationKind } from './organizations.types.js';
+
 export class OrganizationsInvalidError extends Error {
   constructor(message: string) {
     super(message);
@@ -136,5 +138,34 @@ export class AccessRequestsNotConfiguredError extends Error {
   constructor() {
     super('Access requests are not configured on this instance (accessRequestUrlTemplate)');
     this.name = 'AccessRequestsNotConfiguredError';
+  }
+}
+
+// Inviting, sharing or naming needs a TEAM: the owner converts the PERSONAL organization first.
+export class OrganizationConversionRequiredError extends Error {
+  constructor() {
+    super('This is a personal organization: convert it to a team first');
+    this.name = 'OrganizationConversionRequiredError';
+  }
+}
+
+export class OrganizationAlreadyTeamError extends Error {
+  constructor() {
+    super('This organization is already a team');
+    this.name = 'OrganizationAlreadyTeamError';
+  }
+}
+
+export class PersonalOrganizationExistsError extends Error {
+  constructor() {
+    super('This account already has a personal organization');
+    this.name = 'PersonalOrganizationExistsError';
+  }
+}
+
+export class OrganizationKindDisabledError extends Error {
+  constructor(readonly kind: OrganizationKind) {
+    super(`${kind} organizations are not enabled on this instance`);
+    this.name = 'OrganizationKindDisabledError';
   }
 }
