@@ -139,7 +139,6 @@ export interface BillingProvider {
   retrieveCheckout(externalSessionId: string): Promise<ProviderCheckout>;
   // The subscription as it stands now.
   retrieveSubscription(externalSubscriptionId: string): Promise<ProviderSubscription>;
-  // Asks the provider to end it, at the end of the paid period or now; returns its new state.
   // A short-lived session of the provider's customer portal (payment methods, invoices, billing
   // details, cancellation), configured by Platform: never plan changes.
   createPortalSession(input: {
@@ -153,6 +152,7 @@ export interface BillingProvider {
     externalSubscriptionId: string,
     change: { externalPriceId: string; quantity: number; timing: PlanChangeTiming },
   ): Promise<void>;
+  // Asks the provider to end it, at the end of the paid period or now; returns its new state.
   cancelSubscription(
     externalSubscriptionId: string,
     timing: { atPeriodEnd: boolean },
