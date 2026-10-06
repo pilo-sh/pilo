@@ -1,6 +1,11 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { GetOrganizationCredits } from '../../application/get-organization-credits.js';
 import { GrantCredits } from '../../application/grant-credits.js';
 import { ListLedger } from '../../application/list-ledger.js';
@@ -27,7 +32,7 @@ import type {
 
 // An organization's credits seen by the instance's admin.
 @ApiTags('Admin · Credits')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.usage)
 @Controller('admin/organizations/:id')
 export class CreditsAdminController {
   constructor(

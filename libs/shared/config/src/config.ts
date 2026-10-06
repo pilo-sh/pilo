@@ -1,6 +1,11 @@
 import type { z } from 'zod';
 import { InvalidConfigError } from './config.errors.js';
-import { apiEnvSchema, databaseEnvSchema, workerEnvSchema } from './config.schemas.js';
+import {
+  apiEnvSchema,
+  databaseEnvSchema,
+  instanceEnvSchema,
+  workerEnvSchema,
+} from './config.schemas.js';
 import type {
   ApiConfig,
   BillingAdapterConfig,
@@ -38,6 +43,7 @@ function billingAdapters(
 function toWorkerConfig(parsed: z.output<typeof workerEnvSchema>): WorkerConfig {
   return {
     nodeEnv: parsed.NODE_ENV,
+    instanceId: parsed.INSTANCE_ID,
     logLevel: parsed.LOG_LEVEL,
     database: { url: parsed.DATABASE_URL, poolMax: parsed.DATABASE_POOL_MAX },
     jobs: { databaseUrl: parsed.DATABASE_URL, poolMax: parsed.JOBS_POOL_MAX },
@@ -49,6 +55,11 @@ function toWorkerConfig(parsed: z.output<typeof workerEnvSchema>): WorkerConfig 
 export function loadDatabaseConfig(env: NodeJS.ProcessEnv = process.env): DatabaseConfig {
   const parsed = parse(databaseEnvSchema, env);
   return { url: parsed.DATABASE_URL, poolMax: parsed.DATABASE_POOL_MAX };
+}
+
+// The migration job needs the database and the instance's identity only.
+export function loadInstanceId(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return parse(instanceEnvSchema, env).INSTANCE_ID;
 }
 
 export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {

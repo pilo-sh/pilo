@@ -1,6 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { AddEarlyAccessProfile } from '../../application/add-early-access-profile.js';
 import { GetEarlyAccessSettings } from '../../application/get-early-access-settings.js';
 import { ListEarlyAccessProfiles } from '../../application/list-early-access-profiles.js';
@@ -31,7 +36,7 @@ import type {
 
 // Instance configuration of the early access flow (ADR-007): a new instance starts empty.
 @ApiTags('Admin · Early access')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.content)
 @Controller('admin/early-access')
 export class EarlyAccessAdminController {
   constructor(

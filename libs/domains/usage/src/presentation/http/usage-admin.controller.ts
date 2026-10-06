@@ -11,7 +11,12 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { DefineMeter } from '../../application/define-meter.js';
 import { GetUsageSettings } from '../../application/get-usage-settings.js';
 import { LinkSourceCredential } from '../../application/link-source-credential.js';
@@ -68,7 +73,7 @@ import type {
 
 // What the instance measures and how it converts it into credits (docs/USAGE.md).
 @ApiTags('Admin · Usage')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.usage)
 @Controller('admin/usage')
 export class UsageAdminController {
   constructor(

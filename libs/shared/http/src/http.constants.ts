@@ -1,3 +1,4 @@
+import { RequestMethod } from '@nestjs/common';
 import type { SchemaObject } from '@nestjs/swagger';
 
 // The customer's backend calls Platform server to server: the TCP peer is that backend, not the
@@ -61,7 +62,30 @@ export const RETRY_AFTER_HEADER_SCHEMA = {
   'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } },
 } as const;
 
-// Who may call a route (ADR-007). Routes without metadata are runtime routes.
+// Who may call a route (ADR-007, ADR-013). Routes without metadata are runtime routes.
 export const ROUTE_AUDIENCE_METADATA = 'platform:route-audience';
-export const ADMIN_SECURITY_SCHEME = 'admin-secret';
+// The admin scope a route requires (ADR-013 § 4); an admin route without one is refused.
+export const ADMIN_SCOPE_METADATA = 'platform:admin-scope';
+export const ADMIN_SECURITY_SCHEME = 'admin-token';
+
+// Admin scopes by area (ADR-013 § 4): reading routes (GET) require the area's read scope, the
+// others its write scope, unless a route declares its own with AdminScope.
+export const ADMIN_AREAS = {
+  catalog: { read: 'admin.catalog.read', write: 'admin.catalog.write' },
+  billing: { read: 'admin.billing.read', write: 'admin.billing.configure' },
+  subscriptions: { read: 'admin.subscriptions.read', write: 'admin.subscriptions.manage' },
+  identity: { read: 'admin.identity.read', write: 'admin.identity.write' },
+  organizations: { read: 'admin.organizations.read', write: 'admin.organizations.write' },
+  apiKeys: { read: 'admin.api-keys.read', write: 'admin.api-keys.manage' },
+  usage: { read: 'admin.usage.read', write: 'admin.usage.manage' },
+  content: { read: 'admin.content.read', write: 'admin.content.write' },
+  email: { read: 'admin.email.read', write: 'admin.email.write' },
+} as const;
+
+// Response of an admin route to a valid admin token without the route's scope.
+export const ADMIN_FORBIDDEN_DESCRIPTION =
+  'The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).';
+
+// HTTP methods served with an area's read scope.
+export const ADMIN_READ_METHODS: readonly RequestMethod[] = [RequestMethod.GET, RequestMethod.HEAD];
 export const API_KEY_SECURITY_SCHEME = 'api-key';

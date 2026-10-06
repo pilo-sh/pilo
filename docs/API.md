@@ -163,10 +163,10 @@ API requests require authenticated service/user context as defined by the route.
 
 All credentials use `Authorization: Bearer <credential>`:
 
-- admin routes (`/v1/admin/*`) require the instance admin secret (`ADMIN_SECRET`, injected by Pilo);
+- admin routes (`/v1/admin/*`) require an **admin access token** (ADR-013): a JWT (RFC 9068, `typ: at+jwt`) issued by the issuer of the release's trust policy, for this instance (`aud = <audience prefix><INSTANCE_ID>`), valid at most 10 minutes, holding the scope the route requires. Each route lists its scope in the OpenAPI contract: reading routes require the area's read scope (`admin.billing.read`), the others its write scope (`admin.billing.configure`). A missing or invalid token answers `401 UNAUTHENTICATED` without saying which check failed; a valid token without the scope answers `403 INSUFFICIENT_SCOPE`. Transitional: until the delegation issuer exists, the instance admin secret (`ADMIN_SECRET`, when configured) is still accepted with every admin scope;
 - runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys`. The key is returned once; only its hash is stored. Revoked keys are rejected;
 - reporting usage (`POST /v1/usage-events`) also requires the key to be linked to a usage source: the source comes from the key (`docs/USAGE.md` → Sources d'usage);
-- an API key never grants admin access, and the admin secret never grants runtime access;
+- an API key never grants admin access, and neither an admin token nor the admin secret grants runtime access;
 - only `/health/*` is public.
 
 Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Platform's logs.
@@ -175,8 +175,22 @@ Public routes of the customer's product (early access, contact…) act for anony
 
 Authorization remains in application/domain logic, not only in HTTP guards.
 
+Admin scopes by area (ADR-013 § 4):
+
+```text
+admin.catalog.read / write            catalog, markets, offers, prices, groups, translations
+admin.billing.read / configure        billing provider and credentials, settings, price mappings, adapters
+admin.subscriptions.read / manage     commerce of an organization, subscriptions, purchases, webhook events
+admin.identity.read / write           identity settings, OAuth providers, accounts, roles, permissions
+admin.organizations.read / write      organization and project settings
+admin.api-keys.read / manage          runtime API keys
+admin.usage.read / manage             meters, sources, pricing versions, credits, usage settings
+admin.content.read / write            early access, contact
+admin.email.read / write              email settings, templates, test sends
+```
+
 Target (ADR-013, before the first paying customer):
-- the admin API becomes an **OAuth resource server**: it accepts only short-lived access tokens (RFC 9068) issued by the trusted delegation issuer for this instance (`aud`), with per-route admin scopes (`admin.catalog.write`, `admin.billing.configure`…), verified locally; `ADMIN_SECRET` is removed;
+- `ADMIN_SECRET` is removed once the delegation issuer exists: admin tokens only;
 - runtime API keys carry **scopes** (and an optional expiry); a route requires one scope;
 - every route declares its audience and required scope (default deny);
 - this documentation is public by design: security never relies on unknown routes.

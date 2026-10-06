@@ -1,6 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Put, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+  AdminScope,
+} from '@pilo-platform/http';
 import { ListBillingAdapters } from '../../application/list-billing-adapters.js';
 import { ConfigureBillingProvider } from '../../application/configure-billing-provider.js';
 import { DeletePriceMapping } from '../../application/delete-price-mapping.js';
@@ -49,7 +55,7 @@ import type {
 // The instance's billing: the SaaS's own provider account and its policies (ADR-009). Pilo
 // may read whether billing is configured, never the secrets.
 @ApiTags('Admin · Billing')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.billing)
 @Controller('admin/billing')
 export class BillingAdminController {
   constructor(
@@ -174,6 +180,7 @@ export class BillingAdminController {
   }
 
   @Get('webhook-events')
+  @AdminScope(ADMIN_AREAS.subscriptions.read)
   @ApiOperation({ summary: 'The webhook inbox, most recent first (100)' })
   @ApiQuery({ name: 'status', required: false, enum: WEBHOOK_EVENT_STATUSES })
   @ApiResponse({ status: 200, schema: WEBHOOK_EVENT_LIST_OPENAPI })

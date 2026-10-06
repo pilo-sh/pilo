@@ -1,6 +1,11 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { CancelSubscription } from '../../application/cancel-subscription.js';
 import { ChangeSubscription } from '../../application/change-subscription.js';
 import { DescribeOrganizationCommerce } from '../../application/describe-organization-commerce.js';
@@ -42,7 +47,7 @@ import type {
 // Subscriptions and purchases of organizations, created without payment (ADR-008): a payment
 // provider will later trigger the same use cases.
 @ApiTags('Admin · Subscriptions')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.subscriptions)
 @Controller('admin')
 export class CommerceAdminController {
   constructor(

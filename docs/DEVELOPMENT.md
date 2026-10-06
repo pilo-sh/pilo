@@ -140,7 +140,7 @@ Exceptions:
 
 ## Local instance
 
-A local instance starts empty, like a new Pilo instance. Configure it through the admin API with the `ADMIN_SECRET` of your `.env`:
+A local instance starts empty, like a new Pilo instance. Configure it through the admin API with the `ADMIN_SECRET` of your `.env`. In production, the admin API takes short-lived admin tokens from the issuer of the release's trust policy (ADR-013); the admin secret is transitional and accepted with every admin scope until that issuer exists:
 
 ```bash
 ADMIN="Authorization: Bearer $ADMIN_SECRET"

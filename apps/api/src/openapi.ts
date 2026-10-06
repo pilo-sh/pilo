@@ -25,14 +25,16 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setOpenAPIVersion(OPENAPI_VERSION)
     .setTitle('Platform API')
     .setDescription(
-      'API of a Platform instance. `/v1/admin/*` routes require the instance admin secret; other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.',
+      'API of a Platform instance. `/v1/admin/*` routes require a short-lived admin access token (RFC 9068) issued for this instance by the trusted issuer, holding the scope each route lists (ADR-013); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.',
     )
     .setVersion(API_VERSION)
     .addBearerAuth(
       {
         type: 'http',
         scheme: 'bearer',
-        description: 'Instance admin secret (injected by Pilo).',
+        bearerFormat: 'JWT',
+        description:
+          'Admin access token (RFC 9068, `typ: at+jwt`): issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires.',
       },
       ADMIN_SECURITY_SCHEME,
     )

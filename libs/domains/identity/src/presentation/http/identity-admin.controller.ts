@@ -11,7 +11,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { ChangeAccountAccess } from '../../application/change-account-access.js';
 import { ConfigureOAuthProvider } from '../../application/configure-oauth-provider.js';
 import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
@@ -56,7 +61,7 @@ import type {
 } from './identity.types.js';
 
 @ApiTags('Admin · Identity')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.identity)
 @Controller('admin')
 export class IdentityAdminController {
   constructor(

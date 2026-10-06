@@ -1,6 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, HttpError, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  HttpError,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { CreateApiKey } from '../../application/create-api-key.js';
 import { ListApiKeys } from '../../application/list-api-keys.js';
 import { RevokeApiKey } from '../../application/revoke-api-key.js';
@@ -30,7 +36,7 @@ function mapDomainError(error: unknown): unknown {
 }
 
 @ApiTags('Admin · API keys')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.apiKeys)
 @Controller('admin/api-keys')
 export class ApiKeysAdminController {
   constructor(

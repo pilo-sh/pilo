@@ -165,13 +165,17 @@ PORT
 DATABASE_URL
 DATABASE_POOL_MAX
 JOBS_POOL_MAX
-ADMIN_SECRET
+INSTANCE_ID
 AUTH_SECRET
 ENCRYPTION_KEY
 LOG_LEVEL
 OTEL_SERVICE_NAME
 OTEL_EXPORTER_OTLP_ENDPOINT
 ```
+
+- `INSTANCE_ID`: the instance's identifier, chosen by Control, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional until Control provides it: without it, the instance accepts no admin token.
+- `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until the delegation issuer exists, then removed (ADR-013 § 13).
+- The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.
 
 Optional, per billing provider adapter, set together (ADR-010):
 

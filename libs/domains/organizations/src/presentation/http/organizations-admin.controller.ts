@@ -12,7 +12,13 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+  AdminScope,
+} from '@pilo-platform/http';
 import { CreateRole } from '../../application/create-role.js';
 import { DeleteRole } from '../../application/delete-role.js';
 import { GetOrganizationSettings } from '../../application/get-organization-settings.js';
@@ -56,7 +62,7 @@ import type {
 
 // Instance configuration of organizations (ADR-007): roles are instance data.
 @ApiTags('Admin · Organizations')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.identity)
 @Controller('admin')
 export class OrganizationsAdminController {
   constructor(
@@ -154,6 +160,7 @@ export class OrganizationsAdminController {
   }
 
   @Get('organizations/settings')
+  @AdminScope(ADMIN_AREAS.organizations.read)
   @ApiOperation({ summary: 'Organization settings of the instance' })
   @ApiResponse({ status: 200, schema: ORGANIZATION_SETTINGS_RESPONSE_OPENAPI })
   @ApiErrorResponses(401)
@@ -162,6 +169,7 @@ export class OrganizationsAdminController {
   }
 
   @Put('organizations/settings')
+  @AdminScope(ADMIN_AREAS.organizations.write)
   @ApiOperation({ summary: 'Change the organization settings of the instance' })
   @ApiBody({ schema: ORGANIZATION_SETTINGS_OPENAPI })
   @ApiResponse({ status: 200, schema: ORGANIZATION_SETTINGS_RESPONSE_OPENAPI })

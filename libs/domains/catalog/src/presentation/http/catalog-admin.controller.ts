@@ -12,7 +12,12 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { AddPrice } from '../../application/add-price.js';
 import { CreateOffer } from '../../application/create-offer.js';
 import { DeleteOffer } from '../../application/delete-offer.js';
@@ -73,7 +78,7 @@ import type {
 
 // The instance's catalog (ADR-008, docs/CATALOG.md): offers and revisions, prices, settings.
 @ApiTags('Admin · Catalog')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.catalog)
 @Controller('admin/catalog')
 export class CatalogAdminController {
   constructor(
