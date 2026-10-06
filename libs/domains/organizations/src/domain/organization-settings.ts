@@ -7,12 +7,14 @@ import {
   TOKEN_PLACEHOLDER,
 } from './organizations.constants.js';
 import type {
+  OrganizationKind,
   OrganizationSettingsChanges,
   OrganizationSettingsState,
 } from './organizations.types.js';
 import {
   AccessRequestsNotConfiguredError,
   InvitationsNotConfiguredError,
+  OrganizationKindDisabledError,
   OrganizationsInvalidError,
 } from './errors.js';
 import { assertUrlTemplate, fillUrlTemplate } from './url-template.js';
@@ -24,6 +26,9 @@ export class OrganizationSettings {
   static initial(): OrganizationSettings {
     return new OrganizationSettings({
       autoCreateOrganization: true,
+      personalOrganizationEnabled: false,
+      ensurePersonalOrganization: false,
+      teamOrganizationsEnabled: true,
       defaultOrganizationName: DEFAULT_ORGANIZATION_NAME_TEMPLATE,
       invitationUrlTemplate: null,
       accessRequestUrlTemplate: null,
@@ -46,6 +51,26 @@ export class OrganizationSettings {
     ) {
       throw new OrganizationsInvalidError('defaultOrganizationName is invalid');
     }
+    if (!next.personalOrganizationEnabled && !next.teamOrganizationsEnabled) {
+      throw new OrganizationsInvalidError(
+        'personalOrganizationEnabled or teamOrganizationsEnabled must be true',
+      );
+    }
+    if (next.ensurePersonalOrganization && !next.personalOrganizationEnabled) {
+      throw new OrganizationsInvalidError(
+        'ensurePersonalOrganization requires personalOrganizationEnabled',
+      );
+    }
+    if (next.autoCreateOrganization && !next.teamOrganizationsEnabled) {
+      throw new OrganizationsInvalidError(
+        'autoCreateOrganization requires teamOrganizationsEnabled',
+      );
+    }
+    if (next.autoCreateOrganization && next.ensurePersonalOrganization) {
+      throw new OrganizationsInvalidError(
+        'autoCreateOrganization and ensurePersonalOrganization cannot both be true',
+      );
+    }
     if (next.invitationUrlTemplate !== null) {
       assertUrlTemplate('invitationUrlTemplate', next.invitationUrlTemplate, {
         required: [TOKEN_PLACEHOLDER],
@@ -63,6 +88,28 @@ export class OrganizationSettings {
 
   get autoCreateOrganization(): boolean {
     return this.state.autoCreateOrganization;
+  }
+
+  get personalOrganizationEnabled(): boolean {
+    return this.state.personalOrganizationEnabled;
+  }
+
+  get ensurePersonalOrganization(): boolean {
+    return this.state.ensurePersonalOrganization;
+  }
+
+  get teamOrganizationsEnabled(): boolean {
+    return this.state.teamOrganizationsEnabled;
+  }
+
+  assertKindEnabled(kind: OrganizationKind): void {
+    const enabled =
+      kind === 'PERSONAL'
+        ? this.state.personalOrganizationEnabled
+        : this.state.teamOrganizationsEnabled;
+    if (!enabled) {
+      throw new OrganizationKindDisabledError(kind);
+    }
   }
 
   get invitationsGrantAccess(): boolean {

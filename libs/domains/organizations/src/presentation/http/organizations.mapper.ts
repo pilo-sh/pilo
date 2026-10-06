@@ -12,6 +12,10 @@ import {
   AccessRequestNotPendingError,
   AccessRequestsNotConfiguredError,
   AlreadyMemberError,
+  OrganizationAlreadyTeamError,
+  OrganizationConversionRequiredError,
+  OrganizationKindDisabledError,
+  PersonalOrganizationExistsError,
   InvitationEmailMismatchError,
   InvitationNotFoundError,
   InvitationNotPendingError,
@@ -42,10 +46,11 @@ import type {
 } from './organizations.types.js';
 
 export function toOrganizationResponse(access: MemberAccess): OrganizationResponse {
-  const { id, name, createdBy, createdAt, updatedAt } = access.organization.toState();
+  const { id, kind, name, createdBy, createdAt, updatedAt } = access.organization.toState();
   const { name: roleName } = access.role.toState();
   return {
     id,
+    kind,
     name,
     createdBy,
     createdAt: createdAt.toISOString(),
@@ -218,6 +223,20 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   }
   if (error instanceof AccessRequestsNotConfiguredError) {
     return new HttpError(422, ORGANIZATIONS_ERROR_CODES.accessRequestsNotConfigured, error.message);
+  }
+  if (error instanceof OrganizationConversionRequiredError) {
+    return new HttpError(409, ORGANIZATIONS_ERROR_CODES.conversionRequired, error.message);
+  }
+  if (error instanceof OrganizationAlreadyTeamError) {
+    return new HttpError(409, ORGANIZATIONS_ERROR_CODES.alreadyTeam, error.message);
+  }
+  if (error instanceof PersonalOrganizationExistsError) {
+    return new HttpError(409, ORGANIZATIONS_ERROR_CODES.personalOrganizationExists, error.message);
+  }
+  if (error instanceof OrganizationKindDisabledError) {
+    return new HttpError(409, ORGANIZATIONS_ERROR_CODES.organizationKindDisabled, error.message, {
+      details: { kind: error.kind },
+    });
   }
   if (error instanceof OrganizationsInvalidError) {
     return new HttpError(400, ORGANIZATIONS_ERROR_CODES.invalidRequest, error.message);

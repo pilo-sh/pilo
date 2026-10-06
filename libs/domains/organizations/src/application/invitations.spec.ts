@@ -7,6 +7,8 @@ import {
   InvitationEmailMismatchError,
   InvitationNotPendingError,
   InvitationsNotConfiguredError,
+  OrganizationConversionRequiredError,
+  OrganizationNotFoundError,
   OwnerRequiredError,
   PermissionDeniedError,
 } from '../domain/errors.js';
@@ -77,12 +79,11 @@ async function setup() {
   const rateLimiter = new CountingRateLimiter();
   const access = new OrganizationAccess(people, organizations);
   const views = new InvitationViews(organizations, roles, people);
-  const { organization } = await new CreateOrganization(access, organizations, clock).execute({
-    sessionToken: 'ada',
-    name: 'Acme',
-  });
+  const create = new CreateOrganization(access, organizations, settings, clock);
+  const { organization } = await create.execute({ sessionToken: 'ada', name: 'Acme' });
   return {
     organizationId: organization.id,
+    create,
     people,
     memberships,
     settings,
@@ -336,5 +337,28 @@ describe('access requests', () => {
     await expect(
       context.requestAccess.execute({ sessionToken: 'bob', organizationId }),
     ).rejects.toThrow(AccessRequestsNotConfiguredError);
+  });
+});
+
+describe('personal organizations', () => {
+  it('take no member: inviting needs a conversion, access requests see nothing', async () => {
+    const context = await setup();
+    context.settings.state.personalOrganizationEnabled = true;
+    const { organization } = await context.create.execute({
+      sessionToken: 'ada',
+      kind: 'PERSONAL',
+    });
+    await expect(
+      context.invite.execute({
+        sessionToken: 'ada',
+        organizationId: organization.id,
+        email: 'bob@example.com',
+        roleId: BUILT_IN_ROLE_IDS.member,
+      }),
+    ).rejects.toThrow(OrganizationConversionRequiredError);
+    expect(context.notifier.invitations).toEqual([]);
+    await expect(
+      context.requestAccess.execute({ sessionToken: 'bob', organizationId: organization.id }),
+    ).rejects.toThrow(OrganizationNotFoundError);
   });
 });

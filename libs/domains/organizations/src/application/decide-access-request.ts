@@ -76,7 +76,8 @@ export class DecideAccessRequest {
       await this.notifier.sendAccessRequestDecision({
         to: profile.email,
         locale: profile.locale,
-        organizationName: caller.organization.toState().name,
+        // Only teams receive access requests: always named.
+        organizationName: caller.organization.toState().name ?? '',
         accepted,
       });
     }

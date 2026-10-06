@@ -3879,6 +3879,107 @@ describe('Platform API', () => {
       ]);
     });
 
+    it('converts a paying PERSONAL organization to a TEAM without moving anything', async () => {
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({
+          autoCreateOrganization: false,
+          personalOrganizationEnabled: true,
+          ensurePersonalOrganization: true,
+          invitationUrlTemplate: 'https://app.example.com/invite?token={token}',
+        })
+        .expect(200);
+      const ada = await signUpAs('Mia', '203.0.113.105');
+      const [personal] = (await http().get('/v1/organizations').set(ada.as()).expect(200)).body
+        .items;
+      expect(personal).toMatchObject({ kind: 'PERSONAL', name: null, role: { name: 'Owner' } });
+      const z = { owner: ada, organizationId: personal.id as string };
+      // A paid PRO, its credits, its billing customer and a project, all on the PERSONAL one.
+      const pro = await setUpPaidPlans();
+      await subscribeToPro(z, pro.id, {
+        start: new Date(Date.now() - 60_000),
+        end: new Date(Date.now() + 30 * DAY_MS),
+      });
+      await http()
+        .post(`/v1/organizations/${z.organizationId}/projects`)
+        .set(ada.as())
+        .send({ name: 'Landing page' })
+        .expect(201);
+      const ownership = async () => ({
+        billing: await billingSubscriptions(z),
+        commerce: await commerce(z.organizationId),
+        credits: (
+          await http()
+            .get(`/v1/organizations/${z.organizationId}/credits`)
+            .set(ada.as())
+            .expect(200)
+        ).body,
+        customers: (
+          await pool.query(
+            'select id, external_customer_id from billing_customers where organization_id = $1',
+            [z.organizationId],
+          )
+        ).rows,
+        grants: await creditGrants(z.organizationId),
+        projects: (
+          await http()
+            .get(`/v1/organizations/${z.organizationId}/projects`)
+            .set(ada.as())
+            .expect(200)
+        ).body.items.map((project: { id: string; name: string }) => [project.id, project.name]),
+      });
+      const before = await ownership();
+      expect(before.billing).toHaveLength(1);
+      expect(before.customers).toHaveLength(1);
+      expect(before.projects).toHaveLength(1);
+
+      // Inviting needs an explicit conversion, never a silent one.
+      const invite = () =>
+        http()
+          .post(`/v1/organizations/${z.organizationId}/invitations`)
+          .set(ada.as())
+          .send({ email: 'bob@example.com', roleId: 'rol_builtin_member' });
+      expect((await invite().expect(409)).body.code).toBe('ORGANIZATION_CONVERSION_REQUIRED');
+      expect(
+        (
+          await http()
+            .patch(`/v1/organizations/${z.organizationId}`)
+            .set(ada.as())
+            .send({ name: 'Pilo' })
+            .expect(409)
+        ).body.code,
+      ).toBe('ORGANIZATION_CONVERSION_REQUIRED');
+
+      const converted = await http()
+        .post(`/v1/organizations/${z.organizationId}/convert-to-team`)
+        .set(ada.as())
+        .send({ name: 'Pilo' })
+        .expect(200);
+      expect(converted.body).toMatchObject({ id: z.organizationId, kind: 'TEAM', name: 'Pilo' });
+      // The same tenant: nothing moved.
+      expect(await ownership()).toEqual(before);
+      expect(await primaryOffer(z)).toBe('PRO');
+      await invite().expect(201);
+      // One-way.
+      expect(
+        (
+          await http()
+            .post(`/v1/organizations/${z.organizationId}/convert-to-team`)
+            .set(ada.as())
+            .send({ name: 'Again' })
+            .expect(409)
+        ).body.code,
+      ).toBe('ORGANIZATION_ALREADY_TEAM');
+      // The person gets a new, empty PERSONAL organization next to the team.
+      const after = (await http().get('/v1/organizations').set(ada.as()).expect(200)).body.items;
+      expect(after.map((organization: { kind: string }) => organization.kind)).toEqual([
+        'TEAM',
+        'PERSONAL',
+      ]);
+      expect(after[1].id).not.toBe(z.organizationId);
+    });
+
     it('lets only billing managers pay, for mapped prices', async () => {
       const z = await organizationOf('Jo', '203.0.113.102');
       const missing = await http()

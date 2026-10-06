@@ -2,12 +2,14 @@ import type {
   ACCESS_REQUEST_STATUSES,
   BUILT_IN_ROLE_KEYS,
   INVITATION_STATUSES,
+  ORGANIZATION_KINDS,
   ORGANIZATION_PERMISSIONS,
   PROJECT_PERMISSIONS,
   ROLE_SCOPES,
 } from './organizations.constants.js';
 
 export type RoleScope = (typeof ROLE_SCOPES)[number];
+export type OrganizationKind = (typeof ORGANIZATION_KINDS)[number];
 export type OrganizationPermission = (typeof ORGANIZATION_PERMISSIONS)[number];
 export type ProjectPermission = (typeof PROJECT_PERMISSIONS)[number];
 // A Platform permission or a customer permission (`prefix:name`).
@@ -27,7 +29,9 @@ export interface RoleState {
 
 export interface OrganizationState {
   id: string;
-  name: string;
+  kind: OrganizationKind;
+  // null for a PERSONAL organization: never exposed, never invented.
+  name: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -45,8 +49,16 @@ export interface MembershipState {
 }
 
 export interface OrganizationSettingsState {
-  // Create an organization for a person at their first visit with access (default true).
+  // Create a TEAM organization for a person at their first visit with access, when they belong
+  // to none (default true).
   autoCreateOrganization: boolean;
+  // A person may have a PERSONAL organization (default false).
+  personalOrganizationEnabled: boolean;
+  // Guarantee it: a person with access always has one available, created when missing, also
+  // after converting or deleting it (default false).
+  ensurePersonalOrganization: boolean;
+  // People may create TEAM organizations and convert their PERSONAL one (default true).
+  teamOrganizationsEnabled: boolean;
   // Name of automatically created organizations; `{firstName}` is replaced.
   defaultOrganizationName: string;
   // Invitation link of the front, with `{token}`; invitations are refused until it is set.

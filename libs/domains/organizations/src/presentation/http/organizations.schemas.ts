@@ -7,6 +7,7 @@ import {
   EMAIL_MAX_LENGTH,
   INVITATION_STATUSES,
   MAX_ROLE_PERMISSIONS,
+  ORGANIZATION_KINDS,
   ORGANIZATION_NAME_MAX_LENGTH,
   ROLE_NAME_MAX_LENGTH,
   ROLE_SCOPES,
@@ -52,9 +53,23 @@ const roleSummarySchema = z.object({
 
 export const organizationNameBodySchema = z.strictObject({ name: organizationNameSchema });
 
+export const createOrganizationSchema = z.strictObject({
+  kind: z.enum(ORGANIZATION_KINDS).optional().meta({
+    description:
+      'TEAM (default): named, open to members. PERSONAL: the person’s own space, without a name, at most one per account; invite after converting it.',
+  }),
+  name: organizationNameSchema
+    .optional()
+    .meta({ description: 'Required for a TEAM, refused for PERSONAL.' }),
+});
+
 export const organizationResponseSchema = z.object({
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-  name: z.string(),
+  kind: z.enum(ORGANIZATION_KINDS),
+  name: z.string().nullable().meta({
+    description:
+      'null for a PERSONAL organization: the front shows its own label, never a made-up name.',
+  }),
   createdBy: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -139,7 +154,8 @@ export const permissionCatalogResponseSchema = z.object({
 
 const settingsFields = {
   autoCreateOrganization: z.boolean().meta({
-    description: 'Create an organization for each person at their first visit with access.',
+    description:
+      'Create a TEAM organization for each person at their first visit with access, when they belong to none.',
   }),
   defaultOrganizationName: z.string().trim().min(1).max(ORGANIZATION_NAME_MAX_LENGTH).meta({
     description: 'Name of automatically created organizations; `{firstName}` is replaced.',
@@ -158,6 +174,17 @@ const settingsFields = {
   invitationsGrantAccess: z.boolean().meta({
     description: 'Accepting an invitation gives access to a person still on the waitlist.',
   }),
+  personalOrganizationEnabled: z.boolean().meta({
+    description: 'A person may have a PERSONAL organization (default false).',
+  }),
+  ensurePersonalOrganization: z.boolean().meta({
+    description:
+      'Guarantee, not a one-time creation: while true, each person with access always has a PERSONAL organization available, created when missing (again after converting or deleting it: deleting resets the personal space). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization.',
+  }),
+  teamOrganizationsEnabled: z.boolean().meta({
+    description:
+      'People may create TEAM organizations and convert their PERSONAL one (default true).',
+  }),
 };
 
 export const organizationSettingsSchema = z
@@ -167,6 +194,9 @@ export const organizationSettingsSchema = z
     invitationUrlTemplate: settingsFields.invitationUrlTemplate.optional(),
     accessRequestUrlTemplate: settingsFields.accessRequestUrlTemplate.optional(),
     invitationsGrantAccess: settingsFields.invitationsGrantAccess.optional(),
+    personalOrganizationEnabled: settingsFields.personalOrganizationEnabled.optional(),
+    ensurePersonalOrganization: settingsFields.ensurePersonalOrganization.optional(),
+    teamOrganizationsEnabled: settingsFields.teamOrganizationsEnabled.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'at least one setting is required' })
   .meta({ description: 'Settings left out keep their value.' });
@@ -245,6 +275,7 @@ export const accessRequestListResponseSchema = z.object({
 export const acceptAccessRequestSchema = changeMemberRoleSchema;
 
 export const ORGANIZATION_NAME_OPENAPI = toOpenApiSchema(organizationNameBodySchema, 'input');
+export const CREATE_ORGANIZATION_OPENAPI = toOpenApiSchema(createOrganizationSchema, 'input');
 export const ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(organizationResponseSchema);
 export const ORGANIZATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(organizationListResponseSchema);
 export const MEMBER_RESPONSE_OPENAPI = toOpenApiSchema(memberResponseSchema);

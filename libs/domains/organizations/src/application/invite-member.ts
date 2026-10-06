@@ -42,6 +42,7 @@ export class InviteMember {
   async execute(input: InviteMemberInput): Promise<InvitationView> {
     const { access, invitations, memberships, roles, settings, accounts, tokens } = this.deps;
     const caller = await access.member(input.sessionToken, input.organizationId, 'members.invite');
+    caller.organization.assertTeam();
     const role = await assignableRole(roles, input.roleId, caller.role);
     const email = normalizeInvitationEmail(input.email);
     const instance = await settings.get();
@@ -87,7 +88,8 @@ export class InviteMember {
 
     await this.deps.notifier.sendInvitation({
       to: email,
-      organizationName: caller.organization.toState().name,
+      // A team: always named.
+      organizationName: caller.organization.toState().name ?? '',
       inviterName: caller.person.firstName,
       roleName: role.toState().name,
       invitationUrl: instance.invitationUrl(token.token),

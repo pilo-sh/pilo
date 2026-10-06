@@ -50,7 +50,8 @@ export class RequestProjectAccess {
     const organization = entry
       ? await organizations.membership(entry.project.organizationId, person.accountId)
       : null;
-    if (!entry || !organization) {
+    // Projects of a PERSONAL organization are not shared: nothing to ask, nothing revealed.
+    if (!entry || !organization || organization.personal) {
       throw new ProjectNotFoundError();
     }
     if (access.view(entry, organization, await access.projectRoles())) {

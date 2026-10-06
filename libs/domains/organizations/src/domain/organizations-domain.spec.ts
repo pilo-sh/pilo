@@ -94,6 +94,41 @@ describe('OrganizationSettings', () => {
     expect(settings.defaultNameFor('Ada')).toBe('Espace de Ada');
   });
 
+  it('keeps today’s behaviour by default and refuses incoherent organization kinds', () => {
+    expect(OrganizationSettings.initial().toState()).toMatchObject({
+      autoCreateOrganization: true,
+      personalOrganizationEnabled: false,
+      ensurePersonalOrganization: false,
+      teamOrganizationsEnabled: true,
+    });
+    const refused = (changes: Parameters<OrganizationSettings['change']>[0]) => () =>
+      OrganizationSettings.initial().change(changes, now);
+    // B2C: personal only, created automatically.
+    const b2c = OrganizationSettings.initial();
+    b2c.change(
+      {
+        autoCreateOrganization: false,
+        teamOrganizationsEnabled: false,
+        personalOrganizationEnabled: true,
+        ensurePersonalOrganization: true,
+      },
+      now,
+    );
+    expect(b2c.ensurePersonalOrganization).toBe(true);
+    expect(refused({ ensurePersonalOrganization: true })).toThrow(OrganizationsInvalidError);
+    expect(refused({ teamOrganizationsEnabled: false })).toThrow(OrganizationsInvalidError);
+    expect(
+      refused({ personalOrganizationEnabled: true, ensurePersonalOrganization: true }),
+    ).toThrow(OrganizationsInvalidError);
+    expect(
+      refused({
+        autoCreateOrganization: false,
+        teamOrganizationsEnabled: false,
+        personalOrganizationEnabled: false,
+      }),
+    ).toThrow(OrganizationsInvalidError);
+  });
+
   it('validates and fills the links of the front, keeping fields left out', () => {
     const settings = OrganizationSettings.initial();
     settings.change({ invitationUrlTemplate: 'https://app.example.com/invite/{token}' }, now);

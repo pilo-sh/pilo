@@ -40,10 +40,12 @@ export class RequestAccess {
   async execute(input: RequestAccessInput): Promise<RequestAccessResult> {
     const { access, organizations, memberships, requests, settings } = this.deps;
     const person = await access.person(input.sessionToken);
-    const organizationName = await organizations.findName(input.organizationId);
-    if (organizationName === null) {
+    const summary = await organizations.findSummary(input.organizationId);
+    // A PERSONAL organization takes no members: nothing to ask, nothing revealed.
+    if (summary?.name == null || summary.kind === 'PERSONAL') {
       throw new OrganizationNotFoundError();
     }
+    const organizationName = summary.name;
     if (await memberships.isMember(input.organizationId, person.accountId)) {
       throw new AlreadyMemberError();
     }

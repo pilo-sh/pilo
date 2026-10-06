@@ -149,7 +149,10 @@ export interface ProjectNotifier {
 }
 
 export interface OrganizationMembership {
-  organizationName: string;
+  // null for a PERSONAL organization.
+  organizationName: string | null;
+  // A PERSONAL organization: its projects are not shared until it becomes a team.
+  personal: boolean;
   // null when the account is not a member of the organization.
   role: RoleGrant | null;
 }
@@ -179,7 +182,9 @@ export interface ProjectInput extends SessionInput {
 
 export interface ProjectView {
   project: Project;
-  organizationName: string;
+  // null for a PERSONAL organization.
+  organizationName: string | null;
+  organizationPersonal: boolean;
   pinned: boolean;
   // The person's project role, when they are a project member.
   role: RoleGrant | null;
@@ -218,7 +223,7 @@ export interface ProjectInvitationView {
   status: InvitationStatus;
   role: RoleGrant;
   projectName: string;
-  organizationName: string;
+  organizationName: string | null;
   // null when the inviter's account no longer exists.
   inviterName: string | null;
 }

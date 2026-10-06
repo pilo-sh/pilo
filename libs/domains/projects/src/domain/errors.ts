@@ -124,3 +124,11 @@ export class AccessRequestsNotConfiguredError extends Error {
     this.name = 'AccessRequestsNotConfiguredError';
   }
 }
+
+// Sharing a project invites someone: the PERSONAL organization becomes a team first.
+export class OrganizationConversionRequiredError extends Error {
+  constructor() {
+    super('This project belongs to a personal organization: convert it to a team first');
+    this.name = 'OrganizationConversionRequiredError';
+  }
+}

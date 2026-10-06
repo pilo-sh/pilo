@@ -4,6 +4,9 @@ export const ROLE_ID_PREFIX = 'rol';
 
 export const ROLE_SCOPES = ['organization', 'project'] as const;
 
+// PERSONAL: one person's own space, without a visible name; TEAM: several members, named.
+export const ORGANIZATION_KINDS = ['PERSONAL', 'TEAM'] as const;
+
 // Permissions Platform enforces itself. Organization roles may also hold project permissions:
 // they then apply to every project of the organization the member can see.
 export const ORGANIZATION_PERMISSIONS = [

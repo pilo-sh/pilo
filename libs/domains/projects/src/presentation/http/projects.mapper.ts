@@ -12,6 +12,7 @@ import {
   AccessRequestNotPendingError,
   AccessRequestsNotConfiguredError,
   AlreadyHasAccessError,
+  OrganizationConversionRequiredError,
   InvitationEmailMismatchError,
   InvitationNotFoundError,
   InvitationNotPendingError,
@@ -190,6 +191,9 @@ export function toProjectsHttpError(error: unknown): unknown {
   }
   if (error instanceof RoleNotFoundError) {
     return new HttpError(404, PROJECTS_ERROR_CODES.roleNotFound, error.message);
+  }
+  if (error instanceof OrganizationConversionRequiredError) {
+    return new HttpError(409, PROJECTS_ERROR_CODES.conversionRequired, error.message);
   }
   if (error instanceof AlreadyHasAccessError) {
     return new HttpError(409, PROJECTS_ERROR_CODES.alreadyHasAccess, error.message);

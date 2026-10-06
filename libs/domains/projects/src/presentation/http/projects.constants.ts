@@ -4,6 +4,7 @@ export const PROJECTS_ERROR_CODES = {
   accessPending: 'ACCESS_PENDING',
   organizationNotFound: 'ORGANIZATION_NOT_FOUND',
   projectNotFound: 'PROJECT_NOT_FOUND',
+  conversionRequired: 'ORGANIZATION_CONVERSION_REQUIRED',
   forbidden: 'FORBIDDEN',
   projectMemberNotFound: 'PROJECT_MEMBER_NOT_FOUND',
   alreadyProjectMember: 'ALREADY_PROJECT_MEMBER',

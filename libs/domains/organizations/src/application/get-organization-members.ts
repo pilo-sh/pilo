@@ -16,7 +16,7 @@ export class GetOrganizationMembers {
   ) {}
 
   async execute(input: { organizationId: string }): Promise<OrganizationMemberGrant[]> {
-    if ((await this.organizations.findName(input.organizationId)) === null) {
+    if ((await this.organizations.findSummary(input.organizationId)) === null) {
       return [];
     }
     const [memberships, roles] = await Promise.all([

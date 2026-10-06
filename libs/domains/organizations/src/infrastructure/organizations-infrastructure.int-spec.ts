@@ -120,6 +120,42 @@ describe('organizations persistence', () => {
     expect(await organizations.listForAccount('usr_ada')).toHaveLength(1);
   });
 
+  it('keeps one PERSONAL organization per account, whatever the concurrency', async () => {
+    const personalOf = (accountId: string, suffix: string) => ({
+      organization: Organization.createPersonal({ id: `org_${suffix}`, accountId, now }),
+      owner: Membership.create({
+        id: `mem_${suffix}`,
+        organizationId: `org_${suffix}`,
+        accountId,
+        roleId: BUILT_IN_ROLE_IDS.owner,
+        now,
+      }),
+    });
+    const attempts = ['p1', 'p2', 'p3'].map((suffix) => personalOf('usr_ada', suffix));
+    const results = await Promise.all(
+      attempts.map(({ organization, owner }) => organizations.createPersonal(organization, owner)),
+    );
+    expect(results.filter(Boolean)).toHaveLength(1);
+    const [personal] = await organizations.listForAccount('usr_ada');
+    expect(personal?.organization.toState()).toMatchObject({ kind: 'PERSONAL', name: null });
+    // Teams are not limited; a team is always named, even outside the application.
+    const team = organizationOf('usr_ada', 'team');
+    await organizations.create(team.organization, team.owner);
+    await expect(
+      admin.pool.query(`update organizations set name = null where id = 'org_team'`),
+    ).rejects.toThrow('organizations_team_name_check');
+    // Converted, the same organization frees the account's PERSONAL slot.
+    personal!.organization.convertToTeam('Pilo', now);
+    await organizations.save(personal!.organization);
+    await expect(organizations.findSummary(personal!.organization.id)).resolves.toEqual({
+      kind: 'TEAM',
+      name: 'Pilo',
+    });
+    const again = personalOf('usr_ada', 'p4');
+    await expect(organizations.createPersonal(again.organization, again.owner)).resolves.toBe(true);
+    expect(await organizations.listForAccount('usr_ada')).toHaveLength(3);
+  });
+
   it('changes memberships under lock and protects assigned roles', async () => {
     const ada = organizationOf('usr_ada', 'ada');
     await organizations.create(ada.organization, ada.owner);
@@ -216,7 +252,10 @@ describe('organizations persistence', () => {
   it('lets requesters write and read only their own access requests', async () => {
     const ada = organizationOf('usr_ada', 'ada');
     await organizations.create(ada.organization, ada.owner);
-    await expect(organizations.findName('org_ada')).resolves.toBe('Org ada');
+    await expect(organizations.findSummary('org_ada')).resolves.toEqual({
+      kind: 'TEAM',
+      name: 'Org ada',
+    });
     const request = (id: string) =>
       AccessRequest.create({
         id,
