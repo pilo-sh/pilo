@@ -267,11 +267,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.api-keys.manage"
+            ]
           }
         ],
         "summary": "Create an API key for the runtime API",
@@ -394,11 +434,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.api-keys.read"
+            ]
           }
         ],
         "summary": "List the API keys, newest first (revoked keys included)",
@@ -428,6 +508,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -505,7 +623,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.api-keys.manage"
+            ]
           }
         ],
         "summary": "Revoke an API key",
@@ -3785,11 +3905,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.read"
+            ]
           }
         ],
         "summary": "Read the identity settings",
@@ -3957,11 +4117,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.write"
+            ]
           }
         ],
         "summary": "Replace the identity settings",
@@ -4128,11 +4328,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.read"
+            ]
           }
         ],
         "summary": "Find an account by email",
@@ -4312,6 +4552,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -4353,7 +4631,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.write"
+            ]
           }
         ],
         "summary": "Change the access of an account (e.g. grant a waiting tester)",
@@ -4509,11 +4789,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.read"
+            ]
           }
         ],
         "summary": "List the OAuth providers of the instance (secrets never returned)",
@@ -4964,11 +5284,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.write"
+            ]
           }
         ],
         "summary": "Configure an OAuth provider: a built-in one (id = type) or an OIDC provider (own id)",
@@ -4995,6 +5355,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5072,7 +5470,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.write"
+            ]
           }
         ],
         "summary": "Remove an OAuth provider",
@@ -5913,6 +6313,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -5954,7 +6392,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.write"
+            ]
           }
         ],
         "summary": "Add a profile to the whitelist visitors can choose from",
@@ -6041,11 +6481,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.read"
+            ]
           }
         ],
         "summary": "List the profile whitelist",
@@ -6075,6 +6555,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6152,7 +6670,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.write"
+            ]
           }
         ],
         "summary": "Remove a profile from the whitelist",
@@ -6239,11 +6759,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.read"
+            ]
           }
         ],
         "summary": "Read the early access settings",
@@ -6395,11 +6955,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.write"
+            ]
           }
         ],
         "summary": "Replace the early access settings",
@@ -6793,6 +7393,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -6834,7 +7472,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.write"
+            ]
           }
         ],
         "summary": "Add a topic to the whitelist of the contact form",
@@ -6921,11 +7561,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.read"
+            ]
           }
         ],
         "summary": "List the topic whitelist",
@@ -6955,6 +7635,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7032,7 +7750,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.write"
+            ]
           }
         ],
         "summary": "Remove a topic from the whitelist",
@@ -7118,11 +7838,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.read"
+            ]
           }
         ],
         "summary": "Read the contact settings",
@@ -7275,11 +8035,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.content.write"
+            ]
           }
         ],
         "summary": "Replace the contact settings",
@@ -7416,11 +8216,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.email.read"
+            ]
           }
         ],
         "summary": "Read the SMTP settings (the password is never returned)",
@@ -7680,11 +8520,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.email.write"
+            ]
           }
         ],
         "summary": "Replace the SMTP settings",
@@ -7801,6 +8681,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Value not allowed by the instance configuration.",
             "content": {
@@ -7880,7 +8798,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.email.write"
+            ]
           }
         ],
         "summary": "Send a test email now with the current settings",
@@ -8009,11 +8929,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.email.read"
+            ]
           }
         ],
         "summary": "List the effective templates (built-in and overrides)",
@@ -8150,6 +9110,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -8191,7 +9189,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.email.read"
+            ]
           }
         ],
         "summary": "Read the effective template of a type and locale",
@@ -8399,6 +9399,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -8440,7 +9478,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.email.write"
+            ]
           }
         ],
         "summary": "Override the template of a type and locale",
@@ -8512,6 +9552,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -8553,7 +9631,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.email.write"
+            ]
           }
         ],
         "summary": "Remove an override: the built-in template applies again",
@@ -14784,11 +15864,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.read"
+            ]
           }
         ],
         "summary": "Permissions Platform enforces, by role scope",
@@ -14977,11 +16097,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.read"
+            ]
           }
         ],
         "summary": "List roles (built-in and custom)",
@@ -15191,6 +16351,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -15232,7 +16430,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.write"
+            ]
           }
         ],
         "summary": "Create a role",
@@ -15441,6 +16641,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -15520,7 +16758,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.write"
+            ]
           }
         ],
         "summary": "Rename a role or change its permissions",
@@ -15584,6 +16824,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -15663,7 +16941,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.identity.write"
+            ]
           }
         ],
         "summary": "Delete a custom role",
@@ -15803,11 +17083,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.organizations.read"
+            ]
           }
         ],
         "summary": "Organization settings of the instance",
@@ -16050,11 +17370,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.organizations.write"
+            ]
           }
         ],
         "summary": "Change the organization settings of the instance",
@@ -22990,11 +24350,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.organizations.read"
+            ]
           }
         ],
         "summary": "Project settings of the instance",
@@ -23203,11 +24603,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.organizations.write"
+            ]
           }
         ],
         "summary": "Change the project settings of the instance",
@@ -23797,6 +25237,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -23838,7 +25316,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Create an offer (plan or add-on) with its first revision",
@@ -24222,11 +25702,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.read"
+            ]
           }
         ],
         "summary": "List offers with their revisions and prices",
@@ -24611,6 +26131,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -24652,7 +26210,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.read"
+            ]
           }
         ],
         "summary": "An offer with its revisions and prices",
@@ -25107,6 +26667,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -25148,7 +26746,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Rename an offer or stop offering it (existing customers keep it)",
@@ -25175,6 +26775,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -25290,7 +26928,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Delete an offer never sold (`OFFER_IN_USE` otherwise: deactivate it)",
@@ -25713,6 +27353,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -25754,7 +27432,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Publish a new revision of an offer",
@@ -25929,6 +27609,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -25970,7 +27688,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Move existing customers of some revisions to this one",
@@ -26220,6 +27940,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -26261,7 +28019,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Add a price to an offer",
@@ -26457,6 +28217,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -26498,7 +28296,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Offer or withdraw a price (existing subscriptions keep it)",
@@ -26611,11 +28411,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.read"
+            ]
           }
         ],
         "summary": "Catalog settings: default plan and plan transition policies",
@@ -26824,6 +28664,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -26865,7 +28743,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Change the catalog settings (fields left out keep their value)",
@@ -27062,6 +28942,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -27103,7 +29021,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Create an offer group",
@@ -27232,11 +29152,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.read"
+            ]
           }
         ],
         "summary": "List offer groups",
@@ -27448,6 +29408,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -27489,7 +29487,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Rename a group or set its default offer (SINGLE groups)",
@@ -27516,6 +29516,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27631,7 +29669,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Delete an empty group (`OFFER_GROUP_IN_USE` otherwise)",
@@ -27823,6 +29863,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -27864,7 +29942,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Create a market",
@@ -27976,11 +30056,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.read"
+            ]
           }
         ],
         "summary": "List markets",
@@ -28160,6 +30280,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -28201,7 +30359,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Rename a market, change its countries or deactivate it (its currency never changes)",
@@ -28429,6 +30589,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -28470,7 +30668,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Write or correct how a revision is described in a locale",
@@ -28551,6 +30751,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -28592,7 +30830,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.catalog.write"
+            ]
           }
         ],
         "summary": "Remove the description of a revision in a locale",
@@ -29308,6 +31548,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -29349,7 +31627,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.subscriptions.read"
+            ]
           }
         ],
         "summary": "An organization's entitlements, subscriptions, purchases and current allocations",
@@ -29820,6 +32100,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -29899,7 +32217,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.subscriptions.manage"
+            ]
           }
         ],
         "summary": "Subscribe an organization to an offer at a recurring price",
@@ -30370,6 +32690,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -30449,7 +32807,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.subscriptions.manage"
+            ]
           }
         ],
         "summary": "Change the offer, price or quantity of a subscription",
@@ -30906,6 +33266,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -30985,7 +33383,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.subscriptions.manage"
+            ]
           }
         ],
         "summary": "End a subscription now or at the end of its period",
@@ -31280,6 +33680,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -31321,7 +33759,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.subscriptions.manage"
+            ]
           }
         ],
         "summary": "Record a one-time purchase",
@@ -31581,6 +34021,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -31622,7 +34100,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.subscriptions.manage"
+            ]
           }
         ],
         "summary": "Refund a purchase: its entitlements stop",
@@ -33982,6 +36462,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -34023,7 +36541,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Declare a meter",
@@ -34131,11 +36651,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.read"
+            ]
           }
         ],
         "summary": "List meters",
@@ -34310,6 +36870,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -34351,7 +36949,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Describe or deactivate a meter (meters are never deleted)",
@@ -34519,6 +37119,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -34560,7 +37198,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Register a usage source",
@@ -34669,11 +37309,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.read"
+            ]
           }
         ],
         "summary": "List usage sources",
@@ -34842,6 +37522,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -34883,7 +37601,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Rename or deactivate a usage source",
@@ -35003,6 +37723,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -35082,7 +37840,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Allow an API key to report for a usage source",
@@ -35199,6 +37959,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -35240,7 +38038,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Withdraw an API key from a usage source",
@@ -35456,11 +38256,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Publish the next pricing version (rating rules)",
@@ -35585,11 +38425,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.read"
+            ]
           }
         ],
         "summary": "List pricing versions (the last one is in force)",
@@ -35696,11 +38576,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.read"
+            ]
           }
         ],
         "summary": "Usage settings: the name of the commercial unit",
@@ -35888,11 +38808,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Change the usage settings",
@@ -36068,6 +39028,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -36109,7 +39107,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.read"
+            ]
           }
         ],
         "summary": "An organization's credits",
@@ -36364,6 +39364,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -36405,7 +39443,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.manage"
+            ]
           }
         ],
         "summary": "Offer credits by hand",
@@ -36577,6 +39617,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -36618,7 +39696,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.usage.read"
+            ]
           }
         ],
         "summary": "An organization's credit ledger, most recent first (100 per page)",
@@ -39245,6 +42325,44 @@
               }
             }
           },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -39400,7 +42518,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.configure"
+            ]
           }
         ],
         "summary": "Plug the SaaS's own provider account into the instance",
@@ -39527,11 +42647,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.read"
+            ]
           }
         ],
         "summary": "Whether billing is configured, and with which provider",
@@ -39650,11 +42810,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.read"
+            ]
           }
         ],
         "summary": "Provider adapters this instance can use",
@@ -39776,11 +42976,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.read"
+            ]
           }
         ],
         "summary": "Billing policies of the instance",
@@ -40009,11 +43249,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.configure"
+            ]
           }
         ],
         "summary": "Change the billing policies (settings left out keep their value)",
@@ -40109,11 +43389,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.read"
+            ]
           }
         ],
         "summary": "Price mappings of the active provider configuration",
@@ -40234,6 +43554,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -40425,7 +43783,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.configure"
+            ]
           }
         ],
         "summary": "Map a catalog price to a price at the provider",
@@ -40452,6 +43812,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -40567,7 +43965,9 @@
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.billing.configure"
+            ]
           }
         ],
         "summary": "Remove a price mapping: the price can no longer be paid",
@@ -40781,11 +44181,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "admin-secret": []
+            "admin-token": [
+              "admin.subscriptions.read"
+            ]
           }
         ],
         "summary": "The webhook inbox, most recent first (100)",
@@ -43016,7 +46456,7 @@
   },
   "info": {
     "title": "Platform API",
-    "description": "API of a Platform instance. `/v1/admin/*` routes require the instance admin secret; other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
+    "description": "API of a Platform instance. `/v1/admin/*` routes require a short-lived admin access token (RFC 9068) issued for this instance by the trusted issuer, holding the scope each route lists (ADR-013); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
     "version": "0.1.0",
     "contact": {}
   },
@@ -43024,11 +46464,11 @@
   "servers": [],
   "components": {
     "securitySchemes": {
-      "admin-secret": {
+      "admin-token": {
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "type": "http",
-        "description": "Instance admin secret (injected by Pilo)."
+        "description": "Admin access token (RFC 9068, `typ: at+jwt`): issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires."
       },
       "api-key": {
         "scheme": "bearer",

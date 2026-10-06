@@ -38,6 +38,7 @@ import {
   waitForEmails,
 } from '@pilo-platform/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
@@ -679,7 +680,7 @@ describe('Platform API', () => {
 
   beforeAll(async () => {
     await startStripeAdapter();
-    app = await createApp(configFor(testDatabaseUrl()));
+    app = await createApp(configFor(testDatabaseUrl()), loadAdminTrustPolicy());
     await app.init();
   });
 
@@ -711,7 +712,10 @@ describe('Platform API', () => {
     });
 
     it('is not ready when PostgreSQL is unreachable', async () => {
-      const broken = await createApp(configFor('postgres://nobody:nothing@127.0.0.1:1/none'));
+      const broken = await createApp(
+        configFor('postgres://nobody:nothing@127.0.0.1:1/none'),
+        loadAdminTrustPolicy(),
+      );
       await broken.init();
       const response = await request(broken.getHttpServer()).get('/health/ready').expect(503);
       expect(response.body).toMatchObject({ code: 'NOT_READY' });

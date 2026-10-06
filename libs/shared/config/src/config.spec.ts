@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadApiConfig, loadDatabaseConfig, loadWorkerConfig } from './config.js';
+import { loadApiConfig, loadDatabaseConfig, loadInstanceId, loadWorkerConfig } from './config.js';
 import { InvalidConfigError } from './config.errors.js';
 
 const ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
@@ -16,6 +16,7 @@ describe('loadApiConfig', () => {
   it('applies defaults', () => {
     expect(loadApiConfig(validEnv)).toEqual({
       nodeEnv: 'development',
+      instanceId: undefined,
       port: 3000,
       logLevel: 'log',
       database: { url: validEnv.DATABASE_URL, poolMax: 10 },
@@ -40,6 +41,18 @@ describe('loadApiConfig', () => {
     expect(loadWithShortSecret).toThrow(InvalidConfigError);
     expect(loadWithShortSecret).toThrow(/ADMIN_SECRET/);
     expect(loadWithShortSecret).not.toThrow(/short-secret/);
+  });
+
+  it('accepts no admin secret: admin tokens only (ADR-013)', () => {
+    const { ADMIN_SECRET: _admin, ...env } = validEnv;
+    expect(loadApiConfig(env).adminSecret).toBeUndefined();
+  });
+
+  it('reads the instance identifier, restricted to URN-safe characters', () => {
+    expect(loadApiConfig({ ...validEnv, INSTANCE_ID: 'ins_123' }).instanceId).toBe('ins_123');
+    expect(() => loadApiConfig({ ...validEnv, INSTANCE_ID: 'ins 123' })).toThrow(/INSTANCE_ID/);
+    expect(() => loadApiConfig({ ...validEnv, INSTANCE_ID: 'ins:123' })).toThrow(/INSTANCE_ID/);
+    expect(() => loadApiConfig({ ...validEnv, INSTANCE_ID: '' })).toThrow(/INSTANCE_ID/);
   });
 
   it('requires a 32-byte base64 encryption key', () => {
@@ -84,6 +97,14 @@ describe('loadWorkerConfig', () => {
       databaseUrl: validEnv.DATABASE_URL,
       poolMax: 2,
     });
+  });
+});
+
+describe('loadInstanceId', () => {
+  it('is optional and validated', () => {
+    expect(loadInstanceId({})).toBeUndefined();
+    expect(loadInstanceId({ INSTANCE_ID: 'ins_123' })).toBe('ins_123');
+    expect(() => loadInstanceId({ INSTANCE_ID: '../ins' })).toThrow(/INSTANCE_ID/);
   });
 });
 

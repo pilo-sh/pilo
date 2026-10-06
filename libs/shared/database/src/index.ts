@@ -5,6 +5,7 @@ export {
   TENANT_SETTINGS,
 } from './database.constants.js';
 export { DatabaseModule } from './database.module.js';
+export { InstanceIdentityMismatchError } from './database.errors.js';
 export {
   createDatabaseConnection,
   foreignKeyViolationConstraint,
@@ -21,3 +22,8 @@ export type {
   TenantContext,
 } from './database.types.js';
 export { runMigrations } from './migrations.js';
+export {
+  recordInstanceIdentity,
+  verifyInstanceIdentity,
+  verifyInstanceIdentityBeforeMigration,
+} from './instance-identity.js';

@@ -20,7 +20,7 @@ The instance starts empty: create an API key and the catalogs through the admin 
 ## API
 
 ```text
-/v1/admin/*   admin API (instance admin secret): API keys, catalogs, settings
+/v1/admin/*   admin API (admin access tokens, ADR-013): API keys, catalogs, settings
 /v1/*         runtime API (API key): the customer's product
 /health/*     public health checks
 ```

@@ -13,6 +13,8 @@ NETWORK="$RUN"
 PORT="${ACCEPTANCE_PORT:-3299}"
 ENV_FILE="$(mktemp)"
 ADMIN_SECRET="acceptance-admin-secret-0123456789abcdef"
+INSTANCE_ID="ins_acceptance"
+POLICY="$(dirname "$0")/../apps/api/admin-trust-policy.json"
 
 cleanup() {
   docker rm -f "$RUN-db" "$RUN-api" "$RUN-worker" "$RUN-stripe" > /dev/null 2>&1 || true
@@ -39,9 +41,12 @@ psql_admin -c "create database platform" \
   -c "create role app login password 'app' nosuperuser nobypassrls"
 
 echo "1. migration job on a fresh database"
-docker run --rm --network "$NETWORK" \
-  -e DATABASE_URL="postgres://postgres:root@$RUN-db:5432/platform" \
-  "$IMAGE" node tools/migrate/dist/migrate.js > /dev/null || fail "migration job"
+migrate() {
+  docker run --rm --network "$NETWORK" \
+    -e DATABASE_URL="postgres://postgres:root@$RUN-db:5432/platform" -e INSTANCE_ID="$1" \
+    "$IMAGE" node tools/migrate/dist/migrate.js > /dev/null 2>&1
+}
+migrate "$INSTANCE_ID" || fail "migration job"
 psql_admin -d platform -c "grant usage on schema public, pgboss to app;
   grant select, insert, update, delete on all tables in schema public, pgboss to app;
   grant usage on all sequences in schema public, pgboss to app;"
@@ -50,6 +55,7 @@ cat > "$ENV_FILE" << ENV
 DATABASE_URL=postgres://app:app@$RUN-db:5432/platform
 ENCRYPTION_KEY=bG9jYWwtZGV2ZWxvcG1lbnQta2V5LWNoYW5nZS1tZSE=
 ADMIN_SECRET=$ADMIN_SECRET
+INSTANCE_ID=$INSTANCE_ID
 AUTH_SECRET=acceptance-auth-secret-0123456789abcdef0123
 LOG_LEVEL=warn
 ENV
@@ -88,6 +94,10 @@ if [ -n "$ADAPTER_IMAGE" ]; then
   echo "$adapters" | grep -q '"compatible":true' || fail "adapter not compatible: $adapters"
 fi
 
+echo "3c. the image trusts the release's admin trust policy only (ADR-013)"
+docker exec "$RUN-api" cat apps/api/admin-trust-policy.json | diff -q - "$POLICY" > /dev/null \
+  || fail "admin trust policy differs from the release's"
+
 echo "4. the worker stays up"
 sleep 3
 [ "$(docker inspect -f '{{.State.Running}}' "$RUN-worker")" = true ] || fail "worker stopped"
@@ -104,6 +114,16 @@ echo "6. graceful shutdown"
 for role in api worker; do
   docker stop -t 20 "$RUN-$role" > /dev/null
   [ "$(docker inspect -f '{{.State.ExitCode}}' "$RUN-$role")" = 0 ] || fail "$role exit code"
+done
+
+echo "7. the instance identity is immutable (ADR-013)"
+migrate ins_other && fail "migration job accepted another INSTANCE_ID"
+for command in "node apps/api/dist/main.js" "node apps/worker/dist/main.js"; do
+  # shellcheck disable=SC2086
+  if docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" -e INSTANCE_ID=ins_other \
+    "$IMAGE" $command > /dev/null 2>&1; then
+    fail "$command started with another INSTANCE_ID"
+  fi
 done
 
 echo "platform image accepted"

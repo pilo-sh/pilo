@@ -1,0 +1,7 @@
+{
+  "issuer": "https://auth.pilo.sh/platform",
+  "jwksUri": "https://auth.pilo.sh/platform/.well-known/jwks.json",
+  "algorithms": ["ES256", "EdDSA"],
+  "audiencePrefix": "urn:pilo:platform:instance:",
+  "principalShapes": ["delegated"]
+}

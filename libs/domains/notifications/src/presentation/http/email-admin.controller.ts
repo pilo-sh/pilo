@@ -1,6 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { GetEmailSettings } from '../../application/get-email-settings.js';
 import { GetEmailTemplate } from '../../application/get-email-template.js';
 import { ListEmailTemplates } from '../../application/list-email-templates.js';
@@ -36,7 +41,7 @@ import type {
 
 // Instance email configuration (ADR-007): SMTP settings and template overrides.
 @ApiTags('Admin · Email')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.email)
 @Controller('admin/email')
 export class EmailAdminController {
   constructor(

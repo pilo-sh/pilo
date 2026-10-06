@@ -9,6 +9,10 @@ export const AUTH_SECRET_MIN_LENGTH = 32;
 export const ENCRYPTION_KEY_LENGTH = 32;
 export const DEFAULT_JOBS_POOL_MAX = 2;
 
+// The instance's identifier, chosen by Control: the audience of its admin tokens
+// (`urn:pilo:platform:instance:<id>`, ADR-013), so restricted to URN-safe characters.
+export const INSTANCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
 // Billing provider adapters (ADR-010): one endpoint and its own secret per provider, injected by
 // Pilo. A provider without an endpoint simply has no adapter on this instance.
 export const BILLING_ADAPTER_PROVIDERS = ['stripe'] as const;

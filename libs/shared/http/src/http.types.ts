@@ -1,3 +1,5 @@
+import type { ADMIN_AREAS } from './http.constants.js';
+
 // Machine-readable context of an error, e.g. { remainingAttempts: 2 }, { retryAfter: 60 },
 // { fields: [{ path: 'email', message: '…' }] }. Optional and additive.
 export type ErrorDetails = Record<string, unknown>;
@@ -21,5 +23,9 @@ export interface InvalidField {
 
 export type SchemaDirection = 'input' | 'output';
 
-// admin: instance admin secret (Pilo) · runtime: API key · public: no credential.
+// admin: delegated admin token (ADR-013) · runtime: API key · public: no credential.
 export type RouteAudience = 'admin' | 'runtime' | 'public';
+
+export type AdminArea = (typeof ADMIN_AREAS)[keyof typeof ADMIN_AREAS];
+
+export type AdminScopeName = AdminArea['read'] | AdminArea['write'];

@@ -12,7 +12,12 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { CreateMarket } from '../../application/create-market.js';
 import { CreateOfferGroup } from '../../application/create-offer-group.js';
 import { DeleteOfferGroup } from '../../application/delete-offer-group.js';
@@ -67,7 +72,7 @@ import type {
 // How offers combine (groups), where prices apply (markets) and how offers are described
 // (translations).
 @ApiTags('Admin · Catalog')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.catalog)
 @Controller('admin/catalog')
 export class CatalogStructureAdminController {
   constructor(

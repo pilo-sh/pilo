@@ -15,7 +15,9 @@ import { ProjectsModule } from '@pilo-platform/projects';
 import { UsageModule } from '@pilo-platform/usage';
 import { BillingAdaptersModule, BillingModule } from '@pilo-platform/billing';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
-import { API_CONFIG } from './api.constants.js';
+import { AdminTokenVerifier } from './admin-token-verifier.js';
+import { ADMIN_TRUST_POLICY, API_CONFIG } from './api.constants.js';
+import type { AdminTrustPolicy } from './api.types.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 import { HealthController } from './health.controller.js';
@@ -24,7 +26,7 @@ import { InstanceAuthGuard } from './instance-auth.guard.js';
 // Composition root: wires infrastructure and domain modules, holds no business logic.
 @Module({})
 export class AppModule {
-  static forRoot(config: ApiConfig): DynamicModule {
+  static forRoot(config: ApiConfig, adminTrustPolicy: AdminTrustPolicy): DynamicModule {
     return {
       module: AppModule,
       imports: [
@@ -49,6 +51,11 @@ export class AppModule {
       controllers: [HealthController],
       providers: [
         { provide: API_CONFIG, useValue: config },
+        { provide: ADMIN_TRUST_POLICY, useValue: adminTrustPolicy },
+        {
+          provide: AdminTokenVerifier,
+          useFactory: () => new AdminTokenVerifier(adminTrustPolicy, config.instanceId),
+        },
         { provide: APP_GUARD, useClass: InstanceAuthGuard },
         { provide: APP_FILTER, useClass: ErrorEnvelopeFilter },
       ],

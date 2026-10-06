@@ -1,4 +1,8 @@
+import type { JSONWebKeySet } from 'jose';
+import type { z } from 'zod';
 import type { ErrorDetails } from '@pilo-platform/http';
+import type { ADMIN_PRINCIPAL_SHAPES } from './api.constants.js';
+import type { adminTokenClaimsSchema, adminTrustPolicySchema } from './api.schemas.js';
 
 export interface MappedError {
   status: number;
@@ -11,3 +15,29 @@ export interface MappedError {
 export interface HealthStatus {
   status: 'ok';
 }
+
+export type AdminTrustPolicy = z.output<typeof adminTrustPolicySchema>;
+
+export type AdminTokenClaims = z.output<typeof adminTokenClaimsSchema>;
+
+export type AdminPrincipalShape = (typeof ADMIN_PRINCIPAL_SHAPES)[number];
+
+// Who an admin token authorizes (ADR-013 § 10): what the audit records, never the token.
+export interface AdminPrincipal {
+  shape: AdminPrincipalShape;
+  issuer: string;
+  subject: string;
+  clientId: string;
+  // The acting service of a delegation (act.sub).
+  actor?: string;
+  tokenId: string;
+  scopes: readonly string[];
+}
+
+// The keys of the trust policy's issuer, as last obtained.
+export interface IssuerKeys {
+  keys: JSONWebKeySet;
+  fetchedAt: number;
+}
+
+export type Fetch = typeof fetch;

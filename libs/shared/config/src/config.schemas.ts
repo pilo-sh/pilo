@@ -10,9 +10,16 @@ import {
   DEFAULT_JOBS_POOL_MAX,
   ENCRYPTION_KEY_LENGTH,
   BILLING_ADAPTER_SECRET_MIN_LENGTH,
+  INSTANCE_ID_PATTERN,
 } from './config.constants.js';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
+
+// Recorded by the first migration job, then immutable (ADR-013 § 3). Optional while the instance
+// is still administered with ADMIN_SECRET: without it, no admin token is accepted.
+export const instanceEnvSchema = z.object({
+  INSTANCE_ID: z.string().regex(INSTANCE_ID_PATTERN).optional(),
+});
 
 export const databaseEnvSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -33,6 +40,7 @@ const encryptionKeySchema = z
   });
 
 const processEnvSchema = databaseEnvSchema.extend({
+  ...instanceEnvSchema.shape,
   NODE_ENV: z.enum(NODE_ENVS).default('development'),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('log'),
   ENCRYPTION_KEY: encryptionKeySchema,
@@ -52,8 +60,9 @@ export const workerEnvSchema = processEnvSchema;
 
 export const apiEnvSchema = processEnvSchema.extend({
   PORT: z.coerce.number().int().min(1).max(65535).default(DEFAULT_PORT),
-  // Instance admin secret, injected by Pilo at deployment (ADR-007).
-  ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH),
+  // Transitional instance admin secret (ADR-013 § 13): accepted with every admin scope until the
+  // delegation issuer exists, then removed. Without it, only admin tokens are accepted.
+  ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH).optional(),
   // Signs authentication data (Better Auth), injected at deployment.
   AUTH_SECRET: z.string().min(AUTH_SECRET_MIN_LENGTH),
   API_DOCS_ENABLED: booleanFromString.optional(),

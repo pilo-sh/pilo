@@ -123,10 +123,12 @@ Never log:
 
 ## Instance credentials
 
-Each instance has two kinds of credentials (ADR-007):
+Each instance has two kinds of credentials (ADR-007, ADR-013):
 
-- the **admin secret** (`ADMIN_SECRET`), injected by Pilo at deployment, protects the admin API. It is rotated by redeploying the instance with a new secret;
+- **admin access tokens** protect the admin API. Platform is an OAuth resource server: it verifies short-lived JWT access tokens (RFC 9068) locally, against the trust policy shipped with the release (`apps/api/admin-trust-policy.json`: issuer, key source, algorithms, audience prefix, accepted principals). Neither the environment nor a token can change it: `jku`, `x5u` or `x5c` headers are never followed, only the policy's key source is fetched, and its keys are kept while the issuer is unreachable, at most 1 hour after the last successful refresh, then every admin token is refused (fail closed, never open). A delegated token's acting service is the client that obtained it (`act.sub = client_id`, no actor chain). A token must target this instance and only it (a single `aud`, built from `INSTANCE_ID`; a list is refused), last at most 10 minutes and hold the route's scope. The instance identifier is recorded by the first migration job and immutable afterwards: the migration job (before applying anything), the API and the worker refuse to start when the configured `INSTANCE_ID` differs;
 - **API keys**, created through the admin API, protect the runtime API.
+
+Transitional: the **admin secret** (`ADMIN_SECRET`), when configured, is still accepted with every admin scope until the delegation issuer exists (ADR-013 § 13).
 
 API keys:
 
@@ -139,8 +141,7 @@ API keys:
 Network location is never sufficient trust: every request carries a credential, over TLS.
 
 This is the current state. The target is ADR-013, before the first paying customer:
-- `ADMIN_SECRET` is removed; today it is a single static root token for the whole admin API, held by the deployer;
-- the admin API is an **OAuth resource server**: short-lived delegated access tokens (RFC 9068) from the issuer of the release's trust policy, never configurable at deployment, bound to the instance through `aud`, with per-route admin scopes, default deny and attribution to the person and the acting service;
+- `ADMIN_SECRET` is removed; while it is configured, it remains a static root token for the whole admin API, held by the deployer;
 - **scoped runtime API keys** with optional expiry;
 - **session tokens hashed at rest**; today Better Auth stores them as issued;
 - a **security audit log**;

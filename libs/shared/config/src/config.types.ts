@@ -19,6 +19,8 @@ export interface BillingAdapterConfig {
 
 export interface WorkerConfig {
   nodeEnv: NodeEnv;
+  // The instance's immutable identity (ADR-013 § 3); absent until Control provides it.
+  instanceId: string | undefined;
   logLevel: LogLevel;
   database: DatabaseConfig;
   jobs: JobsConfig;
@@ -29,7 +31,8 @@ export interface WorkerConfig {
 
 export interface ApiConfig extends WorkerConfig {
   port: number;
-  adminSecret: string;
+  // Transitional (ADR-013 § 13).
+  adminSecret: string | undefined;
   authSecret: string;
   apiDocsEnabled: boolean;
 }

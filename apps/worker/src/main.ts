@@ -1,11 +1,15 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { loadWorkerConfig } from '@pilo-platform/config';
+import { verifyInstanceIdentity } from '@pilo-platform/database';
 import { WORKER_LOGGER_CONTEXT } from './worker.constants.js';
 import { createWorker } from './worker.js';
 
 async function bootstrap(): Promise<void> {
-  await createWorker(loadWorkerConfig());
+  const config = loadWorkerConfig();
+  // Fail closed before consuming anything if the configured identity is not this instance's.
+  await verifyInstanceIdentity(config.database, config.instanceId);
+  await createWorker(config);
   new Logger(WORKER_LOGGER_CONTEXT).log('Worker started: consuming jobs');
 }
 

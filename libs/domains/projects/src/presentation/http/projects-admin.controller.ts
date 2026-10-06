@@ -1,6 +1,11 @@
 import { Body, Controller, Get, Inject, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo-platform/http';
 import { GetProjectSettings } from '../../application/get-project-settings.js';
 import { UpdateProjectSettings } from '../../application/update-project-settings.js';
 import { toProjectSettingsResponse, toProjectsHttpError } from './projects.mapper.js';
@@ -12,7 +17,7 @@ import {
 import type { ProjectSettingsBody, ProjectSettingsResponse } from './projects.types.js';
 
 @ApiTags('Admin · Projects')
-@AdminRoute()
+@AdminRoute(ADMIN_AREAS.organizations)
 @Controller('admin/projects')
 export class ProjectsAdminController {
   constructor(

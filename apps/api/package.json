@@ -33,9 +33,11 @@
     "@pilo-platform/rate-limit": "workspace:^",
     "@pilo-platform/usage": "workspace:*",
     "@scalar/nestjs-api-reference": "^1.2.26",
+    "jose": "^6.2.12",
     "kysely": "^0.29.6",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@nestjs/testing": "^12.1.2",
