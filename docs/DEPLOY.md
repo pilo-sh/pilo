@@ -186,7 +186,7 @@ No provider-specific variable (`DIGITALOCEAN_*`, `GCP_*`, `AWS_*`…) appears in
 
 Injected at runtime by Control; Platform does not know which secret store provides them. Never in Git, images, Dockerfiles or logs. Rotating a secret never requires a rebuild.
 
-Secrets configured through the admin API (provider credentials, OAuth clients, email settings) are instance data, encrypted at rest with `ENCRYPTION_KEY`; Control never receives them.
+Secrets configured through the admin API (OAuth clients, email settings) are instance data, encrypted at rest with `ENCRYPTION_KEY`; Control never receives them. Payment provider credentials are encrypted in Platform only at level 1; in production Platform keeps an opaque `credentialRef` and the adapter reads them from a secret store (ADR-011). Neither Control nor any deployment artifact ever carries them.
 
 ## Database
 

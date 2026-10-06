@@ -160,7 +160,7 @@ PLATFORM-DEPLOY-12  Observability storage and export may be supplied by optional
 1. Runtime component discovery and registration protocol.
 2. Platform ↔ component service identity.
 3. Authentication and credential rotation between Platform and sidecars.
-4. Strong provider-secret custody through opaque credential references (ADR-011).
+4. Strong provider-secret custody through opaque credential references: decided by ADR-011 (contract), implementation pending.
 5. Observability exporter / component protocol.
 6. Metrics, logs and traces storage and retention.
 7. Console operations UX.
