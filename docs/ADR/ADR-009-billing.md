@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (Issue #44, design merged in #45). Details in `docs/BILLING.md`. D1 implemented (Issue #46), D2 (Issue #48), D3 (Issue #51), D4 (Issue #55), D5 (Issue #57).
+Accepted (Issue #44, design merged in #45). Details in `docs/BILLING.md`. The provider protocol and adapter boundary: ADR-010 (proposed). D1 implemented (Issue #46), D2 (Issue #48), D3 (Issue #51), D4 (Issue #55), D5 (Issue #57).
 
 ## Context
 
