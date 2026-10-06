@@ -16,6 +16,7 @@ export const BEARER_SCHEME = 'Bearer';
 export const API_ERROR_CODES = {
   unauthenticated: 'UNAUTHENTICATED',
   insufficientScope: 'INSUFFICIENT_SCOPE',
+  forbidden: 'FORBIDDEN',
   rateLimited: 'RATE_LIMITED',
   notReady: 'NOT_READY',
   internalError: 'INTERNAL_ERROR',

@@ -12,8 +12,9 @@ import {
 } from './http.constants.js';
 import type { AdminArea, AdminScopeName, RouteAudience } from './http.types.js';
 
-// Declares who may call a controller or route; the apps/api guard enforces it. Undecorated
-// routes are treated as runtime routes, so forgetting a decorator never opens a route.
+// Declares who may call a controller or route; the apps/api guard enforces it. An undecorated
+// route is refused to everyone (default deny, ADR-013 § 7), and an architecture test fails the
+// build before that happens (apps/api route-declarations spec).
 
 // An admin controller of one area (ADR-013 § 4). Each of its routes requires the area's read
 // scope (GET) or write scope (other methods), unless the route declares its own with AdminScope.

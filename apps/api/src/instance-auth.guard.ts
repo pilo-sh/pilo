@@ -34,7 +34,7 @@ function unauthenticated(): HttpError {
 
 // Authenticates every request according to the route audience (ADR-013 § 1, docs/SECURITY.md):
 // admin routes need an admin token holding the route's scope, runtime routes an active API key.
-// Routes without audience metadata are runtime routes.
+// Default deny (ADR-013 § 7): a route that declares no audience is refused to everyone.
 @Injectable()
 export class InstanceAuthGuard implements CanActivate {
   private readonly adminSecretDigest: Buffer | undefined;
@@ -50,13 +50,15 @@ export class InstanceAuthGuard implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const audience =
-      this.reflector.getAllAndOverride<RouteAudience | undefined>(ROUTE_AUDIENCE_METADATA, [
-        context.getHandler(),
-        context.getClass(),
-      ]) ?? 'runtime';
+    const audience = this.reflector.getAllAndOverride<RouteAudience | undefined>(
+      ROUTE_AUDIENCE_METADATA,
+      [context.getHandler(), context.getClass()],
+    );
     if (audience === 'public') {
       return true;
+    }
+    if (audience !== 'admin' && audience !== 'runtime') {
+      throw new HttpError(403, API_ERROR_CODES.forbidden, 'This route accepts no credential');
     }
 
     const http = context.switchToHttp();

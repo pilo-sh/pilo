@@ -1,0 +1,113 @@
+import 'reflect-metadata';
+import type { ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { AuthenticateApiKey } from '@pilo-platform/api-keys';
+import type { ApiConfig } from '@pilo-platform/config';
+import { ADMIN_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo-platform/http';
+import { describe, expect, it, vi } from 'vitest';
+import type { AdminTokenVerifier } from './admin-token-verifier.js';
+import { InstanceAuthGuard } from './instance-auth.guard.js';
+
+const ADMIN_SECRET = 'guard-test-admin-secret-0123456789abcdef';
+
+// A request to a handler carrying the given route metadata, with the given bearer credential.
+function contextFor(metadata: Record<string, unknown>, credential?: string): ExecutionContext {
+  // Each context needs its own handler: route metadata is defined on it.
+  // oxlint-disable-next-line consistent-function-scoping
+  const handler = () => undefined;
+  for (const [key, value] of Object.entries(metadata)) {
+    Reflect.defineMetadata(key, value, handler);
+  }
+  const request = {
+    header: (name: string) =>
+      name === 'authorization' && credential ? `Bearer ${credential}` : undefined,
+  };
+  return {
+    getHandler: () => handler,
+    getClass: () => Object,
+    switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals: {} }) }),
+  } as unknown as ExecutionContext;
+}
+
+function guard(adminSecret: string | null = ADMIN_SECRET) {
+  const apiKeys = {
+    execute: vi.fn(async (secret: string) => (secret === 'sk_valid' ? { id: 'key_1' } : undefined)),
+  };
+  const adminTokens = {
+    verify: vi.fn(async (token: string) =>
+      token === 'admin-token' ? { shape: 'delegated', scopes: ['admin.billing.read'] } : undefined,
+    ),
+  };
+  return {
+    apiKeys,
+    adminTokens,
+    guard: new InstanceAuthGuard(
+      new Reflector(),
+      apiKeys as unknown as AuthenticateApiKey,
+      adminTokens as unknown as AdminTokenVerifier,
+      { adminSecret: adminSecret ?? undefined } as ApiConfig,
+    ),
+  };
+}
+
+const admin = (scope?: string) => ({
+  [ROUTE_AUDIENCE_METADATA]: 'admin',
+  ...(scope ? { [ADMIN_SCOPE_METADATA]: scope } : {}),
+});
+const runtime = { [ROUTE_AUDIENCE_METADATA]: 'runtime' };
+
+describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
+  it('refuses a route that declares no audience, whatever the credential', async () => {
+    const { guard: instance, apiKeys, adminTokens } = guard();
+    for (const credential of [undefined, 'sk_valid', 'admin-token', ADMIN_SECRET]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(instance.canActivate(contextFor({}, credential))).rejects.toMatchObject({
+        status: 403,
+        code: 'FORBIDDEN',
+      });
+    }
+    expect(apiKeys.execute).not.toHaveBeenCalled();
+    expect(adminTokens.verify).not.toHaveBeenCalled();
+  });
+
+  it('refuses an admin route without a declared scope, even to the admin secret', async () => {
+    const { guard: instance } = guard();
+    for (const credential of ['admin-token', ADMIN_SECRET]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(instance.canActivate(contextFor(admin(), credential))).rejects.toMatchObject({
+        status: 403,
+      });
+    }
+  });
+
+  it('keeps the audiences apart', async () => {
+    const { guard: instance } = guard();
+    await expect(
+      instance.canActivate(contextFor(admin('admin.billing.read'), 'sk_valid')),
+    ).rejects.toMatchObject({ status: 401 });
+    for (const credential of ['admin-token', ADMIN_SECRET]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(instance.canActivate(contextFor(runtime, credential))).rejects.toMatchObject({
+        status: 401,
+      });
+    }
+    await expect(instance.canActivate(contextFor(runtime, 'sk_valid'))).resolves.toBe(true);
+  });
+
+  it('authorizes an admin token on its scope only', async () => {
+    const { guard: instance } = guard();
+    await expect(
+      instance.canActivate(contextFor(admin('admin.billing.read'), 'admin-token')),
+    ).resolves.toBe(true);
+    await expect(
+      instance.canActivate(contextFor(admin('admin.billing.configure'), 'admin-token')),
+    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+  });
+
+  it('accepts no admin secret when none is configured', async () => {
+    const { guard: instance } = guard(null);
+    await expect(
+      instance.canActivate(contextFor(admin('admin.billing.read'), ADMIN_SECRET)),
+    ).rejects.toMatchObject({ status: 401 });
+  });
+});

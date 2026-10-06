@@ -62,7 +62,7 @@ export const RETRY_AFTER_HEADER_SCHEMA = {
   'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } },
 } as const;
 
-// Who may call a route (ADR-007, ADR-013). Routes without metadata are runtime routes.
+// Who may call a route (ADR-007, ADR-013). A route without it is refused (default deny).
 export const ROUTE_AUDIENCE_METADATA = 'platform:route-audience';
 // The admin scope a route requires (ADR-013 § 4); an admin route without one is refused.
 export const ADMIN_SCOPE_METADATA = 'platform:admin-scope';
