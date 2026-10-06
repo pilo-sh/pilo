@@ -9,6 +9,7 @@ import type {
   ComparablePrice,
   ProviderCheckout,
   ProviderSubscription,
+  PlanChangeTiming,
 } from '../../domain/billing.types.js';
 import {
   ProviderCredentialsRejectedError,
@@ -172,6 +173,71 @@ export class StripeBillingProvider implements BillingProvider {
     }
   }
 
+  async changeSubscription(
+    externalSubscriptionId: string,
+    change: { externalPriceId: string; quantity: number; timing: PlanChangeTiming },
+  ): Promise<void> {
+    try {
+      const subscription = await this.stripe.subscriptions.retrieve(externalSubscriptionId);
+      const item = subscription.items.data[0];
+      if (!item) {
+        throw new ProviderUnavailableError('missing_subscription_item');
+      }
+      const scheduleId =
+        typeof subscription.schedule === 'string'
+          ? subscription.schedule
+          : (subscription.schedule?.id ?? null);
+      if (change.timing === 'IMMEDIATE') {
+        // Replaces a change planned for the renewal.
+        if (scheduleId) {
+          await this.stripe.subscriptionSchedules.release(scheduleId);
+        }
+        // Prorated and invoiced now; Stripe applies the new price only once that invoice is
+        // paid.
+        await this.stripe.subscriptions.update(externalSubscriptionId, {
+          items: [{ id: item.id, price: change.externalPriceId, quantity: change.quantity }],
+          proration_behavior: 'always_invoice',
+          payment_behavior: 'pending_if_incomplete',
+        });
+        return;
+      }
+      // At the renewal: the current phase ends with the paid period, the next one bills the new
+      // price, then the schedule releases the subscription.
+      const schedule = scheduleId
+        ? await this.stripe.subscriptionSchedules.retrieve(scheduleId)
+        : await this.stripe.subscriptionSchedules.create({
+            from_subscription: externalSubscriptionId,
+          });
+      const next = await this.stripe.prices.retrieve(change.externalPriceId);
+      if (!next.recurring) {
+        throw new ProviderUnavailableError('price_not_recurring');
+      }
+      const startDate = schedule.current_phase?.start_date ?? schedule.phases[0]?.start_date;
+      await this.stripe.subscriptionSchedules.update(schedule.id, {
+        end_behavior: 'release',
+        phases: [
+          {
+            items: [{ price: item.price.id, quantity: item.quantity ?? 1 }],
+            ...(startDate === undefined ? {} : { start_date: startDate }),
+            end_date: item.current_period_end,
+          },
+          {
+            items: [{ price: change.externalPriceId, quantity: change.quantity }],
+            duration: {
+              interval: next.recurring.interval,
+              interval_count: next.recurring.interval_count,
+            },
+          },
+        ],
+      });
+    } catch (error) {
+      if (error instanceof ProviderUnavailableError) {
+        throw error;
+      }
+      throw sanitized(error);
+    }
+  }
+
   async cancelSubscription(
     externalSubscriptionId: string,
     timing: { atPeriodEnd: boolean },
@@ -241,5 +307,7 @@ function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubs
     currentPeriodStart: new Date((item?.current_period_start ?? subscription.start_date) * 1000),
     currentPeriodEnd: new Date((item?.current_period_end ?? subscription.start_date) * 1000),
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    externalPriceId: item?.price.id ?? '',
+    quantity: item?.quantity ?? 1,
   };
 }

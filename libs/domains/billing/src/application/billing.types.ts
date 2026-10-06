@@ -13,6 +13,8 @@ import type {
   WebhookEventKind,
   ProviderMode,
   WebhookEventStatus,
+  CatalogPlan,
+  PlanChangeTiming,
 } from '../domain/billing.types.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
@@ -37,6 +39,8 @@ export interface BillingSettingsRepository {
 export interface PriceMappingRepository {
   list(providerConfigurationId: string): Promise<PriceMapping[]>;
   find(catalogPriceId: string, providerConfigurationId: string): Promise<PriceMapping | null>;
+  // The catalog prices billed with this provider price (identical prices may share one).
+  findByExternal(providerConfigurationId: string, externalPriceId: string): Promise<PriceMapping[]>;
   // Replaces the mapping of this catalog price for this configuration.
   put(mapping: PriceMapping): Promise<void>;
   // false when there was none.
@@ -135,6 +139,12 @@ export interface BillingProvider {
   // The subscription as it stands now.
   retrieveSubscription(externalSubscriptionId: string): Promise<ProviderSubscription>;
   // Asks the provider to end it, at the end of the paid period or now; returns its new state.
+  // Asks the provider to bill another price or quantity: now (prorated, applied once paid) or
+  // at the renewal.
+  changeSubscription(
+    externalSubscriptionId: string,
+    change: { externalPriceId: string; quantity: number; timing: PlanChangeTiming },
+  ): Promise<void>;
   cancelSubscription(
     externalSubscriptionId: string,
     timing: { atPeriodEnd: boolean },
@@ -177,7 +187,26 @@ export type CatalogSale =
 // The API side: what may be sold.
 export interface CatalogSales {
   prepare(organizationId: string, priceId: string): Promise<CatalogSale>;
+  // Whether the catalog subscription billed under `reference` may move to this plan.
+  prepareChange(input: {
+    organizationId: string;
+    reference: string;
+    priceId: string;
+    quantity?: number;
+  }): Promise<CatalogChange>;
 }
+
+export type CatalogChange =
+  | {
+      allowed: true;
+      offerName: string;
+      revisionId: string;
+      priceId: string;
+      quantity: number;
+      isUpgrade: boolean;
+      timing: PlanChangeTiming;
+    }
+  | { allowed: false; reason: string };
 
 // The worker side: what billing confirmed becomes catalog ownership. Each call is idempotent
 // per reference (a billing purchase or subscription id).
@@ -196,6 +225,14 @@ export interface CatalogFulfilment {
     reference: string;
     periodStart: Date;
     periodEnd: Date;
+    // The plan of the new period, when it changed at the renewal.
+    plan?: CatalogPlan;
+  }): Promise<void>;
+  // A change within the paid period: applied now with its allocation differential.
+  changeSubscription(input: {
+    organizationId: string;
+    reference: string;
+    plan: CatalogPlan;
   }): Promise<void>;
   endSubscription(input: { organizationId: string; reference: string }): Promise<void>;
   record(input: {

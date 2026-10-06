@@ -87,6 +87,10 @@ export class SyncCheckout {
           checkoutId: checkout.id,
           providerConfigurationId: configuration.id,
           provider: providerSubscription,
+          plan: {
+            catalogPriceId: checkout.toState().catalogPriceId,
+            quantity: checkout.toState().quantity,
+          },
           now,
         });
         await sales.insertSubscription(subscription);

@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { BILLING_CATALOG_FULFILMENT } from '@pilo-platform/billing';
 import {
   AdvanceBillingSubscription,
+  ChangeBillingSubscription,
   EndBillingSubscription,
   RecordBillingPurchase,
   StartBillingSubscription,
@@ -20,12 +21,14 @@ import { CatalogBillingFulfilment } from './catalog-billing-fulfilment.js';
         start: StartBillingSubscription,
         advance: AdvanceBillingSubscription,
         end: EndBillingSubscription,
-      ) => new CatalogBillingFulfilment(recordPurchase, start, advance, end),
+        change: ChangeBillingSubscription,
+      ) => new CatalogBillingFulfilment(recordPurchase, start, advance, end, change),
       inject: [
         RecordBillingPurchase,
         StartBillingSubscription,
         AdvanceBillingSubscription,
         EndBillingSubscription,
+        ChangeBillingSubscription,
       ],
     },
   ],

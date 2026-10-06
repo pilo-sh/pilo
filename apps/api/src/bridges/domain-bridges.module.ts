@@ -11,6 +11,7 @@ import {
   CATALOG_PERSON_RESOLVER,
   FindPrice,
   ListOrganizationAllocations,
+  PrepareBillingChange,
   PrepareBillingSale,
 } from '@pilo-platform/catalog';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo-platform/contact';
@@ -166,8 +167,9 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     },
     {
       provide: BILLING_CATALOG_SALES,
-      useFactory: (prepareSale: PrepareBillingSale) => new CatalogBillingSales(prepareSale),
-      inject: [PrepareBillingSale],
+      useFactory: (prepareSale: PrepareBillingSale, prepareChange: PrepareBillingChange) =>
+        new CatalogBillingSales(prepareSale, prepareChange),
+      inject: [PrepareBillingSale, PrepareBillingChange],
     },
     {
       provide: BILLING_PERSON_RESOLVER,

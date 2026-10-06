@@ -327,6 +327,35 @@ export type BillingSale =
     }
   | { sellable: false; reason: 'PRICE_NOT_FOUND' | 'NOT_SELLABLE' | 'GROUP_ALREADY_ACTIVE' };
 
+// A plan billing applies: the revision sold when billing knows it, otherwise the current
+// revision of the price's offer (a change made at the provider).
+export interface BillingPlan {
+  revisionId?: string;
+  priceId: string;
+  quantity: number;
+}
+
+export type BillingChange =
+  | {
+      allowed: true;
+      offerName: string;
+      revisionId: string;
+      priceId: string;
+      quantity: number;
+      isUpgrade: boolean;
+      // The catalog policy for this direction (upgradeTiming / downgradeTiming).
+      timing: ChangeTiming;
+    }
+  | {
+      allowed: false;
+      reason:
+        | 'SUBSCRIPTION_NOT_FOUND'
+        | 'PRICE_NOT_FOUND'
+        | 'NOT_SELLABLE'
+        | 'NOT_SAME_GROUP'
+        | 'NO_CHANGE';
+    };
+
 export interface RecordBillingPurchaseInput {
   organizationId: string;
   // The revision and price of the sale's snapshot, not the current ones.

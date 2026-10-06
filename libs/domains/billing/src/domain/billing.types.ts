@@ -11,6 +11,7 @@ import type {
   SCHEDULED_ACTION_STATUSES,
   SCHEDULED_ACTION_TYPES,
   SUBSCRIPTION_END_REASONS,
+  PLAN_CHANGE_TIMINGS,
 } from './billing.constants.js';
 
 export type BillingProviderName = (typeof BILLING_PROVIDERS)[number];
@@ -21,6 +22,7 @@ export type WebhookEventStatus = (typeof WEBHOOK_EVENT_STATUSES)[number];
 export type CheckoutStatus = (typeof CHECKOUT_STATUSES)[number];
 export type WebhookEventKind = (typeof WEBHOOK_EVENT_KINDS)[number];
 export type CheckoutMode = (typeof CHECKOUT_MODES)[number];
+export type PlanChangeTiming = (typeof PLAN_CHANGE_TIMINGS)[number];
 export type BillingSubscriptionStatus = (typeof BILLING_SUBSCRIPTION_STATUSES)[number];
 export type SubscriptionEndReason = (typeof SUBSCRIPTION_END_REASONS)[number];
 export type ScheduledActionType = (typeof SCHEDULED_ACTION_TYPES)[number];
@@ -155,6 +157,30 @@ export interface ProviderSubscription {
   currentPeriodStart: Date;
   currentPeriodEnd: Date;
   cancelAtPeriodEnd: boolean;
+  // What the provider bills now (one price per subscription).
+  externalPriceId: string;
+  quantity: number;
+}
+
+// The provider's current price, as a catalog price (through the configuration's mappings).
+export interface BillingPlan {
+  catalogPriceId: string;
+  quantity: number;
+}
+
+// A plan the catalog applies: with the revision sold when billing requested it.
+export interface CatalogPlan {
+  priceId: string;
+  revisionId?: string;
+  quantity: number;
+}
+
+// A change Platform asked the provider for, until the provider applies it.
+export interface PendingPlanChange extends BillingPlan {
+  revisionId: string;
+  externalPriceId: string;
+  timing: PlanChangeTiming;
+  requestedAt: Date;
 }
 
 // The financial relation of a paid subscription (ADR-009 § 5): billing is its clock; the catalog
@@ -167,6 +193,11 @@ export interface BillingSubscriptionState {
   externalSubscriptionId: string;
   // null until the catalog started it (a retry completes it).
   catalogSubscriptionId: string | null;
+  // The plan the catalog applies; null only for rows written before D4 (adopted on the next
+  // convergence).
+  catalogPriceId: string | null;
+  quantity: number | null;
+  pendingChange: PendingPlanChange | null;
   status: BillingSubscriptionStatus;
   // The last period the provider confirmed paid.
   currentPeriodStart: Date;
@@ -182,7 +213,10 @@ export interface BillingSubscriptionState {
 
 // What a convergence asks the catalog and the scheduler to do, outside billing's lock.
 export interface SubscriptionEffects {
-  advance: { start: Date; end: Date } | null;
+  // A new paid period, with the plan it was renewed on when that plan changed.
+  advance: { start: Date; end: Date; plan: CatalogPlan | null } | null;
+  // A plan changed within the period (IMMEDIATE): applied before any advance.
+  change: CatalogPlan | null;
   end: SubscriptionEndReason | null;
   pastDue: boolean;
   recovered: boolean;

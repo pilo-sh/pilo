@@ -21,6 +21,7 @@ import type {
   ProviderConfigurationState,
   WebhookEventState,
   WebhookEventStatus,
+  CatalogPlan,
 } from '../domain/billing.types.js';
 import { ProviderCredentialsRejectedError, WebhookSignatureError } from '../domain/errors.js';
 import { PriceMapping } from '../domain/price-mapping.js';
@@ -45,6 +46,7 @@ import type {
   ProviderEvent,
   WebhookHeaders,
   WebhookEventRepository,
+  CatalogChange,
 } from './billing.types.js';
 
 // In-memory adapters for unit tests.
@@ -108,6 +110,16 @@ export class InMemoryPriceMappings implements PriceMappingRepository {
         row.providerConfigurationId === providerConfigurationId,
     );
     return state ? PriceMapping.restore(state) : null;
+  }
+
+  async findByExternal(providerConfigurationId: string, externalPriceId: string) {
+    return this.rows
+      .filter(
+        (row) =>
+          row.providerConfigurationId === providerConfigurationId &&
+          row.externalPriceId === externalPriceId,
+      )
+      .map((row) => PriceMapping.restore(row));
   }
 
   async put(mapping: PriceMapping) {
@@ -226,6 +238,10 @@ export class FakeProvider implements BillingProvider {
       currency: price?.currency.toLowerCase() ?? null,
     });
     this.world.modes.set(id, input.mode);
+    this.world.sessionPlans.set(id, {
+      externalPriceId: input.externalPriceId,
+      quantity: input.quantity,
+    });
     this.world.successUrls.push(input.successUrl);
     return { externalSessionId: id, url: `https://pay.example.test/${id}` };
   }
@@ -236,6 +252,23 @@ export class FakeProvider implements BillingProvider {
 
   async retrieveSubscription(externalSubscriptionId: string) {
     return { ...this.world.subscriptions.get(externalSubscriptionId)! };
+  }
+
+  async changeSubscription(
+    externalSubscriptionId: string,
+    change: { externalPriceId: string; quantity: number; timing: 'IMMEDIATE' | 'NEXT_PERIOD' },
+  ) {
+    this.world.changes.push({ externalSubscriptionId, ...change });
+    const plan = { externalPriceId: change.externalPriceId, quantity: change.quantity };
+    if (change.timing === 'NEXT_PERIOD') {
+      this.world.scheduled.set(externalSubscriptionId, plan);
+      return;
+    }
+    this.world.scheduled.delete(externalSubscriptionId);
+    // The prorated invoice must be paid for the change to apply (pending_if_incomplete).
+    if (!this.world.declineProrations) {
+      Object.assign(this.world.subscriptions.get(externalSubscriptionId)!, plan);
+    }
   }
 
   async cancelSubscription(externalSubscriptionId: string, timing: { atPeriodEnd: boolean }) {
@@ -278,6 +311,17 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly modes = new Map<string, CheckoutMode>();
   readonly subscriptions = new Map<string, ProviderSubscription>();
   readonly cancellations: { externalSubscriptionId: string; atPeriodEnd: boolean }[] = [];
+  readonly sessionPlans = new Map<string, { externalPriceId: string; quantity: number }>();
+  readonly changes: {
+    externalSubscriptionId: string;
+    externalPriceId: string;
+    quantity: number;
+    timing: string;
+  }[] = [];
+  // Changes planned for the renewal, by subscription.
+  readonly scheduled = new Map<string, { externalPriceId: string; quantity: number }>();
+  // Prorated invoices of IMMEDIATE changes are not paid: nothing changes.
+  declineProrations = false;
 
   // The customer pays: the session completes with a payment, or with a subscription whose first
   // period is paid.
@@ -294,19 +338,22 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
         currentPeriodStart: period!.start,
         currentPeriodEnd: period!.end,
         cancelAtPeriodEnd: false,
+        ...this.sessionPlans.get(sessionId)!,
       });
     } else {
       session.externalPaymentId = `pi_${sessionId}`;
     }
   }
 
-  // The provider renews: the next period is paid.
+  // The provider renews: the next period is paid, on the plan scheduled for it if any.
   renew(subscriptionId: string, period: { start: Date; end: Date }) {
     Object.assign(this.subscriptions.get(subscriptionId)!, {
       status: 'active',
       currentPeriodStart: period.start,
       currentPeriodEnd: period.end,
+      ...this.scheduled.get(subscriptionId),
     });
+    this.scheduled.delete(subscriptionId);
   }
 
   // A renewal payment failed; the provider retries.
@@ -516,8 +563,17 @@ export class FakeCatalogSales implements CatalogSales, CatalogFulfilment {
   readonly recorded = new Map<string, { revisionId: string; priceId: string; quantity: number }>();
   readonly subscriptions = new Map<
     string,
-    { priceId: string; periods: { start: Date; end: Date }[]; ended: boolean }
+    {
+      priceId: string;
+      quantity: number;
+      periods: { start: Date; end: Date }[];
+      // Plans applied after the start: now (with a differential) or at a renewal.
+      changes: { at: 'NOW' | 'RENEWAL'; priceId: string; revisionId?: string; quantity: number }[];
+      ended: boolean;
+    }
   >();
+  // priceId → what the catalog answers for a change to it.
+  readonly changeAnswers = new Map<string, CatalogChange>();
 
   async startSubscription(input: {
     organizationId: string;
@@ -531,7 +587,9 @@ export class FakeCatalogSales implements CatalogSales, CatalogFulfilment {
     if (!this.subscriptions.has(input.reference)) {
       this.subscriptions.set(input.reference, {
         priceId: input.priceId,
+        quantity: input.quantity,
         periods: [{ start: input.periodStart, end: input.periodEnd }],
+        changes: [],
         ended: false,
       });
     }
@@ -543,11 +601,46 @@ export class FakeCatalogSales implements CatalogSales, CatalogFulfilment {
     reference: string;
     periodStart: Date;
     periodEnd: Date;
+    plan?: CatalogPlan;
   }) {
     const subscription = this.subscriptions.get(input.reference)!;
     if (input.periodEnd > subscription.periods.at(-1)!.end) {
       subscription.periods.push({ start: input.periodStart, end: input.periodEnd });
+      if (input.plan) {
+        this.applyPlan(input.reference, 'RENEWAL', input.plan);
+      }
     }
+  }
+
+  async changeSubscription(input: {
+    organizationId: string;
+    reference: string;
+    plan: CatalogPlan;
+  }) {
+    this.applyPlan(input.reference, 'NOW', input.plan);
+  }
+
+  async prepareChange(input: {
+    organizationId: string;
+    reference: string;
+    priceId: string;
+    quantity?: number;
+  }): Promise<CatalogChange> {
+    const answer = this.changeAnswers.get(input.priceId);
+    if (!answer) {
+      return { allowed: false, reason: 'PRICE_NOT_FOUND' };
+    }
+    return answer.allowed ? { ...answer, quantity: input.quantity ?? answer.quantity } : answer;
+  }
+
+  private applyPlan(reference: string, at: 'NOW' | 'RENEWAL', plan: CatalogPlan) {
+    const subscription = this.subscriptions.get(reference)!;
+    if (subscription.priceId === plan.priceId && subscription.quantity === plan.quantity) {
+      return;
+    }
+    subscription.priceId = plan.priceId;
+    subscription.quantity = plan.quantity;
+    subscription.changes.push({ at, ...plan });
   }
 
   async endSubscription(input: { organizationId: string; reference: string }) {

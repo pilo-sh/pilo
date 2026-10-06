@@ -4,6 +4,7 @@ import { CommerceEngine } from './application/commerce-engine.js';
 import { COMMERCE_STORE } from './application/catalog.constants.js';
 import type { CommerceStore } from './application/catalog.types.js';
 import { AdvanceBillingSubscription } from './application/advance-billing-subscription.js';
+import { ChangeBillingSubscription } from './application/change-billing-subscription.js';
 import { EndBillingSubscription } from './application/end-billing-subscription.js';
 import { RecordBillingPurchase } from './application/record-billing-purchase.js';
 import { StartBillingSubscription } from './application/start-billing-subscription.js';
@@ -40,6 +41,12 @@ import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.
       inject: [COMMERCE_STORE, CommerceEngine],
     },
     {
+      provide: ChangeBillingSubscription,
+      useFactory: (store: CommerceStore, engine: CommerceEngine) =>
+        new ChangeBillingSubscription(store, engine),
+      inject: [COMMERCE_STORE, CommerceEngine],
+    },
+    {
       provide: EndBillingSubscription,
       useFactory: (store: CommerceStore, engine: CommerceEngine) =>
         new EndBillingSubscription(store, engine),
@@ -50,6 +57,7 @@ import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.
     RecordBillingPurchase,
     StartBillingSubscription,
     AdvanceBillingSubscription,
+    ChangeBillingSubscription,
     EndBillingSubscription,
   ],
 })

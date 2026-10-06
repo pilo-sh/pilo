@@ -12,6 +12,8 @@ import {
 import { AddPrice } from './add-price.js';
 import { BrowseCatalog } from './browse-catalog.js';
 import { CancelSubscription } from './cancel-subscription.js';
+import { ChangeBillingSubscription } from './change-billing-subscription.js';
+import { PrepareBillingChange } from './prepare-billing-change.js';
 import { ChangeSubscription } from './change-subscription.js';
 import { CommerceEngine } from './commerce-engine.js';
 import { CreateMarket } from './create-market.js';
@@ -125,6 +127,8 @@ function setup() {
     startBilling: new StartBillingSubscription(store, engine, clock),
     advanceBilling: new AdvanceBillingSubscription(store, engine, clock),
     endBilling: new EndBillingSubscription(store, engine, clock),
+    prepareChange: new PrepareBillingChange(store, engine, clock),
+    changeBilling: new ChangeBillingSubscription(store, engine, clock),
     refund: new RefundPurchase(store, engine, clock),
     migrate: new MigrateRevision(offers, revisions, store, engine, clock),
     describe: describeCommerce,
@@ -778,6 +782,95 @@ describe('subscriptions managed by billing', () => {
     ).resolves.toEqual({ ended: false });
     view = await context.describe.execute({ organizationId: 'org_x' });
     expect(view.primaryOffer?.offer.key).toBe('FREE');
+  });
+});
+
+describe('billing plan changes (D4)', () => {
+  it('checks a change, applies it now with a differential, or at the renewal', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    const team = await offerIn(context, 'TEAM', 'main', 25_000, 9900);
+    const elsewhere = await offerIn(context, 'SOLO', null, 0, 500);
+    const sale = await context.prepareSale.execute({
+      organizationId: 'org_x',
+      priceId: prices.monthly.id,
+    });
+    if (!sale.sellable) {
+      throw new Error('expected a sellable price');
+    }
+    const periodEnd = new Date('2026-02-12T00:00:00Z');
+    await context.startBilling.execute({
+      organizationId: 'org_x',
+      revisionId: sale.revisionId,
+      priceId: sale.priceId,
+      quantity: 1,
+      reference: 'bsb_1',
+      periodStart: new Date('2026-01-12T00:00:00Z'),
+      periodEnd,
+    });
+    const prepare = (priceId: string, reference = 'bsb_1') =>
+      context.prepareChange.execute({ organizationId: 'org_x', reference, priceId });
+    await expect(prepare(prices.monthly.id)).resolves.toEqual({
+      allowed: false,
+      reason: 'NO_CHANGE',
+    });
+    await expect(prepare(elsewhere.id)).resolves.toEqual({
+      allowed: false,
+      reason: 'NOT_SAME_GROUP',
+    });
+    await expect(prepare('prc_none')).resolves.toEqual({
+      allowed: false,
+      reason: 'PRICE_NOT_FOUND',
+    });
+    await expect(prepare(team.id, 'bsb_other')).resolves.toEqual({
+      allowed: false,
+      reason: 'SUBSCRIPTION_NOT_FOUND',
+    });
+    const upgrade = await prepare(team.id);
+    expect(upgrade).toMatchObject({
+      allowed: true,
+      offerName: 'TEAM',
+      quantity: 1,
+      isUpgrade: true,
+      timing: 'IMMEDIATE',
+    });
+    if (!upgrade.allowed) {
+      throw new Error('expected an allowed change');
+    }
+
+    // The provider confirmed the upgrade: TEAM now, the differential once.
+    const change = () =>
+      context.changeBilling.execute({
+        organizationId: 'org_x',
+        reference: 'bsb_1',
+        plan: { revisionId: upgrade.revisionId, priceId: team.id, quantity: 1 },
+      });
+    await expect(change()).resolves.toEqual({ changed: true });
+    await expect(change()).resolves.toEqual({ changed: false });
+    let view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.primaryOffer?.offer.key).toBe('TEAM');
+    expect(credits(view)).toBe(25_000);
+
+    // A downgrade waits for the renewal: TEAM until then, PRO allocations after.
+    await expect(prepare(prices.monthly.id)).resolves.toMatchObject({
+      allowed: true,
+      isUpgrade: false,
+      timing: 'NEXT_PERIOD',
+    });
+    context.travel(31);
+    const renew = () =>
+      context.advanceBilling.execute({
+        organizationId: 'org_x',
+        reference: 'bsb_1',
+        periodStart: periodEnd,
+        periodEnd: new Date('2026-03-12T00:00:00Z'),
+        plan: { priceId: prices.monthly.id, quantity: 1 },
+      });
+    await expect(renew()).resolves.toEqual({ advanced: true });
+    await expect(renew()).resolves.toEqual({ advanced: false });
+    view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.primaryOffer?.offer.key).toBe('PRO');
+    expect(credits(view)).toBe(10_000);
   });
 });
 

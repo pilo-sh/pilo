@@ -11,6 +11,7 @@ import {
   URL_TEMPLATE_MAX_LENGTH,
   WEBHOOK_EVENT_KINDS,
   BILLING_SUBSCRIPTION_STATUSES,
+  PLAN_CHANGE_TIMINGS,
   SUBSCRIPTION_END_REASONS,
   WEBHOOK_EVENT_STATUSES,
   CHECKOUT_MODES,
@@ -157,8 +158,31 @@ export const cancelSubscriptionSchema = z.strictObject({
   }),
 });
 
+export const changeSubscriptionSchema = z.strictObject({
+  priceId: z.string().min(1).meta({
+    description:
+      'A recurring catalog price of the same offer, or of an offer of the same SINGLE group.',
+  }),
+  quantity: z.number().int().min(1).optional().meta({ description: 'Unchanged when left out.' }),
+  effective: z.enum(PLAN_CHANGE_TIMINGS).optional().meta({
+    description:
+      'IMMEDIATE: prorated and invoiced now, applied once that invoice is paid. NEXT_PERIOD: at the renewal. Defaults to the catalog policy (upgradeTiming / downgradeTiming).',
+  }),
+});
+
 export const billingSubscriptionResponseSchema = z.object({
   id: z.string().meta({ example: SUBSCRIPTION_ID_EXAMPLE }),
+  priceId: z.string().nullable().meta({ description: 'The catalog price billed now.' }),
+  quantity: z.number().int().nullable(),
+  pendingChange: z
+    .object({
+      priceId: z.string(),
+      quantity: z.number().int(),
+      effective: z.enum(PLAN_CHANGE_TIMINGS),
+      requestedAt: z.iso.datetime(),
+    })
+    .nullable()
+    .meta({ description: 'A change asked to the provider, until the provider applies it.' }),
   status: z.enum(BILLING_SUBSCRIPTION_STATUSES).meta({
     description: 'PAST_DUE: a renewal failed, the provider retries and rights stay during grace.',
   }),
@@ -171,6 +195,7 @@ export const billingSubscriptionResponseSchema = z.object({
 });
 
 export const CANCEL_SUBSCRIPTION_OPENAPI = toOpenApiSchema(cancelSubscriptionSchema, 'input');
+export const CHANGE_SUBSCRIPTION_OPENAPI = toOpenApiSchema(changeSubscriptionSchema, 'input');
 export const BILLING_SUBSCRIPTION_OPENAPI = toOpenApiSchema(billingSubscriptionResponseSchema);
 export const BILLING_SUBSCRIPTION_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(billingSubscriptionResponseSchema) }),

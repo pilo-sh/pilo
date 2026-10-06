@@ -1,6 +1,6 @@
 # Platform — Billing : paiement des offres
 
-> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation. D4 et D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements d'offre, de prix ou de quantité. D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
 
@@ -197,12 +197,33 @@ POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/cancel { atPe
 ### 5.5 Changement d'offre, de prix ou de quantité — D4
 
 ```text
-BFF ── changement ──▶ Billing ── demande au prestataire ──▶ confirmé ──▶ ChangeSubscription (catalog)
+POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/change { priceId, quantity?, effective? }   → 202
 ```
 
-- Le moment du changement suit les politiques du catalogue (`upgradeTiming`, `downgradeTiming`) : `IMMEDIATE` (le prestataire facture le prorata, le catalogue accorde le différentiel) ou `NEXT_PERIOD` (programmé à la fin de période des deux côtés).
+Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce que le prestataire facture**.
+
+```text
+1. billing.manage ; abonnement ACTIVE et sans fin demandée        sinon 422 CHANGE_NOT_ALLOWED (PAST_DUE, ENDING)
+2. le catalogue dit si et comment (PrepareBillingChange)          même offre ou offre du même groupe SINGLE, vendable,
+                                                                  différente du plan actuel ; montée ou descente ;
+                                                                  moment par défaut : upgradeTiming / downgradeTiming
+3. prix associé dans la configuration de l'abonnement             sinon PRICE_NOT_MAPPED
+4. billing note le changement demandé (révision vendue, prix, quantité, moment), le demande au prestataire,
+   puis planifie une synchronisation
+   IMMEDIATE    prorata facturé tout de suite ; appliqué seulement si cette facture est payée
+                (Stripe : payment_behavior pending_if_incomplete)
+   NEXT_PERIOD  programmé à la fin de la période payée (Stripe : subscription schedule) ; rien ne change avant
+5. le worker relit l'abonnement (prix et quantité facturés) et converge
+   changé dans la période       → changement IMMEDIATE au catalogue (différentiel d'allocations)
+   changé au renouvellement     → le catalogue avance à la nouvelle période avec le nouveau plan (pas de différentiel)
+```
+
+- La révision appliquée est celle vendue au moment de la demande quand le prestataire facture ce qui a été demandé ; sinon (tableau de bord du prestataire, portail en D5), la révision courante de l'offre du prix. Un changement fait ailleurs converge donc de la même façon.
+- Un prix facturé sans correspondance échoue visiblement dans l'inbox (`FAILED`), puis réussit au retry une fois le prix associé.
+- La réponse (`202`) expose `pendingChange` jusqu'à ce que le prestataire applique le changement ; une facture de prorata impayée ne change rien, et la demande s'éteint au renouvellement suivant.
 - Le prorata financier appartient au prestataire ; le différentiel de crédits au catalogue. Aucun des deux ne calcule l'autre.
-- Si le prestataire refuse ou échoue, le catalogue ne change pas.
+- Si le prestataire refuse ou échoue, le catalogue ne change pas. L'admin ne modifie toujours pas un abonnement payé directement (`409 SUBSCRIPTION_BILLING_MANAGED`).
+- Hors périmètre : annuler un changement programmé.
 
 ### 5.6 Remboursement
 
@@ -260,7 +281,7 @@ GET  /v1/organizations/{id}/checkouts/{checkoutId}          statut, pour la page
 POST /v1/organizations/{id}/billing/portal                  → { url }                      (D5)
 GET  /v1/organizations/{id}/billing/subscriptions          abonnements payés              (D3)
 POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel   → 202                     (D3)
-POST /v1/organizations/{id}/billing/subscriptions/{id}/change                              (D4)
+POST /v1/organizations/{id}/billing/subscriptions/{id}/change   → 202                     (D4)
 GET  /v1/organizations/{id}/billing                         compte, abonnements payés, paiements récents
 
 Public

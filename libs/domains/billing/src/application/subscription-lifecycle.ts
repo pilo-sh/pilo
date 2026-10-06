@@ -69,12 +69,22 @@ export class SubscriptionLifecycle {
   ): Promise<void> {
     const { store, catalog } = this.deps;
     const now = this.deps.clock?.() ?? new Date();
+    // A change within the period first (its differential), then a new period (with the plan
+    // it was renewed on).
+    if (effects.change) {
+      await catalog.changeSubscription({
+        organizationId,
+        reference: subscription.id,
+        plan: effects.change,
+      });
+    }
     if (effects.advance) {
       await catalog.advanceSubscription({
         organizationId,
         reference: subscription.id,
         periodStart: effects.advance.start,
         periodEnd: effects.advance.end,
+        ...(effects.advance.plan ? { plan: effects.advance.plan } : {}),
       });
     }
     if (effects.end) {

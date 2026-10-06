@@ -15,6 +15,7 @@ import {
 import {
   AdvanceBillingSubscription,
   CatalogWorkerModule,
+  ChangeBillingSubscription,
   EndBillingSubscription,
   RecordBillingPurchase,
   StartBillingSubscription,
@@ -93,11 +94,16 @@ const eventually = async <T>(read: () => Promise<T>, done: (value: T) => boolean
 };
 // Stripe's dates are in seconds.
 const unix = (date: Date) => Math.floor(date.getTime() / 1000);
-const stripeSubscription = (id: string, period: { start: Date; end: Date }) => ({
+const stripeSubscription = (
+  id: string,
+  period: { start: Date; end: Date },
+  plan = { price: 'price_pro', quantity: 1 },
+) => ({
   id,
   object: 'subscription',
   status: 'active',
   cancel_at_period_end: false,
+  schedule: null as string | null,
   start_date: unix(period.start),
   items: {
     object: 'list',
@@ -105,12 +111,25 @@ const stripeSubscription = (id: string, period: { start: Date; end: Date }) => (
       {
         id: `si_${id}`,
         object: 'subscription_item',
+        price: { id: plan.price, object: 'price' },
+        quantity: plan.quantity,
         current_period_start: unix(period.start),
         current_period_end: unix(period.end),
       },
     ],
   },
 });
+// The single item of a fake Stripe subscription.
+const itemOf = (subscription: Record<string, unknown>) =>
+  (
+    subscription.items as {
+      data: {
+        price: { id: string };
+        quantity: number;
+        current_period_end: number;
+      }[];
+    }
+  ).data[0]!;
 // Stripe signs `<timestamp>.<raw body>` with the endpoint's secret.
 const signed = (payload: string, secret = 'whsec_pilo') => {
   const timestamp = Math.floor(Date.now() / 1000);
@@ -538,6 +557,28 @@ describe('Platform API', () => {
       })
       .expect(200);
     return pro;
+  };
+  // TEAM in the main group, sold through Stripe like PRO.
+  const addTeamPlan = async () => {
+    await createOffer({
+      key: 'TEAM',
+      kind: 'plan',
+      name: 'Team',
+      groupKey: 'main',
+      allocations: [creditsPerMonth(25_000)],
+    });
+    const team = await addPrice('TEAM', {
+      type: 'recurring',
+      amount: 9900,
+      currency: 'EUR',
+      interval: 'month',
+    });
+    await http()
+      .put(`/v1/admin/billing/prices/${team.id}`)
+      .set(admin)
+      .send({ externalPriceId: 'price_team' })
+      .expect(200);
+    return team;
   };
   const setUpUsage = async () => {
     for (const meter of [
@@ -3439,7 +3480,15 @@ describe('Platform API', () => {
     // The fake Stripe account's checkout sessions and subscriptions, as Stripe would return them.
     const sessions = new Map<string, Record<string, unknown>>();
     const subscriptions = new Map<string, Record<string, unknown>>();
-    const PRICE_AMOUNTS: Record<string, number> = { price_pack: 2000, price_pro: 2900 };
+    const PRICE_AMOUNTS: Record<string, number> = {
+      price_pack: 2000,
+      price_pro: 2900,
+      price_team: 9900,
+    };
+    // Subscription schedules (changes at the renewal), by id.
+    const schedules = new Map<string, Record<string, unknown>>();
+    // Prorated invoices of immediate changes are declined: Stripe keeps the old price.
+    let declineProrations = false;
     let worker: INestApplicationContext;
 
     beforeAll(async () => {
@@ -3475,6 +3524,17 @@ describe('Platform API', () => {
             currency: 'eur',
             type: 'recurring',
             unit_amount: 2900,
+            recurring: { interval: 'month', interval_count: 1 },
+          });
+        }
+        if (path === '/v1/prices/price_team') {
+          return json({
+            id: 'price_team',
+            object: 'price',
+            active: true,
+            currency: 'eur',
+            type: 'recurring',
+            unit_amount: 9900,
             recurring: { interval: 'month', interval_count: 1 },
           });
         }
@@ -3514,9 +3574,51 @@ describe('Platform API', () => {
             subscription.status = 'canceled';
           } else if (init?.method === 'POST') {
             const form = new URLSearchParams(String(init.body));
-            subscription.cancel_at_period_end = form.get('cancel_at_period_end') === 'true';
+            const price = form.get('items[0][price]');
+            if (price) {
+              // An immediate change: applied once its prorated invoice is paid.
+              expect(form.get('payment_behavior')).toBe('pending_if_incomplete');
+              if (!declineProrations) {
+                Object.assign(itemOf(subscription), {
+                  price: { id: price, object: 'price' },
+                  quantity: Number(form.get('items[0][quantity]')),
+                });
+              }
+            } else {
+              subscription.cancel_at_period_end = form.get('cancel_at_period_end') === 'true';
+            }
           }
           return json(subscription);
+        }
+        // A change at the renewal: a schedule created from the subscription, then its phases.
+        if (path === '/v1/subscription_schedules' && init?.method === 'POST') {
+          const form = new URLSearchParams(String(init.body));
+          const from = subscriptions.get(form.get('from_subscription') ?? '')!;
+          const schedule = {
+            id: `sub_sched_${schedules.size + 1}`,
+            object: 'subscription_schedule',
+            subscription: from.id,
+            current_phase: {
+              start_date: from.start_date,
+              end_date: itemOf(from).current_period_end,
+            },
+            phases: [{ start_date: from.start_date }],
+          };
+          schedules.set(schedule.id, schedule);
+          from.schedule = schedule.id;
+          return json(schedule);
+        }
+        const scheduleId = /^\/v1\/subscription_schedules\/(\w+)$/.exec(path)?.[1];
+        const schedule = scheduleId ? schedules.get(scheduleId) : undefined;
+        if (schedule) {
+          if (init?.method === 'POST') {
+            const form = new URLSearchParams(String(init.body));
+            schedule.next = {
+              price: form.get('phases[1][items][0][price]'),
+              quantity: Number(form.get('phases[1][items][0][quantity]')),
+            };
+          }
+          return json(schedule);
         }
         return stripeError(404, 'No such object');
       });
@@ -3532,6 +3634,7 @@ describe('Platform API', () => {
               start: StartBillingSubscription,
               advance: AdvanceBillingSubscription,
               end: EndBillingSubscription,
+              change: ChangeBillingSubscription,
             ): BillingCatalogFulfilment => ({
               record: (input) => recordPurchase.execute(input),
               startSubscription: (input) => start.execute(input),
@@ -3541,12 +3644,16 @@ describe('Platform API', () => {
               endSubscription: async (input) => {
                 await end.execute(input);
               },
+              changeSubscription: async (input) => {
+                await change.execute(input);
+              },
             }),
             inject: [
               RecordBillingPurchase,
               StartBillingSubscription,
               AdvanceBillingSubscription,
               EndBillingSubscription,
+              ChangeBillingSubscription,
             ],
           },
         ],
@@ -3581,6 +3688,8 @@ describe('Platform API', () => {
     beforeEach(() => {
       sessions.clear();
       subscriptions.clear();
+      schedules.clear();
+      declineProrations = false;
     });
 
     it('turns a paid credit pack into one purchase and its credits, from the provider only', async () => {
@@ -3713,24 +3822,41 @@ describe('Platform API', () => {
       ]);
     });
 
+    // Stripe renews, on the plan its schedule planned for the new period if any.
     const renewed = (id: string, period: { start: Date; end: Date }) => {
       const subscription = subscriptions.get(id)!;
+      const current = itemOf(subscription);
+      const planned = subscription.schedule
+        ? (schedules.get(subscription.schedule as string)?.next as
+            | { price: string; quantity: number }
+            | undefined)
+        : undefined;
       subscription.status = 'active';
-      subscription.items = stripeSubscription(id, period).items;
+      subscription.schedule = null;
+      subscription.items = stripeSubscription(
+        id,
+        period,
+        planned ?? { price: current.price.id, quantity: current.quantity },
+      ).items;
     };
     // Subscribes to PRO and pays its first period at Stripe.
     const subscribeToPro = async (
       z: Awaited<ReturnType<typeof organizationOf>>,
       priceId: string,
       period: { start: Date; end: Date },
+      plan = { price: 'price_pro', quantity: 1 },
     ) => {
       const checkouts = `/v1/organizations/${z.organizationId}/checkouts`;
       const created = await http().post(checkouts).set(z.owner.as()).send({ priceId }).expect(201);
-      expect(created.body).toMatchObject({ mode: 'subscription', status: 'PENDING', amount: 2900 });
+      expect(created.body).toMatchObject({
+        mode: 'subscription',
+        status: 'PENDING',
+        amount: PRICE_AMOUNTS[plan.price],
+      });
       // The browser comes back before the provider confirms: nothing changes.
       await http().get(`${checkouts}/${created.body.id}`).set(z.owner.as()).expect(200);
       expect(await primaryOffer(z)).toBe('FREE');
-      subscriptions.set('sub_test_1', stripeSubscription('sub_test_1', period));
+      subscriptions.set('sub_test_1', stripeSubscription('sub_test_1', period, plan));
       Object.assign(sessions.get('cs_test_1')!, {
         status: 'complete',
         payment_status: 'paid',
@@ -3978,6 +4104,112 @@ describe('Platform API', () => {
         'PERSONAL',
       ]);
       expect(after[1].id).not.toBe(z.organizationId);
+    });
+
+    it('upgrades now, only once the prorated invoice is paid, with the differential once', async () => {
+      const z = await organizationOf('Noa', '203.0.113.106');
+      const pro = await setUpPaidPlans();
+      const team = await addTeamPlan();
+      await subscribeToPro(z, pro.id, {
+        start: new Date(Date.now() - 60_000),
+        end: new Date(Date.now() + 30 * DAY_MS),
+      });
+      const [subscription] = await billingSubscriptions(z);
+      const change = `/v1/organizations/${z.organizationId}/billing/subscriptions/${subscription.id}/change`;
+      const refused = await http()
+        .post(change)
+        .set(z.owner.as())
+        .send({ priceId: pro.id })
+        .expect(422);
+      expect(refused.body).toMatchObject({
+        code: 'CHANGE_NOT_ALLOWED',
+        details: { reason: 'NO_CHANGE' },
+      });
+
+      // Declined first: Stripe keeps PRO, so does the catalog.
+      declineProrations = true;
+      const declined = await http()
+        .post(change)
+        .set(z.owner.as())
+        .send({ priceId: team.id })
+        .expect(202);
+      expect(declined.body.pendingChange).toMatchObject({
+        priceId: team.id,
+        quantity: 1,
+        effective: 'IMMEDIATE',
+      });
+      await eventually(
+        async () =>
+          (
+            await pool.query(
+              'select count(*)::int as n from pgboss.job where name = $1 and state = $2',
+              ['billing.sync-subscription', 'completed'],
+            )
+          ).rows[0].n,
+        (n) => n >= 1,
+      );
+      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000]);
+
+      // Paid: TEAM now, the differential once.
+      declineProrations = false;
+      await http().post(change).set(z.owner.as()).send({ priceId: team.id }).expect(202);
+      const [changed] = await eventually(
+        () => billingSubscriptions(z),
+        (items) => items[0].priceId === team.id,
+      );
+      expect(changed).toMatchObject({ priceId: team.id, quantity: 1, pendingChange: null });
+      expect(await primaryOffer(z)).toBe('TEAM');
+      await deliverEvent('evt_d4_updated', 'customer.subscription.updated', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000, 15_000]);
+    });
+
+    it('downgrades at the renewal: TEAM until then, PRO allocations after', async () => {
+      const z = await organizationOf('Ivo', '203.0.113.107');
+      const pro = await setUpPaidPlans();
+      const team = await addTeamPlan();
+      // The paid TEAM period ends now.
+      const first = {
+        start: new Date(Date.now() - 30 * DAY_MS),
+        end: new Date(Date.now() - 60_000),
+      };
+      await subscribeToPro(z, team.id, first, { price: 'price_team', quantity: 1 });
+      expect(await primaryOffer(z)).toBe('TEAM');
+      const [subscription] = await billingSubscriptions(z);
+      // A downgrade follows the catalog policy: at the renewal.
+      const requested = await http()
+        .post(
+          `/v1/organizations/${z.organizationId}/billing/subscriptions/${subscription.id}/change`,
+        )
+        .set(z.owner.as())
+        .send({ priceId: pro.id })
+        .expect(202);
+      expect(requested.body.pendingChange).toMatchObject({
+        priceId: pro.id,
+        effective: 'NEXT_PERIOD',
+      });
+      expect(subscriptions.get('sub_test_1')!.schedule).toBe('sub_sched_1');
+      await deliverEvent('evt_d4_scheduled', 'customer.subscription.updated', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect(await primaryOffer(z)).toBe('TEAM');
+
+      // Stripe renews on PRO.
+      renewed('sub_test_1', { start: first.end, end: new Date(first.end.getTime() + 30 * DAY_MS) });
+      await deliverEvent('evt_d4_renewed', 'invoice.paid', invoiceOf('sub_test_1'));
+      await processed();
+      expect(await primaryOffer(z)).toBe('PRO');
+      expect((await billingSubscriptions(z))[0]).toMatchObject({
+        priceId: pro.id,
+        pendingChange: null,
+      });
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000, 25_000]);
     });
 
     it('lets only billing managers pay, for mapped prices', async () => {

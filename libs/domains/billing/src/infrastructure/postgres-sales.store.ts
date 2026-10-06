@@ -11,6 +11,7 @@ import { ScheduledAction } from '../domain/scheduled-action.js';
 import type { BillingCustomerState } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
 import { SALES_LOCK_NAMESPACE } from './billing.constants.js';
+import type { BillingSubscriptionRow } from './billing.types.js';
 import {
   billingCheckouts,
   billingCustomers,
@@ -146,7 +147,7 @@ export class PostgresSalesStore implements SalesStore {
           .select()
           .from(billingSubscriptions)
           .where(eq(billingSubscriptions.checkoutId, checkoutId));
-        return row ? BillingSubscription.restore(row) : null;
+        return row ? toBillingSubscription(row) : null;
       },
       findSubscription: async (id) => {
         const [row] = await tx
@@ -158,7 +159,7 @@ export class PostgresSalesStore implements SalesStore {
               eq(billingSubscriptions.id, id),
             ),
           );
-        return row ? BillingSubscription.restore(row) : null;
+        return row ? toBillingSubscription(row) : null;
       },
       findSubscriptionByExternal: async (providerConfigurationId, externalSubscriptionId) => {
         const [row] = await tx
@@ -171,7 +172,7 @@ export class PostgresSalesStore implements SalesStore {
               eq(billingSubscriptions.externalSubscriptionId, externalSubscriptionId),
             ),
           );
-        return row ? BillingSubscription.restore(row) : null;
+        return row ? toBillingSubscription(row) : null;
       },
       listSubscriptions: async () =>
         (
@@ -180,13 +181,13 @@ export class PostgresSalesStore implements SalesStore {
             .from(billingSubscriptions)
             .where(eq(billingSubscriptions.organizationId, organizationId))
             .orderBy(asc(billingSubscriptions.createdAt))
-        ).map((row) => BillingSubscription.restore(row)),
+        ).map((row) => toBillingSubscription(row)),
       insertSubscription: async (subscription) => {
-        await tx.insert(billingSubscriptions).values(subscription.toState());
+        await tx.insert(billingSubscriptions).values(toSubscriptionRow(subscription));
       },
       saveSubscription: async (subscription) => {
-        const { id, ...state } = subscription.toState();
-        await tx.update(billingSubscriptions).set(state).where(eq(billingSubscriptions.id, id));
+        const { id, ...row } = toSubscriptionRow(subscription);
+        await tx.update(billingSubscriptions).set(row).where(eq(billingSubscriptions.id, id));
       },
       insertAction: async (action) => {
         const inserted = await tx
@@ -229,4 +230,25 @@ export class PostgresSalesStore implements SalesStore {
       },
     };
   }
+}
+
+// The pending change is stored as jsonb: its date as an ISO string.
+function toSubscriptionRow(subscription: BillingSubscription) {
+  const { pendingChange, ...state } = subscription.toState();
+  return {
+    ...state,
+    pendingChange: pendingChange
+      ? { ...pendingChange, requestedAt: pendingChange.requestedAt.toISOString() }
+      : null,
+  };
+}
+
+function toBillingSubscription(row: BillingSubscriptionRow): BillingSubscription {
+  const { pendingChange, ...state } = row;
+  return BillingSubscription.restore({
+    ...state,
+    pendingChange: pendingChange
+      ? { ...pendingChange, requestedAt: new Date(pendingChange.requestedAt) }
+      : null,
+  });
 }

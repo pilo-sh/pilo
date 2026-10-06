@@ -1,19 +1,21 @@
 import type { SecretCipher } from '@pilo-platform/encryption';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import { providerFor } from './provider-for.js';
+import { providerPlan } from './provider-plan.js';
 import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
 import type {
   BillingProvidersRegistry,
   Clock,
+  PriceMappingRepository,
   ProviderConfigurationRepository,
   SalesStore,
   SyncSubscriptionJob,
 } from './billing.types.js';
 
-// Handles SUBSCRIPTION_UPDATED events (renewals paid or failed, cancellations, ends) and sync
-// jobs in the worker: it re-reads the exact subscription at the provider of its configuration,
-// converges the billing subscription, then applies the effects to the catalog and the
-// scheduler. Only a period the provider confirms paid advances the catalog.
+// Handles SUBSCRIPTION_UPDATED events (renewals paid or failed, plan changes, cancellations,
+// ends) and sync jobs in the worker: it re-reads the exact subscription at the provider of its
+// configuration, converges the billing subscription, then applies the effects to the catalog
+// and the scheduler. Only a period or a plan the provider confirms reaches the catalog.
 export class SyncSubscription {
   constructor(
     private readonly deps: {
@@ -22,6 +24,7 @@ export class SyncSubscription {
       cipher: SecretCipher;
       store: SalesStore;
       lifecycle: SubscriptionLifecycle;
+      mappings: PriceMappingRepository;
       clock?: Clock;
     },
   ) {}
@@ -52,6 +55,14 @@ export class SyncSubscription {
       input.externalSubscriptionId,
     );
     const now = this.deps.clock?.() ?? new Date();
+    const known = await store.forOrganization(organizationId, (sales) =>
+      sales.findSubscriptionByExternal(configuration.id, input.externalSubscriptionId),
+    );
+    // What the provider bills now, as a catalog plan (an ended subscription bills nothing).
+    const plan =
+      known && current.status !== 'ended'
+        ? await providerPlan(this.deps.mappings, configuration.id, current, known)
+        : null;
     const converged = await store.forOrganization(organizationId, async (sales) => {
       const subscription = await sales.findSubscriptionByExternal(
         configuration.id,
@@ -60,7 +71,7 @@ export class SyncSubscription {
       if (!subscription) {
         return null;
       }
-      const effects = subscription.converge(current, now);
+      const effects = subscription.converge(current, now, plan);
       await sales.saveSubscription(subscription);
       return { subscription, effects };
     });

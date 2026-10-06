@@ -9,6 +9,8 @@ export const BILLING_SUBSCRIPTION_ID_PREFIX = 'bsb';
 export const SCHEDULED_ACTION_ID_PREFIX = 'bsa';
 
 export const CHECKOUT_MODES = ['payment', 'subscription'] as const;
+// IMMEDIATE: prorated and invoiced now, applied once paid; NEXT_PERIOD: at the renewal.
+export const PLAN_CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
 export const BILLING_SUBSCRIPTION_STATUSES = ['ACTIVE', 'PAST_DUE', 'ENDED'] as const;
 // Why a paid subscription ended: for the audit, never a different catalog mechanism.
 export const SUBSCRIPTION_END_REASONS = [
@@ -65,6 +67,7 @@ export const COMPARED_PRICE_FIELDS = [
 // What a convergence changes when nothing moved.
 export const NO_SUBSCRIPTION_EFFECTS: Readonly<SubscriptionEffects> = {
   advance: null,
+  change: null,
   end: null,
   pastDue: false,
   recovered: false,
