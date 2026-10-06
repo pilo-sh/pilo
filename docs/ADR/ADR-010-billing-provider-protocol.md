@@ -43,9 +43,15 @@ The current port is a TypeScript interface inside `libs/domains/billing`, and so
    - Transport v1: plain request/response over the instance's private network (HTTP/JSON), or a Unix socket where the runtime makes it easy; authenticated by a per-instance secret injected by Pilo; timeouts and rate limits on both sides; the protocol version is checked on every call.
    - Failure: an unavailable adapter is `502 PROVIDER_UNAVAILABLE` on API journeys (as a provider outage today) and a retried job in the worker; on webhook ingress Platform answers an error status so that the provider retries, and never stores an unverified event.
    - **Never a shared multi-tenant adapter service** across instances: it would hold every SaaS's provider credentials and stand between SaaS and their customers, contradicting ADR-009 (Pilo is never a financial intermediary).
-8. **Routing is billing's policy, not the provider's.** Several provider configurations may be active; a route `market → configuration` (plus a default route) picks one for new business. The buyer's market comes from an authoritative source and is frozen on the checkout with the configuration, price, revision, amount and currency. No smart routing and no automatic PSP fallback in v1. This replaces « one active configuration » (the partial unique index of D1) by « one effective route per market ».
-9. **The second provider is a destructive test** of protocol v1: v1 may break and be fixed where Stripe made it too specific, before v1 is declared stable.
-10. **Redaction.** Checkout URLs, portal session URLs and browser tokens are short-lived but sensitive: Platform and adapters never log them; one generic redaction rule, not a rule per format.
+8. **Pilo composes the instance; Platform configures billing.** Two authorities, never calling each other:
+   - Pilo (control) decides which components run in an instance and deploys them: an instance without billing has no adapter; one with Stripe has `billing-stripe`; one routing by market may have `billing-stripe` and `billing-paddle`. The migration runner stays a one-shot job of each deployment. Pilo knows images, hosts, networks, limits, policies, rollout and rollback; it knows nothing of customers, subscriptions, mappings, webhooks or markets.
+   - Platform receives each adapter as logical configuration injected by Pilo (environment contract: one endpoint per provider, e.g. `BILLING_ADAPTER_STRIPE_URL`, and the per-instance secret authenticating Platform to its adapters). It never asks Pilo to deploy anything (ARCHITECTURE.md, principle 13).
+   - Platform tells which adapters it can reach: the admin API exposes, per provider, reachability, protocol version and capabilities (`GET /v1/admin/billing/adapters`). Configuring a provider whose adapter is missing, unhealthy or speaks another protocol version is refused (`409 PROVIDER_ADAPTER_UNAVAILABLE`).
+   - Console (or a Pilo workflow above both) makes « Connect Stripe » one action: ensure the `billing-stripe` component through Pilo, wait until Platform reports it reachable and compatible, then configure the provider through Platform's admin API.
+   - Removing a provider: Platform first proves that no active financial relation uses its configurations (an explicit retirement, ADR-009 « operational until explicitly retired »), then Pilo may remove the component once no configuration needs it.
+9. **Routing is billing's policy, not the provider's.** Several provider configurations may be active; a route `market → configuration` (plus a default route) picks one for new business. The buyer's market comes from an authoritative source and is frozen on the checkout with the configuration, price, revision, amount and currency. No smart routing and no automatic PSP fallback in v1. This replaces « one active configuration » (the partial unique index of D1) by « one effective route per market ».
+10. **The second provider is a destructive test** of protocol v1: v1 may break and be fixed where Stripe made it too specific, before v1 is declared stable.
+11. **Redaction.** Checkout URLs, portal session URLs and browser tokens are short-lived but sensitive: Platform and adapters never log them; one generic redaction rule, not a rule per format.
 
 ## Options considered for the process boundary
 
@@ -65,6 +71,8 @@ The current port is a TypeScript interface inside `libs/domains/billing`, and so
 - The HTTP API consumed by applications does not change for redirect checkouts; `createCheckout` responses gain a `presentation` while `url` stays during a deprecation period.
 - Migrations: provider configurations gain capabilities (derived) and optional non-secret public values (e.g. a Stripe publishable key); routes are a new billing table keyed by `marketId`; checkouts gain the frozen `buyerMarket`. All additive.
 - Console can show, per configuration, its provider, capabilities and routes, and per organization its financial relations, each with its provider and portal.
+- Upgrading only an adapter (`billing-stripe 1.4.2 → 1.4.3`) replaces only that container; `api`, `worker` and PostgreSQL are untouched.
+- `docs/DEPLOY.md` (environment contract) gains the adapter endpoints and the adapter secret when the extraction ships.
 - #53 (lifecycle acceptance with Stripe Test Clocks) stays the gate before the first paying customer; it does not block the extraction.
 
 ## Open questions (to settle before Accepted)
