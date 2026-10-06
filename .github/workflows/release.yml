@@ -34,23 +34,46 @@ jobs:
             || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
+      # A short-lived token of the release GitHub App, installed on pilo-io with packages:write
+      # only: no long-lived personal token in the release chain (ADR-011, #61).
+      - name: Registry token
+        id: registry
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.PILO_RELEASE_APP_ID }}
+          private-key: ${{ secrets.PILO_RELEASE_APP_PRIVATE_KEY }}
+          owner: pilo-io
+          permission-packages: write
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ secrets.PILO_REGISTRY_USERNAME }}
-          password: ${{ secrets.PILO_REGISTRY_TOKEN }}
+          username: ${{ steps.registry.outputs.app-slug }}[bot]
+          password: ${{ steps.registry.outputs.token }}
+      # A guard for humans only: Control's Component Registry is the authority that refuses a
+      # second digest for a version (races or manual pushes cannot bypass it).
       - name: A version designates one digest, forever
         run: |
           if docker buildx imagetools inspect "$IMAGE:${{ steps.version.outputs.version }}" > /dev/null 2>&1; then
             echo "::error::$IMAGE:${{ steps.version.outputs.version }} already exists: release a new version"
             exit 1
           fi
+      - name: Build for acceptance
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: platform:release
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Acceptance before anything is published
+        run: tools/image-acceptance/acceptance.sh platform:release
       - name: Build and push
         id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
+          cache-from: type=gha
           provenance: true
           sbom: true
           tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
@@ -73,7 +96,7 @@ jobs:
             --arg repository "${{ github.repository }}" \
             --arg commit "${{ github.sha }}" \
             --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            '{componentId: "platform", kind: "core", version: $version, digest: $digest,
+            '{schemaVersion: 1, componentId: "platform", kind: "core", version: $version, digest: $digest,
               image: $image, provides: [], requires: [],
               processes: {api: "node apps/api/dist/main.js", worker: "node apps/worker/dist/main.js"},
               jobs: {migration: "node tools/migrate/dist/migrate.js"},

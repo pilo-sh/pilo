@@ -70,7 +70,8 @@ jobs:
 
   image:
     name: Container image
-    # The release image must keep building; nothing is pushed from pull requests or main.
+    # The release image must keep building and passing its acceptance; nothing is pushed from
+    # pull requests or main.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -79,5 +80,9 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: false
+          load: true
           tags: platform:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Acceptance of the image (migration, api, worker, non-root, shutdown)
+        run: tools/image-acceptance/acceptance.sh platform:ci

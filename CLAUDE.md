@@ -53,4 +53,6 @@ A task is not complete until:
 - Never destroy a production database during an automatic provider switch.
 - Never depend on a fixed hostname: Pilo chooses each instance's hostname.
 - Migrations must stay backward compatible: Pilo upgrades every instance.
-- Provider differences stay under `infra/providers`.
+- Deployment infrastructure is not owned by Platform: no cloud-provider, host, placement, provisioning, OpenTofu or infrastructure-specific deployment logic in this repository (ADR-012). Provider-specific infrastructure belongs to Pilo Control.
+- Platform only publishes infrastructure-agnostic deployable artifacts (the `platform` image and its `release.json`) and documents the runtime contract Control must satisfy (`docs/DEPLOY.md`).
+- Never introduce DigitalOcean, AWS, OVH, Kubernetes, Docker-host or similar provider concepts into Platform domain or application code.

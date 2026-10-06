@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Acceptance of a `platform` image (docs/DEPLOY.md → Acceptance): the contract Control relies
+# on, checked without knowing what the application does. Usage: acceptance.sh <image>
+set -euo pipefail
+
+IMAGE="${1:?usage: acceptance.sh <image>}"
+RUN="platform-acceptance-$$"
+NETWORK="$RUN"
+PORT="${ACCEPTANCE_PORT:-3299}"
+ENV_FILE="$(mktemp)"
+ADMIN_SECRET="acceptance-admin-secret-0123456789abcdef"
+
+cleanup() {
+  docker rm -f "$RUN-db" "$RUN-api" "$RUN-worker" > /dev/null 2>&1 || true
+  docker network rm "$NETWORK" > /dev/null 2>&1 || true
+  rm -f "$ENV_FILE"
+}
+trap cleanup EXIT
+fail() {
+  echo "FAIL: $*" >&2
+  docker logs "$RUN-api" 2>&1 | tail -20 >&2 || true
+  docker logs "$RUN-worker" 2>&1 | tail -20 >&2 || true
+  exit 1
+}
+psql_admin() { docker exec "$RUN-db" psql -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
+
+docker network create "$NETWORK" > /dev/null
+docker run -d --name "$RUN-db" --network "$NETWORK" -e POSTGRES_PASSWORD=root postgres:17-alpine > /dev/null
+for _ in $(seq 1 60); do
+  if docker exec "$RUN-db" pg_isready -U postgres > /dev/null 2>&1; then break; fi
+  sleep 1
+done
+sleep 2
+psql_admin -c "create database platform" \
+  -c "create role app login password 'app' nosuperuser nobypassrls"
+
+echo "1. migration job on a fresh database"
+docker run --rm --network "$NETWORK" \
+  -e DATABASE_URL="postgres://postgres:root@$RUN-db:5432/platform" \
+  "$IMAGE" node tools/migrate/dist/migrate.js > /dev/null || fail "migration job"
+psql_admin -d platform -c "grant usage on schema public, pgboss to app;
+  grant select, insert, update, delete on all tables in schema public, pgboss to app;
+  grant usage on all sequences in schema public, pgboss to app;"
+
+cat > "$ENV_FILE" << ENV
+DATABASE_URL=postgres://app:app@$RUN-db:5432/platform
+ENCRYPTION_KEY=bG9jYWwtZGV2ZWxvcG1lbnQta2V5LWNoYW5nZS1tZSE=
+ADMIN_SECRET=$ADMIN_SECRET
+AUTH_SECRET=acceptance-auth-secret-0123456789abcdef0123
+LOG_LEVEL=warn
+ENV
+
+echo "2. api and worker as the non-superuser application role"
+docker run -d --name "$RUN-api" --network "$NETWORK" -p "127.0.0.1:$PORT:3000" \
+  --env-file "$ENV_FILE" "$IMAGE" > /dev/null
+docker run -d --name "$RUN-worker" --network "$NETWORK" --env-file "$ENV_FILE" \
+  "$IMAGE" node apps/worker/dist/main.js > /dev/null
+ready=""
+for _ in $(seq 1 60); do
+  if curl -sf "http://127.0.0.1:$PORT/health/ready" > /dev/null; then ready=yes; break; fi
+  sleep 0.5
+done
+[ -n "$ready" ] || fail "api not ready"
+
+echo "3. an authenticated request reads the database"
+status="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $ADMIN_SECRET" \
+  "http://127.0.0.1:$PORT/v1/admin/organizations/settings")"
+[ "$status" = 200 ] || fail "admin request answered $status"
+
+echo "4. the worker stays up"
+sleep 3
+[ "$(docker inspect -f '{{.State.Running}}' "$RUN-worker")" = true ] || fail "worker stopped"
+
+echo "5. processes run as non-root"
+for role in api worker; do
+  [ "$(docker exec "$RUN-$role" id -u)" != 0 ] || fail "$role runs as root"
+done
+
+echo "6. graceful shutdown"
+for role in api worker; do
+  docker stop -t 20 "$RUN-$role" > /dev/null
+  [ "$(docker inspect -f '{{.State.ExitCode}}' "$RUN-$role")" = 0 ] || fail "$role exit code"
+done
+
+echo "platform image accepted"

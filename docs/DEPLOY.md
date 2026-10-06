@@ -63,8 +63,9 @@ optional channel promotion by the pipeline     (when Control's routes exist)
 
 Rules:
 
-- **One version, one digest, forever.** `X.Y.Z` designates exactly one digest; the workflow refuses a version that already exists. A new artifact needs a new version. Control enforces the same rule.
-- **The digest is the identity.** The version tag is a label; nothing deploys `latest` or a mutable tag.
+- **One version, one digest, forever.** `X.Y.Z` designates exactly one digest. The authority is Control's Component Registry, which refuses a second digest for a registered version; the workflow's own check is only a guard (two pipelines racing, or a manual push, could still reach the registry). A new artifact needs a new version.
+- **The digest is the identity.** Instances run `ghcr.io/pilo-sh/platform@sha256:…`, never `platform:X.Y.Z`; the version tag is for human discovery. Nothing deploys `latest` or a mutable tag.
+- **Accepted before published.** The release workflow runs the image acceptance (below) before pushing anything.
 - **Build once.** The same image goes to every instance; nothing is rebuilt for an environment.
 - **Publishing deploys nothing.** Registering a release and moving a channel are separate from any instance: an instance changes version only when Control's desired state changes explicitly.
 - **The pipeline publishes, never the runtime.** A running Platform registers nothing in Control.
@@ -74,6 +75,7 @@ Rules:
 
 ```json
 {
+  "schemaVersion": 1,
   "componentId": "platform",
   "kind": "core",
   "version": "1.14.0",
@@ -90,9 +92,11 @@ Rules:
 }
 ```
 
+`schemaVersion` versions this format, so that its readers (Control, Console, audit) never guess which generation they read. `source.commit` links an installed digest back to its source revision.
+
 `provides` and `requires` list protocols (e.g. `platform-component-host/v1`). They stay empty until Platform implements one; the release never claims a protocol it does not serve.
 
-Repository secrets used by the workflow: `PILO_REGISTRY_USERNAME` and `PILO_REGISTRY_TOKEN` (allowed to push packages to the `pilo-io` organization). The image also carries build provenance and an SBOM.
+Publishing to `pilo-io` from this repository uses a short-lived token of a release GitHub App installed on `pilo-io` with the `packages: write` permission only (repository secrets `PILO_RELEASE_APP_ID`, `PILO_RELEASE_APP_PRIVATE_KEY`), not a long-lived personal token. Its key is rotated explicitly; release-chain credentials belong to ADR-011. The image also carries build provenance and an SBOM.
 
 ## Image
 
@@ -103,6 +107,22 @@ Repository secrets used by the workflow: `PILO_REGISTRY_USERNAME` and `PILO_REGI
 - runs as the non-root `node` user;
 - contains no secret and no instance configuration: everything is injected at runtime;
 - default command: the API; the worker and the migration job override the command.
+
+## Acceptance
+
+`tools/image-acceptance/acceptance.sh <image>` checks the contract Control relies on, without knowing what the application does. CI runs it on every pull request, and the release workflow before publishing:
+
+```text
+fresh PostgreSQL
+  → migration job applies every migration
+  → api and worker start as the non-superuser application role
+  → api ready, an authenticated request reads the database
+  → worker stays up
+  → both run as non-root
+  → both stop gracefully (exit 0)
+```
+
+This is also the shape of the component's manifest for Control: artifact (digest), roles (`api`, `worker`), deployment job (`migration`), health (liveness, readiness), protocols (none yet), configuration (the runtime contract).
 
 ## Migration job
 
