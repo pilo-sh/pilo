@@ -28,6 +28,7 @@ import type {
 import { BillingAccess } from './application/billing-access.js';
 import { CancelBillingSubscription } from './application/cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from './application/change-subscription-plan.js';
+import { OpenBillingPortal } from './application/open-billing-portal.js';
 import { ListBillingSubscriptions } from './application/list-billing-subscriptions.js';
 import { ConfigureBillingProvider } from './application/configure-billing-provider.js';
 import { CreateCheckout } from './application/create-checkout.js';
@@ -44,6 +45,7 @@ import { UpdateBillingSettings } from './application/update-billing-settings.js'
 import { billingInfrastructureProviders } from './billing.providers.js';
 import { BillingAdminController } from './presentation/http/billing-admin.controller.js';
 import { BillingWebhooksController } from './presentation/http/billing-webhooks.controller.js';
+import { BillingPortalController } from './presentation/http/billing-portal.controller.js';
 import { BillingSubscriptionsController } from './presentation/http/billing-subscriptions.controller.js';
 import { CheckoutsController } from './presentation/http/checkouts.controller.js';
 
@@ -57,6 +59,7 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
     BillingWebhooksController,
     CheckoutsController,
     BillingSubscriptionsController,
+    BillingPortalController,
   ],
   providers: [
     ...billingInfrastructureProviders(),
@@ -90,6 +93,25 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
       useFactory: (access: BillingAccess, store: SalesStore) =>
         new ListBillingSubscriptions(access, store),
       inject: [BillingAccess, SALES_STORE],
+    },
+    {
+      provide: OpenBillingPortal,
+      useFactory: (
+        access: BillingAccess,
+        configurations: ProviderConfigurationRepository,
+        registry: BillingProvidersRegistry,
+        cipher: SecretCipher,
+        settings: BillingSettingsRepository,
+        store: SalesStore,
+      ) => new OpenBillingPortal({ access, configurations, registry, cipher, settings, store }),
+      inject: [
+        BillingAccess,
+        PROVIDER_CONFIGURATION_REPOSITORY,
+        BILLING_PROVIDERS_REGISTRY,
+        SECRET_CIPHER,
+        BILLING_SETTINGS_REPOSITORY,
+        SALES_STORE,
+      ],
     },
     {
       provide: ChangeSubscriptionPlan,

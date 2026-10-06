@@ -1,6 +1,6 @@
 # Platform — Billing : paiement des offres
 
-> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements d'offre, de prix ou de quantité. D5 à venir. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements d'offre, de prix ou de quantité ; **D5 implémentée** (Issue #57) : portail client du prestataire. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
 
@@ -236,7 +236,15 @@ Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce
 
 ### 5.7 Portail client — D5
 
-- `POST /v1/organizations/{id}/billing/portal` (session, `billing.manage`) → URL du portail du prestataire : moyens de paiement, factures. Les changements faits dans le portail arrivent par webhooks, comme les autres.
+```text
+POST /v1/organizations/{id}/billing/portal   (session, billing.manage)   → 200 { url }
+```
+
+- Volontairement petit : Platform ne construit ni éditeur de carte ni visionneuse de factures ; le prestataire le fait. L'URL est courte durée, rendue à l'application, rien n'est stocké.
+- Client de facturation de l'organisation dans la configuration de son abonnement payé, sinon la configuration active ; retour vers `portalReturnUrlTemplate` (`{organizationId}` remplacé). `422 BILLING_PORTAL_NOT_CONFIGURED` tant qu'il n'est pas posé, `409 NO_BILLING_CUSTOMER` si l'organisation n'a jamais commencé à payer.
+- **Le portail ne contourne jamais billing** : ce qui s'y fait arrive en événements du prestataire (webhook → inbox → billing → catalogue), comme toute autre modification ; le retour depuis le portail ne produit aucun état métier. Une résiliation faite dans le portail se termine en `PROVIDER_CANCELLED` (Platform ne l'a pas demandée).
+- **Configuration propre à Platform**, jamais celle du compte par défaut : l'adapter Stripe crée puis réutilise une configuration reconnue par ses métadonnées (une par mode de résiliation, selon `cancellationTiming`) : moyens de paiement, factures, coordonnées de facturation, résiliation ; **pas de changement d'offre**. Si le compte n'avait encore aucune configuration de portail, Stripe fait de la première celle par défaut du compte (constaté sur le sandbox) : les liens de portail générés depuis le tableau de bord n'offrent alors pas non plus de changement d'offre, ce qui va dans le même sens. Les changements passent par `/change` (§ 5.5), pour que les règles du catalogue (groupe `SINGLE`, révisions, moment, différentiel) s'appliquent toujours : le prestataire ne permet jamais une transition que le catalogue refuserait.
+- Plusieurs prestataires par organisation (routage par marché, #58) feront du portail une ressource par relation financière plutôt que par organisation.
 
 ## 6. Webhooks
 
@@ -278,7 +286,7 @@ GET /v1/admin/billing/settings
 Runtime (clé API + session, billing.manage)
 POST /v1/organizations/{id}/checkouts                       → { id, status, url, … }   (D2)
 GET  /v1/organizations/{id}/checkouts/{checkoutId}          statut, pour la page de retour (D2)
-POST /v1/organizations/{id}/billing/portal                  → { url }                      (D5)
+POST /v1/organizations/{id}/billing/portal                  → 200 { url }                  (D5)
 GET  /v1/organizations/{id}/billing/subscriptions          abonnements payés              (D3)
 POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel   → 202                     (D3)
 POST /v1/organizations/{id}/billing/subscriptions/{id}/change   → 202                     (D4)

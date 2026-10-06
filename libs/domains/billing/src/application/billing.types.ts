@@ -15,6 +15,7 @@ import type {
   WebhookEventStatus,
   CatalogPlan,
   PlanChangeTiming,
+  CancellationTiming,
 } from '../domain/billing.types.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
@@ -139,6 +140,13 @@ export interface BillingProvider {
   // The subscription as it stands now.
   retrieveSubscription(externalSubscriptionId: string): Promise<ProviderSubscription>;
   // Asks the provider to end it, at the end of the paid period or now; returns its new state.
+  // A short-lived session of the provider's customer portal (payment methods, invoices, billing
+  // details, cancellation), configured by Platform: never plan changes.
+  createPortalSession(input: {
+    externalCustomerId: string;
+    returnUrl: string;
+    cancellation: CancellationTiming;
+  }): Promise<{ url: string }>;
   // Asks the provider to bill another price or quantity: now (prorated, applied once paid) or
   // at the renewal.
   changeSubscription(
