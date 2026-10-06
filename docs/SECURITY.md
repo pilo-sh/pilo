@@ -139,8 +139,8 @@ API keys:
 Network location is never sufficient trust: every request carries a credential, over TLS.
 
 This is the current state. The target is ADR-013, before the first paying customer:
-- `ADMIN_SECRET` becomes a bootstrap and recovery credential, limited to managing admin credentials and audited; today it is a single static root token for the whole admin API;
-- **admin service credentials**: one per caller, per-action permissions, default deny, optional expiry, `lastUsedAt`, individual revocation, audit attribution;
+- `ADMIN_SECRET` is removed; today it is a single static root token for the whole admin API, held by the deployer;
+- the admin API is an **OAuth resource server**: short-lived delegated access tokens (RFC 9068) from the issuer of the release's trust policy, never configurable at deployment, bound to the instance through `aud`, with per-route admin scopes, default deny and attribution to the person and the acting service;
 - **scoped runtime API keys** with optional expiry;
 - **session tokens hashed at rest**; today Better Auth stores them as issued;
 - a **security audit log**;

@@ -25,9 +25,11 @@ What already holds:
 - an API key never reaching the admin API.
 
 What does not hold:
-- **`ADMIN_SECRET` is a root token**: no caller identity, no permissions, no expiry, no `lastUsedAt`, no individual revocation, a single principal, no audit attribution, rotation only by redeploying the instance.
+- **`ADMIN_SECRET` is a root token**: no caller identity, no permissions, no expiry, no `lastUsedAt`, no individual revocation, a single principal, no audit attribution, rotation only by redeploying the instance. It is also generated and injected by the deployer, so the deployment system holds the root of every customer's instance.
 - **A runtime API key opens the whole runtime audience**: a worker that only reports usage can call everything the main backend can.
 - **Session tokens are stored as issued** (Better Auth): a database compromise yields usable sessions.
+
+Improving the admin secret (narrowing it to bootstrap and recovery, or having the instance generate a first admin credential claimed with a one-time token) still leaves a long-lived root credential per instance to distribute, store, rotate and recover. Administering an instance is a decision Pilo already makes: which person may administer which instance. Platform only needs a verifiable, short-lived proof of that decision.
 
 ## Decision
 
@@ -41,50 +43,122 @@ Every route belongs to exactly one audience, and each audience accepts its own c
 | Anonymous product flows (sign-up, sign-in, password reset…) | runtime API key with the matching scope | rate limits |
 | User flows | runtime API key with the matching scope **and** the person's session | domain authorization (memberships, permissions) and row level security |
 | Machine runtime (usage events, reservations…) | runtime API key with the matching scope | scope and domain rules |
-| Instance admin (`/v1/admin/*`) | **admin service credential** with the matching permission | per-action permission, default deny |
-| Bootstrap / recovery | `ADMIN_SECRET` | admin credential management only (§ 2) |
+| Instance admin (`/v1/admin/*`) | **short-lived delegated access token** (§ 2) with the matching scope | per-action scope, default deny |
 
 A credential of one audience is never accepted by another.
 
-### 2. `ADMIN_SECRET` is a bootstrap and recovery credential
+The two non-public kinds of credential answer different problems and stay separate:
 
 ```text
-ADMIN_SECRET is a bootstrap credential, not the normal production identity of an admin caller.
+customer backend → Platform runtime     scoped sk_ API key (§ 4)          developer experience of the SaaS
+Pilo Console   → Platform admin       short-lived delegated token (§ 2)  privileged administration boundary
 ```
 
-- It may only manage admin service credentials: create the first one, list, revoke. That is how Pilo, or a founder recovering access, regains control.
-- It can no longer call the rest of the admin API.
-- Every use is recorded in the audit log, distinctly.
-- It stays injected by Pilo, compared in constant time and never logged.
-- Rotating it still means redeploying the instance, which is acceptable for a recovery credential.
-
-### 3. Admin service credentials
-
-One credential per admin caller: Pilo Console's BFF, a customer's automation, a support operation.
+### 2. The admin API is an OAuth resource server
 
 ```text
-AdminServiceCredential
-├── id, name
-├── secret hash (random secret, distinct prefix from runtime keys, shown once)
-├── permissions (admin permission catalog)
-├── createdAt, expiresAt?, lastUsedAt, revokedAt
-└── createdBy (the credential or the bootstrap that created it)
+Platform's admin API accepts only short-lived access tokens, issued by a trusted
+issuer for this instance, and verifies them locally.
+There is no admin secret, no permanent admin credential, no admin bootstrap.
 ```
 
-- **Permissions** come from a catalog by admin area, each with a read variant:
-  - `catalog.write`;
-  - `billing.configure`, which includes provider credentials;
-  - `api-keys.manage`;
-  - `organizations.admin`;
-  - `settings.write`;
-  - `usage.admin`;
-  - `credentials.manage`.
+```text
+browser ── Pilo session ──► Pilo Console BFF
+                                 │  asks Pilo's authorization: may this person do X on this instance?
+                                 ▼
+                              Platform delegation issuer (Pilo)
+                                 │  mints a short-lived access token, only for what was proven
+                                 ▼
+                              Platform instance
+                                 verify signature (issuer keys), issuer, audience, lifetime, scope
+                                 → execute → audit
+```
 
-  A credential holds the least it needs.
-- Optional expiry; individual revocation; `lastUsedAt`.
-- Every admin operation is attributed to its credential in the audit log.
+- **`ADMIN_SECRET` is removed**, together with any root admin credential, admin bootstrap and recovery secret.
+- **Who may administer which instance is not Platform's knowledge.** Users, projects, owners, teams and plans of the issuer's side never appear in Platform. Platform knows a trust policy (§ 3), its own instance identifier, and its scope catalog (§ 4).
+- **Validation is local**: no call to the issuer per request, only key discovery (§ 3).
+- **The token never reaches browser code**: the caller is a backend (Pilo's Console BFF) that obtains a token per operation or per short window.
+- **No refresh token, no long-lived token**: an expired token is replaced by a new delegation.
 
-### 4. Scoped runtime API keys
+### 3. Trust policy
+
+Platform's engine stays generic (ADR-007: Platform knows nothing about Pilo). It trusts admin tokens through a **trust policy**:
+
+```text
+AdminTrustPolicy
+├── issuer             exact issuer identifier
+├── jwks discovery     the issuer's published keys (rotation by kid)
+├── audience           derived from the instance identifier
+├── token profile      § 5
+└── scope namespace    admin.*
+```
+
+- **The policy is part of the distribution, not of the deployment.** Pilo's distribution of Platform ships its official policy (issuer `https://auth.pilo.sh/platform`) inside the release, covered by the image digest and its signature. It is not an environment variable: the deployment system transports runtime material (instance identifier, endpoints, secrets) but never decides who may mint admin authority. Otherwise replacing a secret with a token would hand the same power back to the deployer through configuration.
+- **What this protects, honestly**: an operator of the deployment system can no longer administer an instance through its API, nor make an instance trust another issuer without deploying an unregistered digest, which the registry and image signatures make visible. It does not make the deployer untrusted regarding data: it still injects database and encryption material. Removing raw secrets from that path is ADR-011's subject.
+- **Keys are discovered, never baked**: the instance fetches the issuer's JWKS, caches it, refetches on an unknown `kid` (rate limited), and keeps the cached keys when the issuer is unreachable. It never fails open: without a valid key, admin requests are refused.
+- **The issuer is distinct per trust domain**: the Platform delegation issuer signs with its own keys, separate from the keys of Control's access tokens and from the workload PKI (ADR-011). Compromising one never grants the others.
+- **Development and tests** use a test policy with a local issuer, selected at build time for the workspace and test builds only. A production image accepts no other issuer, and the image acceptance checks it.
+- The instance identifier is runtime material injected by the deployer (`INSTANCE_ID`); a wrong identifier could only make an instance accept tokens minted for another instance, which requires the same deployer access that the trust policy does not claim to remove.
+
+### 4. Admin scopes
+
+Scopes are Platform's vocabulary, by admin area, each with a read variant:
+
+```text
+admin.catalog.read           admin.catalog.write              catalog, markets, offers, prices, groups
+admin.billing.read           admin.billing.configure          provider and its credentials, billing settings, adapters
+admin.subscriptions.read     admin.subscriptions.manage       subscriptions, purchases, webhook events
+admin.identity.read          admin.identity.write             identity settings, OAuth providers, accounts, roles, permissions
+admin.organizations.read     admin.organizations.write        organizations, organization and project settings
+admin.api-keys.read          admin.api-keys.manage            runtime API keys
+admin.usage.read             admin.usage.manage               meters, pricing versions, sources, usage settings
+admin.content.read           admin.content.write              early access, contact
+admin.email.read             admin.email.write                email settings, templates, test sends
+```
+
+- Every admin route requires one scope; the exact route mapping is part of the implementation (#73) and of the default deny (§ 7).
+- The issuer's side maps its own permissions (owner, member, plan…) to Platform scopes; Platform never sees them.
+- A token carries the least it needs for the operation.
+
+### 5. Token profile
+
+Platform accepts a JWT access token (RFC 9068), under the OAuth security BCP (RFC 9700), only if:
+
+- header `typ` is `at+jwt`;
+- `alg` is in a closed list of asymmetric algorithms (`ES256`, `EdDSA`); never `none`, never a symmetric algorithm;
+- the signature verifies with a key of the issuer's JWKS, selected by `kid`;
+- `iss` equals the trust policy's issuer exactly;
+- `aud` contains this instance's audience, `urn:pilo:platform:instance:<INSTANCE_ID>`, and the instance is targeted through `aud` only, never through a custom claim;
+- `exp` and `iat` are present, the token is not expired, and its lifetime (`exp - iat`) is at most 10 minutes, with a clock skew of at most 60 seconds;
+- `sub` (the person, an opaque identifier of the issuer's side), `client_id` (the service that obtained the token) and `jti` are present; `act.sub` (RFC 8693) identifies the acting service when the token is a delegation;
+- `scope` contains the scope the route requires.
+
+Anything else is refused with `401` (no valid token) or `403` (valid token, missing scope), without revealing which check failed.
+
+`jti` identifies the token in the audit; tokens are reusable during their short lifetime and Platform keeps no replay cache. Binding tokens to the caller (mTLS, RFC 8705, through ADR-011, or DPoP, RFC 9449) is a later step (§ 10).
+
+### 6. Delegation issuer: Pilo's side
+
+The issuer is Pilo's, outside this repository, and decided in Pilo's own architecture. Platform relies on these invariants:
+
+```text
+Requested delegation ≠ granted delegation.
+The issuer may only mint scopes proven by Pilo's authoritative authorization decision.
+```
+
+- The request (subject, instance, scopes) is an intention, not a proof. The authority comes from the authenticated person, the authenticated calling service, and Pilo's business authorization for that instance.
+- The issuer verifies that decision against Pilo's source of truth; it does not own the user → project → instance relation.
+- Version 1 is a narrow internal token service (Token Exchange, RFC 8693, is the candidate), not a general authorization server: no login pages, consent screens, refresh tokens or third-party clients.
+- Customer automation of the admin API, if needed later, goes through the same issuer (a machine client declared in Pilo), never through a Platform secret.
+
+### 7. Default deny, declared per route
+
+- Every route declares its audience and its required scope.
+- An undeclared route is refused, and an architecture test fails the build if a controller route declares neither.
+- Authentication (who calls) and authorization (what this credential, and this person, may do on this object) stay separate.
+- An identifier supplied by the caller (organization, project, subscription…) never creates authority: each access checks the caller's authority on that object, with row level security as the second barrier.
+
+### 8. Scoped runtime API keys
 
 ```text
 ApiKey
@@ -98,43 +172,37 @@ ApiKey
 - A route requires one scope; a key without it is refused (403).
 - Long-lived keys remain possible: forcing every SaaS on Pilo to deploy OAuth to call its own instance would be excessive. A stricter policy (expiry, narrow scopes) is available to those who want it.
 - **Compatibility**: keys created before scopes hold every runtime scope, and are flagged as such so that they can be replaced. No behavior changes for existing callers until they do.
+- Runtime keys are created through the admin API (`admin.api-keys.manage`), so they too descend from a delegated decision.
 
-### 5. Default deny, declared per route
-
-- Every route declares its audience and its required scope or permission.
-- An undeclared route is refused, and an architecture test fails the build if a controller route declares neither.
-- Authentication (who calls) and authorization (what this credential, and this person, may do on this object) stay separate.
-- An identifier supplied by the caller (organization, project, subscription…) never creates authority: each access checks the caller's authority on that object, with row level security as the second barrier.
-
-### 6. Sessions at rest
+### 9. Sessions at rest
 
 Before paid production, session credentials are stored **hashed**, or protected by an equivalent defense, so that a database read does not yield usable sessions. How Better Auth (ADR-003) supports it is an implementation question: a storage hook hashing the token, or a session format verified against a hash. The rest of the session model stays:
 - opaque bearer tokens returned once, with PKCE for OAuth and single-use states;
 - revocation on password reset;
 - no Platform cookie: the customer's backend keeps the session in its own httpOnly cookie.
 
-### 7. Audit
+### 10. Audit
 
-A security audit log records, with the credential (and person) responsible:
-- admin operations;
-- use of `ADMIN_SECRET`;
-- credential and key lifecycle (creation, revocation, expiry);
+A security audit log records:
+- admin operations, attributed from the token: issuer, subject, acting service (`act.sub` or `client_id`), audience, scope, `jti`;
+- runtime key lifecycle (creation, revocation, expiry), attributed the same way;
 - authentication failures beyond a threshold.
 
-It records no secret and no credential value.
+Platform records the subject as given, an identifier of the issuer's side: it never links it to the instance's own users. The log records no secret, no token and no credential value.
 
-### 8. Negative security test suite
+### 11. Negative security test suite
 
 A permanent suite attacks the API as an outsider would.
 
 Authentication:
-- a missing, wrong, revoked or expired credential;
-- a credential of another audience: a runtime key on admin, an admin credential on runtime;
-- `ADMIN_SECRET` outside credential management.
+- a missing, malformed, wrongly signed or expired token, `alg: none`, a symmetric algorithm, a wrong `typ`;
+- a token of another issuer, of another instance's audience, or with an excessive lifetime;
+- a runtime key or a session on the admin API; an admin token on the runtime API;
+- a revoked or expired runtime key.
 
 Function-level authorization:
-- a scope or permission that is missing;
-- a credential trying to grant itself more.
+- a scope that is missing;
+- a credential trying to grant itself more (an admin token creating a runtime key cannot exceed what its own scopes allow).
 
 Object-level authorization (BOLA):
 - a member of one organization reaching another organization's projects, subscriptions, credits, invitations, billing or usage by identifier substitution;
@@ -142,41 +210,47 @@ Object-level authorization (BOLA):
 
 It runs in CI; each new route adds its cases.
 
-### 9. Later, not now
+### 12. Later, not now
 
-- **Federated admin access tokens**: OAuth access tokens (RFC 9068, under RFC 9700) issued by Pilo's authorization authority, sender-constrained through ADR-011's mTLS (RFC 8705) or DPoP (RFC 9449), as an additional admin credential type for Pilo's Console. This aligns with Control's access-token profile (Control ADR-014), so Pilo's ecosystem keeps one profile; Platform does not depend on it to function.
+- Sender-constrained admin tokens: mTLS (RFC 8705, through ADR-011) or DPoP (RFC 9449).
 - For end users: MFA and step-up authentication for high-impact actions, session and device management, enterprise SSO (generic OIDC already exists), SCIM.
 
-### 10. Gate
+### 13. Transition and gate
+
+- `ADMIN_SECRET` keeps working until the delegation issuer exists, then it is removed: the variable disappears from the runtime contract; an instance that still receives it ignores it and reports it at startup, so that a forgotten secret is noticed without breaking the upgrade.
+- Instances deployed before that receive their trust policy with the release that removes `ADMIN_SECRET`; nothing is migrated, since admin tokens are never stored.
 
 Before Platform's documentation is presented as its production security posture, and before the first paying customer:
-- admin service credentials;
-- `ADMIN_SECRET` limited to bootstrap and recovery;
+- the admin API accepts delegated tokens only, `ADMIN_SECRET` is removed;
 - runtime key scopes;
 - default deny per route;
 - sessions at rest;
-- the audit of § 7;
-- the negative suite of § 8.
+- the audit of § 10;
+- the negative suite of § 11.
 
 ## Rejected alternatives
 
-- **Keeping `ADMIN_SECRET` as the admin credential**: a single static root token without identity, permission, expiry or attribution.
-- **One admin credential shared by all admin callers**: no least privilege, no individual revocation, no attribution.
+- **Keeping `ADMIN_SECRET` as the admin credential**: a single static root token without identity, permission, expiry or attribution, held by the deployer.
+- **`ADMIN_SECRET` narrowed to bootstrap and recovery, plus permanent admin service credentials**: still a root credential per instance, and long-lived admin credentials to distribute, store, rotate and recover.
+- **An admin credential generated by the instance and claimed once with a bootstrap token**: removes the secret from the deployer, but keeps a permanent root credential stored by Pilo for every instance.
+- **A trusted issuer configured by environment variable**: lets the deployment system choose who mints admin authority.
+- **A general-purpose authorization server for version 1**: more surface than one narrow delegation service needs.
 - **Requiring OAuth for runtime callers**: excessive for a SaaS's own backend; scoped keys with optional expiry give least privilege without it.
-- **Making admin access depend only on an external authorization server**: an instance must stay administrable on its own; federation is additive (§ 9).
 - **Security by obscurity** (undocumented routes, hidden scopes): rejected by principle.
 
 ## Tracking
 
-- #73 admin service credentials, and `ADMIN_SECRET` limited to bootstrap and recovery;
+- #73 the admin API as an OAuth resource server: trust policy, token validation, admin scopes, removal of `ADMIN_SECRET`;
 - #74 runtime API key scopes and optional expiry;
 - #75 session credentials hashed at rest;
 - #76 security audit log;
-- #77 default deny per route and the negative security test suite.
+- #77 default deny per route and the negative security test suite;
+- the delegation issuer itself is tracked on Pilo's side.
 
 ## Consequences
 
-- New admin routes to manage admin credentials, and a migration (additive: new tables and columns; existing keys get every runtime scope).
-- Every route gains a scope or permission declaration; the OpenAPI contract documents them.
-- Pilo's Console BFF receives an admin service credential with the permissions it needs, created through the bootstrap, instead of using `ADMIN_SECRET`.
-- `docs/SECURITY.md` and `docs/API.md` describe the audiences of § 1 as the target.
+- Admin access depends on Pilo's delegation issuer: if it is unavailable, no new admin token is issued and the instance cannot be administered until it recovers; runtime traffic is unaffected. This is accepted for a managed product, whose Console depends on Pilo anyway, and is preferred to keeping a permanent root credential as a fallback.
+- Platform makes one outbound call outside the request path: the issuer's key discovery. It is not a customer system (rule 15) and returns only public keys.
+- The runtime contract gains `INSTANCE_ID` and, after the transition, loses `ADMIN_SECRET`.
+- Every route gains a scope declaration; the OpenAPI contract documents the admin token scheme and the scopes.
+- `docs/SECURITY.md`, `docs/API.md` and ADR-007 describe the audiences of § 1 as the target.
