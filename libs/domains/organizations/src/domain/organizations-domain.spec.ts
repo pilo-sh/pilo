@@ -98,7 +98,7 @@ describe('OrganizationSettings', () => {
     expect(OrganizationSettings.initial().toState()).toMatchObject({
       autoCreateOrganization: true,
       personalOrganizationEnabled: false,
-      autoCreatePersonalOrganization: false,
+      ensurePersonalOrganization: false,
       teamOrganizationsEnabled: true,
     });
     const refused = (changes: Parameters<OrganizationSettings['change']>[0]) => () =>
@@ -110,15 +110,15 @@ describe('OrganizationSettings', () => {
         autoCreateOrganization: false,
         teamOrganizationsEnabled: false,
         personalOrganizationEnabled: true,
-        autoCreatePersonalOrganization: true,
+        ensurePersonalOrganization: true,
       },
       now,
     );
-    expect(b2c.autoCreatePersonalOrganization).toBe(true);
-    expect(refused({ autoCreatePersonalOrganization: true })).toThrow(OrganizationsInvalidError);
+    expect(b2c.ensurePersonalOrganization).toBe(true);
+    expect(refused({ ensurePersonalOrganization: true })).toThrow(OrganizationsInvalidError);
     expect(refused({ teamOrganizationsEnabled: false })).toThrow(OrganizationsInvalidError);
     expect(
-      refused({ personalOrganizationEnabled: true, autoCreatePersonalOrganization: true }),
+      refused({ personalOrganizationEnabled: true, ensurePersonalOrganization: true }),
     ).toThrow(OrganizationsInvalidError);
     expect(
       refused({

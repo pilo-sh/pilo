@@ -8564,7 +8564,7 @@
     },
     "/v1/organizations": {
       "get": {
-        "description": "For a person with access: their PERSONAL organization is created when the instance enables autoCreatePersonalOrganization; otherwise, at their first call, a TEAM when they belong to none and autoCreateOrganization is on (once per account).",
+        "description": "For a person with access: their PERSONAL organization is created whenever it is missing while the instance enables ensurePersonalOrganization; otherwise, at their first call, a TEAM when they belong to none and autoCreateOrganization is on (once per account).",
         "operationId": "OrganizationsController_list",
         "parameters": [
           {
@@ -15729,9 +15729,9 @@
                       "type": "boolean",
                       "description": "A person may have a PERSONAL organization (default false)."
                     },
-                    "autoCreatePersonalOrganization": {
+                    "ensurePersonalOrganization": {
                       "type": "boolean",
-                      "description": "While true, each person with access gets their PERSONAL organization when listing theirs (again after converting or deleting it). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
+                      "description": "Guarantee, not a one-time creation: while true, each person with access always has a PERSONAL organization available, created when missing (again after converting or deleting it: deleting resets the personal space). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
                     },
                     "teamOrganizationsEnabled": {
                       "type": "boolean",
@@ -15757,7 +15757,7 @@
                     "accessRequestUrlTemplate",
                     "invitationsGrantAccess",
                     "personalOrganizationEnabled",
-                    "autoCreatePersonalOrganization",
+                    "ensurePersonalOrganization",
                     "teamOrganizationsEnabled",
                     "updatedAt"
                   ],
@@ -15870,9 +15870,9 @@
                     "type": "boolean",
                     "description": "A person may have a PERSONAL organization (default false)."
                   },
-                  "autoCreatePersonalOrganization": {
+                  "ensurePersonalOrganization": {
                     "type": "boolean",
-                    "description": "While true, each person with access gets their PERSONAL organization when listing theirs (again after converting or deleting it). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
+                    "description": "Guarantee, not a one-time creation: while true, each person with access always has a PERSONAL organization available, created when missing (again after converting or deleting it: deleting resets the personal space). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
                   },
                   "teamOrganizationsEnabled": {
                     "type": "boolean",
@@ -15938,9 +15938,9 @@
                       "type": "boolean",
                       "description": "A person may have a PERSONAL organization (default false)."
                     },
-                    "autoCreatePersonalOrganization": {
+                    "ensurePersonalOrganization": {
                       "type": "boolean",
-                      "description": "While true, each person with access gets their PERSONAL organization when listing theirs (again after converting or deleting it). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
+                      "description": "Guarantee, not a one-time creation: while true, each person with access always has a PERSONAL organization available, created when missing (again after converting or deleting it: deleting resets the personal space). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
                     },
                     "teamOrganizationsEnabled": {
                       "type": "boolean",
@@ -15966,7 +15966,7 @@
                     "accessRequestUrlTemplate",
                     "invitationsGrantAccess",
                     "personalOrganizationEnabled",
-                    "autoCreatePersonalOrganization",
+                    "ensurePersonalOrganization",
                     "teamOrganizationsEnabled",
                     "updatedAt"
                   ],

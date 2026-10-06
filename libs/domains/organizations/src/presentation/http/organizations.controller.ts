@@ -85,7 +85,7 @@ export class OrganizationsController {
   @ApiOperation({
     summary: 'The signed-in person’s organizations',
     description:
-      'For a person with access: their PERSONAL organization is created when the instance enables autoCreatePersonalOrganization; otherwise, at their first call, a TEAM when they belong to none and autoCreateOrganization is on (once per account).',
+      'For a person with access: their PERSONAL organization is created whenever it is missing while the instance enables ensurePersonalOrganization; otherwise, at their first call, a TEAM when they belong to none and autoCreateOrganization is on (once per account).',
   })
   @ApiResponse({ status: 200, schema: ORGANIZATION_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(401, 403)

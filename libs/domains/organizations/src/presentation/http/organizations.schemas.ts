@@ -177,9 +177,9 @@ const settingsFields = {
   personalOrganizationEnabled: z.boolean().meta({
     description: 'A person may have a PERSONAL organization (default false).',
   }),
-  autoCreatePersonalOrganization: z.boolean().meta({
+  ensurePersonalOrganization: z.boolean().meta({
     description:
-      'While true, each person with access gets their PERSONAL organization when listing theirs (again after converting or deleting it). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization.',
+      'Guarantee, not a one-time creation: while true, each person with access always has a PERSONAL organization available, created when missing (again after converting or deleting it: deleting resets the personal space). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization.',
   }),
   teamOrganizationsEnabled: z.boolean().meta({
     description:
@@ -195,7 +195,7 @@ export const organizationSettingsSchema = z
     accessRequestUrlTemplate: settingsFields.accessRequestUrlTemplate.optional(),
     invitationsGrantAccess: settingsFields.invitationsGrantAccess.optional(),
     personalOrganizationEnabled: settingsFields.personalOrganizationEnabled.optional(),
-    autoCreatePersonalOrganization: settingsFields.autoCreatePersonalOrganization.optional(),
+    ensurePersonalOrganization: settingsFields.ensurePersonalOrganization.optional(),
     teamOrganizationsEnabled: settingsFields.teamOrganizationsEnabled.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'at least one setting is required' })

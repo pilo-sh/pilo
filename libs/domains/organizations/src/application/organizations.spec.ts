@@ -196,11 +196,11 @@ describe('personal and team organizations', () => {
     await expect(create.execute({ sessionToken: 'ada', kind: 'PERSONAL' })).resolves.toBeDefined();
   });
 
-  it('creates the PERSONAL organization automatically, while enabled', async () => {
+  it('ensures a PERSONAL organization while enabled, after conversion or deletion too', async () => {
     const context = setup();
     context.settings.state.autoCreateOrganization = false;
     context.settings.state.personalOrganizationEnabled = true;
-    context.settings.state.autoCreatePersonalOrganization = true;
+    context.settings.state.ensurePersonalOrganization = true;
     // Bob already belongs to a team: he gets his personal space too.
     await withTeam(context);
     const bob = await context.list.execute({ sessionToken: 'bob' });
@@ -224,6 +224,13 @@ describe('personal and team organizations', () => {
       [true, 'TEAM'],
       [false, 'PERSONAL'],
     ]);
+    // Deleting it resets the personal space: a new empty one is available.
+    const reset = after[1]!.organization.id;
+    await context.remove.execute({ sessionToken: 'eve', organizationId: reset });
+    const again = await context.list.execute({ sessionToken: 'eve' });
+    expect(again).toHaveLength(2);
+    expect(again[1]?.organization.isPersonal).toBe(true);
+    expect(again[1]?.organization.id).not.toBe(reset);
   });
 });
 

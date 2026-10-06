@@ -17,9 +17,9 @@ import type {
   SessionInput,
 } from './organizations.types.js';
 
-// The organizations of the signed-in person. With access, they get their PERSONAL organization
-// when the instance creates it automatically, or else a TEAM at their first visit when they
-// belong to none (once per account).
+// The organizations of the signed-in person. With access, they always have a PERSONAL one
+// while the instance ensures it (created when missing), or else a TEAM at their first visit when
+// they belong to none (once per account).
 export class ListMyOrganizations {
   constructor(
     private readonly access: OrganizationAccess,
@@ -35,7 +35,7 @@ export class ListMyOrganizations {
     // While enabled, a person with access always has their PERSONAL organization (again after
     // converting or deleting it): the database keeps one at most per account.
     if (
-      settings.autoCreatePersonalOrganization &&
+      settings.ensurePersonalOrganization &&
       !current.some((access) => access.organization.isPersonal)
     ) {
       await this.createPersonalOrganization(person);

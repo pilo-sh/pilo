@@ -145,9 +145,7 @@ export const organizationSettings = pgTable(
     id: smallint('id').primaryKey().default(ORGANIZATION_SETTINGS_ROW_ID),
     autoCreateOrganization: boolean('auto_create_organization').notNull(),
     personalOrganizationEnabled: boolean('personal_organization_enabled').notNull().default(false),
-    autoCreatePersonalOrganization: boolean('auto_create_personal_organization')
-      .notNull()
-      .default(false),
+    ensurePersonalOrganization: boolean('ensure_personal_organization').notNull().default(false),
     teamOrganizationsEnabled: boolean('team_organizations_enabled').notNull().default(true),
     defaultOrganizationName: text('default_organization_name').notNull(),
     invitationUrlTemplate: text('invitation_url_template'),

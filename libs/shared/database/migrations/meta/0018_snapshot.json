@@ -1,5 +1,5 @@
 {
-  "id": "7e8ff2cd-53f8-46a5-b03f-ea911feddb6e",
+  "id": "8877cbdf-b152-4c20-bee2-1a4b0ac22e2b",
   "prevId": "9af4e7b4-34a3-439f-868a-329f2e026d04",
   "version": "7",
   "dialect": "postgresql",
@@ -3618,8 +3618,8 @@
           "notNull": true,
           "default": false
         },
-        "auto_create_personal_organization": {
-          "name": "auto_create_personal_organization",
+        "ensure_personal_organization": {
+          "name": "ensure_personal_organization",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

@@ -54,8 +54,9 @@ export interface OrganizationSettingsState {
   autoCreateOrganization: boolean;
   // A person may have a PERSONAL organization (default false).
   personalOrganizationEnabled: boolean;
-  // Create it at their first visit with access, once per account (default false).
-  autoCreatePersonalOrganization: boolean;
+  // Guarantee it: a person with access always has one available, created when missing, also
+  // after converting or deleting it (default false).
+  ensurePersonalOrganization: boolean;
   // People may create TEAM organizations and convert their PERSONAL one (default true).
   teamOrganizationsEnabled: boolean;
   // Name of automatically created organizations; `{firstName}` is replaced.

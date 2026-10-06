@@ -17,7 +17,7 @@ export class PostgresOrganizationSettingsRepository implements OrganizationSetti
       ? OrganizationSettings.restore({
           autoCreateOrganization: row.autoCreateOrganization,
           personalOrganizationEnabled: row.personalOrganizationEnabled,
-          autoCreatePersonalOrganization: row.autoCreatePersonalOrganization,
+          ensurePersonalOrganization: row.ensurePersonalOrganization,
           teamOrganizationsEnabled: row.teamOrganizationsEnabled,
           defaultOrganizationName: row.defaultOrganizationName,
           invitationUrlTemplate: row.invitationUrlTemplate,

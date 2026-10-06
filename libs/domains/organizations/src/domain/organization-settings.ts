@@ -27,7 +27,7 @@ export class OrganizationSettings {
     return new OrganizationSettings({
       autoCreateOrganization: true,
       personalOrganizationEnabled: false,
-      autoCreatePersonalOrganization: false,
+      ensurePersonalOrganization: false,
       teamOrganizationsEnabled: true,
       defaultOrganizationName: DEFAULT_ORGANIZATION_NAME_TEMPLATE,
       invitationUrlTemplate: null,
@@ -56,9 +56,9 @@ export class OrganizationSettings {
         'personalOrganizationEnabled or teamOrganizationsEnabled must be true',
       );
     }
-    if (next.autoCreatePersonalOrganization && !next.personalOrganizationEnabled) {
+    if (next.ensurePersonalOrganization && !next.personalOrganizationEnabled) {
       throw new OrganizationsInvalidError(
-        'autoCreatePersonalOrganization requires personalOrganizationEnabled',
+        'ensurePersonalOrganization requires personalOrganizationEnabled',
       );
     }
     if (next.autoCreateOrganization && !next.teamOrganizationsEnabled) {
@@ -66,9 +66,9 @@ export class OrganizationSettings {
         'autoCreateOrganization requires teamOrganizationsEnabled',
       );
     }
-    if (next.autoCreateOrganization && next.autoCreatePersonalOrganization) {
+    if (next.autoCreateOrganization && next.ensurePersonalOrganization) {
       throw new OrganizationsInvalidError(
-        'autoCreateOrganization and autoCreatePersonalOrganization cannot both be true',
+        'autoCreateOrganization and ensurePersonalOrganization cannot both be true',
       );
     }
     if (next.invitationUrlTemplate !== null) {
@@ -94,8 +94,8 @@ export class OrganizationSettings {
     return this.state.personalOrganizationEnabled;
   }
 
-  get autoCreatePersonalOrganization(): boolean {
-    return this.state.autoCreatePersonalOrganization;
+  get ensurePersonalOrganization(): boolean {
+    return this.state.ensurePersonalOrganization;
   }
 
   get teamOrganizationsEnabled(): boolean {

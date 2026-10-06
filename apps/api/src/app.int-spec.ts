@@ -3886,7 +3886,7 @@ describe('Platform API', () => {
         .send({
           autoCreateOrganization: false,
           personalOrganizationEnabled: true,
-          autoCreatePersonalOrganization: true,
+          ensurePersonalOrganization: true,
           invitationUrlTemplate: 'https://app.example.com/invite?token={token}',
         })
         .expect(200);
