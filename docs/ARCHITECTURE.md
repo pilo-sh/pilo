@@ -373,6 +373,7 @@ Privileged use cases may later include:
 7. Retried operations must be idempotent.
 8. Pilo upgrades every instance: migrations stay backward compatible.
 9. Nothing depends on a fixed hostname.
-10. Do not introduce microservices before a measurable need exists.
+10. Do not introduce microservices before a measurable need exists (the first one proposed: billing provider adapters, ADR-010).
 11. Database models are not public API contracts.
 12. Favor explicit domain boundaries over generic `shared` abstractions.
+13. Platform has no deployment mechanism and no knowledge of where it runs: no image pulls, restarts, cloud provider APIs, hosts, nodes or placement in its code. Pilo deploys every artifact of an instance (API, worker, migration runner, provider adapters) by immutable image digest. Platform knows only its logical identity (instance, environment, version).
