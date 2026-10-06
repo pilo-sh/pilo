@@ -192,7 +192,7 @@ admin.email.read / write              email settings, templates, test sends
 Target (ADR-013, before the first paying customer):
 - `ADMIN_SECRET` is removed once the delegation issuer exists: admin tokens only;
 - runtime API keys carry **scopes** (and an optional expiry); a route requires one scope;
-- every route declares its audience and required scope (default deny);
+- every runtime route declares its required scope too (every route already declares its audience, and every admin route its scope; an undeclared route is refused);
 - this documentation is public by design: security never relies on unknown routes.
 
 ## Request correlation
