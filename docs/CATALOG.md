@@ -219,7 +219,7 @@ GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 - `quantity` (1 par défaut) multiplie les `INCREMENT` et les allocations : un pack de 5 places souscrit 2 fois donne +10.
 - La période de l'abonnement suit l'**intervalle du prix** ; les allocations suivent leur propre cadence.
 - Renouvellement paresseux à la lecture (périodes, changements programmés, fins, allocations), complété plus tard par un job périodique ; idempotent.
-- Abonnement **payé** (`management: BILLING`, `docs/BILLING.md` § 5.2) : créé par billing après le premier paiement confirmé, il reçoit les allocations de sa période payée mais n'avance qu'à la période suivante que billing confirme, jamais par le seul renouvellement paresseux ; il se termine quand billing le termine, et les règles du groupe (offre par défaut) décident du repli. L'admin ne le modifie ni ne l'annule (`409 SUBSCRIPTION_BILLING_MANAGED`). Les abonnements attribués par l'admin (`management: AUTONOMOUS`) ne changent pas.
+- Abonnement **payé** (`management: BILLING`, `docs/BILLING.md` § 5.2) : créé par billing après le premier paiement confirmé, il reçoit les allocations de sa période payée mais n'avance qu'à la période suivante que billing confirme, jamais par le seul renouvellement paresseux ; il change de plan quand le prestataire facture le nouveau (`docs/BILLING.md` § 5.5 : maintenant avec le différentiel, ou au renouvellement sans différentiel) ; il se termine quand billing le termine, et les règles du groupe (offre par défaut) décident du repli. L'admin ne le modifie ni ne l'annule (`409 SUBSCRIPTION_BILLING_MANAGED`). Les abonnements attribués par l'admin (`management: AUTONOMOUS`) ne changent pas.
 
 ## 9. Achats uniques
 
