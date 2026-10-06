@@ -110,7 +110,7 @@ Publishing to `pilo-io` from this repository uses a short-lived token of a relea
 
 ## Acceptance
 
-`tools/image-acceptance/acceptance.sh <image>` checks the contract Control relies on, without knowing what the application does. CI runs it on every pull request, and the release workflow before publishing:
+`scripts/image-acceptance.sh <image>` checks the contract Control relies on, without knowing what the application does. CI runs it on every pull request, and the release workflow before publishing:
 
 ```text
 fresh PostgreSQL

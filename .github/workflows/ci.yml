@@ -85,4 +85,4 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Acceptance of the image (migration, api, worker, non-root, shutdown)
-        run: tools/image-acceptance/acceptance.sh platform:ci
+        run: scripts/image-acceptance.sh platform:ci

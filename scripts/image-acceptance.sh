@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Acceptance of a `platform` image (docs/DEPLOY.md → Acceptance): the contract Control relies
-# on, checked without knowing what the application does. Usage: acceptance.sh <image>
+# on, checked without knowing what the application does. Usage: scripts/image-acceptance.sh <image>
 set -euo pipefail
 
-IMAGE="${1:?usage: acceptance.sh <image>}"
+IMAGE="${1:?usage: scripts/image-acceptance.sh <image>}"
 RUN="platform-acceptance-$$"
 NETWORK="$RUN"
 PORT="${ACCEPTANCE_PORT:-3299}"
