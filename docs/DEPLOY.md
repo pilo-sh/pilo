@@ -96,7 +96,7 @@ Rules:
 
 `provides` and `requires` list protocols (e.g. `platform-component-host/v1`). They stay empty until Platform implements one; the release never claims a protocol it does not serve.
 
-Publishing to `pilo-io` from this repository uses a short-lived token of a release GitHub App installed on `pilo-io` with the `packages: write` permission only (repository secrets `PILO_RELEASE_APP_ID`, `PILO_RELEASE_APP_PRIVATE_KEY`), not a long-lived personal token. Its key is rotated explicitly; release-chain credentials belong to ADR-011. The image also carries build provenance and an SBOM.
+Publishing to `pilo-io` from this repository uses a short-lived token of a release GitHub App installed on `pilo-io` with the `packages: write` permission only (repository secrets `PILO_RELEASE_APP_ID`, `PILO_RELEASE_APP_PRIVATE_KEY`), not a long-lived personal token. Its key is rotated explicitly; release-chain credentials belong to ADR-011. GitHub documents only `GITHUB_TOKEN` and classic personal tokens for the container registry, so the first tag verifies that the registry accepts this App token. If it does not: `GITHUB_TOKEN` cannot push outside `pilo-ai`, so the fallback is a dedicated machine identity holding a classic token with `write:packages` only, rotated explicitly (ADR-011, #61). The image also carries build provenance and an SBOM.
 
 ## Image
 
