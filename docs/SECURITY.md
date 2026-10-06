@@ -144,8 +144,9 @@ This is the current state. The target is ADR-013, before the first paying custom
 - `ADMIN_SECRET` is removed; while it is configured, it remains a static root token for the whole admin API, held by the deployer;
 - **scoped runtime API keys** with optional expiry;
 - **session tokens hashed at rest**; today Better Auth stores them as issued;
-- a **security audit log**;
-- a **negative security test suite**: authentication, function-level and object-level authorization.
+- a **security audit log**.
+
+Already in place: every route declares its audience, an undeclared route is refused to everyone (default deny), and a permanent **negative security test suite** covers authentication, function-level and object-level authorization (`docs/TESTING.md` → Negative security suite).
 
 The API documentation is public by design: the boundary is the credentials and the authorization checks, never the obscurity of a route.
 

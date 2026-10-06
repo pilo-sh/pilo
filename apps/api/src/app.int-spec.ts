@@ -723,6 +723,18 @@ describe('Platform API', () => {
     });
   });
 
+  describe('API reference', () => {
+    it('is public and unversioned when enabled, served by a controller', async () => {
+      const document = await http().get('/openapi.json').expect(200);
+      expect(document.body).toMatchObject({ openapi: '3.1.0', info: { title: 'Platform API' } });
+      // The reference describes the API, not itself.
+      expect(Object.keys(document.body.paths)).not.toContain('/openapi.json');
+      const page = await http().get('/docs').expect(200);
+      expect(page.headers['content-type']).toMatch(/text\/html/);
+      await http().get('/v1/openapi.json').expect(404);
+    });
+  });
+
   describe('authentication', () => {
     it('requires the admin secret on admin routes', async () => {
       await http().get('/v1/admin/api-keys').expect(401);
@@ -4445,6 +4457,240 @@ describe('Platform API', () => {
         .post(`/v1/organizations/${z.organizationId}/checkouts`)
         .set(runtime())
         .send({ priceId: 'prc_00000000000000000000000000' })
+        .expect(401);
+    });
+  });
+
+  // Organization A for the negative security suite: owner Ada, plain member Bob, a project, an
+  // organization and a project invitation, and a pending access request.
+  const setUpVictim = async () => {
+    await configureLinks();
+    await configureProjectLinks();
+    const { owner: ada, organizationId } = await organizationOf('Ada', '203.0.113.40');
+    const project = await http()
+      .post(`/v1/organizations/${organizationId}/projects`)
+      .set(ada.as())
+      .send({ name: 'Secret' })
+      .expect(201);
+    const invitation = await http()
+      .post(`/v1/organizations/${organizationId}/invitations`)
+      .set(ada.as())
+      .send({ email: 'carol@example.com', roleId: 'rol_builtin_member' })
+      .expect(201);
+    const projectInvitation = await http()
+      .post(`/v1/projects/${project.body.id}/invitations`)
+      .set(ada.as())
+      .send({ email: 'dave@example.com', roleId: 'rol_builtin_viewer' })
+      .expect(201);
+    // Bob joins A as a plain member, through an access request Ada accepts.
+    const bob = await signUpAs('Bob', '203.0.113.41');
+    const accessRequest = await http()
+      .post(`/v1/organizations/${organizationId}/access-requests`)
+      .set(bob.as())
+      .send({})
+      .expect(201);
+    await http()
+      .post(`/v1/organizations/${organizationId}/access-requests/${accessRequest.body.id}/accept`)
+      .set(ada.as())
+      .send({ roleId: 'rol_builtin_member' })
+      .expect(200);
+    const members = await http()
+      .get(`/v1/organizations/${organizationId}/members`)
+      .set(ada.as())
+      .expect(200);
+    const membershipOf = (accountId: string) =>
+      (members.body.items as { id: string; accountId: string }[]).find(
+        (member) => member.accountId === accountId,
+      )?.id ?? '';
+    const pending = await signUpAs('Eve', '203.0.113.42');
+    const pendingRequest = await http()
+      .post(`/v1/organizations/${organizationId}/access-requests`)
+      .set(pending.as())
+      .send({})
+      .expect(201);
+    return {
+      ada,
+      bob,
+      organizationId,
+      projectId: project.body.id as string,
+      invitationId: invitation.body.id as string,
+      projectInvitationId: projectInvitation.body.id as string,
+      adaMembershipId: membershipOf(ada.accountId),
+      bobMembershipId: membershipOf(bob.accountId),
+      requestId: pendingRequest.body.id as string,
+    };
+  };
+
+  // Negative security suite (ADR-013 § 11): a person of another organization substitutes the
+  // identifiers of organization A on every person-scoped route, and nothing of A is revealed or
+  // changed. Machine routes (usage events, credit reservations) act for any organization by
+  // design: least privilege there comes from runtime key scopes (#74).
+  describe('negative security suite: object-level authorization', () => {
+    const NOT_FOUND_OR_FORBIDDEN = [403, 404];
+
+    it("never reveals nor changes another organization's objects", async () => {
+      const a = await setUpVictim();
+      const { owner: mallory } = await organizationOf('Mallory', '203.0.113.43');
+      const org = `/v1/organizations/${a.organizationId}`;
+      const project = `/v1/projects/${a.projectId}`;
+      const fakeId = '00000000000000000000000000';
+      const attacks: [string, string, object?][] = [
+        ['get', org],
+        ['patch', org, { name: 'Owned' }],
+        ['post', `${org}/convert-to-team`, { name: 'Owned' }],
+        ['delete', org],
+        ['get', `${org}/members`],
+        ['patch', `${org}/members/${a.adaMembershipId}`, { roleId: 'rol_builtin_member' }],
+        ['delete', `${org}/members/${a.bobMembershipId}`],
+        ['get', `${org}/roles`],
+        ['get', `${org}/invitations`],
+        [
+          'post',
+          `${org}/invitations`,
+          { email: 'mallory2@example.com', roleId: 'rol_builtin_admin' },
+        ],
+        ['delete', `${org}/invitations/${a.invitationId}`],
+        ['get', `${org}/access-requests`],
+        ['post', `${org}/access-requests/${a.requestId}/accept`, { roleId: 'rol_builtin_owner' }],
+        ['post', `${org}/access-requests/${a.requestId}/refuse`, {}],
+        ['delete', `${org}/access-requests/${a.requestId}`],
+        ['get', `${org}/projects`],
+        ['post', `${org}/projects`, { name: 'Planted' }],
+        ['get', project],
+        ['patch', project, { name: 'Owned' }],
+        ['delete', project],
+        ['put', `${project}/pin`, {}],
+        ['get', `${project}/members`],
+        [
+          'post',
+          `${project}/members`,
+          { accountId: a.bob.accountId, roleId: 'rol_builtin_editor' },
+        ],
+        ['get', `${project}/invitations`],
+        [
+          'post',
+          `${project}/invitations`,
+          { email: 'mallory3@example.com', roleId: 'rol_builtin_editor' },
+        ],
+        ['delete', `${project}/invitations/${a.projectInvitationId}`],
+        ['get', `${project}/access-requests`],
+        ['get', `${org}/entitlements`],
+        ['get', `${org}/subscriptions`],
+        ['get', `${org}/purchases`],
+        ['get', `${org}/allocations`],
+        ['get', `${org}/credits`],
+        ['get', `${org}/usage?${usageRange()}`],
+        ['get', `${org}/billing/subscriptions`],
+        ['post', `${org}/billing/subscriptions/bsub_${fakeId}/cancel`, {}],
+        ['post', `${org}/billing/portal`, {}],
+        ['post', `${org}/checkouts`, { priceId: `prc_${fakeId}` }],
+        ['get', `${org}/checkouts/chk_${fakeId}`],
+      ];
+      const answered: Record<string, number> = {};
+      for (const [method, path, body] of attacks) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await http()[method as 'get'](path).set(mallory.as()).send(body);
+        answered[`${method.toUpperCase()} ${path}`] = response.status;
+      }
+      expect(
+        Object.entries(answered).filter(([, status]) => !NOT_FOUND_OR_FORBIDDEN.includes(status)),
+      ).toEqual([]);
+      // An organization Mallory cannot see answers exactly like one that does not exist: same
+      // status, code and message; only the request id differs.
+      const envelope = async (path: string) => {
+        const response = await http().get(path).set(mallory.as());
+        const { requestId: _requestId, ...body } = response.body as Record<string, unknown>;
+        return { status: response.status, body };
+      };
+      for (const route of ['', '/projects', '/members', '/invitations', '/entitlements']) {
+        // oxlint-disable-next-line no-await-in-loop
+        const [hidden, unknown] = await Promise.all([
+          envelope(`${org}${route}`),
+          envelope(`/v1/organizations/org_${fakeId}${route}`),
+        ]);
+        expect(hidden).toEqual(unknown);
+        expect(hidden.status).toBe(404);
+      }
+
+      // A is untouched.
+      const organization = await http().get(org).set(a.ada.as()).expect(200);
+      expect(organization.body.name).toBe('Ada');
+      const members = await http().get(`${org}/members`).set(a.ada.as()).expect(200);
+      expect(members.body.items).toHaveLength(2);
+      const invitations = await http().get(`${org}/invitations`).set(a.ada.as()).expect(200);
+      expect(invitations.body.items).toHaveLength(1);
+      const requests = await http().get(`${org}/access-requests`).set(a.ada.as()).expect(200);
+      expect(requests.body.items).toMatchObject([{ id: a.requestId, status: 'pending' }]);
+      const projects = await http().get(`${org}/projects`).set(a.ada.as()).expect(200);
+      expect(projects.body.items.map((item: { name: string }) => item.name)).toEqual(['Secret']);
+      const projectMembers = await http().get(`${project}/members`).set(a.ada.as()).expect(200);
+      expect(projectMembers.body.items).toHaveLength(1);
+    });
+
+    it('never lets an identifier in a body widen access', async () => {
+      const a = await setUpVictim();
+      const { owner: mallory, organizationId: own } = await organizationOf(
+        'Mallory',
+        '203.0.113.44',
+      );
+      // Bodies are strict: an organization identifier slipped into one is refused, not obeyed.
+      const smuggled = await http()
+        .post(`/v1/organizations/${own}/projects`)
+        .set(mallory.as())
+        .send({ name: 'Mine', organizationId: a.organizationId })
+        .expect(400);
+      expect(smuggled.body.details.fields).toEqual([
+        { path: '', message: 'Unrecognized key: "organizationId"' },
+      ]);
+      // An account of another organization cannot be added to Mallory's project by identifier.
+      const mine = await http()
+        .post(`/v1/organizations/${own}/projects`)
+        .set(mallory.as())
+        .send({ name: 'Mine' })
+        .expect(201);
+      const added = await http()
+        .post(`/v1/projects/${mine.body.id}/members`)
+        .set(mallory.as())
+        .send({ accountId: a.ada.accountId, roleId: 'rol_builtin_viewer' })
+        .expect(422);
+      expect(added.body.code).toBe('NOT_ORGANIZATION_MEMBER');
+      const victimProjects = await http()
+        .get(`/v1/organizations/${a.organizationId}/projects`)
+        .set(a.ada.as())
+        .expect(200);
+      expect(victimProjects.body.items).toHaveLength(1);
+    });
+
+    it('refuses self-escalation of a member', async () => {
+      const a = await setUpVictim();
+      const escalated = await http()
+        .patch(`/v1/organizations/${a.organizationId}/members/${a.bobMembershipId}`)
+        .set(a.bob.as())
+        .send({ roleId: 'rol_builtin_owner' });
+      expect(NOT_FOUND_OR_FORBIDDEN).toContain(escalated.status);
+      const invited = await http()
+        .post(`/v1/organizations/${a.organizationId}/invitations`)
+        .set(a.bob.as())
+        .send({ email: 'friend@example.com', roleId: 'rol_builtin_owner' });
+      expect(NOT_FOUND_OR_FORBIDDEN).toContain(invited.status);
+      const members = await http()
+        .get(`/v1/organizations/${a.organizationId}/members`)
+        .set(a.ada.as())
+        .expect(200);
+      expect(
+        members.body.items.find(
+          (item: { accountId: string }) => item.accountId === a.bob.accountId,
+        ),
+      ).toMatchObject({ role: { id: 'rol_builtin_member' } });
+    });
+
+    it("never opens the admin API to a person's session", async () => {
+      const a = await setUpVictim();
+      const session = a.ada.as()['x-session-token'];
+      await http().get('/v1/admin/api-keys').set(a.ada.as()).expect(401);
+      await http()
+        .get('/v1/admin/api-keys')
+        .set({ authorization: `Bearer ${session}` })
         .expect(401);
     });
   });

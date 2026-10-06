@@ -9,13 +9,15 @@ export const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
 // Business routes are versioned (docs/API.md → Versioning); health checks are not.
 export const API_GLOBAL_PREFIX = 'v1';
-export const UNVERSIONED_ROUTES = ['health/live', 'health/ready'];
+export const UNVERSIONED_ROUTES = ['health/live', 'health/ready', 'openapi.json', 'docs'];
 
 export const BEARER_SCHEME = 'Bearer';
 
 export const API_ERROR_CODES = {
   unauthenticated: 'UNAUTHENTICATED',
   insufficientScope: 'INSUFFICIENT_SCOPE',
+  forbidden: 'FORBIDDEN',
+  notFound: 'NOT_FOUND',
   rateLimited: 'RATE_LIMITED',
   notReady: 'NOT_READY',
   internalError: 'INTERNAL_ERROR',
@@ -38,8 +40,9 @@ export const HEALTH_OK_SCHEMA = {
   properties: { status: { type: 'string', const: 'ok' } },
 } as const;
 
-export const API_DOCS_PATH = '/docs';
-export const OPENAPI_JSON_PATH = '/openapi.json';
+// The API reference, served by ApiDocsController when enabled.
+export const API_DOCS_ROUTE = 'docs';
+export const OPENAPI_JSON_ROUTE = 'openapi.json';
 export const OPENAPI_VERSION = '3.1.0';
 export const API_VERSION = '0.1.0';
 

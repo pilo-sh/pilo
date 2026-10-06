@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { createHmac } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
@@ -25,21 +26,60 @@ let issuerKey: SigningKey;
 let publicJwk: JWK;
 const pool = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
 
-const token = (scope: string, overrides: { audience?: string; issuer?: string } = {}) => {
-  const issuedAt = Math.floor(Date.now() / 1000);
+let attackerKey: SigningKey;
+let attackerJwks: Server;
+let attackerJwksHits = 0;
+let attackerJwksUrl = '';
+
+interface TokenOptions {
+  audience?: string | string[];
+  issuer?: string;
+  issuedAt?: number;
+  lifetime?: number;
+  header?: Record<string, unknown>;
+  claims?: Record<string, unknown>;
+  key?: 'issuer' | 'attacker';
+}
+
+const now = () => Math.floor(Date.now() / 1000);
+const base64url = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+// A delegated token of the trusted issuer for this instance, which each case alters.
+const signToken = (scope: string, options: TokenOptions = {}) => {
+  const issuedAt = options.issuedAt ?? now();
   return new SignJWT({
     sub: 'usr_1',
     client_id: 'console-bff',
     act: { sub: 'console-bff' },
     jti: `tok_${Math.random().toString(36).slice(2)}`,
     scope,
+    ...options.claims,
   })
-    .setProtectedHeader({ alg: 'ES256', typ: 'at+jwt', kid: 'key-1' })
-    .setIssuer(overrides.issuer ?? ISSUER)
-    .setAudience(overrides.audience ?? `${AUDIENCE_PREFIX}${INSTANCE_ID}`)
+    .setProtectedHeader({ alg: 'ES256', typ: 'at+jwt', kid: 'key-1', ...options.header })
+    .setIssuer(options.issuer ?? ISSUER)
+    .setAudience(options.audience ?? `${AUDIENCE_PREFIX}${INSTANCE_ID}`)
     .setIssuedAt(issuedAt)
-    .setExpirationTime(issuedAt + 300)
-    .sign(issuerKey);
+    .setExpirationTime(issuedAt + (options.lifetime ?? 300))
+    .sign(options.key === 'attacker' ? attackerKey : issuerKey);
+};
+const token = (scope: string, overrides: { audience?: string; issuer?: string } = {}) =>
+  signToken(scope, overrides);
+// Unsigned or HMAC-signed tokens, which jose would not produce.
+const forged = (alg: 'none' | 'HS256') => {
+  const input = `${base64url({ alg, typ: 'at+jwt', kid: 'key-1' })}.${base64url({
+    sub: 'usr_1',
+    client_id: 'console-bff',
+    act: { sub: 'console-bff' },
+    jti: 'tok_forged',
+    scope: 'admin.api-keys.read',
+    iss: ISSUER,
+    aud: `${AUDIENCE_PREFIX}${INSTANCE_ID}`,
+    iat: now(),
+    exp: now() + 300,
+  })}`;
+  return alg === 'none'
+    ? `${input}.`
+    : `${input}.${createHmac('sha256', JSON.stringify(publicJwk)).update(input).digest('base64url')}`;
 };
 const bearer = (value: string) => ({ authorization: `Bearer ${value}` });
 const http = () => request(app.getHttpServer());
@@ -53,6 +93,17 @@ beforeAll(async () => {
     response.end(JSON.stringify({ keys: [publicJwk] }));
   });
   await new Promise<void>((resolve) => jwksServer.listen(0, '127.0.0.1', resolve));
+  // An attacker publishes its own key and counts who comes to fetch it.
+  const attacker = await generateKeyPair('ES256');
+  attackerKey = attacker.privateKey;
+  const attackerJwk = { ...(await exportJWK(attacker.publicKey)), kid: 'key-1', alg: 'ES256' };
+  attackerJwks = createServer((_request, response) => {
+    attackerJwksHits += 1;
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify({ keys: [attackerJwk] }));
+  });
+  await new Promise<void>((resolve) => attackerJwks.listen(0, '127.0.0.1', resolve));
+  attackerJwksUrl = `http://127.0.0.1:${(attackerJwks.address() as AddressInfo).port}/jwks.json`;
 
   // A test policy, given in code: a production image only trusts its shipped policy.
   const policy: AdminTrustPolicy = {
@@ -80,6 +131,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close();
   await new Promise((resolve) => jwksServer.close(resolve));
+  await new Promise((resolve) => attackerJwks.close(resolve));
   await pool.end();
 });
 
@@ -152,5 +204,93 @@ describe('admin API with delegated tokens (ADR-013)', () => {
       .get('/v1/admin/api-keys')
       .set(bearer('integration-test-admin-secret-0123456789'))
       .expect(401);
+  });
+});
+
+// The negative security suite at the HTTP boundary (ADR-013 § 11): every case answers the same
+// 401, which never says which check failed.
+describe('negative security suite: admin authentication', () => {
+  const READ = 'admin.api-keys.read';
+  const cases: [string, () => Promise<string>][] = [
+    ['a malformed token', async () => 'not-a-token'],
+    ['another issuer', () => signToken(READ, { issuer: 'https://other.test/platform' })],
+    ['another instance', () => signToken(READ, { audience: `${AUDIENCE_PREFIX}ins_456` })],
+    ['an audience outside the policy', () => signToken(READ, { audience: INSTANCE_ID })],
+    [
+      'an audience list',
+      () =>
+        signToken(READ, {
+          audience: [`${AUDIENCE_PREFIX}${INSTANCE_ID}`, `${AUDIENCE_PREFIX}ins_456`],
+        }),
+    ],
+    ['an expired token', () => signToken(READ, { issuedAt: now() - 600, lifetime: 300 })],
+    ['an iat in the future', () => signToken(READ, { issuedAt: now() + 300 })],
+    ['a lifetime above the maximum', () => signToken(READ, { lifetime: 601 })],
+    ['a wrong typ', () => signToken(READ, { header: { typ: 'JWT' } })],
+    ['alg none', async () => forged('none')],
+    ['a symmetric algorithm', async () => forged('HS256')],
+    ['an unknown kid', () => signToken(READ, { header: { kid: 'key-2' } })],
+    ['a bad signature', () => signToken(READ, { key: 'attacker' })],
+    [
+      'a key published at an attacker jku or x5u',
+      () =>
+        signToken(READ, {
+          key: 'attacker',
+          header: { jku: attackerJwksUrl, x5u: attackerJwksUrl },
+        }),
+    ],
+    [
+      'a machine principal',
+      () => signToken(READ, { claims: { sub: 'console-bff', act: undefined } }),
+    ],
+    ['a person without actor', () => signToken(READ, { claims: { act: undefined } })],
+    [
+      'an actor other than the client',
+      () => signToken(READ, { claims: { act: { sub: 'other' } } }),
+    ],
+    [
+      'a chain of actors',
+      () => signToken(READ, { claims: { act: { sub: 'console-bff', act: { sub: 'upstream' } } } }),
+    ],
+    ['no client_id', () => signToken(READ, { claims: { client_id: undefined } })],
+    ['no jti', () => signToken(READ, { claims: { jti: undefined } })],
+  ];
+
+  it.each(cases)('refuses %s', async (_case, credential) => {
+    const response = await http()
+      .get('/v1/admin/api-keys')
+      .set(bearer(await credential()))
+      .expect(401);
+    expect(response.body).toMatchObject({
+      code: 'UNAUTHENTICATED',
+      message: 'Missing or invalid credentials',
+    });
+  });
+
+  it('never fetched the attacker key', () => {
+    expect(attackerJwksHits).toBe(0);
+  });
+
+  it('refuses a session header on the admin API', async () => {
+    // A real person's session is checked in app.int-spec (negative security suite); here, the
+    // header alone or next to a runtime key never authenticates the admin audience.
+    const { body } = await http()
+      .post('/v1/admin/api-keys')
+      .set(bearer(await token('admin.api-keys.manage')))
+      .send({ name: 'Sessions' })
+      .expect(201);
+    const session = { 'x-session-token': 'any-session-token' };
+    await http().get('/v1/admin/api-keys').set(session).expect(401);
+    await http()
+      .get('/v1/admin/api-keys')
+      .set({ ...bearer(body.secret), ...session })
+      .expect(401);
+  });
+
+  it('refuses a revoked runtime key on the runtime API', async () => {
+    const manage = bearer(await token('admin.api-keys.manage'));
+    const { body } = await http().post('/v1/admin/api-keys').set(manage).send({ name: 'Old' });
+    await http().delete(`/v1/admin/api-keys/${body.id}`).set(manage).expect(204);
+    await http().get('/v1/catalog/offers').set(bearer(body.secret)).expect(401);
   });
 });
