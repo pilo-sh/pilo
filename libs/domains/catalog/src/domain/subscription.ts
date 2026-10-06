@@ -129,6 +129,32 @@ export class Subscription {
     return true;
   }
 
+  // Billing confirmed a new period on another plan (a change scheduled for the renewal): the
+  // plan switches without differential, the new period's allocations follow it.
+  switchBillingPlan(change: Omit<PendingChange, 'effectiveAt'>, now: Date): void {
+    this.assertLive();
+    if (!this.isBillingManaged) {
+      throw new CatalogInvalidError('Only a billing-managed subscription follows billing');
+    }
+    this.state = {
+      ...this.state,
+      offerId: change.offerId,
+      revisionId: change.revisionId,
+      priceId: change.priceId,
+      quantity: assertQuantity(change.quantity),
+      pendingChange: null,
+      updatedAt: now,
+    };
+  }
+
+  isOnPlan(plan: { revisionId: string; priceId: string; quantity: number }): boolean {
+    return (
+      this.state.revisionId === plan.revisionId &&
+      this.state.priceId === plan.priceId &&
+      this.state.quantity === plan.quantity
+    );
+  }
+
   private assertLive(): void {
     if (!this.isLive) {
       throw new SubscriptionEndedError();
@@ -187,9 +213,11 @@ export class Subscription {
     now: Date,
   ): void {
     this.assertLive();
+    // A billing-managed subscription keeps billing's period: billing moves it.
     const restart =
-      cadence.previous.interval !== cadence.next.interval ||
-      cadence.previous.intervalCount !== cadence.next.intervalCount;
+      !this.isBillingManaged &&
+      (cadence.previous.interval !== cadence.next.interval ||
+        cadence.previous.intervalCount !== cadence.next.intervalCount);
     this.state = {
       ...this.state,
       offerId: change.offerId,

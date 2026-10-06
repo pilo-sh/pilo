@@ -13,6 +13,7 @@ import { DeleteOfferGroup } from './application/delete-offer-group.js';
 import { DeleteOfferTranslation } from './application/delete-offer-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { FindPrice } from './application/find-price.js';
+import { PrepareBillingChange } from './application/prepare-billing-change.js';
 import { PrepareBillingSale } from './application/prepare-billing-sale.js';
 import { RecordBillingPurchase } from './application/record-billing-purchase.js';
 import { GetCatalogSettings } from './application/get-catalog-settings.js';
@@ -356,6 +357,12 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [COMMERCE_STORE, CommerceEngine],
     },
     {
+      provide: PrepareBillingChange,
+      useFactory: (store: CommerceStore, engine: CommerceEngine) =>
+        new PrepareBillingChange(store, engine),
+      inject: [COMMERCE_STORE, CommerceEngine],
+    },
+    {
       provide: PrepareBillingSale,
       useFactory: (
         offers: OfferRepository,
@@ -412,6 +419,12 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ],
     },
   ],
-  exports: [ListOrganizationAllocations, FindPrice, PrepareBillingSale, RecordBillingPurchase],
+  exports: [
+    ListOrganizationAllocations,
+    FindPrice,
+    PrepareBillingChange,
+    PrepareBillingSale,
+    RecordBillingPurchase,
+  ],
 })
 export class CatalogModule {}
