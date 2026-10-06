@@ -18,6 +18,7 @@
     "@nestjs/common": "^12.1.2",
     "@nestjs/swagger": "^12.0.2",
     "@opentelemetry/api": "^1.9.1",
+    "@pilo-platform/billing-provider-protocol": "workspace:*",
     "@pilo-platform/database": "workspace:^",
     "@pilo-platform/encryption": "workspace:*",
     "@pilo-platform/http": "workspace:^",
@@ -28,7 +29,6 @@
     "kysely": "^0.29.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "stripe": "^23.0.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

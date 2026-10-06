@@ -1,5 +1,3 @@
-import type { WebhookEventKind } from '../domain/billing.types.js';
-
 export const BILLING_CONSTRAINTS = {
   oneActiveConfiguration: 'billing_provider_configurations_one_active',
   uniqueConfigurationKey: 'billing_provider_configurations_key_unique',
@@ -40,37 +38,8 @@ export const CROSS_TENANT_VALUE = 'on';
 // Serializes one organization's sales (checkout, payment, purchase).
 export const SALES_LOCK_NAMESPACE = 'billing:';
 
-// Stripe events and what they mean for Platform (kinds): the only place their names appear.
-export const STRIPE_EVENT_KINDS: Record<string, WebhookEventKind> = {
-  'checkout.session.completed': 'CHECKOUT_UPDATED',
-  'checkout.session.async_payment_succeeded': 'CHECKOUT_UPDATED',
-  'checkout.session.expired': 'CHECKOUT_UPDATED',
-  'checkout.session.async_payment_failed': 'CHECKOUT_PAYMENT_FAILED',
-  // Renewals paid or failed, cancellations and ends: all re-read the subscription.
-  'customer.subscription.updated': 'SUBSCRIPTION_UPDATED',
-  'customer.subscription.deleted': 'SUBSCRIPTION_UPDATED',
-  'invoice.paid': 'SUBSCRIPTION_UPDATED',
-  'invoice.payment_failed': 'SUBSCRIPTION_UPDATED',
-};
-// Events about an invoice are handled as events about its subscription.
-export const STRIPE_INVOICE_EVENTS = ['invoice.paid', 'invoice.payment_failed'];
-// A failed renewal the provider still retries (grace decides the end); an ended subscription.
-export const STRIPE_PAST_DUE_STATUSES = ['past_due', 'unpaid', 'paused'];
-export const STRIPE_ENDED_STATUSES = ['canceled', 'incomplete_expired'];
-// The customer portal configuration Platform creates and reuses in the SaaS's Stripe account,
-// recognised by this metadata (one per cancellation mode). Never the account's default one.
-export const STRIPE_PORTAL_METADATA_KEY = 'platform_portal';
-export const STRIPE_PORTAL_VERSION = 'v1';
-export const STRIPE_PORTAL_NAME = 'Platform customer portal';
-export const STRIPE_PORTAL_CUSTOMER_UPDATES = [
-  'email',
-  'address',
-  'name',
-  'phone',
-  'tax_id',
-] as const;
-
-// Stripe: the API version the adapter was written against, pinned so that an account upgrade
-// never changes what the adapter reads.
-export const STRIPE_API_VERSION = '2026-09-30.endive';
-export const STRIPE_SIGNATURE_HEADER = 'stripe-signature';
+// Calls to a billing provider adapter (ADR-010): a slow or silent adapter is an unavailable one.
+export const ADAPTER_TIMEOUT_MS = 15_000;
+export const ADAPTER_DESCRIBE_TIMEOUT_MS = 3_000;
+// The provider's error kind reported when Platform cannot use the adapter at all.
+export const ADAPTER_UNAVAILABLE_TYPE = 'adapter_unavailable';

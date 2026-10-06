@@ -139,8 +139,9 @@ export interface ProviderCheckout {
   externalSessionId: string;
   // Platform's checkout id, given to the provider when the session was created.
   reference: string | null;
-  sessionStatus: 'open' | 'complete' | 'expired';
-  paymentStatus: 'paid' | 'unpaid' | 'no_payment_required';
+  // Platform's states, whatever the provider calls them (billing-provider-protocol/v1).
+  status: 'OPEN' | 'COMPLETE' | 'EXPIRED';
+  paymentStatus: 'PAID' | 'UNPAID' | 'NO_PAYMENT_REQUIRED';
   externalPaymentId: string | null;
   // The subscription it created (subscription mode).
   externalSubscriptionId: string | null;

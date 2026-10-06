@@ -230,8 +230,8 @@ export class FakeProvider implements BillingProvider {
     this.world.sessions.set(id, {
       externalSessionId: id,
       reference: input.reference,
-      sessionStatus: 'open',
-      paymentStatus: 'unpaid',
+      status: 'OPEN',
+      paymentStatus: 'UNPAID',
       externalPaymentId: null,
       externalSubscriptionId: null,
       amountTotal: (price?.amount ?? 0) * input.quantity,
@@ -291,7 +291,7 @@ export class FakeProvider implements BillingProvider {
     return { ...subscription };
   }
 
-  verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): ProviderEvent {
+  async verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): Promise<ProviderEvent> {
     if (headers['x-fake-signature'] !== `signed:${this.secrets.webhookSecret}`) {
       throw new WebhookSignatureError();
     }
@@ -341,8 +341,8 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   // period is paid.
   pay(sessionId: string, period?: { start: Date; end: Date }) {
     const session = this.sessions.get(sessionId)!;
-    session.sessionStatus = 'complete';
-    session.paymentStatus = 'paid';
+    session.status = 'COMPLETE';
+    session.paymentStatus = 'PAID';
     if (this.modes.get(sessionId) === 'subscription') {
       const id = `sub_${sessionId}`;
       session.externalSubscriptionId = id;
@@ -375,8 +375,22 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
     this.subscriptions.get(subscriptionId)!.status = 'past_due';
   }
 
+  // The adapter component of the provider: deployed and compatible unless a test says otherwise.
+  adapterAvailable = true;
+
   supports(provider: string): provider is BillingProviderName {
     return provider === 'stripe';
+  }
+
+  async describe(provider: BillingProviderName) {
+    return {
+      provider,
+      configured: this.adapterAvailable,
+      reachable: this.adapterAvailable,
+      protocolVersion: this.adapterAvailable ? 'v1' : null,
+      compatible: this.adapterAvailable,
+      capabilities: this.adapterAvailable ? ['checkout.redirect', 'subscriptions'] : [],
+    };
   }
 
   create(_provider: BillingProviderName, secrets: { apiSecret: string; webhookSecret: string }) {

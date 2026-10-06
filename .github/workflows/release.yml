@@ -56,8 +56,8 @@ jobs:
           context: .
           load: true
           tags: platform:release
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=platform
+          cache-to: type=gha,mode=max,scope=platform
       - name: Acceptance before anything is published
         run: scripts/image-acceptance.sh platform:release
       - name: Build and push
@@ -66,7 +66,7 @@ jobs:
         with:
           context: .
           push: true
-          cache-from: type=gha
+          cache-from: type=gha,scope=platform
           provenance: true
           sbom: true
           tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
@@ -90,7 +90,7 @@ jobs:
             --arg commit "${{ github.sha }}" \
             --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             '{schemaVersion: 1, componentId: "platform", kind: "core", version: $version, digest: $digest,
-              image: $image, provides: [], requires: [],
+              image: $image, provides: {}, requires: {},
               processes: {api: "node apps/api/dist/main.js", worker: "node apps/worker/dist/main.js"},
               jobs: {migration: "node tools/migrate/dist/migrate.js"},
               source: {repository: $repository, commit: $commit, run: $run}}' > release.json

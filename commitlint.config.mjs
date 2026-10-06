@@ -32,10 +32,12 @@ export default {
         // apps
         'api',
         'worker',
+        'billing-stripe',
         // tools
         'architecture',
         'migrate',
         // libs/shared
+        'billing-provider-protocol',
         'config',
         'database',
         'encryption',

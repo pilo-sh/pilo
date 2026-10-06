@@ -36,6 +36,7 @@ import { GetCheckout } from './application/get-checkout.js';
 import { DeletePriceMapping } from './application/delete-price-mapping.js';
 import { GetBillingProvider } from './application/get-billing-provider.js';
 import { GetBillingSettings } from './application/get-billing-settings.js';
+import { ListBillingAdapters } from './application/list-billing-adapters.js';
 import { ListPriceMappings } from './application/list-price-mappings.js';
 import { ListWebhookEvents } from './application/list-webhook-events.js';
 import { ProviderAccess } from './application/provider-access.js';
@@ -189,6 +190,11 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
         cipher: SecretCipher,
       ) => new ConfigureBillingProvider(configurations, registry, cipher),
       inject: [PROVIDER_CONFIGURATION_REPOSITORY, BILLING_PROVIDERS_REGISTRY, SECRET_CIPHER],
+    },
+    {
+      provide: ListBillingAdapters,
+      useFactory: (registry: BillingProvidersRegistry) => new ListBillingAdapters(registry),
+      inject: [BILLING_PROVIDERS_REGISTRY],
     },
     {
       provide: GetBillingProvider,

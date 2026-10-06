@@ -43,7 +43,7 @@ export class ReceiveWebhook {
       apiSecret: cipher.decrypt(configuration.apiSecret),
       webhookSecret: cipher.decrypt(configuration.webhookSecret),
     });
-    const providerEvent = provider.verifyWebhook(input.rawBody, input.headers);
+    const providerEvent = await provider.verifyWebhook(input.rawBody, input.headers);
     const event = WebhookEvent.receive({
       id: generateId(WEBHOOK_EVENT_ID_PREFIX),
       providerConfigurationId: configuration.id,

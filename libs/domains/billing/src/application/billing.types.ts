@@ -161,16 +161,30 @@ export interface BillingProvider {
   retrievePrice(externalPriceId: string): Promise<ComparablePrice | null>;
   // Throws WebhookSignatureError when the signature does not match. Each provider reads its own
   // signature header.
-  verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): ProviderEvent;
+  verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): Promise<ProviderEvent>;
 }
 
-// The adapters Platform ships, by provider name; built for one account's secrets.
+// The providers Platform knows, by name; each is used through its adapter, built for one
+// account's secrets.
 export interface BillingProvidersRegistry {
   supports(provider: string): provider is BillingProviderName;
   create(
     provider: BillingProviderName,
     secrets: { apiSecret: string; webhookSecret: string },
   ): BillingProvider;
+  // Whether this instance can use the provider's adapter now (Platform's own view, ADR-012).
+  describe(provider: BillingProviderName): Promise<BillingAdapterStatus>;
+}
+
+export interface BillingAdapterStatus {
+  provider: BillingProviderName;
+  // An endpoint is injected for this provider.
+  configured: boolean;
+  reachable: boolean;
+  protocolVersion: string | null;
+  // Reachable and speaking the protocol version Platform speaks.
+  compatible: boolean;
+  capabilities: string[];
 }
 
 // The catalog domain.

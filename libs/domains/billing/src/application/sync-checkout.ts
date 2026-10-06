@@ -54,7 +54,7 @@ export class SyncCheckout {
     // A paid subscription session: its subscription as the provider confirms it, read before
     // billing's lock.
     const providerSubscription =
-      current.paymentStatus === 'paid' && current.externalSubscriptionId
+      current.paymentStatus === 'PAID' && current.externalSubscriptionId
         ? await provider.retrieveSubscription(current.externalSubscriptionId)
         : null;
     const now = this.deps.clock?.() ?? new Date();

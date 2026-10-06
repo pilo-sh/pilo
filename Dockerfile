@@ -8,11 +8,16 @@ RUN corepack enable
 COPY . .
 # --ignore-scripts: no git hooks in an image, and no install script is needed to run.
 RUN pnpm install --frozen-lockfile --ignore-scripts \
-  && pnpm build \
-  # Runtime dependencies only, then nothing that does not run.
+  && pnpm nx run-many -t build -p api worker migrate \
+  # Runtime dependencies of the api, the worker and the migration job only: no provider
+  # adapter and no provider SDK (ADR-010), then nothing that does not run.
+  && find . -name node_modules -type d -prune -exec rm -rf {} + \
   && pnpm install --frozen-lockfile --ignore-scripts --prod --offline \
+    --filter-prod @pilo-platform/api... --filter-prod @pilo-platform/worker... \
+    --filter-prod @pilo-platform/migrate... \
+  && rm -rf apps/billing-stripe \
   && find apps libs tools -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
-  && rm -rf .nx docs .github .husky apps/api/openapi.json
+  && rm -rf .nx docs .github .husky scripts apps/api/openapi.json
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production

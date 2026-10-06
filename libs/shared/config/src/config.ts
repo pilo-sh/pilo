@@ -1,7 +1,12 @@
 import type { z } from 'zod';
 import { InvalidConfigError } from './config.errors.js';
 import { apiEnvSchema, databaseEnvSchema, workerEnvSchema } from './config.schemas.js';
-import type { ApiConfig, DatabaseConfig, WorkerConfig } from './config.types.js';
+import type {
+  ApiConfig,
+  BillingAdapterConfig,
+  DatabaseConfig,
+  WorkerConfig,
+} from './config.types.js';
 
 function parse<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.output<T> {
   const result = schema.safeParse(env);
@@ -11,6 +16,25 @@ function parse<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.output
   return result.data;
 }
 
+// An adapter needs both its endpoint and its secret: one without the other is a deployment error.
+function billingAdapters(
+  parsed: z.output<typeof workerEnvSchema>,
+): Record<string, BillingAdapterConfig> {
+  const url = parsed.BILLING_ADAPTER_STRIPE_URL;
+  const secret = parsed.BILLING_ADAPTER_STRIPE_SECRET;
+  if ((url === undefined) !== (secret === undefined)) {
+    throw new InvalidConfigError([
+      {
+        code: 'custom',
+        path: [url === undefined ? 'BILLING_ADAPTER_STRIPE_URL' : 'BILLING_ADAPTER_STRIPE_SECRET'],
+        message: 'BILLING_ADAPTER_STRIPE_URL and BILLING_ADAPTER_STRIPE_SECRET are set together',
+        input: undefined,
+      },
+    ]);
+  }
+  return url !== undefined && secret !== undefined ? { stripe: { url, secret } } : {};
+}
+
 function toWorkerConfig(parsed: z.output<typeof workerEnvSchema>): WorkerConfig {
   return {
     nodeEnv: parsed.NODE_ENV,
@@ -18,6 +42,7 @@ function toWorkerConfig(parsed: z.output<typeof workerEnvSchema>): WorkerConfig 
     database: { url: parsed.DATABASE_URL, poolMax: parsed.DATABASE_POOL_MAX },
     jobs: { databaseUrl: parsed.DATABASE_URL, poolMax: parsed.JOBS_POOL_MAX },
     encryptionKey: parsed.ENCRYPTION_KEY,
+    billingAdapters: billingAdapters(parsed),
   };
 }
 
