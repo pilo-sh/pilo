@@ -239,6 +239,11 @@ curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -
   -d '{"id":"task_1","organizationId":"org_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
 
+# Billing runs Stripe through its adapter component (ADR-010): start it next to the API, with
+# apps/billing-stripe/.env (from its .env.example) and BILLING_ADAPTER_STRIPE_* in the root .env
+pnpm nx serve billing-stripe
+curl -s localhost:3000/v1/admin/billing/adapters -H "$ADMIN"   # stripe: compatible
+
 # Billing: plug a Stripe test account into the local instance; `stripe listen` gives the webhook secret
 # (`--print-secret`) and forwards only the events Platform handles
 stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev \
