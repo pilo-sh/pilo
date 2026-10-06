@@ -30,7 +30,8 @@ export const adminTokenClaimsSchema = z.object({
   iat: z.number().int(),
   exp: z.number().int(),
   scope: z.string().min(1).max(ADMIN_TOKEN_MAX_SCOPE_LENGTH),
-  act: z.object({ sub: claim }).optional(),
+  // Version 1 profile: one acting service, no nested actor chain.
+  act: z.strictObject({ sub: claim }).optional(),
 });
 
 // A JSON Web Key Set as published by the issuer; jose validates each key when it is used.

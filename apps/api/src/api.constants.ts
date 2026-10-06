@@ -78,8 +78,10 @@ export const ADMIN_TOKEN_MAX_SCOPE_LENGTH = 4096;
 export const ADMIN_PRINCIPAL_SHAPES = ['delegated', 'machine'] as const;
 
 // The issuer's keys (§ 3): refreshed periodically and on an unknown kid, at most once per
-// cooldown; the last keys obtained are kept while the issuer is unreachable.
+// cooldown; the last keys obtained are kept while the issuer is unreachable, but never beyond the
+// maximum stale age, after which every admin token is refused (fail closed).
 export const JWKS_MAX_AGE_MS = 10 * 60_000;
+export const JWKS_MAX_STALE_MS = 60 * 60_000;
 export const JWKS_REFETCH_COOLDOWN_MS = 30_000;
 export const JWKS_FETCH_TIMEOUT_MS = 5000;
 export const JWKS_MAX_BYTES = 64 * 1024;

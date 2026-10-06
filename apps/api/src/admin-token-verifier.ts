@@ -15,11 +15,14 @@ import type {
 } from './api.types.js';
 import { RemoteJwks } from './remote-jwks.js';
 
-// delegated: a person (sub) for whom a service (act.sub) acts · machine: a service acting for no
-// one (sub = client_id). Anything else is no accepted principal: no actor is ever made up.
+// delegated: a person (sub) for whom the service that obtained the token acts (act.sub =
+// client_id) · machine: a service acting for no one (sub = client_id). Anything else is no
+// accepted principal: attribution stays unambiguous and no actor is ever made up.
 function principalShape(claims: AdminTokenClaims): AdminPrincipalShape | undefined {
   if (claims.act !== undefined) {
-    return claims.sub === claims.client_id ? undefined : 'delegated';
+    return claims.act.sub === claims.client_id && claims.sub !== claims.client_id
+      ? 'delegated'
+      : undefined;
   }
   return claims.sub === claims.client_id ? 'machine' : undefined;
 }

@@ -1,6 +1,11 @@
 import { exportJWK, generateKeyPair, type JWK } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { JWKS_MAX_AGE_MS, JWKS_MAX_BYTES, JWKS_REFETCH_COOLDOWN_MS } from './api.constants.js';
+import {
+  JWKS_MAX_AGE_MS,
+  JWKS_MAX_BYTES,
+  JWKS_MAX_STALE_MS,
+  JWKS_REFETCH_COOLDOWN_MS,
+} from './api.constants.js';
 import { RemoteJwks } from './remote-jwks.js';
 
 const URI = 'https://issuer.test/platform/jwks.json';
@@ -74,6 +79,22 @@ describe('RemoteJwks (ADR-013 § 3)', () => {
       // oxlint-disable-next-line no-await-in-loop
       expect(await jwks.keySet('key-1')).toBe(keySet);
     }
+  });
+
+  it('fails closed once the keys are older than the maximum stale age', async () => {
+    const { jwks, fetchImpl, advance } = setup();
+    fetchImpl.mockResolvedValue(jwksResponse(key1));
+    await jwks.keySet('key-1');
+    fetchImpl.mockRejectedValue(new Error('ECONNREFUSED'));
+    advance(JWKS_MAX_STALE_MS - 1);
+    expect(await jwks.keySet('key-1')).toBeDefined();
+    advance(1);
+    expect(await jwks.keySet('key-1')).toBeUndefined();
+
+    // A successful refresh restores it.
+    fetchImpl.mockResolvedValue(jwksResponse(key1));
+    advance(JWKS_REFETCH_COOLDOWN_MS);
+    expect(await jwks.keySet('key-1')).toBeDefined();
   });
 
   it('has no key set until the issuer answered once: every token is refused', async () => {

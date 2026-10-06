@@ -117,6 +117,14 @@ describe('AdminTokenVerifier (ADR-013 § 5)', () => {
     ['an actor that is the subject', { claims: delegatedClaims({ sub: 'console-bff' }) }],
     ['a person without actor', { claims: delegatedClaims({ act: undefined }) }],
     ['a malformed actor', { claims: delegatedClaims({ act: 'console-bff' }) }],
+    [
+      'an actor other than the client',
+      { claims: delegatedClaims({ act: { sub: 'other-service' } }) },
+    ],
+    [
+      'a chain of actors',
+      { claims: delegatedClaims({ act: { sub: 'console-bff', act: { sub: 'upstream' } } }) },
+    ],
   ] as [string, SignOptions & { attacker?: boolean }][])('refuses %s', async (_case, options) => {
     const { attacker, ...signOptions } = options;
     const token = await sign({ ...signOptions, ...(attacker ? { key: attackerKey } : {}) });

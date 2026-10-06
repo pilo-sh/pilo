@@ -3,6 +3,7 @@ import {
   JWKS_FETCH_TIMEOUT_MS,
   JWKS_MAX_AGE_MS,
   JWKS_MAX_BYTES,
+  JWKS_MAX_STALE_MS,
   JWKS_REFETCH_COOLDOWN_MS,
 } from './api.constants.js';
 import { jwksSchema } from './api.schemas.js';
@@ -10,8 +11,8 @@ import type { Fetch, IssuerKeys } from './api.types.js';
 
 // The trust policy issuer's public keys (ADR-013 § 3). The URL is the policy's only: a token's
 // jku, x5u or x5c is never followed. Keys are refreshed when stale or on an unknown kid, at most
-// once per cooldown; when the issuer is unreachable, the last keys obtained stay in use, and
-// without any key every admin token is refused (never fail open).
+// once per cooldown; when the issuer is unreachable, the last keys obtained stay in use up to a
+// maximum stale age, after which, as without any key, every admin token is refused (fail closed).
 export class RemoteJwks {
   private current: (IssuerKeys & { keySet: JWTVerifyGetKey }) | undefined;
   private lastAttemptAt = Number.NEGATIVE_INFINITY;
@@ -33,7 +34,10 @@ export class RemoteJwks {
       });
       await this.pending;
     }
-    return this.current?.keySet;
+    const current = this.current;
+    return current && this.now() - current.fetchedAt < JWKS_MAX_STALE_MS
+      ? current.keySet
+      : undefined;
   }
 
   private async refresh(): Promise<void> {
