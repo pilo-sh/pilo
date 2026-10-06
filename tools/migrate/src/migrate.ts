@@ -4,7 +4,7 @@ import { installJobsSchema } from '@pilo-platform/jobs';
 import { MIGRATE_SERVICE_NAME } from './migrate.constants.js';
 import type { MigrateLogLevel } from './migrate.types.js';
 
-// One-shot migration runner (docs/DEPLOY.md → Database migrations): executed once per release,
+// One-shot migration runner (docs/DEPLOY.md → Migration job): executed once per release,
 // before the API and workers are deployed. A non-zero exit code aborts the release.
 function log(level: MigrateLogLevel, message: string, extra: Record<string, unknown> = {}): void {
   console.log(
