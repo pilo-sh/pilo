@@ -145,6 +145,14 @@ describe('projects', () => {
     ).rejects.toThrow(NotOrganizationMemberError);
   });
 
+  it('hides an organization from a person who is neither member nor guest', async () => {
+    const context = setup();
+    await context.create.execute({ sessionToken: 'ada', organizationId: 'org_1', name: 'Secret' });
+    await expect(
+      context.list.execute({ sessionToken: 'gus', organizationId: 'org_1' }),
+    ).rejects.toThrow(OrganizationNotFoundError);
+  });
+
   it('lets guests see only the projects shared with them', async () => {
     const context = setup();
     const shared = await context.create.execute({
