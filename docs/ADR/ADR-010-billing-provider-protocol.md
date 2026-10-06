@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (Issue #58). Builds on ADR-009 (billing); records the first extraction ADR-001 (modular monolith) allows; within ADR-007 (one instance per customer).
+Accepted (Issue #58); implemented by the `billing-stripe` extraction (Issue #64). Builds on ADR-009 (billing); records the first extraction ADR-001 (modular monolith) allows; within ADR-007 (one instance per customer).
 
 ## Context
 

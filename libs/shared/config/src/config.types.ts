@@ -12,12 +12,19 @@ export interface JobsConfig {
   poolMax: number;
 }
 
+export interface BillingAdapterConfig {
+  url: string;
+  secret: string;
+}
+
 export interface WorkerConfig {
   nodeEnv: NodeEnv;
   logLevel: LogLevel;
   database: DatabaseConfig;
   jobs: JobsConfig;
   encryptionKey: Buffer;
+  // By provider name; a provider absent here has no adapter on this instance.
+  billingAdapters: Record<string, BillingAdapterConfig>;
 }
 
 export interface ApiConfig extends WorkerConfig {

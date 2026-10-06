@@ -13,6 +13,8 @@ export const BILLING_PROVIDERS_REGISTRY = Symbol('BILLING_PROVIDERS_REGISTRY');
 
 // Ports implemented by apps/api with the catalog, identity and organizations domains.
 export const BILLING_CATALOG_PRICES = Symbol('BILLING_CATALOG_PRICES');
+// Endpoints of the billing provider adapters, injected by the composition root.
+export const BILLING_ADAPTER_ENDPOINTS = Symbol('BILLING_ADAPTER_ENDPOINTS');
 export const BILLING_CATALOG_SALES = Symbol('BILLING_CATALOG_SALES');
 export const BILLING_CATALOG_FULFILMENT = Symbol('BILLING_CATALOG_FULFILMENT');
 export const BILLING_PERSON_RESOLVER = Symbol('BILLING_PERSON_RESOLVER');

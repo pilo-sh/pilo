@@ -20,5 +20,6 @@ export type {
   CatalogPlan as BillingCatalogPlan,
   ComparablePrice as BillingComparablePrice,
 } from './domain/billing.types.js';
+export { BillingAdaptersModule } from './billing-adapters.module.js';
 export { BillingWorkerModule } from './billing-worker.module.js';
 export { BillingModule } from './billing.module.js';

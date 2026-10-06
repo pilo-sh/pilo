@@ -69,7 +69,7 @@ export class Checkout {
     if (provider.reference !== null && provider.reference !== this.state.id) {
       throw new CheckoutMismatchError('reference');
     }
-    if (provider.paymentStatus === 'paid' && provider.sessionStatus === 'complete') {
+    if (provider.paymentStatus === 'PAID' && provider.status === 'COMPLETE') {
       if (provider.amountTotal !== this.state.amount) {
         throw new CheckoutMismatchError('amount');
       }
@@ -90,7 +90,7 @@ export class Checkout {
       };
       return true;
     }
-    if (provider.sessionStatus === 'expired') {
+    if (provider.status === 'EXPIRED') {
       this.state = { ...this.state, status: 'EXPIRED', updatedAt: now };
     }
     return false;

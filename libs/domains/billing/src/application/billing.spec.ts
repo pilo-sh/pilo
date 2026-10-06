@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BillingAdapterUnavailableError,
   BillingInvalidError,
   BillingNotConfiguredError,
   CatalogPriceNotFoundError,
@@ -111,6 +112,20 @@ describe('billing configuration', () => {
       ['acct_A', false],
       ['acct_B', true],
     ]);
+  });
+
+  it('refuses a provider whose adapter component is not available', async () => {
+    const context = setup();
+    context.world.adapterAvailable = false;
+    await expect(
+      context.configure.execute({
+        key: 'stripe-a',
+        provider: 'stripe',
+        apiSecret: 'sk_pilo_a',
+        webhookSecret: 'whsec_a',
+      }),
+    ).rejects.toThrow(new BillingAdapterUnavailableError('stripe'));
+    expect(context.configurations.rows).toEqual([]);
   });
 
   it('refuses unknown providers and secrets the provider rejects', async () => {

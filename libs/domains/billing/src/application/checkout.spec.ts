@@ -329,7 +329,7 @@ describe('one-time checkout (D2)', () => {
     await context.event('cs_1', 'CHECKOUT_PAYMENT_FAILED');
     expect(context.store.checkouts.get(failed.id)?.status).toBe('FAILED');
     const expired = await context.create.execute(buy);
-    context.world.sessions.get('cs_2')!.sessionStatus = 'expired';
+    context.world.sessions.get('cs_2')!.status = 'EXPIRED';
     await context.event('cs_2');
     expect(context.store.checkouts.get(expired.id)?.status).toBe('EXPIRED');
     await expect(context.event('cs_unknown')).resolves.toBeUndefined();

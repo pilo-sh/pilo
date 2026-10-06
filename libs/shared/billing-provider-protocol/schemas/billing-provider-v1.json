@@ -1,0 +1,736 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pilo.sh/schemas/billing-provider/v1.json",
+  "title": "billing-provider protocol v1",
+  "protocolVersion": "v1",
+  "describe": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "protocol": {
+        "type": "string",
+        "const": "billing-provider"
+      },
+      "protocolVersion": {
+        "type": "string",
+        "const": "v1"
+      },
+      "provider": {
+        "type": "string"
+      },
+      "capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "checkout.redirect",
+            "one_time_payments",
+            "subscriptions",
+            "deferred_subscription_changes",
+            "customer_portal"
+          ]
+        }
+      }
+    },
+    "required": ["protocol", "protocolVersion", "provider", "capabilities"],
+    "additionalProperties": false
+  },
+  "error": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "UNAUTHORIZED",
+              "UNSUPPORTED_PROTOCOL",
+              "UNKNOWN_OPERATION",
+              "INVALID_REQUEST",
+              "CREDENTIALS_REJECTED",
+              "WEBHOOK_SIGNATURE_INVALID",
+              "PROVIDER_UNAVAILABLE"
+            ]
+          },
+          "providerErrorType": {
+            "type": "string"
+          }
+        },
+        "required": ["code"],
+        "additionalProperties": false
+      }
+    },
+    "required": ["error"],
+    "additionalProperties": false
+  },
+  "operations": {
+    "verifyCredentials": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["credentials"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "externalAccountId": {
+            "type": "string"
+          }
+        },
+        "required": ["externalAccountId"],
+        "additionalProperties": false
+      }
+    },
+    "retrievePrice": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "externalPriceId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["credentials", "externalPriceId"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["recurring", "one_time"]
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "interval": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["month", "year"]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intervalCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["type", "amount", "currency", "interval", "intervalCount", "active"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["price"],
+        "additionalProperties": false
+      }
+    },
+    "createCustomer": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "organizationId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["credentials", "organizationId", "email"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "externalCustomerId": {
+            "type": "string"
+          }
+        },
+        "required": ["externalCustomerId"],
+        "additionalProperties": false
+      }
+    },
+    "createCheckout": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["payment", "subscription"]
+          },
+          "externalCustomerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "externalPriceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "successUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "cancelUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "credentials",
+          "mode",
+          "externalCustomerId",
+          "externalPriceId",
+          "quantity",
+          "reference",
+          "successUrl",
+          "cancelUrl"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "externalCheckoutId": {
+            "type": "string"
+          },
+          "presentation": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "REDIRECT"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "required": ["type", "url"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": ["externalCheckoutId", "presentation"],
+        "additionalProperties": false
+      }
+    },
+    "retrieveCheckout": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "externalCheckoutId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["credentials", "externalCheckoutId"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "externalCheckoutId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["OPEN", "COMPLETE", "EXPIRED"]
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": ["PAID", "UNPAID", "NO_PAYMENT_REQUIRED"]
+          },
+          "externalPaymentId": {
+            "type": ["string", "null"]
+          },
+          "externalSubscriptionId": {
+            "type": ["string", "null"]
+          },
+          "amountTotal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "externalCheckoutId",
+          "reference",
+          "status",
+          "paymentStatus",
+          "externalPaymentId",
+          "externalSubscriptionId",
+          "amountTotal",
+          "currency"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "retrieveSubscription": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "externalSubscriptionId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["credentials", "externalSubscriptionId"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "externalSubscriptionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "past_due", "ended", "incomplete"]
+          },
+          "currentPeriodStart": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
+          "externalPriceId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "externalSubscriptionId",
+          "status",
+          "currentPeriodStart",
+          "currentPeriodEnd",
+          "cancelAtPeriodEnd",
+          "externalPriceId",
+          "quantity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "changeSubscription": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "externalSubscriptionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "externalPriceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "timing": {
+            "type": "string",
+            "enum": ["IMMEDIATE", "NEXT_PERIOD"]
+          }
+        },
+        "required": [
+          "credentials",
+          "externalSubscriptionId",
+          "externalPriceId",
+          "quantity",
+          "timing"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "cancelSubscription": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "externalSubscriptionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "atPeriodEnd": {
+            "type": "boolean"
+          }
+        },
+        "required": ["credentials", "externalSubscriptionId", "atPeriodEnd"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "externalSubscriptionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "past_due", "ended", "incomplete"]
+          },
+          "currentPeriodStart": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
+          "externalPriceId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "externalSubscriptionId",
+          "status",
+          "currentPeriodStart",
+          "currentPeriodEnd",
+          "cancelAtPeriodEnd",
+          "externalPriceId",
+          "quantity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createPortalSession": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "externalCustomerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "returnUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "cancellation": {
+            "type": "string",
+            "enum": ["END_OF_PERIOD", "IMMEDIATE"]
+          }
+        },
+        "required": ["credentials", "externalCustomerId", "returnUrl", "cancellation"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      }
+    },
+    "verifyWebhook": {
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiSecret": {
+                "type": "string",
+                "minLength": 1
+              },
+              "webhookSecret": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["apiSecret", "webhookSecret"],
+            "additionalProperties": false
+          },
+          "rawBody": {
+            "type": "string",
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          },
+          "headers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": ["credentials", "rawBody", "headers"],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["CHECKOUT_UPDATED", "CHECKOUT_PAYMENT_FAILED", "SUBSCRIPTION_UPDATED"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "externalObjectId": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["id", "type", "kind", "externalObjectId"],
+        "additionalProperties": false
+      }
+    }
+  }
+}

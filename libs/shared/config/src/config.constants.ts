@@ -8,3 +8,8 @@ export const ADMIN_SECRET_MIN_LENGTH = 32;
 export const AUTH_SECRET_MIN_LENGTH = 32;
 export const ENCRYPTION_KEY_LENGTH = 32;
 export const DEFAULT_JOBS_POOL_MAX = 2;
+
+// Billing provider adapters (ADR-010): one endpoint and its own secret per provider, injected by
+// Pilo. A provider without an endpoint simply has no adapter on this instance.
+export const BILLING_ADAPTER_PROVIDERS = ['stripe'] as const;
+export const BILLING_ADAPTER_SECRET_MIN_LENGTH = 32;

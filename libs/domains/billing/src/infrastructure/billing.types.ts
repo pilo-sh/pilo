@@ -21,3 +21,10 @@ export type StoredPendingPlanChange = Omit<PendingPlanChange, 'requestedAt'> & {
   requestedAt: string;
 };
 export type BillingSubscriptionRow = typeof billingSubscriptions.$inferSelect;
+
+// Where a provider's adapter component listens, and the secret this instance uses with it
+// (distinct per adapter), injected by Pilo (ADR-010).
+export interface AdapterEndpoint {
+  url: string;
+  secret: string;
+}

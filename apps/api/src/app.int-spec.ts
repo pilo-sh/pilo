@@ -9,9 +9,12 @@ import {
 import { NestFactory } from '@nestjs/core';
 import {
   BILLING_CATALOG_FULFILMENT,
+  BillingAdaptersModule,
   type BillingCatalogFulfilment,
   BillingWorkerModule,
 } from '@pilo-platform/billing';
+import { createAdapterServer, stripeHandlers } from '@pilo-platform/billing-stripe';
+import type { AddressInfo } from 'node:net';
 import {
   AdvanceBillingSubscription,
   CatalogWorkerModule,
@@ -40,6 +43,20 @@ import { createApp } from './app.js';
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
 const admin = { authorization: `Bearer ${ADMIN_SECRET}` };
 
+// The billing-stripe component, run in-process like Pilo would run it next to the instance:
+// Platform reaches Stripe only through it (ADR-010), and Stripe itself is faked below.
+const STRIPE_ADAPTER_SECRET = 'integration-stripe-adapter-secret-0123456789';
+const stripeAdapter = createAdapterServer({
+  secret: STRIPE_ADAPTER_SECRET,
+  handlers: stripeHandlers(),
+});
+let stripeAdapterUrl = '';
+const startStripeAdapter = async (port = 0) => {
+  await new Promise<void>((resolve) => stripeAdapter.listen(port, '127.0.0.1', resolve));
+  stripeAdapterUrl = `http://127.0.0.1:${(stripeAdapter.address() as AddressInfo).port}`;
+};
+const stopStripeAdapter = () => new Promise((resolve) => stripeAdapter.close(resolve));
+
 function configFor(databaseUrl: string) {
   return loadApiConfig({
     NODE_ENV: 'test',
@@ -48,6 +65,8 @@ function configFor(databaseUrl: string) {
     AUTH_SECRET: 'integration-test-auth-secret-0123456789',
     ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
     LOG_LEVEL: 'fatal',
+    BILLING_ADAPTER_STRIPE_URL: stripeAdapterUrl,
+    BILLING_ADAPTER_STRIPE_SECRET: STRIPE_ADAPTER_SECRET,
   });
 }
 
@@ -659,6 +678,7 @@ describe('Platform API', () => {
   };
 
   beforeAll(async () => {
+    await startStripeAdapter();
     app = await createApp(configFor(testDatabaseUrl()));
     await app.init();
   });
@@ -681,6 +701,7 @@ describe('Platform API', () => {
   afterAll(async () => {
     await app.close();
     await pool.end();
+    await stopStripeAdapter();
   });
 
   describe('health', () => {
@@ -3705,6 +3726,7 @@ describe('Platform API', () => {
             DatabaseModule.forRoot(config.database),
             EncryptionModule.forRoot(config.encryptionKey),
             JobsModule.forRoot({ ...config.jobs, role: 'worker' }),
+            BillingAdaptersModule.forRoot(config.billingAdapters),
             CatalogWorkerModule,
             TestWorkerBridges,
             BillingWorkerModule,
@@ -4312,6 +4334,54 @@ describe('Platform API', () => {
         .post(`/v1/organizations/${z.organizationId}/billing/portal`)
         .set(member.as())
         .expect(404);
+    });
+
+    it('reaches Stripe only through its adapter, and never stores an event it could not verify', async () => {
+      const adapters = await http().get('/v1/admin/billing/adapters').set(admin).expect(200);
+      expect(adapters.body.items).toEqual([
+        expect.objectContaining({
+          provider: 'stripe',
+          configured: true,
+          reachable: true,
+          protocolVersion: 'v1',
+          compatible: true,
+          capabilities: expect.arrayContaining(['checkout.redirect', 'subscriptions']),
+        }),
+      ]);
+      await setUpPaidPlans();
+      const port = Number(new URL(stripeAdapterUrl).port);
+      await stopStripeAdapter();
+      try {
+        // Stripe retries an event Platform could not verify; nothing reaches the inbox.
+        const payload = JSON.stringify({
+          id: 'evt_adapter_down',
+          object: 'event',
+          type: 'checkout.session.completed',
+          data: { object: { id: 'cs_test_1', object: 'checkout.session' } },
+        });
+        const refused = await http()
+          .post('/v1/billing/webhooks/stripe/stripe-main')
+          .set({ 'content-type': 'application/json', 'stripe-signature': signed(payload) })
+          .send(payload);
+        expect(refused.status).toBeGreaterThanOrEqual(500);
+        expect((await pool.query('select id from billing_webhook_events')).rows).toEqual([]);
+        // A provider whose adapter is gone cannot be configured.
+        const down = await http().get('/v1/admin/billing/adapters').set(admin).expect(200);
+        expect(down.body.items[0]).toMatchObject({ reachable: false, compatible: false });
+        const configure = await http()
+          .put('/v1/admin/billing/provider')
+          .set(admin)
+          .send({
+            key: 'stripe-other',
+            provider: 'stripe',
+            apiSecret: 'sk_test_pilo',
+            webhookSecret: 'whsec_pilo',
+          })
+          .expect(409);
+        expect(configure.body.code).toBe('PROVIDER_ADAPTER_UNAVAILABLE');
+      } finally {
+        await startStripeAdapter(port);
+      }
     });
 
     it('lets only billing managers pay, for mapped prices', async () => {

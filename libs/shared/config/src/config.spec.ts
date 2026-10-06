@@ -21,6 +21,7 @@ describe('loadApiConfig', () => {
       database: { url: validEnv.DATABASE_URL, poolMax: 10 },
       jobs: { databaseUrl: validEnv.DATABASE_URL, poolMax: 2 },
       encryptionKey: Buffer.alloc(32, 7),
+      billingAdapters: {},
       adminSecret: validEnv.ADMIN_SECRET,
       authSecret: validEnv.AUTH_SECRET,
       apiDocsEnabled: true,
@@ -58,6 +59,25 @@ describe('loadApiConfig', () => {
 });
 
 describe('loadWorkerConfig', () => {
+  it('reads a billing adapter only with both its endpoint and its secret', () => {
+    const adapter = {
+      BILLING_ADAPTER_STRIPE_URL: 'http://billing-stripe.internal:8080',
+      BILLING_ADAPTER_STRIPE_SECRET: 's'.repeat(32),
+    };
+    expect(loadApiConfig({ ...validEnv, ...adapter }).billingAdapters).toEqual({
+      stripe: { url: 'http://billing-stripe.internal:8080', secret: 's'.repeat(32) },
+    });
+    expect(() =>
+      loadApiConfig({
+        ...validEnv,
+        BILLING_ADAPTER_STRIPE_URL: adapter.BILLING_ADAPTER_STRIPE_URL,
+      }),
+    ).toThrow(/BILLING_ADAPTER_STRIPE_SECRET/);
+    expect(() =>
+      loadApiConfig({ ...validEnv, ...adapter, BILLING_ADAPTER_STRIPE_SECRET: 'short' }),
+    ).toThrow(InvalidConfigError);
+  });
+
   it('does not require the admin secret', () => {
     const { ADMIN_SECRET: _admin, AUTH_SECRET: _auth, ...workerEnv } = validEnv;
     expect(loadWorkerConfig(workerEnv).jobs).toEqual({

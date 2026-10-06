@@ -9,6 +9,7 @@ import {
   AUTH_SECRET_MIN_LENGTH,
   DEFAULT_JOBS_POOL_MAX,
   ENCRYPTION_KEY_LENGTH,
+  BILLING_ADAPTER_SECRET_MIN_LENGTH,
 } from './config.constants.js';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -41,6 +42,10 @@ const processEnvSchema = databaseEnvSchema.extend({
     .min(1)
     .max(MAX_DATABASE_POOL_SIZE)
     .default(DEFAULT_JOBS_POOL_MAX),
+  // Set together (checked when loading): the Stripe adapter's endpoint and this instance's secret
+  // for it.
+  BILLING_ADAPTER_STRIPE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  BILLING_ADAPTER_STRIPE_SECRET: z.string().min(BILLING_ADAPTER_SECRET_MIN_LENGTH).optional(),
 });
 
 export const workerEnvSchema = processEnvSchema;

@@ -2,6 +2,7 @@ import type { Provider } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo-platform/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
 import {
+  BILLING_ADAPTER_ENDPOINTS,
   BILLING_PROVIDERS_REGISTRY,
   BILLING_SETTINGS_REPOSITORY,
   PRICE_MAPPING_REPOSITORY,
@@ -14,7 +15,8 @@ import type {
   ProviderConfigurationRepository,
 } from './application/billing.types.js';
 import { ProviderAccess } from './application/provider-access.js';
-import { ShippedBillingProviders } from './infrastructure/billing-providers-registry.js';
+import { AdapterBillingProviders } from './infrastructure/adapter/adapter-billing-providers.js';
+import type { AdapterEndpoint } from './infrastructure/billing.types.js';
 import { PostgresBillingSettingsRepository } from './infrastructure/postgres-billing-settings.repository.js';
 import { PostgresPriceMappingRepository } from './infrastructure/postgres-price-mapping.repository.js';
 import { PostgresProviderConfigurationRepository } from './infrastructure/postgres-provider-configuration.repository.js';
@@ -49,7 +51,12 @@ export function billingInfrastructureProviders(): Provider[] {
       useFactory: (db: Database) => new PostgresSalesStore(db),
       inject: [DATABASE],
     },
-    { provide: BILLING_PROVIDERS_REGISTRY, useClass: ShippedBillingProviders },
+    {
+      provide: BILLING_PROVIDERS_REGISTRY,
+      useFactory: (endpoints: Record<string, AdapterEndpoint>) =>
+        new AdapterBillingProviders(endpoints),
+      inject: [BILLING_ADAPTER_ENDPOINTS],
+    },
     {
       provide: ProviderAccess,
       useFactory: (

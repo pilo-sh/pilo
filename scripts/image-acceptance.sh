@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Acceptance of a `platform` image (docs/DEPLOY.md → Acceptance): the contract Control relies
-# on, checked without knowing what the application does. Usage: scripts/image-acceptance.sh <image>
+# on, checked without knowing what the application does. With a second image, it also runs the
+# billing-stripe adapter next to it (ADR-010) and checks that Platform reaches it.
+# Usage: scripts/image-acceptance.sh <platform image> [billing-stripe image]
 set -euo pipefail
 
-IMAGE="${1:?usage: scripts/image-acceptance.sh <image>}"
+IMAGE="${1:?usage: scripts/image-acceptance.sh <platform image> [billing-stripe image]}"
+ADAPTER_IMAGE="${2:-}"
+ADAPTER_SECRET="acceptance-stripe-adapter-secret-0123456789"
 RUN="platform-acceptance-$$"
 NETWORK="$RUN"
 PORT="${ACCEPTANCE_PORT:-3299}"
@@ -11,7 +15,7 @@ ENV_FILE="$(mktemp)"
 ADMIN_SECRET="acceptance-admin-secret-0123456789abcdef"
 
 cleanup() {
-  docker rm -f "$RUN-db" "$RUN-api" "$RUN-worker" > /dev/null 2>&1 || true
+  docker rm -f "$RUN-db" "$RUN-api" "$RUN-worker" "$RUN-stripe" > /dev/null 2>&1 || true
   docker network rm "$NETWORK" > /dev/null 2>&1 || true
   rm -f "$ENV_FILE"
 }
@@ -49,6 +53,12 @@ ADMIN_SECRET=$ADMIN_SECRET
 AUTH_SECRET=acceptance-auth-secret-0123456789abcdef0123
 LOG_LEVEL=warn
 ENV
+if [ -n "$ADAPTER_IMAGE" ]; then
+  docker run -d --name "$RUN-stripe" --network "$NETWORK" \
+    -e BILLING_ADAPTER_SECRET="$ADAPTER_SECRET" "$ADAPTER_IMAGE" > /dev/null
+  printf 'BILLING_ADAPTER_STRIPE_URL=http://%s:8080\nBILLING_ADAPTER_STRIPE_SECRET=%s\n' \
+    "$RUN-stripe" "$ADAPTER_SECRET" >> "$ENV_FILE"
+fi
 
 echo "2. api and worker as the non-superuser application role"
 docker run -d --name "$RUN-api" --network "$NETWORK" -p "127.0.0.1:$PORT:3000" \
@@ -67,11 +77,25 @@ status="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $ADMI
   "http://127.0.0.1:$PORT/v1/admin/organizations/settings")"
 [ "$status" = 200 ] || fail "admin request answered $status"
 
+if [ -n "$ADAPTER_IMAGE" ]; then
+  echo "3b. platform reaches its billing-stripe adapter (protocol v1)"
+  adapters=""
+  for _ in $(seq 1 20); do
+    adapters="$(curl -s -H "Authorization: Bearer $ADMIN_SECRET" "http://127.0.0.1:$PORT/v1/admin/billing/adapters")"
+    if echo "$adapters" | grep -q '"compatible":true'; then break; fi
+    sleep 0.5
+  done
+  echo "$adapters" | grep -q '"compatible":true' || fail "adapter not compatible: $adapters"
+fi
+
 echo "4. the worker stays up"
 sleep 3
 [ "$(docker inspect -f '{{.State.Running}}' "$RUN-worker")" = true ] || fail "worker stopped"
 
-echo "5. processes run as non-root"
+echo "5. no provider SDK in the platform image (ADR-010)"
+docker exec "$RUN-api" sh -c '! ls node_modules/.pnpm | grep -q "^stripe@"' || fail "stripe SDK in the image"
+
+echo "5b. processes run as non-root"
 for role in api worker; do
   [ "$(docker exec "$RUN-$role" id -u)" != 0 ] || fail "$role runs as root"
 done

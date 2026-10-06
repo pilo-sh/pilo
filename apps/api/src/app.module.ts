@@ -13,7 +13,7 @@ import { NotificationsModule } from '@pilo-platform/notifications';
 import { OrganizationsModule } from '@pilo-platform/organizations';
 import { ProjectsModule } from '@pilo-platform/projects';
 import { UsageModule } from '@pilo-platform/usage';
-import { BillingModule } from '@pilo-platform/billing';
+import { BillingAdaptersModule, BillingModule } from '@pilo-platform/billing';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
 import { API_CONFIG } from './api.constants.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
@@ -43,6 +43,7 @@ export class AppModule {
         ProjectsModule,
         CatalogModule,
         UsageModule,
+        BillingAdaptersModule.forRoot(config.billingAdapters),
         BillingModule,
       ],
       controllers: [HealthController],

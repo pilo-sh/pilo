@@ -69,20 +69,32 @@ jobs:
       - run: pnpm test:integration
 
   image:
-    name: Container image
-    # The release image must keep building and passing its acceptance; nothing is pushed from
-    # pull requests or main.
+    name: Container images
+    # Both components must keep building and passing their acceptance, alone and together;
+    # nothing is pushed from pull requests or main.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - name: Build platform
+        uses: docker/build-push-action@v6
         with:
           context: .
           load: true
           tags: platform:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Acceptance of the image (migration, api, worker, non-root, shutdown)
-        run: scripts/image-acceptance.sh platform:ci
+          cache-from: type=gha,scope=platform
+          cache-to: type=gha,mode=max,scope=platform
+      - name: Build billing-stripe
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/billing-stripe/Dockerfile
+          load: true
+          tags: billing-stripe:ci
+          cache-from: type=gha,scope=billing-stripe
+          cache-to: type=gha,mode=max,scope=billing-stripe
+      - name: Acceptance of billing-stripe
+        run: scripts/billing-stripe-acceptance.sh billing-stripe:ci
+      - name: Acceptance of platform, with its billing-stripe adapter
+        run: scripts/image-acceptance.sh platform:ci billing-stripe:ci
