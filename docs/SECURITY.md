@@ -138,6 +138,16 @@ API keys:
 
 Network location is never sufficient trust: every request carries a credential, over TLS.
 
+This is the current state. The target is ADR-013, before the first paying customer:
+- `ADMIN_SECRET` becomes a bootstrap and recovery credential, limited to managing admin credentials and audited; today it is a single static root token for the whole admin API;
+- **admin service credentials**: one per caller, per-action permissions, default deny, optional expiry, `lastUsedAt`, individual revocation, audit attribution;
+- **scoped runtime API keys** with optional expiry;
+- **session tokens hashed at rest**; today Better Auth stores them as issued;
+- a **security audit log**;
+- a **negative security test suite**: authentication, function-level and object-level authorization.
+
+The API documentation is public by design: the boundary is the credentials and the authorization checks, never the obscurity of a route.
+
 ## Secrets configured at runtime
 
 Secrets configured through the admin API (for example email provider credentials) are encrypted at rest with a key injected by Pilo, never returned by the API after creation, and never logged.
