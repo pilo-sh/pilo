@@ -91,9 +91,11 @@ describe('AdminTokenVerifier (ADR-013 § 5)', () => {
     });
   });
 
-  it('accepts an audience list containing this instance', async () => {
-    const token = await sign({ audience: ['urn:test:platform:instance:ins_9', AUDIENCE] });
-    await expect(verifier().verify(token)).resolves.toMatchObject({ subject: 'usr_1' });
+  it('refuses an audience list, even one containing this instance: one token, one instance', async () => {
+    for (const audience of [[AUDIENCE, 'urn:test:platform:instance:ins_456'], [AUDIENCE]]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(verifier().verify(await sign({ audience }))).resolves.toBeUndefined();
+    }
   });
 
   it.each([

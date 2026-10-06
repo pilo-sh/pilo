@@ -22,6 +22,8 @@ const claim = z.string().min(1).max(ADMIN_TOKEN_MAX_CLAIM_LENGTH);
 // verified (RFC 9068, RFC 8693 `act`).
 export const adminTokenClaimsSchema = z.object({
   iss: z.string(),
+  // One token, one instance: a single audience, never a list (ADR-013 § 5).
+  aud: z.string(),
   sub: claim,
   client_id: claim,
   jti: claim,

@@ -25,7 +25,7 @@ function principalShape(claims: AdminTokenClaims): AdminPrincipalShape | undefin
 }
 
 // Verifies admin access tokens locally against the release's trust policy (ADR-013 § 5):
-// RFC 9068 JWT, closed asymmetric algorithm list, exact issuer, this instance's audience, bounded
+// RFC 9068 JWT, closed asymmetric algorithm list, exact issuer, this instance as the single audience, bounded
 // lifetime, accepted principal shape. Returns undefined for any token it does not accept, without
 // saying which check failed.
 export class AdminTokenVerifier {
@@ -66,6 +66,7 @@ export class AdminTokenVerifier {
       const claims = adminTokenClaimsSchema.parse(payload);
       const shape = principalShape(claims);
       if (
+        claims.aud !== this.audience ||
         claims.exp - claims.iat > ADMIN_TOKEN_MAX_LIFETIME_SECONDS ||
         shape === undefined ||
         !this.policy.principalShapes.includes(shape)

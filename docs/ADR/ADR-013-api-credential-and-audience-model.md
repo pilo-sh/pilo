@@ -137,7 +137,7 @@ Platform accepts a JWT access token (RFC 9068), under the OAuth security BCP (RF
 - `alg` is in a closed list of asymmetric algorithms (`ES256`, `EdDSA`); never `none`, never a symmetric algorithm;
 - the signature verifies with a key of the issuer's JWKS, selected by `kid`;
 - `iss` equals the trust policy's issuer exactly;
-- `aud` contains this instance's audience, `urn:pilo:platform:instance:<INSTANCE_ID>`, and the instance is targeted through `aud` only, never through a custom claim;
+- `aud` is a single value, exactly this instance's audience, `urn:pilo:platform:instance:<INSTANCE_ID>`: never a list, so that one token targets exactly one instance; the instance is targeted through `aud` only, never through a custom claim;
 - `exp` and `iat` are present, the token is not expired, and its lifetime (`exp - iat`) is at most 10 minutes (the issuer normally issues 5 minutes), with a clock skew of at most 60 seconds;
 - `sub`, `client_id` and `jti` are present, and the principal has one of the shapes the trust policy accepts:
   - **delegated**: `sub` is a person (an opaque identifier of the issuer's side), `client_id` the service that obtained the token, and `act.sub` (RFC 8693) the acting service, e.g. the Console BFF acting for a person;

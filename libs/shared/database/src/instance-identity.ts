@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import type { DatabaseConfig } from '@pilo-platform/config';
 import { createDatabaseConnection } from './database.js';
 import { InstanceIdentityMismatchError } from './database.errors.js';
@@ -36,7 +37,26 @@ async function withDatabase<T>(config: DatabaseConfig, work: (db: Database) => P
   }
 }
 
-// Migration job (ADR-013 § 3): records the identity the first time it is configured, and
+// Migration job, before applying anything (ADR-013 § 3): an instance that already has an identity
+// is checked first, so that a deployment with another INSTANCE_ID changes nothing. A fresh
+// database, or one migrated before identities existed, has none yet: recordInstanceIdentity
+// records it once the migrations are applied.
+export function verifyInstanceIdentityBeforeMigration(
+  config: DatabaseConfig,
+  instanceId: string | undefined,
+): Promise<void> {
+  return withDatabase(config, async (db) => {
+    const { rows } = await db.execute<{ present: boolean }>(
+      sql`select to_regclass('public.instance_identity') is not null as present`,
+    );
+    const recorded = rows[0]?.present ? await recordedInstanceId(db) : undefined;
+    if (recorded !== undefined) {
+      assertSameIdentity(recorded, instanceId);
+    }
+  });
+}
+
+// Migration job, after the migrations (ADR-013 § 3): records the identity the first time it is configured, and
 // refuses any other afterwards. Restoring a backup under another identifier is refused too:
 // re-identifying an instance is a separate, explicit procedure.
 export function recordInstanceIdentity(

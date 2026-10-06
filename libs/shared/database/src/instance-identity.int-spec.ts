@@ -2,7 +2,11 @@ import { Pool } from 'pg';
 import { testDatabaseUrl } from '@pilo-platform/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InstanceIdentityMismatchError } from './database.errors.js';
-import { recordInstanceIdentity, verifyInstanceIdentity } from './instance-identity.js';
+import {
+  recordInstanceIdentity,
+  verifyInstanceIdentity,
+  verifyInstanceIdentityBeforeMigration,
+} from './instance-identity.js';
 import { runMigrations } from './migrations.js';
 
 const config = (name: string) => {
@@ -15,6 +19,7 @@ const config = (name: string) => {
 describe('instance identity', () => {
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   const databases = ['identity_fresh', 'identity_legacy'];
+  const EMPTY = 'identity_empty';
 
   beforeAll(async () => {
     for (const name of databases) {
@@ -26,7 +31,7 @@ describe('instance identity', () => {
   });
 
   afterAll(async () => {
-    for (const name of databases) {
+    for (const name of [...databases, EMPTY]) {
       // oxlint-disable-next-line no-await-in-loop
       await admin.query(`drop database if exists ${name} with (force)`);
     }
@@ -69,6 +74,28 @@ describe('instance identity', () => {
 
     await recordInstanceIdentity(legacy, 'ins_789');
     await verifyInstanceIdentity(legacy, 'ins_789');
+  });
+
+  it('is checked before any migration is applied', async () => {
+    // A database never migrated has no identity table: nothing to check yet.
+    await admin.query(`create database ${EMPTY}`);
+    await verifyInstanceIdentityBeforeMigration(config(EMPTY), 'ins_new');
+
+    // A database migrated before identities existed has the table but no row.
+    await runMigrations(config(EMPTY));
+    await verifyInstanceIdentityBeforeMigration(config(EMPTY), 'ins_new');
+    await verifyInstanceIdentityBeforeMigration(config(EMPTY), undefined);
+
+    // An identified instance refuses another identifier, or none, before anything is applied.
+    const fresh = config('identity_fresh');
+    await recordInstanceIdentity(fresh, 'ins_123');
+    await verifyInstanceIdentityBeforeMigration(fresh, 'ins_123');
+    await expect(verifyInstanceIdentityBeforeMigration(fresh, 'ins_456')).rejects.toThrow(
+      InstanceIdentityMismatchError,
+    );
+    await expect(verifyInstanceIdentityBeforeMigration(fresh, undefined)).rejects.toThrow(
+      /INSTANCE_ID is missing/,
+    );
   });
 
   it('holds a single row', async () => {

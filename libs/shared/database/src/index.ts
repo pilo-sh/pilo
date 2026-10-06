@@ -22,4 +22,8 @@ export type {
   TenantContext,
 } from './database.types.js';
 export { runMigrations } from './migrations.js';
-export { recordInstanceIdentity, verifyInstanceIdentity } from './instance-identity.js';
+export {
+  recordInstanceIdentity,
+  verifyInstanceIdentity,
+  verifyInstanceIdentityBeforeMigration,
+} from './instance-identity.js';
