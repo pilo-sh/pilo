@@ -723,6 +723,18 @@ describe('Platform API', () => {
     });
   });
 
+  describe('API reference', () => {
+    it('is public and unversioned when enabled, served by a controller', async () => {
+      const document = await http().get('/openapi.json').expect(200);
+      expect(document.body).toMatchObject({ openapi: '3.1.0', info: { title: 'Platform API' } });
+      // The reference describes the API, not itself.
+      expect(Object.keys(document.body.paths)).not.toContain('/openapi.json');
+      const page = await http().get('/docs').expect(200);
+      expect(page.headers['content-type']).toMatch(/text\/html/);
+      await http().get('/v1/openapi.json').expect(404);
+    });
+  });
+
   describe('authentication', () => {
     it('requires the admin secret on admin routes', async () => {
       await http().get('/v1/admin/api-keys').expect(401);
@@ -4583,11 +4595,22 @@ describe('Platform API', () => {
       expect(
         Object.entries(answered).filter(([, status]) => !NOT_FOUND_OR_FORBIDDEN.includes(status)),
       ).toEqual([]);
-      // An organization Mallory cannot see answers like one that does not exist.
-      const unknown = await http()
-        .get(`/v1/organizations/org_${fakeId}/projects`)
-        .set(mallory.as());
-      expect(answered[`GET ${org}/projects`]).toBe(unknown.status);
+      // An organization Mallory cannot see answers exactly like one that does not exist: same
+      // status, code and message; only the request id differs.
+      const envelope = async (path: string) => {
+        const response = await http().get(path).set(mallory.as());
+        const { requestId: _requestId, ...body } = response.body as Record<string, unknown>;
+        return { status: response.status, body };
+      };
+      for (const route of ['', '/projects', '/members', '/invitations', '/entitlements']) {
+        // oxlint-disable-next-line no-await-in-loop
+        const [hidden, unknown] = await Promise.all([
+          envelope(`${org}${route}`),
+          envelope(`/v1/organizations/org_${fakeId}${route}`),
+        ]);
+        expect(hidden).toEqual(unknown);
+        expect(hidden.status).toBe(404);
+      }
 
       // A is untouched.
       const organization = await http().get(org).set(a.ada.as()).expect(200);

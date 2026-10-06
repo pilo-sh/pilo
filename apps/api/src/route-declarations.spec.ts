@@ -9,6 +9,14 @@ import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV } from './api.constants.js';
 import { createApp } from './app.js';
 
+// What Express exposes of its stack (Express 5 router layers).
+interface ExpressLayer {
+  name: string;
+  slash: boolean;
+  route?: { path: string; methods: Record<string, boolean> };
+  handle: { length: number; stack?: ExpressLayer[] };
+}
+
 interface DeclaredRoute {
   route: string;
   audience: unknown;
@@ -19,7 +27,18 @@ interface DeclaredRoute {
 const PUBLIC_ROUTES = [
   'GET /health/live',
   'GET /health/ready',
+  'GET /openapi.json',
+  'GET /docs',
   'POST /billing/webhooks/:provider/:configurationKey',
+];
+// Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
+// the body parsers, Nest's error handler. Nothing else may be mounted with app.use (ADR-013 § 7).
+const EXPRESS_MIDDLEWARE = [
+  '<anonymous>',
+  'requestIdMiddleware',
+  'jsonParser',
+  'urlencodedParser',
+  '<anonymous>',
 ];
 const ADMIN_SCOPES = new Set<unknown>(
   Object.values(ADMIN_AREAS).flatMap((area) => [area.read, area.write]),
@@ -33,11 +52,19 @@ const joinPath = (...parts: unknown[]) =>
 
 // Every route the API actually serves, read from the running application's controllers.
 let routes: DeclaredRoute[] = [];
+let expressStack: ExpressLayer[] = [];
 let close: () => Promise<void>;
 
 beforeAll(async () => {
-  const app = await createApp(loadApiConfig(OPENAPI_GENERATION_ENV), loadAdminTrustPolicy());
+  // With the API reference enabled: every route the API can serve.
+  const app = await createApp(
+    loadApiConfig({ ...OPENAPI_GENERATION_ENV, API_DOCS_ENABLED: 'true' }),
+    loadAdminTrustPolicy(),
+  );
+  await app.init();
   close = () => app.close();
+  expressStack = (app.getHttpAdapter().getInstance() as { router: { stack: ExpressLayer[] } })
+    .router.stack;
   for (const module of app.get(ModulesContainer).values()) {
     for (const { metatype } of module.controllers.values()) {
       if (typeof metatype !== 'function') {
@@ -69,6 +96,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await close();
   routes = [];
+  expressStack = [];
 });
 
 // Default deny, declared per route (ADR-013 § 7).
@@ -111,5 +139,29 @@ describe('route declarations', () => {
     expect(
       routes.filter((route) => route.audience !== 'admin' && route.scope !== undefined),
     ).toEqual([]);
+  });
+
+  it('serves no route outside the Nest controllers', () => {
+    const served = expressStack
+      .filter((layer) => layer.route)
+      .flatMap((layer) =>
+        Object.keys(layer.route?.methods ?? {}).map(
+          (method) => `${method.toUpperCase()} ${layer.route?.path.replace(/^\/v1(?=\/)/, '')}`,
+        ),
+      );
+    expect(served.toSorted()).toEqual(routes.map((route) => route.route).toSorted());
+  });
+
+  it('mounts no middleware outside the allowlist', () => {
+    const global = expressStack.filter((layer) => !layer.route && layer.slash);
+    expect(global.map((layer) => layer.name)).toEqual(EXPRESS_MIDDLEWARE);
+    // Nest's routers under the global prefix only hold its not-found route and error handler.
+    const mounted = expressStack.filter((layer) => !layer.route && !layer.slash);
+    expect(mounted.every((layer) => layer.name === 'router')).toBe(true);
+    for (const nested of mounted.flatMap((layer) => layer.handle.stack ?? [])) {
+      expect(nested.route ? nested.route.path : nested.handle.length).toBe(
+        nested.route ? '*path' : 4,
+      );
+    }
   });
 });

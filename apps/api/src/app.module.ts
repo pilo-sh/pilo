@@ -16,6 +16,8 @@ import { UsageModule } from '@pilo-platform/usage';
 import { BillingAdaptersModule, BillingModule } from '@pilo-platform/billing';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
+import { ApiDocs } from './api-docs.js';
+import { ApiDocsController } from './api-docs.controller.js';
 import { ADMIN_TRUST_POLICY, API_CONFIG } from './api.constants.js';
 import type { AdminTrustPolicy } from './api.types.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
@@ -48,9 +50,10 @@ export class AppModule {
         BillingAdaptersModule.forRoot(config.billingAdapters),
         BillingModule,
       ],
-      controllers: [HealthController],
+      controllers: [HealthController, ...(config.apiDocsEnabled ? [ApiDocsController] : [])],
       providers: [
         { provide: API_CONFIG, useValue: config },
+        ApiDocs,
         { provide: ADMIN_TRUST_POLICY, useValue: adminTrustPolicy },
         {
           provide: AdminTokenVerifier,

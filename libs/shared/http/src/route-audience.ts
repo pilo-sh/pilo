@@ -66,7 +66,8 @@ export function RuntimeRoute(): ReturnType<typeof applyDecorators> {
   );
 }
 
-// Only for infrastructure routes (health checks).
+// Only for routes that carry no credential by design: health checks, the API reference, provider
+// webhooks (authenticated by their signature). The route declarations spec lists them.
 export function PublicRoute(): ReturnType<typeof applyDecorators> {
   return SetMetadata(ROUTE_AUDIENCE_METADATA, 'public' satisfies RouteAudience);
 }
