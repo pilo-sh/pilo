@@ -22,7 +22,11 @@ import {
   PURCHASE_STATUSES,
   SUBSCRIPTION_STATUSES,
 } from '../domain/catalog.constants.js';
-import type { AllocationDefinition, EntitlementGrant } from '../domain/catalog.types.js';
+import type {
+  AllocationDefinition,
+  EntitlementGrant,
+  SubscriptionManagement,
+} from '../domain/catalog.types.js';
 import {
   CATALOG_CONSTRAINTS,
   CATALOG_POLICIES,
@@ -214,6 +218,9 @@ export const subscriptions = pgTable(
     priceId: text('price_id').notNull(),
     quantity: integer('quantity').notNull(),
     status: text('status').notNull(),
+    // Existing rows are catalog-renewed subscriptions.
+    management: text('management').$type<SubscriptionManagement>().notNull().default('AUTONOMOUS'),
+    reference: text('reference'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     billingAnchor: timestamp('billing_anchor', { withTimezone: true }).notNull(),
     currentPeriodStart: timestamp('current_period_start', { withTimezone: true }).notNull(),
@@ -225,6 +232,7 @@ export const subscriptions = pgTable(
     ...timestamps,
   },
   (table) => [
+    unique(CATALOG_CONSTRAINTS.uniqueSubscriptionReference).on(table.reference),
     foreignKey({
       name: CATALOG_CONSTRAINTS.subscriptionOfferForeignKey,
       columns: [table.offerId],

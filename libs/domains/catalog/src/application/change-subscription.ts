@@ -1,4 +1,8 @@
-import { CatalogInvalidError, SubscriptionNotFoundError } from '../domain/errors.js';
+import {
+  CatalogInvalidError,
+  SubscriptionBillingManagedError,
+  SubscriptionNotFoundError,
+} from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
 import { sellableOffer } from './sellable-offer.js';
 import type {
@@ -34,6 +38,10 @@ export class ChangeSubscription {
       );
       if (!subscription) {
         throw new SubscriptionNotFoundError();
+      }
+      // Plan changes of paid subscriptions go through the provider first (D4).
+      if (subscription.isBillingManaged) {
+        throw new SubscriptionBillingManagedError();
       }
       const currentOffer = await reader.offer(subscription.offerId);
       const offerKey = input.offerKey ?? currentOffer.key;

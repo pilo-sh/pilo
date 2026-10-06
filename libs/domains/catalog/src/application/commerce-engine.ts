@@ -116,6 +116,41 @@ export class CommerceEngine {
     }
   }
 
+  // Grants what is due for one subscription now (billing use cases call it after a change).
+  async syncOne(
+    commerce: OrganizationCommerce,
+    reader: CatalogReader,
+    subscription: Subscription,
+    now: Date,
+  ): Promise<void> {
+    await this.syncSubscription(commerce, reader, subscription, now);
+  }
+
+  // The live autonomous subscription to the default offer of an offer's SINGLE group, which a
+  // paid subscription replaces.
+  async replaceableDefault(
+    commerce: OrganizationCommerce,
+    reader: CatalogReader,
+    offer: Offer,
+  ): Promise<Subscription | null> {
+    if (offer.groupId === null) {
+      return null;
+    }
+    const group = await reader.group(offer.groupId);
+    const fallback = group.defaultOffer;
+    if (!group.isExclusive || !fallback) {
+      return null;
+    }
+    return (
+      (await commerce.subscriptions()).find(
+        (subscription) =>
+          subscription.isLive &&
+          !subscription.isBillingManaged &&
+          subscription.offerId === fallback.offerId,
+      ) ?? null
+    );
+  }
+
   private async syncSubscription(
     commerce: OrganizationCommerce,
     reader: CatalogReader,
@@ -150,7 +185,13 @@ export class CommerceEngine {
         );
         subscription.markAllocatedUntil(new Date(to.getTime() + INSTANT_MS));
       }
-      if (boundaryAt > now || !subscription.advance((priceId) => cadences.get(priceId)!)) {
+      // A billing-managed subscription receives the allocations of its paid period as time
+      // passes, but only billing moves it to the next period.
+      if (
+        subscription.isBillingManaged ||
+        boundaryAt > now ||
+        !subscription.advance((priceId) => cadences.get(priceId)!)
+      ) {
         break;
       }
     }

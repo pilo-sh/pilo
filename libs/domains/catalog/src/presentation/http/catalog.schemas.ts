@@ -17,6 +17,7 @@ import {
   PRICE_INTERVALS,
   PRICE_TYPES,
   PURCHASE_STATUSES,
+  SUBSCRIPTION_MANAGEMENTS,
   SUBSCRIPTION_STATUSES,
   UNLIMITED,
 } from '../../domain/catalog.constants.js';
@@ -378,6 +379,10 @@ export const subscriptionResponseSchema = z.object({
   price: priceResponseSchema,
   quantity: z.number().int(),
   status: z.enum(SUBSCRIPTION_STATUSES),
+  management: z.enum(SUBSCRIPTION_MANAGEMENTS).meta({
+    description:
+      'AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only.',
+  }),
   startedAt: z.iso.datetime(),
   currentPeriod: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
   pendingChange: z

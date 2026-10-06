@@ -7,6 +7,7 @@ import {
   OfferNotFoundError,
   PermissionDeniedError,
   PriceCadenceTakenError,
+  SubscriptionBillingManagedError,
 } from '../domain/errors.js';
 import { AddPrice } from './add-price.js';
 import { BrowseCatalog } from './browse-catalog.js';
@@ -24,6 +25,9 @@ import { PublishRevision } from './publish-revision.js';
 import { PrepareBillingSale } from './prepare-billing-sale.js';
 import { PurchaseOffer } from './purchase-offer.js';
 import { RecordBillingPurchase } from './record-billing-purchase.js';
+import { StartBillingSubscription } from './start-billing-subscription.js';
+import { AdvanceBillingSubscription } from './advance-billing-subscription.js';
+import { EndBillingSubscription } from './end-billing-subscription.js';
 import { PutOfferTranslation } from './put-offer-translation.js';
 import { RefundPurchase } from './refund-purchase.js';
 import { Subscribe } from './subscribe.js';
@@ -118,6 +122,9 @@ function setup() {
     purchase: new PurchaseOffer(deps),
     prepareSale: new PrepareBillingSale(deps),
     recordBillingPurchase: new RecordBillingPurchase(store, engine, clock),
+    startBilling: new StartBillingSubscription(store, engine, clock),
+    advanceBilling: new AdvanceBillingSubscription(store, engine, clock),
+    endBilling: new EndBillingSubscription(store, engine, clock),
     refund: new RefundPurchase(store, engine, clock),
     migrate: new MigrateRevision(offers, revisions, store, engine, clock),
     describe: describeCommerce,
@@ -688,6 +695,89 @@ describe('sales confirmed by billing', () => {
     const view = await context.describe.execute({ organizationId: 'org_x' });
     expect(view.purchases.map((item) => item.revision.number)).toEqual([1]);
     expect(credits(view)).toBe(5000);
+  });
+});
+
+describe('subscriptions managed by billing', () => {
+  it('replaces the free default, never renews by itself, advances once per paid period', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    const free = await offerIn(context, 'FREE', 'main', 0, 0);
+    await context.updateGroup.execute({
+      groupKey: 'main',
+      defaultOffer: { offerKey: 'FREE', priceId: free.id },
+    });
+    expect(
+      (await context.describe.execute({ organizationId: 'org_x' })).primaryOffer?.offer.key,
+    ).toBe('FREE');
+    // A paid PRO can be sold although FREE is active: it replaces it.
+    await expect(
+      context.prepareSale.execute({ organizationId: 'org_x', priceId: prices.monthly.id }),
+    ).resolves.toMatchObject({ sellable: true });
+    const sale = await context.prepareSale.execute({
+      organizationId: 'org_x',
+      priceId: prices.monthly.id,
+    });
+    if (!sale.sellable) {
+      throw new Error('expected a sellable price');
+    }
+    // The provider's period, on the spec's clock (January 12th).
+    const periodStart = new Date('2026-01-12T00:00:00Z');
+    const periodEnd = new Date('2026-02-12T00:00:00Z');
+    const start = () =>
+      context.startBilling.execute({
+        organizationId: 'org_x',
+        revisionId: sale.revisionId,
+        priceId: sale.priceId,
+        quantity: 1,
+        reference: 'bsb_1',
+        periodStart,
+        periodEnd,
+      });
+    const first = await start();
+    expect((await start()).subscriptionId).toBe(first.subscriptionId);
+    let view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.primaryOffer?.offer.key).toBe('PRO');
+    expect(view.subscriptions).toHaveLength(1);
+    expect(credits(view)).toBe(10_000);
+
+    // Months pass without payment: no new period, no new allocation, PRO stays (grace).
+    context.travel(40);
+    view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.primaryOffer?.offer.key).toBe('PRO');
+    expect(credits(view)).toBe(0);
+
+    // Billing confirms the next period, twice: one advance, one allocation.
+    const next = { start: periodEnd, end: new Date('2026-03-12T00:00:00Z') };
+    const advance = () =>
+      context.advanceBilling.execute({
+        organizationId: 'org_x',
+        reference: 'bsb_1',
+        periodStart: next.start,
+        periodEnd: next.end,
+      });
+    await expect(advance()).resolves.toEqual({ advanced: true });
+    await expect(advance()).resolves.toEqual({ advanced: false });
+    view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(credits(view)).toBe(10_000);
+
+    // An admin never changes or cancels a paid subscription behind the provider's back.
+    await expect(
+      context.cancel.execute({ subscriptionId: first.subscriptionId, effective: 'IMMEDIATE' }),
+    ).rejects.toThrow(SubscriptionBillingManagedError);
+    await expect(
+      context.change.execute({ subscriptionId: first.subscriptionId, quantity: 2 }),
+    ).rejects.toThrow(SubscriptionBillingManagedError);
+
+    // The paid subscription ends: the catalog's group gives FREE back.
+    await expect(
+      context.endBilling.execute({ organizationId: 'org_x', reference: 'bsb_1' }),
+    ).resolves.toEqual({ ended: true });
+    await expect(
+      context.endBilling.execute({ organizationId: 'org_x', reference: 'bsb_1' }),
+    ).resolves.toEqual({ ended: false });
+    view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.primaryOffer?.offer.key).toBe('FREE');
   });
 });
 

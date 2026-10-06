@@ -336,3 +336,14 @@ export interface RecordBillingPurchaseInput {
   // Billing's purchase id: the catalog purchase is recorded once per reference.
   reference: string;
 }
+
+export interface StartBillingSubscriptionInput {
+  organizationId: string;
+  revisionId: string;
+  priceId: string;
+  quantity: number;
+  // Billing's subscription id: the catalog subscription is started once per reference.
+  reference: string;
+  periodStart: Date;
+  periodEnd: Date;
+}

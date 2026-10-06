@@ -39,11 +39,53 @@ export class Subscription {
       priceId: input.priceId,
       quantity: assertQuantity(input.quantity),
       status: 'active',
+      management: 'AUTONOMOUS',
+      reference: null,
       startedAt: input.now,
       billingAnchor: input.now,
       currentPeriodStart: input.now,
       currentPeriodEnd: boundary(input.now, input.cadence.interval, input.cadence.intervalCount, 1),
       allocatedUntil: input.now,
+      pendingChange: null,
+      canceledAt: null,
+      endsAt: null,
+      createdAt: input.now,
+      updatedAt: input.now,
+    });
+  }
+
+  // A subscription billing confirmed paid: its period is the provider's, and it never advances by
+  // itself.
+  static startForBilling(input: {
+    id: string;
+    organizationId: string;
+    offerId: string;
+    revisionId: string;
+    priceId: string;
+    quantity: number;
+    reference: string;
+    periodStart: Date;
+    periodEnd: Date;
+    now: Date;
+  }): Subscription {
+    if (input.periodEnd <= input.periodStart) {
+      throw new CatalogInvalidError('A billing period ends after it starts');
+    }
+    return new Subscription({
+      id: input.id,
+      organizationId: input.organizationId,
+      offerId: input.offerId,
+      revisionId: input.revisionId,
+      priceId: input.priceId,
+      quantity: assertQuantity(input.quantity),
+      status: 'active',
+      management: 'BILLING',
+      reference: input.reference,
+      startedAt: input.periodStart,
+      billingAnchor: input.periodStart,
+      currentPeriodStart: input.periodStart,
+      currentPeriodEnd: input.periodEnd,
+      allocatedUntil: input.periodStart,
       pendingChange: null,
       canceledAt: null,
       endsAt: null,
@@ -58,6 +100,33 @@ export class Subscription {
 
   get isLive(): boolean {
     return this.state.status !== 'ended';
+  }
+
+  get isBillingManaged(): boolean {
+    return this.state.management === 'BILLING';
+  }
+
+  get reference(): string | null {
+    return this.state.reference;
+  }
+
+  // Billing confirmed a later paid period. False when this period (or a later one) is already
+  // known: a retry changes nothing.
+  advanceTo(period: { start: Date; end: Date }, now: Date): boolean {
+    this.assertLive();
+    if (!this.isBillingManaged) {
+      throw new CatalogInvalidError('Only a billing-managed subscription is advanced by billing');
+    }
+    if (period.end <= this.state.currentPeriodEnd || period.end <= period.start) {
+      return false;
+    }
+    this.state = {
+      ...this.state,
+      currentPeriodStart: period.start,
+      currentPeriodEnd: period.end,
+      updatedAt: now,
+    };
+    return true;
   }
 
   private assertLive(): void {

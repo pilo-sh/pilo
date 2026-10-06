@@ -40,7 +40,12 @@ export class PrepareBillingSale {
       await store.forOrganization(input.organizationId, async (commerce) => {
         const reader = engine.reader(commerce);
         await engine.sync(commerce, reader, now);
-        await engine.assertGroupAvailable(commerce, reader, offer);
+        // A paid subscription replaces the group's free default offer.
+        const replaceable =
+          price.type === 'recurring'
+            ? await engine.replaceableDefault(commerce, reader, offer)
+            : null;
+        await engine.assertGroupAvailable(commerce, reader, offer, replaceable?.id);
       });
     } catch (error) {
       if (error instanceof GroupAlreadyActiveError) {
