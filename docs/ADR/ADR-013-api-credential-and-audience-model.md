@@ -98,7 +98,14 @@ AdminTrustPolicy
 - **Keys are discovered, never baked**: the instance fetches the issuer's JWKS, caches it, refetches on an unknown `kid` (rate limited), and keeps the cached keys when the issuer is unreachable. It never fails open: without a valid key, admin requests are refused.
 - **The issuer is distinct per trust domain**: the Platform delegation issuer signs with its own keys, separate from the keys of Control's access tokens and from the workload PKI (ADR-011). Compromising one never grants the others.
 - **Development and tests** use a test policy with a local issuer, selected at build time for the workspace and test builds only. A production image accepts no other issuer, and the image acceptance checks it.
-- The instance identifier is runtime material injected by the deployer (`INSTANCE_ID`); a wrong identifier could only make an instance accept tokens minted for another instance, which requires the same deployer access that the trust policy does not claim to remove.
+- **The instance identifier is the instance's immutable security identity.** The deployer transports it (`INSTANCE_ID`) but cannot change it:
+  - the first migration job records it in the instance's database;
+  - on every later start, the migration job, the API and the worker compare the configured value with the recorded one and refuse to start on a mismatch;
+  - restoring one instance's database under another identifier is therefore refused too: cloning an instance is an explicit procedure, never a side effect of configuration;
+  - the identity is part of what Control verifies after a deployment.
+
+  This guards against a configuration error or a mix-up silently changing which tokens an instance accepts. It does not guard against a deployer that deliberately rewrites the database, which the trust policy does not claim to remove either.
+- **An instance identifier is never reused**: a destroyed instance never frees its identifier for a future one, so that no token minted for the old instance can target the new one.
 
 ### 4. Admin scopes
 
@@ -129,7 +136,7 @@ Platform accepts a JWT access token (RFC 9068), under the OAuth security BCP (RF
 - the signature verifies with a key of the issuer's JWKS, selected by `kid`;
 - `iss` equals the trust policy's issuer exactly;
 - `aud` contains this instance's audience, `urn:pilo:platform:instance:<INSTANCE_ID>`, and the instance is targeted through `aud` only, never through a custom claim;
-- `exp` and `iat` are present, the token is not expired, and its lifetime (`exp - iat`) is at most 10 minutes, with a clock skew of at most 60 seconds;
+- `exp` and `iat` are present, the token is not expired, and its lifetime (`exp - iat`) is at most 10 minutes (the issuer normally issues 5 minutes), with a clock skew of at most 60 seconds;
 - `sub` (the person, an opaque identifier of the issuer's side), `client_id` (the service that obtained the token) and `jti` are present; `act.sub` (RFC 8693) identifies the acting service when the token is a delegation;
 - `scope` contains the scope the route requires.
 
@@ -148,10 +155,16 @@ The issuer is Pilo's, outside this repository, and decided in Pilo's own archite
 ```text
 Requested delegation ≠ granted delegation.
 The issuer may only mint scopes proven by Pilo's authoritative authorization decision.
+
+authenticated calling service + authenticated person + target instance + requested scopes  ≠  authority
+Pilo's authorization decision for (person, instance)  →  maximum scopes
+granted scopes  =  requested scopes ∩ maximum scopes
 ```
 
 - The request (subject, instance, scopes) is an intention, not a proof. The authority comes from the authenticated person, the authenticated calling service, and Pilo's business authorization for that instance.
 - The issuer verifies that decision against Pilo's source of truth; it does not own the user → project → instance relation.
+- **No confused deputy**: the calling service can never merely assert a subject and an instance and obtain a token; the person's identity must be proven to the issuer (a Pilo session or token of that person), not stated by the service.
+- **Narrow tokens per journey**: the Console requests the scopes of the current admin journey, never every `admin.*` scope; opening billing settings does not yield `admin.identity.write` or `admin.api-keys.manage`. A short-lived token is not enough if every token is a global administrator.
 - Version 1 is a narrow internal token service (Token Exchange, RFC 8693, is the candidate), not a general authorization server: no login pages, consent screens, refresh tokens or third-party clients.
 - Customer automation of the admin API, if needed later, goes through the same issuer (a machine client declared in Pilo), never through a Platform secret.
 
@@ -188,7 +201,7 @@ Before paid production, session credentials are stored **hashed**, or protected 
 ### 10. Audit
 
 A security audit log records:
-- admin operations, attributed from the token: issuer, subject, acting service (`act.sub` or `client_id`), audience, scope, `jti`;
+- admin operations: issuer, subject (`sub`), calling service (`client_id`), acting service (`act.sub`), audience, `jti`, effective scopes, request identifier, action and resource, result;
 - runtime key lifecycle (creation, revocation, expiry), attributed the same way;
 - authentication failures beyond a threshold.
 
@@ -198,14 +211,18 @@ Platform records the subject as given, an identifier of the issuer's side: it ne
 
 A permanent suite attacks the API as an outsider would.
 
-Authentication:
-- a missing, malformed, wrongly signed or expired token, `alg: none`, a symmetric algorithm, a wrong `typ`;
-- a token of another issuer, of another instance's audience, or with an excessive lifetime;
-- a runtime key or a session on the admin API; an admin token on the runtime API;
-- a revoked or expired runtime key.
+Authentication (`401`):
+- a missing or malformed token;
+- a wrong issuer, a wrong audience, a token minted for another instance;
+- an expired token, an `iat` in the future, a lifetime above the maximum;
+- a wrong `typ`, `alg: none`, a symmetric algorithm;
+- an unknown `kid`, a bad signature;
+- a runtime key or a user session on the admin API; an admin token on the runtime API;
+- a revoked or expired runtime key;
+- an instance whose configured identifier differs from its recorded one refuses to start.
 
-Function-level authorization:
-- a scope that is missing;
+Function-level authorization (`403`):
+- a valid token missing the route's scope (`admin.billing.read` calling a billing configuration route);
 - a credential trying to grant itself more (an admin token creating a runtime key cannot exceed what its own scopes allow).
 
 Object-level authorization (BOLA):
@@ -217,12 +234,13 @@ It runs in CI; each new route adds its cases.
 ### 12. Later, not now
 
 - Sender-constrained admin tokens: mTLS (RFC 8705, through ADR-011) or DPoP (RFC 9449).
+- A break-glass path, if ever needed, is another cryptographic authority: a separate issuer with its own keys, kept offline and heavily protected, minting narrow emergency scopes under strong audit. Never a resurrected admin secret.
 - For end users: MFA and step-up authentication for high-impact actions, session and device management, enterprise SSO (generic OIDC already exists), SCIM.
 
 ### 13. Transition and gate
 
 - `ADMIN_SECRET` keeps working until the delegation issuer exists, then it is removed: the variable disappears from the runtime contract; an instance that still receives it ignores it and reports it at startup, so that a forgotten secret is noticed without breaking the upgrade.
-- Instances deployed before that receive their trust policy with the release that removes `ADMIN_SECRET`; nothing is migrated, since admin tokens are never stored.
+- Instances deployed before that receive their trust policy with the release that removes `ADMIN_SECRET`; their first migration job under `INSTANCE_ID` records their identity. Admin tokens are never stored, so nothing else is migrated.
 
 Before Platform's documentation is presented as its production security posture, and before the first paying customer:
 - the admin API accepts delegated tokens only, `ADMIN_SECRET` is removed;
@@ -237,6 +255,7 @@ Before Platform's documentation is presented as its production security posture,
 - **Keeping `ADMIN_SECRET` as the admin credential**: a single static root token without identity, permission, expiry or attribution, held by the deployer.
 - **`ADMIN_SECRET` narrowed to bootstrap and recovery, plus permanent admin service credentials**: still a root credential per instance, and long-lived admin credentials to distribute, store, rotate and recover.
 - **An admin credential generated by the instance and claimed once with a bootstrap token**: removes the secret from the deployer, but keeps a permanent root credential stored by Pilo for every instance.
+- **Keeping a root admin secret as a fallback in case the issuer is unavailable**: it would restore exactly the root credential this decision removes.
 - **A trusted issuer configured by environment variable**: lets the deployment system choose who mints admin authority.
 - **A general-purpose authorization server for version 1**: more surface than one narrow delegation service needs.
 - **Requiring OAuth for runtime callers**: excessive for a SaaS's own backend; scoped keys with optional expiry give least privilege without it.
@@ -255,6 +274,6 @@ Before Platform's documentation is presented as its production security posture,
 
 - Admin access depends on Pilo's delegation issuer: if it is unavailable, no new admin token is issued and the instance cannot be administered until it recovers; runtime traffic is unaffected. This is accepted for a managed product, whose Console depends on Pilo anyway, and is preferred to keeping a permanent root credential as a fallback.
 - Platform makes one outbound call outside the request path: the issuer's key discovery. It is not a customer system (rule 15) and returns only public keys.
-- The runtime contract gains `INSTANCE_ID` and, after the transition, loses `ADMIN_SECRET`.
+- The runtime contract gains `INSTANCE_ID`, immutable once recorded, and, after the transition, loses `ADMIN_SECRET`.
 - Every route gains a scope declaration; the OpenAPI contract documents the admin token scheme and the scopes.
 - `docs/SECURITY.md`, `docs/API.md` and ADR-007 describe the audiences of § 1 as the target.
