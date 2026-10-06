@@ -17,9 +17,22 @@ export interface JobContext {
 
 export type JobHandler<TData extends object> = (data: TData, context: JobContext) => Promise<void>;
 
+// When and how often a job may run.
+export interface EnqueueOptions {
+  // Not before this instant (a delayed job, kept in the database across restarts).
+  startAfter?: Date;
+  // At most one queued job with this key: a second enqueue is a no-op.
+  singletonKey?: string;
+}
+
 // Used by the API and use cases to schedule work.
 export interface JobQueue {
-  enqueue<TData extends object>(definition: JobDefinition<TData>, data: TData): Promise<string>;
+  // Resolves to the job id, or null when a job with the same singleton key is already queued.
+  enqueue<TData extends object>(
+    definition: JobDefinition<TData>,
+    data: TData,
+    options?: EnqueueOptions,
+  ): Promise<string | null>;
 }
 
 // Used by the worker process to consume jobs.

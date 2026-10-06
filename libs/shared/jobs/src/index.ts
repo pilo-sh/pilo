@@ -1,6 +1,7 @@
 export { JOB_QUEUE, JOB_RUNNER, JOBS_SCHEMA } from './jobs.constants.js';
 export { JobsModule } from './jobs.module.js';
 export type {
+  EnqueueOptions,
   JobContext,
   JobDefinition,
   JobHandler,
