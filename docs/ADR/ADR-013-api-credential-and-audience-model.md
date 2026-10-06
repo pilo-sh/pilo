@@ -135,6 +135,10 @@ Platform accepts a JWT access token (RFC 9068), under the OAuth security BCP (RF
 
 Anything else is refused with `401` (no valid token) or `403` (valid token, missing scope), without revealing which check failed.
 
+- Tokens travel only in the standard `Authorization: Bearer` header, never in a query string or a custom header, and are never logged: neither the token nor its signature appears in logs, errors or traces.
+- The admin API is rate limited, and authentication failures are rate limited per caller address, like the runtime API.
+- Nothing outside these standards is invented: no custom delegation header, signed payload or token format.
+
 `jti` identifies the token in the audit; tokens are reusable during their short lifetime and Platform keeps no replay cache. Binding tokens to the caller (mTLS, RFC 8705, through ADR-011, or DPoP, RFC 9449) is a later step (§ 10).
 
 ### 6. Delegation issuer: Pilo's side
