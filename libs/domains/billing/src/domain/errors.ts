@@ -59,6 +59,12 @@ export class PriceMappingNotFoundError extends Error {
   }
 }
 
+export class SubscriptionNotFoundError extends Error {
+  constructor() {
+    super('Subscription not found');
+  }
+}
+
 export class CheckoutNotFoundError extends Error {
   constructor() {
     super('Checkout not found');

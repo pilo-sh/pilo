@@ -16,7 +16,7 @@ export class PostgresBillingSettingsRepository implements BillingSettingsReposit
     if (!row) {
       return BillingSettings.initial();
     }
-    const { id: _id, ...state } = row;
+    const { id: _id, onGraceExpired: _unused, ...state } = row;
     return BillingSettings.restore(state);
   }
 

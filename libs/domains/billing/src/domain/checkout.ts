@@ -1,5 +1,10 @@
 import { MAX_CHECKOUT_QUANTITY } from './billing.constants.js';
-import type { CheckoutState, ProviderCheckout, SaleSnapshot } from './billing.types.js';
+import type {
+  CheckoutMode,
+  CheckoutState,
+  ProviderCheckout,
+  SaleSnapshot,
+} from './billing.types.js';
 import { BillingInvalidError, CheckoutMismatchError } from './errors.js';
 
 // A sale in progress at the provider (ADR-009, docs/BILLING.md § 5.1). It keeps the snapshot of
@@ -14,6 +19,7 @@ export class Checkout {
     organizationId: string;
     providerConfigurationId: string;
     accountId: string;
+    mode: CheckoutMode;
     sale: SaleSnapshot;
     now: Date;
   }): Checkout {
@@ -27,6 +33,7 @@ export class Checkout {
     return new Checkout({
       ...input.sale,
       id: input.id,
+      mode: input.mode,
       organizationId: input.organizationId,
       providerConfigurationId: input.providerConfigurationId,
       accountId: input.accountId,
@@ -69,8 +76,11 @@ export class Checkout {
       if (provider.currency?.toUpperCase() !== this.state.currency) {
         throw new CheckoutMismatchError('currency');
       }
-      if (!provider.externalPaymentId) {
+      if (this.state.mode === 'payment' && !provider.externalPaymentId) {
         throw new CheckoutMismatchError('payment');
+      }
+      if (this.state.mode === 'subscription' && !provider.externalSubscriptionId) {
+        throw new CheckoutMismatchError('subscription');
       }
       this.state = {
         ...this.state,
@@ -95,6 +105,10 @@ export class Checkout {
 
   get id(): string {
     return this.state.id;
+  }
+
+  get mode(): CheckoutState['mode'] {
+    return this.state.mode;
   }
 
   get status(): CheckoutState['status'] {

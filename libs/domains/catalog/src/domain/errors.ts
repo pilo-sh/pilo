@@ -119,6 +119,14 @@ export class SubscriptionEndedError extends Error {
   }
 }
 
+// A paid subscription follows billing (ADR-009 § 5): it changes or ends through billing only.
+export class SubscriptionBillingManagedError extends Error {
+  constructor() {
+    super('This subscription is managed by billing');
+    this.name = 'SubscriptionBillingManagedError';
+  }
+}
+
 export class OrganizationNotFoundError extends Error {
   constructor() {
     super('Organization not found');

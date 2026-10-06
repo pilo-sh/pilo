@@ -1,7 +1,12 @@
 import { Global, Module } from '@nestjs/common';
-import { BILLING_CATALOG_PURCHASES } from '@pilo-platform/billing';
-import { RecordBillingPurchase } from '@pilo-platform/catalog';
-import { CatalogBillingPurchases } from './catalog-billing-purchases.js';
+import { BILLING_CATALOG_FULFILMENT } from '@pilo-platform/billing';
+import {
+  AdvanceBillingSubscription,
+  EndBillingSubscription,
+  RecordBillingPurchase,
+  StartBillingSubscription,
+} from '@pilo-platform/catalog';
+import { CatalogBillingFulfilment } from './catalog-billing-fulfilment.js';
 
 // Cross-domain ports of the worker's domains (docs/ARCHITECTURE.md → Dependency rules), like the
 // API's bridges: domains never import each other.
@@ -9,12 +14,21 @@ import { CatalogBillingPurchases } from './catalog-billing-purchases.js';
 @Module({
   providers: [
     {
-      provide: BILLING_CATALOG_PURCHASES,
-      useFactory: (recordPurchase: RecordBillingPurchase) =>
-        new CatalogBillingPurchases(recordPurchase),
-      inject: [RecordBillingPurchase],
+      provide: BILLING_CATALOG_FULFILMENT,
+      useFactory: (
+        recordPurchase: RecordBillingPurchase,
+        start: StartBillingSubscription,
+        advance: AdvanceBillingSubscription,
+        end: EndBillingSubscription,
+      ) => new CatalogBillingFulfilment(recordPurchase, start, advance, end),
+      inject: [
+        RecordBillingPurchase,
+        StartBillingSubscription,
+        AdvanceBillingSubscription,
+        EndBillingSubscription,
+      ],
     },
   ],
-  exports: [BILLING_CATALOG_PURCHASES],
+  exports: [BILLING_CATALOG_FULFILMENT],
 })
 export class WorkerBridgesModule {}

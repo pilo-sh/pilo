@@ -1,3 +1,5 @@
+import type { WebhookEventKind } from '../domain/billing.types.js';
+
 export const BILLING_CONSTRAINTS = {
   oneActiveConfiguration: 'billing_provider_configurations_one_active',
   uniqueConfigurationKey: 'billing_provider_configurations_key_unique',
@@ -12,12 +14,19 @@ export const BILLING_CONSTRAINTS = {
   uniquePurchaseCheckout: 'billing_purchases_checkout_unique',
   uniquePurchasePayment: 'billing_purchases_payment_unique',
   uniquePurchaseCatalog: 'billing_purchases_catalog_unique',
+  uniqueSubscriptionCheckout: 'billing_subscriptions_checkout_unique',
+  uniqueSubscriptionExternal: 'billing_subscriptions_external_unique',
+  uniqueSubscriptionCatalog: 'billing_subscriptions_catalog_unique',
+  uniqueActionKey: 'billing_scheduled_actions_key_unique',
+  actionSubscriptionIndex: 'billing_scheduled_actions_subscription_idx',
 } as const;
 
 export const BILLING_POLICIES = {
   customers: 'billing_customers_tenant_isolation',
   checkouts: 'billing_checkouts_tenant_isolation',
   purchases: 'billing_purchases_tenant_isolation',
+  subscriptions: 'billing_subscriptions_tenant_isolation',
+  actions: 'billing_scheduled_actions_tenant_isolation',
 } as const;
 
 export const BILLING_SETTINGS_ROW_ID = 1;
@@ -32,12 +41,22 @@ export const CROSS_TENANT_VALUE = 'on';
 export const SALES_LOCK_NAMESPACE = 'billing:';
 
 // Stripe events and what they mean for Platform (kinds): the only place their names appear.
-export const STRIPE_EVENT_KINDS: Record<string, 'CHECKOUT_UPDATED' | 'CHECKOUT_PAYMENT_FAILED'> = {
+export const STRIPE_EVENT_KINDS: Record<string, WebhookEventKind> = {
   'checkout.session.completed': 'CHECKOUT_UPDATED',
   'checkout.session.async_payment_succeeded': 'CHECKOUT_UPDATED',
   'checkout.session.expired': 'CHECKOUT_UPDATED',
   'checkout.session.async_payment_failed': 'CHECKOUT_PAYMENT_FAILED',
+  // Renewals paid or failed, cancellations and ends: all re-read the subscription.
+  'customer.subscription.updated': 'SUBSCRIPTION_UPDATED',
+  'customer.subscription.deleted': 'SUBSCRIPTION_UPDATED',
+  'invoice.paid': 'SUBSCRIPTION_UPDATED',
+  'invoice.payment_failed': 'SUBSCRIPTION_UPDATED',
 };
+// Events about an invoice are handled as events about its subscription.
+export const STRIPE_INVOICE_EVENTS = ['invoice.paid', 'invoice.payment_failed'];
+// A failed renewal the provider still retries (grace decides the end); an ended subscription.
+export const STRIPE_PAST_DUE_STATUSES = ['past_due', 'unpaid', 'paused'];
+export const STRIPE_ENDED_STATUSES = ['canceled', 'incomplete_expired'];
 
 // Stripe: the API version the adapter was written against, pinned so that an account upgrade
 // never changes what the adapter reads.

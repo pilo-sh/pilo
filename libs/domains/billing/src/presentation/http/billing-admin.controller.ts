@@ -99,7 +99,7 @@ export class BillingAdminController {
   @ApiOperation({
     summary: 'Change the billing policies (settings left out keep their value)',
     description:
-      'Return URLs come from here, never from the caller. After a failed renewal and the grace period: `CANCEL` or `DOWNGRADE_TO_DEFAULT`.',
+      'Return URLs come from here, never from the caller. After a failed renewal and the grace period, the paid subscription ends and the catalog group rules decide what follows.',
   })
   @ApiBody({ schema: BILLING_SETTINGS_OPENAPI })
   @ApiResponse({ status: 200, schema: BILLING_SETTINGS_RESPONSE_OPENAPI })

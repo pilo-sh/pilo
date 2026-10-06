@@ -1,21 +1,40 @@
+import type { SubscriptionEffects } from './billing.types.js';
+
 export const PROVIDER_CONFIGURATION_ID_PREFIX = 'bpc';
 export const BILLING_CUSTOMER_ID_PREFIX = 'bcu';
 export const WEBHOOK_EVENT_ID_PREFIX = 'bwe';
 export const CHECKOUT_ID_PREFIX = 'chk';
 export const BILLING_PURCHASE_ID_PREFIX = 'bpu';
+export const BILLING_SUBSCRIPTION_ID_PREFIX = 'bsb';
+export const SCHEDULED_ACTION_ID_PREFIX = 'bsa';
+
+export const CHECKOUT_MODES = ['payment', 'subscription'] as const;
+export const BILLING_SUBSCRIPTION_STATUSES = ['ACTIVE', 'PAST_DUE', 'ENDED'] as const;
+// Why a paid subscription ended: for the audit, never a different catalog mechanism.
+export const SUBSCRIPTION_END_REASONS = [
+  'USER_CANCELLED',
+  'PAYMENT_FAILURE',
+  'PROVIDER_CANCELLED',
+] as const;
+export const SCHEDULED_ACTION_TYPES = ['PAYMENT_GRACE_EXPIRED'] as const;
+export const SCHEDULED_ACTION_STATUSES = ['PENDING', 'DONE', 'CANCELLED'] as const;
+export const DAY_IN_MS = 86_400_000;
 
 export const CHECKOUT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'EXPIRED'] as const;
 export const MAX_CHECKOUT_QUANTITY = 100;
 
 // What a provider event means for Platform, whatever the provider calls it: adapters translate
 // their own event names, handlers only know these.
-export const WEBHOOK_EVENT_KINDS = ['CHECKOUT_UPDATED', 'CHECKOUT_PAYMENT_FAILED'] as const;
+export const WEBHOOK_EVENT_KINDS = [
+  'CHECKOUT_UPDATED',
+  'CHECKOUT_PAYMENT_FAILED',
+  'SUBSCRIPTION_UPDATED',
+] as const;
 
 // Adapters Platform ships; an instance chooses one (ADR-009 § 8).
 export const BILLING_PROVIDERS = ['stripe'] as const;
 export const PROVIDER_MODES = ['PAYMENT_PROCESSOR', 'MERCHANT_OF_RECORD'] as const;
 
-export const GRACE_EXPIRED_OUTCOMES = ['CANCEL', 'DOWNGRADE_TO_DEFAULT'] as const;
 export const REFUND_POLICIES = ['FULL_REFUND_REFUNDS_PURCHASE', 'RECORD_ONLY'] as const;
 export const CANCELLATION_TIMINGS = ['END_OF_PERIOD', 'IMMEDIATE'] as const;
 export const DEFAULT_GRACE_PERIOD_DAYS = 7;
@@ -42,3 +61,11 @@ export const COMPARED_PRICE_FIELDS = [
   'intervalCount',
   'active',
 ] as const;
+
+// What a convergence changes when nothing moved.
+export const NO_SUBSCRIPTION_EFFECTS: Readonly<SubscriptionEffects> = {
+  advance: null,
+  end: null,
+  pastDue: false,
+  recovered: false,
+};

@@ -146,11 +146,9 @@ describe('billing configuration', () => {
     const context = setup();
     const settings = await context.settings.execute({
       successUrlTemplate: 'https://app.example.com/billing/done?checkout={checkoutId}',
-      onGraceExpired: 'CANCEL',
       gracePeriodDays: 3,
     });
     expect(settings.toState()).toMatchObject({
-      onGraceExpired: 'CANCEL',
       refundPolicy: 'FULL_REFUND_REFUNDS_PURCHASE',
       cancellationTiming: 'END_OF_PERIOD',
     });

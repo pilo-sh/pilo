@@ -1,11 +1,17 @@
 import type { SecretCipher } from '@pilo-platform/encryption';
 import { generateId } from '@pilo-platform/ids';
 import { BillingPurchase } from '../domain/billing-purchase.js';
-import { BILLING_PURCHASE_ID_PREFIX } from '../domain/billing.constants.js';
+import { BillingSubscription } from '../domain/billing-subscription.js';
+import {
+  BILLING_PURCHASE_ID_PREFIX,
+  BILLING_SUBSCRIPTION_ID_PREFIX,
+} from '../domain/billing.constants.js';
+import { providerFor } from './provider-for.js';
+import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import type {
   BillingProvidersRegistry,
-  CatalogPurchases,
+  CatalogFulfilment,
   Clock,
   ProviderConfigurationRepository,
   SalesStore,
@@ -23,7 +29,8 @@ export class SyncCheckout {
       registry: BillingProvidersRegistry;
       cipher: SecretCipher;
       store: SalesStore;
-      catalog: CatalogPurchases;
+      catalog: CatalogFulfilment;
+      lifecycle: SubscriptionLifecycle;
       clock?: Clock;
     },
   ) {}
@@ -42,11 +49,14 @@ export class SyncCheckout {
     if (!configuration) {
       return;
     }
-    const provider = registry.create(configuration.provider, {
-      apiSecret: cipher.decrypt(configuration.apiSecret),
-      webhookSecret: cipher.decrypt(configuration.webhookSecret),
-    });
+    const provider = providerFor(registry, cipher, configuration);
     const current = await provider.retrieveCheckout(sessionId);
+    // A paid subscription session: its subscription as the provider confirms it, read before
+    // billing's lock.
+    const providerSubscription =
+      current.paymentStatus === 'paid' && current.externalSubscriptionId
+        ? await provider.retrieveSubscription(current.externalSubscriptionId)
+        : null;
     const now = this.deps.clock?.() ?? new Date();
 
     // 1. Converge the checkout; on PAID, record the payment once.
@@ -63,9 +73,28 @@ export class SyncCheckout {
       if (checkout.status !== 'PAID') {
         return null;
       }
+      if (checkout.mode === 'subscription') {
+        const existing = await sales.subscriptionOfCheckout(checkout.id);
+        if (existing) {
+          return { kind: 'subscription' as const, checkout, subscription: existing };
+        }
+        if (!providerSubscription) {
+          return null;
+        }
+        const subscription = BillingSubscription.started({
+          id: generateId(BILLING_SUBSCRIPTION_ID_PREFIX),
+          organizationId,
+          checkoutId: checkout.id,
+          providerConfigurationId: configuration.id,
+          provider: providerSubscription,
+          now,
+        });
+        await sales.insertSubscription(subscription);
+        return { kind: 'subscription' as const, checkout, subscription };
+      }
       const recorded = await sales.purchaseOfCheckout(checkout.id);
       if (recorded) {
-        return { checkout, purchase: recorded };
+        return { kind: 'purchase' as const, checkout, purchase: recorded };
       }
       const state = checkout.toState();
       const purchase = BillingPurchase.paid({
@@ -79,9 +108,17 @@ export class SyncCheckout {
         paidAt: now,
       });
       await sales.insertPurchase(purchase);
-      return { checkout, purchase };
+      return { kind: 'purchase' as const, checkout, purchase };
     });
-    if (!settled || settled.purchase.catalogPurchaseId) {
+    if (!settled) {
+      return;
+    }
+    if (settled.kind === 'subscription') {
+      // The catalog subscription of the snapshot, for the provider's period.
+      await this.deps.lifecycle.ensureCatalogStarted(organizationId, settled.subscription);
+      return;
+    }
+    if (settled.purchase.catalogPurchaseId) {
       return;
     }
 

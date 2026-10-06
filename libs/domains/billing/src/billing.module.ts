@@ -26,6 +26,8 @@ import type {
   WebhookEventRepository,
 } from './application/billing.types.js';
 import { BillingAccess } from './application/billing-access.js';
+import { CancelBillingSubscription } from './application/cancel-billing-subscription.js';
+import { ListBillingSubscriptions } from './application/list-billing-subscriptions.js';
 import { ConfigureBillingProvider } from './application/configure-billing-provider.js';
 import { CreateCheckout } from './application/create-checkout.js';
 import { GetCheckout } from './application/get-checkout.js';
@@ -41,6 +43,7 @@ import { UpdateBillingSettings } from './application/update-billing-settings.js'
 import { billingInfrastructureProviders } from './billing.providers.js';
 import { BillingAdminController } from './presentation/http/billing-admin.controller.js';
 import { BillingWebhooksController } from './presentation/http/billing-webhooks.controller.js';
+import { BillingSubscriptionsController } from './presentation/http/billing-subscriptions.controller.js';
 import { CheckoutsController } from './presentation/http/checkouts.controller.js';
 
 // Billing is a capability of each instance (ADR-009). Use cases stay framework-free: they are
@@ -48,7 +51,12 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
 // BILLING_PERSON_RESOLVER (identity) and BILLING_ORGANIZATION_DIRECTORY (organizations) are
 // provided by apps/api bridges.
 @Module({
-  controllers: [BillingAdminController, BillingWebhooksController, CheckoutsController],
+  controllers: [
+    BillingAdminController,
+    BillingWebhooksController,
+    CheckoutsController,
+    BillingSubscriptionsController,
+  ],
   providers: [
     ...billingInfrastructureProviders(),
     {
@@ -74,6 +82,42 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
         PRICE_MAPPING_REPOSITORY,
         BILLING_CATALOG_SALES,
         SALES_STORE,
+      ],
+    },
+    {
+      provide: ListBillingSubscriptions,
+      useFactory: (access: BillingAccess, store: SalesStore) =>
+        new ListBillingSubscriptions(access, store),
+      inject: [BillingAccess, SALES_STORE],
+    },
+    {
+      provide: CancelBillingSubscription,
+      useFactory: (
+        access: BillingAccess,
+        configurations: ProviderConfigurationRepository,
+        registry: BillingProvidersRegistry,
+        cipher: SecretCipher,
+        settings: BillingSettingsRepository,
+        store: SalesStore,
+        queue: JobQueue,
+      ) =>
+        new CancelBillingSubscription({
+          access,
+          configurations,
+          registry,
+          cipher,
+          settings,
+          store,
+          queue,
+        }),
+      inject: [
+        BillingAccess,
+        PROVIDER_CONFIGURATION_REPOSITORY,
+        BILLING_PROVIDERS_REGISTRY,
+        SECRET_CIPHER,
+        BILLING_SETTINGS_REPOSITORY,
+        SALES_STORE,
+        JOB_QUEUE,
       ],
     },
     {

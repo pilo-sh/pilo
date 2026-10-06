@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
@@ -6,10 +6,18 @@ import {
 } from '@pilo-platform/database';
 import type { OrganizationSales, SalesStore } from '../application/billing.types.js';
 import { BillingPurchase } from '../domain/billing-purchase.js';
+import { BillingSubscription } from '../domain/billing-subscription.js';
+import { ScheduledAction } from '../domain/scheduled-action.js';
 import type { BillingCustomerState } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
 import { SALES_LOCK_NAMESPACE } from './billing.constants.js';
-import { billingCheckouts, billingCustomers, billingPurchases } from './billing.schema.js';
+import {
+  billingCheckouts,
+  billingCustomers,
+  billingPurchases,
+  billingScheduledActions,
+  billingSubscriptions,
+} from './billing.schema.js';
 
 export class PostgresSalesStore implements SalesStore {
   constructor(private readonly db: Database) {}
@@ -25,6 +33,24 @@ export class PostgresSalesStore implements SalesStore {
       );
       return work(this.sales(tx, organizationId));
     });
+  }
+
+  async organizationOfSubscription(
+    providerConfigurationId: string,
+    externalSubscriptionId: string,
+  ): Promise<string | null> {
+    const [row] = await withTenantContext(this.db, { crossTenant: true }, (tx) =>
+      tx
+        .select({ organizationId: billingSubscriptions.organizationId })
+        .from(billingSubscriptions)
+        .where(
+          and(
+            eq(billingSubscriptions.providerConfigurationId, providerConfigurationId),
+            eq(billingSubscriptions.externalSubscriptionId, externalSubscriptionId),
+          ),
+        ),
+    );
+    return row?.organizationId ?? null;
   }
 
   async organizationOfSession(
@@ -114,6 +140,92 @@ export class PostgresSalesStore implements SalesStore {
       savePurchase: async (purchase) => {
         const { id, ...state } = purchase.toState();
         await tx.update(billingPurchases).set(state).where(eq(billingPurchases.id, id));
+      },
+      subscriptionOfCheckout: async (checkoutId) => {
+        const [row] = await tx
+          .select()
+          .from(billingSubscriptions)
+          .where(eq(billingSubscriptions.checkoutId, checkoutId));
+        return row ? BillingSubscription.restore(row) : null;
+      },
+      findSubscription: async (id) => {
+        const [row] = await tx
+          .select()
+          .from(billingSubscriptions)
+          .where(
+            and(
+              eq(billingSubscriptions.organizationId, organizationId),
+              eq(billingSubscriptions.id, id),
+            ),
+          );
+        return row ? BillingSubscription.restore(row) : null;
+      },
+      findSubscriptionByExternal: async (providerConfigurationId, externalSubscriptionId) => {
+        const [row] = await tx
+          .select()
+          .from(billingSubscriptions)
+          .where(
+            and(
+              eq(billingSubscriptions.organizationId, organizationId),
+              eq(billingSubscriptions.providerConfigurationId, providerConfigurationId),
+              eq(billingSubscriptions.externalSubscriptionId, externalSubscriptionId),
+            ),
+          );
+        return row ? BillingSubscription.restore(row) : null;
+      },
+      listSubscriptions: async () =>
+        (
+          await tx
+            .select()
+            .from(billingSubscriptions)
+            .where(eq(billingSubscriptions.organizationId, organizationId))
+            .orderBy(asc(billingSubscriptions.createdAt))
+        ).map((row) => BillingSubscription.restore(row)),
+      insertSubscription: async (subscription) => {
+        await tx.insert(billingSubscriptions).values(subscription.toState());
+      },
+      saveSubscription: async (subscription) => {
+        const { id, ...state } = subscription.toState();
+        await tx.update(billingSubscriptions).set(state).where(eq(billingSubscriptions.id, id));
+      },
+      insertAction: async (action) => {
+        const inserted = await tx
+          .insert(billingScheduledActions)
+          .values(action.toState())
+          .onConflictDoNothing()
+          .returning({ id: billingScheduledActions.id });
+        return inserted.length > 0;
+      },
+      findAction: async (id) => {
+        const [row] = await tx
+          .select()
+          .from(billingScheduledActions)
+          .where(
+            and(
+              eq(billingScheduledActions.organizationId, organizationId),
+              eq(billingScheduledActions.id, id),
+            ),
+          );
+        return row ? ScheduledAction.restore(row) : null;
+      },
+      pendingActions: async (billingSubscriptionId) =>
+        (
+          await tx
+            .select()
+            .from(billingScheduledActions)
+            .where(
+              and(
+                eq(billingScheduledActions.billingSubscriptionId, billingSubscriptionId),
+                eq(billingScheduledActions.status, 'PENDING'),
+              ),
+            )
+        ).map((row) => ScheduledAction.restore(row)),
+      saveAction: async (action) => {
+        const { id, ...state } = action.toState();
+        await tx
+          .update(billingScheduledActions)
+          .set(state)
+          .where(eq(billingScheduledActions.id, id));
       },
     };
   }

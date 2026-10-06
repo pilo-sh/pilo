@@ -1,5 +1,6 @@
 import { HttpError } from '@pilo-platform/http';
 import { ID_PATTERN } from '@pilo-platform/ids';
+import type { BillingSubscription } from '../../domain/billing-subscription.js';
 import type { Checkout } from '../../domain/checkout.js';
 import type { ProviderView } from '../../application/billing.types.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
@@ -11,6 +12,7 @@ import {
   OrganizationNotFoundError,
   PermissionDeniedError,
   PersonNotAuthenticatedError,
+  SubscriptionNotFoundError,
   BillingNotConfiguredError,
   CatalogPriceNotFoundError,
   ConfigurationKeyTakenError,
@@ -28,6 +30,7 @@ import type { WebhookEvent } from '../../domain/webhook-event.js';
 import { BILLING_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './billing.constants.js';
 import type {
   BillingSettingsResponse,
+  BillingSubscriptionResponse,
   CheckoutResponse,
   PriceMappingResponse,
   ProviderResponse,
@@ -62,6 +65,7 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
   return {
     id: state.id,
     organizationId: state.organizationId,
+    mode: state.mode,
     status: state.status,
     url: state.url,
     offerName: state.offerName,
@@ -71,6 +75,22 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
     currency: state.currency,
     createdAt: state.createdAt.toISOString(),
     updatedAt: state.updatedAt.toISOString(),
+  };
+}
+
+export function toBillingSubscriptionResponse(
+  subscription: BillingSubscription,
+): BillingSubscriptionResponse {
+  const state = subscription.toState();
+  return {
+    id: state.id,
+    status: state.status,
+    currentPeriodStart: state.currentPeriodStart.toISOString(),
+    currentPeriodEnd: state.currentPeriodEnd.toISOString(),
+    cancelAtPeriodEnd: state.cancelAtPeriodEnd,
+    endReason: state.endReason,
+    endedAt: state.endedAt?.toISOString() ?? null,
+    createdAt: state.createdAt.toISOString(),
   };
 }
 
@@ -109,6 +129,7 @@ export function toBillingHttpError(error: unknown): unknown {
     [PriceMappingNotFoundError, 404, BILLING_ERROR_CODES.priceMappingNotFound],
     [WebhookSignatureError, 400, BILLING_ERROR_CODES.webhookSignatureInvalid],
     [CheckoutNotFoundError, 404, BILLING_ERROR_CODES.checkoutNotFound],
+    [SubscriptionNotFoundError, 404, BILLING_ERROR_CODES.subscriptionNotFound],
     [PersonNotAuthenticatedError, 401, BILLING_ERROR_CODES.sessionInvalid],
     [AccessPendingError, 403, BILLING_ERROR_CODES.accessPending],
     [OrganizationNotFoundError, 404, BILLING_ERROR_CODES.organizationNotFound],

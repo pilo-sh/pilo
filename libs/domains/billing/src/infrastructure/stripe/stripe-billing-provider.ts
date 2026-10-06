@@ -4,7 +4,12 @@ import type {
   ProviderEvent,
   WebhookHeaders,
 } from '../../application/billing.types.js';
-import type { ComparablePrice, ProviderCheckout } from '../../domain/billing.types.js';
+import type {
+  CheckoutMode,
+  ComparablePrice,
+  ProviderCheckout,
+  ProviderSubscription,
+} from '../../domain/billing.types.js';
 import {
   ProviderCredentialsRejectedError,
   ProviderUnavailableError,
@@ -12,7 +17,10 @@ import {
 } from '../../domain/errors.js';
 import {
   STRIPE_API_VERSION,
+  STRIPE_ENDED_STATUSES,
   STRIPE_EVENT_KINDS,
+  STRIPE_INVOICE_EVENTS,
+  STRIPE_PAST_DUE_STATUSES,
   STRIPE_SIGNATURE_HEADER,
 } from '../billing.constants.js';
 
@@ -86,6 +94,7 @@ export class StripeBillingProvider implements BillingProvider {
   }
 
   async createCheckout(input: {
+    mode: CheckoutMode;
     externalCustomerId: string;
     externalPriceId: string;
     quantity: number;
@@ -96,11 +105,14 @@ export class StripeBillingProvider implements BillingProvider {
     try {
       const session = await this.stripe.checkout.sessions.create(
         {
-          mode: 'payment',
+          mode: input.mode,
           customer: input.externalCustomerId,
           line_items: [{ price: input.externalPriceId, quantity: input.quantity }],
           client_reference_id: input.reference,
           metadata: { checkoutId: input.reference },
+          ...(input.mode === 'subscription'
+            ? { subscription_data: { metadata: { checkoutId: input.reference } } }
+            : {}),
           success_url: input.successUrl,
           cancel_url: input.cancelUrl,
         },
@@ -126,6 +138,7 @@ export class StripeBillingProvider implements BillingProvider {
       throw sanitized(error);
     }
     const intent = session.payment_intent;
+    const subscription = session.subscription;
     return {
       externalSessionId: session.id,
       reference: session.client_reference_id,
@@ -142,9 +155,37 @@ export class StripeBillingProvider implements BillingProvider {
             ? 'no_payment_required'
             : 'unpaid',
       externalPaymentId: typeof intent === 'string' ? intent : (intent?.id ?? null),
+      externalSubscriptionId:
+        typeof subscription === 'string' ? subscription : (subscription?.id ?? null),
       amountTotal: session.amount_total,
       currency: session.currency,
     };
+  }
+
+  async retrieveSubscription(externalSubscriptionId: string): Promise<ProviderSubscription> {
+    try {
+      return toProviderSubscription(
+        await this.stripe.subscriptions.retrieve(externalSubscriptionId),
+      );
+    } catch (error) {
+      throw sanitized(error);
+    }
+  }
+
+  async cancelSubscription(
+    externalSubscriptionId: string,
+    timing: { atPeriodEnd: boolean },
+  ): Promise<ProviderSubscription> {
+    try {
+      const subscription = timing.atPeriodEnd
+        ? await this.stripe.subscriptions.update(externalSubscriptionId, {
+            cancel_at_period_end: true,
+          })
+        : await this.stripe.subscriptions.cancel(externalSubscriptionId);
+      return toProviderSubscription(subscription);
+    } catch (error) {
+      throw sanitized(error);
+    }
   }
 
   verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): ProviderEvent {
@@ -158,12 +199,19 @@ export class StripeBillingProvider implements BillingProvider {
     } catch {
       throw new WebhookSignatureError();
     }
-    const object = event.data.object as { id?: unknown };
+    const object = event.data.object as {
+      id?: unknown;
+      parent?: { subscription_details?: { subscription?: unknown } | null } | null;
+    };
+    // An invoice event is about its subscription, which the worker re-reads.
+    const subject = STRIPE_INVOICE_EVENTS.includes(event.type)
+      ? object.parent?.subscription_details?.subscription
+      : object.id;
     return {
       id: event.id,
       type: event.type,
       kind: STRIPE_EVENT_KINDS[event.type] ?? null,
-      externalObjectId: typeof object.id === 'string' ? object.id : null,
+      externalObjectId: typeof subject === 'string' ? subject : null,
     };
   }
 }
@@ -174,4 +222,24 @@ function sanitized(error: unknown): ProviderUnavailableError {
   return new ProviderUnavailableError(
     error instanceof Stripe.errors.StripeError ? error.type : 'unknown_error',
   );
+}
+
+// Stripe keeps the period on the subscription's items (one item here: one price).
+function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubscription {
+  const item = subscription.items.data[0];
+  const status = subscription.status;
+  return {
+    externalSubscriptionId: subscription.id,
+    status:
+      status === 'active' || status === 'trialing'
+        ? 'active'
+        : STRIPE_PAST_DUE_STATUSES.includes(status)
+          ? 'past_due'
+          : STRIPE_ENDED_STATUSES.includes(status)
+            ? 'ended'
+            : 'incomplete',
+    currentPeriodStart: new Date((item?.current_period_start ?? subscription.start_date) * 1000),
+    currentPeriodEnd: new Date((item?.current_period_end ?? subscription.start_date) * 1000),
+    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+  };
 }

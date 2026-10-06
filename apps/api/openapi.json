@@ -28286,6 +28286,14 @@
                               "ended"
                             ]
                           },
+                          "management": {
+                            "type": "string",
+                            "enum": [
+                              "AUTONOMOUS",
+                              "BILLING"
+                            ],
+                            "description": "AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only."
+                          },
                           "startedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -28474,6 +28482,7 @@
                           "price",
                           "quantity",
                           "status",
+                          "management",
                           "startedAt",
                           "currentPeriod",
                           "pendingChange",
@@ -28999,6 +29008,14 @@
                         "ended"
                       ]
                     },
+                    "management": {
+                      "type": "string",
+                      "enum": [
+                        "AUTONOMOUS",
+                        "BILLING"
+                      ],
+                      "description": "AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only."
+                    },
                     "startedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -29187,6 +29204,7 @@
                     "price",
                     "quantity",
                     "status",
+                    "management",
                     "startedAt",
                     "currentPeriod",
                     "pendingChange",
@@ -29540,6 +29558,14 @@
                         "ended"
                       ]
                     },
+                    "management": {
+                      "type": "string",
+                      "enum": [
+                        "AUTONOMOUS",
+                        "BILLING"
+                      ],
+                      "description": "AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only."
+                    },
                     "startedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -29728,6 +29754,7 @@
                     "price",
                     "quantity",
                     "status",
+                    "management",
                     "startedAt",
                     "currentPeriod",
                     "pendingChange",
@@ -30067,6 +30094,14 @@
                         "ended"
                       ]
                     },
+                    "management": {
+                      "type": "string",
+                      "enum": [
+                        "AUTONOMOUS",
+                        "BILLING"
+                      ],
+                      "description": "AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only."
+                    },
                     "startedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -30255,6 +30290,7 @@
                     "price",
                     "quantity",
                     "status",
+                    "management",
                     "startedAt",
                     "currentPeriod",
                     "pendingChange",
@@ -32337,6 +32373,14 @@
                               "ended"
                             ]
                           },
+                          "management": {
+                            "type": "string",
+                            "enum": [
+                              "AUTONOMOUS",
+                              "BILLING"
+                            ],
+                            "description": "AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only."
+                          },
                           "startedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -32525,6 +32569,7 @@
                           "price",
                           "quantity",
                           "status",
+                          "management",
                           "startedAt",
                           "currentPeriod",
                           "pendingChange",
@@ -38964,13 +39009,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "onGraceExpired": {
-                      "type": "string",
-                      "enum": [
-                        "CANCEL",
-                        "DOWNGRADE_TO_DEFAULT"
-                      ]
-                    },
                     "refundPolicy": {
                       "type": "string",
                       "enum": [
@@ -39003,7 +39041,6 @@
                     "cancelUrlTemplate",
                     "portalReturnUrlTemplate",
                     "gracePeriodDays",
-                    "onGraceExpired",
                     "refundPolicy",
                     "cancellationTiming",
                     "updatedAt"
@@ -39063,7 +39100,7 @@
         ]
       },
       "put": {
-        "description": "Return URLs come from here, never from the caller. After a failed renewal and the grace period: `CANCEL` or `DOWNGRADE_TO_DEFAULT`.",
+        "description": "Return URLs come from here, never from the caller. After a failed renewal and the grace period, the paid subscription ends and the catalog group rules decide what follows.",
         "operationId": "BillingAdminController_putSettings",
         "parameters": [],
         "requestBody": {
@@ -39110,17 +39147,11 @@
                     ]
                   },
                   "gracePeriodDays": {
+                    "description": "After a failed renewal, how long the paid subscription keeps its rights while the provider retries; then it ends and the catalog applies its group rules.",
                     "example": 7,
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
-                  },
-                  "onGraceExpired": {
-                    "type": "string",
-                    "enum": [
-                      "CANCEL",
-                      "DOWNGRADE_TO_DEFAULT"
-                    ]
                   },
                   "refundPolicy": {
                     "type": "string",
@@ -39173,13 +39204,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "onGraceExpired": {
-                      "type": "string",
-                      "enum": [
-                        "CANCEL",
-                        "DOWNGRADE_TO_DEFAULT"
-                      ]
-                    },
                     "refundPolicy": {
                       "type": "string",
                       "enum": [
@@ -39212,7 +39236,6 @@
                     "cancelUrlTemplate",
                     "portalReturnUrlTemplate",
                     "gracePeriodDays",
-                    "onGraceExpired",
                     "refundPolicy",
                     "cancellationTiming",
                     "updatedAt"
@@ -39915,7 +39938,8 @@
                                 "type": "string",
                                 "enum": [
                                   "CHECKOUT_UPDATED",
-                                  "CHECKOUT_PAYMENT_FAILED"
+                                  "CHECKOUT_PAYMENT_FAILED",
+                                  "SUBSCRIPTION_UPDATED"
                                 ]
                               },
                               {
@@ -40257,6 +40281,14 @@
                     "organizationId": {
                       "type": "string"
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "payment",
+                        "subscription"
+                      ],
+                      "description": "payment: a one-time price (a purchase); subscription: a recurring one."
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -40308,6 +40340,7 @@
                   "required": [
                     "id",
                     "organizationId",
+                    "mode",
                     "status",
                     "url",
                     "offerName",
@@ -40649,6 +40682,14 @@
                     "organizationId": {
                       "type": "string"
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "payment",
+                        "subscription"
+                      ],
+                      "description": "payment: a one-time price (a purchase); subscription: a recurring one."
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -40700,6 +40741,7 @@
                   "required": [
                     "id",
                     "organizationId",
+                    "mode",
                     "status",
                     "url",
                     "offerName",
@@ -40836,6 +40878,585 @@
           }
         ],
         "summary": "A checkout, for the return page to wait for PAID",
+        "tags": [
+          "Organizations · Billing"
+        ]
+      }
+    },
+    "/v1/organizations/{id}/billing/subscriptions": {
+      "get": {
+        "operationId": "BillingSubscriptionsController_list",
+        "parameters": [
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "bsb_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "PAST_DUE",
+                              "ENDED"
+                            ],
+                            "description": "PAST_DUE: a renewal failed, the provider retries and rights stay during grace."
+                          },
+                          "currentPeriodStart": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "currentPeriodEnd": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "End of the last period paid."
+                          },
+                          "cancelAtPeriodEnd": {
+                            "type": "boolean"
+                          },
+                          "endReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "USER_CANCELLED",
+                                  "PAYMENT_FAILURE",
+                                  "PROVIDER_CANCELLED"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "currentPeriodStart",
+                          "currentPeriodEnd",
+                          "cancelAtPeriodEnd",
+                          "endReason",
+                          "endedAt",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Paid subscriptions of the organization",
+        "tags": [
+          "Organizations · Billing"
+        ]
+      }
+    },
+    "/v1/organizations/{id}/billing/subscriptions/{subscriptionId}/cancel": {
+      "post": {
+        "description": "Asked to the provider first; rights change only once the provider confirms the end (at the end of the paid period by default). Accepted, not yet effective.",
+        "operationId": "BillingSubscriptionsController_cancel",
+        "parameters": [
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriptionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "bsb_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "atPeriodEnd": {
+                    "description": "true: rights stay until the end of the paid period; false: ends as soon as the provider confirms. Defaults to the instance cancellation timing.",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "bsb_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "PAST_DUE",
+                        "ENDED"
+                      ],
+                      "description": "PAST_DUE: a renewal failed, the provider retries and rights stay during grace."
+                    },
+                    "currentPeriodStart": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "currentPeriodEnd": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "End of the last period paid."
+                    },
+                    "cancelAtPeriodEnd": {
+                      "type": "boolean"
+                    },
+                    "endReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "USER_CANCELLED",
+                            "PAYMENT_FAILURE",
+                            "PROVIDER_CANCELLED"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "currentPeriodStart",
+                    "currentPeriodEnd",
+                    "cancelAtPeriodEnd",
+                    "endReason",
+                    "endedAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A provider of the instance failed (for example the SMTP server).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Cancel a paid subscription at the provider",
         "tags": [
           "Organizations · Billing"
         ]

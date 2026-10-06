@@ -1,4 +1,4 @@
-import { SubscriptionNotFoundError } from '../domain/errors.js';
+import { SubscriptionBillingManagedError, SubscriptionNotFoundError } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
 import type {
   CancelSubscriptionInput,
@@ -7,7 +7,7 @@ import type {
   SubscriptionView,
 } from './catalog.types.js';
 
-// Admin: ends a subscription now or at the end of its period. Allocations already granted
+// Admin: ends a subscription now or at the end of its period; a paid one ends through billing. Allocations already granted
 // keep their expiry.
 export class CancelSubscription {
   constructor(
@@ -30,6 +30,9 @@ export class CancelSubscription {
       );
       if (!subscription) {
         throw new SubscriptionNotFoundError();
+      }
+      if (subscription.isBillingManaged) {
+        throw new SubscriptionBillingManagedError();
       }
       subscription.cancel(input.effective, now);
       await commerce.saveSubscription(subscription);

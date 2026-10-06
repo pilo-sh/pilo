@@ -40,6 +40,9 @@ export const EXPIRATION_DAYS_MAX = 3650;
 export const MAX_ALLOCATIONS_PER_REVISION = 20;
 
 export const SUBSCRIPTION_STATUSES = ['active', 'canceled', 'ended'] as const;
+// AUTONOMOUS: the catalog renews it lazily. BILLING: only billing advances or ends it, never the
+// passing of time (docs/BILLING.md § 5.2).
+export const SUBSCRIPTION_MANAGEMENTS = ['AUTONOMOUS', 'BILLING'] as const;
 export const PURCHASE_STATUSES = ['completed', 'refunded'] as const;
 export const CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
 export const CANCEL_TIMINGS = ['IMMEDIATE', 'END_OF_PERIOD'] as const;

@@ -1,5 +1,9 @@
 import type { JobDefinition } from '@pilo-platform/jobs';
-import type { ProcessWebhookEventJob } from './billing.types.js';
+import type {
+  PaymentGraceJob,
+  ProcessWebhookEventJob,
+  SyncSubscriptionJob,
+} from './billing.types.js';
 
 export const PROVIDER_CONFIGURATION_REPOSITORY = Symbol('PROVIDER_CONFIGURATION_REPOSITORY');
 export const BILLING_SETTINGS_REPOSITORY = Symbol('BILLING_SETTINGS_REPOSITORY');
@@ -10,7 +14,7 @@ export const BILLING_PROVIDERS_REGISTRY = Symbol('BILLING_PROVIDERS_REGISTRY');
 // Ports implemented by apps/api with the catalog, identity and organizations domains.
 export const BILLING_CATALOG_PRICES = Symbol('BILLING_CATALOG_PRICES');
 export const BILLING_CATALOG_SALES = Symbol('BILLING_CATALOG_SALES');
-export const BILLING_CATALOG_PURCHASES = Symbol('BILLING_CATALOG_PURCHASES');
+export const BILLING_CATALOG_FULFILMENT = Symbol('BILLING_CATALOG_FULFILMENT');
 export const BILLING_PERSON_RESOLVER = Symbol('BILLING_PERSON_RESOLVER');
 export const BILLING_ORGANIZATION_DIRECTORY = Symbol('BILLING_ORGANIZATION_DIRECTORY');
 export const SALES_STORE = Symbol('SALES_STORE');
@@ -27,3 +31,23 @@ export const PROCESS_WEBHOOK_EVENT_JOB: JobDefinition<ProcessWebhookEventJob> = 
   expireInSeconds: 120,
 };
 export const WEBHOOK_EVENTS_PAGE_SIZE = 100;
+
+// Wakes the PAYMENT_GRACE_EXPIRED action up at its deadline (a pg-boss delayed job); the action
+// row stays the business truth, so a late or repeated job is a no-op.
+export const PAYMENT_GRACE_JOB: JobDefinition<PaymentGraceJob> = {
+  name: 'billing.payment-grace-expired',
+  retryLimit: 8,
+  retryDelaySeconds: 60,
+  retryBackoff: true,
+  expireInSeconds: 120,
+};
+
+// Lets the worker re-read and converge one subscription (after a cancellation requested through
+// the API, which never changes the catalog itself).
+export const SYNC_SUBSCRIPTION_JOB: JobDefinition<SyncSubscriptionJob> = {
+  name: 'billing.sync-subscription',
+  retryLimit: 8,
+  retryDelaySeconds: 30,
+  retryBackoff: true,
+  expireInSeconds: 120,
+};

@@ -240,7 +240,9 @@ curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
 
 # Billing: plug a Stripe test account into the local instance; `stripe listen` gives the webhook secret
-stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev
+# (`--print-secret`) and forwards only the events Platform handles
+stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed
 curl -s -X PUT localhost:3000/v1/admin/billing/provider -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"key":"stripe-dev","provider":"stripe","apiSecret":"sk_test_…","webhookSecret":"whsec_…"}'
 curl -s -X PUT localhost:3000/v1/admin/billing/prices/prc_… -H "$ADMIN" -H 'content-type: application/json' \

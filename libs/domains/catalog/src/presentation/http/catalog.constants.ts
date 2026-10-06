@@ -11,6 +11,7 @@ export const CATALOG_ERROR_CODES = {
   priceNotFound: 'PRICE_NOT_FOUND',
   subscriptionNotFound: 'SUBSCRIPTION_NOT_FOUND',
   subscriptionEnded: 'SUBSCRIPTION_ENDED',
+  subscriptionBillingManaged: 'SUBSCRIPTION_BILLING_MANAGED',
   purchaseNotFound: 'PURCHASE_NOT_FOUND',
   groupAlreadyActive: 'GROUP_ALREADY_ACTIVE',
   groupNotFound: 'OFFER_GROUP_NOT_FOUND',

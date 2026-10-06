@@ -38,6 +38,7 @@ import {
   PriceNotFoundError,
   PurchaseNotFoundError,
   RevisionNotFoundError,
+  SubscriptionBillingManagedError,
   SubscriptionEndedError,
   SubscriptionNotFoundError,
   TranslationNotFoundError,
@@ -205,6 +206,7 @@ export function toSubscriptionResponse(view: SubscriptionView): SubscriptionResp
     price: toPriceResponse(view.price),
     quantity: state.quantity,
     status: state.status,
+    management: state.management,
     startedAt: state.startedAt.toISOString(),
     currentPeriod: {
       start: state.currentPeriodStart.toISOString(),
@@ -319,6 +321,7 @@ export function toCatalogHttpError(error: unknown): unknown {
     [PriceNotFoundError, 404, CATALOG_ERROR_CODES.priceNotFound],
     [SubscriptionNotFoundError, 404, CATALOG_ERROR_CODES.subscriptionNotFound],
     [SubscriptionEndedError, 409, CATALOG_ERROR_CODES.subscriptionEnded],
+    [SubscriptionBillingManagedError, 409, CATALOG_ERROR_CODES.subscriptionBillingManaged],
     [PurchaseNotFoundError, 404, CATALOG_ERROR_CODES.purchaseNotFound],
     [GroupAlreadyActiveError, 409, CATALOG_ERROR_CODES.groupAlreadyActive],
     [OfferGroupNotFoundError, 404, CATALOG_ERROR_CODES.groupNotFound],

@@ -80,6 +80,7 @@ export function toSubscription(row: SubscriptionRow): Subscription {
   return Subscription.restore({
     ...row,
     status: row.status as SubscriptionStatus,
+    management: row.management,
     pendingChange: row.pendingChange
       ? { ...row.pendingChange, effectiveAt: new Date(row.pendingChange.effectiveAt) }
       : null,

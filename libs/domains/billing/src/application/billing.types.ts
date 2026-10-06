@@ -1,9 +1,13 @@
 import type { BillingPurchase } from '../domain/billing-purchase.js';
+import type { BillingSubscription } from '../domain/billing-subscription.js';
+import type { ScheduledAction } from '../domain/scheduled-action.js';
 import type { BillingSettings } from '../domain/billing-settings.js';
 import type { Checkout } from '../domain/checkout.js';
 import type {
   BillingCustomerState,
   BillingProviderName,
+  CheckoutMode,
+  ProviderSubscription,
   ComparablePrice,
   ProviderCheckout,
   WebhookEventKind,
@@ -71,6 +75,20 @@ export interface OrganizationSales {
   purchaseOfCheckout(checkoutId: string): Promise<BillingPurchase | null>;
   insertPurchase(purchase: BillingPurchase): Promise<void>;
   savePurchase(purchase: BillingPurchase): Promise<void>;
+  subscriptionOfCheckout(checkoutId: string): Promise<BillingSubscription | null>;
+  findSubscription(id: string): Promise<BillingSubscription | null>;
+  findSubscriptionByExternal(
+    providerConfigurationId: string,
+    externalSubscriptionId: string,
+  ): Promise<BillingSubscription | null>;
+  listSubscriptions(): Promise<BillingSubscription[]>;
+  insertSubscription(subscription: BillingSubscription): Promise<void>;
+  saveSubscription(subscription: BillingSubscription): Promise<void>;
+  // false when an action with the same deduplication key exists.
+  insertAction(action: ScheduledAction): Promise<boolean>;
+  findAction(id: string): Promise<ScheduledAction | null>;
+  pendingActions(billingSubscriptionId: string): Promise<ScheduledAction[]>;
+  saveAction(action: ScheduledAction): Promise<void>;
 }
 
 export interface SalesStore {
@@ -78,6 +96,11 @@ export interface SalesStore {
     organizationId: string,
     work: (sales: OrganizationSales) => Promise<T>,
   ): Promise<T>;
+  // Cross-organization read for the worker, which only knows the provider's subscription.
+  organizationOfSubscription(
+    providerConfigurationId: string,
+    externalSubscriptionId: string,
+  ): Promise<string | null>;
   // Cross-organization read for the worker, which only knows the provider's session.
   organizationOfSession(
     providerConfigurationId: string,
@@ -96,8 +119,10 @@ export interface BillingProvider {
     organizationId: string;
     email: string | null;
   }): Promise<{ externalCustomerId: string }>;
-  // A payment session for a one-time price; `reference` is Platform's checkout id.
+  // A payment session (a one-time price) or a subscription session (a recurring one);
+  // `reference` is Platform's checkout id.
   createCheckout(input: {
+    mode: CheckoutMode;
     externalCustomerId: string;
     externalPriceId: string;
     quantity: number;
@@ -107,6 +132,13 @@ export interface BillingProvider {
   }): Promise<{ externalSessionId: string; url: string }>;
   // The session as it stands now.
   retrieveCheckout(externalSessionId: string): Promise<ProviderCheckout>;
+  // The subscription as it stands now.
+  retrieveSubscription(externalSubscriptionId: string): Promise<ProviderSubscription>;
+  // Asks the provider to end it, at the end of the paid period or now; returns its new state.
+  cancelSubscription(
+    externalSubscriptionId: string,
+    timing: { atPeriodEnd: boolean },
+  ): Promise<ProviderSubscription>;
   // null when the provider has no such price.
   retrievePrice(externalPriceId: string): Promise<ComparablePrice | null>;
   // Throws WebhookSignatureError when the signature does not match. Each provider reads its own
@@ -147,9 +179,25 @@ export interface CatalogSales {
   prepare(organizationId: string, priceId: string): Promise<CatalogSale>;
 }
 
-// The worker side: a paid sale becomes a catalog purchase.
-export interface CatalogPurchases {
-  // Idempotent per reference (the billing purchase id).
+// The worker side: what billing confirmed becomes catalog ownership. Each call is idempotent
+// per reference (a billing purchase or subscription id).
+export interface CatalogFulfilment {
+  startSubscription(input: {
+    organizationId: string;
+    revisionId: string;
+    priceId: string;
+    quantity: number;
+    reference: string;
+    periodStart: Date;
+    periodEnd: Date;
+  }): Promise<{ subscriptionId: string }>;
+  advanceSubscription(input: {
+    organizationId: string;
+    reference: string;
+    periodStart: Date;
+    periodEnd: Date;
+  }): Promise<void>;
+  endSubscription(input: { organizationId: string; reference: string }): Promise<void>;
   record(input: {
     organizationId: string;
     revisionId: string;
@@ -225,4 +273,20 @@ export interface CheckoutInput {
   sessionToken: string;
   organizationId: string;
   checkoutId: string;
+}
+
+export interface PaymentGraceJob {
+  organizationId: string;
+  actionId: string;
+}
+
+export interface SubscriptionInput {
+  sessionToken: string;
+  organizationId: string;
+  subscriptionId: string;
+}
+
+export interface SyncSubscriptionJob {
+  providerConfigurationId: string;
+  externalSubscriptionId: string;
 }

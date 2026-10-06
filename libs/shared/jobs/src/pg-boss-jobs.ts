@@ -1,6 +1,7 @@
 import { PgBoss } from 'pg-boss';
 import { JOBS_APPLICATION_NAME, JOBS_SCHEMA } from './jobs.constants.js';
 import type {
+  EnqueueOptions,
   JobDefinition,
   JobHandler,
   JobQueue,
@@ -99,11 +100,16 @@ export class PgBossJobQueue implements JobQueue, JobRunner {
   async enqueue<TData extends object>(
     definition: JobDefinition<TData>,
     data: TData,
-  ): Promise<string> {
+    options: EnqueueOptions = {},
+  ): Promise<string | null> {
     await this.start();
     await this.queues.ensure(definition);
-    const id = await this.boss.send(definition.name, data);
-    if (id === null) {
+    const id = await this.boss.send(definition.name, data, {
+      startAfter: options.startAfter,
+      singletonKey: options.singletonKey,
+    });
+    // pg-boss returns null only when a singleton job is already queued.
+    if (id === null && options.singletonKey === undefined) {
       throw new Error(`Job "${definition.name}" was not enqueued`);
     }
     return id;
