@@ -120,3 +120,19 @@ export class UnknownProviderError extends Error {
     super(`Unknown payment provider "${provider}"`);
   }
 }
+
+// The catalog or billing refuses a plan change before any provider call.
+export class ChangeNotAllowedError extends Error {
+  constructor(readonly reason: string) {
+    super(`This change is not allowed: ${reason}`);
+    this.name = 'ChangeNotAllowedError';
+  }
+}
+
+// The provider bills a price no catalog price is mapped to (e.g. changed from its dashboard).
+export class ProviderPriceNotMappedError extends Error {
+  constructor(readonly externalPriceId: string) {
+    super(`The provider price ${externalPriceId} is not mapped to a catalog price`);
+    this.name = 'ProviderPriceNotMappedError';
+  }
+}

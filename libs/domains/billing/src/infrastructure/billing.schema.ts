@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgPolicy,
   pgTable,
   primaryKey,
@@ -33,6 +34,7 @@ import {
   CROSS_TENANT_VALUE,
   TENANT_SETTING_NAMES,
 } from './billing.constants.js';
+import type { StoredPendingPlanChange } from './billing.types.js';
 
 // Private to the billing domain. The provider configuration, settings, price mappings and the
 // webhook inbox are instance data; billing customers are tenant-owned, with row level security
@@ -252,6 +254,12 @@ export const billingSubscriptions = pgTable(
       .references(() => billingProviderConfigurations.id),
     externalSubscriptionId: text('external_subscription_id').notNull(),
     catalogSubscriptionId: text('catalog_subscription_id'),
+    // The plan the catalog applies (D4); nullable for rows written before, backfilled from the
+    // checkout by the migration.
+    catalogPriceId: text('catalog_price_id'),
+    quantity: integer('quantity'),
+    // A change asked to the provider, until it applies it (dates as ISO strings).
+    pendingChange: jsonb('pending_change').$type<StoredPendingPlanChange>(),
     status: text('status').$type<BillingSubscriptionStatus>().notNull(),
     currentPeriodStart: timestamp('current_period_start', { withTimezone: true }).notNull(),
     currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }).notNull(),

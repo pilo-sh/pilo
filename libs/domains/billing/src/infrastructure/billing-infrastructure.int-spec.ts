@@ -175,7 +175,10 @@ describe('billing persistence', () => {
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
           cancelAtPeriodEnd: false,
+          externalPriceId: 'price_pro',
+          quantity: 1,
         },
+        plan: { catalogPriceId: 'prc_pro', quantity: 1 },
         now,
       });
     await sales.forOrganization('org_a', async (organization) => {
@@ -208,9 +211,19 @@ describe('billing persistence', () => {
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
           cancelAtPeriodEnd: true,
+          externalPriceId: 'price_pro',
+          quantity: 1,
         },
         now,
       );
+      found.changeRequested({
+        catalogPriceId: 'prc_team',
+        revisionId: 'orv_team_1',
+        quantity: 2,
+        externalPriceId: 'price_team',
+        timing: 'NEXT_PERIOD',
+        requestedAt: now,
+      });
       await organization.saveSubscription(found);
       return organization.subscriptionOfCheckout('chk_1');
     });
@@ -220,6 +233,10 @@ describe('billing persistence', () => {
       catalogSubscriptionId: 'sub_catalog',
       cancelAtPeriodEnd: true,
       currentPeriodEnd: periodEnd,
+      catalogPriceId: 'prc_pro',
+      quantity: 1,
+      // Stored as jsonb, read back with its date.
+      pendingChange: { catalogPriceId: 'prc_team', quantity: 2, requestedAt: now },
     });
     const action = (id: string) =>
       ScheduledAction.plan({

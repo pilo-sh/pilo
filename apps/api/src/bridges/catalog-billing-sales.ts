@@ -1,9 +1,26 @@
-import type { PrepareBillingSale } from '@pilo-platform/catalog';
-import type { BillingCatalogSale, BillingCatalogSales } from '@pilo-platform/billing';
+import type { PrepareBillingChange, PrepareBillingSale } from '@pilo-platform/catalog';
+import type {
+  BillingCatalogChange,
+  BillingCatalogSale,
+  BillingCatalogSales,
+} from '@pilo-platform/billing';
 
-// Connects the billing domain to the catalog: what an organization may buy now.
+// Connects the billing domain to the catalog: what an organization may buy now, and whether a
+// paid subscription may move to another plan.
 export class CatalogBillingSales implements BillingCatalogSales {
-  constructor(private readonly prepareSale: PrepareBillingSale) {}
+  constructor(
+    private readonly prepareSale: PrepareBillingSale,
+    private readonly prepareBillingChange: PrepareBillingChange,
+  ) {}
+
+  prepareChange(input: {
+    organizationId: string;
+    reference: string;
+    priceId: string;
+    quantity?: number;
+  }): Promise<BillingCatalogChange> {
+    return this.prepareBillingChange.execute(input);
+  }
 
   async prepare(organizationId: string, priceId: string): Promise<BillingCatalogSale> {
     const sale = await this.prepareSale.execute({ organizationId, priceId });

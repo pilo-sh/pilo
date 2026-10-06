@@ -13,6 +13,7 @@ export const BILLING_ERROR_CODES = {
   priceNotPayable: 'PRICE_NOT_PAYABLE',
   checkoutNotFound: 'CHECKOUT_NOT_FOUND',
   subscriptionNotFound: 'SUBSCRIPTION_NOT_FOUND',
+  changeNotAllowed: 'CHANGE_NOT_ALLOWED',
   sessionInvalid: 'SESSION_INVALID',
   accessPending: 'ACCESS_PENDING',
   forbidden: 'FORBIDDEN',

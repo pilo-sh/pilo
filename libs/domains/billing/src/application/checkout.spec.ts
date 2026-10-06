@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BillingInvalidError,
+  ChangeNotAllowedError,
+  ProviderPriceNotMappedError,
   CheckoutMismatchError,
   NotPayableError,
   PermissionDeniedError,
@@ -10,6 +12,7 @@ import type { WebhookEventKind } from '../domain/billing.types.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { BillingAccess } from './billing-access.js';
 import { CancelBillingSubscription } from './cancel-billing-subscription.js';
+import { ChangeSubscriptionPlan } from './change-subscription-plan.js';
 import { ConfigureBillingProvider } from './configure-billing-provider.js';
 import { CreateCheckout } from './create-checkout.js';
 import { ExpirePaymentGrace } from './expire-payment-grace.js';
@@ -72,6 +75,7 @@ const PRO_SALE = {
   amount: 2900,
   currency: 'EUR',
 };
+const TEAM_MONTHLY = { ...PRO_MONTHLY, amount: 9900 };
 const day = (iso: string) => new Date(`${iso}T10:00:00Z`);
 
 async function setup() {
@@ -79,13 +83,20 @@ async function setup() {
   const configurations = new InMemoryProviderConfigurations();
   const world = new FakeProviderWorld();
   world.accounts.set('sk_pilo', 'acct_pilo');
-  world.prices.set('price_pack', PACK).set('price_pro', PRO_MONTHLY);
+  world.prices
+    .set('price_pack', PACK)
+    .set('price_pro', PRO_MONTHLY)
+    .set('price_team', TEAM_MONTHLY)
+    .set('price_solo', PRO_MONTHLY);
   const cipher = new FakeCipher();
   const providers = new ProviderAccess(configurations, world, cipher);
   const settings = new InMemoryBillingSettings();
   const mappings = new InMemoryPriceMappings();
   const catalogPrices = new InMemoryCatalogPrices();
-  catalogPrices.prices.set('prc_pack', PACK).set('prc_pro', PRO_MONTHLY);
+  catalogPrices.prices
+    .set('prc_pack', PACK)
+    .set('prc_pro', PRO_MONTHLY)
+    .set('prc_team', TEAM_MONTHLY);
   const catalog = new FakeCatalogSales();
   catalog.sales.set('prc_pack', SALE).set('prc_pro', PRO_SALE);
   const store = new InMemorySales();
@@ -114,6 +125,10 @@ async function setup() {
     catalogPriceId: 'prc_pro',
     externalPriceId: 'price_pro',
   });
+  await new PutPriceMapping(providers, mappings, catalogPrices, clock).execute({
+    catalogPriceId: 'prc_team',
+    externalPriceId: 'price_team',
+  });
   const configurationId = configurations.rows[0]!.id;
   const queue = new RecordingQueue();
   const lifecycle = new SubscriptionLifecycle({ store, catalog, queue, settings, clock });
@@ -132,6 +147,7 @@ async function setup() {
     cipher,
     store,
     lifecycle,
+    mappings,
     clock,
   });
   const providerEvent = (externalObjectId: string, kind: WebhookEventKind) =>
@@ -151,6 +167,17 @@ async function setup() {
     mappings,
     queue,
     list: new ListBillingSubscriptions(access, store),
+    change: new ChangeSubscriptionPlan({
+      access,
+      configurations,
+      registry: world,
+      cipher,
+      mappings,
+      catalog,
+      store,
+      queue,
+      clock,
+    }),
     cancel: new CancelBillingSubscription({
       access,
       configurations,
@@ -341,7 +368,9 @@ describe('paid subscriptions (D3)', () => {
     });
     expect(context.catalog.subscriptions.get(subscription.id)).toEqual({
       priceId: 'prc_pro',
+      quantity: 1,
       periods: [FIRST],
+      changes: [],
       ended: false,
     });
     // Replaying the checkout or the subscription events changes nothing.
@@ -494,5 +523,152 @@ describe('paid subscriptions (D3)', () => {
       endReason: 'PROVIDER_CANCELLED',
     });
     expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(true);
+  });
+});
+
+const UPGRADE = {
+  allowed: true as const,
+  offerName: 'Team',
+  revisionId: 'orv_team_1',
+  priceId: 'prc_team',
+  quantity: 1,
+  isUpgrade: true,
+  timing: 'IMMEDIATE' as const,
+};
+
+describe('plan changes (D4)', () => {
+  it('asks the provider first; the catalog changes once the prorated invoice is paid', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    context.catalog.changeAnswers.set('prc_team', UPGRADE);
+    const input = { ...subscribe, subscriptionId: subscription.id, priceId: 'prc_team' };
+    const requested = await context.change.execute(input);
+    expect(requested.toState().pendingChange).toMatchObject({
+      catalogPriceId: 'prc_team',
+      revisionId: 'orv_team_1',
+      timing: 'IMMEDIATE',
+    });
+    expect(context.world.changes).toEqual([
+      {
+        externalSubscriptionId: 'sub_cs_1',
+        externalPriceId: 'price_team',
+        quantity: 1,
+        timing: 'IMMEDIATE',
+      },
+    ]);
+    expect(context.queue.jobs.at(-1)?.name).toBe('billing.sync-subscription');
+    // Nothing in the catalog before the worker re-reads the provider.
+    expect(context.catalog.subscriptions.get(subscription.id)?.changes).toEqual([]);
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)).toMatchObject({
+      priceId: 'prc_team',
+      periods: [FIRST],
+      changes: [{ at: 'NOW', priceId: 'prc_team', revisionId: 'orv_team_1', quantity: 1 }],
+    });
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      catalogPriceId: 'prc_team',
+      quantity: 1,
+      pendingChange: null,
+    });
+  });
+
+  it('changes nothing while the prorated invoice is unpaid', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    context.catalog.changeAnswers.set('prc_team', UPGRADE);
+    context.world.declineProrations = true;
+    await context.change.execute({
+      ...subscribe,
+      subscriptionId: subscription.id,
+      priceId: 'prc_team',
+    });
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)?.changes).toEqual([]);
+    expect(context.store.subscriptions.get(subscription.id)?.catalogPriceId).toBe('prc_pro');
+    // The renewal comes without it: the request is over.
+    context.world.renew('sub_cs_1', SECOND);
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)?.pendingChange).toBeNull();
+    expect(context.catalog.subscriptions.get(subscription.id)?.changes).toEqual([]);
+  });
+
+  it('applies a NEXT_PERIOD change with the renewal, and a quantity change now', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    context.catalog.changeAnswers.set('prc_team', UPGRADE);
+    await context.change.execute({
+      ...subscribe,
+      subscriptionId: subscription.id,
+      priceId: 'prc_team',
+      effective: 'NEXT_PERIOD',
+    });
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)?.changes).toEqual([]);
+    current = SECOND.start;
+    context.world.renew('sub_cs_1', SECOND);
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)).toMatchObject({
+      periods: [FIRST, SECOND],
+      changes: [{ at: 'RENEWAL', priceId: 'prc_team', revisionId: 'orv_team_1', quantity: 1 }],
+    });
+    // Three seats of the same price, now.
+    context.catalog.changeAnswers.set('prc_team', { ...UPGRADE, quantity: 3 });
+    await context.change.execute({
+      ...subscribe,
+      subscriptionId: subscription.id,
+      priceId: 'prc_team',
+      quantity: 3,
+    });
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)?.changes.at(-1)).toEqual({
+      at: 'NOW',
+      priceId: 'prc_team',
+      revisionId: 'orv_team_1',
+      quantity: 3,
+    });
+  });
+
+  it('refuses before any provider call', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    const change = (priceId: string, sessionToken = 'ada') =>
+      context.change.execute({
+        ...subscribe,
+        sessionToken,
+        subscriptionId: subscription.id,
+        priceId,
+      });
+    await expect(change('prc_team', 'bob')).rejects.toThrow(PermissionDeniedError);
+    context.catalog.changeAnswers.set('prc_other', { allowed: false, reason: 'NOT_SAME_GROUP' });
+    await expect(change('prc_other')).rejects.toThrow(new ChangeNotAllowedError('NOT_SAME_GROUP'));
+    context.catalog.changeAnswers.set('prc_unmapped', { ...UPGRADE, priceId: 'prc_unmapped' });
+    await expect(change('prc_unmapped')).rejects.toThrow(
+      new ChangeNotAllowedError('PRICE_NOT_MAPPED'),
+    );
+    context.catalog.changeAnswers.set('prc_team', UPGRADE);
+    context.world.failRenewal('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    await expect(change('prc_team')).rejects.toThrow(new ChangeNotAllowedError('PAST_DUE'));
+    context.world.renew('sub_cs_1', SECOND);
+    await context.subscriptionEvent('sub_cs_1');
+    await context.cancel.execute({ ...subscribe, subscriptionId: subscription.id });
+    await expect(change('prc_team')).rejects.toThrow(new ChangeNotAllowedError('ENDING'));
+    expect(context.world.changes).toEqual([]);
+  });
+
+  it('follows a change made at the provider, and fails visibly on an unmapped price', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    // Changed from the provider's dashboard: the current revision of the price's offer applies.
+    context.world.subscriptions.get('sub_cs_1')!.externalPriceId = 'price_team';
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)?.changes).toEqual([
+      { at: 'NOW', priceId: 'prc_team', quantity: 1 },
+    ]);
+    context.world.subscriptions.get('sub_cs_1')!.externalPriceId = 'price_solo';
+    await expect(context.subscriptionEvent('sub_cs_1')).rejects.toThrow(
+      ProviderPriceNotMappedError,
+    );
   });
 });

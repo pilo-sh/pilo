@@ -4,6 +4,7 @@ import type {
   billingSettingsSchema,
   billingSubscriptionResponseSchema,
   cancelSubscriptionSchema,
+  changeSubscriptionSchema,
   checkoutResponseSchema,
   createCheckoutSchema,
   configureProviderSchema,
@@ -26,3 +27,4 @@ export type CreateCheckoutBody = z.output<typeof createCheckoutSchema>;
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 export type CancelSubscriptionBody = z.output<typeof cancelSubscriptionSchema>;
 export type BillingSubscriptionResponse = z.infer<typeof billingSubscriptionResponseSchema>;
+export type ChangeSubscriptionBody = z.output<typeof changeSubscriptionSchema>;

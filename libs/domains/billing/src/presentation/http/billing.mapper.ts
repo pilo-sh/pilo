@@ -9,6 +9,7 @@ import {
   BillingInvalidError,
   CheckoutNotFoundError,
   NotPayableError,
+  ChangeNotAllowedError,
   OrganizationNotFoundError,
   PermissionDeniedError,
   PersonNotAuthenticatedError,
@@ -84,6 +85,16 @@ export function toBillingSubscriptionResponse(
   const state = subscription.toState();
   return {
     id: state.id,
+    priceId: state.catalogPriceId,
+    quantity: state.quantity,
+    pendingChange: state.pendingChange
+      ? {
+          priceId: state.pendingChange.catalogPriceId,
+          quantity: state.pendingChange.quantity,
+          effective: state.pendingChange.timing,
+          requestedAt: state.pendingChange.requestedAt.toISOString(),
+        }
+      : null,
     status: state.status,
     currentPeriodStart: state.currentPeriodStart.toISOString(),
     currentPeriodEnd: state.currentPeriodEnd.toISOString(),
@@ -102,6 +113,11 @@ export function assertOrganizationId(id: string): void {
 }
 
 export function toBillingHttpError(error: unknown): unknown {
+  if (error instanceof ChangeNotAllowedError) {
+    return new HttpError(422, BILLING_ERROR_CODES.changeNotAllowed, error.message, {
+      details: { reason: error.reason },
+    });
+  }
   if (error instanceof NotPayableError) {
     return new HttpError(422, BILLING_ERROR_CODES.priceNotPayable, error.message, {
       details: { reason: error.reason },

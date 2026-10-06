@@ -10,11 +10,15 @@ export {
 export type {
   CatalogPrices as BillingCatalogPrices,
   CatalogFulfilment as BillingCatalogFulfilment,
+  CatalogChange as BillingCatalogChange,
   CatalogSale as BillingCatalogSale,
   CatalogSales as BillingCatalogSales,
   OrganizationDirectory as BillingOrganizationDirectory,
   PersonResolver as BillingPersonResolver,
 } from './application/billing.types.js';
-export type { ComparablePrice as BillingComparablePrice } from './domain/billing.types.js';
+export type {
+  CatalogPlan as BillingCatalogPlan,
+  ComparablePrice as BillingComparablePrice,
+} from './domain/billing.types.js';
 export { BillingWorkerModule } from './billing-worker.module.js';
 export { BillingModule } from './billing.module.js';

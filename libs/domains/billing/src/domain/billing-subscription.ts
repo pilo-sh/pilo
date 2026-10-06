@@ -1,6 +1,9 @@
 import { NO_SUBSCRIPTION_EFFECTS } from './billing.constants.js';
 import type {
+  BillingPlan,
   BillingSubscriptionState,
+  CatalogPlan,
+  PendingPlanChange,
   ProviderSubscription,
   SubscriptionEffects,
   SubscriptionEndReason,
@@ -19,6 +22,8 @@ export class BillingSubscription {
     checkoutId: string;
     providerConfigurationId: string;
     provider: ProviderSubscription;
+    // What was sold (the checkout's snapshot).
+    plan: BillingPlan;
     now: Date;
   }): BillingSubscription {
     return new BillingSubscription({
@@ -28,6 +33,9 @@ export class BillingSubscription {
       providerConfigurationId: input.providerConfigurationId,
       externalSubscriptionId: input.provider.externalSubscriptionId,
       catalogSubscriptionId: null,
+      catalogPriceId: input.plan.catalogPriceId,
+      quantity: input.plan.quantity,
+      pendingChange: null,
       status: 'ACTIVE',
       currentPeriodStart: input.provider.currentPeriodStart,
       currentPeriodEnd: input.provider.currentPeriodEnd,
@@ -44,7 +52,12 @@ export class BillingSubscription {
     return new BillingSubscription({ ...state });
   }
 
-  converge(provider: ProviderSubscription, now: Date): SubscriptionEffects {
+  // `plan`: the provider's current price as a catalog price, when known.
+  converge(
+    provider: ProviderSubscription,
+    now: Date,
+    plan: BillingPlan | null = null,
+  ): SubscriptionEffects {
     if (this.state.status === 'ENDED') {
       return NO_SUBSCRIPTION_EFFECTS;
     }
@@ -58,13 +71,28 @@ export class BillingSubscription {
         this.state = { ...this.state, status: 'ACTIVE' };
         effects.recovered = true;
       }
-      if (provider.currentPeriodEnd > this.state.currentPeriodEnd) {
+      const renewed = provider.currentPeriodEnd > this.state.currentPeriodEnd;
+      // A new period starting where the paid one ended is a renewal; any other move of the
+      // period comes with an immediate change (e.g. monthly to yearly).
+      const atRenewal = renewed && provider.currentPeriodStart >= this.state.currentPeriodEnd;
+      const changed = plan ? this.planChange(plan) : null;
+      if (changed && !atRenewal) {
+        effects.change = changed;
+      }
+      if (renewed) {
         this.state = {
           ...this.state,
           currentPeriodStart: provider.currentPeriodStart,
           currentPeriodEnd: provider.currentPeriodEnd,
         };
-        effects.advance = { start: provider.currentPeriodStart, end: provider.currentPeriodEnd };
+        effects.advance = {
+          start: provider.currentPeriodStart,
+          end: provider.currentPeriodEnd,
+          plan: changed && atRenewal ? changed : null,
+        };
+      }
+      if (plan) {
+        this.adopt(plan, renewed);
       }
     } else if (provider.status === 'past_due' && this.state.status === 'ACTIVE') {
       this.state = { ...this.state, status: 'PAST_DUE' };
@@ -72,6 +100,46 @@ export class BillingSubscription {
     }
     this.state = { ...this.state, cancelAtPeriodEnd: provider.cancelAtPeriodEnd, updatedAt: now };
     return effects;
+  }
+
+  // Platform asked the provider for this change: the convergence applies it with the revision
+  // sold now.
+  changeRequested(change: PendingPlanChange): void {
+    this.state = { ...this.state, pendingChange: change, updatedAt: change.requestedAt };
+  }
+
+  // The catalog plan for the provider's plan, when it differs from the one applied.
+  private planChange(plan: BillingPlan): CatalogPlan | null {
+    const { catalogPriceId, quantity, pendingChange } = this.state;
+    // A row written before D4: adopt the provider's plan as it is.
+    if (catalogPriceId === null || quantity === null) {
+      return null;
+    }
+    if (plan.catalogPriceId === catalogPriceId && plan.quantity === quantity) {
+      return null;
+    }
+    const requested =
+      pendingChange?.catalogPriceId === plan.catalogPriceId &&
+      pendingChange.quantity === plan.quantity;
+    return {
+      priceId: plan.catalogPriceId,
+      quantity: plan.quantity,
+      ...(requested ? { revisionId: pendingChange.revisionId } : {}),
+    };
+  }
+
+  // The provider's plan becomes the applied one; a requested change ends once applied, or at a
+  // renewal that did not bring it.
+  private adopt(plan: BillingPlan, renewed: boolean): void {
+    const pending = this.state.pendingChange;
+    const applied =
+      pending?.catalogPriceId === plan.catalogPriceId && pending.quantity === plan.quantity;
+    this.state = {
+      ...this.state,
+      catalogPriceId: plan.catalogPriceId,
+      quantity: plan.quantity,
+      pendingChange: applied || renewed ? null : pending,
+    };
   }
 
   // Platform asks the provider to end it: the end that follows is attributed to this reason.
@@ -97,6 +165,10 @@ export class BillingSubscription {
 
   get externalSubscriptionId(): string {
     return this.state.externalSubscriptionId;
+  }
+
+  get pendingChange(): PendingPlanChange | null {
+    return this.state.pendingChange;
   }
 
   get currentPeriodEnd(): Date {
