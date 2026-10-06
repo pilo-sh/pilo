@@ -33,6 +33,7 @@ export class OrganizationsDirectory implements OrganizationDirectory {
     }
     return {
       organizationName: membership.organizationName,
+      personal: membership.personal,
       role: membership.role ? toGrant(membership.role) : null,
     };
   }

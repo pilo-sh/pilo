@@ -8564,7 +8564,7 @@
     },
     "/v1/organizations": {
       "get": {
-        "description": "At the first call of a person with access, an organization is created for them when the instance enables it (once per account).",
+        "description": "For a person with access: their PERSONAL organization is created when the instance enables autoCreatePersonalOrganization; otherwise, at their first call, a TEAM when they belong to none and autoCreateOrganization is on (once per account).",
         "operationId": "OrganizationsController_list",
         "parameters": [
           {
@@ -8594,8 +8594,19 @@
                             "type": "string",
                             "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "PERSONAL",
+                              "TEAM"
+                            ]
+                          },
                           "name": {
-                            "type": "string"
+                            "description": "null for a PERSONAL organization: the front shows its own label, never a made-up name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "createdBy": {
                             "type": "string",
@@ -8650,6 +8661,7 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "name",
                           "createdBy",
                           "createdAt",
@@ -8758,6 +8770,7 @@
         ]
       },
       "post": {
+        "description": "A TEAM (named) or the person’s PERSONAL organization, among the kinds the instance enables (ORGANIZATION_KIND_DISABLED otherwise).",
         "operationId": "OrganizationsController_create",
         "parameters": [
           {
@@ -8777,16 +8790,22 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "kind": {
+                    "description": "TEAM (default): named, open to members. PERSONAL: the person’s own space, without a name, at most one per account; invite after converting it.",
+                    "type": "string",
+                    "enum": [
+                      "PERSONAL",
+                      "TEAM"
+                    ]
+                  },
                   "name": {
+                    "description": "Required for a TEAM, refused for PERSONAL.",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100,
                     "example": "Acme"
                   }
                 },
-                "required": [
-                  "name"
-                ],
                 "additionalProperties": false
               }
             }
@@ -8804,8 +8823,19 @@
                       "type": "string",
                       "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PERSONAL",
+                        "TEAM"
+                      ]
+                    },
                     "name": {
-                      "type": "string"
+                      "description": "null for a PERSONAL organization: the front shows its own label, never a made-up name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "createdBy": {
                       "type": "string",
@@ -8860,6 +8890,7 @@
                   },
                   "required": [
                     "id",
+                    "kind",
                     "name",
                     "createdBy",
                     "createdAt",
@@ -8986,6 +9017,44 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9034,8 +9103,19 @@
                       "type": "string",
                       "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PERSONAL",
+                        "TEAM"
+                      ]
+                    },
                     "name": {
-                      "type": "string"
+                      "description": "null for a PERSONAL organization: the front shows its own label, never a made-up name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "createdBy": {
                       "type": "string",
@@ -9090,6 +9170,7 @@
                   },
                   "required": [
                     "id",
+                    "kind",
                     "name",
                     "createdBy",
                     "createdAt",
@@ -9284,8 +9365,19 @@
                       "type": "string",
                       "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PERSONAL",
+                        "TEAM"
+                      ]
+                    },
                     "name": {
-                      "type": "string"
+                      "description": "null for a PERSONAL organization: the front shows its own label, never a made-up name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "createdBy": {
                       "type": "string",
@@ -9340,6 +9432,7 @@
                   },
                   "required": [
                     "id",
+                    "kind",
                     "name",
                     "createdBy",
                     "createdAt",
@@ -9664,6 +9757,347 @@
           }
         ],
         "summary": "Delete an organization (organization.delete)",
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/v1/organizations/{id}/convert-to-team": {
+      "post": {
+        "description": "Explicit and one-way. The organization keeps its id: projects, subscriptions, purchases, credits, usage and billing stay where they are. Needed before inviting.",
+        "operationId": "OrganizationsController_convertToTeam",
+        "parameters": [
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "example": "Acme"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PERSONAL",
+                        "TEAM"
+                      ]
+                    },
+                    "name": {
+                      "description": "null for a PERSONAL organization: the front shows its own label, never a made-up name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "example": "usr_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "membershipId": {
+                      "type": "string",
+                      "description": "The signed-in person’s membership (to leave the organization).",
+                      "example": "mem_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "example": "rol_builtin_member"
+                        },
+                        "name": {
+                          "type": "string",
+                          "example": "Member"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The signed-in person’s role."
+                    },
+                    "permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Effective permissions of the signed-in person in this organization.",
+                      "example": [
+                        "projects.create",
+                        "project.view",
+                        "pilo:apps.publish"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "membershipId",
+                    "role",
+                    "permissions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Convert a PERSONAL organization to a TEAM (organization.update)",
         "tags": [
           "Organizations"
         ]
@@ -13750,8 +14184,19 @@
                       "type": "string",
                       "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PERSONAL",
+                        "TEAM"
+                      ]
+                    },
                     "name": {
-                      "type": "string"
+                      "description": "null for a PERSONAL organization: the front shows its own label, never a made-up name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "createdBy": {
                       "type": "string",
@@ -13806,6 +14251,7 @@
                   },
                   "required": [
                     "id",
+                    "kind",
                     "name",
                     "createdBy",
                     "createdAt",
@@ -15240,7 +15686,7 @@
                   "properties": {
                     "autoCreateOrganization": {
                       "type": "boolean",
-                      "description": "Create an organization for each person at their first visit with access."
+                      "description": "Create a TEAM organization for each person at their first visit with access, when they belong to none."
                     },
                     "defaultOrganizationName": {
                       "type": "string",
@@ -15279,6 +15725,18 @@
                       "type": "boolean",
                       "description": "Accepting an invitation gives access to a person still on the waitlist."
                     },
+                    "personalOrganizationEnabled": {
+                      "type": "boolean",
+                      "description": "A person may have a PERSONAL organization (default false)."
+                    },
+                    "autoCreatePersonalOrganization": {
+                      "type": "boolean",
+                      "description": "While true, each person with access gets their PERSONAL organization when listing theirs (again after converting or deleting it). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
+                    },
+                    "teamOrganizationsEnabled": {
+                      "type": "boolean",
+                      "description": "People may create TEAM organizations and convert their PERSONAL one (default true)."
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -15298,6 +15756,9 @@
                     "invitationUrlTemplate",
                     "accessRequestUrlTemplate",
                     "invitationsGrantAccess",
+                    "personalOrganizationEnabled",
+                    "autoCreatePersonalOrganization",
+                    "teamOrganizationsEnabled",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -15366,7 +15827,7 @@
                 "properties": {
                   "autoCreateOrganization": {
                     "type": "boolean",
-                    "description": "Create an organization for each person at their first visit with access."
+                    "description": "Create a TEAM organization for each person at their first visit with access, when they belong to none."
                   },
                   "defaultOrganizationName": {
                     "type": "string",
@@ -15404,6 +15865,18 @@
                   "invitationsGrantAccess": {
                     "type": "boolean",
                     "description": "Accepting an invitation gives access to a person still on the waitlist."
+                  },
+                  "personalOrganizationEnabled": {
+                    "type": "boolean",
+                    "description": "A person may have a PERSONAL organization (default false)."
+                  },
+                  "autoCreatePersonalOrganization": {
+                    "type": "boolean",
+                    "description": "While true, each person with access gets their PERSONAL organization when listing theirs (again after converting or deleting it). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
+                  },
+                  "teamOrganizationsEnabled": {
+                    "type": "boolean",
+                    "description": "People may create TEAM organizations and convert their PERSONAL one (default true)."
                   }
                 },
                 "additionalProperties": false,
@@ -15422,7 +15895,7 @@
                   "properties": {
                     "autoCreateOrganization": {
                       "type": "boolean",
-                      "description": "Create an organization for each person at their first visit with access."
+                      "description": "Create a TEAM organization for each person at their first visit with access, when they belong to none."
                     },
                     "defaultOrganizationName": {
                       "type": "string",
@@ -15461,6 +15934,18 @@
                       "type": "boolean",
                       "description": "Accepting an invitation gives access to a person still on the waitlist."
                     },
+                    "personalOrganizationEnabled": {
+                      "type": "boolean",
+                      "description": "A person may have a PERSONAL organization (default false)."
+                    },
+                    "autoCreatePersonalOrganization": {
+                      "type": "boolean",
+                      "description": "While true, each person with access gets their PERSONAL organization when listing theirs (again after converting or deleting it). Requires personalOrganizationEnabled; exclusive with autoCreateOrganization."
+                    },
+                    "teamOrganizationsEnabled": {
+                      "type": "boolean",
+                      "description": "People may create TEAM organizations and convert their PERSONAL one (default true)."
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -15480,6 +15965,9 @@
                     "invitationUrlTemplate",
                     "accessRequestUrlTemplate",
                     "invitationsGrantAccess",
+                    "personalOrganizationEnabled",
+                    "autoCreatePersonalOrganization",
+                    "teamOrganizationsEnabled",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -15624,7 +16112,11 @@
                                 "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                               },
                               "name": {
-                                "type": "string"
+                                "description": "null for a PERSONAL organization.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -15961,7 +16453,11 @@
                           "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                         },
                         "name": {
-                          "type": "string"
+                          "description": "null for a PERSONAL organization.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -16272,7 +16768,11 @@
                                 "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                               },
                               "name": {
-                                "type": "string"
+                                "description": "null for a PERSONAL organization.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -16519,7 +17019,11 @@
                           "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                         },
                         "name": {
-                          "type": "string"
+                          "description": "null for a PERSONAL organization.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -16846,7 +17350,11 @@
                           "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                         },
                         "name": {
-                          "type": "string"
+                          "description": "null for a PERSONAL organization.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -18726,7 +19234,11 @@
                           "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                         },
                         "name": {
-                          "type": "string"
+                          "description": "null for a PERSONAL organization.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -19175,7 +19687,11 @@
                                 "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                               },
                               "name": {
-                                "type": "string"
+                                "description": "null for a PERSONAL organization.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -21291,7 +21807,11 @@
                                 "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                               },
                               "name": {
-                                "type": "string"
+                                "description": "null for a PERSONAL organization.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -21513,7 +22033,11 @@
                           "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                         },
                         "name": {
-                          "type": "string"
+                          "description": "null for a PERSONAL organization.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -21797,7 +22321,11 @@
                           "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                         },
                         "name": {
-                          "type": "string"
+                          "description": "null for a PERSONAL organization.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [

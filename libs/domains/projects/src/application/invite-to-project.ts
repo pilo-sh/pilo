@@ -1,6 +1,9 @@
 import { generateId } from '@pilo-platform/ids';
 import type { RateLimiter } from '@pilo-platform/rate-limit';
-import { AlreadyProjectMemberError } from '../domain/errors.js';
+import {
+  AlreadyProjectMemberError,
+  OrganizationConversionRequiredError,
+} from '../domain/errors.js';
 import { normalizeInvitationEmail, ProjectInvitation } from '../domain/project-invitation.js';
 import {
   INVITATION_TTL_DAYS,
@@ -51,6 +54,10 @@ export class InviteToProject {
       input.projectId,
       PROJECT_PERMISSIONS.share,
     );
+    // Sharing invites someone: the PERSONAL organization becomes a team first.
+    if (caller.organizationPersonal) {
+      throw new OrganizationConversionRequiredError();
+    }
     const role = await projectRole(organizations, input.roleId);
     const email = normalizeInvitationEmail(input.email);
     const instance = await settings.get();
@@ -99,7 +106,8 @@ export class InviteToProject {
     await this.deps.notifier.sendInvitation({
       to: email,
       projectName: caller.project.toState().name,
-      organizationName: caller.organizationName,
+      // A team: always named.
+      organizationName: caller.organizationName ?? '',
       inviterName: caller.person.firstName,
       roleName: role.name,
       invitationUrl: instance.invitationUrl(token.token),

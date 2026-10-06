@@ -96,6 +96,7 @@ export class ProjectAccess {
     return {
       project: entry.project,
       organizationName: organization.organizationName,
+      organizationPersonal: organization.personal,
       pinned: entry.pinned,
       role,
       permissions,

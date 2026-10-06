@@ -8,6 +8,7 @@ import {
   InvitationEmailMismatchError,
   InvitationNotPendingError,
   InvitationsNotConfiguredError,
+  OrganizationConversionRequiredError,
   ProjectNotFoundError,
 } from '../domain/errors.js';
 import { AcceptProjectAccessRequest } from './accept-project-access-request.js';
@@ -80,6 +81,7 @@ async function setup() {
   );
   return {
     projectId: created.project.id,
+    organizations,
     settings,
     members,
     requests,
@@ -221,6 +223,28 @@ describe('project invitations', () => {
     context.settings.state.invitationsGrantAccess = true;
     await context.accept.execute({ sessionToken: 'wes', token: 'token-1' });
     expect(context.granter.granted).toEqual(['usr_wes']);
+  });
+});
+
+describe('projects of a personal organization', () => {
+  it('are shared only once the organization becomes a team', async () => {
+    const context = await setup();
+    const { projectId } = context;
+    // The organization is PERSONAL: no name, not shareable.
+    context.organizations.names.set('org_1', null);
+    expect((await context.access.project('ada', projectId)).organizationName).toBeNull();
+    await expect(
+      context.invite.execute({
+        sessionToken: 'ada',
+        projectId,
+        email: 'gus@example.com',
+        roleId: PROJECT_ROLES.viewer.id,
+      }),
+    ).rejects.toThrow(OrganizationConversionRequiredError);
+    await expect(context.request.execute({ sessionToken: 'bob', projectId })).rejects.toThrow(
+      ProjectNotFoundError,
+    );
+    expect(context.notifier.invitations).toEqual([]);
   });
 });
 

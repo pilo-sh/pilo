@@ -42,8 +42,8 @@ import { PROJECT_ROLES } from './testing.constants.js';
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
 
 export class InMemoryOrganizationDirectory implements OrganizationDirectory {
-  // organizationId → name; organizationId:accountId → role.
-  readonly names = new Map<string, string>();
+  // organizationId → name (null: PERSONAL); organizationId:accountId → role.
+  readonly names = new Map<string, string | null>();
   readonly roles = new Map<string, RoleGrant>();
 
   addMember(organizationId: string, accountId: string, role: RoleGrant): void {
@@ -58,7 +58,11 @@ export class InMemoryOrganizationDirectory implements OrganizationDirectory {
     if (organizationName === undefined) {
       return null;
     }
-    return { organizationName, role: this.roles.get(`${organizationId}:${accountId}`) ?? null };
+    return {
+      organizationName,
+      personal: organizationName === null,
+      role: this.roles.get(`${organizationId}:${accountId}`) ?? null,
+    };
   }
 
   async members(organizationId: string) {

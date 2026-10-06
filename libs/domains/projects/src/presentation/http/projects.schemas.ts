@@ -72,7 +72,7 @@ export const projectResponseSchema = z.object({
   id: z.string().meta({ example: PROJECT_ID_EXAMPLE }),
   organization: z.object({
     id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-    name: z.string(),
+    name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
   }),
   name: z.string(),
   visibility: z.enum(PROJECT_VISIBILITIES),
@@ -177,7 +177,7 @@ export const projectInvitationResponseSchema = z.object({
   project: z.object({ id: z.string().meta({ example: PROJECT_ID_EXAMPLE }), name: z.string() }),
   organization: z.object({
     id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-    name: z.string(),
+    name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
   }),
   email: z.string(),
   role: roleSummarySchema,
