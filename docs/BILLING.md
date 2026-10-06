@@ -158,6 +158,8 @@ paiement confirmé (relu chez le prestataire)
                                          → BillingSubscription ACTIVE, période du prestataire
                                          → abonnement du catalogue géré par billing (management BILLING)
 renouvellement payé (relu)               → billing avance sa période → le catalogue avance la sienne, une fois
+période ouverte, pas encore encaissée    → rien ne bouge (Stripe ouvre la période avec une facture en brouillon,
+                                           puis la finalise et la prélève : currentPeriodPaid, protocole v1)
 ```
 
 - **Abonnement du catalogue géré par billing** (`management: BILLING`, changement additif ; `AUTONOMOUS` pour les autres) : il reçoit les allocations de sa période payée à mesure que le temps passe, mais sa période n'avance que lorsque billing confirme la suivante, jamais parce que sa date est arrivée. Pas de crédits du mois suivant sans paiement, pas deux horloges concurrentes. Les abonnements attribués par l'admin et gratuits gardent leur renouvellement paresseux autonome.

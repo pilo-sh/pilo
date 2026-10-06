@@ -9,6 +9,33 @@ const json = (body: unknown, status = 200) =>
 
 afterEach(() => vi.restoreAllMocks());
 
+// A Stripe subscription whose latest invoice is `invoice`.
+const subscription = (invoice: unknown) => ({
+  id: 'sub_1',
+  object: 'subscription',
+  status: 'active',
+  cancel_at_period_end: false,
+  start_date: 1_790_000_000,
+  latest_invoice: invoice,
+  items: {
+    object: 'list',
+    data: [
+      {
+        id: 'si_1',
+        price: { id: 'price_pro' },
+        quantity: 1,
+        current_period_start: 1_792_000_000,
+        current_period_end: 1_794_600_000,
+      },
+    ],
+  },
+});
+const read = () =>
+  new StripeAdapter(credentials).retrieveSubscription({
+    credentials,
+    externalSubscriptionId: 'sub_1',
+  });
+
 describe('Stripe behind the protocol', () => {
   it('translates a Checkout Session into Platform states', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -36,6 +63,19 @@ describe('Stripe behind the protocol', () => {
       amountTotal: 2000,
       currency: 'eur',
     });
+  });
+
+  it('reports a period as paid only once its latest invoice is', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    fetch.mockResolvedValueOnce(
+      json(subscription({ id: 'in_1', status: 'open', amount_due: 2900 })),
+    );
+    await expect(read()).resolves.toMatchObject({ status: 'active', currentPeriodPaid: false });
+    expect(String(fetch.mock.calls[0]?.[0])).toContain('expand');
+    fetch.mockResolvedValueOnce(
+      json(subscription({ id: 'in_1', status: 'paid', amount_due: 2900 })),
+    );
+    await expect(read()).resolves.toMatchObject({ currentPeriodPaid: true });
   });
 
   it('keeps Stripe messages inside: only the error kind leaves', async () => {

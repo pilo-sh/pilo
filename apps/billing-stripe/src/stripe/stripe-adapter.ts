@@ -164,7 +164,9 @@ export class StripeAdapter {
   }: OperationRequest<'retrieveSubscription'>): Promise<OperationResult<'retrieveSubscription'>> {
     try {
       return toProviderSubscription(
-        await this.stripe.subscriptions.retrieve(externalSubscriptionId),
+        await this.stripe.subscriptions.retrieve(externalSubscriptionId, {
+          expand: ['latest_invoice'],
+        }),
       );
     } catch (error) {
       throw sanitized(error);
@@ -297,8 +299,11 @@ export class StripeAdapter {
       const subscription = input.atPeriodEnd
         ? await this.stripe.subscriptions.update(input.externalSubscriptionId, {
             cancel_at_period_end: true,
+            expand: ['latest_invoice'],
           })
-        : await this.stripe.subscriptions.cancel(input.externalSubscriptionId);
+        : await this.stripe.subscriptions.cancel(input.externalSubscriptionId, {
+            expand: ['latest_invoice'],
+          });
       return toProviderSubscription(subscription);
     } catch (error) {
       throw sanitized(error);
@@ -347,10 +352,17 @@ function sanitized(error: unknown): AdapterError {
   );
 }
 
-// Stripe keeps the period on the subscription's items (one item here: one price).
+// Stripe keeps the period on the subscription's items (one item here: one price). At a renewal,
+// Stripe opens the next period with a draft invoice, finalizes it, then charges it: the period is
+// paid only once its latest invoice is (nothing to pay counts as paid).
 function toProviderSubscription(subscription: Stripe.Subscription): WireProviderSubscription {
   const item = subscription.items.data[0];
   const status = subscription.status;
+  const invoice = subscription.latest_invoice;
+  const currentPeriodPaid =
+    invoice === null ||
+    (typeof invoice === 'object' &&
+      (invoice.status === 'paid' || invoice.status === 'void' || invoice.amount_due === 0));
   return {
     externalSubscriptionId: subscription.id,
     status:
@@ -370,5 +382,6 @@ function toProviderSubscription(subscription: Stripe.Subscription): WireProvider
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
     externalPriceId: item?.price.id ?? '',
     quantity: item?.quantity ?? 1,
+    currentPeriodPaid,
   };
 }

@@ -400,6 +400,43 @@ describe('paid subscriptions (D3)', () => {
     expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST, SECOND]);
   });
 
+  it('waits for the renewal to be paid: an opened next period advances nothing', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    current = SECOND.start;
+    // The provider opened the next period and its invoice, not charged yet.
+    context.world.renew('sub_cs_1', SECOND, false);
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'ACTIVE',
+      currentPeriodEnd: FIRST.end,
+    });
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST]);
+    // Charged: the period advances, once.
+    context.world.subscriptions.get('sub_cs_1')!.currentPeriodPaid = true;
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST, SECOND]);
+  });
+
+  it('counts grace from the paid period when the opened one fails', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    current = SECOND.start;
+    context.world.renew('sub_cs_1', SECOND, false);
+    await context.subscriptionEvent('sub_cs_1');
+    context.world.failRenewal('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'PAST_DUE',
+      currentPeriodEnd: FIRST.end,
+    });
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([FIRST]);
+    expect([...context.store.actions.values()]).toEqual([
+      expect.objectContaining({ executeAt: day('2026-11-08') }),
+    ]);
+  });
+
   it('keeps rights during grace, then the provider ends it before billing and the catalog', async () => {
     const context = await setup();
     const subscription = await subscribed(context);

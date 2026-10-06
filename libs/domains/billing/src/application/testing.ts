@@ -352,6 +352,7 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
         currentPeriodStart: period!.start,
         currentPeriodEnd: period!.end,
         cancelAtPeriodEnd: false,
+        currentPeriodPaid: true,
         ...this.sessionPlans.get(sessionId)!,
       });
     } else {
@@ -360,11 +361,12 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   }
 
   // The provider renews: the next period is paid, on the plan scheduled for it if any.
-  renew(subscriptionId: string, period: { start: Date; end: Date }) {
+  renew(subscriptionId: string, period: { start: Date; end: Date }, paid = true) {
     Object.assign(this.subscriptions.get(subscriptionId)!, {
       status: 'active',
       currentPeriodStart: period.start,
       currentPeriodEnd: period.end,
+      currentPeriodPaid: paid,
       ...this.scheduled.get(subscriptionId),
     });
     this.scheduled.delete(subscriptionId);

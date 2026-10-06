@@ -3881,8 +3881,13 @@ describe('Platform API', () => {
       ]);
     });
 
-    // Stripe renews, on the plan its schedule planned for the new period if any.
-    const renewed = (id: string, period: { start: Date; end: Date }) => {
+    // Stripe renews, on the plan its schedule planned for the new period if any; `invoice` is the
+    // state of the period's invoice (Stripe opens the period before charging it).
+    const renewed = (
+      id: string,
+      period: { start: Date; end: Date },
+      invoice: 'paid' | 'open' = 'paid',
+    ) => {
       const subscription = subscriptions.get(id)!;
       const current = itemOf(subscription);
       const planned = subscription.schedule
@@ -3892,6 +3897,12 @@ describe('Platform API', () => {
         : undefined;
       subscription.status = 'active';
       subscription.schedule = null;
+      subscription.latest_invoice = {
+        id: `in_${unix(period.start)}`,
+        object: 'invoice',
+        status: invoice,
+        amount_due: 2900,
+      };
       subscription.items = stripeSubscription(
         id,
         period,
@@ -4382,6 +4393,40 @@ describe('Platform API', () => {
       } finally {
         await startStripeAdapter(port);
       }
+    });
+
+    it('advances a renewed period only once Stripe has collected it', async () => {
+      const z = await organizationOf('Rui', '203.0.113.110');
+      const pro = await setUpPaidPlans();
+      const first = {
+        start: new Date(Date.now() - 30 * DAY_MS),
+        end: new Date(Date.now() - 60_000),
+      };
+      await subscribeToPro(z, pro.id, first);
+      const second = { start: first.end, end: new Date(first.end.getTime() + 30 * DAY_MS) };
+      // Stripe opened the next period with its invoice, not charged yet.
+      renewed('sub_test_1', second, 'open');
+      await deliverEvent('evt_open', 'customer.subscription.updated', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect((await billingSubscriptions(z))[0].currentPeriodEnd).toBe(
+        new Date(unix(first.end) * 1000).toISOString(),
+      );
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000]);
+      // Charged: the period advances and its allocation is granted, once.
+      (subscriptions.get('sub_test_1')!.latest_invoice as { status: string }).status = 'paid';
+      await deliverEvent('evt_paid', 'invoice.paid', invoiceOf('sub_test_1'));
+      await deliverEvent('evt_paid_again', 'customer.subscription.updated', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect((await billingSubscriptions(z))[0].currentPeriodEnd).toBe(
+        new Date(unix(second.end) * 1000).toISOString(),
+      );
+      expect(await creditGrants(z.organizationId)).toEqual([500, 10_000, 10_000]);
     });
 
     it('lets only billing managers pay, for mapped prices', async () => {
