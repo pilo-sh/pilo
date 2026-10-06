@@ -12,7 +12,7 @@ Pilo Control owns the lifecycle and physical composition of every Platform insta
 
 This separation became explicit while extracting billing providers from the Platform process (ADR-010):
 
-- `platform-api`, `platform-worker` and the database form the core runtime;
+- the `platform` component (one image, run as the `api` and `worker` processes) and the database form the core runtime;
 - migrations are executed as one-shot deployment jobs;
 - optional components such as `billing-stripe` are independently deployable;
 - future components may provide other runtime capabilities, for example payment providers or observability exporters.
@@ -38,12 +38,12 @@ Moving an instance from one infrastructure provider to another requires no Platf
 ### 3. Control composes an instance
 
 ```text
-billing with Stripe        platform-api, platform-worker, postgres, billing-stripe
-no billing                 platform-api, platform-worker, postgres
-several payment providers  platform-api, platform-worker, postgres, billing-stripe, billing-paddle
+billing with Stripe        platform, postgres, billing-stripe
+no billing                 platform, postgres
+several payment providers  platform, postgres, billing-stripe, billing-paddle
 ```
 
-Platform does not choose this composition. Control resolves and deploys exact immutable component releases according to its component registry and the instance's desired state. The migration artifact is not a long-running service: Control executes it as a one-shot deployment task.
+`platform` is one component of Control's Component Registry (`kind = core`): one release is one image, run as the `api` and `worker` processes and as the migration job (`docs/DEPLOY.md`). Platform does not choose this composition. Control resolves and deploys exact immutable component releases according to its component registry and the instance's desired state. The migration artifact is not a long-running service: Control executes it as a one-shot deployment task.
 
 ### 4. Optional components expose runtime capabilities
 
