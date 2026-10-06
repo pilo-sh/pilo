@@ -87,25 +87,27 @@ Platform's engine stays generic (ADR-007: Platform knows nothing about Pilo). It
 ```text
 AdminTrustPolicy
 ├── issuer             exact issuer identifier
-├── jwks discovery     the issuer's published keys (rotation by kid)
+├── jwks source        where the issuer's keys are fetched (rotation by kid)
+├── algorithms         accepted signature algorithms
 ├── audience           derived from the instance identifier
-├── token profile      § 5
+├── token profile      § 5, including the accepted principal shapes
 └── scope namespace    admin.*
 ```
 
 - **The policy is part of the distribution, not of the deployment.** Pilo's distribution of Platform ships its official policy (issuer `https://auth.pilo.sh/platform`) inside the release, covered by the image digest and its signature. It is not an environment variable: the deployment system transports runtime material (instance identifier, endpoints, secrets) but never decides who may mint admin authority. Otherwise replacing a secret with a token would hand the same power back to the deployer through configuration.
 - **What this protects, honestly**: an operator of the deployment system can no longer administer an instance through its API, nor make an instance trust another issuer without deploying an unregistered digest, which the registry and image signatures make visible. It does not make the deployer untrusted regarding data: it still injects database and encryption material. Removing raw secrets from that path is ADR-011's subject.
-- **Keys are discovered, never baked**: the instance fetches the issuer's JWKS, caches it, refetches on an unknown `kid` (rate limited), and keeps the cached keys when the issuer is unreachable. It never fails open: without a valid key, admin requests are refused.
+- **The token never chooses where keys come from.** Issuer, key source and algorithms come exclusively from the trust policy: a token's `jku`, `x5u` or `x5c` header, a key URL in its payload, or an issuer read from the token and trusted dynamically are ignored, and no outbound request ever follows them. A token can only designate, by `kid`, a key of the already trusted source.
+- **Keys are discovered, never baked**: the instance fetches the issuer's JWKS from the policy's source, caches it, refetches on an unknown `kid` (rate limited), and keeps the cached keys when the issuer is unreachable. It never fails open: without a valid key, admin requests are refused.
 - **The issuer is distinct per trust domain**: the Platform delegation issuer signs with its own keys, separate from the keys of Control's access tokens and from the workload PKI (ADR-011). Compromising one never grants the others.
 - **Development and tests** use a test policy with a local issuer, selected at build time for the workspace and test builds only. A production image accepts no other issuer, and the image acceptance checks it.
-- **The instance identifier is the instance's immutable security identity.** The deployer transports it (`INSTANCE_ID`) but cannot change it:
+- **Platform's invariant: an instance identifier, once recorded as this instance's identity, is immutable.** The deployer transports it (`INSTANCE_ID`) but cannot change it:
   - the first migration job records it in the instance's database;
-  - on every later start, the migration job, the API and the worker compare the configured value with the recorded one and refuse to start on a mismatch;
-  - restoring one instance's database under another identifier is therefore refused too: cloning an instance is an explicit procedure, never a side effect of configuration;
+  - on every later start, the migration job, the API and the worker compare the configured value with the recorded one and fail closed, before serving any traffic, on a mismatch;
   - the identity is part of what Control verifies after a deployment.
 
   This guards against a configuration error or a mix-up silently changing which tokens an instance accepts. It does not guard against a deployer that deliberately rewrites the database, which the trust policy does not claim to remove either.
-- **An instance identifier is never reused**: a destroyed instance never frees its identifier for a future one, so that no token minted for the old instance can target the new one.
+- **Restore and clone are different operations.** A restore brings an instance's backup back under the same identity. A clone (a backup of one instance becoming a new instance) is an explicit re-identification procedure, deferred and to be designed, because re-identifying touches audit, URLs, credentials and other data tied to the instance; setting another `INSTANCE_ID` on a restored database is never enough, it is refused.
+- **Control's invariant: an instance identifier is globally unique and never reused after destruction**, so that no token minted for an old instance can target a new one. An isolated Platform cannot guarantee it; Control, which creates instance identifiers, does, and documents it on its side.
 
 ### 4. Admin scopes
 
@@ -137,7 +139,11 @@ Platform accepts a JWT access token (RFC 9068), under the OAuth security BCP (RF
 - `iss` equals the trust policy's issuer exactly;
 - `aud` contains this instance's audience, `urn:pilo:platform:instance:<INSTANCE_ID>`, and the instance is targeted through `aud` only, never through a custom claim;
 - `exp` and `iat` are present, the token is not expired, and its lifetime (`exp - iat`) is at most 10 minutes (the issuer normally issues 5 minutes), with a clock skew of at most 60 seconds;
-- `sub` (the person, an opaque identifier of the issuer's side), `client_id` (the service that obtained the token) and `jti` are present; `act.sub` (RFC 8693) identifies the acting service when the token is a delegation;
+- `sub`, `client_id` and `jti` are present, and the principal has one of the shapes the trust policy accepts:
+  - **delegated**: `sub` is a person (an opaque identifier of the issuer's side), `client_id` the service that obtained the token, and `act.sub` (RFC 8693) the acting service, e.g. the Console BFF acting for a person;
+  - **machine**: `sub` is a machine principal equal to `client_id`, without `act`, e.g. a future automation acting for no person; no actor is fabricated.
+
+  Pilo's policy for version 1 accepts the delegated shape only; any other shape is refused;
 - `scope` contains the scope the route requires.
 
 Anything else is refused with `401` (no valid token) or `403` (valid token, missing scope), without revealing which check failed.
@@ -146,7 +152,7 @@ Anything else is refused with `401` (no valid token) or `403` (valid token, miss
 - The admin API is rate limited, and authentication failures are rate limited per caller address, like the runtime API.
 - Nothing outside these standards is invented: no custom delegation header, signed payload or token format.
 
-`jti` identifies the token in the audit; tokens are reusable during their short lifetime and Platform keeps no replay cache. Binding tokens to the caller (mTLS, RFC 8705, through ADR-011, or DPoP, RFC 9449) is a later step (§ 10).
+`jti` identifies the token in the audit; tokens are reusable during their short lifetime and Platform keeps no replay cache. Binding tokens to the caller (mTLS, RFC 8705, through ADR-011, or DPoP, RFC 9449) is a later step (§ 12).
 
 ### 6. Delegation issuer: Pilo's side
 
@@ -162,6 +168,7 @@ granted scopes  =  requested scopes ∩ maximum scopes
 ```
 
 - The request (subject, instance, scopes) is an intention, not a proof. The authority comes from the authenticated person, the authenticated calling service, and Pilo's business authorization for that instance.
+- In Platform's terms: **requested delegation is intent, not authority; the trusted issuer may mint only authority established by an authoritative authorization decision.** Platform sets the ceiling (maximum lifetime, the scope each route requires); the issuer sets its policy (normal lifetime, which proof suffices for which scope).
 - The issuer verifies that decision against Pilo's source of truth; it does not own the user → project → instance relation.
 - **No confused deputy**: the calling service can never merely assert a subject and an instance and obtain a token; the person's identity must be proven to the issuer (a Pilo session or token of that person), not stated by the service.
 - **Narrow tokens per journey**: the Console requests the scopes of the current admin journey, never every `admin.*` scope; opening billing settings does not yield `admin.identity.write` or `admin.api-keys.manage`. A short-lived token is not enough if every token is a global administrator.
@@ -201,7 +208,7 @@ Before paid production, session credentials are stored **hashed**, or protected 
 ### 10. Audit
 
 A security audit log records:
-- admin operations: issuer, subject (`sub`), calling service (`client_id`), acting service (`act.sub`), audience, `jti`, effective scopes, request identifier, action and resource, result;
+- admin operations: issuer, subject (`sub`), calling service (`client_id`), acting service (`act.sub`, when delegated), audience, `jti`, the required scope that authorized the operation, action and resource, request identifier, result, timestamp;
 - runtime key lifecycle (creation, revocation, expiry), attributed the same way;
 - authentication failures beyond a threshold.
 
@@ -217,6 +224,8 @@ Authentication (`401`):
 - an expired token, an `iat` in the future, a lifetime above the maximum;
 - a wrong `typ`, `alg: none`, a symmetric algorithm;
 - an unknown `kid`, a bad signature;
+- a token signed by a key published at an attacker-controlled `jku` or `x5u`, with no outbound request to that URL;
+- a subject, client or actor outside the accepted principal shapes;
 - a runtime key or a user session on the admin API; an admin token on the runtime API;
 - a revoked or expired runtime key;
 - an instance whose configured identifier differs from its recorded one refuses to start.
