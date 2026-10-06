@@ -161,6 +161,8 @@ export interface ProviderSubscription {
   // What the provider bills now (one price per subscription).
   externalPriceId: string;
   quantity: number;
+  // The current period is paid: a provider may open the next period before collecting it.
+  currentPeriodPaid: boolean;
 }
 
 // The provider's current price, as a catalog price (through the configuration's mappings).

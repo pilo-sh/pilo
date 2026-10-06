@@ -60,6 +60,10 @@ export const providerSubscriptionSchema = z.strictObject({
   cancelAtPeriodEnd: z.boolean(),
   externalPriceId: z.string(),
   quantity: z.number().int().min(1),
+  // Whether the current period is paid. A provider may open the next period before collecting
+  // its payment (Stripe: invoice created, then finalized, then charged): Platform advances only
+  // on a paid period. Optional in v1 for compatibility; adapters send it.
+  currentPeriodPaid: z.boolean().optional(),
 });
 
 export const providerEventSchema = z.strictObject({

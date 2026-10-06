@@ -71,6 +71,16 @@ export class BillingSubscription {
         this.state = { ...this.state, status: 'ACTIVE' };
         effects.recovered = true;
       }
+      // A new period whose payment is not collected yet is not a renewal: nothing moves until
+      // the provider says it is paid (or fails it: past_due).
+      if (provider.currentPeriodEnd > this.state.currentPeriodEnd && !provider.currentPeriodPaid) {
+        this.state = {
+          ...this.state,
+          cancelAtPeriodEnd: provider.cancelAtPeriodEnd,
+          updatedAt: now,
+        };
+        return effects;
+      }
       const renewed = provider.currentPeriodEnd > this.state.currentPeriodEnd;
       // A new period starting where the paid one ended is a renewal; any other move of the
       // period comes with an immediate change (e.g. monthly to yearly).

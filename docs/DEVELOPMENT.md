@@ -264,6 +264,31 @@ curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations -H "
 curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations/crs_…/settle -H "Authorization: Bearer $KEY"
 ```
 
+## Billing lifecycle acceptance (Stripe Test Clocks)
+
+Before production billing (#53), and after any change to billing or `billing-stripe`: replay the subscription lifecycle against a Stripe **sandbox**, through the containers, with a Stripe test clock. Keys stay on the instance (admin API) and in a local `0600` env file; never in commands, logs, issues or PRs.
+
+Bench:
+
+1. Build both images (`docker build -t platform .`, `docker build -f apps/billing-stripe/Dockerfile -t billing-stripe .`); run PostgreSQL, the migration job, `api`, `worker` (as the non-superuser `app` role) and `billing-stripe` on one network, with `BILLING_ADAPTER_STRIPE_*`.
+2. `stripe listen --forward-to localhost:<api port>/v1/billing/webhooks/stripe/<key> --events …` (DEVELOPMENT.md → Local instance).
+3. Configure the catalog (FREE default, PRO, TEAM), the provider, the price mappings and `gracePeriodDays`.
+4. `stripe test_helpers test_clocks create --frozen-time $(date +%s)`; for each organization, a customer on that clock (`stripe customers create -d test_clock=<clock>`), recorded as the organization's billing customer **on the bench only** (`insert into billing_customers …`): Platform reuses an existing billing customer, so the checkout's subscription lives on the clock.
+5. Create the PRO checkouts and pay them (card `4242 4242 4242 4242`).
+
+Scenarios (advance with `stripe test_helpers test_clocks advance <clock> --frozen-time <t>`, then wait until the clock is `ready` and the inbox is processed):
+
+| # | Action | Expected |
+| --- | --- | --- |
+| 1 | advance one period | the period advances once in billing and the catalog, only after `invoice.paid` |
+| 2 | change to TEAM `effective: NEXT_PERIOD`, advance | TEAM pending until the renewal, then TEAM in billing and the catalog; no differential |
+| 3 | `stripe payment_methods attach pm_card_chargeCustomerFail`, set it on the subscription, advance | `PAST_DUE`, the period stays the paid one, one grace action due at its end + grace |
+| 4 | attach `pm_card_visa`, `stripe invoices pay <latest invoice>`; then make the grace job due (`update pgboss.job set start_after = now() …`) | `ACTIVE`, the action `CANCELLED`; the job completes with no effect |
+| 5 | fail again, make the grace job due | Stripe cancels first, then `ENDED (PAYMENT_FAILURE)`, the catalog ends it, FREE back |
+| 6 | `stripe subscriptions cancel <sub> --confirm` (another organization) | `ENDED (PROVIDER_CANCELLED)`, FREE back |
+
+Limits: a test clock moves Stripe's time only. Platform keeps the real clock, so a renewed period starts in the real future: check its period, not its credits (CI covers the grant); and the grace deadline is made due by hand, which simulates Platform's time passing.
+
 ## HTTP contract
 
 The OpenAPI 3.1 contract is committed in `apps/api/openapi.json`. Regenerate it after any HTTP change:

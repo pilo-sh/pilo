@@ -172,6 +172,8 @@ export class HttpBillingProvider implements BillingProvider {
 function toSubscription(subscription: WireProviderSubscription): ProviderSubscription {
   return {
     ...subscription,
+    // An adapter speaking the first v1 schema does not send it.
+    currentPeriodPaid: subscription.currentPeriodPaid ?? true,
     currentPeriodStart: new Date(subscription.currentPeriodStart),
     currentPeriodEnd: new Date(subscription.currentPeriodEnd),
   };

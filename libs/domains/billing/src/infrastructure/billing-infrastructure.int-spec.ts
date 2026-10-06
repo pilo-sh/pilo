@@ -177,6 +177,7 @@ describe('billing persistence', () => {
           cancelAtPeriodEnd: false,
           externalPriceId: 'price_pro',
           quantity: 1,
+          currentPeriodPaid: true,
         },
         plan: { catalogPriceId: 'prc_pro', quantity: 1 },
         now,
@@ -213,6 +214,7 @@ describe('billing persistence', () => {
           cancelAtPeriodEnd: true,
           externalPriceId: 'price_pro',
           quantity: 1,
+          currentPeriodPaid: true,
         },
         now,
       );

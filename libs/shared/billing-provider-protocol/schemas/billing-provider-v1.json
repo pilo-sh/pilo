@@ -461,6 +461,9 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
+          },
+          "currentPeriodPaid": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -591,6 +594,9 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
+          },
+          "currentPeriodPaid": {
+            "type": "boolean"
           }
         },
         "required": [
