@@ -1,0 +1,85 @@
+name: Release
+
+# A release of the `platform` component (docs/DEPLOY.md → Release pipeline): a semver tag
+# vX.Y.Z on main becomes one immutable image, pushed to the registry, whose digest is the
+# deployment identity. Publishing never deploys anything: Pilo Control decides when an
+# instance moves to a release.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/pilo-sh/platform
+
+jobs:
+  image:
+    name: Build, push and describe the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Version from the tag, released from main only
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ secrets.PILO_REGISTRY_USERNAME }}
+          password: ${{ secrets.PILO_REGISTRY_TOKEN }}
+      - name: A version designates one digest, forever
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:${{ steps.version.outputs.version }}" > /dev/null 2>&1; then
+            echo "::error::$IMAGE:${{ steps.version.outputs.version }} already exists: release a new version"
+            exit 1
+          fi
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: true
+          sbom: true
+          tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+      # The technical release, as Control's Component Registry knows it (componentId, version,
+      # digest, provides, requires). Registering it and promoting a channel come with Control's
+      # routes; until then it is published with the GitHub release.
+      - name: Release metadata
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          jq -n \
+            --arg version "$VERSION" \
+            --arg digest "$DIGEST" \
+            --arg image "$IMAGE@$DIGEST" \
+            --arg repository "${{ github.repository }}" \
+            --arg commit "${{ github.sha }}" \
+            --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{componentId: "platform", kind: "core", version: $version, digest: $digest,
+              image: $image, provides: [], requires: [],
+              processes: {api: "node apps/api/dist/main.js", worker: "node apps/worker/dist/main.js"},
+              jobs: {migration: "node tools/migrate/dist/migrate.js"},
+              source: {repository: $repository, commit: $commit, run: $run}}' > release.json
+          cat release.json
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release.json --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

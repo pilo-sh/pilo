@@ -67,3 +67,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Testcontainers starts a disposable PostgreSQL on the runner's Docker.
       - run: pnpm test:integration
+
+  image:
+    name: Container image
+    # The release image must keep building; nothing is pushed from pull requests or main.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: platform:ci

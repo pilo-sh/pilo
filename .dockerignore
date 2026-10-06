@@ -1,0 +1,12 @@
+# Built from sources only: no local state, secrets or build output enters the image.
+.git
+.github
+.nx
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+docker-compose.yml

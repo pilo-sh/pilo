@@ -1,0 +1,24 @@
+# Platform: one immutable image for the `platform` component (docs/DEPLOY.md → Release
+# pipeline), run as the `api` and `worker` processes and as the one-shot `migration` job.
+# Contains no secret and no instance configuration: everything is injected at runtime.
+
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+RUN corepack enable
+COPY . .
+# --ignore-scripts: no git hooks in an image, and no install script is needed to run.
+RUN pnpm install --frozen-lockfile --ignore-scripts \
+  && pnpm build \
+  # Runtime dependencies only, then nothing that does not run.
+  && pnpm install --frozen-lockfile --ignore-scripts --prod --offline \
+  && find apps libs tools -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
+  && rm -rf .nx docs .github .husky apps/api/openapi.json
+
+FROM node:22-bookworm-slim AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /app /app
+USER node
+# The API listens on PORT (default 3000); worker and migration override the command.
+EXPOSE 3000
+CMD ["node", "apps/api/dist/main.js"]
