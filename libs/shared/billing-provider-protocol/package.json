@@ -1,0 +1,30 @@
+{
+  "name": "@pilo-platform/billing-provider-protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pilo-platform/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.lib.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "schema": "node dist/write-json-schema.js"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "nx": {
+    "targets": {
+      "schema": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}
