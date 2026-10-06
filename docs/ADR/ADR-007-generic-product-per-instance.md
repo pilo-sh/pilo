@@ -16,7 +16,7 @@ Pilo is the first customer of this product.
 2. Each customer gets **one dedicated instance**: API, migration runner, worker when needed, and its own PostgreSQL database. Pilo provisions, configures, upgrades and monitors instances. Platform knows nothing about Pilo.
 3. Business catalogs are **runtime data of the instance**, created through the admin API, never code. This includes early access profiles, contact topics, the referral link, plans, and email settings. A new instance starts empty.
 4. An instance exposes two audiences, both under `/v1`:
-   - the **admin API** (`/v1/admin/*`), authenticated by an instance admin secret injected by Pilo at deployment. The pilo.sh interface (or any admin app) calls it on behalf of the founder;
+   - the **admin API** (`/v1/admin/*`), authenticated by an instance admin secret injected by Pilo at deployment. The pilo.sh interface (or any admin app) calls it on behalf of the founder. Refined by ADR-013: the admin secret is replaced by short-lived delegated access tokens, bound to the instance and scoped per action, from an issuer fixed by the release's trust policy;
    - the **runtime API**, authenticated by API keys created through the admin API, Stripe-style (shown once, stored hashed, revocable). It is called by the customer's backend (for Pilo: its BFF).
 5. Platform does **not** create, synchronize or delete objects in the customer's other systems. For Pilo, creating and deleting Core apps is the BFF's responsibility. A Platform project carries a generic external reference and metadata instead of a Core app ID.
 

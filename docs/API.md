@@ -175,6 +175,12 @@ Public routes of the customer's product (early access, contact…) act for anony
 
 Authorization remains in application/domain logic, not only in HTTP guards.
 
+Target (ADR-013, before the first paying customer):
+- the admin API becomes an **OAuth resource server**: it accepts only short-lived access tokens (RFC 9068) issued by the trusted delegation issuer for this instance (`aud`), with per-route admin scopes (`admin.catalog.write`, `admin.billing.configure`…), verified locally; `ADMIN_SECRET` is removed;
+- runtime API keys carry **scopes** (and an optional expiry); a route requires one scope;
+- every route declares its audience and required scope (default deny);
+- this documentation is public by design: security never relies on unknown routes.
+
 ## Request correlation
 
 Accept or generate a request ID.
