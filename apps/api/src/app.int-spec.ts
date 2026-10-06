@@ -3489,6 +3489,9 @@ describe('Platform API', () => {
     const schedules = new Map<string, Record<string, unknown>>();
     // Prorated invoices of immediate changes are declined: Stripe keeps the old price.
     let declineProrations = false;
+    // Customer portal configurations created in the account, and the sessions opened.
+    const portalConfigurations: Record<string, unknown>[] = [];
+    const portalSessions: Record<string, string | null>[] = [];
     let worker: INestApplicationContext;
 
     beforeAll(async () => {
@@ -3590,6 +3593,38 @@ describe('Platform API', () => {
           }
           return json(subscription);
         }
+        // The customer portal: Platform's own configuration, then short-lived sessions.
+        if (path === '/v1/billing_portal/configurations' && init?.method === 'POST') {
+          const form = new URLSearchParams(String(init.body));
+          const configuration = {
+            id: `bpc_portal_${portalConfigurations.length + 1}`,
+            object: 'billing_portal.configuration',
+            active: true,
+            metadata: { platform_portal: form.get('metadata[platform_portal]') },
+            features: Object.fromEntries(
+              [...form.entries()].filter(([key]) => key.startsWith('features')),
+            ),
+          };
+          portalConfigurations.push(configuration);
+          return json(configuration);
+        }
+        if (path === '/v1/billing_portal/configurations') {
+          return json({ object: 'list', data: portalConfigurations, has_more: false });
+        }
+        if (path === '/v1/billing_portal/sessions' && init?.method === 'POST') {
+          const form = new URLSearchParams(String(init.body));
+          const session = {
+            customer: form.get('customer'),
+            return_url: form.get('return_url'),
+            configuration: form.get('configuration'),
+          };
+          portalSessions.push(session);
+          return json({
+            id: `bps_${portalSessions.length}`,
+            object: 'billing_portal.session',
+            url: `https://billing.stripe.test/p/session/${portalSessions.length}`,
+          });
+        }
         // A change at the renewal: a schedule created from the subscription, then its phases.
         if (path === '/v1/subscription_schedules' && init?.method === 'POST') {
           const form = new URLSearchParams(String(init.body));
@@ -3690,6 +3725,8 @@ describe('Platform API', () => {
       subscriptions.clear();
       schedules.clear();
       declineProrations = false;
+      portalConfigurations.length = 0;
+      portalSessions.length = 0;
     });
 
     it('turns a paid credit pack into one purchase and its credits, from the provider only', async () => {
@@ -4210,6 +4247,71 @@ describe('Platform API', () => {
         pendingChange: null,
       });
       expect(await creditGrants(z.organizationId)).toEqual([500, 10_000, 25_000]);
+    });
+
+    it('opens the customer portal with Platform’s own configuration, without plan changes', async () => {
+      const z = await organizationOf('Ana', '203.0.113.108');
+      const pro = await setUpPaidPlans();
+      const portal = () =>
+        http().post(`/v1/organizations/${z.organizationId}/billing/portal`).set(z.owner.as());
+      expect((await portal().expect(422)).body.code).toBe('BILLING_PORTAL_NOT_CONFIGURED');
+      await http()
+        .put('/v1/admin/billing/settings')
+        .set(admin)
+        .send({ portalReturnUrlTemplate: 'https://app.example.com/o/{organizationId}/billing' })
+        .expect(200);
+      expect((await portal().expect(409)).body.code).toBe('NO_BILLING_CUSTOMER');
+      await subscribeToPro(z, pro.id, {
+        start: new Date(Date.now() - 60_000),
+        end: new Date(Date.now() + 30 * DAY_MS),
+      });
+      const opened = await portal().expect(200);
+      expect(opened.body).toEqual({ url: 'https://billing.stripe.test/p/session/1' });
+      await portal().expect(200);
+      // One configuration, reused: payment methods, invoices, details, cancellation at the end
+      // of the period, and no plan change.
+      expect(portalConfigurations).toHaveLength(1);
+      expect(portalConfigurations[0]).toMatchObject({
+        metadata: { platform_portal: 'v1:at_period_end' },
+        features: {
+          'features[subscription_update][enabled]': 'false',
+          'features[subscription_cancel][enabled]': 'true',
+          'features[subscription_cancel][mode]': 'at_period_end',
+          'features[payment_method_update][enabled]': 'true',
+          'features[invoice_history][enabled]': 'true',
+        },
+      });
+      expect(portalSessions[0]).toEqual({
+        customer: 'cus_pilo',
+        return_url: `https://app.example.com/o/${z.organizationId}/billing`,
+        configuration: 'bpc_portal_1',
+      });
+
+      // Cancelled in the portal: it reaches Platform as provider events, like any end.
+      subscriptions.get('sub_test_1')!.cancel_at_period_end = true;
+      await deliverEvent('evt_d5_cancel', 'customer.subscription.updated', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect((await billingSubscriptions(z))[0].cancelAtPeriodEnd).toBe(true);
+      expect(await primaryOffer(z)).toBe('PRO');
+      subscriptions.get('sub_test_1')!.status = 'canceled';
+      await deliverEvent('evt_d5_deleted', 'customer.subscription.deleted', {
+        id: 'sub_test_1',
+        object: 'subscription',
+      });
+      await processed();
+      expect((await billingSubscriptions(z))[0]).toMatchObject({
+        status: 'ENDED',
+        endReason: 'PROVIDER_CANCELLED',
+      });
+      expect(await primaryOffer(z)).toBe('FREE');
+      const member = await signUpAs('Leo', '203.0.113.109');
+      await http()
+        .post(`/v1/organizations/${z.organizationId}/billing/portal`)
+        .set(member.as())
+        .expect(404);
     });
 
     it('lets only billing managers pay, for mapped prices', async () => {

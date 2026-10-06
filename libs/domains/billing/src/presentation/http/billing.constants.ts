@@ -14,6 +14,8 @@ export const BILLING_ERROR_CODES = {
   checkoutNotFound: 'CHECKOUT_NOT_FOUND',
   subscriptionNotFound: 'SUBSCRIPTION_NOT_FOUND',
   changeNotAllowed: 'CHANGE_NOT_ALLOWED',
+  portalNotConfigured: 'BILLING_PORTAL_NOT_CONFIGURED',
+  noBillingCustomer: 'NO_BILLING_CUSTOMER',
   sessionInvalid: 'SESSION_INVALID',
   accessPending: 'ACCESS_PENDING',
   forbidden: 'FORBIDDEN',

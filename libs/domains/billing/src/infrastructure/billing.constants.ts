@@ -57,6 +57,18 @@ export const STRIPE_INVOICE_EVENTS = ['invoice.paid', 'invoice.payment_failed'];
 // A failed renewal the provider still retries (grace decides the end); an ended subscription.
 export const STRIPE_PAST_DUE_STATUSES = ['past_due', 'unpaid', 'paused'];
 export const STRIPE_ENDED_STATUSES = ['canceled', 'incomplete_expired'];
+// The customer portal configuration Platform creates and reuses in the SaaS's Stripe account,
+// recognised by this metadata (one per cancellation mode). Never the account's default one.
+export const STRIPE_PORTAL_METADATA_KEY = 'platform_portal';
+export const STRIPE_PORTAL_VERSION = 'v1';
+export const STRIPE_PORTAL_NAME = 'Platform customer portal';
+export const STRIPE_PORTAL_CUSTOMER_UPDATES = [
+  'email',
+  'address',
+  'name',
+  'phone',
+  'tax_id',
+] as const;
 
 // Stripe: the API version the adapter was written against, pinned so that an account upgrade
 // never changes what the adapter reads.

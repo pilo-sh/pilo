@@ -136,3 +136,19 @@ export class ProviderPriceNotMappedError extends Error {
     this.name = 'ProviderPriceNotMappedError';
   }
 }
+
+// The instance has not set where the provider's customer portal sends back.
+export class BillingPortalNotConfiguredError extends Error {
+  constructor() {
+    super('The customer portal is not configured on this instance (portalReturnUrlTemplate)');
+    this.name = 'BillingPortalNotConfiguredError';
+  }
+}
+
+// The organization never started paying: the provider knows no customer for it.
+export class NoBillingCustomerError extends Error {
+  constructor() {
+    super('This organization has no billing account yet');
+    this.name = 'NoBillingCustomerError';
+  }
+}

@@ -254,6 +254,15 @@ export class FakeProvider implements BillingProvider {
     return { ...this.world.subscriptions.get(externalSubscriptionId)! };
   }
 
+  async createPortalSession(input: {
+    externalCustomerId: string;
+    returnUrl: string;
+    cancellation: 'END_OF_PERIOD' | 'IMMEDIATE';
+  }) {
+    this.world.portalSessions.push(input);
+    return { url: `https://portal.example.test/${input.externalCustomerId}` };
+  }
+
   async changeSubscription(
     externalSubscriptionId: string,
     change: { externalPriceId: string; quantity: number; timing: 'IMMEDIATE' | 'NEXT_PERIOD' },
@@ -311,6 +320,11 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly modes = new Map<string, CheckoutMode>();
   readonly subscriptions = new Map<string, ProviderSubscription>();
   readonly cancellations: { externalSubscriptionId: string; atPeriodEnd: boolean }[] = [];
+  readonly portalSessions: {
+    externalCustomerId: string;
+    returnUrl: string;
+    cancellation: string;
+  }[] = [];
   readonly sessionPlans = new Map<string, { externalPriceId: string; quantity: number }>();
   readonly changes: {
     externalSubscriptionId: string;

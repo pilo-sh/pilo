@@ -44,6 +44,7 @@ export const MAX_GRACE_PERIOD_DAYS = 60;
 export const URL_TEMPLATE_MAX_LENGTH = 500;
 // Replaced by the checkout id in the return URLs.
 export const CHECKOUT_ID_PLACEHOLDER = '{checkoutId}';
+export const ORGANIZATION_ID_PLACEHOLDER = '{organizationId}';
 
 export const WEBHOOK_EVENT_STATUSES = ['RECEIVED', 'PROCESSED', 'IGNORED', 'FAILED'] as const;
 export const WEBHOOK_ERROR_MAX_LENGTH = 500;

@@ -3,6 +3,7 @@ import type {
   billingSettingsResponseSchema,
   billingSettingsSchema,
   billingSubscriptionResponseSchema,
+  billingPortalResponseSchema,
   cancelSubscriptionSchema,
   changeSubscriptionSchema,
   checkoutResponseSchema,
@@ -28,3 +29,4 @@ export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 export type CancelSubscriptionBody = z.output<typeof cancelSubscriptionSchema>;
 export type BillingSubscriptionResponse = z.infer<typeof billingSubscriptionResponseSchema>;
 export type ChangeSubscriptionBody = z.output<typeof changeSubscriptionSchema>;
+export type BillingPortalResponse = z.infer<typeof billingPortalResponseSchema>;

@@ -52,7 +52,9 @@ export const billingSettingsSchema = z.strictObject({
     'Where the customer returns after paying; `{checkoutId}` is replaced.',
   ),
   cancelUrlTemplate: urlTemplate('Where the customer returns after giving up the payment.'),
-  portalReturnUrlTemplate: urlTemplate("Where the provider's customer portal sends back."),
+  portalReturnUrlTemplate: urlTemplate(
+    "Where the provider's customer portal sends back; `{organizationId}` is replaced. The portal is refused (BILLING_PORTAL_NOT_CONFIGURED) until it is set.",
+  ),
   gracePeriodDays: z.number().int().optional().meta({
     description:
       'After a failed renewal, how long the paid subscription keeps its rights while the provider retries; then it ends and the catalog applies its group rules.',
@@ -193,6 +195,14 @@ export const billingSubscriptionResponseSchema = z.object({
   endedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
 });
+
+export const billingPortalResponseSchema = z.object({
+  url: z.string().meta({
+    description:
+      "A short-lived session of the provider's customer portal: payment methods, invoices, billing details, cancellation. Plan changes go through Platform.",
+  }),
+});
+export const BILLING_PORTAL_OPENAPI = toOpenApiSchema(billingPortalResponseSchema);
 
 export const CANCEL_SUBSCRIPTION_OPENAPI = toOpenApiSchema(cancelSubscriptionSchema, 'input');
 export const CHANGE_SUBSCRIPTION_OPENAPI = toOpenApiSchema(changeSubscriptionSchema, 'input');

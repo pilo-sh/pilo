@@ -10,6 +10,7 @@ import type {
   ProviderCheckout,
   ProviderSubscription,
   PlanChangeTiming,
+  CancellationTiming,
 } from '../../domain/billing.types.js';
 import {
   ProviderCredentialsRejectedError,
@@ -23,6 +24,10 @@ import {
   STRIPE_INVOICE_EVENTS,
   STRIPE_PAST_DUE_STATUSES,
   STRIPE_SIGNATURE_HEADER,
+  STRIPE_PORTAL_CUSTOMER_UPDATES,
+  STRIPE_PORTAL_METADATA_KEY,
+  STRIPE_PORTAL_NAME,
+  STRIPE_PORTAL_VERSION,
 } from '../billing.constants.js';
 
 // Stripe, the first adapter (ADR-009 § 9). The SDK stays in this folder; it uses `fetch`, so
@@ -171,6 +176,54 @@ export class StripeBillingProvider implements BillingProvider {
     } catch (error) {
       throw sanitized(error);
     }
+  }
+
+  async createPortalSession(input: {
+    externalCustomerId: string;
+    returnUrl: string;
+    cancellation: CancellationTiming;
+  }): Promise<{ url: string }> {
+    try {
+      const configuration = await this.portalConfiguration(input.cancellation);
+      const session = await this.stripe.billingPortal.sessions.create({
+        customer: input.externalCustomerId,
+        return_url: input.returnUrl,
+        configuration,
+      });
+      return { url: session.url };
+    } catch (error) {
+      throw sanitized(error);
+    }
+  }
+
+  // Payment methods, invoices, billing details and cancellation; plan changes stay with
+  // Platform (the catalog's rules apply to every transition). In an account without any portal
+  // configuration yet, Stripe makes this first one the account's default.
+  private async portalConfiguration(cancellation: CancellationTiming): Promise<string> {
+    const mode = cancellation === 'IMMEDIATE' ? 'immediately' : 'at_period_end';
+    const marker = `${STRIPE_PORTAL_VERSION}:${mode}`;
+    const existing = await this.stripe.billingPortal.configurations.list({
+      active: true,
+      limit: 100,
+    });
+    const found = existing.data.find(
+      (configuration) => configuration.metadata?.[STRIPE_PORTAL_METADATA_KEY] === marker,
+    );
+    if (found) {
+      return found.id;
+    }
+    const created = await this.stripe.billingPortal.configurations.create({
+      name: STRIPE_PORTAL_NAME,
+      metadata: { [STRIPE_PORTAL_METADATA_KEY]: marker },
+      features: {
+        customer_update: { enabled: true, allowed_updates: [...STRIPE_PORTAL_CUSTOMER_UPDATES] },
+        invoice_history: { enabled: true },
+        payment_method_update: { enabled: true },
+        subscription_cancel: { enabled: true, mode, proration_behavior: 'none' },
+        subscription_update: { enabled: false },
+      },
+    });
+    return created.id;
   }
 
   async changeSubscription(

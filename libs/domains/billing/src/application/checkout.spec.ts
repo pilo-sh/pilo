@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BillingInvalidError,
+  BillingPortalNotConfiguredError,
+  NoBillingCustomerError,
   ChangeNotAllowedError,
   ProviderPriceNotMappedError,
   CheckoutMismatchError,
@@ -18,6 +20,7 @@ import { CreateCheckout } from './create-checkout.js';
 import { ExpirePaymentGrace } from './expire-payment-grace.js';
 import { GetCheckout } from './get-checkout.js';
 import { ListBillingSubscriptions } from './list-billing-subscriptions.js';
+import { OpenBillingPortal } from './open-billing-portal.js';
 import { ProviderAccess } from './provider-access.js';
 import { PutPriceMapping } from './put-price-mapping.js';
 import { SubscriptionLifecycle } from './subscription-lifecycle.js';
@@ -167,6 +170,15 @@ async function setup() {
     mappings,
     queue,
     list: new ListBillingSubscriptions(access, store),
+    settings,
+    portal: new OpenBillingPortal({
+      access,
+      configurations,
+      registry: world,
+      cipher,
+      settings,
+      store,
+    }),
     change: new ChangeSubscriptionPlan({
       access,
       configurations,
@@ -669,6 +681,35 @@ describe('plan changes (D4)', () => {
     context.world.subscriptions.get('sub_cs_1')!.externalPriceId = 'price_solo';
     await expect(context.subscriptionEvent('sub_cs_1')).rejects.toThrow(
       ProviderPriceNotMappedError,
+    );
+  });
+});
+
+describe('customer portal (D5)', () => {
+  it('opens the provider portal for billing managers of an organization that pays', async () => {
+    const context = await setup();
+    const open = (sessionToken = 'ada') =>
+      context.portal.execute({ sessionToken, organizationId: 'org_1' });
+    await expect(open()).rejects.toThrow(BillingPortalNotConfiguredError);
+    await new UpdateBillingSettings(context.settings, clock).execute({
+      portalReturnUrlTemplate: 'https://app.test/o/{organizationId}/billing',
+    });
+    // Never paid: the provider knows no customer.
+    await expect(open()).rejects.toThrow(NoBillingCustomerError);
+    await subscribed(context);
+    await expect(open('bob')).rejects.toThrow(PermissionDeniedError);
+    await expect(open()).resolves.toEqual({ url: 'https://portal.example.test/cus_1' });
+    expect(context.world.portalSessions).toEqual([
+      {
+        externalCustomerId: 'cus_1',
+        returnUrl: 'https://app.test/o/org_1/billing',
+        cancellation: 'END_OF_PERIOD',
+      },
+    ]);
+    // Nothing changed: the portal acts through provider events only.
+    expect(context.store.subscriptions.size).toBe(1);
+    expect(context.queue.jobs.filter((job) => job.name === 'billing.sync-subscription')).toEqual(
+      [],
     );
   });
 });
