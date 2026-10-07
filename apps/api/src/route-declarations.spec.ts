@@ -8,6 +8,7 @@ import {
   ROUTE_AUDIENCE_METADATA,
   ROUTE_SCOPE_METADATA,
   RUNTIME_AREAS,
+  RUNTIME_GRANT_SCOPE_PREFIX,
 } from '@pilo-platform/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
@@ -146,6 +147,15 @@ describe('route declarations', () => {
   it('declares a scope of the runtime catalog on every runtime route', () => {
     expect(
       routes.filter((route) => route.audience === 'runtime' && !RUNTIME_SCOPES.has(route.scope)),
+    ).toEqual([]);
+  });
+
+  it('requires no delegation scope on any route: they are capabilities of the token', () => {
+    expect(
+      routes.filter(
+        (route) =>
+          typeof route.scope === 'string' && route.scope.startsWith(RUNTIME_GRANT_SCOPE_PREFIX),
+      ),
     ).toEqual([]);
   });
 

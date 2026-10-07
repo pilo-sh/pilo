@@ -139,7 +139,7 @@ describe('admin API with delegated tokens (ADR-013)', () => {
   it('serves an admin route to a token holding its scope', async () => {
     const created = await http()
       .post('/v1/admin/api-keys')
-      .set(bearer(await token('admin.api-keys.manage')))
+      .set(bearer(await token('admin.api-keys.manage admin.api-keys.grant.users.act')))
       .send({ name: 'Backend', scopes: ['users.act'] })
       .expect(201);
     expect(created.body.secret).toMatch(/^sk_/);
@@ -188,7 +188,7 @@ describe('admin API with delegated tokens (ADR-013)', () => {
   it('keeps the audiences apart: no runtime key on admin, no admin token on runtime', async () => {
     const { body } = await http()
       .post('/v1/admin/api-keys')
-      .set(bearer(await token('admin.api-keys.manage')))
+      .set(bearer(await token('admin.api-keys.manage admin.api-keys.grant.usage.write')))
       .send({ name: 'Runtime', scopes: ['usage.write'] })
       .expect(201);
     await http().get('/v1/admin/api-keys').set(bearer(body.secret)).expect(401);
@@ -276,7 +276,7 @@ describe('negative security suite: admin authentication', () => {
     // header alone or next to a runtime key never authenticates the admin audience.
     const { body } = await http()
       .post('/v1/admin/api-keys')
-      .set(bearer(await token('admin.api-keys.manage')))
+      .set(bearer(await token('admin.api-keys.manage admin.api-keys.grant.users.act')))
       .send({ name: 'Sessions', scopes: ['users.act'] })
       .expect(201);
     const session = { 'x-session-token': 'any-session-token' };
@@ -288,12 +288,66 @@ describe('negative security suite: admin authentication', () => {
   });
 
   it('refuses a revoked runtime key on the runtime API', async () => {
-    const manage = bearer(await token('admin.api-keys.manage'));
+    const manage = bearer(await token('admin.api-keys.manage admin.api-keys.grant.catalog.read'));
     const { body } = await http()
       .post('/v1/admin/api-keys')
       .set(manage)
       .send({ name: 'Old', scopes: ['catalog.read'] });
     await http().delete(`/v1/admin/api-keys/${body.id}`).set(manage).expect(204);
     await http().get('/v1/catalog/offers').set(bearer(body.secret)).expect(401);
+  });
+});
+
+// Creating an API key is a durable delegation from a short STS authorization (ADR-013 § 4): the
+// token must allow the operation and explicitly allow delegating each requested runtime scope.
+const createKey = async (scope: string, scopes: string[]) =>
+  http()
+    .post('/v1/admin/api-keys')
+    .set(bearer(await token(scope)))
+    .send({ name: scopes.join(' '), scopes });
+
+describe('API key delegation', () => {
+  it('creates a key with the scopes the token may delegate', async () => {
+    const created = await createKey('admin.api-keys.manage admin.api-keys.grant.usage.write', [
+      'usage.write',
+    ]);
+    expect(created.status).toBe(201);
+    expect(created.body.scopes).toEqual(['usage.write']);
+  });
+
+  it('refuses any scope beyond them, creating nothing', async () => {
+    const before = await http()
+      .get('/v1/admin/api-keys')
+      .set(bearer(await token('admin.api-keys.read')))
+      .expect(200);
+    const refused = await createKey('admin.api-keys.manage admin.api-keys.grant.usage.write', [
+      'usage.write',
+      'billing.manage',
+    ]);
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'INSUFFICIENT_SCOPE' });
+    expect(refused.body.message).toContain('billing.manage');
+    const after = await http()
+      .get('/v1/admin/api-keys')
+      .set(bearer(await token('admin.api-keys.read')))
+      .expect(200);
+    expect(after.body.items).toHaveLength(before.body.items.length);
+  });
+
+  it('requires the operation scope as well as the delegation scope', async () => {
+    const refused = await createKey('admin.api-keys.grant.usage.write', ['usage.write']);
+    expect(refused.status).toBe(403);
+  });
+
+  it('never infers write from read', async () => {
+    const readOnly = 'admin.api-keys.manage admin.api-keys.grant.projects.read';
+    expect((await createKey(readOnly, ['projects.read'])).status).toBe(201);
+    expect((await createKey(readOnly, ['projects.write'])).status).toBe(403);
+  });
+
+  it('never treats a runtime scope in the token as a delegation', async () => {
+    expect((await createKey('admin.api-keys.manage usage.write', ['usage.write'])).status).toBe(
+      403,
+    );
   });
 });

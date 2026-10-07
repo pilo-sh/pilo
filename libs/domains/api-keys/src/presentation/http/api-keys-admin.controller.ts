@@ -6,11 +6,16 @@ import {
   HttpError,
   ZodValidationPipe,
   ADMIN_AREAS,
+  GrantableRuntimeScopes,
 } from '@pilo-platform/http';
 import { CreateApiKey } from '../../application/create-api-key.js';
 import { ListApiKeys } from '../../application/list-api-keys.js';
 import { RevokeApiKey } from '../../application/revoke-api-key.js';
-import { ApiKeyInvalidError, ApiKeyNotFoundError } from '../../domain/errors.js';
+import {
+  ApiKeyInvalidError,
+  ApiKeyNotFoundError,
+  ApiKeyScopeNotGrantableError,
+} from '../../domain/errors.js';
 import { API_KEY_ERROR_CODES, API_KEY_ID_EXAMPLE } from './api-keys.constants.js';
 import { toApiKeyResponse } from './api-keys.mapper.js';
 import {
@@ -28,6 +33,9 @@ import type {
 function mapDomainError(error: unknown): unknown {
   if (error instanceof ApiKeyNotFoundError) {
     return new HttpError(404, API_KEY_ERROR_CODES.notFound, 'API key not found');
+  }
+  if (error instanceof ApiKeyScopeNotGrantableError) {
+    return new HttpError(403, API_KEY_ERROR_CODES.insufficientScope, error.message);
   }
   if (error instanceof ApiKeyInvalidError) {
     return new HttpError(400, API_KEY_ERROR_CODES.invalidRequest, error.message);
@@ -49,7 +57,8 @@ export class ApiKeysAdminController {
   @HttpCode(201)
   @ApiOperation({
     summary: 'Create an API key for the runtime API',
-    description: 'The `secret` is returned only in this response; only its hash is stored.',
+    description:
+      'The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin token: `admin.api-keys.grant.<scope>` (ADR-013), otherwise `403 INSUFFICIENT_SCOPE`.',
   })
   @ApiBody({ schema: CREATE_API_KEY_OPENAPI })
   @ApiResponse({
@@ -57,15 +66,17 @@ export class ApiKeysAdminController {
     description: 'Key created.',
     schema: CREATED_API_KEY_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401)
+  @ApiErrorResponses(400, 401, 403)
   async create(
     @Body(new ZodValidationPipe(createApiKeySchema)) body: CreateApiKeyBody,
+    @GrantableRuntimeScopes() grantableScopes: string[],
   ): Promise<CreatedApiKeyResponse> {
     try {
       const { apiKey, secret } = await this.createApiKey.execute({
         name: body.name,
         scopes: body.scopes,
         expiresAt: body.expiresAt === undefined ? null : new Date(body.expiresAt),
+        grantableScopes,
       });
       return { ...toApiKeyResponse(apiKey), secret };
     } catch (error) {

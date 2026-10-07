@@ -201,7 +201,11 @@ billing.read / manage       entitlements, subscriptions, purchases, allocations 
 usage.read / write          credits, usage reports, reservations / usage events, reservations
 ```
 
-Reading routes (GET) require the area's read scope, the others its write scope. A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its product uses; a worker that only reports usage holds `usage.write`.
+Reading routes (GET) require the area's read scope, the others its write scope.
+
+Creating a key delegates runtime authority: the admin token needs `admin.api-keys.manage` **and**, for each requested scope, `admin.api-keys.grant.<scope>` (e.g. `admin.api-keys.grant.usage.write`); otherwise `403 INSUFFICIENT_SCOPE` and nothing is created. A runtime scope carried directly in an admin token delegates nothing, and read never implies write.
+
+A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its product uses; a worker that only reports usage holds `usage.write`.
 
 Target (ADR-013, before the first paying customer):
 - `ADMIN_SECRET` is removed once the delegation issuer exists: admin tokens only;

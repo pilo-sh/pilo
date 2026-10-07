@@ -9,6 +9,9 @@ import {
   API_KEY_ID_LOCAL,
   HttpError,
   ROUTE_AUDIENCE_METADATA,
+  GRANTABLE_RUNTIME_SCOPES_LOCAL,
+  grantableRuntimeScopes,
+  RUNTIME_SCOPES,
   type RouteAudience,
 } from '@pilo-platform/http';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
@@ -116,6 +119,11 @@ export class InstanceAuthGuard implements CanActivate {
     if (principal) {
       response.locals[ADMIN_PRINCIPAL_LOCAL] = principal;
     }
+    // What this credential may delegate to a new API key (ADR-013 § 4): the runtime scopes of its
+    // delegation scopes; everything for the transitional admin secret.
+    response.locals[GRANTABLE_RUNTIME_SCOPES_LOCAL] = principal
+      ? grantableRuntimeScopes(principal.scopes)
+      : [...RUNTIME_SCOPES];
     return true;
   }
 

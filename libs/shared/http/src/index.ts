@@ -5,7 +5,10 @@ export {
   ADMIN_AREAS,
   ROUTE_SCOPE_METADATA,
   ADMIN_SECURITY_SCHEME,
+  GRANTABLE_RUNTIME_SCOPES_LOCAL,
   RUNTIME_AREAS,
+  RUNTIME_GRANT_SCOPE_PREFIX,
+  RUNTIME_SCOPES,
   API_KEY_ID_LOCAL,
   API_KEY_SECURITY_SCHEME,
   CLIENT_IP_HEADER,
@@ -36,3 +39,8 @@ export {
 } from './route-audience.js';
 export { ApiSessionTokenHeader, SessionToken } from './session-token.js';
 export { toOpenApiSchema, ZodValidationPipe } from './zod.js';
+export {
+  grantableRuntimeScopes,
+  GrantableRuntimeScopes,
+  runtimeGrantScope,
+} from './runtime-grants.js';

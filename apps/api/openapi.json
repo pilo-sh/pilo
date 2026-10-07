@@ -97,7 +97,7 @@
     },
     "/v1/admin/api-keys": {
       "post": {
-        "description": "The `secret` is returned only in this response; only its hash is stored.",
+        "description": "The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin token: `admin.api-keys.grant.<scope>` (ADR-013), otherwise `403 INSUFFICIENT_SCOPE`.",
         "operationId": "ApiKeysAdminController_create",
         "parameters": [],
         "requestBody": {
@@ -327,7 +327,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "Error.\n\nThe admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {

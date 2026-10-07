@@ -793,6 +793,15 @@ describe('Platform API', () => {
   });
 
   describe('API keys (admin)', () => {
+    it('lets the transitional admin secret delegate every runtime scope', async () => {
+      const created = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Everything', scopes: ALL_RUNTIME_SCOPES })
+        .expect(201);
+      expect(created.body.scopes).toEqual(ALL_RUNTIME_SCOPES);
+    });
+
     it('returns the secret once and lists keys without secret or hash', async () => {
       const created = await http()
         .post('/v1/admin/api-keys')

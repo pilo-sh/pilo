@@ -137,6 +137,7 @@ API keys:
 - are compared through their hash, never in clear;
 - hold **scopes** (ADR-013 § 8): each runtime route requires one, and a key without it is refused (`403`); keys created before scopes hold every runtime scope (`allScopes`) and should be replaced;
 - may expire (`expiresAt`); expired keys are refused like revoked ones;
+- are delegations: an admin token creates a key only with the runtime scopes it may explicitly delegate (`admin.api-keys.grant.<scope>`), enforced in the use case;
 - can be revoked; revoked keys are kept for audit and always rejected;
 - are never logged.
 

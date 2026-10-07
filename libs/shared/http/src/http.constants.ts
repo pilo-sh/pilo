@@ -1,5 +1,6 @@
 import { RequestMethod } from '@nestjs/common';
 import type { SchemaObject } from '@nestjs/swagger';
+import type { RuntimeScopeName } from './http.types.js';
 
 // The customer's backend calls Platform server to server: the TCP peer is that backend, not the
 // visitor. It forwards the visitor's address in this header, trusted only because the request
@@ -100,6 +101,20 @@ export const RUNTIME_AREAS = {
   billing: { read: 'billing.read', write: 'billing.manage' },
   usage: { read: 'usage.read', write: 'usage.write' },
 } as const;
+
+// Every runtime scope, once (ADR-013 § 8).
+export const RUNTIME_SCOPES = [
+  ...new Set(Object.values(RUNTIME_AREAS).flatMap((area) => [area.read, area.write])),
+] as [RuntimeScopeName, ...RuntimeScopeName[]];
+
+// Delegation authority (ADR-013 § 4): an admin token may give a runtime scope to a new API key only
+// if it carries the matching delegation scope, `admin.api-keys.grant.<runtime scope>`. These scopes
+// protect no route: they are capabilities of the token, derived from the runtime catalog.
+export const RUNTIME_GRANT_SCOPE_PREFIX = 'admin.api-keys.grant.';
+
+// Where the instance guard leaves the runtime scopes the admin credential may delegate (Express
+// response locals): those of its delegation scopes, or all of them for the transitional admin secret.
+export const GRANTABLE_RUNTIME_SCOPES_LOCAL = 'grantableRuntimeScopes';
 
 // Response of a runtime route to a valid API key without the route's scope.
 export const RUNTIME_FORBIDDEN_DESCRIPTION =
