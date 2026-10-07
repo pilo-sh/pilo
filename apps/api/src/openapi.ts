@@ -39,7 +39,13 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       ADMIN_SECURITY_SCHEME,
     )
     .addBearerAuth(
-      { type: 'http', scheme: 'bearer', description: 'API key (`sk_…`) of the runtime API.' },
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'API key',
+        description:
+          'API key (`sk_…`) of the runtime API, created through `POST /v1/admin/api-keys` with the scopes it holds. The security requirement of each route lists the scope it requires.',
+      },
       API_KEY_SECURITY_SCHEME,
     )
     .build();

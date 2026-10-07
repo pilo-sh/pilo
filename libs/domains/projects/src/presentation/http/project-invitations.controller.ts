@@ -6,6 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { AcceptProjectInvitation } from '../../application/accept-project-invitation.js';
 import { DeclineProjectInvitation } from '../../application/decline-project-invitation.js';
@@ -32,7 +33,7 @@ import type {
 
 // The invitee's side: the link token is sent in the body, never in a URL.
 @ApiTags('Project invitations')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.projects)
 @Controller('project-invitations')
 export class ProjectInvitationsController {
   constructor(

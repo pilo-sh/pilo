@@ -148,6 +148,13 @@
       "when": 1791298822141,
       "tag": "0020_instance_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1791313048274,
+      "tag": "0021_api_key_scopes",
+      "breakpoints": true
     }
   ]
 }

@@ -97,7 +97,7 @@
     },
     "/v1/admin/api-keys": {
       "post": {
-        "description": "The `secret` is returned only in this response; only its hash is stored.",
+        "description": "The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin token: `admin.api-keys.grant.<scope>` (ADR-013), otherwise `403 INSUFFICIENT_SCOPE`.",
         "operationId": "ApiKeysAdminController_create",
         "parameters": [],
         "requestBody": {
@@ -113,10 +113,43 @@
                     "maxLength": 100,
                     "description": "What the key is used for.",
                     "example": "Pilo BFF"
+                  },
+                  "scopes": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "auth.flows",
+                        "forms.submit",
+                        "users.act",
+                        "projects.read",
+                        "projects.write",
+                        "catalog.read",
+                        "billing.read",
+                        "billing.manage",
+                        "usage.read",
+                        "usage.write"
+                      ]
+                    },
+                    "description": "The runtime scopes the key holds: a route answers 403 to a key without its scope. Grant the least each caller needs (ADR-013).",
+                    "example": [
+                      "auth.flows",
+                      "users.act",
+                      "projects.read",
+                      "projects.write"
+                    ]
+                  },
+                  "expiresAt": {
+                    "description": "Optional expiry, in the future: the key is refused afterwards.",
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   }
                 },
                 "required": [
-                  "name"
+                  "name",
+                  "scopes"
                 ],
                 "additionalProperties": false
               }
@@ -143,10 +176,32 @@
                       "description": "Visible beginning of the key.",
                       "example": "sk_k3m9x2pq"
                     },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "allScopes": {
+                      "type": "boolean",
+                      "description": "True for keys created before scopes existed: they hold every runtime scope. Replace them with scoped keys."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "lastUsedAt": {
                       "anyOf": [
@@ -182,7 +237,10 @@
                     "id",
                     "name",
                     "prefix",
+                    "scopes",
+                    "allScopes",
                     "createdAt",
+                    "expiresAt",
                     "lastUsedAt",
                     "revokedAt",
                     "secret"
@@ -269,7 +327,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "Error.\n\nThe admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -347,10 +405,32 @@
                             "description": "Visible beginning of the key.",
                             "example": "sk_k3m9x2pq"
                           },
+                          "scopes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "allScopes": {
+                            "type": "boolean",
+                            "description": "True for keys created before scopes existed: they hold every runtime scope. Replace them with scoped keys."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "expiresAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "lastUsedAt": {
                             "anyOf": [
@@ -381,7 +461,10 @@
                           "id",
                           "name",
                           "prefix",
+                          "scopes",
+                          "allScopes",
                           "createdAt",
+                          "expiresAt",
                           "lastUsedAt",
                           "revokedAt"
                         ],
@@ -783,6 +866,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
             "content": {
@@ -832,7 +953,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "« Email first »: does an account exist for this address, and how can it sign in",
@@ -1003,6 +1126,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "Business or resource conflict.",
             "content": {
@@ -1090,7 +1251,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Sign up: creates the account and emails a 6-digit code",
@@ -1231,6 +1394,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
             "content": {
@@ -1280,7 +1481,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Send a new sign-up code",
@@ -1497,6 +1700,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
             "content": {
@@ -1546,7 +1787,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Verify the sign-up code: the email is verified and the person signed in",
@@ -1764,7 +2007,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1850,7 +2093,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Sign in with email and password",
@@ -1914,11 +2159,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Sign out: revokes the session",
@@ -2070,6 +2355,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Value not allowed by the instance configuration.",
             "content": {
@@ -2157,7 +2480,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Ask for a password reset link",
@@ -2305,6 +2630,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
             "content": {
@@ -2354,7 +2717,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Check a reset link before asking for the new password",
@@ -2569,6 +2934,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
             "content": {
@@ -2618,7 +3021,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Set the new password",
@@ -2719,11 +3124,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "The OAuth providers to show on the sign-in page (enabled ones)",
@@ -2868,6 +3313,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Value not allowed by the instance configuration.",
             "content": {
@@ -2909,7 +3392,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Start an OAuth sign-in: the provider URL to redirect the browser to",
@@ -3142,7 +3627,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3342,7 +3827,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "auth.flows"
+            ]
           }
         ],
         "summary": "Finish an OAuth sign-in with what the provider put on your callback page",
@@ -3490,11 +3977,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "« Who is this session token, with which access »",
@@ -3612,11 +4139,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "The signed-in person’s account",
@@ -3807,11 +4374,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Update the own profile (first name, avatar, locale)",
@@ -5782,6 +6389,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Value not allowed by the instance configuration.",
             "content": {
@@ -5869,7 +6514,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "forms.submit"
+            ]
           }
         ],
         "summary": "Request early access from the public landing",
@@ -6088,6 +6735,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -6175,7 +6860,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "forms.submit"
+            ]
           }
         ],
         "summary": "Add the idea and blocker told in the landing chat",
@@ -7168,6 +7855,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Value not allowed by the instance configuration.",
             "content": {
@@ -7255,7 +7980,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "forms.submit"
+            ]
           }
         ],
         "summary": "Send a contact message to the team from the public landing",
@@ -9801,7 +10528,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9841,7 +10568,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "The signed-in person’s organizations",
@@ -10061,7 +10790,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10139,7 +10868,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Create an organization; the signed-in person becomes its owner",
@@ -10303,7 +11034,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10381,7 +11112,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "An organization, with the signed-in person’s role and permissions",
@@ -10603,7 +11336,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10681,7 +11414,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Rename an organization (organization.update)",
@@ -10755,7 +11490,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10833,7 +11568,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Delete an organization (organization.delete)",
@@ -11058,7 +11795,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11174,7 +11911,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Convert a PERSONAL organization to a TEAM (organization.update)",
@@ -11329,7 +12068,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11407,7 +12146,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Members of an organization",
@@ -11620,7 +12361,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11736,7 +12477,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Change a member’s role (members.manage)",
@@ -11819,7 +12562,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11935,7 +12678,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Remove a member (members.manage), or leave with the own membership",
@@ -12094,7 +12839,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12172,7 +12917,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Roles members can be given (organization and project scopes)",
@@ -12431,7 +13178,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12631,7 +13378,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Invite an email with a role (members.invite)",
@@ -12832,7 +13581,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12910,7 +13659,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Pending invitations (members.invite)",
@@ -12994,7 +13745,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13110,7 +13861,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Revoke a pending invitation (members.invite)",
@@ -13448,7 +14201,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13648,7 +14401,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Ask to join an organization",
@@ -13834,7 +14589,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13912,7 +14667,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Pending access requests (members.invite)",
@@ -14158,7 +14915,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14274,7 +15031,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Accept an access request with a role (members.invite)",
@@ -14459,7 +15218,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14575,7 +15334,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Refuse an access request (members.invite); the requester is emailed",
@@ -14658,6 +15419,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -14737,7 +15536,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Cancel the own pending access request",
@@ -14928,11 +15729,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Pending invitations sent to the signed-in person’s email address",
@@ -15164,6 +16005,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -15205,7 +16084,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "What an invitation link is about, before signing in",
@@ -15422,7 +16303,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15538,7 +16419,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Accept an invitation sent to the signed-in person’s email address",
@@ -15665,7 +16548,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15781,7 +16664,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "users.act"
+            ]
           }
         ],
         "summary": "Decline an invitation sent to the signed-in person’s email address",
@@ -17630,7 +18515,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17708,7 +18593,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.read"
+            ]
           }
         ],
         "summary": "Projects of an organization the signed-in person can see",
@@ -18002,7 +18889,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18080,7 +18967,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Create a project (projects.create)",
@@ -18286,7 +19175,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18326,7 +19215,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.read"
+            ]
           }
         ],
         "summary": "Projects shared with the signed-in person in organizations they are not a member of",
@@ -18530,7 +19421,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18608,7 +19499,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.read"
+            ]
           }
         ],
         "summary": "« Is this project the person’s, with which permissions and which reference »",
@@ -18899,7 +19792,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18977,7 +19870,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Change a project",
@@ -19051,7 +19946,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19129,7 +20024,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Delete a project (project.delete)",
@@ -19204,7 +20101,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19282,7 +20179,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Pin a project for the signed-in person",
@@ -19355,7 +20254,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19433,7 +20332,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Unpin a project for the signed-in person",
@@ -19593,7 +20494,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19671,7 +20572,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.read"
+            ]
           }
         ],
         "summary": "People the project is shared with",
@@ -19885,7 +20788,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20039,7 +20942,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Share a project with a member of its organization (project.share)",
@@ -20256,7 +21161,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20334,7 +21239,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Change a project member’s role (project.share)",
@@ -20416,7 +21323,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20494,7 +21401,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Remove someone from a project (project.share), or leave it",
@@ -20775,7 +21684,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20975,7 +21884,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Invite an email to the project with a project role (project.share)",
@@ -21197,7 +22108,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21275,7 +22186,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.read"
+            ]
           }
         ],
         "summary": "Pending invitations of the project (project.share)",
@@ -21359,7 +22272,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21475,7 +22388,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Revoke a pending project invitation (project.share)",
@@ -21813,7 +22728,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22013,7 +22928,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Ask to see a project",
@@ -22199,7 +23116,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22277,7 +23194,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.read"
+            ]
           }
         ],
         "summary": "Pending access requests of the project (project.share)",
@@ -22523,7 +23442,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22639,7 +23558,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Accept a project access request with a project role (project.share)",
@@ -22824,7 +23745,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22940,7 +23861,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Refuse a project access request (project.share); the requester is emailed",
@@ -23023,6 +23946,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -23102,7 +24063,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Cancel the own pending project access request",
@@ -23315,11 +24278,51 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.read"
+            ]
           }
         ],
         "summary": "Pending project invitations sent to the signed-in person’s email",
@@ -23573,6 +24576,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -23614,7 +24655,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "What a project invitation link is about, before signing in",
@@ -23870,7 +24913,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23986,7 +25029,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Accept a project invitation sent to the signed-in person’s email",
@@ -24113,7 +25158,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24229,7 +25274,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "projects.write"
+            ]
           }
         ],
         "summary": "Decline a project invitation sent to the signed-in person’s email",
@@ -34503,6 +35550,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -34544,7 +35629,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "catalog.read"
+            ]
           }
         ],
         "summary": "Active offers available on a market, described in a locale",
@@ -34941,6 +36028,44 @@
               }
             }
           },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found.",
             "content": {
@@ -34982,7 +36107,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "catalog.read"
+            ]
           }
         ],
         "summary": "One offer as available on a market, described in a locale",
@@ -35137,7 +36264,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35215,7 +36342,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.read"
+            ]
           }
         ],
         "summary": "Effective entitlements of the organization",
@@ -35635,7 +36764,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35713,7 +36842,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.read"
+            ]
           }
         ],
         "summary": "Live subscriptions of the organization (billing.manage)",
@@ -35957,7 +37088,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -36035,7 +37166,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.read"
+            ]
           }
         ],
         "summary": "One-time purchases of the organization (billing.manage)",
@@ -36206,7 +37339,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -36284,7 +37417,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.read"
+            ]
           }
         ],
         "summary": "Allocations in force (billing.manage)",
@@ -40103,7 +41238,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -40257,7 +41392,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "usage.write"
+            ]
           }
         ],
         "summary": "Report consumption for an organization",
@@ -40444,7 +41581,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -40522,7 +41659,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "usage.read"
+            ]
           }
         ],
         "summary": "The organization's credits (every member)",
@@ -40712,7 +41851,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -40790,7 +41929,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "usage.read"
+            ]
           }
         ],
         "summary": "Consumption aggregated by day (UTC), meter or project (billing.manage)",
@@ -41163,7 +42304,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -41317,7 +42458,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "usage.write"
+            ]
           }
         ],
         "summary": "Reserve credits before an operation",
@@ -41478,7 +42621,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -41556,7 +42699,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "usage.read"
+            ]
           }
         ],
         "summary": "A reservation of this source",
@@ -41718,7 +42863,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -41834,7 +42979,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "usage.write"
+            ]
           }
         ],
         "summary": "Settle a reservation: the operation is over",
@@ -41996,7 +43143,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42112,7 +43259,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "usage.write"
+            ]
           }
         ],
         "summary": "Release a reservation: the operation is canceled",
@@ -44562,7 +45711,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44754,7 +45903,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.manage"
+            ]
           }
         ],
         "summary": "Start paying for a one-time price at the instance's provider",
@@ -44925,7 +46076,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45003,7 +46154,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.read"
+            ]
           }
         ],
         "summary": "A checkout, for the return page to wait for PAID",
@@ -45231,7 +46384,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45309,7 +46462,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.read"
+            ]
           }
         ],
         "summary": "Paid subscriptions of the organization",
@@ -45608,7 +46763,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45762,7 +46917,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.manage"
+            ]
           }
         ],
         "summary": "Change the offer, price or quantity of a paid subscription",
@@ -46043,7 +47200,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46159,7 +47316,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.manage"
+            ]
           }
         ],
         "summary": "Cancel a paid subscription at the provider",
@@ -46252,7 +47411,7 @@
             }
           },
           "403": {
-            "description": "Error.",
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46444,7 +47603,9 @@
         },
         "security": [
           {
-            "api-key": []
+            "api-key": [
+              "billing.manage"
+            ]
           }
         ],
         "summary": "Open the provider's customer portal",
@@ -46472,9 +47633,9 @@
       },
       "api-key": {
         "scheme": "bearer",
-        "bearerFormat": "JWT",
+        "bearerFormat": "API key",
         "type": "http",
-        "description": "API key (`sk_…`) of the runtime API."
+        "description": "API key (`sk_…`) of the runtime API, created through `POST /v1/admin/api-keys` with the scopes it holds. The security requirement of each route lists the scope it requires."
       }
     },
     "schemas": {}

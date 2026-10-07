@@ -6,6 +6,7 @@ import {
   AuthenticatedApiKeyId,
   RuntimeRoute,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { RecordUsageEvent } from '../../application/record-usage-event.js';
 import { toUsageEventResponse, toUsageHttpError } from './usage.mapper.js';
@@ -18,7 +19,7 @@ import type { RecordUsageBody, UsageEventResponse } from './usage.types.js';
 
 // Usage sources report consumption, machine to machine: the API key determines the source.
 @ApiTags('Usage')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.usage)
 @Controller('usage-events')
 export class UsageEventsController {
   constructor(@Inject(RecordUsageEvent) private readonly record: RecordUsageEvent) {}

@@ -7,6 +7,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { AcceptProjectAccessRequest } from '../../application/accept-project-access-request.js';
 import { CancelProjectAccessRequest } from '../../application/cancel-project-access-request.js';
@@ -53,7 +54,7 @@ import type {
 
 // Sharing a project with people: invitations by email, access requests from people.
 @ApiTags('Projects · Access')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.projects)
 @ApiSessionTokenHeader()
 @Controller('projects/:projectId')
 export class ProjectAccessController {

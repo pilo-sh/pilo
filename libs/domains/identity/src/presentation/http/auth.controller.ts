@@ -8,6 +8,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { CheckEmail } from '../../application/check-email.js';
 import { CompletePasswordReset } from '../../application/complete-password-reset.js';
@@ -62,7 +63,7 @@ import type {
 } from './identity.types.js';
 
 @ApiTags('Auth')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.authFlows)
 @Controller('auth')
 export class AuthController {
   constructor(

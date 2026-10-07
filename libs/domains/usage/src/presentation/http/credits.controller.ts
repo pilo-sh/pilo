@@ -6,6 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { USAGE_GROUPINGS } from '../../application/usage.constants.js';
 import { GetMyCredits } from '../../application/get-my-credits.js';
@@ -26,7 +27,7 @@ import type { CreditsResponse, UsageReportQuery, UsageReportResponse } from './u
 
 // An organization's credits and usage for the signed-in person.
 @ApiTags('Organizations · Credits')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.usage)
 @ApiSessionTokenHeader()
 @Controller('organizations/:id')
 export class CreditsController {

@@ -3,7 +3,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AuthenticateApiKey } from '@pilo-platform/api-keys';
 import type { ApiConfig } from '@pilo-platform/config';
-import { ADMIN_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo-platform/http';
+import { ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo-platform/http';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminTokenVerifier } from './admin-token-verifier.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';
@@ -31,7 +31,11 @@ function contextFor(metadata: Record<string, unknown>, credential?: string): Exe
 
 function guard(adminSecret: string | null = ADMIN_SECRET) {
   const apiKeys = {
-    execute: vi.fn(async (secret: string) => (secret === 'sk_valid' ? { id: 'key_1' } : undefined)),
+    execute: vi.fn(async (secret: string) =>
+      secret === 'sk_valid'
+        ? { id: 'key_1', allows: (scope: string) => scope === 'usage.write' }
+        : undefined,
+    ),
   };
   const adminTokens = {
     verify: vi.fn(async (token: string) =>
@@ -52,9 +56,12 @@ function guard(adminSecret: string | null = ADMIN_SECRET) {
 
 const admin = (scope?: string) => ({
   [ROUTE_AUDIENCE_METADATA]: 'admin',
-  ...(scope ? { [ADMIN_SCOPE_METADATA]: scope } : {}),
+  ...(scope ? { [ROUTE_SCOPE_METADATA]: scope } : {}),
 });
-const runtime = { [ROUTE_AUDIENCE_METADATA]: 'runtime' };
+const runtime = (scope?: string) => ({
+  [ROUTE_AUDIENCE_METADATA]: 'runtime',
+  ...(scope ? { [ROUTE_SCOPE_METADATA]: scope } : {}),
+});
 
 describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
   it('refuses a route that declares no audience, whatever the credential', async () => {
@@ -87,11 +94,25 @@ describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
     ).rejects.toMatchObject({ status: 401 });
     for (const credential of ['admin-token', ADMIN_SECRET]) {
       // oxlint-disable-next-line no-await-in-loop
-      await expect(instance.canActivate(contextFor(runtime, credential))).rejects.toMatchObject({
+      await expect(
+        instance.canActivate(contextFor(runtime('usage.write'), credential)),
+      ).rejects.toMatchObject({
         status: 401,
       });
     }
-    await expect(instance.canActivate(contextFor(runtime, 'sk_valid'))).resolves.toBe(true);
+    await expect(
+      instance.canActivate(contextFor(runtime('usage.write'), 'sk_valid')),
+    ).resolves.toBe(true);
+  });
+
+  it('authorizes an API key on its scopes only, and refuses a runtime route without scope', async () => {
+    const { guard: instance } = guard();
+    await expect(
+      instance.canActivate(contextFor(runtime('users.act'), 'sk_valid')),
+    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+    await expect(instance.canActivate(contextFor(runtime(), 'sk_valid'))).rejects.toMatchObject({
+      status: 403,
+    });
   });
 
   it('authorizes an admin token on its scope only', async () => {

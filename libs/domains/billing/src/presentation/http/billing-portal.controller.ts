@@ -5,6 +5,7 @@ import {
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { OpenBillingPortal } from '../../application/open-billing-portal.js';
 import { ORGANIZATION_ID_EXAMPLE } from './billing.constants.js';
@@ -14,7 +15,7 @@ import type { BillingPortalResponse } from './billing.types.js';
 
 // The provider's customer portal (docs/BILLING.md § 5.7), for a member with billing.manage.
 @ApiTags('Organizations · Billing')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.billing)
 @ApiSessionTokenHeader()
 @Controller('organizations/:id/billing/portal')
 export class BillingPortalController {

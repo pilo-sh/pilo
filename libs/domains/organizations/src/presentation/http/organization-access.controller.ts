@@ -7,6 +7,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { CancelAccessRequest } from '../../application/cancel-access-request.js';
 import { DecideAccessRequest } from '../../application/decide-access-request.js';
@@ -58,7 +59,7 @@ function assertAccessRequestId(id: string): void {
 
 // Joining an organization: invitations sent by members, access requests sent by people.
 @ApiTags('Organizations · Access')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.users)
 @ApiSessionTokenHeader()
 @Controller('organizations/:id')
 export class OrganizationAccessController {

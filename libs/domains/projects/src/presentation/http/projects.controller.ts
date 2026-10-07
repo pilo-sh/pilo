@@ -17,6 +17,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { AddProjectMember } from '../../application/add-project-member.js';
 import { ChangeProjectMemberRole } from '../../application/change-project-member-role.js';
@@ -71,7 +72,7 @@ import type {
 // Routes acting as the signed-in person (API key + X-Session-Token). Projects the person
 // cannot see are not found.
 @ApiTags('Projects')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.projects)
 @ApiSessionTokenHeader()
 @Controller()
 export class ProjectsController {

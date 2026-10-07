@@ -6,6 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { GetCurrentSession } from '../../application/get-current-session.js';
 import { UpdateMyProfile } from '../../application/update-my-profile.js';
@@ -29,7 +30,7 @@ import type {
 // Routes acting as the signed-in person: the API key authenticates the caller, the session
 // token (X-Session-Token) the person.
 @ApiTags('Account')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.users)
 @ApiSessionTokenHeader()
 @Controller()
 export class MeController {

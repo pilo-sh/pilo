@@ -29,6 +29,7 @@ import { JobsModule } from '@pilo-platform/jobs';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { loadApiConfig } from '@pilo-platform/config';
+import { RUNTIME_AREAS } from '@pilo-platform/http';
 import {
   clearJobs,
   clearReceivedEmails,
@@ -42,6 +43,10 @@ import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
+// The tests' main key holds every runtime scope; the negative suite narrows it.
+const ALL_RUNTIME_SCOPES = [
+  ...new Set(Object.values(RUNTIME_AREAS).flatMap((area) => [area.read, area.write])),
+];
 const admin = { authorization: `Bearer ${ADMIN_SECRET}` };
 
 // The billing-stripe component, run in-process like Pilo would run it next to the instance:
@@ -688,7 +693,10 @@ describe('Platform API', () => {
   beforeEach(async () => {
     await truncateAllTables(pool);
     await clearJobs(pool);
-    const created = await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Tests' });
+    const created = await http()
+      .post('/v1/admin/api-keys')
+      .set(admin)
+      .send({ name: 'Tests', scopes: ALL_RUNTIME_SCOPES });
     apiKey = created.body.secret;
     apiKeyId = created.body.id;
     for (const code of ['STARTUP', 'AGENCY']) {
@@ -785,15 +793,27 @@ describe('Platform API', () => {
   });
 
   describe('API keys (admin)', () => {
+    it('lets the transitional admin secret delegate every runtime scope', async () => {
+      const created = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Everything', scopes: ALL_RUNTIME_SCOPES })
+        .expect(201);
+      expect(created.body.scopes).toEqual(ALL_RUNTIME_SCOPES);
+    });
+
     it('returns the secret once and lists keys without secret or hash', async () => {
       const created = await http()
         .post('/v1/admin/api-keys')
         .set(admin)
-        .send({ name: 'Pilo BFF' })
+        .send({ name: 'Pilo BFF', scopes: ['auth.flows', 'users.act'] })
         .expect(201);
       expect(created.body).toMatchObject({
         id: expect.stringMatching(/^key_/),
         name: 'Pilo BFF',
+        scopes: ['auth.flows', 'users.act'],
+        allScopes: false,
+        expiresAt: null,
         secret: expect.stringMatching(/^sk_[0-9a-hjkmnp-tv-z]{40}$/),
         revokedAt: null,
       });
@@ -2993,7 +3013,7 @@ describe('Platform API', () => {
       const other = await http()
         .post('/v1/admin/api-keys')
         .set(admin)
-        .send({ name: 'Worker' })
+        .send({ name: 'Worker', scopes: ['usage.write'] })
         .expect(201);
       const otherKey = { authorization: `Bearer ${other.body.secret}` };
       const unlinked = await http()
@@ -3130,7 +3150,10 @@ describe('Platform API', () => {
       });
 
       // Another source's key never sees the reservation.
-      const other = await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Worker' });
+      const other = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Worker', scopes: ['usage.write', 'usage.read'] });
       await http()
         .post('/v1/admin/usage/sources')
         .set(admin)
@@ -4692,6 +4715,108 @@ describe('Platform API', () => {
         .get('/v1/admin/api-keys')
         .set({ authorization: `Bearer ${session}` })
         .expect(401);
+    });
+  });
+
+  // A runtime key holding the given scopes, for the negative security suite.
+  const keyWith = async (scopes: string[], expiresAt?: string) => {
+    const created = await http()
+      .post('/v1/admin/api-keys')
+      .set(admin)
+      .send({ name: scopes.join(' '), scopes, ...(expiresAt ? { expiresAt } : {}) })
+      .expect(201);
+    return {
+      id: created.body.id as string,
+      bearer: { authorization: `Bearer ${created.body.secret}` },
+    };
+  };
+
+  // Negative security suite (ADR-013 §§ 8, 11): least privilege of runtime keys.
+  describe('negative security suite: runtime key scopes', () => {
+    it('refuses a route whose scope the key does not hold (403)', async () => {
+      const { owner: ada, organizationId } = await organizationOf('Ada', '203.0.113.50');
+      const session = { 'x-session-token': ada.as()['x-session-token'] };
+      const usageOnly = await keyWith(['usage.write']);
+      for (const path of [
+        '/v1/me',
+        `/v1/organizations/${organizationId}`,
+        `/v1/organizations/${organizationId}/projects`,
+        `/v1/organizations/${organizationId}/credits`,
+        `/v1/organizations/${organizationId}/entitlements`,
+        '/v1/catalog/offers',
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await http()
+          .get(path)
+          .set({ ...usageOnly.bearer, ...session });
+        expect([path, response.status, response.body.code]).toEqual([
+          path,
+          403,
+          'INSUFFICIENT_SCOPE',
+        ]);
+      }
+      // A read scope does not write.
+      const projectsRead = await keyWith(['projects.read']);
+      await http()
+        .get(`/v1/organizations/${organizationId}/projects`)
+        .set({ ...projectsRead.bearer, ...session })
+        .expect(200);
+      await http()
+        .post(`/v1/organizations/${organizationId}/projects`)
+        .set({ ...projectsRead.bearer, ...session })
+        .send({ name: 'Nope' })
+        .expect(403);
+      // A key without auth.flows cannot sign anyone up.
+      await http()
+        .post('/v1/auth/email-check')
+        .set({ ...projectsRead.bearer, 'x-client-ip': '203.0.113.51' })
+        .send({ email: 'someone@example.com' })
+        .expect(403);
+    });
+
+    it('refuses an expired key (401), like a revoked one', async () => {
+      const key = await keyWith(['catalog.read'], new Date(Date.now() + 3_600_000).toISOString());
+      await http().get('/v1/catalog/offers').set(key.bearer).expect(200);
+      await pool.query(
+        `update api_keys set expires_at = now() - interval '1 second' where id = $1`,
+        [key.id],
+      );
+      const expired = await http().get('/v1/catalog/offers').set(key.bearer).expect(401);
+      expect(expired.body.code).toBe('UNAUTHENTICATED');
+    });
+
+    it('refuses an expiry in the past or an unknown scope at creation', async () => {
+      await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Past', scopes: ['catalog.read'], expiresAt: '2020-01-01T00:00:00Z' })
+        .expect(400);
+      for (const scopes of [[], ['admin.billing.configure'], ['everything']]) {
+        // oxlint-disable-next-line no-await-in-loop
+        await http()
+          .post('/v1/admin/api-keys')
+          .set(admin)
+          .send({ name: 'Bad', scopes })
+          .expect(400);
+      }
+      await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Unscoped' }).expect(400);
+    });
+
+    it('keeps keys from before scopes working everywhere, flagged for replacement', async () => {
+      const key = await keyWith(['catalog.read']);
+      await pool.query(`update api_keys set all_scopes = true, scopes = '{}' where id = $1`, [
+        key.id,
+      ]);
+      await http()
+        .post('/v1/auth/email-check')
+        .set({ ...key.bearer, 'x-client-ip': '203.0.113.52' })
+        .send({ email: 'someone@example.com' })
+        .expect(200);
+      const listed = await http().get('/v1/admin/api-keys').set(admin).expect(200);
+      expect(listed.body.items.find((item: { id: string }) => item.id === key.id)).toMatchObject({
+        allScopes: true,
+        scopes: [],
+      });
     });
   });
 });

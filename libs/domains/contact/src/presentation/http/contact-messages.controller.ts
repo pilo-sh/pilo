@@ -6,6 +6,7 @@ import {
   ClientIp,
   RuntimeRoute,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { SendContactMessage } from '../../application/send-contact-message.js';
 import { toContactHttpError, toContactMessageResponse } from './contact.mapper.js';
@@ -17,7 +18,7 @@ import {
 import type { ContactMessageResponse, SendContactMessageBody } from './contact.types.js';
 
 @ApiTags('Contact')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.forms)
 @Controller('contact-messages')
 export class ContactMessagesController {
   constructor(

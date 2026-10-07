@@ -128,6 +128,11 @@ admin.email.read             admin.email.write                email settings, te
 - Every admin route requires one scope; the exact route mapping is part of the implementation (#73) and of the default deny (§ 7).
 - The issuer's side maps its own permissions (owner, member, plan…) to Platform scopes; Platform never sees them.
 - A token carries the least it needs for the operation.
+- **Delegation scopes.** Creating a runtime API key is a durable delegation issued from a short authorization, so it needs two dimensions:
+  - the operation: `admin.api-keys.manage`;
+  - for each runtime scope the key will hold, the matching delegation scope `admin.api-keys.grant.<runtime scope>` (e.g. `admin.api-keys.grant.usage.write`).
+
+  Platform enforces `requested runtime scopes ⊆ scopes the token may delegate`, in the use case itself, so no caller bypasses the ceiling; otherwise `403`. It does not check which runtime scopes the person holds: it checks what the issuer explicitly allowed to delegate. The namespaces stay apart: a runtime scope (`usage.write`) in an admin token delegates nothing. Delegation scopes protect no route; they are derived one-to-one from the runtime catalog, and read never implies write. Listing and revoking keys need no delegation scope. The transitional admin secret may delegate every runtime scope.
 
 ### 5. Token profile
 
@@ -196,7 +201,7 @@ ApiKey
 - A route requires one scope; a key without it is refused (403).
 - Long-lived keys remain possible: forcing every SaaS on Pilo to deploy OAuth to call its own instance would be excessive. A stricter policy (expiry, narrow scopes) is available to those who want it.
 - **Compatibility**: keys created before scopes hold every runtime scope, and are flagged as such so that they can be replaced. No behavior changes for existing callers until they do.
-- Runtime keys are created through the admin API (`admin.api-keys.manage`), so they too descend from a delegated decision.
+- Runtime keys are created through the admin API (`admin.api-keys.manage` and the delegation scope of each runtime scope, § 4), so they too descend from a delegated decision and never exceed it.
 
 ### 9. Sessions at rest
 
@@ -209,7 +214,7 @@ Before paid production, session credentials are stored **hashed**, or protected 
 
 A security audit log records:
 - admin operations: issuer, subject (`sub`), calling service (`client_id`), acting service (`act.sub`, when delegated), audience, `jti`, the required scope that authorized the operation, action and resource, request identifier, result, timestamp;
-- runtime key lifecycle (creation, revocation, expiry), attributed the same way;
+- runtime key lifecycle (creation, revocation, expiry), attributed the same way; a creation, being a durable delegation, records the requested and granted runtime scopes and the expiry;
 - authentication failures beyond a threshold.
 
 Platform records the subject as given, an identifier of the issuer's side: it never links it to the instance's own users. The log records no secret, no token and no credential value.
@@ -232,7 +237,7 @@ Authentication (`401`):
 
 Function-level authorization (`403`):
 - a valid token missing the route's scope (`admin.billing.read` calling a billing configuration route);
-- a credential trying to grant itself more (an admin token creating a runtime key cannot exceed what its own scopes allow).
+- a credential trying to grant more than it may (an admin token creating a runtime key with a scope it has no delegation scope for; a runtime scope carried directly in an admin token; read implying write).
 
 Object-level authorization (BOLA):
 - a member of one organization reaching another organization's projects, subscriptions, credits, invitations, billing or usage by identifier substitution;
