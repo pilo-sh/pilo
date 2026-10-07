@@ -16,8 +16,19 @@ import type {
   TenantContext,
 } from './database.types.js';
 
-export function createDatabaseConnection(config: DatabaseConfig): DatabaseConnection {
-  const pool = new Pool({ connectionString: config.url, max: config.poolMax });
+// `connectionTimeoutMs` bounds the wait for a pooled connection: a request still waiting then is
+// removed from the pool's queue and fails (no bound by default).
+export function createDatabaseConnection(
+  config: DatabaseConfig,
+  options: { connectionTimeoutMs?: number } = {},
+): DatabaseConnection {
+  const pool = new Pool({
+    connectionString: config.url,
+    max: config.poolMax,
+    ...(options.connectionTimeoutMs
+      ? { connectionTimeoutMillis: options.connectionTimeoutMs }
+      : {}),
+  });
   return { pool, db: drizzle({ client: pool }) };
 }
 

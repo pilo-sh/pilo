@@ -351,3 +351,246 @@ describe('API key delegation', () => {
     );
   });
 });
+
+// Waits for something done after the answer (counting authentication failures).
+const eventually = async <T>(read: () => Promise<T>, done: (value: T) => boolean) => {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    // oxlint-disable-next-line no-await-in-loop
+    const value = await read();
+    if (done(value)) {
+      return value;
+    }
+    // oxlint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('the expected state was not reached');
+};
+
+// A request whose credential is refused.
+const failAuthentication = async (attempt: number) =>
+  http()
+    .get('/v1/admin/api-keys')
+    .set(bearer(`wrong-${attempt}`))
+    .expect(401);
+
+// The audit events of one request.
+const eventsOf = async (requestId: string) =>
+  (
+    await pool.query<Record<string, unknown>>(
+      'select * from security_audit_events where request_id = $1 order by occurred_at',
+      [requestId],
+    )
+  ).rows;
+
+// The security audit log (ADR-013 § 10): attributed from the token, never storing it.
+describe('security audit log', () => {
+  it('records a key creation as a delegation, attributed from the token', async () => {
+    const credential = await token(
+      'admin.api-keys.manage admin.api-keys.grant.usage.write admin.api-keys.grant.usage.read',
+    );
+    const created = await http()
+      .post('/v1/admin/api-keys')
+      .set({ ...bearer(credential), 'x-request-id': 'audit-create' })
+      .send({ name: 'Worker', scopes: ['usage.write'], expiresAt: '2030-01-01T00:00:00.000Z' })
+      .expect(201);
+    const [event] = await eventsOf('audit-create');
+    expect(event).toMatchObject({
+      event: 'api_key.created',
+      action: 'POST /v1/admin/api-keys',
+      resource: '/v1/admin/api-keys',
+      result: 'success',
+      status: 201,
+      credential: 'admin_token',
+      issuer: ISSUER,
+      subject: 'usr_1',
+      client_id: 'console-bff',
+      actor: 'console-bff',
+      audience: `${AUDIENCE_PREFIX}${INSTANCE_ID}`,
+      token_id: expect.stringMatching(/^tok_/),
+      required_scope: 'admin.api-keys.manage',
+      details: {
+        requestedScopes: ['usage.write'],
+        delegableScopes: ['usage.read', 'usage.write'],
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        apiKeyId: created.body.id,
+        grantedScopes: ['usage.write'],
+      },
+    });
+    // Neither the admin token nor the new key's secret is stored.
+    const stored = JSON.stringify(await eventsOf('audit-create'));
+    expect(stored).not.toContain(credential);
+    expect(stored).not.toContain(created.body.secret);
+  });
+
+  it('records a refused delegation and other admin operations, with their scope', async () => {
+    await http()
+      .post('/v1/admin/api-keys')
+      .set({
+        ...bearer(await token('admin.api-keys.manage admin.api-keys.grant.usage.write')),
+        'x-request-id': 'audit-refused',
+      })
+      .send({ name: 'Too much', scopes: ['usage.write', 'billing.manage'] })
+      .expect(403);
+    expect(await eventsOf('audit-refused')).toMatchObject([
+      {
+        event: 'api_key.created',
+        result: 'failure',
+        status: 403,
+        details: {
+          requestedScopes: ['usage.write', 'billing.manage'],
+          delegableScopes: ['usage.write'],
+        },
+      },
+    ]);
+    await http()
+      .get('/v1/admin/api-keys')
+      .set({ ...bearer(await token('admin.api-keys.read')), 'x-request-id': 'audit-list' })
+      .expect(200);
+    expect(await eventsOf('audit-list')).toMatchObject([
+      {
+        event: 'admin.operation',
+        action: 'GET /v1/admin/api-keys',
+        result: 'success',
+        status: 200,
+        required_scope: 'admin.api-keys.read',
+        details: {},
+      },
+    ]);
+  });
+
+  it('records revocations', async () => {
+    const manage = bearer(await token('admin.api-keys.manage admin.api-keys.grant.catalog.read'));
+    const { body } = await http()
+      .post('/v1/admin/api-keys')
+      .set(manage)
+      .send({ name: 'Short', scopes: ['catalog.read'] })
+      .expect(201);
+    await http()
+      .delete(`/v1/admin/api-keys/${body.id}`)
+      .set({ ...manage, 'x-request-id': 'audit-revoke' })
+      .expect(204);
+    expect(await eventsOf('audit-revoke')).toMatchObject([
+      {
+        event: 'api_key.revoked',
+        action: 'DELETE /v1/admin/api-keys/:id',
+        resource: `/v1/admin/api-keys/${body.id}`,
+        status: 204,
+        details: { apiKeyId: body.id },
+      },
+    ]);
+  });
+
+  it('is append only', async () => {
+    await http()
+      .get('/v1/admin/api-keys')
+      .set({ ...bearer(await token('admin.api-keys.read')), 'x-request-id': 'audit-immutable' })
+      .expect(200);
+    await expect(
+      pool.query(
+        `update security_audit_events set subject = 'someone' where request_id = 'audit-immutable'`,
+      ),
+    ).rejects.toThrow(/append only/);
+    await expect(
+      pool.query(`delete from security_audit_events where request_id = 'audit-immutable'`),
+    ).rejects.toThrow(/append only/);
+  });
+
+  it('records failures of the calling service beyond the threshold, once per window, counted once', async () => {
+    const count = async () =>
+      Number(
+        (
+          await pool.query<{ count: string }>(
+            `select count(*) from security_audit_events where event = 'authentication.failures_exceeded'`,
+          )
+        ).rows[0]?.count,
+      );
+    // A fresh window: the suites above already failed authentication from this address.
+    await pool.query('delete from rate_limit_counters');
+    const before = await count();
+    // Counted after the answer: wait until each failure is counted before the next check.
+    const counted = async () =>
+      Number(
+        (
+          await pool.query<{ hits: number }>(
+            `select coalesce(sum(hits), 0)::int as hits from rate_limit_counters where key like 'authentication-failures:caller:%'`,
+          )
+        ).rows[0]?.hits,
+      );
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop
+      await failAuthentication(attempt);
+    }
+    await eventually(counted, (hits) => hits === 20);
+    // At the threshold, nothing yet: each failure counted once (the guard's 401 is not counted twice).
+    expect((await count()) - before).toBe(0);
+    for (let attempt = 20; attempt < 50; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop
+      await failAuthentication(attempt);
+    }
+    await eventually(counted, (hits) => hits === 50);
+    await eventually(count, (total) => total - before === 1);
+    expect((await count()) - before).toBe(1);
+    const [event] = (
+      await pool.query<Record<string, unknown>>(
+        `select * from security_audit_events where event = 'authentication.failures_exceeded' order by occurred_at desc limit 1`,
+      )
+    ).rows;
+    expect(event).toMatchObject({
+      result: 'failure',
+      status: 401,
+      credential: null,
+      details: { kind: 'caller', threshold: 20, windowSeconds: 600, address: expect.any(String) },
+    });
+    expect(JSON.stringify(event)).not.toContain('wrong-');
+  });
+
+  it('records an authenticated admin refused for a missing scope, without running the route', async () => {
+    const before = await http()
+      .get('/v1/admin/billing/settings')
+      .set(bearer(await token('admin.billing.read')))
+      .expect(200);
+    await http()
+      .put('/v1/admin/billing/settings')
+      .set({ ...bearer(await token('admin.billing.read')), 'x-request-id': 'audit-denied' })
+      .send(before.body)
+      .expect(403);
+    expect(await eventsOf('audit-denied')).toMatchObject([
+      {
+        event: 'admin.access_denied',
+        action: 'PUT /v1/admin/billing/settings',
+        result: 'failure',
+        status: 403,
+        credential: 'admin_token',
+        subject: 'usr_1',
+        token_id: expect.stringMatching(/^tok_/),
+        // The scope that would have authorized it, which the token lacked.
+        required_scope: 'admin.billing.configure',
+      },
+    ]);
+    const after = await http()
+      .get('/v1/admin/billing/settings')
+      .set(bearer(await token('admin.billing.read')))
+      .expect(200);
+    expect(after.body).toEqual(before.body);
+  });
+
+  it('answers without waiting for an audit write blocked by a lock, and leaves no late row', async () => {
+    const locker = await pool.connect();
+    try {
+      await locker.query('begin');
+      await locker.query('lock table security_audit_events in access exclusive mode');
+      const started = Date.now();
+      await http()
+        .get('/v1/admin/api-keys')
+        .set({ ...bearer(await token('admin.api-keys.read')), 'x-request-id': 'audit-blocked' })
+        .expect(200);
+      // lock_timeout (1 s) ends the write well before the caller's own bound (3 s).
+      expect(Date.now() - started).toBeLessThan(2500);
+    } finally {
+      await locker.query('rollback');
+      locker.release();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(await eventsOf('audit-blocked')).toEqual([]);
+  });
+});

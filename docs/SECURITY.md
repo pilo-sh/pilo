@@ -145,9 +145,16 @@ Network location is never sufficient trust: every request carries a credential, 
 
 This is the current state. The target is ADR-013, before the first paying customer:
 - `ADMIN_SECRET` is removed; while it is configured, it remains a static root token for the whole admin API, held by the deployer;
-- a **security audit log**.
 
 Sessions at rest (ADR-013 § 9): Better Auth's session tokens are stored only as `sha256:<hex>` of the token, through a wrapper of its database adapter (`hashed-session-tokens.ts`). The opaque token is returned once to the caller and never stored; a value read from the database and presented as a token is hashed again and matches nothing. Revocation on password reset and sign-out are unchanged. Platform's first deployed release already hashes sessions; the migration that introduced it only hashes the sessions of development databases in place. A release that ignores the hashing is **never an approved rollback target**: it would look sessions up by the value it reads, so it would accept a stored hash as a session token.
+
+Security audit log (ADR-013 § 10): `security_audit_events`, append only (a trigger refuses updates and deletions).
+- Every admin operation that passed authentication is recorded, success or failure: event, route and resource, status, request id, the credential (`admin_token` with issuer, subject, client, acting service, audience and `jti`; or the transitional `admin_secret`), the scope that authorized it.
+- An authenticated admin credential refused for lacking the route's scope is recorded too (`admin.access_denied`, with the missing scope), before the route runs.
+- Creating a key records the delegation (requested, delegable and granted scopes, expiry); revoking it, the key.
+- Authentication failures are counted wherever they are refused (the guard, or the identity domain: wrong password or code, invalid session or reset token), apart for the calling service (per caller address) and the person (per visitor address); more than 20 within 10 minutes are recorded once per window.
+- No token, secret, credential value or request body is ever stored.
+- **Best-effort, not transactional**, and bounded everywhere so that a failing audit never weighs on the rest of Platform: at most 8 writes admitted at once (beyond, dropped); the audit's own pool of one connection, whose wait is bounded (3 s); a write that gets a connection after its caller gave up writes nothing; lock and statement timeouts in the database; at most 16 authentication failures being counted at once. An event lost in such a failure is logged, and the answer never waits on a blocked audit nor changes because of it. A mutation is therefore not guaranteed to have its trace.
 
 Already in place: every route declares its audience, an undeclared route is refused to everyone (default deny), and a permanent **negative security test suite** covers authentication, function-level and object-level authorization (`docs/TESTING.md` → Negative security suite).
 

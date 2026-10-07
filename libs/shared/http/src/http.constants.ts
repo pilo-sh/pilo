@@ -116,6 +116,11 @@ export const RUNTIME_GRANT_SCOPE_PREFIX = 'admin.api-keys.grant.';
 // response locals): those of its delegation scopes, or all of them for the transitional admin secret.
 export const GRANTABLE_RUNTIME_SCOPES_LOCAL = 'grantableRuntimeScopes';
 
+// Where a controller names the audit event of its admin operation and adds structured details
+// (Express response locals), read by apps/api's audit interceptor (ADR-013 § 10).
+export const AUDIT_EVENT_LOCAL = 'auditEvent';
+export const AUDIT_DETAILS_LOCAL = 'auditDetails';
+
 // Response of a runtime route to a valid API key without the route's scope.
 export const RUNTIME_FORBIDDEN_DESCRIPTION =
   'The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.';

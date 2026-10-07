@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { AUDIT_EVENTS } from '@pilo-platform/audit';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -7,6 +8,8 @@ import {
   ZodValidationPipe,
   ADMIN_AREAS,
   GrantableRuntimeScopes,
+  AuditTrailOf,
+  type AuditTrail,
 } from '@pilo-platform/http';
 import { CreateApiKey } from '../../application/create-api-key.js';
 import { ListApiKeys } from '../../application/list-api-keys.js';
@@ -70,7 +73,16 @@ export class ApiKeysAdminController {
   async create(
     @Body(new ZodValidationPipe(createApiKeySchema)) body: CreateApiKeyBody,
     @GrantableRuntimeScopes() grantableScopes: string[],
+    @AuditTrailOf() audit: AuditTrail,
   ): Promise<CreatedApiKeyResponse> {
+    // A durable delegation from a short authorization (ADR-013 §§ 4, 10): what was asked, what the
+    // credential could delegate, and, on success, what the key holds.
+    audit.event(AUDIT_EVENTS.apiKeyCreated);
+    audit.details({
+      requestedScopes: body.scopes,
+      delegableScopes: grantableScopes,
+      expiresAt: body.expiresAt ?? null,
+    });
     try {
       const { apiKey, secret } = await this.createApiKey.execute({
         name: body.name,
@@ -78,6 +90,8 @@ export class ApiKeysAdminController {
         expiresAt: body.expiresAt === undefined ? null : new Date(body.expiresAt),
         grantableScopes,
       });
+      const { id, scopes } = apiKey.toState();
+      audit.details({ apiKeyId: id, grantedScopes: scopes });
       return { ...toApiKeyResponse(apiKey), secret };
     } catch (error) {
       throw mapDomainError(error);
@@ -101,7 +115,9 @@ export class ApiKeysAdminController {
   @ApiParam({ name: 'id', example: API_KEY_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Key revoked.' })
   @ApiErrorResponses(401, 404)
-  async revoke(@Param('id') id: string): Promise<void> {
+  async revoke(@Param('id') id: string, @AuditTrailOf() audit: AuditTrail): Promise<void> {
+    audit.event(AUDIT_EVENTS.apiKeyRevoked);
+    audit.details({ apiKeyId: id });
     try {
       await this.revokeApiKey.execute({ id });
     } catch (error) {

@@ -3,13 +3,19 @@ import {
   Catch,
   type ExceptionFilter,
   HttpException,
+  Inject,
   Logger,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { type ErrorEnvelope, HttpError } from '@pilo-platform/http';
 import { RateLimitExceededError } from '@pilo-platform/rate-limit';
-import { API_ERROR_CODES, ERROR_CODES_BY_STATUS } from './api.constants.js';
+import {
+  API_ERROR_CODES,
+  AUTHENTICATION_FAILURE_CODES,
+  ERROR_CODES_BY_STATUS,
+} from './api.constants.js';
 import type { MappedError } from './api.types.js';
+import { AuthenticationFailures } from './authentication-failures.js';
 import { requestIdOf } from './request-id.js';
 
 // One stable error envelope for every failure (docs/API.md → Errors): no stack trace, SQL or
@@ -17,6 +23,10 @@ import { requestIdOf } from './request-id.js';
 @Catch()
 export class ErrorEnvelopeFilter implements ExceptionFilter {
   private readonly logger = new Logger('ErrorEnvelopeFilter');
+
+  constructor(
+    @Inject(AuthenticationFailures) private readonly authenticationFailures: AuthenticationFailures,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
@@ -38,6 +48,17 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
       ...(error.details ? { details: error.details } : {}),
     };
     response.status(error.status).set(error.headers).json(body);
+
+    // Every authentication failure passes here once, whichever layer refused it (the instance
+    // guard, or the identity domain): counted after the answer is sent (ADR-013 § 10).
+    const kind = AUTHENTICATION_FAILURE_CODES[error.code];
+    if (kind) {
+      void this.authenticationFailures.note(
+        host.switchToHttp().getRequest<Request>(),
+        response,
+        kind,
+      );
+    }
   }
 
   private map(exception: unknown): MappedError {

@@ -30,6 +30,7 @@ export interface AdminPrincipal {
   clientId: string;
   // The acting service of a delegation (act.sub).
   actor?: string;
+  audience: string;
   tokenId: string;
   scopes: readonly string[];
 }
@@ -41,3 +42,6 @@ export interface IssuerKeys {
 }
 
 export type Fetch = typeof fetch;
+
+// Who failed to authenticate: the calling service, or the person it acts for.
+export type AuthenticationFailureKind = 'caller' | 'person';

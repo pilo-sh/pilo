@@ -33,3 +33,11 @@ export type AdminScopeName = AdminArea['read'] | AdminArea['write'];
 export type RuntimeArea = (typeof RUNTIME_AREAS)[keyof typeof RUNTIME_AREAS];
 
 export type RuntimeScopeName = RuntimeArea['read'] | RuntimeArea['write'];
+
+export type AuditTrailDetails = Record<string, string | number | boolean | null | string[]>;
+
+// What an admin controller may add to the audit record of its operation (ADR-013 § 10).
+export interface AuditTrail {
+  event(name: string): void;
+  details(details: AuditTrailDetails): void;
+}

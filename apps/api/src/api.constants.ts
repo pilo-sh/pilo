@@ -89,6 +89,34 @@ export const JWKS_REFETCH_COOLDOWN_MS = 30_000;
 export const JWKS_FETCH_TIMEOUT_MS = 5000;
 export const JWKS_MAX_BYTES = 64 * 1024;
 
+// Authentication failures beyond this many per window are recorded once per window in the security
+// audit log (ADR-013 § 10), using the rate limiter's counters. Two kinds, counted apart: the calling
+// service (no valid credential: UNAUTHENTICATED), per caller address; the person (wrong password or
+// code, invalid session or reset token), per visitor address when the trusted backend gives it.
+export const AUTHENTICATION_FAILURE_RULES = {
+  caller: {
+    count: { name: 'authentication-failures:caller', limit: 20, windowSeconds: 600 },
+    audited: { name: 'authentication-failures-audited:caller', limit: 1, windowSeconds: 600 },
+  },
+  person: {
+    count: { name: 'authentication-failures:person', limit: 20, windowSeconds: 600 },
+    audited: { name: 'authentication-failures-audited:person', limit: 1, windowSeconds: 600 },
+  },
+} as const;
+
+// At most this many failures are being counted at once; beyond, a failure is not counted (logged):
+// a burst during a saturation never piles up work (ADR-013 § 10, best-effort).
+export const AUTHENTICATION_FAILURES_MAX_IN_FLIGHT = 16;
+
+// Error codes that are authentication failures, by kind (the error envelope filter reads them).
+export const AUTHENTICATION_FAILURE_CODES: Record<string, 'caller' | 'person'> = {
+  UNAUTHENTICATED: 'caller',
+  INVALID_CREDENTIALS: 'person',
+  INVALID_CODE: 'person',
+  SESSION_INVALID: 'person',
+  RESET_TOKEN_INVALID: 'person',
+};
+
 // Where the instance guard leaves the admin principal of an admin request (Express response
 // locals), for the audit (#76). Never the token.
 export const ADMIN_PRINCIPAL_LOCAL = 'adminPrincipal';

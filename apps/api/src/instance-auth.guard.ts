@@ -1,8 +1,15 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import {
+  type CanActivate,
+  type ExecutionContext,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { AuthenticateApiKey } from '@pilo-platform/api-keys';
+import { AUDIT_EVENTS, AUDIT_LOG, type AuditLog } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
 import {
   ROUTE_SCOPE_METADATA,
@@ -14,6 +21,7 @@ import {
   RUNTIME_SCOPES,
   type RouteAudience,
 } from '@pilo-platform/http';
+import { adminActorOf } from './admin-actor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import {
   ADMIN_PRINCIPAL_LOCAL,
@@ -21,6 +29,8 @@ import {
   API_ERROR_CODES,
   BEARER_SCHEME,
 } from './api.constants.js';
+import type { AdminPrincipal } from './api.types.js';
+import { requestIdOf } from './request-id.js';
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
@@ -47,14 +57,19 @@ function insufficientScope(): HttpError {
 // admin routes need an admin token holding the route's scope, runtime routes a usable API key
 // holding it.
 // Default deny (ADR-013 § 7): a route that declares no audience is refused to everyone.
+// An authenticated admin credential refused for lacking the route's scope is recorded in the security
+// audit log here (ADR-013 § 10): the audit interceptor only sees requests the guard let through.
+// Authentication failures are counted by the error envelope filter.
 @Injectable()
 export class InstanceAuthGuard implements CanActivate {
   private readonly adminSecretDigest: Buffer | undefined;
+  private readonly logger = new Logger('InstanceAuthGuard');
 
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AuthenticateApiKey) private readonly authenticateApiKey: AuthenticateApiKey,
     @Inject(AdminTokenVerifier) private readonly adminTokens: AdminTokenVerifier,
+    @Inject(AUDIT_LOG) private readonly audit: AuditLog,
     @Inject(API_CONFIG) config: ApiConfig,
   ) {
     this.adminSecretDigest =
@@ -114,6 +129,7 @@ export class InstanceAuthGuard implements CanActivate {
       throw unauthenticated();
     }
     if (scope === undefined || (principal && !principal.scopes.includes(scope))) {
+      await this.recordAccessDenied(context, principal, scope);
       throw insufficientScope();
     }
     if (principal) {
@@ -132,5 +148,37 @@ export class InstanceAuthGuard implements CanActivate {
     return (
       this.adminSecretDigest !== undefined && timingSafeEqual(digest(token), this.adminSecretDigest)
     );
+  }
+
+  // The missing scope is recorded as the required one: the scope that would have authorized it.
+  private async recordAccessDenied(
+    context: ExecutionContext,
+    principal: AdminPrincipal | undefined,
+    scope: string | undefined,
+  ): Promise<void> {
+    const http = context.switchToHttp();
+    const request = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
+    const route = (request.route as { path?: string } | undefined)?.path ?? request.path;
+    const requestId = requestIdOf(response);
+    try {
+      await this.audit.record({
+        event: AUDIT_EVENTS.adminAccessDenied,
+        action: `${request.method} ${route}`,
+        resource: request.originalUrl.split('?')[0] ?? null,
+        result: 'failure',
+        status: 403,
+        requestId,
+        actor: adminActorOf(principal),
+        requiredScope: scope ?? null,
+        details: {},
+      });
+    } catch (error) {
+      this.logger.error({
+        message: 'Security audit event not recorded',
+        requestId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }

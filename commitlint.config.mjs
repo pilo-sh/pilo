@@ -37,6 +37,7 @@ export default {
         'architecture',
         'migrate',
         // libs/shared
+        'audit',
         'billing-provider-protocol',
         'config',
         'database',

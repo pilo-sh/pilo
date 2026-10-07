@@ -809,10 +809,22 @@ describe('Platform API', () => {
     it('lets the transitional admin secret delegate every runtime scope', async () => {
       const created = await http()
         .post('/v1/admin/api-keys')
-        .set(admin)
+        .set({ ...admin, 'x-request-id': 'audit-admin-secret' })
         .send({ name: 'Everything', scopes: ALL_RUNTIME_SCOPES })
         .expect(201);
       expect(created.body.scopes).toEqual(ALL_RUNTIME_SCOPES);
+      // Audited as the admin secret: no subject to attribute it to (ADR-013 § 13).
+      const { rows } = await pool.query(
+        `select credential, subject, token_id, details from security_audit_events where request_id = 'audit-admin-secret'`,
+      );
+      expect(rows).toEqual([
+        {
+          credential: 'admin_secret',
+          subject: null,
+          token_id: null,
+          details: expect.objectContaining({ grantedScopes: ALL_RUNTIME_SCOPES }),
+        },
+      ]);
     });
 
     it('returns the secret once and lists keys without secret or hash', async () => {
@@ -4871,6 +4883,73 @@ describe('Platform API', () => {
         .set({ ...key.bearer, 'x-client-ip': '203.0.113.52' })
         .send({ email: 'someone@example.com' })
         .expect(403);
+    });
+  });
+
+  // Authentication failures recorded, and those of people counted (ADR-013 § 10).
+  const exceeded = async () =>
+    (
+      await pool.query<{ details: Record<string, unknown> }>(
+        `select details from security_audit_events where event = 'authentication.failures_exceeded'`,
+      )
+    ).rows.map((row) => row.details);
+  const personHits = async () =>
+    Number(
+      (
+        await pool.query<{ hits: number }>(
+          `select coalesce(sum(hits), 0)::int as hits from rate_limit_counters where key like 'authentication-failures:person:%'`,
+        )
+      ).rows[0]?.hits,
+    );
+
+  // ADR-013 § 10: failures of the person (wrong password, invalid session…) count too, whichever
+  // layer refuses them, per visitor address given by the trusted backend.
+  describe('authentication failures of people', () => {
+    it('records wrong passwords and invalid sessions beyond the threshold, once', async () => {
+      const ip = '203.0.113.60';
+      // Below the sign-in lockout: refused as invalid credentials.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await http()
+          .post('/v1/auth/sign-in')
+          .set(visitor(ip))
+          .send({ email: 'nobody@example.com', password: `wrong-password-${attempt}` });
+        expect(response.body.code).toBe('INVALID_CREDENTIALS');
+      }
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        // oxlint-disable-next-line no-await-in-loop
+        await http()
+          .get('/v1/me')
+          .set({ ...visitor(ip), 'x-session-token': `forged-${attempt}` })
+          .expect(401);
+      }
+      await eventually(personHits, (hits) => hits === 20);
+      expect(await exceeded()).toEqual([]);
+      for (let attempt = 16; attempt < 30; attempt += 1) {
+        // oxlint-disable-next-line no-await-in-loop
+        await http()
+          .get('/v1/me')
+          .set({ ...visitor(ip), 'x-session-token': `forged-${attempt}` })
+          .expect(401);
+      }
+      // 4 wrong passwords and 30 invalid sessions, each counted once.
+      await eventually(personHits, (hits) => hits === 34);
+      const events = await eventually(exceeded, (rows) => rows.length > 0);
+      expect(events).toEqual([{ kind: 'person', address: ip, threshold: 20, windowSeconds: 600 }]);
+      expect(JSON.stringify(events)).not.toContain('forged-');
+      expect(JSON.stringify(events)).not.toContain('wrong-password');
+    });
+
+    it('counts people per visitor address, not per backend', async () => {
+      for (let attempt = 0; attempt < 25; attempt += 1) {
+        // oxlint-disable-next-line no-await-in-loop
+        await http()
+          .get('/v1/me')
+          .set({ ...visitor(`203.0.113.${100 + attempt}`), 'x-session-token': `forged-${attempt}` })
+          .expect(401);
+      }
+      await eventually(personHits, (hits) => hits === 25);
+      expect(await exceeded()).toEqual([]);
     });
   });
 });
