@@ -40,9 +40,15 @@ export const SENSITIVE_KEYS = new Set([
   'detail',
 ]);
 
-// Keys an error may carry as is: short, technical, never values (SQLSTATE, Node codes, PostgreSQL
-// object names).
+// PostgreSQL object names, kept only on an error carrying a SQLSTATE (a database error).
 export const SAFE_ERROR_FIELDS = ['constraint', 'table', 'schema', 'column', 'routine'] as const;
+// Codes kept on any error: technical families only, which cannot spell a credential.
+// - SQLSTATE: 5 characters, digits and uppercase letters (23505, 57P01, 22P02);
+// - Node: `E` + uppercase letters and underscores (ECONNREFUSED, EAI_AGAIN), `ERR_` + the same.
+export const TECHNICAL_CODE_PATTERNS = [/^[0-9A-Z]{5}$/, /^E[A-Z_]{2,30}$/, /^ERR_[A-Z_]{1,60}$/];
+export const SQLSTATE_PATTERN = /^[0-9A-Z]{5}$/;
+// Any other short code is kept only on a trusted class, whose codes the code fixes (e.g. a
+// provider's error kind on ProviderUnavailableError).
 export const SAFE_CODE_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 export const SAFE_IDENTIFIER_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 

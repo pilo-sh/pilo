@@ -55,11 +55,13 @@ describe('safeError (#70)', () => {
     );
   });
 
-  it('never trusts an arbitrary message, only HTTP errors and trusted classes', () => {
+  it('never trusts a message by default, only explicitly trusted classes', () => {
     expect(safeError(new Error(`token ${SENTINEL}`)).message).toBe('details withheld');
-    expect(safeError(new HttpLike('The payment provider failed')).message).toBe(
-      'The payment provider failed',
-    );
+    // An error shaped like an HTTP exception is not trusted for its shape.
+    expect(safeError(new HttpLike(`provider said ${SENTINEL}`)).message).toBe('details withheld');
+    expect(
+      safeError(new HttpLike('The payment provider failed'), { trusted: [HttpLike] }).message,
+    ).toBe('The payment provider failed');
     expect(
       safeError(new FixedMessageError('Fixed'), { trusted: [FixedMessageError] }).message,
     ).toBe('Fixed');
@@ -70,6 +72,44 @@ describe('safeError (#70)', () => {
     const safe = safeError(queryError(), { withStack: true });
     expect(safe.stack).toMatch(/^\s+at /);
     expect(safe.stack).not.toContain(SENTINEL);
+  });
+
+  it('keeps only technical code families on untrusted errors (#70)', () => {
+    const secretLike = 'sk_live_51Hsentinel0123456789';
+    for (const code of [secretLike, `whsec_${SENTINEL}`, 'rate_limit', 'abc12', 'E123SECRET']) {
+      const safe = safeError(Object.assign(new Error('x'), { code }));
+      expect(safe.code).toBeUndefined();
+    }
+    for (const code of [
+      '23505',
+      '57P01',
+      '22P02',
+      'ECONNREFUSED',
+      'EAI_AGAIN',
+      'ERR_SOCKET_CLOSED',
+    ]) {
+      expect(safeError(Object.assign(new Error('x'), { code })).code).toBe(code);
+    }
+    // A trusted class keeps its own short code (its codes are fixed by the code).
+    expect(
+      safeError(Object.assign(new FixedMessageError('Fixed'), { code: 'rate_limit' }), {
+        trusted: [FixedMessageError],
+      }).code,
+    ).toBe('rate_limit');
+    expect(
+      JSON.stringify(safeError(Object.assign(new Error('x'), { code: secretLike }))),
+    ).not.toContain('sentinel');
+  });
+
+  it('keeps PostgreSQL object names only on a database error (SQLSTATE)', () => {
+    const notDatabase = Object.assign(new Error('x'), { code: 'ECONNRESET', table: 'sk_live_x' });
+    expect(safeError(notDatabase)).toEqual({
+      name: 'Error',
+      message: 'details withheld',
+      code: 'ECONNRESET',
+    });
+    const noCode = Object.assign(new Error('x'), { constraint: `secret_${SENTINEL}` });
+    expect(JSON.stringify(safeError(noCode))).not.toContain(SENTINEL);
   });
 
   it('refuses codes and names that are not short identifiers', () => {

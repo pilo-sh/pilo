@@ -39,7 +39,7 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
         message: 'Unhandled error',
         requestId,
         // Never the raw error: its message may hold SQL parameters or a provider's answer (#70).
-        error: safeError(exception, { withStack: true }),
+        error: safeError(exception, { withStack: true, trusted: [HttpError] }),
       });
     }
 

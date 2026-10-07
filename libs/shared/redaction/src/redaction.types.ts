@@ -14,7 +14,8 @@ export interface SafeError {
   cause?: SafeError;
 }
 
-// Classes whose messages are fixed by the code, so safe to show (e.g. a domain's errors).
+// Classes whose messages and codes are fixed by the code, so safe to show (e.g. Platform's HttpError,
+// a domain's errors). Declared by each caller: nothing is trusted by default.
 export type TrustedErrorClass = abstract new (...args: never[]) => Error;
 
 export interface SafeErrorOptions {

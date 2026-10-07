@@ -3,6 +3,8 @@ import {
   SAFE_CODE_PATTERN,
   SAFE_ERROR_FIELDS,
   SAFE_IDENTIFIER_PATTERN,
+  SQLSTATE_PATTERN,
+  TECHNICAL_CODE_PATTERNS,
   WITHHELD_MESSAGE,
 } from './redaction.constants.js';
 import type { SafeError, SafeErrorOptions } from './redaction.types.js';
@@ -15,19 +17,21 @@ function stackFrames(stack: unknown): string | undefined {
   return frames.length > 0 ? frames.join('\n') : undefined;
 }
 
-// A message is shown only when the code fixed it: HTTP errors (already answered to the caller) and
-// classes the caller trusts. Any other message may carry a value: SQL and its parameters, a
-// provider's answer, a URL, an address.
-// HTTP errors are recognized by their shape, so that this module runs without Nest (billing-stripe).
-function isHttpException(error: Error): boolean {
-  const candidate = error as Error & { getStatus?: unknown; getResponse?: unknown };
-  return typeof candidate.getStatus === 'function' && typeof candidate.getResponse === 'function';
+// A message, or a free code, is kept only for classes the caller explicitly declares trusted: their
+// messages and codes are fixed by the code. Any other error, including generic framework HTTP
+// exceptions, may carry a value (SQL and its parameters, a provider's answer, a URL, a credential).
+function isTrusted(error: Error, options: SafeErrorOptions): boolean {
+  return (options.trusted ?? []).some((trusted) => error instanceof trusted);
 }
 
-function trustsMessage(error: Error, options: SafeErrorOptions): boolean {
-  return (
-    isHttpException(error) || (options.trusted ?? []).some((trusted) => error instanceof trusted)
-  );
+function keptCode(code: unknown, trusted: boolean): string | undefined {
+  if (typeof code !== 'string') {
+    return undefined;
+  }
+  if (TECHNICAL_CODE_PATTERNS.some((pattern) => pattern.test(code))) {
+    return code;
+  }
+  return trusted && SAFE_CODE_PATTERN.test(code) ? code : undefined;
 }
 
 function describe(error: unknown, options: SafeErrorOptions, depth: number): SafeError {
@@ -35,17 +39,22 @@ function describe(error: unknown, options: SafeErrorOptions, depth: number): Saf
     return { name: typeof error, message: WITHHELD_MESSAGE };
   }
   const fields = error as Error & Record<string, unknown>;
+  const trusted = isTrusted(error, options);
   const safe: SafeError = {
     name: SAFE_IDENTIFIER_PATTERN.test(error.name) ? error.name : 'Error',
-    message: trustsMessage(error, options) ? error.message : WITHHELD_MESSAGE,
+    message: trusted ? error.message : WITHHELD_MESSAGE,
   };
-  if (typeof fields['code'] === 'string' && SAFE_CODE_PATTERN.test(fields['code'])) {
-    safe.code = fields['code'];
+  const code = keptCode(fields['code'], trusted);
+  if (code) {
+    safe.code = code;
   }
-  for (const field of SAFE_ERROR_FIELDS) {
-    const value = fields[field];
-    if (typeof value === 'string' && SAFE_IDENTIFIER_PATTERN.test(value)) {
-      safe[field] = value;
+  // Object names only on a database error, whose fields the driver fills from the server.
+  if (code && SQLSTATE_PATTERN.test(code)) {
+    for (const field of SAFE_ERROR_FIELDS) {
+      const value = fields[field];
+      if (typeof value === 'string' && SAFE_IDENTIFIER_PATTERN.test(value)) {
+        safe[field] = value;
+      }
     }
   }
   const stack = options.withStack ? stackFrames(error.stack) : undefined;
