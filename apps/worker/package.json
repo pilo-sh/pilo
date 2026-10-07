@@ -17,7 +17,9 @@
     "@pilo-platform/database": "workspace:^",
     "@pilo-platform/encryption": "workspace:^",
     "@pilo-platform/jobs": "workspace:^",
+    "@pilo-platform/logging": "workspace:^",
     "@pilo-platform/notifications": "workspace:^",
+    "@pilo-platform/redaction": "workspace:^",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },

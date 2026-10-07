@@ -4915,6 +4915,9 @@ describe('Platform API', () => {
           .set(visitor(ip))
           .send({ email: 'nobody@example.com', password: `wrong-password-${attempt}` });
         expect(response.body.code).toBe('INVALID_CREDENTIALS');
+        // Counted after the answer, at most 16 at once: wait for each one on a slow machine.
+        // oxlint-disable-next-line no-await-in-loop
+        await eventually(personHits, (hits) => hits === attempt + 1);
       }
       for (let attempt = 0; attempt < 16; attempt += 1) {
         // oxlint-disable-next-line no-await-in-loop
@@ -4922,6 +4925,8 @@ describe('Platform API', () => {
           .get('/v1/me')
           .set({ ...visitor(ip), 'x-session-token': `forged-${attempt}` })
           .expect(401);
+        // oxlint-disable-next-line no-await-in-loop
+        await eventually(personHits, (hits) => hits === 4 + attempt + 1);
       }
       await eventually(personHits, (hits) => hits === 20);
       expect(await exceeded()).toEqual([]);
@@ -4931,6 +4936,8 @@ describe('Platform API', () => {
           .get('/v1/me')
           .set({ ...visitor(ip), 'x-session-token': `forged-${attempt}` })
           .expect(401);
+        // oxlint-disable-next-line no-await-in-loop
+        await eventually(personHits, (hits) => hits === 4 + attempt + 1);
       }
       // 4 wrong passwords and 30 invalid sessions, each counted once.
       await eventually(personHits, (hits) => hits === 34);
@@ -4947,6 +4954,8 @@ describe('Platform API', () => {
           .get('/v1/me')
           .set({ ...visitor(`203.0.113.${100 + attempt}`), 'x-session-token': `forged-${attempt}` })
           .expect(401);
+        // oxlint-disable-next-line no-await-in-loop
+        await eventually(personHits, (hits) => hits === attempt + 1);
       }
       await eventually(personHits, (hits) => hits === 25);
       expect(await exceeded()).toEqual([]);

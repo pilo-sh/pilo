@@ -9,3 +9,5 @@ export const JOBS_APPLICATION_NAME = 'platform-jobs';
 
 // Graceful shutdown: active jobs get this long to finish before being released for retry.
 export const JOBS_SHUTDOWN_TIMEOUT_MS = 30_000;
+
+export const JOBS_LOGGER_CONTEXT = 'Jobs';

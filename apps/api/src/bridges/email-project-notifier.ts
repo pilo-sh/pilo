@@ -6,6 +6,7 @@ import type {
   ProjectInvitationEmail,
   ProjectNotifier,
 } from '@pilo-platform/projects';
+import { safeError } from '@pilo-platform/redaction';
 
 // Connects the projects domain to the notifications domain. Failures are logged here, without
 // links or messages, and rethrown.
@@ -61,7 +62,7 @@ export class EmailProjectNotifier implements ProjectNotifier {
       this.logger.error({
         message: 'Project email could not be queued',
         emailType: email.type,
-        error: error instanceof Error ? error.message : String(error),
+        error: safeError(error),
       });
       throw error;
     }

@@ -31,6 +31,7 @@ import { adminActorOf } from './admin-actor.js';
 import { ADMIN_PRINCIPAL_LOCAL } from './api.constants.js';
 import type { AdminPrincipal } from './api.types.js';
 import { requestIdOf } from './request-id.js';
+import { safeError } from '@pilo-platform/redaction';
 
 // The status the error envelope filter will answer with.
 function statusOf(error: unknown): number {
@@ -109,7 +110,7 @@ export class AdminAuditInterceptor implements NestInterceptor {
       this.logger.error({
         message: 'Security audit event not recorded',
         requestId,
-        error: error instanceof Error ? error.message : String(error),
+        error: safeError(error),
       });
     }
   }

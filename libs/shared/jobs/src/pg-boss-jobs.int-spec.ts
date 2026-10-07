@@ -68,4 +68,57 @@ describe('PgBossJobQueue', () => {
     expect(received).toContainEqual({ value: 'hello', retryCount: 0 });
     expect(received).toContainEqual({ value: 'flaky', retryCount: 1 });
   });
+
+  it('listens to its own background errors, so they never crash the process raw (#70)', () => {
+    expect(workerBoss.listenerCount('error')).toBe(1);
+    expect(producerBoss.listenerCount('error')).toBe(1);
+  });
+
+  it('stores a safe error only, and keeps the retries (#70)', async () => {
+    const SENTINEL = 'sentinel-job-0b6e';
+    const failing: JobDefinition<{ value: string }> = {
+      name: 'tests.failing',
+      retryLimit: 1,
+      retryDelaySeconds: 1,
+      retryBackoff: false,
+      expireInSeconds: 30,
+    };
+    let attempts = 0;
+    await worker.work(failing, async () => {
+      attempts += 1;
+      // What a database driver throws: query and parameters in the message and properties.
+      throw Object.assign(new Error(`Failed query: update x set url = $1\nparams: ${SENTINEL}`), {
+        name: 'DrizzleQueryError',
+        params: [SENTINEL],
+        cause: Object.assign(new Error(`invalid input ${SENTINEL}`), {
+          code: '22P02',
+          detail: SENTINEL,
+        }),
+      });
+    });
+    const id = await producer.enqueue(failing, { value: 'x' });
+    // The first attempt and its retry both fail: the job ends failed.
+    await waitFor(() => attempts >= 2);
+    const read = async () =>
+      (
+        await pool.query<{ state: string; retry_count: number; output: unknown }>(
+          'select state, retry_count, output from pgboss.job where id = $1',
+          [id],
+        )
+      ).rows[0];
+    for (let attempt = 0; attempt < 50 && (await read())?.state !== 'failed'; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const job = await read();
+    expect(job?.state).toBe('failed');
+    expect(job?.retry_count).toBe(1);
+    expect(JSON.stringify(job?.output)).not.toContain(SENTINEL);
+    expect(job?.output).toMatchObject({
+      name: 'JobFailedError',
+      message: 'DrizzleQueryError: details withheld ← Error: details withheld (22P02)',
+    });
+    // No cause crossed into pg-boss.
+    expect(JSON.stringify(job?.output)).not.toContain('"cause"');
+  });
 });

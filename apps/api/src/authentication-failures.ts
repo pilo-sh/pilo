@@ -14,6 +14,7 @@ import {
 } from './api.constants.js';
 import type { AuthenticationFailureKind } from './api.types.js';
 import { requestIdOf } from './request-id.js';
+import { safeError } from '@pilo-platform/redaction';
 
 // Counts authentication failures and records them in the security audit log once their number
 // passes the threshold, once per window (ADR-013 § 10). Called after the response is sent: it never
@@ -85,7 +86,7 @@ export class AuthenticationFailures {
       this.logger.error({
         message: 'Authentication failures not recorded',
         requestId,
-        error: error instanceof Error ? error.message : String(error),
+        error: safeError(error),
       });
     }
   }

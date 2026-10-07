@@ -11,3 +11,4 @@ export type {
   JobsRole,
 } from './jobs.types.js';
 export { createPgBoss, installJobsSchema, PgBossJobQueue } from './pg-boss-jobs.js';
+export { JobFailedError } from './jobs.errors.js';

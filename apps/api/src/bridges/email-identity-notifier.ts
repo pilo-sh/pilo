@@ -5,6 +5,7 @@ import type {
   VerificationCode,
 } from '@pilo-platform/identity';
 import type { OutgoingEmail, QueueEmail } from '@pilo-platform/notifications';
+import { safeError } from '@pilo-platform/redaction';
 
 // Connects the identity domain to the notifications domain: codes and reset links are emailed
 // by the worker. Failures are logged here, without the code or the link, and rethrown.
@@ -46,7 +47,7 @@ export class EmailIdentityNotifier implements IdentityEmailNotifier {
       this.logger.error({
         message: 'Identity email could not be queued',
         emailType: email.type,
-        error: error instanceof Error ? error.message : String(error),
+        error: safeError(error),
       });
       throw error;
     }

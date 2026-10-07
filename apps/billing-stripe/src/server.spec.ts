@@ -116,4 +116,18 @@ describe('adapter protocol server', () => {
     expect(JSON.stringify(logs)).not.toContain('sk_test');
     expect(logs.at(-1)).toMatchObject({ method: 'POST', status: 404 });
   });
+
+  it('never logs the bearer secret, query strings nor handler errors (#70)', async () => {
+    const SENTINEL = 'sentinel-server-c4e8';
+    await call(`/v1/operations/retrievePrice?token=${SENTINEL}`, {
+      body: { credentials: { apiSecret: SENTINEL, webhookSecret: SENTINEL }, priceId: SENTINEL },
+    });
+    await call(`/v1/operations/createCheckout?x=${SENTINEL}`, {
+      body: { credentials, sale: SENTINEL },
+    });
+    const logged = JSON.stringify(logs);
+    expect(logged).not.toContain(SENTINEL);
+    expect(logged).not.toContain(SECRET);
+    expect(logs.at(-1)).toMatchObject({ method: 'POST', path: '/v1/operations/createCheckout' });
+  });
 });

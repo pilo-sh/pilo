@@ -219,9 +219,23 @@ Use stable error codes.
 
 ## Logging
 
-Logs are structured and correlation-friendly.
+Logs are structured and correlation-friendly: `requestId`, action, error code and non-secret identifiers stay.
 
-Sensitive fields must be excluded or redacted.
+Secrets never leave the process (#70, ADR-011 § 13), through two barriers:
+
+1. **Not producing them** (`libs/shared/redaction` → `safeError`). An error is reduced to its name, a message only for classes the caller explicitly trusts (Platform's `HttpError` in the error filter, billing's domain errors for webhooks and jobs; nothing by default, not even generic framework HTTP exceptions), technical codes only (SQLSTATE, Node `E…`/`ERR_…`; another code only on a trusted class), PostgreSQL object names (constraint, table) only on a database error, stack frames on request, and the same for its causes. Never SQL, parameters, `detail`, a provider's answer, a request or a credential: a database driver's error carries all of them in its message and properties. Every place that logs or stores an error uses it.
+2. **Defence in depth at the last point of output** (`redact`, `RedactingLogger` in `libs/shared/logging`): every line the API and the worker write, whoever wrote it (Platform, Nest's own exception handling, Better Auth routed to it), is redacted before it is written. Values under sensitive keys are masked in any case and at any depth (`authorization`, `cookie`, `x-session-token`, `password`, `secret`, `credentials`, `client_secret`, `token`, checkout and portal URLs…, exact names only: `tokenId` or `requestId` stay); errors become safe errors; bearer credentials and query dumps are masked in free text; stacks keep their frames only. It never excuses letting a raw error through: an arbitrary value written into free text is not recognizable.
+
+Covered outputs:
+- the API's and the worker's logs (`RedactingLogger`), including the error envelope filter, the audit and authentication-failure logs, the email bridges;
+- a failed start, an unhandled rejection or exception (`runProcess`: logged as a safe error, the process still fails);
+- an idle database connection lost, pg-boss background errors (listened, logged safely; explicit calls still reject, a worker that cannot start still fails, readiness still reports the database);
+- what pg-boss stores of a failed job (`JobFailedError`, a safe message, no cause; retries unchanged);
+- a webhook's `lastError`, reduced before it is stored;
+- Better Auth's own log lines (its text is never written: a fixed message, the level, reduced errors, the count of other arguments);
+- the migration job's and billing-stripe's JSON lines.
+
+Not covered here: email job payloads stored by pg-boss hold short-lived secrets in clear (verification codes, reset and invitation URLs): a storage question, tracked in #88.
 
 ## Database
 

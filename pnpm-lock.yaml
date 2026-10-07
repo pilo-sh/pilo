@@ -101,6 +101,9 @@ importers:
       '@pilo-platform/jobs':
         specifier: workspace:*
         version: link:../../libs/shared/jobs
+      '@pilo-platform/logging':
+        specifier: workspace:^
+        version: link:../../libs/shared/logging
       '@pilo-platform/notifications':
         specifier: workspace:*
         version: link:../../libs/domains/notifications
@@ -113,6 +116,9 @@ importers:
       '@pilo-platform/rate-limit':
         specifier: workspace:^
         version: link:../../libs/shared/rate-limit
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../../libs/shared/redaction
       '@pilo-platform/usage':
         specifier: workspace:*
         version: link:../../libs/domains/usage
@@ -168,6 +174,9 @@ importers:
       '@pilo-platform/billing-provider-protocol':
         specifier: workspace:*
         version: link:../../libs/shared/billing-provider-protocol
+      '@pilo-platform/redaction':
+        specifier: workspace:*
+        version: link:../../libs/shared/redaction
       stripe:
         specifier: ^23.0.0
         version: 23.0.0(@types/node@22.20.5)
@@ -201,9 +210,15 @@ importers:
       '@pilo-platform/jobs':
         specifier: workspace:^
         version: link:../../libs/shared/jobs
+      '@pilo-platform/logging':
+        specifier: workspace:^
+        version: link:../../libs/shared/logging
       '@pilo-platform/notifications':
         specifier: workspace:^
         version: link:../../libs/domains/notifications
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../../libs/shared/redaction
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -296,6 +311,9 @@ importers:
       '@pilo-platform/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../../shared/redaction
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -495,6 +513,9 @@ importers:
       '@pilo-platform/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../../shared/redaction
       better-auth:
         specifier: ^1.7.7
         version: 1.7.7(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1))(pg@8.23.1)(vitest@4.1.11(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.15)(yaml@2.9.0)))
@@ -795,6 +816,9 @@ importers:
       '@pilo-platform/config':
         specifier: workspace:^
         version: link:../config
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../redaction
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -865,6 +889,9 @@ importers:
       '@pilo-platform/config':
         specifier: workspace:^
         version: link:../config
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../redaction
       pg-boss:
         specifier: ^12.36.0
         version: 12.36.0(@opentelemetry/api@1.9.1)
@@ -884,6 +911,31 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+
+  libs/shared/logging:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.1.2
+        version: 12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../redaction
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+    devDependencies:
+      '@pilo-platform/database':
+        specifier: workspace:^
+        version: link:../database
+      '@pilo-platform/testing':
+        specifier: workspace:^
+        version: link:../testing
+      drizzle-orm:
+        specifier: ^0.45.3
+        version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
 
   libs/shared/rate-limit:
     dependencies:
@@ -913,6 +965,8 @@ importers:
         specifier: workspace:^
         version: link:../testing
 
+  libs/shared/redaction: {}
+
   libs/shared/testing:
     dependencies:
       '@testcontainers/postgresql':
@@ -939,6 +993,9 @@ importers:
       '@pilo-platform/jobs':
         specifier: workspace:^
         version: link:../../libs/shared/jobs
+      '@pilo-platform/redaction':
+        specifier: workspace:^
+        version: link:../../libs/shared/redaction
 
 packages:
 

@@ -519,6 +519,9 @@ describe('security audit log', () => {
     for (let attempt = 0; attempt < 20; attempt += 1) {
       // oxlint-disable-next-line no-await-in-loop
       await failAuthentication(attempt);
+      // Counted after the answer, at most 16 at once: wait for each one on a slow machine.
+      // oxlint-disable-next-line no-await-in-loop
+      await eventually(counted, (hits) => hits === attempt + 1);
     }
     await eventually(counted, (hits) => hits === 20);
     // At the threshold, nothing yet: each failure counted once (the guard's 401 is not counted twice).
@@ -526,6 +529,9 @@ describe('security audit log', () => {
     for (let attempt = 20; attempt < 50; attempt += 1) {
       // oxlint-disable-next-line no-await-in-loop
       await failAuthentication(attempt);
+      // Counted after the answer, at most 16 at once: wait for each one on a slow machine.
+      // oxlint-disable-next-line no-await-in-loop
+      await eventually(counted, (hits) => hits === attempt + 1);
     }
     await eventually(counted, (hits) => hits === 50);
     await eventually(count, (total) => total - before === 1);

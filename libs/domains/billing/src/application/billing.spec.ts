@@ -17,6 +17,7 @@ import { ConfigureBillingProvider } from './configure-billing-provider.js';
 import { DeletePriceMapping } from './delete-price-mapping.js';
 import { GetBillingProvider } from './get-billing-provider.js';
 import { ListPriceMappings } from './list-price-mappings.js';
+import { ProviderUnavailableError } from '../domain/errors.js';
 import { ProcessWebhookEvent } from './process-webhook-event.js';
 import { ProviderAccess } from './provider-access.js';
 import { PutPriceMapping } from './put-price-mapping.js';
@@ -322,11 +323,61 @@ describe('webhook inbox', () => {
     );
     expect(context.events.rows.map((row) => [row.status, row.attempts, row.lastError])).toEqual([
       ['IGNORED', 1, null],
-      ['FAILED', 1, 'provider unreachable'],
+      // An arbitrary error's message is not kept: it may carry a value (#70).
+      ['FAILED', 1, 'Error: details withheld'],
     ]);
     // Done events are never processed again.
     await process.execute({ webhookEventId: ignored! });
     expect(context.events.rows[0]?.attempts).toBe(1);
     expect(handled).toHaveLength(1);
+  });
+  it('stores a safe diagnostic only, before the event is saved (#70)', async () => {
+    const context = setup();
+    await context.configure.execute({
+      key: 'stripe-a',
+      provider: 'stripe',
+      apiSecret: 'sk_pilo_a',
+      webhookSecret: 'whsec_a',
+    });
+    await context.receive.execute({
+      ...webhook('evt_9'),
+      rawBody: Buffer.from(JSON.stringify({ id: 'evt_9', type: 'x', kind: 'CHECKOUT_UPDATED' })),
+    });
+    const [id] = context.events.rows.map((row) => row.id);
+    const SENTINEL = 'sentinel-secret-7f3a';
+    // What a database driver throws: the query and its parameters in the message and properties.
+    const queryError = Object.assign(
+      new Error(
+        `Failed query: update checkouts set url = $1\nparams: https://pay.example/${SENTINEL}`,
+      ),
+      {
+        name: 'DrizzleQueryError',
+        params: [SENTINEL],
+        cause: Object.assign(new Error(`duplicate key ${SENTINEL}`), {
+          code: '23505',
+          constraint: 'checkouts_pkey',
+          detail: `Key (url)=(${SENTINEL}) already exists.`,
+        }),
+      },
+    );
+    const failing = (error: Error) =>
+      new ProcessWebhookEvent(context.events, {
+        CHECKOUT_UPDATED: async () => {
+          throw error;
+        },
+      });
+    await expect(failing(queryError).execute({ webhookEventId: id! })).rejects.toBe(queryError);
+    const stored = context.events.rows[0]?.lastError ?? '';
+    expect(stored).not.toContain(SENTINEL);
+    expect(stored).toBe(
+      'DrizzleQueryError: details withheld ← Error: details withheld (23505, checkouts_pkey)',
+    );
+    // A billing error with a message fixed by the code stays readable.
+    await expect(
+      failing(new ProviderUnavailableError('rate_limit')).execute({ webhookEventId: id! }),
+    ).rejects.toThrow();
+    expect(context.events.rows[0]?.lastError).toBe(
+      'Error: The payment provider failed (rate_limit) (rate_limit)',
+    );
   });
 });

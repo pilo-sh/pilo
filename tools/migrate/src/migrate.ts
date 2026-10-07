@@ -7,6 +7,7 @@ import {
 import { installJobsSchema } from '@pilo-platform/jobs';
 import { MIGRATE_SERVICE_NAME } from './migrate.constants.js';
 import type { MigrateLogLevel } from './migrate.types.js';
+import { safeError } from '@pilo-platform/redaction';
 
 // One-shot migration runner (docs/DEPLOY.md → Migration job): executed once per release,
 // before the API and workers are deployed. A non-zero exit code aborts the release.
@@ -37,7 +38,7 @@ try {
   log('info', 'Database migrations applied');
 } catch (error) {
   log('error', 'Database migrations failed', {
-    error: error instanceof Error ? error.message : String(error),
+    error: safeError(error),
   });
   process.exitCode = 1;
 }

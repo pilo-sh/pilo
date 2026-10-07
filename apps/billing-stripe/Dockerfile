@@ -16,7 +16,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
   && cp -a package.json pnpm-workspace.yaml node_modules /out/ \
   && mkdir -p /out/apps /out/libs/shared \
   && cp -a apps/billing-stripe /out/apps/ \
-  && cp -a libs/shared/billing-provider-protocol /out/libs/shared/ \
+  && cp -a libs/shared/billing-provider-protocol libs/shared/redaction /out/libs/shared/ \
   && find /out/apps /out/libs -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
   && rm -f /out/apps/billing-stripe/Dockerfile
 

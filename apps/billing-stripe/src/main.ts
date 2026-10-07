@@ -1,5 +1,6 @@
 import { SHUTDOWN_TIMEOUT_MS } from './adapter.constants.js';
 import { loadAdapterConfig } from './config.js';
+import { createAdapterLog } from './adapter-log.js';
 import { createAdapterServer } from './server.js';
 import { stripeHandlers } from './stripe/stripe-handlers.js';
 
@@ -8,13 +9,7 @@ import { stripeHandlers } from './stripe/stripe-handlers.js';
 function bootstrap(): void {
   const config = loadAdapterConfig(process.env);
   const verbose = config.logLevel === 'debug' || config.logLevel === 'info';
-  const log = (entry: Record<string, unknown>) => {
-    if (verbose) {
-      process.stdout.write(
-        `${JSON.stringify({ timestamp: new Date().toISOString(), service: 'billing-stripe', ...entry })}\n`,
-      );
-    }
-  };
+  const log = createAdapterLog(verbose, (line) => process.stdout.write(line));
   const server = createAdapterServer({ secret: config.secret, handlers: stripeHandlers(), log });
   server.listen(config.port, () => log({ message: 'billing-stripe listening', port: config.port }));
   // Graceful shutdown: stop accepting, let in-flight calls finish, exit.

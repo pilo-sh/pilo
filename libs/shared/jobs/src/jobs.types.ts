@@ -1,3 +1,5 @@
+import type { TrustedErrorClass } from '@pilo-platform/redaction';
+
 // A kind of background job and its retry policy, declared by the domain that owns it.
 export interface JobDefinition<TData extends object> {
   // Unique queue name, e.g. `notifications.deliver-email`.
@@ -6,6 +8,9 @@ export interface JobDefinition<TData extends object> {
   retryDelaySeconds: number;
   retryBackoff: boolean;
   expireInSeconds: number;
+  // Error classes whose messages are fixed by the code: a failed job keeps them in its stored
+  // error; any other message is withheld (#70).
+  trustedErrors?: readonly TrustedErrorClass[];
   // Type marker only: never set at runtime.
   readonly data?: TData;
 }

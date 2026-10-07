@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@pilo-platform/billing-provider-protocol": "workspace:*",
+    "@pilo-platform/redaction": "workspace:*",
     "stripe": "^23.0.0",
     "zod": "^4.6.5"
   },

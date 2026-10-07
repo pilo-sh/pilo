@@ -23,6 +23,7 @@
     "@pilo-platform/http": "workspace:^",
     "@pilo-platform/ids": "workspace:^",
     "@pilo-platform/rate-limit": "workspace:^",
+    "@pilo-platform/redaction": "workspace:^",
     "better-auth": "^1.7.7",
     "drizzle-orm": "^0.45.3",
     "kysely": "^0.29.6",
