@@ -219,6 +219,8 @@ A security audit log records:
 
 Platform records the subject as given, an identifier of the issuer's side: it never links it to the instance's own users. The log records no secret, no token and no credential value.
 
+Implemented (#76): table `security_audit_events` (`libs/shared/audit`), append only (a trigger refuses updates and deletions); admin operations recorded by an interceptor after the guard, successes and failures alike; key creation (`api_key.created`: requested, delegable and granted scopes, expiry, key id) and revocation (`api_key.revoked`) named by the controller; more than 20 authentication failures from one caller address within 10 minutes recorded once per window. A key's expiry is recorded at its creation: expiring is passive, and using an expired key is an authentication failure.
+
 ### 11. Negative security test suite
 
 A permanent suite attacks the API as an outsider would.

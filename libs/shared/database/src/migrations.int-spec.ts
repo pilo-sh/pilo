@@ -77,6 +77,7 @@ describe('runMigrations', () => {
       'purchases',
       'rate_limit_counters',
       'roles',
+      'security_audit_events',
       'subscriptions',
       'usage_accounts',
       'usage_daily_aggregates',

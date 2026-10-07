@@ -86,6 +86,7 @@ describe('AdminTokenVerifier (ADR-013 § 5)', () => {
       subject: 'usr_1',
       clientId: 'console-bff',
       actor: 'console-bff',
+      audience: AUDIENCE,
       tokenId: 'tok_1',
       scopes: ['admin.billing.read', 'admin.billing.configure'],
     });
@@ -171,6 +172,7 @@ describe('AdminTokenVerifier (ADR-013 § 5)', () => {
       issuer: POLICY.issuer,
       subject: 'ci-bot',
       clientId: 'ci-bot',
+      audience: AUDIENCE,
       tokenId: 'tok_2',
       scopes: ['admin.catalog.read'],
     });

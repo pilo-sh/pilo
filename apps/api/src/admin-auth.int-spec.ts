@@ -351,3 +351,169 @@ describe('API key delegation', () => {
     );
   });
 });
+
+// The audit events of one request.
+const eventsOf = async (requestId: string) =>
+  (
+    await pool.query<Record<string, unknown>>(
+      'select * from security_audit_events where request_id = $1 order by occurred_at',
+      [requestId],
+    )
+  ).rows;
+
+// The security audit log (ADR-013 § 10): attributed from the token, never storing it.
+describe('security audit log', () => {
+  it('records a key creation as a delegation, attributed from the token', async () => {
+    const credential = await token(
+      'admin.api-keys.manage admin.api-keys.grant.usage.write admin.api-keys.grant.usage.read',
+    );
+    const created = await http()
+      .post('/v1/admin/api-keys')
+      .set({ ...bearer(credential), 'x-request-id': 'audit-create' })
+      .send({ name: 'Worker', scopes: ['usage.write'], expiresAt: '2030-01-01T00:00:00.000Z' })
+      .expect(201);
+    const [event] = await eventsOf('audit-create');
+    expect(event).toMatchObject({
+      event: 'api_key.created',
+      action: 'POST /v1/admin/api-keys',
+      resource: '/v1/admin/api-keys',
+      result: 'success',
+      status: 201,
+      credential: 'admin_token',
+      issuer: ISSUER,
+      subject: 'usr_1',
+      client_id: 'console-bff',
+      actor: 'console-bff',
+      audience: `${AUDIENCE_PREFIX}${INSTANCE_ID}`,
+      token_id: expect.stringMatching(/^tok_/),
+      required_scope: 'admin.api-keys.manage',
+      details: {
+        requestedScopes: ['usage.write'],
+        delegableScopes: ['usage.read', 'usage.write'],
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        apiKeyId: created.body.id,
+        grantedScopes: ['usage.write'],
+      },
+    });
+    // Neither the admin token nor the new key's secret is stored.
+    const stored = JSON.stringify(await eventsOf('audit-create'));
+    expect(stored).not.toContain(credential);
+    expect(stored).not.toContain(created.body.secret);
+  });
+
+  it('records a refused delegation and other admin operations, with their scope', async () => {
+    await http()
+      .post('/v1/admin/api-keys')
+      .set({
+        ...bearer(await token('admin.api-keys.manage admin.api-keys.grant.usage.write')),
+        'x-request-id': 'audit-refused',
+      })
+      .send({ name: 'Too much', scopes: ['usage.write', 'billing.manage'] })
+      .expect(403);
+    expect(await eventsOf('audit-refused')).toMatchObject([
+      {
+        event: 'api_key.created',
+        result: 'failure',
+        status: 403,
+        details: {
+          requestedScopes: ['usage.write', 'billing.manage'],
+          delegableScopes: ['usage.write'],
+        },
+      },
+    ]);
+    await http()
+      .get('/v1/admin/api-keys')
+      .set({ ...bearer(await token('admin.api-keys.read')), 'x-request-id': 'audit-list' })
+      .expect(200);
+    expect(await eventsOf('audit-list')).toMatchObject([
+      {
+        event: 'admin.operation',
+        action: 'GET /v1/admin/api-keys',
+        result: 'success',
+        status: 200,
+        required_scope: 'admin.api-keys.read',
+        details: {},
+      },
+    ]);
+  });
+
+  it('records revocations', async () => {
+    const manage = bearer(await token('admin.api-keys.manage admin.api-keys.grant.catalog.read'));
+    const { body } = await http()
+      .post('/v1/admin/api-keys')
+      .set(manage)
+      .send({ name: 'Short', scopes: ['catalog.read'] })
+      .expect(201);
+    await http()
+      .delete(`/v1/admin/api-keys/${body.id}`)
+      .set({ ...manage, 'x-request-id': 'audit-revoke' })
+      .expect(204);
+    expect(await eventsOf('audit-revoke')).toMatchObject([
+      {
+        event: 'api_key.revoked',
+        action: 'DELETE /v1/admin/api-keys/:id',
+        resource: `/v1/admin/api-keys/${body.id}`,
+        status: 204,
+        details: { apiKeyId: body.id },
+      },
+    ]);
+  });
+
+  it('is append only', async () => {
+    await http()
+      .get('/v1/admin/api-keys')
+      .set({ ...bearer(await token('admin.api-keys.read')), 'x-request-id': 'audit-immutable' })
+      .expect(200);
+    await expect(
+      pool.query(
+        `update security_audit_events set subject = 'someone' where request_id = 'audit-immutable'`,
+      ),
+    ).rejects.toThrow(/append only/);
+    await expect(
+      pool.query(`delete from security_audit_events where request_id = 'audit-immutable'`),
+    ).rejects.toThrow(/append only/);
+  });
+
+  it('records authentication failures beyond the threshold, once per window', async () => {
+    const count = async () =>
+      Number(
+        (
+          await pool.query<{ count: string }>(
+            `select count(*) from security_audit_events where event = 'authentication.failures_exceeded'`,
+          )
+        ).rows[0]?.count,
+      );
+    // A fresh window: the suites above already failed authentication from this address.
+    await pool.query('delete from rate_limit_counters');
+    const before = await count();
+    for (let attempt = 0; attempt < 19; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop
+      await http()
+        .get('/v1/admin/api-keys')
+        .set(bearer(`wrong-${attempt}`))
+        .expect(401);
+    }
+    // At the threshold, nothing yet.
+    expect((await count()) - before).toBe(0);
+    for (let attempt = 19; attempt < 50; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop
+      await http()
+        .get('/v1/admin/api-keys')
+        .set(bearer(`wrong-${attempt}`))
+        .expect(401);
+    }
+    expect((await count()) - before).toBe(1);
+    const [event] = (
+      await pool.query<Record<string, unknown>>(
+        `select * from security_audit_events where event = 'authentication.failures_exceeded' order by occurred_at desc limit 1`,
+      )
+    ).rows;
+    expect(event).toMatchObject({
+      result: 'failure',
+      status: 401,
+      credential: null,
+      details: { threshold: 20, windowSeconds: 600, address: expect.any(String) },
+    });
+    expect(JSON.stringify(event)).not.toContain('wrong-');
+  });
+});

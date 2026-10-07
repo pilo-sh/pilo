@@ -30,6 +30,7 @@ export interface AdminPrincipal {
   clientId: string;
   // The acting service of a delegation (act.sub).
   actor?: string;
+  audience: string;
   tokenId: string;
   scopes: readonly string[];
 }

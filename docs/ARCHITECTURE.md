@@ -94,6 +94,7 @@ It contains:
 - serialization;
 - OpenAPI;
 - health endpoints;
+- authentication and authorization of every route (`InstanceAuthGuard`), and the security audit of admin operations (`AdminAuditInterceptor`, `libs/shared/audit`);
 - module composition.
 
 It contains no business rules, use cases, or direct access to business tables.

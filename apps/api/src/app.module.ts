@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ApiKeysModule } from '@pilo-platform/api-keys';
+import { AuditModule } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
 import { CatalogModule } from '@pilo-platform/catalog';
 import { ContactModule } from '@pilo-platform/contact';
@@ -15,6 +16,7 @@ import { ProjectsModule } from '@pilo-platform/projects';
 import { UsageModule } from '@pilo-platform/usage';
 import { BillingAdaptersModule, BillingModule } from '@pilo-platform/billing';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
+import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import { ApiDocs } from './api-docs.js';
 import { ApiDocsController } from './api-docs.controller.js';
@@ -37,6 +39,7 @@ export class AppModule {
         // The API only enqueues: jobs are consumed by apps/worker.
         JobsModule.forRoot({ ...config.jobs, role: 'producer' }),
         RateLimitModule,
+        AuditModule,
         DomainBridgesModule,
         ApiKeysModule,
         IdentityModule.forRoot({ authSecret: config.authSecret }),
@@ -61,6 +64,7 @@ export class AppModule {
         },
         { provide: APP_GUARD, useClass: InstanceAuthGuard },
         { provide: APP_FILTER, useClass: ErrorEnvelopeFilter },
+        { provide: APP_INTERCEPTOR, useClass: AdminAuditInterceptor },
       ],
     };
   }

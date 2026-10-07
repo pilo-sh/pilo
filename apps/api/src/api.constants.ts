@@ -89,6 +89,19 @@ export const JWKS_REFETCH_COOLDOWN_MS = 30_000;
 export const JWKS_FETCH_TIMEOUT_MS = 5000;
 export const JWKS_MAX_BYTES = 64 * 1024;
 
+// Authentication failures from one caller address beyond this many per window are recorded once in
+// the security audit log (ADR-013 § 10), using the rate limiter's counters.
+export const AUTHENTICATION_FAILURES_RULE = {
+  name: 'authentication-failures',
+  limit: 20,
+  windowSeconds: 600,
+} as const;
+export const AUTHENTICATION_FAILURES_AUDITED_RULE = {
+  name: 'authentication-failures-audited',
+  limit: 1,
+  windowSeconds: 600,
+} as const;
+
 // Where the instance guard leaves the admin principal of an admin request (Express response
 // locals), for the audit (#76). Never the token.
 export const ADMIN_PRINCIPAL_LOCAL = 'adminPrincipal';

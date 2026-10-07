@@ -1,8 +1,11 @@
 export { AuthenticatedApiKeyId } from './api-key.js';
 export { ApiClientIpHeader, ClientIp } from './client-ip.js';
 export { HttpError } from './http-error.js';
+export { AuditTrailOf } from './audit-trail.js';
 export {
   ADMIN_AREAS,
+  AUDIT_DETAILS_LOCAL,
+  AUDIT_EVENT_LOCAL,
   ROUTE_SCOPE_METADATA,
   ADMIN_SECURITY_SCHEME,
   GRANTABLE_RUNTIME_SCOPES_LOCAL,
@@ -19,6 +22,8 @@ export {
 } from './http.constants.js';
 export type {
   AdminArea,
+  AuditTrail,
+  AuditTrailDetails,
   AdminScopeName,
   RuntimeArea,
   RuntimeScopeName,

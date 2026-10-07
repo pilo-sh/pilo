@@ -82,6 +82,7 @@ export class AdminTokenVerifier {
         subject: claims.sub,
         clientId: claims.client_id,
         ...(claims.act ? { actor: claims.act.sub } : {}),
+        audience: claims.aud,
         tokenId: claims.jti,
         scopes: claims.scope.split(' ').filter((scope) => scope !== ''),
       };

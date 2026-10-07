@@ -2,7 +2,9 @@ import 'reflect-metadata';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AuthenticateApiKey } from '@pilo-platform/api-keys';
+import type { AuditLog } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
+import type { RateLimiter } from '@pilo-platform/rate-limit';
 import { ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo-platform/http';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminTokenVerifier } from './admin-token-verifier.js';
@@ -19,6 +21,9 @@ function contextFor(metadata: Record<string, unknown>, credential?: string): Exe
     Reflect.defineMetadata(key, value, handler);
   }
   const request = {
+    method: 'GET',
+    path: '/v1/test',
+    ip: '203.0.113.1',
     header: (name: string) =>
       name === 'authorization' && credential ? `Bearer ${credential}` : undefined,
   };
@@ -49,6 +54,8 @@ function guard(adminSecret: string | null = ADMIN_SECRET) {
       new Reflector(),
       apiKeys as unknown as AuthenticateApiKey,
       adminTokens as unknown as AdminTokenVerifier,
+      { consume: vi.fn(async () => undefined) } as RateLimiter,
+      { record: vi.fn(async () => undefined) } as AuditLog,
       { adminSecret: adminSecret ?? undefined } as ApiConfig,
     ),
   };

@@ -809,10 +809,22 @@ describe('Platform API', () => {
     it('lets the transitional admin secret delegate every runtime scope', async () => {
       const created = await http()
         .post('/v1/admin/api-keys')
-        .set(admin)
+        .set({ ...admin, 'x-request-id': 'audit-admin-secret' })
         .send({ name: 'Everything', scopes: ALL_RUNTIME_SCOPES })
         .expect(201);
       expect(created.body.scopes).toEqual(ALL_RUNTIME_SCOPES);
+      // Audited as the admin secret: no subject to attribute it to (ADR-013 § 13).
+      const { rows } = await pool.query(
+        `select credential, subject, token_id, details from security_audit_events where request_id = 'audit-admin-secret'`,
+      );
+      expect(rows).toEqual([
+        {
+          credential: 'admin_secret',
+          subject: null,
+          token_id: null,
+          details: expect.objectContaining({ grantedScopes: ALL_RUNTIME_SCOPES }),
+        },
+      ]);
     });
 
     it('returns the secret once and lists keys without secret or hash', async () => {
