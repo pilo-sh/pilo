@@ -1,0 +1,5 @@
+# Accepted findings of the image scan (scripts/image-scan.sh, #69). Each entry needs an id, a
+# statement (why it does not apply, or why it waits) and an expired_at date: an expired entry blocks
+# again. Empty: nothing is accepted.
+vulnerabilities: []
+secrets: []

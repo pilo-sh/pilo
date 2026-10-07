@@ -62,11 +62,13 @@ git tag vX.Y.Z (on main)
   ↓
 Release workflow (.github/workflows/release.yml)
   ↓
-build the image once
+build the image once, push it untagged      ← the digest is the deployment identity
   ↓
-push ghcr.io/pilo-sh/platform:X.Y.Z
+acceptance and blocking scan of that digest, pulled from the registry
   ↓
-registry returns the digest   ← deployment identity
+tag X.Y.Z on that digest (by reference, never rebuilt; checked to be the same digest)
+  ↓
+signature of that digest                    (pending: decided with Control, see Supply chain)
   ↓
 release.json + GitHub release
   ↓
@@ -79,8 +81,8 @@ Rules:
 
 - **One version, one digest, forever.** `X.Y.Z` designates exactly one digest. The authority is Control's Component Registry, which refuses a second digest for a registered version; the workflow's own check is only a guard (two pipelines racing, or a manual push, could still reach the registry). A new artifact needs a new version.
 - **The digest is the identity.** Instances run `ghcr.io/pilo-sh/platform@sha256:…`, never `platform:X.Y.Z`; the version tag is for human discovery. Nothing deploys `latest` or a mutable tag.
-- **Accepted before published.** The release workflow runs the image acceptance (below) before pushing anything.
-- **Build once.** The same image goes to every instance; nothing is rebuilt for an environment.
+- **Accepted and scanned before published.** The image is pushed once, untagged; the acceptance (below) and the blocking scan run on that exact digest, pulled back from the registry. Only then does the version tag point at it. A refused digest stays untagged and unregistered: nothing deploys it.
+- **Build once.** The image accepted, scanned, tagged and described is the one built once: nothing is rebuilt after validation, nor for an environment.
 - **Publishing deploys nothing.** Registering a release and moving a channel are separate from any instance: an instance changes version only when Control's desired state changes explicitly.
 - **The pipeline publishes, never the runtime.** A running Platform registers nothing in Control.
 - Pull requests and `main` build the image in CI (`Container image` job) without pushing it.
@@ -111,6 +113,26 @@ Rules:
 `provides` and `requires` map protocols to versions (`billing-stripe` provides `{ "billing-provider": "v1" }`). `platform` declares none yet: a release never claims a protocol it does not serve.
 
 Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`, release job only): the repository and the image both live in the `pilo-io` organization, so the release chain stores no credential. The image also carries build provenance and an SBOM.
+
+## Supply chain
+
+**Scan** (`scripts/image-scan.sh`, Trivy pinned by digest), the same on every pull request (`Container images` job) and in each release workflow, on the digest about to be published:
+
+- **blocking**: any CRITICAL or HIGH vulnerability with a fix available, in system packages or Node dependencies, and any secret found in the image;
+- **reported, not blocking**: vulnerabilities without a fix and lower severities;
+- **exceptions**: `.trivyignore.yaml`, each with a statement and an expiry date (an expired one blocks again); empty.
+
+**Image hardening** (both components):
+
+- the base system's security fixes are applied at build;
+- no package manager at runtime: npm, corepack and yarn are removed (the image only runs `node`);
+- no development tool: better-auth's optional peers resolve to the workspace's drizzle-kit and vitest (and vite, tsx, esbuild with them); they are removed from the `platform` image. The image acceptance checks both. Resolving optional peers outside the workspace root, so that they never reach a production install, is a dependency change of its own (#94).
+
+**Provenance and SBOM**: attached to the image by the build (`provenance: true`, `sbom: true`).
+
+**Signature**: pending. The images will be signed on the published digest, in the release workflow. Whether keyless (cosign with the workflow's OIDC identity, Sigstore's public transparency log, which records the private repository's name, workflow, tag and commit) or with a key held by Pilo is decided with Control, which verifies before deploying. The exact verification command will be documented here. **Control does not verify signatures today**: implementing it belongs to its repository.
+
+**What CI proves, and what only a release proves**: every pull request proves the build, the acceptance and the blocking scan of both images. Pushing by digest, tagging that digest and, later, signing it run only in a real release (a tag on `main`, decided explicitly).
 
 ## Image
 

@@ -105,6 +105,11 @@ sleep 3
 echo "5. no provider SDK in the platform image (ADR-010)"
 docker exec "$RUN-api" sh -c '! ls node_modules/.pnpm | grep -q "^stripe@"' || fail "stripe SDK in the image"
 
+echo "5c. no development tool nor package manager in the image (#69)"
+docker exec "$RUN-api" sh -c '! ls node_modules/.pnpm | grep -qE "^(drizzle-kit|vitest|vite|tsx|esbuild)@" \
+  && test ! -e /usr/local/lib/node_modules/npm && ! command -v npm > /dev/null' \
+  || fail "development tools or a package manager in the image"
+
 echo "5b. processes run as non-root"
 for role in api worker; do
   [ "$(docker exec "$RUN-$role" id -u)" != 0 ] || fail "$role runs as root"

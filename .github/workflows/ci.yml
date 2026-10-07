@@ -98,3 +98,8 @@ jobs:
         run: scripts/billing-stripe-acceptance.sh billing-stripe:ci
       - name: Acceptance of platform, with its billing-stripe adapter
         run: scripts/image-acceptance.sh platform:ci billing-stripe:ci
+      # The release workflows run the same scan on the digest they publish (#69).
+      - name: Scan of billing-stripe (blocking)
+        run: scripts/image-scan.sh billing-stripe:ci
+      - name: Scan of platform (blocking)
+        run: scripts/image-scan.sh platform:ci

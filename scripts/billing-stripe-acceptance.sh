@@ -22,6 +22,10 @@ echo "1. contains the adapter only: no Platform code"
 docker run --rm "$IMAGE" sh -c 'test ! -e apps/api && test ! -e apps/worker && test ! -e libs/domains' \
   || fail "Platform code in the adapter image"
 
+echo "1b. no package manager in the image (#69)"
+docker run --rm --entrypoint sh "$IMAGE" -c 'test ! -e /usr/local/lib/node_modules/npm && ! command -v npm > /dev/null' \
+  || fail "a package manager in the adapter image"
+
 echo "2. refuses to start without its secret"
 if docker run --rm "$IMAGE" > /dev/null 2>&1; then fail "started without BILLING_ADAPTER_SECRET"; fi
 

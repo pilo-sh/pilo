@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # go-containerregistry's crane, pinned by digest: tags a digest by reference, never rebuilds.
+  CRANE: gcr.io/go-containerregistry/crane@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1
   IMAGE: ghcr.io/pilo-sh/billing-stripe
 
 jobs:
@@ -49,32 +51,45 @@ jobs:
             echo "::error::$IMAGE:${{ steps.version.outputs.version }} already exists: release a new version"
             exit 1
           fi
-      - name: Build for acceptance
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: apps/billing-stripe/Dockerfile
-          load: true
-          tags: billing-stripe:release
-          cache-from: type=gha,scope=billing-stripe
-          cache-to: type=gha,mode=max,scope=billing-stripe
-      - name: Acceptance before anything is published
-        run: scripts/billing-stripe-acceptance.sh billing-stripe:release
-      - name: Build and push
+      # One build per release (#69): pushed once, untagged and by digest, with its provenance and
+      # SBOM. What is accepted, scanned, tagged and described below is that exact digest; nothing
+      # is rebuilt after validation. A refused digest stays untagged and unregistered: never deployed.
+      - name: Build and push by digest, untagged
         id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: apps/billing-stripe/Dockerfile
-          push: true
           cache-from: type=gha,scope=billing-stripe
+          cache-to: type=gha,mode=max,scope=billing-stripe
           provenance: true
           sbom: true
-          tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
+      - name: The published digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          echo "REFERENCE=$IMAGE@$DIGEST" >> "$GITHUB_ENV"
+          docker pull "$IMAGE@$DIGEST"
+      - name: Acceptance of the published digest
+        run: scripts/billing-stripe-acceptance.sh "$REFERENCE"
+      - name: Scan of the published digest (blocking)
+        run: scripts/image-scan.sh "$REFERENCE"
+      # The version tag points at the accepted digest: tagged by reference with crane, never rebuilt,
+      # and checked to designate exactly that digest.
+      - name: Tag the accepted digest
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          crane() { docker run --rm -v "$HOME/.docker:/root/.docker:ro" "$CRANE" "$@"; }
+          crane tag "$IMAGE@$DIGEST" "$VERSION"
+          tagged="$(crane digest "$IMAGE:$VERSION")"
+          [ "$tagged" = "$DIGEST" ] || { echo "::error::$IMAGE:$VERSION is $tagged, not the accepted $DIGEST"; exit 1; }
       # The technical release, as Control's Component Registry knows it (componentId, version,
       # digest, provides, requires). Registering it and promoting a channel come with Control's
       # routes; until then it is published with the GitHub release.
