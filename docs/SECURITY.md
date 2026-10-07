@@ -145,8 +145,9 @@ Network location is never sufficient trust: every request carries a credential, 
 
 This is the current state. The target is ADR-013, before the first paying customer:
 - `ADMIN_SECRET` is removed; while it is configured, it remains a static root token for the whole admin API, held by the deployer;
-- **session tokens hashed at rest**; today Better Auth stores them as issued;
 - a **security audit log**.
+
+Sessions at rest (ADR-013 § 9): Better Auth's session tokens are stored only as `sha256:<hex>` of the token, through a wrapper of its database adapter (`hashed-session-tokens.ts`). The opaque token is returned once to the caller and never stored; a value read from the database and presented as a token is hashed again and matches nothing. Revocation on password reset and sign-out are unchanged. Platform's first deployed release already hashes sessions; the migration that introduced it only hashes the sessions of development databases in place. A release that ignores the hashing is **never an approved rollback target**: it would look sessions up by the value it reads, so it would accept a stored hash as a session token.
 
 Already in place: every route declares its audience, an undeclared route is refused to everyone (default deny), and a permanent **negative security test suite** covers authentication, function-level and object-level authorization (`docs/TESTING.md` → Negative security suite).
 

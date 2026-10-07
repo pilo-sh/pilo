@@ -1,5 +1,6 @@
 import 'reflect-metadata';
-import { createHmac, generateKeyPairSync } from 'node:crypto';
+import { createHash, createHmac, generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import {
   Global,
   type INestApplication,
@@ -75,6 +76,9 @@ function configFor(databaseUrl: string) {
     BILLING_ADAPTER_STRIPE_SECRET: STRIPE_ADAPTER_SECRET,
   });
 }
+
+// The stored form of a session token (ADR-013 § 9).
+const sha256 = (token: string) => `sha256:${createHash('sha256').update(token).digest('hex')}`;
 
 // Usage happens on the run's real clock (subscriptions start now): one fixed instant, so a
 // retry keeps the same content.
@@ -659,6 +663,15 @@ describe('Platform API', () => {
     }
     throw new Error('the worker did not process the inbox');
   };
+
+  // Sessions at rest (ADR-013 § 9): what the database holds for an account, and a person's headers.
+  const storedTokens = async (accountId: string) =>
+    (
+      await pool.query<{ token: string }>('select token from auth_sessions where user_id = $1', [
+        accountId,
+      ])
+    ).rows.map((row) => row.token);
+  const asPerson = (token: string) => ({ ...runtime(), 'x-session-token': token });
 
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
@@ -1279,6 +1292,54 @@ describe('Platform API', () => {
         .expect(200);
       return verified.body as { session: { token: string }; account: { id: string } };
     };
+
+    // ADR-013 § 9: a database read yields no usable session.
+    describe('sessions at rest', () => {
+      it('stores only a hash of the session token', async () => {
+        const { session, account } = await signUpAndVerify();
+        expect(await storedTokens(account.id)).toEqual([sha256(session.token)]);
+        await http().get('/v1/me').set(asPerson(session.token)).expect(200);
+      });
+
+      it('never accepts the stored value read from the database as a session', async () => {
+        const { account } = await signUpAndVerify();
+        const [leaked] = await storedTokens(account.id);
+        const refused = await http()
+          .get('/v1/me')
+          .set(asPerson(leaked ?? ''))
+          .expect(401);
+        expect(refused.body.code).toBe('SESSION_INVALID');
+      });
+
+      it('signs out by deleting the hashed session', async () => {
+        const { session, account } = await signUpAndVerify();
+        await http().post('/v1/auth/sign-out').set(asPerson(session.token)).expect(204);
+        expect(await storedTokens(account.id)).toEqual([]);
+        await http().get('/v1/me').set(asPerson(session.token)).expect(401);
+      });
+
+      it('keeps sessions issued before hashing valid once the migration hashed them', async () => {
+        const { session, account } = await signUpAndVerify();
+        // As before the migration: the token stored as issued.
+        await pool.query('update auth_sessions set token = $1 where user_id = $2', [
+          session.token,
+          account.id,
+        ]);
+        const migration = readFileSync(
+          new URL(
+            '../../../libs/shared/database/migrations/0022_hash_session_tokens.sql',
+            import.meta.url,
+          ),
+          'utf8',
+        );
+        await pool.query(migration);
+        expect(await storedTokens(account.id)).toEqual([sha256(session.token)]);
+        await http().get('/v1/me').set(asPerson(session.token)).expect(200);
+        // Applied twice, it changes nothing.
+        await pool.query(migration);
+        expect(await storedTokens(account.id)).toEqual([sha256(session.token)]);
+      });
+    });
 
     it('signs up with an emailed code, then checks the session', async () => {
       const created = await signUp().expect(202);

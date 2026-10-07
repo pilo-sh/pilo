@@ -45,3 +45,22 @@ export interface OAuthProvidersConfiguration {
   social: Record<string, SocialProviderOptions>;
   generic: GenericProviderOptions[];
 }
+
+// Better Auth database adapters, as seen by withHashedSessionTokens: a factory, and calls naming a
+// model with optional where clauses, data and update.
+// oxlint-disable-next-line typescript/no-explicit-any
+export type AdapterFactory = (...args: any[]) => object;
+
+export interface AdapterWhere {
+  field: string;
+  value: unknown;
+  [key: string]: unknown;
+}
+
+export interface AdapterCall {
+  model: string;
+  where?: AdapterWhere[];
+  data?: Record<string, unknown>;
+  update?: Record<string, unknown>;
+  [key: string]: unknown;
+}
