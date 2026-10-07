@@ -11,7 +11,8 @@
   "dependencies": {
     "@pilo-platform/config": "workspace:^",
     "@pilo-platform/database": "workspace:^",
-    "@pilo-platform/jobs": "workspace:^"
+    "@pilo-platform/jobs": "workspace:^",
+    "@pilo-platform/redaction": "workspace:^"
   },
   "nx": {
     "name": "migrate",

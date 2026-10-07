@@ -15,3 +15,5 @@ export const ERROR_STATUSES: Record<ProtocolErrorCode, number> = {
   WEBHOOK_SIGNATURE_INVALID: 422,
   PROVIDER_UNAVAILABLE: 502,
 };
+
+export const ADAPTER_SERVICE_NAME = 'billing-stripe';

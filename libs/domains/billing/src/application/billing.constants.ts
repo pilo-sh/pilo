@@ -1,4 +1,31 @@
 import type { JobDefinition } from '@pilo-platform/jobs';
+import type { TrustedErrorClass } from '@pilo-platform/redaction';
+import {
+  BillingNotConfiguredError,
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  ConfigurationKeyTakenError,
+  ConfigurationNotFoundError,
+  CatalogPriceNotFoundError,
+  ProviderPriceNotFoundError,
+  PriceMismatchError,
+  PriceMappingNotFoundError,
+  SubscriptionNotFoundError,
+  CheckoutNotFoundError,
+  NotPayableError,
+  CheckoutMismatchError,
+  OrganizationNotFoundError,
+  PersonNotAuthenticatedError,
+  AccessPendingError,
+  PermissionDeniedError,
+  WebhookSignatureError,
+  UnknownProviderError,
+  ChangeNotAllowedError,
+  ProviderPriceNotMappedError,
+  BillingPortalNotConfiguredError,
+  NoBillingCustomerError,
+  BillingAdapterUnavailableError,
+} from '../domain/errors.js';
 import type {
   PaymentGraceJob,
   ProcessWebhookEventJob,
@@ -25,12 +52,43 @@ export const BILLING_PERMISSION = 'billing.manage';
 
 // The provider retries undelivered webhooks for days; processing failures are retried here
 // with backoff for about an hour, then stay FAILED in the inbox for the admin to see.
+// Billing errors whose messages are fixed by the code (provider codes, ids, field names; never a
+// provider's text or a secret): a webhook's lastError and a failed job keep them (#70). Any other
+// error is described without its message.
+export const BILLING_TRUSTED_ERRORS: readonly TrustedErrorClass[] = [
+  BillingNotConfiguredError,
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  ConfigurationKeyTakenError,
+  ConfigurationNotFoundError,
+  CatalogPriceNotFoundError,
+  ProviderPriceNotFoundError,
+  PriceMismatchError,
+  PriceMappingNotFoundError,
+  SubscriptionNotFoundError,
+  CheckoutNotFoundError,
+  NotPayableError,
+  CheckoutMismatchError,
+  OrganizationNotFoundError,
+  PersonNotAuthenticatedError,
+  AccessPendingError,
+  PermissionDeniedError,
+  WebhookSignatureError,
+  UnknownProviderError,
+  ChangeNotAllowedError,
+  ProviderPriceNotMappedError,
+  BillingPortalNotConfiguredError,
+  NoBillingCustomerError,
+  BillingAdapterUnavailableError,
+];
+
 export const PROCESS_WEBHOOK_EVENT_JOB: JobDefinition<ProcessWebhookEventJob> = {
   name: 'billing.process-webhook-event',
   retryLimit: 8,
   retryDelaySeconds: 30,
   retryBackoff: true,
   expireInSeconds: 120,
+  trustedErrors: BILLING_TRUSTED_ERRORS,
 };
 export const WEBHOOK_EVENTS_PAGE_SIZE = 100;
 
@@ -42,6 +100,7 @@ export const PAYMENT_GRACE_JOB: JobDefinition<PaymentGraceJob> = {
   retryDelaySeconds: 60,
   retryBackoff: true,
   expireInSeconds: 120,
+  trustedErrors: BILLING_TRUSTED_ERRORS,
 };
 
 // Lets the worker re-read and converge one subscription (after a cancellation requested through
@@ -52,4 +111,5 @@ export const SYNC_SUBSCRIPTION_JOB: JobDefinition<SyncSubscriptionJob> = {
   retryDelaySeconds: 30,
   retryBackoff: true,
   expireInSeconds: 120,
+  trustedErrors: BILLING_TRUSTED_ERRORS,
 };

@@ -45,7 +45,9 @@ export default {
         'http',
         'ids',
         'jobs',
+        'logging',
         'rate-limit',
+        'redaction',
         'testing',
         // libs/domains
         'api-keys',

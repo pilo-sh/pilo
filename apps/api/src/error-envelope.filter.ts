@@ -17,6 +17,7 @@ import {
 import type { MappedError } from './api.types.js';
 import { AuthenticationFailures } from './authentication-failures.js';
 import { requestIdOf } from './request-id.js';
+import { safeError } from '@pilo-platform/redaction';
 
 // One stable error envelope for every failure (docs/API.md → Errors): no stack trace, SQL or
 // provider detail ever reaches the response.
@@ -37,7 +38,8 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
       this.logger.error({
         message: 'Unhandled error',
         requestId,
-        error: exception instanceof Error ? exception.stack : String(exception),
+        // Never the raw error: its message may hold SQL parameters or a provider's answer (#70).
+        error: safeError(exception, { withStack: true }),
       });
     }
 

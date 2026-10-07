@@ -21,6 +21,7 @@ import {
   SESSION_EXPIRES_IN_SECONDS,
   SESSION_UPDATE_AGE_SECONDS,
 } from './identity.constants.js';
+import { betterAuthLogger } from './better-auth-logger.js';
 import { withHashedSessionTokens } from './hashed-session-tokens.js';
 import { authAccounts, authSessions, authUsers, authVerifications } from './identity.schema.js';
 import type { BetterAuthDependencies, OAuthProvidersConfiguration } from './identity.types.js';
@@ -61,6 +62,8 @@ export function createBetterAuth(
       database: { generateId: ({ model }: { model: string }) => dependencies.generateId(model) },
     },
     rateLimit: { enabled: false },
+    // Its log lines go through the process logger, redacted (#70), never to the console raw.
+    logger: betterAuthLogger(),
     verification: {
       storeIdentifier: {
         default: 'plain',

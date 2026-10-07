@@ -6,6 +6,7 @@ import type {
   InvitationEmail,
   OrganizationNotifier,
 } from '@pilo-platform/organizations';
+import { safeError } from '@pilo-platform/redaction';
 
 // Connects the organizations domain to the notifications domain. Failures are logged here,
 // without links or messages, and rethrown.
@@ -60,7 +61,7 @@ export class EmailOrganizationNotifier implements OrganizationNotifier {
       this.logger.error({
         message: 'Organization email could not be queued',
         emailType: email.type,
-        error: error instanceof Error ? error.message : String(error),
+        error: safeError(error),
       });
       throw error;
     }

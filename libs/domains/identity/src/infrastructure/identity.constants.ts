@@ -10,6 +10,7 @@ export const IDENTITY_CONSTRAINTS = {
 } as const;
 
 export const IDENTITY_SETTINGS_ROW_ID = 1;
+export const BETTER_AUTH_LOGGER_CONTEXT = 'BetterAuth';
 export const ATTEMPT_SUBJECT_HASH_ALGORITHM = 'sha256';
 
 // Better Auth runs embedded: its HTTP handler is never mounted, only its server API is called.

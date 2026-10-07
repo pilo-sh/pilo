@@ -4,6 +4,7 @@ import { loadWorkerConfig } from '@pilo-platform/config';
 import { verifyInstanceIdentity } from '@pilo-platform/database';
 import { WORKER_LOGGER_CONTEXT } from './worker.constants.js';
 import { createWorker } from './worker.js';
+import { runProcess } from '@pilo-platform/logging';
 
 async function bootstrap(): Promise<void> {
   const config = loadWorkerConfig();
@@ -13,4 +14,4 @@ async function bootstrap(): Promise<void> {
   new Logger(WORKER_LOGGER_CONTEXT).log('Worker started: consuming jobs');
 }
 
-await bootstrap();
+await runProcess('Worker', bootstrap);

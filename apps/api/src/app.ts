@@ -1,7 +1,8 @@
-import { ConsoleLogger, type INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { type ApiConfig, LOG_LEVELS } from '@pilo-platform/config';
+import { RedactingLogger } from '@pilo-platform/logging';
 import { ApiDocs } from './api-docs.js';
 import { API_GLOBAL_PREFIX, UNVERSIONED_ROUTES } from './api.constants.js';
 import { AppModule } from './app.module.js';
@@ -18,7 +19,8 @@ export async function createApp(
     {
       // Payment providers sign the raw body of their webhooks (billing).
       rawBody: true,
-      logger: new ConsoleLogger({
+      // Every log line is redacted before it is written (#70).
+      logger: new RedactingLogger({
         json: config.nodeEnv === 'production',
         logLevels: LOG_LEVELS.slice(0, LOG_LEVELS.indexOf(config.logLevel) + 1),
       }),

@@ -1,5 +1,7 @@
+import { safeErrorMessage } from '@pilo-platform/redaction';
 import type { WebhookEventKind } from '../domain/billing.types.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
+import { BILLING_TRUSTED_ERRORS } from './billing.constants.js';
 import type { Clock, WebhookEventRepository } from './billing.types.js';
 
 // Handles one inbox event in the worker, by Platform kind (never by provider event name).
@@ -28,7 +30,9 @@ export class ProcessWebhookEvent {
         event.ignored(this.clock());
       }
     } catch (error) {
-      event.failed(error instanceof Error ? error.message : String(error));
+      // Stored as a diagnostic for the admin: never SQL, parameters, a provider's answer or a
+      // secret (#70), so reduced before it reaches the event.
+      event.failed(safeErrorMessage(error, { trusted: BILLING_TRUSTED_ERRORS }));
       await this.events.save(event);
       // The job retries with backoff.
       throw error;

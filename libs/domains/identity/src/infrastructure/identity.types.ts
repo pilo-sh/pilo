@@ -64,3 +64,5 @@ export interface AdapterCall {
   update?: Record<string, unknown>;
   [key: string]: unknown;
 }
+
+export type BetterAuthLogLevel = 'debug' | 'info' | 'success' | 'warn' | 'error';
