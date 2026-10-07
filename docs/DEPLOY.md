@@ -155,7 +155,9 @@ cosign verify-blob --offline --trusted-root <host trusted root> \
 
 For `billing-stripe`: workflow `release-billing-stripe.yml`, ref `refs/tags/billing-stripe-v<version>`. The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which Control's policy requires. **Control does not verify signatures today**: implementing it belongs to its repository (with the Instance work); a release it cannot verify is not deployed.
 
-**Public transparency log.** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log. Pilo must accept it explicitly for `pilo-platform` (it did for `pilo-control` only) **before the first signed release**.
+**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. Pilo explicitly accepted it for `pilo-platform`, in exchange for having no long-lived signing key and sharing Control's trust model.
+
+**Pinned actions.** Every action of the workflows is pinned to a full commit SHA (an architecture test checks it): the release jobs hold `contents`, `packages` and `id-token` write permissions, and a moved tag must never change the code that builds, pushes and signs.
 
 **What CI proves, and what only a release proves**: every pull request proves the build, the acceptance and the blocking scan of both images. Pushing by digest, tagging that digest, signing it and publishing its bundle run only in a real release (a tag on `main`, decided explicitly).
 
