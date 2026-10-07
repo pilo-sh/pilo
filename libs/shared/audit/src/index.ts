@@ -1,4 +1,5 @@
 export { AUDIT_EVENTS, AUDIT_LOG } from './audit.constants.js';
+export { AuditRecordTimeoutError } from './audit.errors.js';
 export { AuditModule } from './audit.module.js';
 export type {
   AuditActor,

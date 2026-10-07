@@ -7,6 +7,8 @@ export const AUDIT_EVENT_ID_PREFIX = 'aud';
 // precise event (a key creation is a durable delegation).
 export const AUDIT_EVENTS = {
   adminOperation: 'admin.operation',
+  // An authenticated admin credential refused for lacking the route's scope.
+  adminAccessDenied: 'admin.access_denied',
   apiKeyCreated: 'api_key.created',
   apiKeyRevoked: 'api_key.revoked',
   authenticationFailures: 'authentication.failures_exceeded',
@@ -16,3 +18,10 @@ export const AUDIT_EVENTS = {
 export const AUDIT_CREDENTIALS = ['admin_token', 'admin_secret', 'api_key'] as const;
 
 export const AUDIT_RESULTS = ['success', 'failure'] as const;
+
+// An audit write never holds a response for long (ADR-013 § 10): the database gives up waiting for a
+// lock or running the statement, and the caller stops waiting shortly after. The audit is
+// best-effort: an event lost in such a failure is logged, never silently.
+export const AUDIT_LOCK_TIMEOUT_MS = 1000;
+export const AUDIT_STATEMENT_TIMEOUT_MS = 2000;
+export const AUDIT_RECORD_TIMEOUT_MS = 3000;

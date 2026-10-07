@@ -15,7 +15,6 @@ import { catchError, concatMap, from, type Observable, throwError } from 'rxjs';
 import {
   AUDIT_EVENTS,
   AUDIT_LOG,
-  type AuditActor,
   type AuditDetails,
   type AuditEventName,
   type AuditLog,
@@ -28,6 +27,7 @@ import {
   ROUTE_SCOPE_METADATA,
 } from '@pilo-platform/http';
 import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { adminActorOf } from './admin-actor.js';
 import { ADMIN_PRINCIPAL_LOCAL } from './api.constants.js';
 import type { AdminPrincipal } from './api.types.js';
 import { requestIdOf } from './request-id.js';
@@ -38,23 +38,6 @@ function statusOf(error: unknown): number {
     return error.getStatus();
   }
   return error instanceof RateLimitExceededError ? 429 : 500;
-}
-
-// Who acted: the admin token's principal, or the transitional admin secret.
-function actorOf(response: Response): AuditActor {
-  const principal = response.locals[ADMIN_PRINCIPAL_LOCAL] as AdminPrincipal | undefined;
-  if (!principal) {
-    return { credential: 'admin_secret' };
-  }
-  return {
-    credential: 'admin_token',
-    issuer: principal.issuer,
-    subject: principal.subject,
-    clientId: principal.clientId,
-    ...(principal.actor ? { actor: principal.actor } : {}),
-    audience: principal.audience,
-    tokenId: principal.tokenId,
-  };
 }
 
 // Records every admin operation that passed the instance guard in the security audit log
@@ -116,7 +99,7 @@ export class AdminAuditInterceptor implements NestInterceptor {
         result,
         status,
         requestId,
-        actor: actorOf(response),
+        actor: adminActorOf(response.locals[ADMIN_PRINCIPAL_LOCAL] as AdminPrincipal | undefined),
         requiredScope:
           this.reflector.get<string | undefined>(ROUTE_SCOPE_METADATA, context.getHandler()) ??
           null,

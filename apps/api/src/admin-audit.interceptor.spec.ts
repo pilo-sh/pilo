@@ -1,0 +1,76 @@
+import 'reflect-metadata';
+import type { CallHandler, ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { AuditLog } from '@pilo-platform/audit';
+import { HttpError, ROUTE_AUDIENCE_METADATA, ROUTE_SCOPE_METADATA } from '@pilo-platform/http';
+import { firstValueFrom, of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
+
+function adminContext(): ExecutionContext {
+  // Each context needs its own handler: route metadata is defined on it.
+  // oxlint-disable-next-line consistent-function-scoping
+  const handler = () => undefined;
+  Reflect.defineMetadata(ROUTE_AUDIENCE_METADATA, 'admin', handler);
+  Reflect.defineMetadata(ROUTE_SCOPE_METADATA, 'admin.billing.read', handler);
+  const request = {
+    method: 'GET',
+    path: '/v1/admin/billing/settings',
+    originalUrl: '/v1/admin/billing/settings',
+  };
+  return {
+    getHandler: () => handler,
+    getClass: () => Object,
+    switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals: {} }) }),
+  } as unknown as ExecutionContext;
+}
+
+const handled = (value: unknown): CallHandler => ({ handle: () => of(value) });
+
+describe('AdminAuditInterceptor (ADR-013 § 10)', () => {
+  it('records the operation and answers', async () => {
+    const audit = { record: vi.fn(async () => undefined) };
+    const interceptor = new AdminAuditInterceptor(new Reflector(), audit as AuditLog);
+    await expect(
+      firstValueFrom(interceptor.intercept(adminContext(), handled({ ok: true }))),
+    ).resolves.toEqual({ ok: true });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'admin.operation',
+        result: 'success',
+        status: 200,
+        requiredScope: 'admin.billing.read',
+        actor: { credential: 'admin_secret' },
+      }),
+    );
+  });
+
+  it('answers when the audit fails at once, or gives up waiting', async () => {
+    for (const record of [
+      vi.fn(async () => Promise.reject(new Error('database down'))),
+      vi.fn(async () =>
+        Promise.reject(new Error('The audit event was not recorded within 3000 ms')),
+      ),
+    ]) {
+      const interceptor = new AdminAuditInterceptor(new Reflector(), { record } as AuditLog);
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        firstValueFrom(interceptor.intercept(adminContext(), handled({ ok: true }))),
+      ).resolves.toEqual({ ok: true });
+    }
+  });
+
+  it('records a failed operation and rethrows its error', async () => {
+    const audit = { record: vi.fn(async () => undefined) };
+    const interceptor = new AdminAuditInterceptor(new Reflector(), audit as AuditLog);
+    const error = new HttpError(404, 'NOT_FOUND', 'Not found');
+    await expect(
+      firstValueFrom(
+        interceptor.intercept(adminContext(), { handle: () => throwError(() => error) }),
+      ),
+    ).rejects.toBe(error);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ result: 'failure', status: 404 }),
+    );
+  });
+});

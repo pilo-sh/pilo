@@ -42,3 +42,6 @@ export interface IssuerKeys {
 }
 
 export type Fetch = typeof fetch;
+
+// Who failed to authenticate: the calling service, or the person it acts for.
+export type AuthenticationFailureKind = 'caller' | 'person';

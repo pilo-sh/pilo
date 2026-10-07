@@ -20,6 +20,7 @@ import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import { ApiDocs } from './api-docs.js';
 import { ApiDocsController } from './api-docs.controller.js';
+import { AuthenticationFailures } from './authentication-failures.js';
 import { ADMIN_TRUST_POLICY, API_CONFIG } from './api.constants.js';
 import type { AdminTrustPolicy } from './api.types.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
@@ -57,6 +58,7 @@ export class AppModule {
       providers: [
         { provide: API_CONFIG, useValue: config },
         ApiDocs,
+        AuthenticationFailures,
         { provide: ADMIN_TRUST_POLICY, useValue: adminTrustPolicy },
         {
           provide: AdminTokenVerifier,

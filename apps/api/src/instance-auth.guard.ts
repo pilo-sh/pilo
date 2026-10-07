@@ -21,21 +21,15 @@ import {
   RUNTIME_SCOPES,
   type RouteAudience,
 } from '@pilo-platform/http';
-import {
-  RATE_LIMITER,
-  RateLimitExceededError,
-  type RateLimiter,
-  type RateLimitRule,
-} from '@pilo-platform/rate-limit';
+import { adminActorOf } from './admin-actor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import {
   ADMIN_PRINCIPAL_LOCAL,
   API_CONFIG,
   API_ERROR_CODES,
-  AUTHENTICATION_FAILURES_AUDITED_RULE,
-  AUTHENTICATION_FAILURES_RULE,
   BEARER_SCHEME,
 } from './api.constants.js';
+import type { AdminPrincipal } from './api.types.js';
 import { requestIdOf } from './request-id.js';
 
 function digest(value: string): Buffer {
@@ -63,8 +57,9 @@ function insufficientScope(): HttpError {
 // admin routes need an admin token holding the route's scope, runtime routes a usable API key
 // holding it.
 // Default deny (ADR-013 § 7): a route that declares no audience is refused to everyone.
-// Authentication failures beyond a threshold per caller address are recorded in the security audit
-// log (ADR-013 § 10), once per window.
+// An authenticated admin credential refused for lacking the route's scope is recorded in the security
+// audit log here (ADR-013 § 10): the audit interceptor only sees requests the guard let through.
+// Authentication failures are counted by the error envelope filter.
 @Injectable()
 export class InstanceAuthGuard implements CanActivate {
   private readonly adminSecretDigest: Buffer | undefined;
@@ -74,7 +69,6 @@ export class InstanceAuthGuard implements CanActivate {
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AuthenticateApiKey) private readonly authenticateApiKey: AuthenticateApiKey,
     @Inject(AdminTokenVerifier) private readonly adminTokens: AdminTokenVerifier,
-    @Inject(RATE_LIMITER) private readonly limiter: RateLimiter,
     @Inject(AUDIT_LOG) private readonly audit: AuditLog,
     @Inject(API_CONFIG) config: ApiConfig,
   ) {
@@ -83,17 +77,6 @@ export class InstanceAuthGuard implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    try {
-      return await this.authorize(context);
-    } catch (error) {
-      if (error instanceof HttpError && error.getStatus() === 401) {
-        await this.noteAuthenticationFailure(context);
-      }
-      throw error;
-    }
-  }
-
-  private async authorize(context: ExecutionContext): Promise<boolean> {
     const audience = this.reflector.getAllAndOverride<RouteAudience | undefined>(
       ROUTE_AUDIENCE_METADATA,
       [context.getHandler(), context.getClass()],
@@ -146,6 +129,7 @@ export class InstanceAuthGuard implements CanActivate {
       throw unauthenticated();
     }
     if (scope === undefined || (principal && !principal.scopes.includes(scope))) {
+      await this.recordAccessDenied(context, principal, scope);
       throw insufficientScope();
     }
     if (principal) {
@@ -166,54 +150,35 @@ export class InstanceAuthGuard implements CanActivate {
     );
   }
 
-  // Counts the failure per caller address; past the threshold, records it once per window. Never
-  // lets a recording problem change the answer.
-  private async noteAuthenticationFailure(context: ExecutionContext): Promise<void> {
+  // The missing scope is recorded as the required one: the scope that would have authorized it.
+  private async recordAccessDenied(
+    context: ExecutionContext,
+    principal: AdminPrincipal | undefined,
+    scope: string | undefined,
+  ): Promise<void> {
     const http = context.switchToHttp();
     const request = http.getRequest<Request>();
-    const address = request.ip ?? 'unknown';
-    const requestId = requestIdOf(http.getResponse<Response>());
+    const response = http.getResponse<Response>();
+    const route = (request.route as { path?: string } | undefined)?.path ?? request.path;
+    const requestId = requestIdOf(response);
     try {
-      if (
-        !(await this.exceeds(AUTHENTICATION_FAILURES_RULE, address)) ||
-        (await this.exceeds(AUTHENTICATION_FAILURES_AUDITED_RULE, address))
-      ) {
-        return;
-      }
-      const route = (request.route as { path?: string } | undefined)?.path ?? request.path;
       await this.audit.record({
-        event: AUDIT_EVENTS.authenticationFailures,
+        event: AUDIT_EVENTS.adminAccessDenied,
         action: `${request.method} ${route}`,
-        resource: null,
+        resource: request.originalUrl.split('?')[0] ?? null,
         result: 'failure',
-        status: 401,
+        status: 403,
         requestId,
-        actor: null,
-        requiredScope: null,
-        details: {
-          address,
-          threshold: AUTHENTICATION_FAILURES_RULE.limit,
-          windowSeconds: AUTHENTICATION_FAILURES_RULE.windowSeconds,
-        },
+        actor: adminActorOf(principal),
+        requiredScope: scope ?? null,
+        details: {},
       });
     } catch (error) {
       this.logger.error({
-        message: 'Authentication failures not recorded',
+        message: 'Security audit event not recorded',
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });
-    }
-  }
-
-  private async exceeds(rule: RateLimitRule, subject: string): Promise<boolean> {
-    try {
-      await this.limiter.consume(rule, subject);
-      return false;
-    } catch (error) {
-      if (error instanceof RateLimitExceededError) {
-        return true;
-      }
-      throw error;
     }
   }
 }

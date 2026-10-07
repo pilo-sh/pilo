@@ -4,7 +4,6 @@ import { Reflector } from '@nestjs/core';
 import type { AuthenticateApiKey } from '@pilo-platform/api-keys';
 import type { AuditLog } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
-import type { RateLimiter } from '@pilo-platform/rate-limit';
 import { ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo-platform/http';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminTokenVerifier } from './admin-token-verifier.js';
@@ -22,6 +21,7 @@ function contextFor(metadata: Record<string, unknown>, credential?: string): Exe
   }
   const request = {
     method: 'GET',
+    originalUrl: '/v1/test',
     path: '/v1/test',
     ip: '203.0.113.1',
     header: (name: string) =>
@@ -42,20 +42,32 @@ function guard(adminSecret: string | null = ADMIN_SECRET) {
         : undefined,
     ),
   };
+  const audit = { record: vi.fn(async (_event: unknown) => undefined) };
   const adminTokens = {
     verify: vi.fn(async (token: string) =>
-      token === 'admin-token' ? { shape: 'delegated', scopes: ['admin.billing.read'] } : undefined,
+      token === 'admin-token'
+        ? {
+            shape: 'delegated',
+            issuer: 'https://issuer.test',
+            subject: 'usr_1',
+            clientId: 'console-bff',
+            actor: 'console-bff',
+            audience: 'urn:test:ins_1',
+            tokenId: 'tok_1',
+            scopes: ['admin.billing.read'],
+          }
+        : undefined,
     ),
   };
   return {
     apiKeys,
     adminTokens,
+    audit,
     guard: new InstanceAuthGuard(
       new Reflector(),
       apiKeys as unknown as AuthenticateApiKey,
       adminTokens as unknown as AdminTokenVerifier,
-      { consume: vi.fn(async () => undefined) } as RateLimiter,
-      { record: vi.fn(async () => undefined) } as AuditLog,
+      audit as unknown as AuditLog,
       { adminSecret: adminSecret ?? undefined } as ApiConfig,
     ),
   };
@@ -122,14 +134,36 @@ describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
     });
   });
 
-  it('authorizes an admin token on its scope only', async () => {
-    const { guard: instance } = guard();
+  it('authorizes an admin token on its scope only, and audits a refusal once', async () => {
+    const { guard: instance, audit } = guard();
     await expect(
       instance.canActivate(contextFor(admin('admin.billing.read'), 'admin-token')),
     ).resolves.toBe(true);
     await expect(
       instance.canActivate(contextFor(admin('admin.billing.configure'), 'admin-token')),
     ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'admin.access_denied',
+        result: 'failure',
+        status: 403,
+        requiredScope: 'admin.billing.configure',
+        actor: expect.objectContaining({
+          credential: 'admin_token',
+          subject: 'usr_1',
+          tokenId: 'tok_1',
+        }),
+      }),
+    );
+  });
+
+  it('answers a refusal even when the audit cannot record it', async () => {
+    const { guard: instance, audit } = guard();
+    audit.record.mockRejectedValue(new Error('database down'));
+    await expect(
+      instance.canActivate(contextFor(admin('admin.billing.configure'), 'admin-token')),
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   it('accepts no admin secret when none is configured', async () => {
