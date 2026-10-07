@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { ADMIN_SECURITY_SCHEME, API_KEY_SECURITY_SCHEME } from '@pilo-platform/http';
-import { API_VERSION, OPENAPI_VERSION } from './api.constants.js';
+import { API_VERSION, OPENAPI_TAG_GROUPS, OPENAPI_VERSION } from './api.constants.js';
 
 function parameterKey(parameter: unknown): string {
   const { in: location, name } = parameter as { in?: string; name?: string };
@@ -49,5 +49,20 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       API_KEY_SECURITY_SCHEME,
     )
     .build();
-  return sortParameters(SwaggerModule.createDocument(app, config));
+  const document = sortParameters(
+    SwaggerModule.createDocument(app, config, {
+      // Sections come from the declared tags only (admin ones from each route's scope).
+      autoTagControllers: false,
+    }),
+  );
+  // Sections in a fixed order, grouped by audience (#92).
+  document.tags = OPENAPI_TAG_GROUPS.flatMap((group) =>
+    group.tags.map((tag) => ({ name: tag.name, description: tag.description })),
+  );
+  return Object.assign(document, {
+    'x-tagGroups': OPENAPI_TAG_GROUPS.map((group) => ({
+      name: group.name,
+      tags: group.tags.map((tag) => tag.name),
+    })),
+  });
 }

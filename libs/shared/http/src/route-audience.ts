@@ -1,9 +1,11 @@
 import { applyDecorators, RequestMethod, SetMetadata } from '@nestjs/common';
 import { METHOD_METADATA } from '@nestjs/common/constants.js';
-import { ApiResponse, ApiSecurity } from '@nestjs/swagger';
+import { ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import {
+  ADMIN_AREA_TAGS,
   ADMIN_FORBIDDEN_DESCRIPTION,
   ADMIN_READ_METHODS,
+  ADMIN_SCOPE_PATTERN,
   ROUTE_SCOPE_METADATA,
   ADMIN_SECURITY_SCHEME,
   API_KEY_SECURITY_SCHEME,
@@ -32,6 +34,7 @@ function scopedController(
   scheme: string,
   forbiddenDescription: string,
   area: { read: string; write: string },
+  tagOf?: (scope: string) => string | undefined,
 ): ClassDecorator {
   return (target) => {
     SetMetadata(ROUTE_AUDIENCE_METADATA, audience)(target);
@@ -51,8 +54,10 @@ function scopedController(
             ? area.read
             : area.write;
       const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+      const tag = tagOf?.(scope);
       if (descriptor) {
         applyDecorators(
+          ...(tag ? [ApiTags(tag)] : []),
           SetMetadata(ROUTE_SCOPE_METADATA, scope),
           ApiSecurity(scheme, [scope]),
           ApiResponse({
@@ -67,8 +72,20 @@ function scopedController(
 }
 
 // An admin controller of one area (ADR-013 § 4): its routes take admin tokens holding their scope.
+// The API reference section of an admin route: the area of its scope.
+function adminTagOf(scope: string): string | undefined {
+  const area = ADMIN_SCOPE_PATTERN.exec(scope)?.[1];
+  return area === undefined ? undefined : ADMIN_AREA_TAGS[area];
+}
+
 export function AdminRoute(area: AdminArea): ClassDecorator {
-  return scopedController('admin', ADMIN_SECURITY_SCHEME, ADMIN_FORBIDDEN_DESCRIPTION, area);
+  return scopedController(
+    'admin',
+    ADMIN_SECURITY_SCHEME,
+    ADMIN_FORBIDDEN_DESCRIPTION,
+    area,
+    adminTagOf,
+  );
 }
 
 // The scope of one admin route when it differs from its controller's area.

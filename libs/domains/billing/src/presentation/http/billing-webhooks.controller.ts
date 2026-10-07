@@ -20,7 +20,7 @@ import { toBillingHttpError } from './billing.mapper.js';
 
 // The provider calls the SaaS's instance, never Pilo (ADR-009). Public: authenticated by the
 // provider's signature on the raw body, not by an API key.
-@ApiTags('Billing')
+@ApiTags('Webhooks')
 @PublicRoute()
 @Controller('billing/webhooks')
 export class BillingWebhooksController {

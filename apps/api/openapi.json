@@ -7078,7 +7078,7 @@
         ],
         "summary": "Add a profile to the whitelist visitors can choose from",
         "tags": [
-          "Admin · Early access"
+          "Admin · Content"
         ]
       },
       "get": {
@@ -7209,7 +7209,7 @@
         ],
         "summary": "List the profile whitelist",
         "tags": [
-          "Admin · Early access"
+          "Admin · Content"
         ]
       }
     },
@@ -7356,7 +7356,7 @@
         ],
         "summary": "Remove a profile from the whitelist",
         "tags": [
-          "Admin · Early access"
+          "Admin · Content"
         ]
       }
     },
@@ -7487,7 +7487,7 @@
         ],
         "summary": "Read the early access settings",
         "tags": [
-          "Admin · Early access"
+          "Admin · Content"
         ]
       },
       "put": {
@@ -7683,7 +7683,7 @@
         ],
         "summary": "Replace the early access settings",
         "tags": [
-          "Admin · Early access"
+          "Admin · Content"
         ]
       }
     },
@@ -8198,7 +8198,7 @@
         ],
         "summary": "Add a topic to the whitelist of the contact form",
         "tags": [
-          "Admin · Contact"
+          "Admin · Content"
         ]
       },
       "get": {
@@ -8329,7 +8329,7 @@
         ],
         "summary": "List the topic whitelist",
         "tags": [
-          "Admin · Contact"
+          "Admin · Content"
         ]
       }
     },
@@ -8476,7 +8476,7 @@
         ],
         "summary": "Remove a topic from the whitelist",
         "tags": [
-          "Admin · Contact"
+          "Admin · Content"
         ]
       }
     },
@@ -8606,7 +8606,7 @@
         ],
         "summary": "Read the contact settings",
         "tags": [
-          "Admin · Contact"
+          "Admin · Content"
         ]
       },
       "put": {
@@ -8803,7 +8803,7 @@
         ],
         "summary": "Replace the contact settings",
         "tags": [
-          "Admin · Contact"
+          "Admin · Content"
         ]
       }
     },
@@ -16790,7 +16790,7 @@
         ],
         "summary": "Permissions Platform enforces, by role scope",
         "tags": [
-          "Admin · Organizations"
+          "Admin · Identity"
         ]
       }
     },
@@ -17023,7 +17023,7 @@
         ],
         "summary": "List roles (built-in and custom)",
         "tags": [
-          "Admin · Organizations"
+          "Admin · Identity"
         ]
       },
       "post": {
@@ -17314,7 +17314,7 @@
         ],
         "summary": "Create a role",
         "tags": [
-          "Admin · Organizations"
+          "Admin · Identity"
         ]
       }
     },
@@ -17642,7 +17642,7 @@
         ],
         "summary": "Rename a role or change its permissions",
         "tags": [
-          "Admin · Organizations"
+          "Admin · Identity"
         ]
       },
       "delete": {
@@ -17825,7 +17825,7 @@
         ],
         "summary": "Delete a custom role",
         "tags": [
-          "Admin · Organizations"
+          "Admin · Identity"
         ]
       }
     },
@@ -25438,7 +25438,7 @@
         ],
         "summary": "Project settings of the instance",
         "tags": [
-          "Admin · Projects"
+          "Admin · Organizations"
         ]
       },
       "put": {
@@ -25691,7 +25691,7 @@
         ],
         "summary": "Change the project settings of the instance",
         "tags": [
-          "Admin · Projects"
+          "Admin · Organizations"
         ]
       }
     },
@@ -40241,7 +40241,7 @@
         ],
         "summary": "An organization's credits",
         "tags": [
-          "Admin · Credits"
+          "Admin · Usage"
         ]
       }
     },
@@ -40577,7 +40577,7 @@
         ],
         "summary": "Offer credits by hand",
         "tags": [
-          "Admin · Credits"
+          "Admin · Usage"
         ]
       }
     },
@@ -40830,7 +40830,7 @@
         ],
         "summary": "An organization's credit ledger, most recent first (100 per page)",
         "tags": [
-          "Admin · Credits"
+          "Admin · Usage"
         ]
       }
     },
@@ -45371,7 +45371,7 @@
         ],
         "summary": "The webhook inbox, most recent first (100)",
         "tags": [
-          "Admin · Billing"
+          "Admin · Subscriptions"
         ]
       }
     },
@@ -45482,7 +45482,7 @@
         },
         "summary": "Receive a payment provider event",
         "tags": [
-          "Billing"
+          "Webhooks"
         ]
       }
     },
@@ -47613,7 +47613,112 @@
     "version": "0.1.0",
     "contact": {}
   },
-  "tags": [],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Liveness and readiness. No credential."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Calls from payment providers, authenticated by their signature. No credential."
+    },
+    {
+      "name": "Auth",
+      "description": "Sign-up, sign-in, sign-out, password reset, OAuth. `auth.flows`."
+    },
+    {
+      "name": "Account",
+      "description": "The signed-in person's session and profile. `users.act`."
+    },
+    {
+      "name": "Organizations",
+      "description": "Organizations, members and roles. `users.act`."
+    },
+    {
+      "name": "Organizations · Access",
+      "description": "Invitations and access requests of an organization. `users.act`."
+    },
+    {
+      "name": "Invitations",
+      "description": "The signed-in person's organization invitations. `users.act`."
+    },
+    {
+      "name": "Projects",
+      "description": "Projects and their members. `projects.read` / `projects.write`."
+    },
+    {
+      "name": "Projects · Access",
+      "description": "Invitations and access requests of a project. `projects.read` / `projects.write`."
+    },
+    {
+      "name": "Project invitations",
+      "description": "The signed-in person's project invitations. `projects.read` / `projects.write`."
+    },
+    {
+      "name": "Catalog",
+      "description": "The public catalog. `catalog.read`."
+    },
+    {
+      "name": "Organizations · Subscriptions",
+      "description": "An organization's entitlements, subscriptions, purchases, allocations. `billing.read`."
+    },
+    {
+      "name": "Organizations · Billing",
+      "description": "Checkouts, customer portal, plan changes, cancellation. `billing.read` / `billing.manage`."
+    },
+    {
+      "name": "Organizations · Credits",
+      "description": "An organization's credits and usage. `usage.read`."
+    },
+    {
+      "name": "Usage",
+      "description": "Usage events and credit reservations, reported by a backend. `usage.read` / `usage.write`."
+    },
+    {
+      "name": "Early access",
+      "description": "Early access requests. `forms.submit`."
+    },
+    {
+      "name": "Contact",
+      "description": "Contact messages. `forms.submit`."
+    },
+    {
+      "name": "Admin · Catalog",
+      "description": "Offers, prices, groups, markets, translations. `admin.catalog.read` / `admin.catalog.write`."
+    },
+    {
+      "name": "Admin · Billing",
+      "description": "Payment provider, its credentials, settings, price mappings, adapters. `admin.billing.read` / `admin.billing.configure`."
+    },
+    {
+      "name": "Admin · Subscriptions",
+      "description": "Commerce of an organization, subscriptions, purchases, webhook events. `admin.subscriptions.read` / `admin.subscriptions.manage`."
+    },
+    {
+      "name": "Admin · Identity",
+      "description": "Identity settings, OAuth providers, accounts, roles, permissions. `admin.identity.read` / `admin.identity.write`."
+    },
+    {
+      "name": "Admin · Organizations",
+      "description": "Organization and project settings. `admin.organizations.read` / `admin.organizations.write`."
+    },
+    {
+      "name": "Admin · API keys",
+      "description": "Runtime API keys and their delegation (`admin.api-keys.grant.*`). `admin.api-keys.read` / `admin.api-keys.manage`."
+    },
+    {
+      "name": "Admin · Usage",
+      "description": "Meters, sources, pricing versions, credits, usage settings. `admin.usage.read` / `admin.usage.manage`."
+    },
+    {
+      "name": "Admin · Content",
+      "description": "Early access and contact settings. `admin.content.read` / `admin.content.write`."
+    },
+    {
+      "name": "Admin · Email",
+      "description": "Email settings, templates, test sends. `admin.email.read` / `admin.email.write`."
+    }
+  ],
   "servers": [],
   "components": {
     "securitySchemes": {
@@ -47631,5 +47736,48 @@
       }
     },
     "schemas": {}
-  }
+  },
+  "x-tagGroups": [
+    {
+      "name": "Public",
+      "tags": [
+        "Health",
+        "Webhooks"
+      ]
+    },
+    {
+      "name": "Runtime API",
+      "tags": [
+        "Auth",
+        "Account",
+        "Organizations",
+        "Organizations · Access",
+        "Invitations",
+        "Projects",
+        "Projects · Access",
+        "Project invitations",
+        "Catalog",
+        "Organizations · Subscriptions",
+        "Organizations · Billing",
+        "Organizations · Credits",
+        "Usage",
+        "Early access",
+        "Contact"
+      ]
+    },
+    {
+      "name": "Admin API",
+      "tags": [
+        "Admin · Catalog",
+        "Admin · Billing",
+        "Admin · Subscriptions",
+        "Admin · Identity",
+        "Admin · Organizations",
+        "Admin · API keys",
+        "Admin · Usage",
+        "Admin · Content",
+        "Admin · Email"
+      ]
+    }
+  ]
 }

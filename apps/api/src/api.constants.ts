@@ -120,3 +120,125 @@ export const AUTHENTICATION_FAILURE_CODES: Record<string, 'caller' | 'person'> =
 // Where the instance guard leaves the admin principal of an admin request (Express response
 // locals), for the audit (#76). Never the token.
 export const ADMIN_PRINCIPAL_LOCAL = 'adminPrincipal';
+
+// The API reference, grouped by audience (#92): each group is one contract with its own credential,
+// each tag described with its scopes. Every operation's tag belongs to its audience's group
+// (openapi-groups spec).
+export const OPENAPI_TAG_GROUPS = [
+  {
+    name: 'Public',
+    tags: [
+      { name: 'Health', description: 'Liveness and readiness. No credential.' },
+      {
+        name: 'Webhooks',
+        description:
+          'Calls from payment providers, authenticated by their signature. No credential.',
+      },
+    ],
+  },
+  {
+    name: 'Runtime API',
+    tags: [
+      {
+        name: 'Auth',
+        description: 'Sign-up, sign-in, sign-out, password reset, OAuth. `auth.flows`.',
+      },
+      { name: 'Account', description: "The signed-in person's session and profile. `users.act`." },
+      { name: 'Organizations', description: 'Organizations, members and roles. `users.act`.' },
+      {
+        name: 'Organizations · Access',
+        description: 'Invitations and access requests of an organization. `users.act`.',
+      },
+      {
+        name: 'Invitations',
+        description: "The signed-in person's organization invitations. `users.act`.",
+      },
+      {
+        name: 'Projects',
+        description: 'Projects and their members. `projects.read` / `projects.write`.',
+      },
+      {
+        name: 'Projects · Access',
+        description:
+          'Invitations and access requests of a project. `projects.read` / `projects.write`.',
+      },
+      {
+        name: 'Project invitations',
+        description:
+          "The signed-in person's project invitations. `projects.read` / `projects.write`.",
+      },
+      { name: 'Catalog', description: 'The public catalog. `catalog.read`.' },
+      {
+        name: 'Organizations · Subscriptions',
+        description:
+          "An organization's entitlements, subscriptions, purchases, allocations. `billing.read`.",
+      },
+      {
+        name: 'Organizations · Billing',
+        description:
+          'Checkouts, customer portal, plan changes, cancellation. `billing.read` / `billing.manage`.',
+      },
+      {
+        name: 'Organizations · Credits',
+        description: "An organization's credits and usage. `usage.read`.",
+      },
+      {
+        name: 'Usage',
+        description:
+          'Usage events and credit reservations, reported by a backend. `usage.read` / `usage.write`.',
+      },
+      { name: 'Early access', description: 'Early access requests. `forms.submit`.' },
+      { name: 'Contact', description: 'Contact messages. `forms.submit`.' },
+    ],
+  },
+  {
+    name: 'Admin API',
+    tags: [
+      {
+        name: 'Admin · Catalog',
+        description:
+          'Offers, prices, groups, markets, translations. `admin.catalog.read` / `admin.catalog.write`.',
+      },
+      {
+        name: 'Admin · Billing',
+        description:
+          'Payment provider, its credentials, settings, price mappings, adapters. `admin.billing.read` / `admin.billing.configure`.',
+      },
+      {
+        name: 'Admin · Subscriptions',
+        description:
+          'Commerce of an organization, subscriptions, purchases, webhook events. `admin.subscriptions.read` / `admin.subscriptions.manage`.',
+      },
+      {
+        name: 'Admin · Identity',
+        description:
+          'Identity settings, OAuth providers, accounts, roles, permissions. `admin.identity.read` / `admin.identity.write`.',
+      },
+      {
+        name: 'Admin · Organizations',
+        description:
+          'Organization and project settings. `admin.organizations.read` / `admin.organizations.write`.',
+      },
+      {
+        name: 'Admin · API keys',
+        description:
+          'Runtime API keys and their delegation (`admin.api-keys.grant.*`). `admin.api-keys.read` / `admin.api-keys.manage`.',
+      },
+      {
+        name: 'Admin · Usage',
+        description:
+          'Meters, sources, pricing versions, credits, usage settings. `admin.usage.read` / `admin.usage.manage`.',
+      },
+      {
+        name: 'Admin · Content',
+        description:
+          'Early access and contact settings. `admin.content.read` / `admin.content.write`.',
+      },
+      {
+        name: 'Admin · Email',
+        description:
+          'Email settings, templates, test sends. `admin.email.read` / `admin.email.write`.',
+      },
+    ],
+  },
+] as const;
