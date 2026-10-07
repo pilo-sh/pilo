@@ -30,11 +30,7 @@ export const apiKeyResponseSchema = z.object({
   prefix: z
     .string()
     .meta({ description: 'Visible beginning of the key.', example: API_KEY_PREFIX_EXAMPLE }),
-  scopes: z.array(z.string()),
-  allScopes: z.boolean().meta({
-    description:
-      'True for keys created before scopes existed: they hold every runtime scope. Replace them with scoped keys.',
-  }),
+  scopes: z.array(z.string()).meta({ description: 'The only runtime scopes the key holds.' }),
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime().nullable(),
   lastUsedAt: z.iso.datetime().nullable(),

@@ -32,7 +32,6 @@ export class ApiKey {
       prefix: input.prefix,
       hash: input.hash,
       scopes,
-      allScopes: false,
       createdAt: input.now,
       expiresAt,
       lastUsedAt: null,
@@ -64,8 +63,9 @@ export class ApiKey {
     return this.isActive && (this.state.expiresAt === null || now < this.state.expiresAt);
   }
 
+  // Only the scopes explicitly stored: no absent scope ever means "every scope" (ADR-013 § 8).
   allows(scope: string): boolean {
-    return this.state.allScopes || this.state.scopes.includes(scope);
+    return this.state.scopes.includes(scope);
   }
 
   toState(): ApiKeyState {

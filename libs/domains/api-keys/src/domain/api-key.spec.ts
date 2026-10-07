@@ -23,7 +23,6 @@ describe('ApiKey', () => {
       prefix: 'sk_abcd1234',
       hash: 'h',
       scopes: ['users.act', 'projects.read'],
-      allScopes: false,
       createdAt: now,
       expiresAt: null,
       lastUsedAt: null,
@@ -42,12 +41,12 @@ describe('ApiKey', () => {
     expect(() => ApiKey.create({ ...input, expiresAt: now })).toThrow(ApiKeyInvalidError);
   });
 
-  it('allows its scopes only, unless it is a key from before scopes', () => {
+  it('allows its explicit scopes only: no scope means none, never all', () => {
     const key = ApiKey.create(input);
     expect(key.allows('projects.read')).toBe(true);
     expect(key.allows('projects.write')).toBe(false);
-    const legacy = ApiKey.restore({ ...key.toState(), scopes: [], allScopes: true });
-    expect(legacy.allows('projects.write')).toBe(true);
+    const empty = ApiKey.restore({ ...key.toState(), scopes: [] });
+    expect(empty.allows('projects.read')).toBe(false);
   });
 
   it('is usable until it expires or is revoked', () => {

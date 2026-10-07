@@ -200,7 +200,7 @@ ApiKey
 
 - A route requires one scope; a key without it is refused (403).
 - Long-lived keys remain possible: forcing every SaaS on Pilo to deploy OAuth to call its own instance would be excessive. A stricter policy (expiry, narrow scopes) is available to those who want it.
-- **Compatibility**: keys created before scopes hold every runtime scope, and are flagged as such so that they can be replaced. No behavior changes for existing callers until they do.
+- **Explicit scopes only**: a key holds only the scopes stored with it; no absent scope ever means "every scope". A key may receive every current scope, but enumerated and delegated (§ 4): it never gains a scope added to the catalog later. Platform being deployed nowhere when scopes arrived, no key from before them is kept (#83).
 - Runtime keys are created through the admin API (`admin.api-keys.manage` and the delegation scope of each runtime scope, § 4), so they too descend from a delegated decision and never exceed it.
 
 ### 9. Sessions at rest

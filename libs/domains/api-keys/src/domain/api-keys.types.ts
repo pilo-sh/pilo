@@ -7,8 +7,6 @@ export interface ApiKeyState {
   hash: string;
   // The runtime scopes the key holds (ADR-013 § 8).
   scopes: string[];
-  // Keys created before scopes existed hold every runtime scope, flagged so they get replaced.
-  allScopes: boolean;
   createdAt: Date;
   expiresAt: Date | null;
   lastUsedAt: Date | null;

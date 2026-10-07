@@ -825,7 +825,6 @@ describe('Platform API', () => {
         id: expect.stringMatching(/^key_/),
         name: 'Pilo BFF',
         scopes: ['auth.flows', 'users.act'],
-        allScopes: false,
         expiresAt: null,
         secret: expect.stringMatching(/^sk_[0-9a-hjkmnp-tv-z]{40}$/),
         revokedAt: null,
@@ -4863,21 +4862,15 @@ describe('Platform API', () => {
       await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Unscoped' }).expect(400);
     });
 
-    it('keeps keys from before scopes working everywhere, flagged for replacement', async () => {
+    it('grants nothing to a key without scopes: never every scope', async () => {
       const key = await keyWith(['catalog.read']);
-      await pool.query(`update api_keys set all_scopes = true, scopes = '{}' where id = $1`, [
-        key.id,
-      ]);
+      await pool.query(`update api_keys set scopes = '{}' where id = $1`, [key.id]);
+      await http().get('/v1/catalog/offers').set(key.bearer).expect(403);
       await http()
         .post('/v1/auth/email-check')
         .set({ ...key.bearer, 'x-client-ip': '203.0.113.52' })
         .send({ email: 'someone@example.com' })
-        .expect(200);
-      const listed = await http().get('/v1/admin/api-keys').set(admin).expect(200);
-      expect(listed.body.items.find((item: { id: string }) => item.id === key.id)).toMatchObject({
-        allScopes: true,
-        scopes: [],
-      });
+        .expect(403);
     });
   });
 });
