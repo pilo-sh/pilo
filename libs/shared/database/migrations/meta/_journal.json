@@ -162,6 +162,13 @@
       "when": 1791354844698,
       "tag": "0022_hash_session_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1791358148117,
+      "tag": "0023_api_keys_explicit_scopes",
+      "breakpoints": true
     }
   ]
 }

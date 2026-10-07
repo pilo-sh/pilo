@@ -33,13 +33,18 @@ describe('PostgresApiKeyRepository', () => {
     expect(await repository.list()).toHaveLength(1);
   });
 
-  it('reads a key inserted without scopes as a key holding every scope (before #74, rollback)', async () => {
+  it('requires every key to name its scopes, and grants nothing for none', async () => {
+    await expect(
+      pool.query(
+        `insert into api_keys (id, name, prefix, hash, created_at) values ('key_old', 'Old', 'sk_o', 'h0', now())`,
+      ),
+    ).rejects.toThrow(/scopes/);
     await pool.query(
-      `insert into api_keys (id, name, prefix, hash, created_at) values ('key_old', 'Old', 'sk_o', 'h0', now())`,
+      `insert into api_keys (id, name, prefix, hash, scopes, created_at) values ('key_none', 'None', 'sk_n', 'h2', '{}', now())`,
     );
-    const legacy = await repository.findById('key_old');
-    expect(legacy?.toState()).toMatchObject({ scopes: [], allScopes: true, expiresAt: null });
-    expect(legacy?.allows('billing.manage')).toBe(true);
+    const empty = await repository.findById('key_none');
+    expect(empty?.toState()).toMatchObject({ scopes: [], expiresAt: null });
+    expect(empty?.allows('billing.manage')).toBe(false);
   });
 
   it('only refreshes a stale lastUsedAt', async () => {
