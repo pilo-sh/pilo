@@ -59,7 +59,8 @@ ProviderConfiguration      (le compte du SaaS chez son prestataire)
 - provider                 stripe | … (adapters disponibles)
 - active                   pour les nouveaux paiements ; une seule à la fois
 - mode                     découle du prestataire : PAYMENT_PROCESSOR (Stripe)
-- credentials              secret API, secret de signature des webhooks : chiffrés, jamais renvoyés
+- credentials              secret API, secret de signature des webhooks : jamais renvoyés ; chiffrés dans Platform
+                           au niveau 1, remplacés par un credentialRef opaque en production (ADR-011)
 
 BillingSettings            (politiques de l'instance)
 - checkout URLs            successUrlTemplate, cancelUrlTemplate, portalReturnUrlTemplate
@@ -278,7 +279,7 @@ PUT /v1/admin/billing/settings      URLs de retour, politiques (champs omis inch
 GET /v1/admin/billing/settings
 ```
 
-- Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Chiffrés avec `ENCRYPTION_KEY`, comme ceux des fournisseurs OAuth ; jamais renvoyés ni journalisés.
+- Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Jamais renvoyés ni journalisés. **Aujourd'hui (niveau 1)** : chiffrés avec `ENCRYPTION_KEY` dans la base de Platform et transmis à l'adapter à chaque appel ; ce n'est pas la frontière de production. **Cible (ADR-011)** : Platform ne garde qu'une référence opaque (`credentialRef`) ; l'adapter seul lit les secrets dans un magasin de secrets, par son identité de workload ; aucun client payant avant cette cible.
 - Ce que Pilo peut lire : `{ provider, configured }` (et le chemin du webhook). Jamais les secrets, les clients finaux ni les paiements.
 - Une instance sans billing configuré fonctionne comme aujourd'hui : attribution par l'admin, aucune route de paiement disponible (`BILLING_NOT_CONFIGURED`).
 
@@ -308,7 +309,7 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 ## 9. Persistance et domaine
 
 ```text
-billing_provider_configurations (secrets chiffrés), billing_settings,
+billing_provider_configurations (secrets chiffrés au niveau 1, credentialRef en cible), billing_settings,
 billing_price_mappings                                                        données d'instance
 billing_customers, billing_checkouts, billing_purchases,
 billing_subscriptions, billing_scheduled_actions, billing_payments            par organisation (RLS forcée)
