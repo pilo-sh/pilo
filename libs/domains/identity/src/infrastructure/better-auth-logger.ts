@@ -1,19 +1,20 @@
 import { Logger } from '@nestjs/common';
-import { redactText, safeError } from '@pilo-platform/redaction';
-import { BETTER_AUTH_LOGGER_CONTEXT } from './identity.constants.js';
+import { safeError } from '@pilo-platform/redaction';
+import { BETTER_AUTH_LOG_MESSAGES, BETTER_AUTH_LOGGER_CONTEXT } from './identity.constants.js';
 import type { BetterAuthLogLevel } from './identity.types.js';
 
-// Better Auth's own log lines go to the process logger instead of the console (#70): its message
-// text is masked as free text, errors are reduced to safe errors, and any other argument (a raw
-// provider answer, a request, an object holding tokens) is left out.
+// Better Auth's own log lines go to the process logger instead of the console (#70). Their text comes
+// from a third-party library and is never written: only a fixed Platform message, the level, the
+// errors among the arguments reduced to safe errors, and how many other arguments were left out.
 export function betterAuthLogger() {
   const logger = new Logger(BETTER_AUTH_LOGGER_CONTEXT);
   return {
     level: 'warn' as const,
-    log: (level: BetterAuthLogLevel, message: string, ...args: unknown[]) => {
+    log: (level: BetterAuthLogLevel, _message: string, ...args: unknown[]) => {
       const errors = args.filter((arg) => arg instanceof Error).map((arg) => safeError(arg));
       const entry = {
-        message: redactText(message),
+        message: BETTER_AUTH_LOG_MESSAGES[level] ?? BETTER_AUTH_LOG_MESSAGES.debug,
+        level,
         ...(errors.length > 0 ? { errors } : {}),
         ...(args.length > errors.length ? { omittedArguments: args.length - errors.length } : {}),
       };

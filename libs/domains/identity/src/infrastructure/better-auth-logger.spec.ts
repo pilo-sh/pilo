@@ -7,7 +7,7 @@ const SENTINEL = 'sentinel-better-auth-91d0';
 afterEach(() => vi.restoreAllMocks());
 
 describe('Better Auth logs (#70)', () => {
-  it('keeps the message, reduces errors and leaves other arguments out', () => {
+  it('writes a fixed message, the level, safe errors and the count of other arguments', () => {
     const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const providerError = Object.assign(new Error(`invalid_client ${SENTINEL}`), {
       response: { access_token: SENTINEL },
@@ -19,15 +19,17 @@ describe('Better Auth logs (#70)', () => {
     const [entry] = error.mock.calls[0] ?? [];
     expect(JSON.stringify(entry)).not.toContain(SENTINEL);
     expect(entry).toEqual({
-      message: 'Unable to exchange the OAuth code',
+      message: 'Better Auth error',
+      level: 'error',
       errors: [{ name: 'Error', message: 'details withheld' }],
       omittedArguments: 1,
     });
   });
 
-  it('masks bearer credentials in the message itself', () => {
+  it("never writes Better Auth's own text, even an arbitrary value without any known shape", () => {
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    betterAuthLogger().log('warn', `Retrying with Authorization: Bearer ${SENTINEL}`);
+    betterAuthLogger().log('warn', `Account ${SENTINEL} could not be linked to user ${SENTINEL}`);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(SENTINEL);
+    expect(warn.mock.calls[0]?.[0]).toEqual({ message: 'Better Auth warning', level: 'warn' });
   });
 });

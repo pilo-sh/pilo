@@ -232,7 +232,7 @@ Covered outputs:
 - an idle database connection lost, pg-boss background errors (listened, logged safely; explicit calls still reject, a worker that cannot start still fails, readiness still reports the database);
 - what pg-boss stores of a failed job (`JobFailedError`, a safe message, no cause; retries unchanged);
 - a webhook's `lastError`, reduced before it is stored;
-- Better Auth's own log lines (message masked, errors reduced, other arguments left out);
+- Better Auth's own log lines (its text is never written: a fixed message, the level, reduced errors, the count of other arguments);
 - the migration job's and billing-stripe's JSON lines.
 
 Not covered here: email job payloads stored by pg-boss hold short-lived secrets in clear (verification codes, reset and invitation URLs): a storage question, tracked in #88.

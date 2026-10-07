@@ -11,6 +11,14 @@ export const IDENTITY_CONSTRAINTS = {
 
 export const IDENTITY_SETTINGS_ROW_ID = 1;
 export const BETTER_AUTH_LOGGER_CONTEXT = 'BetterAuth';
+// Fixed messages written for Better Auth's log lines: its own text is never written (#70).
+export const BETTER_AUTH_LOG_MESSAGES: Record<string, string> = {
+  error: 'Better Auth error',
+  warn: 'Better Auth warning',
+  info: 'Better Auth info',
+  success: 'Better Auth info',
+  debug: 'Better Auth debug',
+};
 export const ATTEMPT_SUBJECT_HASH_ALGORITHM = 'sha256';
 
 // Better Auth runs embedded: its HTTP handler is never mounted, only its server API is called.
