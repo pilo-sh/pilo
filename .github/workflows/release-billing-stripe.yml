@@ -24,6 +24,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+      # Keyless signing: the workflow's own OIDC identity, no stored key (#69).
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -90,6 +92,39 @@ jobs:
           crane tag "$IMAGE@$DIGEST" "$VERSION"
           tagged="$(crane digest "$IMAGE:$VERSION")"
           [ "$tagged" = "$DIGEST" ] || { echo "::error::$IMAGE:$VERSION is $tagged, not the accepted $DIGEST"; exit 1; }
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.1.3
+      - uses: oras-project/setup-oras@005458ad77f1c8facd38a094e4af2e69e5607ff4 # v2.0.2
+        with:
+          version: 1.3.4
+      # Keyless signature of the published digest (#69, docs/DEPLOY.md → Supply chain): cosign signs
+      # the image's manifest (its sha256 is the digest) with this workflow's identity. The bundle
+      # (signature, certificate, transparency log entry, timestamp; Sigstore bundle v0.3) is
+      # self-contained for offline verification, and published next to the image with the
+      # manifest it signs. Control verifies it offline before deploying, against its own policy.
+      - name: Sign the published digest
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          crane() { docker run --rm -v "$HOME/.docker:/root/.docker:ro" "$CRANE" "$@"; }
+          crane manifest "$IMAGE@$DIGEST" > manifest.json
+          echo "${DIGEST#sha256:}  manifest.json" | sha256sum --check --strict
+          cosign sign-blob --yes --bundle signature.sigstore.json manifest.json
+          # A check of what was just produced; Control's verification is offline and its own.
+          cosign verify-blob --bundle signature.sigstore.json \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/release-billing-stripe.yml@$GITHUB_REF" \
+            --certificate-github-workflow-sha "$GITHUB_SHA" \
+            manifest.json
+          signature="$IMAGE:v$VERSION.sigstore"
+          oras push "$signature" \
+            --artifact-type application/vnd.dev.sigstore.bundle.v0.3+json \
+            --annotation "dev.pilo.signed-digest=$DIGEST" \
+            signature.sigstore.json:application/vnd.dev.sigstore.bundle.v0.3+json \
+            manifest.json:application/json
+          echo "SIGNATURE=$signature" >> "$GITHUB_ENV"
       # The technical release, as Control's Component Registry knows it (componentId, version,
       # digest, provides, requires). Registering it and promoting a channel come with Control's
       # routes; until then it is published with the GitHub release.
@@ -104,8 +139,11 @@ jobs:
             --arg image "$IMAGE@$DIGEST" \
             --arg repository "${{ github.repository }}" \
             --arg commit "${{ github.sha }}" \
+            --arg signature "$SIGNATURE" \
             --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            '{schemaVersion: 1, componentId: "billing-stripe", kind: "billing-provider",
+            '{schemaVersion: 1, sourceCommit: $commit,
+              signature: {bundle: $signature, mediaType: "application/vnd.dev.sigstore.bundle.v0.3+json"},
+              componentId: "billing-stripe", kind: "billing-provider",
               version: $version, digest: $digest, image: $image,
               provides: {"billing-provider": "v1"}, requires: {},
               processes: {adapter: "node apps/billing-stripe/dist/main.js"}, jobs: {},

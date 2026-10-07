@@ -68,7 +68,7 @@ acceptance and blocking scan of that digest, pulled from the registry
   ↓
 tag X.Y.Z on that digest (by reference, never rebuilt; checked to be the same digest)
   ↓
-signature of that digest                    (pending: decided with Control, see Supply chain)
+keyless signature of that digest, bundle published next to the image
   ↓
 release.json + GitHub release
   ↓
@@ -92,6 +92,11 @@ Rules:
 ```json
 {
   "schemaVersion": 1,
+  "sourceCommit": "…",
+  "signature": {
+    "bundle": "ghcr.io/pilo-sh/platform:v1.14.0.sigstore",
+    "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json"
+  },
   "componentId": "platform",
   "kind": "core",
   "version": "1.14.0",
@@ -130,9 +135,29 @@ Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`
 
 **Provenance and SBOM**: attached to the image by the build (`provenance: true`, `sbom: true`).
 
-**Signature**: pending. The images will be signed on the published digest, in the release workflow. Whether keyless (cosign with the workflow's OIDC identity, Sigstore's public transparency log, which records the private repository's name, workflow, tag and commit) or with a key held by Pilo is decided with Control, which verifies before deploying. The exact verification command will be documented here. **Control does not verify signatures today**: implementing it belongs to its repository.
+**Signature** (keyless, decided with Control). Each release workflow signs the published digest with its own GitHub OIDC identity (cosign `sign-blob` on the image's manifest, whose sha256 is the digest; no stored key). The Sigstore bundle v0.3 (signature, certificate, transparency log entry, timestamp) is self-contained and published next to the image, with the manifest it signs: `ghcr.io/pilo-sh/platform:v<version>.sigstore` (`billing-stripe:v<version>.sigstore`), annotated `dev.pilo.signed-digest`. `release.json` gives `sourceCommit` and `signature.bundle`.
 
-**What CI proves, and what only a release proves**: every pull request proves the build, the acceptance and the blocking scan of both images. Pushing by digest, tagging that digest and, later, signing it run only in a real release (a tag on `main`, decided explicitly).
+**What Control verifies, before deploying** (offline: no call to Rekor, Fulcio or TUF; cosign and the Sigstore trusted root belong to the Control host, never to the artifact). The expected identity comes from Control's own policy and the release's version, never from the artifact:
+
+```text
+oras pull ghcr.io/pilo-sh/platform:v<version>.sigstore        → signature.sigstore.json, manifest.json
+sha256(manifest.json) == release.json digest
+
+cosign verify-blob --offline --trusted-root <host trusted root> \
+  --bundle signature.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/pilo-sh/pilo-platform/.github/workflows/release.yml@refs/tags/v<version> \
+  --certificate-github-workflow-repository pilo-sh/pilo-platform \
+  --certificate-github-workflow-ref refs/tags/v<version> \
+  --certificate-github-workflow-sha <release.json sourceCommit> \
+  manifest.json
+```
+
+For `billing-stripe`: workflow `release-billing-stripe.yml`, ref `refs/tags/billing-stripe-v<version>`. The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which Control's policy requires. **Control does not verify signatures today**: implementing it belongs to its repository (with the Instance work); a release it cannot verify is not deployed.
+
+**Public transparency log.** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log. Pilo must accept it explicitly for `pilo-platform` (it did for `pilo-control` only) **before the first signed release**.
+
+**What CI proves, and what only a release proves**: every pull request proves the build, the acceptance and the blocking scan of both images. Pushing by digest, tagging that digest, signing it and publishing its bundle run only in a real release (a tag on `main`, decided explicitly).
 
 ## Image
 
