@@ -21,6 +21,7 @@ import {
   SESSION_EXPIRES_IN_SECONDS,
   SESSION_UPDATE_AGE_SECONDS,
 } from './identity.constants.js';
+import { withHashedSessionTokens } from './hashed-session-tokens.js';
 import { authAccounts, authSessions, authUsers, authVerifications } from './identity.schema.js';
 import type { BetterAuthDependencies, OAuthProvidersConfiguration } from './identity.types.js';
 
@@ -44,15 +45,18 @@ export function createBetterAuth(
   return betterAuth({
     secret: dependencies.secret,
     baseURL: BETTER_AUTH_INTERNAL_BASE_URL,
-    database: drizzleAdapter(db, {
-      provider: 'pg',
-      schema: {
-        user: authUsers,
-        session: authSessions,
-        account: authAccounts,
-        verification: authVerifications,
-      },
-    }),
+    // Session tokens are hashed at rest (ADR-013 § 9).
+    database: withHashedSessionTokens(
+      drizzleAdapter(db, {
+        provider: 'pg',
+        schema: {
+          user: authUsers,
+          session: authSessions,
+          account: authAccounts,
+          verification: authVerifications,
+        },
+      }),
+    ),
     advanced: {
       database: { generateId: ({ model }: { model: string }) => dependencies.generateId(model) },
     },

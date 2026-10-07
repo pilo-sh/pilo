@@ -205,7 +205,7 @@ ApiKey
 
 ### 9. Sessions at rest
 
-Before paid production, session credentials are stored **hashed**, or protected by an equivalent defense, so that a database read does not yield usable sessions. How Better Auth (ADR-003) supports it is an implementation question: a storage hook hashing the token, or a session format verified against a hash. The rest of the session model stays:
+Before paid production, session credentials are stored **hashed**, or protected by an equivalent defense, so that a database read does not yield usable sessions. Implemented (#75) by wrapping Better Auth's database adapter (ADR-003): every session read, write, update and deletion hashes the token (`sha256:<hex>`), the stored value is never accepted as a token, and existing sessions were hashed in place by a migration. The rest of the session model stays:
 - opaque bearer tokens returned once, with PKCE for OAuth and single-use states;
 - revocation on password reset;
 - no Platform cookie: the customer's backend keeps the session in its own httpOnly cookie.

@@ -20,6 +20,25 @@ export const BETTER_AUTH_INTERNAL_BASE_URL = 'http://platform.internal';
 export const SESSION_EXPIRES_IN_SECONDS = 30 * 24 * 3600;
 export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
 
+// Session tokens are stored hashed (ADR-013 § 9): `sha256:<hex>` of the token, so a database read
+// yields no usable session. The migration that hashed existing sessions uses the same format.
+export const SESSION_TOKEN_HASH_PREFIX = 'sha256:';
+export const SESSION_MODEL = 'session';
+export const SESSION_TOKEN_FIELD = 'token';
+// Adapter calls whose argument may name session tokens (where, data, update).
+export const SESSION_TOKEN_ADAPTER_METHODS = new Set([
+  'create',
+  'findOne',
+  'findMany',
+  'count',
+  'update',
+  'updateMany',
+  'delete',
+  'deleteMany',
+  'consumeOne',
+  'incrementOne',
+]);
+
 // Password reset tokens are stored hashed: a database leak does not expose usable links.
 export const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
 
