@@ -239,6 +239,8 @@ Platform makes these verifiable: migration job succeeded, API ready, worker heal
 
 Redeploying a previous release (its digest) is Control's explicit decision. It never implies a database rollback: backward-compatible migrations keep the previous release working.
 
+The baseline of backward compatibility is the first release actually deployed to an instance. Releases from before it are never rollback targets, in particular those that store session tokens in clear (before #75): on a database with hashed sessions they would accept a stored hash as a session token (`docs/SECURITY.md` → Sessions at rest).
+
 ## Not owned by this repository
 
 Infrastructure tooling and provider implementations, placement, environments, DNS and TLS, backups and restores, database provider migrations, rollout and rollback decisions: Pilo Control (ADR-005, ADR-012).
