@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -31,7 +31,6 @@ import type {
 } from './usage.types.js';
 
 // An organization's credits seen by the instance's admin.
-@ApiTags('Admin · Credits')
 @AdminRoute(ADMIN_AREAS.usage)
 @Controller('admin/organizations/:id')
 export class CreditsAdminController {

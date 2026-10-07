@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -35,7 +35,6 @@ import type {
 } from './contact.types.js';
 
 // Instance configuration of the contact form (ADR-007): a new instance starts empty.
-@ApiTags('Admin · Contact')
 @AdminRoute(ADMIN_AREAS.content)
 @Controller('admin/contact')
 export class ContactAdminController {

@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { AUDIT_EVENTS } from '@pilo-platform/audit';
 import {
   AdminRoute,
@@ -46,7 +46,6 @@ function mapDomainError(error: unknown): unknown {
   return error;
 }
 
-@ApiTags('Admin · API keys')
 @AdminRoute(ADMIN_AREAS.apiKeys)
 @Controller('admin/api-keys')
 export class ApiKeysAdminController {

@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Put, Query } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -54,7 +54,6 @@ import type {
 
 // The instance's billing: the SaaS's own provider account and its policies (ADR-009). Pilo
 // may read whether billing is configured, never the secrets.
-@ApiTags('Admin · Billing')
 @AdminRoute(ADMIN_AREAS.billing)
 @Controller('admin/billing')
 export class BillingAdminController {

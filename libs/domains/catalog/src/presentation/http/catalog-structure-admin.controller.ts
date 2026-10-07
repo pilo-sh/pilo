@@ -11,7 +11,7 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -71,7 +71,6 @@ import type {
 
 // How offers combine (groups), where prices apply (markets) and how offers are described
 // (translations).
-@ApiTags('Admin · Catalog')
 @AdminRoute(ADMIN_AREAS.catalog)
 @Controller('admin/catalog')
 export class CatalogStructureAdminController {

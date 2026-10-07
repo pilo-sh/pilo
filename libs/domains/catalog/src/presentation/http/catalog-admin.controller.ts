@@ -11,7 +11,7 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -77,7 +77,6 @@ import type {
 } from './catalog.types.js';
 
 // The instance's catalog (ADR-008, docs/CATALOG.md): offers and revisions, prices, settings.
-@ApiTags('Admin · Catalog')
 @AdminRoute(ADMIN_AREAS.catalog)
 @Controller('admin/catalog')
 export class CatalogAdminController {

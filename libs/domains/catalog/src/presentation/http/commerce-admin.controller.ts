@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -46,7 +46,6 @@ import type {
 
 // Subscriptions and purchases of organizations, created without payment (ADR-008): a payment
 // provider will later trigger the same use cases.
-@ApiTags('Admin · Subscriptions')
 @AdminRoute(ADMIN_AREAS.subscriptions)
 @Controller('admin')
 export class CommerceAdminController {

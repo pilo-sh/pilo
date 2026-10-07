@@ -10,7 +10,7 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -72,7 +72,6 @@ import type {
 } from './usage.types.js';
 
 // What the instance measures and how it converts it into credits (docs/USAGE.md).
-@ApiTags('Admin · Usage')
 @AdminRoute(ADMIN_AREAS.usage)
 @Controller('admin/usage')
 export class UsageAdminController {

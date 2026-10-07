@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Put } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -16,7 +16,6 @@ import {
 } from './projects.schemas.js';
 import type { ProjectSettingsBody, ProjectSettingsResponse } from './projects.types.js';
 
-@ApiTags('Admin · Projects')
 @AdminRoute(ADMIN_AREAS.organizations)
 @Controller('admin/projects')
 export class ProjectsAdminController {

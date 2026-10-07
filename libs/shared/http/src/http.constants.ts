@@ -125,6 +125,21 @@ export const AUDIT_DETAILS_LOCAL = 'auditDetails';
 export const RUNTIME_FORBIDDEN_DESCRIPTION =
   'The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.';
 
+// The API reference section of each admin area (ADR-013 § 4): an admin route is listed under the area
+// of its scope, so sections always match scopes.
+export const ADMIN_AREA_TAGS: Record<string, string> = {
+  catalog: 'Admin · Catalog',
+  billing: 'Admin · Billing',
+  subscriptions: 'Admin · Subscriptions',
+  identity: 'Admin · Identity',
+  organizations: 'Admin · Organizations',
+  'api-keys': 'Admin · API keys',
+  usage: 'Admin · Usage',
+  content: 'Admin · Content',
+  email: 'Admin · Email',
+};
+export const ADMIN_SCOPE_PATTERN = /^admin\.([a-z-]+)\.[a-z]+$/;
+
 // HTTP methods served with an area's read scope.
 export const ADMIN_READ_METHODS: readonly RequestMethod[] = [RequestMethod.GET, RequestMethod.HEAD];
 export const API_KEY_SECURITY_SCHEME = 'api-key';

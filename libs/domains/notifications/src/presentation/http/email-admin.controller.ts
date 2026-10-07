@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -40,7 +40,6 @@ import type {
 } from './notifications.types.js';
 
 // Instance email configuration (ADR-007): SMTP settings and template overrides.
-@ApiTags('Admin · Email')
 @AdminRoute(ADMIN_AREAS.email)
 @Controller('admin/email')
 export class EmailAdminController {

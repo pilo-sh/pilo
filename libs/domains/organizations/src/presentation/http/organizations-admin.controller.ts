@@ -11,7 +11,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -61,7 +61,6 @@ import type {
 } from './organizations.types.js';
 
 // Instance configuration of organizations (ADR-007): roles are instance data.
-@ApiTags('Admin · Organizations')
 @AdminRoute(ADMIN_AREAS.identity)
 @Controller('admin')
 export class OrganizationsAdminController {

@@ -10,7 +10,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -60,7 +60,6 @@ import type {
   OAuthProviderResponse,
 } from './identity.types.js';
 
-@ApiTags('Admin · Identity')
 @AdminRoute(ADMIN_AREAS.identity)
 @Controller('admin')
 export class IdentityAdminController {
