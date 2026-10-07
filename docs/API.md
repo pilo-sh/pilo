@@ -175,6 +175,8 @@ Public routes of the customer's product (early access, contact…) act for anony
 
 Authorization remains in application/domain logic, not only in HTTP guards.
 
+The issuer's side of this contract (how Pilo's STS proves a person's rights before minting a token, key publication, gaps) is `docs/STS_CONTRACT.md`.
+
 Admin scopes by area (ADR-013 § 4):
 
 ```text

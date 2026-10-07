@@ -161,7 +161,7 @@ Anything else is refused with `401` (no valid token) or `403` (valid token, miss
 
 ### 6. Delegation issuer: Pilo's side
 
-The issuer is Pilo's, outside this repository, and decided in Pilo's own architecture. Platform relies on these invariants:
+The issuer is Pilo's, outside this repository, and decided in Pilo's own architecture; its contract with Platform is `docs/STS_CONTRACT.md`. Platform relies on these invariants:
 
 ```text
 Requested delegation ≠ granted delegation.
