@@ -8,6 +8,7 @@ import {
   ClientIp,
   RuntimeRoute,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { DescribeEarlyAccessProject } from '../../application/describe-early-access-project.js';
 import { RequestEarlyAccess } from '../../application/request-early-access.js';
@@ -36,7 +37,7 @@ function isEarlyAccessRequestId(id: string): boolean {
 }
 
 @ApiTags('Early access')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.forms)
 @Controller('early-access-requests')
 export class EarlyAccessRequestsController {
   constructor(

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { Controller, Delete, Get, Post, Put } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_AREAS, ADMIN_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from './http.constants.js';
+import { ADMIN_AREAS, ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from './http.constants.js';
 import { AdminRoute, AdminScope } from './route-audience.js';
 
 @AdminRoute(ADMIN_AREAS.billing)
@@ -30,7 +30,7 @@ class BillingAdmin {
 const SWAGGER_SECURITY_METADATA = 'swagger/apiSecurity';
 
 const scopeOf = (name: keyof BillingAdmin): unknown =>
-  Reflect.getMetadata(ADMIN_SCOPE_METADATA, BillingAdmin.prototype[name]);
+  Reflect.getMetadata(ROUTE_SCOPE_METADATA, BillingAdmin.prototype[name]);
 
 describe('AdminRoute (ADR-013 § 4)', () => {
   it('marks the controller as admin', () => {

@@ -5,6 +5,7 @@ import {
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { GetMyOrganizationCommerce } from '../../application/get-my-organization-commerce.js';
 import { ORGANIZATION_ID_EXAMPLE } from './catalog.constants.js';
@@ -32,7 +33,7 @@ import type {
 // What the signed-in person's organization has: entitlements for every member; subscriptions,
 // purchases and allocations with billing.manage.
 @ApiTags('Organizations · Subscriptions')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.billing)
 @ApiSessionTokenHeader()
 @Controller('organizations/:id')
 export class CommerceController {

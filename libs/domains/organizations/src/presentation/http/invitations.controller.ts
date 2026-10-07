@@ -6,6 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { InspectInvitation } from '../../application/inspect-invitation.js';
 import { ListMyInvitations } from '../../application/list-my-invitations.js';
@@ -31,7 +32,7 @@ import type {
 
 // The invitee's side: the link token is sent in the body, never in a URL.
 @ApiTags('Invitations')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.users)
 @Controller('invitations')
 export class InvitationsController {
   constructor(

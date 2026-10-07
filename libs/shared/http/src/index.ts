@@ -3,8 +3,9 @@ export { ApiClientIpHeader, ClientIp } from './client-ip.js';
 export { HttpError } from './http-error.js';
 export {
   ADMIN_AREAS,
-  ADMIN_SCOPE_METADATA,
+  ROUTE_SCOPE_METADATA,
   ADMIN_SECURITY_SCHEME,
+  RUNTIME_AREAS,
   API_KEY_ID_LOCAL,
   API_KEY_SECURITY_SCHEME,
   CLIENT_IP_HEADER,
@@ -16,6 +17,8 @@ export {
 export type {
   AdminArea,
   AdminScopeName,
+  RuntimeArea,
+  RuntimeScopeName,
   ErrorDetails,
   ErrorEnvelope,
   HttpErrorOptions,
@@ -24,6 +27,12 @@ export type {
   SchemaDirection,
 } from './http.types.js';
 export { ApiErrorResponses } from './openapi.js';
-export { AdminRoute, AdminScope, PublicRoute, RuntimeRoute } from './route-audience.js';
+export {
+  AdminRoute,
+  AdminScope,
+  PublicRoute,
+  RuntimeRoute,
+  RuntimeScope,
+} from './route-audience.js';
 export { ApiSessionTokenHeader, SessionToken } from './session-token.js';
 export { toOpenApiSchema, ZodValidationPipe } from './zod.js';

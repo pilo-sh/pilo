@@ -84,7 +84,13 @@ describe('usage ingestion benchmark', () => {
     baseUrl = await app.getUrl();
     await truncateAllTables(pool);
     await clearJobs(pool);
-    const key = await http().post('/v1/admin/api-keys').set(admin).send({ name: 'Bench' });
+    const key = await http()
+      .post('/v1/admin/api-keys')
+      .set(admin)
+      .send({
+        name: 'Bench',
+        scopes: ['users.act', 'usage.write', 'usage.read', 'billing.read'],
+      });
     apiKey = key.body.secret;
     // Every event goes through the catalog (renewal, default offer) and the credits lock.
     await http()

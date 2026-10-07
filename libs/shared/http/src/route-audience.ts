@@ -1,28 +1,40 @@
 import { applyDecorators, RequestMethod, SetMetadata } from '@nestjs/common';
 import { METHOD_METADATA } from '@nestjs/common/constants.js';
-import { ApiBearerAuth, ApiResponse, ApiSecurity } from '@nestjs/swagger';
+import { ApiResponse, ApiSecurity } from '@nestjs/swagger';
 import {
   ADMIN_FORBIDDEN_DESCRIPTION,
   ADMIN_READ_METHODS,
-  ADMIN_SCOPE_METADATA,
+  ROUTE_SCOPE_METADATA,
   ADMIN_SECURITY_SCHEME,
   API_KEY_SECURITY_SCHEME,
   ERROR_ENVELOPE_SCHEMA,
   ROUTE_AUDIENCE_METADATA,
+  RUNTIME_FORBIDDEN_DESCRIPTION,
 } from './http.constants.js';
-import type { AdminArea, AdminScopeName, RouteAudience } from './http.types.js';
+import type {
+  AdminArea,
+  AdminScopeName,
+  RouteAudience,
+  RuntimeArea,
+  RuntimeScopeName,
+} from './http.types.js';
 
 // Declares who may call a controller or route; the apps/api guard enforces it. An undecorated
 // route is refused to everyone (default deny, ADR-013 § 7), and an architecture test fails the
 // build before that happens (apps/api route-declarations spec).
 
-// An admin controller of one area (ADR-013 § 4). Each of its routes requires the area's read
-// scope (GET) or write scope (other methods), unless the route declares its own with AdminScope.
-// The scope is set on every route, so the guard never derives authority at request time and an
-// admin route without a scope stays refused (default deny).
-export function AdminRoute(area: AdminArea): ClassDecorator {
+// Sets the scope of every route of a controller of one area: the area's read scope on GET, its
+// write scope otherwise, unless the route declares its own (AdminScope, RuntimeScope). The scope is
+// set on every route, so the guard never derives authority at request time, and a route without a
+// scope stays refused (default deny).
+function scopedController(
+  audience: RouteAudience,
+  scheme: string,
+  forbiddenDescription: string,
+  area: { read: string; write: string },
+): ClassDecorator {
   return (target) => {
-    SetMetadata(ROUTE_AUDIENCE_METADATA, 'admin' satisfies RouteAudience)(target);
+    SetMetadata(ROUTE_AUDIENCE_METADATA, audience)(target);
     const prototype = target.prototype as Record<string, unknown>;
     for (const name of Object.getOwnPropertyNames(prototype)) {
       const handler = prototype[name];
@@ -31,7 +43,7 @@ export function AdminRoute(area: AdminArea): ClassDecorator {
       if (typeof handler !== 'function' || method === undefined) {
         continue;
       }
-      const declared: unknown = Reflect.getMetadata(ADMIN_SCOPE_METADATA, handler);
+      const declared: unknown = Reflect.getMetadata(ROUTE_SCOPE_METADATA, handler);
       const scope =
         typeof declared === 'string'
           ? declared
@@ -41,11 +53,11 @@ export function AdminRoute(area: AdminArea): ClassDecorator {
       const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
       if (descriptor) {
         applyDecorators(
-          SetMetadata(ADMIN_SCOPE_METADATA, scope),
-          ApiSecurity(ADMIN_SECURITY_SCHEME, [scope]),
+          SetMetadata(ROUTE_SCOPE_METADATA, scope),
+          ApiSecurity(scheme, [scope]),
           ApiResponse({
             status: 403,
-            description: ADMIN_FORBIDDEN_DESCRIPTION,
+            description: forbiddenDescription,
             content: { 'application/json': { schema: ERROR_ENVELOPE_SCHEMA } },
           }),
         )(prototype, name, descriptor);
@@ -54,16 +66,24 @@ export function AdminRoute(area: AdminArea): ClassDecorator {
   };
 }
 
-// The scope of one admin route when it differs from its controller's area.
-export function AdminScope(scope: AdminScopeName): MethodDecorator {
-  return SetMetadata(ADMIN_SCOPE_METADATA, scope);
+// An admin controller of one area (ADR-013 § 4): its routes take admin tokens holding their scope.
+export function AdminRoute(area: AdminArea): ClassDecorator {
+  return scopedController('admin', ADMIN_SECURITY_SCHEME, ADMIN_FORBIDDEN_DESCRIPTION, area);
 }
 
-export function RuntimeRoute(): ReturnType<typeof applyDecorators> {
-  return applyDecorators(
-    SetMetadata(ROUTE_AUDIENCE_METADATA, 'runtime' satisfies RouteAudience),
-    ApiBearerAuth(API_KEY_SECURITY_SCHEME),
-  );
+// The scope of one admin route when it differs from its controller's area.
+export function AdminScope(scope: AdminScopeName): MethodDecorator {
+  return SetMetadata(ROUTE_SCOPE_METADATA, scope);
+}
+
+// A runtime controller of one area (ADR-013 § 8): its routes take API keys holding their scope.
+export function RuntimeRoute(area: RuntimeArea): ClassDecorator {
+  return scopedController('runtime', API_KEY_SECURITY_SCHEME, RUNTIME_FORBIDDEN_DESCRIPTION, area);
+}
+
+// The scope of one runtime route when it differs from its controller's area.
+export function RuntimeScope(scope: RuntimeScopeName): MethodDecorator {
+  return SetMetadata(ROUTE_SCOPE_METADATA, scope);
 }
 
 // Only for routes that carry no credential by design: health checks, the API reference, provider

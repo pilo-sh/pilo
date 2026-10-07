@@ -6,6 +6,7 @@ import {
   AuthenticatedApiKeyId,
   RuntimeRoute,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { GetReservation } from '../../application/get-reservation.js';
 import { ReleaseReservation } from '../../application/release-reservation.js';
@@ -23,7 +24,7 @@ import type { ReservationResponse, ReserveCreditsBody } from './usage.types.js';
 // Authorizes an operation before it runs, machine to machine (docs/USAGE.md → Réservations).
 // A reservation belongs to the usage source of the API key that created it.
 @ApiTags('Usage')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.usage)
 @Controller('organizations/:id/credit-reservations')
 export class CreditReservationsController {
   constructor(

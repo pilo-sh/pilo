@@ -1,6 +1,11 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ApiErrorResponses, RuntimeRoute, ZodValidationPipe } from '@pilo-platform/http';
+import {
+  ApiErrorResponses,
+  RuntimeRoute,
+  ZodValidationPipe,
+  RUNTIME_AREAS,
+} from '@pilo-platform/http';
 import { BrowseCatalog } from '../../application/browse-catalog.js';
 import { LOCALE_EXAMPLE, MARKET_KEY_EXAMPLE, OFFER_KEY_EXAMPLE } from './catalog.constants.js';
 import { toCatalogEntryResponse, toCatalogHttpError } from './catalog.mapper.js';
@@ -14,7 +19,7 @@ import type { BrowseCatalogQuery, CatalogEntryResponse } from './catalog.types.j
 // Reading the catalog for a pricing page: machine to machine (API key), no person, no
 // organization state. The caller decides the market; the locale never changes prices.
 @ApiTags('Catalog')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.catalog)
 @Controller('catalog/offers')
 export class CatalogController {
   constructor(@Inject(BrowseCatalog) private readonly browse: BrowseCatalog) {}

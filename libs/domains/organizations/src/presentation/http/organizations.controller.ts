@@ -16,6 +16,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { ChangeMemberRole } from '../../application/change-member-role.js';
 import { CreateOrganization } from '../../application/create-organization.js';
@@ -63,7 +64,7 @@ import type {
 // Routes acting as the signed-in person (API key + X-Session-Token). People still on the
 // waitlist get ACCESS_PENDING; organizations the person is not a member of are not found.
 @ApiTags('Organizations')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.users)
 @ApiSessionTokenHeader()
 @Controller('organizations')
 export class OrganizationsController {

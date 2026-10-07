@@ -140,7 +140,7 @@ describe('admin API with delegated tokens (ADR-013)', () => {
     const created = await http()
       .post('/v1/admin/api-keys')
       .set(bearer(await token('admin.api-keys.manage')))
-      .send({ name: 'Backend' })
+      .send({ name: 'Backend', scopes: ['users.act'] })
       .expect(201);
     expect(created.body.secret).toMatch(/^sk_/);
 
@@ -189,7 +189,7 @@ describe('admin API with delegated tokens (ADR-013)', () => {
     const { body } = await http()
       .post('/v1/admin/api-keys')
       .set(bearer(await token('admin.api-keys.manage')))
-      .send({ name: 'Runtime' })
+      .send({ name: 'Runtime', scopes: ['usage.write'] })
       .expect(201);
     await http().get('/v1/admin/api-keys').set(bearer(body.secret)).expect(401);
     await http()
@@ -277,7 +277,7 @@ describe('negative security suite: admin authentication', () => {
     const { body } = await http()
       .post('/v1/admin/api-keys')
       .set(bearer(await token('admin.api-keys.manage')))
-      .send({ name: 'Sessions' })
+      .send({ name: 'Sessions', scopes: ['users.act'] })
       .expect(201);
     const session = { 'x-session-token': 'any-session-token' };
     await http().get('/v1/admin/api-keys').set(session).expect(401);
@@ -289,7 +289,10 @@ describe('negative security suite: admin authentication', () => {
 
   it('refuses a revoked runtime key on the runtime API', async () => {
     const manage = bearer(await token('admin.api-keys.manage'));
-    const { body } = await http().post('/v1/admin/api-keys').set(manage).send({ name: 'Old' });
+    const { body } = await http()
+      .post('/v1/admin/api-keys')
+      .set(manage)
+      .send({ name: 'Old', scopes: ['catalog.read'] });
     await http().delete(`/v1/admin/api-keys/${body.id}`).set(manage).expect(204);
     await http().get('/v1/catalog/offers').set(bearer(body.secret)).expect(401);
   });

@@ -6,6 +6,7 @@ import {
   ClientIp,
   RuntimeRoute,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { CompleteOAuth } from '../../application/complete-oauth.js';
 import { ListSignInProviders } from '../../application/list-sign-in-providers.js';
@@ -33,7 +34,7 @@ import type {
 // OAuth sign-in through the caller's front: Platform gives the provider URL, the front's
 // callback page receives the code and hands it back here.
 @ApiTags('Auth')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.authFlows)
 @Controller('auth/oauth')
 export class OAuthController {
   constructor(

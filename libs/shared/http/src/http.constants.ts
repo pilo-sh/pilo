@@ -64,8 +64,9 @@ export const RETRY_AFTER_HEADER_SCHEMA = {
 
 // Who may call a route (ADR-007, ADR-013). A route without it is refused (default deny).
 export const ROUTE_AUDIENCE_METADATA = 'platform:route-audience';
-// The admin scope a route requires (ADR-013 § 4); an admin route without one is refused.
-export const ADMIN_SCOPE_METADATA = 'platform:admin-scope';
+// The scope a route requires (ADR-013 §§ 4, 8): an admin scope on admin routes, a runtime scope on
+// runtime routes. A route without one is refused.
+export const ROUTE_SCOPE_METADATA = 'platform:route-scope';
 export const ADMIN_SECURITY_SCHEME = 'admin-token';
 
 // Admin scopes by area (ADR-013 § 4): reading routes (GET) require the area's read scope, the
@@ -85,6 +86,24 @@ export const ADMIN_AREAS = {
 // Response of an admin route to a valid admin token without the route's scope.
 export const ADMIN_FORBIDDEN_DESCRIPTION =
   'The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).';
+
+// Runtime scopes by area (ADR-013 § 8), held by API keys. Single-scope areas use it for both.
+export const RUNTIME_AREAS = {
+  // Anonymous product flows: email check, sign-up, sign-in, sign-out, password reset, OAuth.
+  authFlows: { read: 'auth.flows', write: 'auth.flows' },
+  // Public forms: early access requests, contact messages.
+  forms: { read: 'forms.submit', write: 'forms.submit' },
+  // The signed-in person: session, profile, organizations, members, invitations, access requests.
+  users: { read: 'users.act', write: 'users.act' },
+  projects: { read: 'projects.read', write: 'projects.write' },
+  catalog: { read: 'catalog.read', write: 'catalog.read' },
+  billing: { read: 'billing.read', write: 'billing.manage' },
+  usage: { read: 'usage.read', write: 'usage.write' },
+} as const;
+
+// Response of a runtime route to a valid API key without the route's scope.
+export const RUNTIME_FORBIDDEN_DESCRIPTION =
+  'The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.';
 
 // HTTP methods served with an area's read scope.
 export const ADMIN_READ_METHODS: readonly RequestMethod[] = [RequestMethod.GET, RequestMethod.HEAD];

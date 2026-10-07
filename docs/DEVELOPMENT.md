@@ -147,7 +147,7 @@ ADMIN="Authorization: Bearer $ADMIN_SECRET"
 
 # API key for your backend (the secret is returned once)
 curl -s -X POST localhost:3000/v1/admin/api-keys -H "$ADMIN" -H 'content-type: application/json' \
-  -d '{"name":"Local BFF"}'
+  -d '{"name":"Local BFF","scopes":["auth.flows","forms.submit","users.act","projects.read","projects.write","catalog.read","billing.read","billing.manage","usage.read","usage.write"]}'
 
 # Catalogs and settings
 curl -s -X POST localhost:3000/v1/admin/early-access/profiles -H "$ADMIN" -H 'content-type: application/json' -d '{"code":"FREELANCE"}'

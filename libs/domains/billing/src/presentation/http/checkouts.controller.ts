@@ -6,6 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { CreateCheckout } from '../../application/create-checkout.js';
 import { GetCheckout } from '../../application/get-checkout.js';
@@ -21,7 +22,7 @@ import type { CheckoutResponse, CreateCheckoutBody } from './billing.types.js';
 // Paying for an offer (docs/BILLING.md § 5.1), for a member with billing.manage. The response
 // and the return page grant nothing: only a payment the provider confirms does.
 @ApiTags('Organizations · Billing')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.billing)
 @ApiSessionTokenHeader()
 @Controller('organizations/:id/checkouts')
 export class CheckoutsController {

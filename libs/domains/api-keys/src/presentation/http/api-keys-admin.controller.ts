@@ -62,7 +62,11 @@ export class ApiKeysAdminController {
     @Body(new ZodValidationPipe(createApiKeySchema)) body: CreateApiKeyBody,
   ): Promise<CreatedApiKeyResponse> {
     try {
-      const { apiKey, secret } = await this.createApiKey.execute(body);
+      const { apiKey, secret } = await this.createApiKey.execute({
+        name: body.name,
+        scopes: body.scopes,
+        expiresAt: body.expiresAt === undefined ? null : new Date(body.expiresAt),
+      });
       return { ...toApiKeyResponse(apiKey), secret };
     } catch (error) {
       throw mapDomainError(error);

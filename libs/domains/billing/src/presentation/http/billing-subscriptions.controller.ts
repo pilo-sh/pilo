@@ -6,6 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
+  RUNTIME_AREAS,
 } from '@pilo-platform/http';
 import { CancelBillingSubscription } from '../../application/cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from '../../application/change-subscription-plan.js';
@@ -33,7 +34,7 @@ import type {
 // An organization's paid subscriptions (docs/BILLING.md § 5.2-5.4), for a member with
 // billing.manage. The catalog changes only once the provider confirms.
 @ApiTags('Organizations · Billing')
-@RuntimeRoute()
+@RuntimeRoute(RUNTIME_AREAS.billing)
 @ApiSessionTokenHeader()
 @Controller('organizations/:id/billing/subscriptions')
 export class BillingSubscriptionsController {

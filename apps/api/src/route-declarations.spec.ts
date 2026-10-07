@@ -3,7 +3,12 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { ModulesContainer } from '@nestjs/core';
 import { loadApiConfig } from '@pilo-platform/config';
-import { ADMIN_AREAS, ADMIN_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo-platform/http';
+import {
+  ADMIN_AREAS,
+  ROUTE_AUDIENCE_METADATA,
+  ROUTE_SCOPE_METADATA,
+  RUNTIME_AREAS,
+} from '@pilo-platform/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV } from './api.constants.js';
@@ -42,6 +47,9 @@ const EXPRESS_MIDDLEWARE = [
 ];
 const ADMIN_SCOPES = new Set<unknown>(
   Object.values(ADMIN_AREAS).flatMap((area) => [area.read, area.write]),
+);
+const RUNTIME_SCOPES = new Set<unknown>(
+  Object.values(RUNTIME_AREAS).flatMap((area) => [area.read, area.write]),
 );
 
 const joinPath = (...parts: unknown[]) =>
@@ -86,7 +94,7 @@ beforeAll(async () => {
           audience:
             Reflect.getMetadata(ROUTE_AUDIENCE_METADATA, handler) ??
             Reflect.getMetadata(ROUTE_AUDIENCE_METADATA, metatype),
-          scope: Reflect.getMetadata(ADMIN_SCOPE_METADATA, handler),
+          scope: Reflect.getMetadata(ROUTE_SCOPE_METADATA, handler),
         });
       }
     }
@@ -135,9 +143,15 @@ describe('route declarations', () => {
     ).toEqual([]);
   });
 
-  it('declares no admin scope outside the admin audience', () => {
+  it('declares a scope of the runtime catalog on every runtime route', () => {
     expect(
-      routes.filter((route) => route.audience !== 'admin' && route.scope !== undefined),
+      routes.filter((route) => route.audience === 'runtime' && !RUNTIME_SCOPES.has(route.scope)),
+    ).toEqual([]);
+  });
+
+  it('declares no scope on public routes', () => {
+    expect(
+      routes.filter((route) => route.audience === 'public' && route.scope !== undefined),
     ).toEqual([]);
   });
 

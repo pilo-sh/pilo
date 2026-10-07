@@ -10,13 +10,19 @@ export class CreateApiKey {
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(input: { name: string }): Promise<CreatedApiKey> {
+  async execute(input: {
+    name: string;
+    scopes: readonly string[];
+    expiresAt?: Date | null;
+  }): Promise<CreatedApiKey> {
     const { secret, prefix, hash } = this.secrets.generate();
     const apiKey = ApiKey.create({
       id: generateId(API_KEY_ID_PREFIX),
       name: input.name,
       prefix,
       hash,
+      scopes: input.scopes,
+      expiresAt: input.expiresAt ?? null,
       now: this.clock(),
     });
     await this.apiKeys.insert(apiKey);

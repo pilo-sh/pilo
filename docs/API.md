@@ -164,7 +164,7 @@ API requests require authenticated service/user context as defined by the route.
 All credentials use `Authorization: Bearer <credential>`:
 
 - admin routes (`/v1/admin/*`) require an **admin access token** (ADR-013): a JWT (RFC 9068, `typ: at+jwt`) issued by the issuer of the release's trust policy, for this instance only (`aud` is a single value, exactly `<audience prefix><INSTANCE_ID>`; a list is refused), valid at most 10 minutes, holding the scope the route requires. Each route lists its scope in the OpenAPI contract: reading routes require the area's read scope (`admin.billing.read`), the others its write scope (`admin.billing.configure`). A missing or invalid token answers `401 UNAUTHENTICATED` without saying which check failed; a valid token without the scope answers `403 INSUFFICIENT_SCOPE`. Transitional: until the delegation issuer exists, the instance admin secret (`ADMIN_SECRET`, when configured) is still accepted with every admin scope;
-- runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys`. The key is returned once; only its hash is stored. Revoked keys are rejected;
+- runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys` with the **scopes** it holds and an optional `expiresAt`. Each runtime route lists its scope in the OpenAPI contract; a key without it answers `403 INSUFFICIENT_SCOPE`. The key is returned once; only its hash is stored. Revoked and expired keys answer `401`. Keys created before scopes existed hold every runtime scope (`allScopes: true`) and should be replaced by scoped keys;
 - reporting usage (`POST /v1/usage-events`) also requires the key to be linked to a usage source: the source comes from the key (`docs/USAGE.md` → Sources d'usage);
 - an API key never grants admin access, and neither an admin token nor the admin secret grants runtime access;
 - only `/health/*` is public.
@@ -189,10 +189,22 @@ admin.content.read / write            early access, contact
 admin.email.read / write              email settings, templates, test sends
 ```
 
+Runtime scopes by area (ADR-013 § 8): grant each key the least its caller needs.
+
+```text
+auth.flows                  email check, sign-up, sign-in, sign-out, password reset, OAuth
+forms.submit                early access requests, contact messages
+users.act                   session, profile, organizations, members, roles, invitations, access requests
+projects.read / write       projects, their members, invitations and access requests
+catalog.read                the public catalog
+billing.read / manage       entitlements, subscriptions, purchases, allocations / checkouts, portal, plan changes, cancellation
+usage.read / write          credits, usage reports, reservations / usage events, reservations
+```
+
+Reading routes (GET) require the area's read scope, the others its write scope. A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its product uses; a worker that only reports usage holds `usage.write`.
+
 Target (ADR-013, before the first paying customer):
 - `ADMIN_SECRET` is removed once the delegation issuer exists: admin tokens only;
-- runtime API keys carry **scopes** (and an optional expiry); a route requires one scope;
-- every runtime route declares its required scope too (every route already declares its audience, and every admin route its scope; an undeclared route is refused);
 - this documentation is public by design: security never relies on unknown routes.
 
 ## Request correlation

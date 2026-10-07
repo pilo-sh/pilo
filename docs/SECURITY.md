@@ -135,6 +135,8 @@ API keys:
 - are high-entropy random secrets with a visible prefix (`sk_`);
 - are returned once at creation and stored only as a SHA-256 hash (a slow hash is unnecessary for random keys);
 - are compared through their hash, never in clear;
+- hold **scopes** (ADR-013 § 8): each runtime route requires one, and a key without it is refused (`403`); keys created before scopes hold every runtime scope (`allScopes`) and should be replaced;
+- may expire (`expiresAt`); expired keys are refused like revoked ones;
 - can be revoked; revoked keys are kept for audit and always rejected;
 - are never logged.
 
@@ -142,7 +144,6 @@ Network location is never sufficient trust: every request carries a credential, 
 
 This is the current state. The target is ADR-013, before the first paying customer:
 - `ADMIN_SECRET` is removed; while it is configured, it remains a static root token for the whole admin API, held by the deployer;
-- **scoped runtime API keys** with optional expiry;
 - **session tokens hashed at rest**; today Better Auth stores them as issued;
 - a **security audit log**.
 
