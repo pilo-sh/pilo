@@ -39,3 +39,10 @@ export interface AuditEvent {
 export interface AuditLog {
   record(event: AuditEvent): Promise<void>;
 }
+
+export interface AuditLogLimits {
+  // How long a caller waits for a write.
+  timeoutMs: number;
+  // How many writes may be started or waiting at once.
+  maxInFlight: number;
+}

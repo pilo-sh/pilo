@@ -154,7 +154,7 @@ Security audit log (ADR-013 § 10): `security_audit_events`, append only (a trig
 - Creating a key records the delegation (requested, delegable and granted scopes, expiry); revoking it, the key.
 - Authentication failures are counted wherever they are refused (the guard, or the identity domain: wrong password or code, invalid session or reset token), apart for the calling service (per caller address) and the person (per visitor address); more than 20 within 10 minutes are recorded once per window.
 - No token, secret, credential value or request body is ever stored.
-- **Best-effort, not transactional**: a write is bounded (lock and statement timeouts in the database, the caller stops waiting after 3 s); an event lost in such a failure is logged, and the answer never waits on a blocked audit nor changes because of it. A mutation is therefore not guaranteed to have its trace.
+- **Best-effort, not transactional**, and bounded everywhere so that a failing audit never weighs on the rest of Platform: at most 8 writes admitted at once (beyond, dropped); the audit's own pool of one connection, whose wait is bounded (3 s); a write that gets a connection after its caller gave up writes nothing; lock and statement timeouts in the database; at most 16 authentication failures being counted at once. An event lost in such a failure is logged, and the answer never waits on a blocked audit nor changes because of it. A mutation is therefore not guaranteed to have its trace.
 
 Already in place: every route declares its audience, an undeclared route is refused to everyone (default deny), and a permanent **negative security test suite** covers authentication, function-level and object-level authorization (`docs/TESTING.md` → Negative security suite).
 

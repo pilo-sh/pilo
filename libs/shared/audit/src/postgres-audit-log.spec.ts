@@ -25,14 +25,14 @@ const failing = {
 describe('PostgresAuditLog', () => {
   it('stops waiting for a write that does not end', async () => {
     const started = Date.now();
-    await expect(new PostgresAuditLog(stuck, 50).record(EVENT)).rejects.toThrow(
+    await expect(new PostgresAuditLog(stuck, { timeoutMs: 50 }).record(EVENT)).rejects.toThrow(
       AuditRecordTimeoutError,
     );
     expect(Date.now() - started).toBeLessThan(1000);
   });
 
   it('reports a write that fails at once', async () => {
-    await expect(new PostgresAuditLog(failing, 50).record(EVENT)).rejects.toThrow(
+    await expect(new PostgresAuditLog(failing, { timeoutMs: 50 }).record(EVENT)).rejects.toThrow(
       'connection refused',
     );
   });

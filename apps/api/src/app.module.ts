@@ -40,7 +40,7 @@ export class AppModule {
         // The API only enqueues: jobs are consumed by apps/worker.
         JobsModule.forRoot({ ...config.jobs, role: 'producer' }),
         RateLimitModule,
-        AuditModule,
+        AuditModule.forRoot(config.database),
         DomainBridgesModule,
         ApiKeysModule,
         IdentityModule.forRoot({ authSecret: config.authSecret }),

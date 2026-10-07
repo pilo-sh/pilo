@@ -8,7 +8,10 @@ import {
   type RateLimiter,
   type RateLimitRule,
 } from '@pilo-platform/rate-limit';
-import { AUTHENTICATION_FAILURE_RULES } from './api.constants.js';
+import {
+  AUTHENTICATION_FAILURE_RULES,
+  AUTHENTICATION_FAILURES_MAX_IN_FLIGHT,
+} from './api.constants.js';
 import type { AuthenticationFailureKind } from './api.types.js';
 import { requestIdOf } from './request-id.js';
 
@@ -18,13 +21,39 @@ import { requestIdOf } from './request-id.js';
 @Injectable()
 export class AuthenticationFailures {
   private readonly logger = new Logger('AuthenticationFailures');
+  private inFlight = 0;
 
   constructor(
     @Inject(RATE_LIMITER) private readonly limiter: RateLimiter,
     @Inject(AUDIT_LOG) private readonly audit: AuditLog,
   ) {}
 
+  // Failures being counted: what the admission bounds.
+  get pending(): number {
+    return this.inFlight;
+  }
+
   async note(request: Request, response: Response, kind: AuthenticationFailureKind): Promise<void> {
+    if (this.inFlight >= AUTHENTICATION_FAILURES_MAX_IN_FLIGHT) {
+      this.logger.warn({
+        message: 'Authentication failure not counted: too many being counted',
+        requestId: requestIdOf(response),
+      });
+      return;
+    }
+    this.inFlight += 1;
+    try {
+      await this.count(request, response, kind);
+    } finally {
+      this.inFlight -= 1;
+    }
+  }
+
+  private async count(
+    request: Request,
+    response: Response,
+    kind: AuthenticationFailureKind,
+  ): Promise<void> {
     const rules = AUTHENTICATION_FAILURE_RULES[kind];
     const address = this.addressOf(request, response, kind);
     const requestId = requestIdOf(response);

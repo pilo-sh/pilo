@@ -104,6 +104,10 @@ export const AUTHENTICATION_FAILURE_RULES = {
   },
 } as const;
 
+// At most this many failures are being counted at once; beyond, a failure is not counted (logged):
+// a burst during a saturation never piles up work (ADR-013 § 10, best-effort).
+export const AUTHENTICATION_FAILURES_MAX_IN_FLIGHT = 16;
+
 // Error codes that are authentication failures, by kind (the error envelope filter reads them).
 export const AUTHENTICATION_FAILURE_CODES: Record<string, 'caller' | 'person'> = {
   UNAUTHENTICATED: 'caller',

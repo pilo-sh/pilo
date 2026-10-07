@@ -1,5 +1,6 @@
 // Nest injection token of the AuditLog port.
 export const AUDIT_LOG = Symbol('AUDIT_LOG');
+export const AUDIT_POOL = Symbol('AUDIT_POOL');
 
 export const AUDIT_EVENT_ID_PREFIX = 'aud';
 
@@ -25,3 +26,9 @@ export const AUDIT_RESULTS = ['success', 'failure'] as const;
 export const AUDIT_LOCK_TIMEOUT_MS = 1000;
 export const AUDIT_STATEMENT_TIMEOUT_MS = 2000;
 export const AUDIT_RECORD_TIMEOUT_MS = 3000;
+
+// The audit has its own small pool (ADR-013 § 10): a saturated business pool never delays it, and
+// waiting for one of its connections is bounded (AUDIT_RECORD_TIMEOUT_MS). At most this many writes
+// are admitted at once, started or waiting; beyond, the event is dropped and logged.
+export const AUDIT_POOL_MAX = 1;
+export const AUDIT_MAX_IN_FLIGHT = 8;
