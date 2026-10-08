@@ -8,6 +8,9 @@ RUN="billing-stripe-acceptance-$$"
 PORT="${ACCEPTANCE_ADAPTER_PORT:-3298}"
 SECRET="acceptance-stripe-adapter-secret-0123456789"
 BASE="http://127.0.0.1:$PORT"
+# Runtime hardening Control applies (ADR-011 § 13, #97): read-only root filesystem, no Linux
+# capability, no privilege escalation, CPU, memory and PID limits.
+HARDENING=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=256m --cpus=0.5)
 
 cleanup() { docker rm -f "$RUN" > /dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -27,10 +30,10 @@ docker run --rm --entrypoint sh "$IMAGE" -c 'test ! -e /usr/local/lib/node_modul
   || fail "a package manager in the adapter image"
 
 echo "2. refuses to start without its secret"
-if docker run --rm "$IMAGE" > /dev/null 2>&1; then fail "started without BILLING_ADAPTER_SECRET"; fi
+if docker run --rm "${HARDENING[@]}" "$IMAGE" > /dev/null 2>&1; then fail "started without BILLING_ADAPTER_SECRET"; fi
 
 echo "3. starts and reports liveness"
-docker run -d --name "$RUN" -p "127.0.0.1:$PORT:8080" -e BILLING_ADAPTER_SECRET="$SECRET" \
+docker run -d --name "$RUN" "${HARDENING[@]}" -p "127.0.0.1:$PORT:8080" -e BILLING_ADAPTER_SECRET="$SECRET" \
   "$IMAGE" > /dev/null
 live=""
 for _ in $(seq 1 40); do
@@ -53,6 +56,13 @@ echo "$described" | grep -q '"provider":"stripe"' || fail "describe: $described"
 [ "$(status -X POST -H "authorization: Bearer $SECRET" -H 'x-billing-provider-protocol: v1' \
   -H 'content-type: application/json' -d '{}' "$BASE/v1/operations/verifyCredentials")" = 400 ] \
   || fail "an invalid request accepted"
+
+echo "5b. runs hardened: read-only filesystem, no capability, no privilege escalation (#97)"
+docker exec "$RUN" sh -c '! touch /app/.write-test 2> /dev/null && ! touch /tmp/.write-test 2> /dev/null' \
+  || fail "can write to its filesystem"
+[ "$(docker exec "$RUN" sh -c "grep CapBnd /proc/self/status | tr -d '[:space:]'")" = "CapBnd:0000000000000000" ] \
+  || fail "holds Linux capabilities"
+docker exec "$RUN" sh -c 'grep -q "^NoNewPrivs:[[:space:]]*1" /proc/self/status' || fail "may gain privileges"
 
 echo "6. runs as non-root"
 [ "$(docker exec "$RUN" id -u)" != 0 ] || fail "runs as root"
