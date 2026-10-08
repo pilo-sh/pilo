@@ -93,8 +93,9 @@ docker run -d --name "$RUN-api" "${HARDENING[@]}" --network "$NETWORK" -p "127.0
   "${WORKLOAD[@]}" --env-file "$ENV_FILE" "$IMAGE" > /dev/null
 docker run -d --name "$RUN-worker" "${HARDENING[@]}" --network "$NETWORK" "${WORKLOAD[@]}" --env-file "$ENV_FILE" \
   "$IMAGE" node apps/worker/dist/main.js > /dev/null
+# Up to 60 s: under the hardening's CPU limit a loaded host starts the API slowly.
 ready=""
-for _ in $(seq 1 60); do
+for _ in $(seq 1 120); do
   if curl -sf "http://127.0.0.1:$PORT/health/ready" > /dev/null; then ready=yes; break; fi
   sleep 0.5
 done

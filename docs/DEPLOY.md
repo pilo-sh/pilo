@@ -70,8 +70,8 @@ In `mtls` mode:
 - The `WORKLOAD_TLS_*` files belong to `mtls` mode only: set in `shared-secret` mode (or without an adapter) they are refused at startup, on both sides.
 - A process does not start when its mode is missing or incomplete, when the files cannot be read, when the key is not the certificate's, or when the other mode's settings are present (no shared secret in `mtls` mode).
 - A connection without a client certificate, from another trust bundle or with another identity is closed by the adapter before any request is read; Platform refuses an adapter that does not present the expected identity. Either way the operation is `PROVIDER_UNAVAILABLE`, never retried with a secret. TLS 1.3 only.
-- Short-lived certificates: the files are re-read every 30 seconds and rotated material is taken into use without a restart (new connections use it; Platform opens a connection per call). A rotated set that is incomplete or invalid, e.g. caught mid-replacement, is ignored and logged without its content; the current material stays in use until the next read. Revocation is by expiry.
-- Not decided here (Control's workload-identity ADR): the PKI, the identity format, the certificate lifetime and how files are delivered. A CA exists only in tests (`scripts/test-pki.sh`, generated per run); no certificate or CA is in an image.
+- Short-lived certificates: the files are re-read every 30 seconds and rotated material is taken into use without a restart (new connections use it; Platform opens a connection per call). A rotated set that is incomplete or invalid, e.g. caught mid-replacement, is ignored and logged without its content; the current material stays in use until the next read.
+- Not decided here (Control's workload-identity ADR): the PKI, the identity format and carrier, the certificate lifetime, revocation, and how files are delivered. A CA exists only in tests (`scripts/test-pki.sh`, generated per run); no certificate or CA is in an image.
 
 ## Release pipeline
 
