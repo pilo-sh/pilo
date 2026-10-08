@@ -1,6 +1,6 @@
 import { createDatabaseConnection } from '@pilo-platform/database';
 import { testDatabaseUrl } from '@pilo-platform/testing';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AuditOverloadedError, AuditRecordTimeoutError } from './audit.errors.js';
 import type { AuditEvent } from './audit.types.js';
@@ -18,6 +18,20 @@ const eventFor = (requestId: string): AuditEvent => ({
   details: {},
 });
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// Takes the pool's only connection. Opening it may exceed the short connection timeout on a loaded
+// machine: retried, since only what happens once it is held is under test.
+const holdTheConnection = async (pool: Pool): Promise<PoolClient> => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop
+      return await pool.connect();
+    } catch (error) {
+      if (attempt >= 20) {
+        throw error;
+      }
+    }
+  }
+};
 const reader = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
 const rowsLike = async (prefix: string) =>
   Number(
@@ -39,7 +53,7 @@ describe('PostgresAuditLog under a saturated pool', () => {
       { connectionTimeoutMs: 200 },
     );
     const audit = new PostgresAuditLog(db, { timeoutMs: 200, maxInFlight: 4 });
-    const held = await pool.connect();
+    const held = await holdTheConnection(pool);
     const outcomes = await Promise.allSettled(
       Array.from({ length: 10 }, (_, index) => audit.record(eventFor(`saturated-${index}`))),
     );
@@ -77,7 +91,7 @@ describe('PostgresAuditLog under a saturated pool', () => {
       { connectionTimeoutMs: 5000 },
     );
     const audit = new PostgresAuditLog(db, { timeoutMs: 200, maxInFlight: 4 });
-    const held = await pool.connect();
+    const held = await holdTheConnection(pool);
     const outcomes = await Promise.allSettled(
       Array.from({ length: 3 }, (_, index) => audit.record(eventFor(`expired-${index}`))),
     );

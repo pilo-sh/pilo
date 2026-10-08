@@ -16,11 +16,6 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
     --filter-prod @pilo-platform/api... --filter-prod @pilo-platform/worker... \
     --filter-prod @pilo-platform/migrate... \
   && rm -rf apps/billing-stripe \
-  # better-auth's optional peers (drizzle-kit, vitest) resolve to the workspace's development tools:
-  # never run in production, removed (#69; root fix: #94); the acceptance checks they are absent.
-  && rm -rf node_modules/.pnpm/drizzle-kit@* node_modules/.pnpm/vitest@* node_modules/.pnpm/@vitest+* \
-    node_modules/.pnpm/vite@* node_modules/.pnpm/tsx@* node_modules/.pnpm/esbuild@* \
-    node_modules/.pnpm/@esbuild+* node_modules/.pnpm/@esbuild-kit+* \
   && find apps libs tools -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
   && rm -rf .nx docs .github .husky scripts apps/api/openapi.json
 

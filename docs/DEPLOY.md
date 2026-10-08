@@ -131,7 +131,7 @@ Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`
 
 - the base system's security fixes are applied at build;
 - no package manager at runtime: npm, corepack and yarn are removed (the image only runs `node`);
-- no development tool: better-auth's optional peers resolve to the workspace's drizzle-kit and vitest (and vite, tsx, esbuild with them); they are removed from the `platform` image. The image acceptance checks both. Resolving optional peers outside the workspace root, so that they never reach a production install, is a dependency change of its own (#94).
+- no development tool: better-auth's optional peers drizzle-kit and vitest (its CLI and test helpers, unused by Platform) are removed from its manifest at install (`.pnpmfile.cjs`, #94), so no production install brings development tools; the image acceptance checks it.
 
 **Provenance and SBOM**: attached to the image by the build (`provenance: true`, `sbom: true`).
 
