@@ -16,10 +16,22 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
     --filter-prod @pilo-platform/api... --filter-prod @pilo-platform/worker... \
     --filter-prod @pilo-platform/migrate... \
   && rm -rf apps/billing-stripe \
+  # better-auth's optional peers (drizzle-kit, vitest) resolve to the workspace's development tools:
+  # never run in production, removed (#69; root fix: #94); the acceptance checks they are absent.
+  && rm -rf node_modules/.pnpm/drizzle-kit@* node_modules/.pnpm/vitest@* node_modules/.pnpm/@vitest+* \
+    node_modules/.pnpm/vite@* node_modules/.pnpm/tsx@* node_modules/.pnpm/esbuild@* \
+    node_modules/.pnpm/@esbuild+* node_modules/.pnpm/@esbuild-kit+* \
   && find apps libs tools -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
   && rm -rf .nx docs .github .husky scripts apps/api/openapi.json
 
 FROM node:22-bookworm-slim AS runtime
+# The base system's security fixes, and no package manager at runtime (the image only runs node):
+# npm, corepack and yarn and their dependencies are removed (#69, docs/DEPLOY.md → Supply chain).
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app /app

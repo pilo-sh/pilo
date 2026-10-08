@@ -21,6 +21,13 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
   && rm -f /out/apps/billing-stripe/Dockerfile
 
 FROM node:22-bookworm-slim AS runtime
+# The base system's security fixes, and no package manager at runtime (the image only runs node):
+# npm, corepack and yarn and their dependencies are removed (#69, docs/DEPLOY.md → Supply chain).
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out /app
