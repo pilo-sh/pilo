@@ -1,7 +1,5 @@
 import {
   ADAPTER_PATHS,
-  PROTOCOL_HEADER,
-  PROTOCOL_VERSION,
   operationSchemas,
   protocolErrorSchema,
   type Credentials,
@@ -29,7 +27,8 @@ import {
   WebhookSignatureError,
 } from '../../domain/errors.js';
 import { ADAPTER_TIMEOUT_MS, ADAPTER_UNAVAILABLE_TYPE } from '../billing.constants.js';
-import type { AdapterEndpoint } from '../billing.types.js';
+import type { AdapterEndpoint, AdapterResponse } from '../billing.types.js';
+import { callAdapter } from './adapter-transport.js';
 
 // The BillingProvider port, implemented by calling the provider's adapter component over
 // billing-provider-protocol/v1 (ADR-010). Every response is checked against the protocol's
@@ -123,25 +122,17 @@ export class HttpBillingProvider implements BillingProvider {
     if (!this.endpoint) {
       throw new ProviderUnavailableError(ADAPTER_UNAVAILABLE_TYPE);
     }
-    let response: Response;
+    let response: AdapterResponse;
     try {
-      response = await fetch(
-        new URL(`${ADAPTER_PATHS.operationPrefix}${operation}`, this.endpoint.url),
-        {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${this.endpoint.secret}`,
-            'content-type': 'application/json',
-            [PROTOCOL_HEADER]: PROTOCOL_VERSION,
-          },
-          body: JSON.stringify({ ...input, credentials: this.credentials }),
-          signal: AbortSignal.timeout(ADAPTER_TIMEOUT_MS),
-        },
-      );
+      response = await callAdapter(this.endpoint, `${ADAPTER_PATHS.operationPrefix}${operation}`, {
+        method: 'POST',
+        body: { ...input, credentials: this.credentials },
+        timeoutMs: ADAPTER_TIMEOUT_MS,
+      });
     } catch {
       throw new ProviderUnavailableError(ADAPTER_UNAVAILABLE_TYPE);
     }
-    const body: unknown = await response.json().catch(() => null);
+    const { body } = response;
     if (response.ok) {
       const result = operationSchemas[operation].result.safeParse(
         (body as { result?: unknown } | null)?.result,

@@ -8,7 +8,7 @@ const SECRET = 'adapter-secret-0123456789abcdef0123456789';
 const credentials = { apiSecret: 'sk_test', webhookSecret: 'whsec' };
 const logs: Record<string, unknown>[] = [];
 const server = createAdapterServer({
-  secret: SECRET,
+  security: { mode: 'shared-secret', secret: SECRET },
   log: (entry) => logs.push(entry),
   handlers: {
     provider: 'fake',

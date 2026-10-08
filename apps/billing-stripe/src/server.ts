@@ -1,5 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import type { Socket } from 'node:net';
+import type { TLSSocket } from 'node:tls';
 import {
   ADAPTER_PATHS,
   OPERATIONS,
@@ -11,20 +14,33 @@ import {
   type Operation,
   type ProtocolErrorCode,
 } from '@pilo-platform/billing-provider-protocol';
+import { TLS_MIN_VERSION, hasPeerIdentity } from '@pilo-platform/workload-tls';
 import { AdapterError } from './adapter-error.js';
 import { ERROR_STATUSES, MAX_REQUEST_BYTES } from './adapter.constants.js';
-import type { ProviderHandlers } from './adapter.types.js';
+import type { ProviderHandlers, ServerSecurity } from './adapter.types.js';
 
 // The protocol server of a billing provider adapter (ADR-010): no database, no public route,
-// stateless. Only Platform, holding this adapter's own secret, may call it. Bodies (they carry
-// provider credentials) are never logged.
+// stateless. Only Platform may call it, authenticated in the explicit security mode (#99):
+// - `shared-secret`: plain HTTP and this adapter's own bearer secret (level 1, tests and
+//   sandboxes only);
+// - `mtls`: HTTPS requiring a client certificate from the trust bundle that carries the exact
+//   expected workload identity; any other connection is closed before a request is read, and no
+//   bearer secret is accepted. Rotated material is taken into use without a restart.
+// Bodies (they carry provider credentials) are never logged.
 export function createAdapterServer(options: {
-  secret: string;
+  security: ServerSecurity;
   handlers: ProviderHandlers;
   log?: (entry: Record<string, unknown>) => void;
 }): Server {
-  const expected = digest(`Bearer ${options.secret}`);
-  return createServer((request, response) => {
+  const { security } = options;
+  const expected = security.mode === 'shared-secret' ? digest(`Bearer ${security.secret}`) : null;
+  // Connections whose peer presented the expected identity.
+  const verified = new WeakSet<Socket>();
+  const handle = (request: IncomingMessage, response: ServerResponse) => {
+    if (security.mode === 'mtls' && !verified.has(request.socket)) {
+      request.socket.destroy();
+      return;
+    }
     const startedAt = Date.now();
     response.on('finish', () =>
       options.log?.({
@@ -41,7 +57,33 @@ export function createAdapterServer(options: {
         });
       }
     });
+  };
+  if (security.mode === 'shared-secret') {
+    return createServer(handle);
+  }
+  const server = createHttpsServer(
+    {
+      ...security.tls.current,
+      requestCert: true,
+      rejectUnauthorized: true,
+      minVersion: TLS_MIN_VERSION,
+    },
+    handle,
+  );
+  security.tls.onChange((material) => server.setSecureContext(material));
+  // Runs as the connection is established, before any request on it is read.
+  server.on('secureConnection', (socket: TLSSocket) => {
+    if (hasPeerIdentity(socket.getPeerX509Certificate(), security.peerIdentity)) {
+      verified.add(socket);
+      return;
+    }
+    options.log?.({ message: 'Connection refused: unexpected peer identity' });
+    socket.destroy();
   });
+  server.on('tlsClientError', (error: NodeJS.ErrnoException) =>
+    options.log?.({ message: 'TLS handshake refused', code: error.code }),
+  );
+  return server;
 
   async function route(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const path = request.url?.split('?')[0] ?? '';
@@ -49,8 +91,8 @@ export function createAdapterServer(options: {
       reply(response, 200, { status: 'ok' });
       return;
     }
-    const authorization = request.headers.authorization ?? '';
-    if (!timingSafeEqual(digest(authorization), expected)) {
+    // In mtls mode the caller is already authenticated by its connection.
+    if (expected && !timingSafeEqual(digest(request.headers.authorization ?? ''), expected)) {
       fail(response, 'UNAUTHORIZED');
       return;
     }

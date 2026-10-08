@@ -1,3 +1,6 @@
+import type { z } from 'zod';
+import type { workerEnvSchema } from './config.schemas.js';
+
 export type NodeEnv = 'development' | 'test' | 'production';
 
 export type LogLevel = 'fatal' | 'error' | 'warn' | 'log' | 'debug' | 'verbose';
@@ -12,9 +15,21 @@ export interface JobsConfig {
   poolMax: number;
 }
 
+// Exactly one way to authenticate to an adapter, selected explicitly (#99).
+export type AdapterSecurity =
+  | { mode: 'shared-secret'; secret: string }
+  | { mode: 'mtls'; peerIdentity: string };
+
 export interface BillingAdapterConfig {
   url: string;
-  secret: string;
+  security: AdapterSecurity;
+}
+
+// Paths of this workload's certificate, private key and trust bundle.
+export interface WorkloadTlsConfig {
+  certFile: string;
+  keyFile: string;
+  trustFile: string;
 }
 
 export interface WorkerConfig {
@@ -27,6 +42,8 @@ export interface WorkerConfig {
   encryptionKey: Buffer;
   // By provider name; a provider absent here has no adapter on this instance.
   billingAdapters: Record<string, BillingAdapterConfig>;
+  // Required by an adapter in `mtls` mode.
+  workloadTls: WorkloadTlsConfig | undefined;
 }
 
 export interface ApiConfig extends WorkerConfig {
@@ -36,3 +53,5 @@ export interface ApiConfig extends WorkerConfig {
   authSecret: string;
   apiDocsEnabled: boolean;
 }
+
+export type WorkerEnv = z.output<typeof workerEnvSchema>;

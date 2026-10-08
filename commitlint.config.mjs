@@ -49,6 +49,7 @@ export default {
         'rate-limit',
         'redaction',
         'testing',
+        'workload-tls',
         // libs/domains
         'api-keys',
         'billing',

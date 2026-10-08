@@ -71,24 +71,126 @@ describe('loadApiConfig', () => {
   });
 });
 
+const refusal = (env: Record<string, string | undefined>) => () =>
+  loadWorkerConfig({ ...validEnv, ...env });
+
 describe('loadWorkerConfig', () => {
-  it('reads a billing adapter only with both its endpoint and its secret', () => {
-    const adapter = {
-      BILLING_ADAPTER_STRIPE_URL: 'http://billing-stripe.internal:8080',
-      BILLING_ADAPTER_STRIPE_SECRET: 's'.repeat(32),
-    };
-    expect(loadApiConfig({ ...validEnv, ...adapter }).billingAdapters).toEqual({
-      stripe: { url: 'http://billing-stripe.internal:8080', secret: 's'.repeat(32) },
+  const workload = {
+    WORKLOAD_TLS_CERT_FILE: '/run/workload/tls.crt',
+    WORKLOAD_TLS_KEY_FILE: '/run/workload/tls.key',
+    WORKLOAD_TLS_TRUST_FILE: '/run/workload/trust.pem',
+  };
+  const sharedSecret = {
+    BILLING_ADAPTER_STRIPE_URL: 'http://billing-stripe.internal:8080',
+    BILLING_ADAPTER_STRIPE_SECURITY_MODE: 'shared-secret',
+    BILLING_ADAPTER_STRIPE_SECRET: 's'.repeat(32),
+  };
+  const mtls = {
+    ...workload,
+    BILLING_ADAPTER_STRIPE_URL: 'https://billing-stripe.internal:8443',
+    BILLING_ADAPTER_STRIPE_SECURITY_MODE: 'mtls',
+    BILLING_ADAPTER_STRIPE_PEER_IDENTITY: 'urn:example:billing-stripe',
+  };
+
+  it('reads an adapter in shared-secret mode', () => {
+    expect(loadWorkerConfig({ ...validEnv, ...sharedSecret })).toMatchObject({
+      billingAdapters: {
+        stripe: {
+          url: sharedSecret.BILLING_ADAPTER_STRIPE_URL,
+          security: { mode: 'shared-secret', secret: 's'.repeat(32) },
+        },
+      },
+      workloadTls: undefined,
     });
-    expect(() =>
-      loadApiConfig({
-        ...validEnv,
-        BILLING_ADAPTER_STRIPE_URL: adapter.BILLING_ADAPTER_STRIPE_URL,
+  });
+
+  it('reads an adapter in mtls mode, with the workload TLS files', () => {
+    expect(loadWorkerConfig({ ...validEnv, ...mtls })).toMatchObject({
+      billingAdapters: {
+        stripe: {
+          url: mtls.BILLING_ADAPTER_STRIPE_URL,
+          security: { mode: 'mtls', peerIdentity: 'urn:example:billing-stripe' },
+        },
+      },
+      workloadTls: {
+        certFile: '/run/workload/tls.crt',
+        keyFile: '/run/workload/tls.key',
+        trustFile: '/run/workload/trust.pem',
+      },
+    });
+  });
+
+  it('never infers the security mode', () => {
+    const { BILLING_ADAPTER_STRIPE_SECURITY_MODE: _secret, ...implicitSecret } = sharedSecret;
+    const { BILLING_ADAPTER_STRIPE_SECURITY_MODE: _mtls, ...implicitMtls } = mtls;
+    expect(refusal(implicitSecret)).toThrow(/BILLING_ADAPTER_STRIPE_SECURITY_MODE/);
+    expect(refusal(implicitMtls)).toThrow(/BILLING_ADAPTER_STRIPE_SECURITY_MODE/);
+    expect(refusal({ ...sharedSecret, BILLING_ADAPTER_STRIPE_SECURITY_MODE: 'tls' })).toThrow(
+      /BILLING_ADAPTER_STRIPE_SECURITY_MODE/,
+    );
+  });
+
+  it('refuses an incomplete shared-secret adapter, or one mixed with mtls', () => {
+    expect(refusal({ ...sharedSecret, BILLING_ADAPTER_STRIPE_SECRET: undefined })).toThrow(
+      /BILLING_ADAPTER_STRIPE_SECRET: required in shared-secret mode/,
+    );
+    expect(refusal({ ...sharedSecret, BILLING_ADAPTER_STRIPE_SECRET: 'short' })).toThrow(
+      InvalidConfigError,
+    );
+    expect(refusal({ ...sharedSecret, BILLING_ADAPTER_STRIPE_PEER_IDENTITY: 'urn:x' })).toThrow(
+      /BILLING_ADAPTER_STRIPE_PEER_IDENTITY: only used in mtls mode/,
+    );
+  });
+
+  it('refuses an incomplete mtls adapter, never falling back to the shared secret', () => {
+    expect(refusal({ ...mtls, BILLING_ADAPTER_STRIPE_PEER_IDENTITY: undefined })).toThrow(
+      /BILLING_ADAPTER_STRIPE_PEER_IDENTITY: required in mtls mode/,
+    );
+    expect(refusal({ ...mtls, BILLING_ADAPTER_STRIPE_SECRET: 's'.repeat(32) })).toThrow(
+      /BILLING_ADAPTER_STRIPE_SECRET: not used in mtls mode/,
+    );
+    expect(
+      refusal({ ...mtls, BILLING_ADAPTER_STRIPE_URL: 'http://billing-stripe.internal:8443' }),
+    ).toThrow(/BILLING_ADAPTER_STRIPE_URL: must be https in mtls mode/);
+    expect(
+      refusal({
+        ...mtls,
+        WORKLOAD_TLS_CERT_FILE: undefined,
+        WORKLOAD_TLS_KEY_FILE: undefined,
+        WORKLOAD_TLS_TRUST_FILE: undefined,
       }),
-    ).toThrow(/BILLING_ADAPTER_STRIPE_SECRET/);
-    expect(() =>
-      loadApiConfig({ ...validEnv, ...adapter, BILLING_ADAPTER_STRIPE_SECRET: 'short' }),
-    ).toThrow(InvalidConfigError);
+    ).toThrow(/WORKLOAD_TLS_CERT_FILE: required by an adapter in mtls mode/);
+    expect(refusal({ ...mtls, WORKLOAD_TLS_TRUST_FILE: undefined })).toThrow(
+      /WORKLOAD_TLS_TRUST_FILE: the workload TLS files are set together/,
+    );
+  });
+
+  it('refuses the workload TLS files outside mtls mode', () => {
+    for (const variable of Object.keys(workload)) {
+      const file = workload[variable as keyof typeof workload];
+      expect(refusal({ ...sharedSecret, [variable]: file })).toThrow(
+        `${variable}: only used by an adapter in mtls mode`,
+      );
+      expect(refusal({ [variable]: file })).toThrow(
+        `${variable}: only used by an adapter in mtls mode`,
+      );
+    }
+    expect(refusal({ ...sharedSecret, ...workload })).toThrow(InvalidConfigError);
+  });
+
+  it('refuses adapter settings without an adapter URL', () => {
+    expect(refusal({ BILLING_ADAPTER_STRIPE_SECURITY_MODE: 'mtls' })).toThrow(
+      /BILLING_ADAPTER_STRIPE_SECURITY_MODE: requires BILLING_ADAPTER_STRIPE_URL/,
+    );
+    expect(refusal({ BILLING_ADAPTER_STRIPE_SECRET: 's'.repeat(32) })).toThrow(
+      /BILLING_ADAPTER_STRIPE_SECRET: requires BILLING_ADAPTER_STRIPE_URL/,
+    );
+  });
+
+  it('never prints a configured value in an error', () => {
+    expect(refusal({ ...mtls, BILLING_ADAPTER_STRIPE_SECRET: 'v'.repeat(40) })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('v'.repeat(40)) }),
+    );
   });
 
   it('does not require the admin secret', () => {

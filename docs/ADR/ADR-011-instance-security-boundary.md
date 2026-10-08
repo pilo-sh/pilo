@@ -281,7 +281,7 @@ Concretely, before the first paying customer:
 
 Platform and its components:
 - #67, provider credentials held by reference (`credentialRef`, §§ 4–8, 15);
-- #68, mTLS between Platform and its components (§§ 2–3);
+- #68, mTLS between Platform and its components (§§ 2–3); its plumbing is in place (#99: explicit `shared-secret | mtls` mode, configured file paths, exact opaque peer identity, hot reload), the PKI and identity issuance wait for Control's workload-identity ADR;
 - #69, signed images and blocking vulnerability scanning (§ 13);
 - #70, one redaction rule for secrets and short-lived provider URLs (§ 13).
 
