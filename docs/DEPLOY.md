@@ -161,6 +161,17 @@ For `billing-stripe`: workflow `release-billing-stripe.yml`, ref `refs/tags/bill
 
 **What CI proves, and what only a release proves**: every pull request proves the build, the acceptance and the blocking scan of both images. Pushing by digest, tagging that digest, signing it and publishing its bundle run only in a real release (a tag on `main`, decided explicitly).
 
+## Runtime hardening
+
+Both components support the runtime hardening Control applies (ADR-011 § 13). Their acceptances run every process (migration job, API, worker, billing-stripe) under it, and check it is in effect:
+
+- **read-only root filesystem** (`--read-only`): no process writes to disk, so no `tmpfs` is needed;
+- **no Linux capability** (`--cap-drop=ALL`; the bounding set is empty);
+- **no privilege escalation** (`no-new-privileges`);
+- **CPU, memory and PID limits**. Tested with `api` and `worker`: 1 CPU, 512 MB, 256 PIDs; `billing-stripe`: 0.5 CPU, 256 MB, 128 PIDs. These are test values, not a sizing recommendation: Control sizes instances.
+
+Applying them, with network policies, is Control's (ADR-011 § 13).
+
 ## Image
 
 `Dockerfile`, multi-stage:
