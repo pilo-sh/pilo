@@ -73,7 +73,7 @@ export function createAdapterServer(options: {
   security.tls.onChange((material) => server.setSecureContext(material));
   // Runs as the connection is established, before any request on it is read.
   server.on('secureConnection', (socket: TLSSocket) => {
-    if (hasPeerIdentity(socket.getPeerX509Certificate()?.subjectAltName, security.peerIdentity)) {
+    if (hasPeerIdentity(socket.getPeerX509Certificate(), security.peerIdentity)) {
       verified.add(socket);
       return;
     }

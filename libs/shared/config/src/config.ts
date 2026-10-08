@@ -89,7 +89,24 @@ function billingAdapters(parsed: WorkerEnv): Record<string, BillingAdapterConfig
   return { stripe: { url, security: stripeAdapterSecurity(parsed, new URL(url)) } };
 }
 
+// The workload TLS files belong to mtls mode only: set without an adapter in mtls mode (for
+// example next to a shared-secret adapter), they are a deployment error, never ignored.
+function mtlsMaterial(
+  parsed: WorkerEnv,
+  adapters: Record<string, BillingAdapterConfig>,
+): WorkloadTlsConfig | undefined {
+  if (Object.values(adapters).some(({ security }) => security.mode === 'mtls')) {
+    return workloadTls(parsed);
+  }
+  const stray = WORKLOAD_TLS_VARIABLES.find((variable) => parsed[variable] !== undefined);
+  if (stray) {
+    throw invalid(stray, 'only used by an adapter in mtls mode');
+  }
+  return undefined;
+}
+
 function toWorkerConfig(parsed: WorkerEnv): WorkerConfig {
+  const adapters = billingAdapters(parsed);
   return {
     nodeEnv: parsed.NODE_ENV,
     instanceId: parsed.INSTANCE_ID,
@@ -97,8 +114,8 @@ function toWorkerConfig(parsed: WorkerEnv): WorkerConfig {
     database: { url: parsed.DATABASE_URL, poolMax: parsed.DATABASE_POOL_MAX },
     jobs: { databaseUrl: parsed.DATABASE_URL, poolMax: parsed.JOBS_POOL_MAX },
     encryptionKey: parsed.ENCRYPTION_KEY,
-    workloadTls: workloadTls(parsed),
-    billingAdapters: billingAdapters(parsed),
+    workloadTls: mtlsMaterial(parsed, adapters),
+    billingAdapters: adapters,
   };
 }
 

@@ -49,7 +49,7 @@ adapter    long-running HTTP process (private)   node apps/billing-stripe/dist/m
 
 - Deployed by Control only on instances that sell through Stripe; Platform receives its endpoint and how to authenticate to it (`BILLING_ADAPTER_STRIPE_*`, below).
 - Environment: `PORT` (default 8080), `LOG_LEVEL`, and the explicit `SECURITY_MODE` with its settings (→ Component transport security).
-- No database, no public route, egress to Stripe only. In `shared-secret` mode `GET /health/live` is its only unauthenticated route; in `mtls` mode every connection, liveness included, needs the expected client identity (a probe checks the TCP port, or presents that identity).
+- No database, no public route, egress to Stripe only. In `shared-secret` mode `GET /health/live` is its only unauthenticated route. In `mtls` mode no route is served outside an authenticated connection, `/health/live` included; how Control probes the component in that mode is not decided here (Control's workload-identity ADR), and this is not a liveness contract.
 - Stateless: Stripe credentials arrive with each call and are forgotten. First credential level only: not the production secret boundary (ADR-010, ADR-011).
 - Released independently: tag `billing-stripe-vX.Y.Z` on `main` → `ghcr.io/pilo-sh/billing-stripe` (`.github/workflows/release-billing-stripe.yml`), same rules as `platform`.
 
@@ -65,7 +65,9 @@ How Platform and a component authenticate each other (ADR-011 §§ 2–3, #99) i
 In `mtls` mode:
 
 - Each workload reads its own certificate, private key and trust bundle from files whose paths are configuration: `WORKLOAD_TLS_CERT_FILE`, `WORKLOAD_TLS_KEY_FILE`, `WORKLOAD_TLS_TRUST_FILE`. Platform imposes no location; read-only mounts work (the image never writes them).
-- Each side verifies that the peer's certificate chains to its trust bundle and carries the configured peer identity, exactly, as a URI subject alternative name. The identity is opaque to Platform: no scheme or form is assumed, and DNS names in the certificate prove nothing. Platform's `PEER_IDENTITY` is the adapter's identity; the adapter's is Platform's.
+- Each side verifies that the peer's certificate chains to its trust bundle and carries the configured peer identity, compared exactly. The identity is opaque to Platform: no scheme or form is assumed, and DNS names in the certificate prove nothing. Platform's `PEER_IDENTITY` is the adapter's identity; the adapter's is Platform's.
+- **Provisional carrier, not a contract:** until Control's workload-identity ADR decides where an identity is carried in the certificate, it is read from the URI subject alternative names. Only `hasPeerIdentity` (`libs/shared/workload-tls`) knows this, and it changes when the ADR is accepted; Control should not build on it before then.
+- The `WORKLOAD_TLS_*` files belong to `mtls` mode only: set in `shared-secret` mode (or without an adapter) they are refused at startup, on both sides.
 - A process does not start when its mode is missing or incomplete, when the files cannot be read, when the key is not the certificate's, or when the other mode's settings are present (no shared secret in `mtls` mode).
 - A connection without a client certificate, from another trust bundle or with another identity is closed by the adapter before any request is read; Platform refuses an adapter that does not present the expected identity. Either way the operation is `PROVIDER_UNAVAILABLE`, never retried with a secret. TLS 1.3 only.
 - Short-lived certificates: the files are re-read every 30 seconds and rotated material is taken into use without a restart (new connections use it; Platform opens a connection per call). A rotated set that is incomplete or invalid, e.g. caught mid-replacement, is ignored and logged without its content; the current material stays in use until the next read. Revocation is by expiry.

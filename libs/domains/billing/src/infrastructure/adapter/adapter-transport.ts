@@ -1,3 +1,4 @@
+import { X509Certificate } from 'node:crypto';
 import { request as httpsRequest } from 'node:https';
 import { PROTOCOL_HEADER, PROTOCOL_VERSION } from '@pilo-platform/billing-provider-protocol';
 import { TLS_MIN_VERSION, hasPeerIdentity } from '@pilo-platform/workload-tls';
@@ -71,7 +72,7 @@ function mtlsCall(
         signal: AbortSignal.timeout(request.timeoutMs),
         // The adapter is recognized by its exact workload identity, never by a DNS name.
         checkServerIdentity: (_host, certificate) =>
-          hasPeerIdentity(certificate.subjectaltname, security.peerIdentity)
+          hasPeerIdentity(new X509Certificate(certificate.raw), security.peerIdentity)
             ? undefined
             : new Error('The adapter does not present the expected workload identity'),
       },

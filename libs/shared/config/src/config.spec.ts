@@ -165,6 +165,19 @@ describe('loadWorkerConfig', () => {
     );
   });
 
+  it('refuses the workload TLS files outside mtls mode', () => {
+    for (const variable of Object.keys(workload)) {
+      const file = workload[variable as keyof typeof workload];
+      expect(refusal({ ...sharedSecret, [variable]: file })).toThrow(
+        `${variable}: only used by an adapter in mtls mode`,
+      );
+      expect(refusal({ [variable]: file })).toThrow(
+        `${variable}: only used by an adapter in mtls mode`,
+      );
+    }
+    expect(refusal({ ...sharedSecret, ...workload })).toThrow(InvalidConfigError);
+  });
+
   it('refuses adapter settings without an adapter URL', () => {
     expect(refusal({ BILLING_ADAPTER_STRIPE_SECURITY_MODE: 'mtls' })).toThrow(
       /BILLING_ADAPTER_STRIPE_SECURITY_MODE: requires BILLING_ADAPTER_STRIPE_URL/,

@@ -9,11 +9,10 @@ const pki = createTestPki();
 pki.ca('root');
 afterAll(() => pki.remove());
 
-const subjectAltName = (certFile: string) =>
-  new X509Certificate(readFileSync(certFile)).subjectAltName;
+const certificate = (certFile: string) => new X509Certificate(readFileSync(certFile));
 
 describe('peer identity', () => {
-  it('reads URI subject alternative names only, quoted or not', () => {
+  it('reads URI subject alternative peer only, quoted or not', () => {
     expect(
       uriSubjectAltNames('DNS:localhost, URI:spiffe://ins_1/billing-stripe, IP Address:127.0.0.1'),
     ).toEqual(['spiffe://ins_1/billing-stripe']);
@@ -23,8 +22,8 @@ describe('peer identity', () => {
 
   it('matches the configured identity exactly, whatever its form', () => {
     const files = pki.leaf('root', 'adapter', 'urn:example:billing-stripe');
-    const names = subjectAltName(files.certFile);
-    expect(hasPeerIdentity(names, 'urn:example:billing-stripe')).toBe(true);
+    const peer = certificate(files.certFile);
+    expect(hasPeerIdentity(peer, 'urn:example:billing-stripe')).toBe(true);
     for (const other of [
       'urn:example:billing',
       'urn:example:billing-stripe/',
@@ -32,10 +31,11 @@ describe('peer identity', () => {
       'localhost',
       '127.0.0.1',
     ]) {
-      expect(hasPeerIdentity(names, other)).toBe(false);
+      expect(hasPeerIdentity(peer, other)).toBe(false);
     }
+    expect(hasPeerIdentity(undefined, 'urn:example:billing-stripe')).toBe(false);
     expect(
-      hasPeerIdentity(subjectAltName(pki.leaf('root', 'anonymous', null).certFile), 'localhost'),
+      hasPeerIdentity(certificate(pki.leaf('root', 'anonymous', null).certFile), 'localhost'),
     ).toBe(false);
   });
 });

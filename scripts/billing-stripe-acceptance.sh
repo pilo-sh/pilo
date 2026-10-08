@@ -70,6 +70,8 @@ refused() { ! docker run --rm "${HARDENING[@]}" "$@" "$IMAGE" > /dev/null 2>&1; 
 refused || fail "started without SECURITY_MODE"
 refused -e BILLING_ADAPTER_SECRET="$SECRET" || fail "inferred shared-secret from a secret"
 refused -e SECURITY_MODE=shared-secret || fail "started without BILLING_ADAPTER_SECRET"
+refused -e SECURITY_MODE=shared-secret -e BILLING_ADAPTER_SECRET="$SECRET" \
+  -e WORKLOAD_TLS_CERT_FILE=/run/workload/adapter.pem || fail "shared-secret accepted mtls material"
 refused "${MTLS[@]}" -e BILLING_ADAPTER_SECRET="$SECRET" || fail "mtls accepted a shared secret"
 refused "${MTLS[@]}" -e PEER_IDENTITY= || fail "mtls started without a peer identity"
 refused "${MTLS[@]}" -e WORKLOAD_TLS_KEY_FILE=/run/workload/absent.key \
