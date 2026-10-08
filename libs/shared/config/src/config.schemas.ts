@@ -11,6 +11,7 @@ import {
   ENCRYPTION_KEY_LENGTH,
   BILLING_ADAPTER_SECRET_MIN_LENGTH,
   INSTANCE_ID_PATTERN,
+  ADAPTER_SECURITY_MODES,
 } from './config.constants.js';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -50,10 +51,18 @@ const processEnvSchema = databaseEnvSchema.extend({
     .min(1)
     .max(MAX_DATABASE_POOL_SIZE)
     .default(DEFAULT_JOBS_POOL_MAX),
-  // Set together (checked when loading): the Stripe adapter's endpoint and this instance's secret
-  // for it.
+  // This workload's TLS material (#99), as files rotated in place: set together, read and
+  // reloaded by the processes that call adapters over mTLS.
+  WORKLOAD_TLS_CERT_FILE: z.string().min(1).optional(),
+  WORKLOAD_TLS_KEY_FILE: z.string().min(1).optional(),
+  WORKLOAD_TLS_TRUST_FILE: z.string().min(1).optional(),
+  // The Stripe adapter: its endpoint and its explicit security mode, with the secret
+  // (`shared-secret`) or the adapter's exact workload identity (`mtls`). Combinations are checked
+  // when loading.
   BILLING_ADAPTER_STRIPE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  BILLING_ADAPTER_STRIPE_SECURITY_MODE: z.enum(ADAPTER_SECURITY_MODES).optional(),
   BILLING_ADAPTER_STRIPE_SECRET: z.string().min(BILLING_ADAPTER_SECRET_MIN_LENGTH).optional(),
+  BILLING_ADAPTER_STRIPE_PEER_IDENTITY: z.string().min(1).optional(),
 });
 
 export const workerEnvSchema = processEnvSchema;

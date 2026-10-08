@@ -31,9 +31,11 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { loadApiConfig } from '@pilo-platform/config';
 import { RUNTIME_AREAS } from '@pilo-platform/http';
+import { ReloadingTlsMaterial } from '@pilo-platform/workload-tls';
 import {
   clearJobs,
   clearReceivedEmails,
+  createTestPki,
   testDatabaseUrl,
   testMailpit,
   truncateAllTables,
@@ -51,16 +53,24 @@ const ALL_RUNTIME_SCOPES = [
 const admin = { authorization: `Bearer ${ADMIN_SECRET}` };
 
 // The billing-stripe component, run in-process like Pilo would run it next to the instance:
-// Platform reaches Stripe only through it (ADR-010), and Stripe itself is faked below.
-const STRIPE_ADAPTER_SECRET = 'integration-stripe-adapter-secret-0123456789';
+// Platform reaches Stripe only through it (ADR-010), over mTLS with distinct workload identities
+// from a throwaway instance CA (#99), and Stripe itself is faked below.
+const PLATFORM_IDENTITY = 'urn:test:instance:platform';
+const STRIPE_ADAPTER_IDENTITY = 'urn:test:instance:billing-stripe';
+const pki = createTestPki();
+pki.ca('instance');
+const platformTls = pki.leaf('instance', 'platform', PLATFORM_IDENTITY);
+const stripeAdapterTls = new ReloadingTlsMaterial(
+  pki.leaf('instance', 'billing-stripe', STRIPE_ADAPTER_IDENTITY),
+);
 const stripeAdapter = createAdapterServer({
-  secret: STRIPE_ADAPTER_SECRET,
+  security: { mode: 'mtls', tls: stripeAdapterTls, peerIdentity: PLATFORM_IDENTITY },
   handlers: stripeHandlers(),
 });
 let stripeAdapterUrl = '';
 const startStripeAdapter = async (port = 0) => {
   await new Promise<void>((resolve) => stripeAdapter.listen(port, '127.0.0.1', resolve));
-  stripeAdapterUrl = `http://127.0.0.1:${(stripeAdapter.address() as AddressInfo).port}`;
+  stripeAdapterUrl = `https://127.0.0.1:${(stripeAdapter.address() as AddressInfo).port}`;
 };
 const stopStripeAdapter = () => new Promise((resolve) => stripeAdapter.close(resolve));
 
@@ -72,8 +82,12 @@ function configFor(databaseUrl: string) {
     AUTH_SECRET: 'integration-test-auth-secret-0123456789',
     ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
     LOG_LEVEL: 'fatal',
+    WORKLOAD_TLS_CERT_FILE: platformTls.certFile,
+    WORKLOAD_TLS_KEY_FILE: platformTls.keyFile,
+    WORKLOAD_TLS_TRUST_FILE: platformTls.trustFile,
     BILLING_ADAPTER_STRIPE_URL: stripeAdapterUrl,
-    BILLING_ADAPTER_STRIPE_SECRET: STRIPE_ADAPTER_SECRET,
+    BILLING_ADAPTER_STRIPE_SECURITY_MODE: 'mtls',
+    BILLING_ADAPTER_STRIPE_PEER_IDENTITY: STRIPE_ADAPTER_IDENTITY,
   });
 }
 
@@ -724,6 +738,8 @@ describe('Platform API', () => {
     await app.close();
     await pool.end();
     await stopStripeAdapter();
+    stripeAdapterTls.close();
+    pki.remove();
   });
 
   describe('health', () => {
@@ -3837,7 +3853,7 @@ describe('Platform API', () => {
             DatabaseModule.forRoot(config.database),
             EncryptionModule.forRoot(config.encryptionKey),
             JobsModule.forRoot({ ...config.jobs, role: 'worker' }),
-            BillingAdaptersModule.forRoot(config.billingAdapters),
+            BillingAdaptersModule.forRoot(config.billingAdapters, config.workloadTls),
             CatalogWorkerModule,
             TestWorkerBridges,
             BillingWorkerModule,

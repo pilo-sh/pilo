@@ -51,7 +51,7 @@ export class AppModule {
         ProjectsModule,
         CatalogModule,
         UsageModule,
-        BillingAdaptersModule.forRoot(config.billingAdapters),
+        BillingAdaptersModule.forRoot(config.billingAdapters, config.workloadTls),
         BillingModule,
       ],
       controllers: [HealthController, ...(config.apiDocsEnabled ? [ApiDocsController] : [])],

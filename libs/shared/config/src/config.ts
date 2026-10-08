@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { STRIPE_ADAPTER_VARIABLES, WORKLOAD_TLS_VARIABLES } from './config.constants.js';
 import { InvalidConfigError } from './config.errors.js';
 import {
   apiEnvSchema,
@@ -7,10 +8,13 @@ import {
   workerEnvSchema,
 } from './config.schemas.js';
 import type {
+  AdapterSecurity,
   ApiConfig,
   BillingAdapterConfig,
   DatabaseConfig,
   WorkerConfig,
+  WorkerEnv,
+  WorkloadTlsConfig,
 } from './config.types.js';
 
 function parse<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.output<T> {
@@ -21,26 +25,71 @@ function parse<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.output
   return result.data;
 }
 
-// An adapter needs both its endpoint and its secret: one without the other is a deployment error.
-function billingAdapters(
-  parsed: z.output<typeof workerEnvSchema>,
-): Record<string, BillingAdapterConfig> {
-  const url = parsed.BILLING_ADAPTER_STRIPE_URL;
-  const secret = parsed.BILLING_ADAPTER_STRIPE_SECRET;
-  if ((url === undefined) !== (secret === undefined)) {
-    throw new InvalidConfigError([
-      {
-        code: 'custom',
-        path: [url === undefined ? 'BILLING_ADAPTER_STRIPE_URL' : 'BILLING_ADAPTER_STRIPE_SECRET'],
-        message: 'BILLING_ADAPTER_STRIPE_URL and BILLING_ADAPTER_STRIPE_SECRET are set together',
-        input: undefined,
-      },
-    ]);
-  }
-  return url !== undefined && secret !== undefined ? { stripe: { url, secret } } : {};
+function invalid(variable: string, message: string): InvalidConfigError {
+  return new InvalidConfigError([{ code: 'custom', path: [variable], message, input: undefined }]);
 }
 
-function toWorkerConfig(parsed: z.output<typeof workerEnvSchema>): WorkerConfig {
+// All three files or none.
+function workloadTls(parsed: WorkerEnv): WorkloadTlsConfig | undefined {
+  const certFile = parsed.WORKLOAD_TLS_CERT_FILE;
+  const keyFile = parsed.WORKLOAD_TLS_KEY_FILE;
+  const trustFile = parsed.WORKLOAD_TLS_TRUST_FILE;
+  if (certFile !== undefined && keyFile !== undefined && trustFile !== undefined) {
+    return { certFile, keyFile, trustFile };
+  }
+  const missing = WORKLOAD_TLS_VARIABLES.filter((variable) => parsed[variable] === undefined);
+  if (missing.length === WORKLOAD_TLS_VARIABLES.length) {
+    return undefined;
+  }
+  throw invalid(missing[0] ?? WORKLOAD_TLS_VARIABLES[0], 'the workload TLS files are set together');
+}
+
+// An adapter is configured completely, in exactly one explicit security mode, or not at all: any
+// other combination is a deployment error, never a guess (#99).
+function stripeAdapterSecurity(parsed: WorkerEnv, url: URL): AdapterSecurity {
+  const secret = parsed.BILLING_ADAPTER_STRIPE_SECRET;
+  const peerIdentity = parsed.BILLING_ADAPTER_STRIPE_PEER_IDENTITY;
+  switch (parsed.BILLING_ADAPTER_STRIPE_SECURITY_MODE) {
+    case 'shared-secret':
+      if (secret === undefined) {
+        throw invalid('BILLING_ADAPTER_STRIPE_SECRET', 'required in shared-secret mode');
+      }
+      if (peerIdentity !== undefined) {
+        throw invalid('BILLING_ADAPTER_STRIPE_PEER_IDENTITY', 'only used in mtls mode');
+      }
+      return { mode: 'shared-secret', secret };
+    case 'mtls':
+      if (peerIdentity === undefined) {
+        throw invalid('BILLING_ADAPTER_STRIPE_PEER_IDENTITY', 'required in mtls mode');
+      }
+      if (secret !== undefined) {
+        throw invalid('BILLING_ADAPTER_STRIPE_SECRET', 'not used in mtls mode');
+      }
+      if (url.protocol !== 'https:') {
+        throw invalid('BILLING_ADAPTER_STRIPE_URL', 'must be https in mtls mode');
+      }
+      if (parsed.WORKLOAD_TLS_CERT_FILE === undefined) {
+        throw invalid('WORKLOAD_TLS_CERT_FILE', 'required by an adapter in mtls mode');
+      }
+      return { mode: 'mtls', peerIdentity };
+    default:
+      throw invalid('BILLING_ADAPTER_STRIPE_SECURITY_MODE', 'required with an adapter URL');
+  }
+}
+
+function billingAdapters(parsed: WorkerEnv): Record<string, BillingAdapterConfig> {
+  const url = parsed.BILLING_ADAPTER_STRIPE_URL;
+  if (url === undefined) {
+    const stray = STRIPE_ADAPTER_VARIABLES.find((variable) => parsed[variable] !== undefined);
+    if (stray) {
+      throw invalid(stray, 'requires BILLING_ADAPTER_STRIPE_URL');
+    }
+    return {};
+  }
+  return { stripe: { url, security: stripeAdapterSecurity(parsed, new URL(url)) } };
+}
+
+function toWorkerConfig(parsed: WorkerEnv): WorkerConfig {
   return {
     nodeEnv: parsed.NODE_ENV,
     instanceId: parsed.INSTANCE_ID,
@@ -48,6 +97,7 @@ function toWorkerConfig(parsed: z.output<typeof workerEnvSchema>): WorkerConfig 
     database: { url: parsed.DATABASE_URL, poolMax: parsed.DATABASE_POOL_MAX },
     jobs: { databaseUrl: parsed.DATABASE_URL, poolMax: parsed.JOBS_POOL_MAX },
     encryptionKey: parsed.ENCRYPTION_KEY,
+    workloadTls: workloadTls(parsed),
     billingAdapters: billingAdapters(parsed),
   };
 }

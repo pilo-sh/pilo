@@ -15,7 +15,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
   && pnpm install --frozen-lockfile --ignore-scripts --prod --offline \
     --filter-prod @pilo-platform/api... --filter-prod @pilo-platform/worker... \
     --filter-prod @pilo-platform/migrate... \
-  && rm -rf apps/billing-stripe \
+  && rm -rf apps/billing-stripe libs/shared/testing \
   && find apps libs tools -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
   && rm -rf .nx docs .github .husky scripts apps/api/openapi.json
 

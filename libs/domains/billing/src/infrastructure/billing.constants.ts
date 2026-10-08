@@ -43,3 +43,7 @@ export const ADAPTER_TIMEOUT_MS = 15_000;
 export const ADAPTER_DESCRIBE_TIMEOUT_MS = 3_000;
 // The provider's error kind reported when Platform cannot use the adapter at all.
 export const ADAPTER_UNAVAILABLE_TYPE = 'adapter_unavailable';
+
+// This workload's TLS material, read once at startup when an adapter is in mtls mode (#99).
+export const WORKLOAD_TLS_MATERIAL = Symbol('WORKLOAD_TLS_MATERIAL');
+export const WORKLOAD_TLS_LOG_CONTEXT = 'WorkloadTls';

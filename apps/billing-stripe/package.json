@@ -18,8 +18,12 @@
   "dependencies": {
     "@pilo-platform/billing-provider-protocol": "workspace:*",
     "@pilo-platform/redaction": "workspace:*",
+    "@pilo-platform/workload-tls": "workspace:*",
     "stripe": "^23.0.0",
     "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@pilo-platform/testing": "workspace:*"
   },
   "nx": {
     "name": "billing-stripe",

@@ -17,3 +17,19 @@ export const INSTANCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 // Pilo. A provider without an endpoint simply has no adapter on this instance.
 export const BILLING_ADAPTER_PROVIDERS = ['stripe'] as const;
 export const BILLING_ADAPTER_SECRET_MIN_LENGTH = 32;
+
+// How Platform authenticates to an adapter, always chosen explicitly and never inferred (#99):
+// `shared-secret` is level 1, for tests and sandboxes only (ADR-011 § 3); `mtls` uses the
+// workload's certificate and verifies the adapter's exact identity, with no fallback.
+export const ADAPTER_SECURITY_MODES = ['shared-secret', 'mtls'] as const;
+export const WORKLOAD_TLS_VARIABLES = [
+  'WORKLOAD_TLS_CERT_FILE',
+  'WORKLOAD_TLS_KEY_FILE',
+  'WORKLOAD_TLS_TRUST_FILE',
+] as const;
+// Meaningless without BILLING_ADAPTER_STRIPE_URL.
+export const STRIPE_ADAPTER_VARIABLES = [
+  'BILLING_ADAPTER_STRIPE_SECURITY_MODE',
+  'BILLING_ADAPTER_STRIPE_SECRET',
+  'BILLING_ADAPTER_STRIPE_PEER_IDENTITY',
+] as const;

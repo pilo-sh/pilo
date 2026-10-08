@@ -1,9 +1,4 @@
-import {
-  ADAPTER_PATHS,
-  PROTOCOL_HEADER,
-  PROTOCOL_VERSION,
-  describeResponseSchema,
-} from '@pilo-platform/billing-provider-protocol';
+import { ADAPTER_PATHS, describeResponseSchema } from '@pilo-platform/billing-provider-protocol';
 import type {
   BillingAdapterStatus,
   BillingProvider,
@@ -12,7 +7,8 @@ import type {
 import { BILLING_PROVIDERS } from '../../domain/billing.constants.js';
 import type { BillingProviderName } from '../../domain/billing.types.js';
 import { ADAPTER_DESCRIBE_TIMEOUT_MS } from '../billing.constants.js';
-import type { AdapterEndpoint } from '../billing.types.js';
+import type { AdapterEndpoint, AdapterResponse } from '../billing.types.js';
+import { callAdapter } from './adapter-transport.js';
 import { HttpBillingProvider } from './http-billing-provider.js';
 
 // Providers are used through their adapter components (ADR-010), whose endpoints Pilo
@@ -44,22 +40,18 @@ export class AdapterBillingProviders implements BillingProvidersRegistry {
     if (!endpoint) {
       return unavailable;
     }
-    let response: Response;
+    let response: AdapterResponse;
     try {
-      response = await fetch(new URL(ADAPTER_PATHS.describe, endpoint.url), {
-        headers: {
-          authorization: `Bearer ${endpoint.secret}`,
-          [PROTOCOL_HEADER]: PROTOCOL_VERSION,
-        },
-        signal: AbortSignal.timeout(ADAPTER_DESCRIBE_TIMEOUT_MS),
+      response = await callAdapter(endpoint, ADAPTER_PATHS.describe, {
+        method: 'GET',
+        timeoutMs: ADAPTER_DESCRIBE_TIMEOUT_MS,
       });
     } catch {
       return unavailable;
     }
-    const described = describeResponseSchema.safeParse(await response.json().catch(() => null));
-    const protocolVersion = response.headers.get(PROTOCOL_HEADER);
+    const described = describeResponseSchema.safeParse(response.body);
     if (!response.ok || !described.success) {
-      return { ...unavailable, reachable: true, protocolVersion };
+      return { ...unavailable, reachable: true, protocolVersion: response.protocolVersion };
     }
     return {
       ...unavailable,

@@ -22,7 +22,7 @@ export class WorkerModule {
         NotificationsWorkerModule,
         CatalogWorkerModule,
         WorkerBridgesModule,
-        BillingAdaptersModule.forRoot(config.billingAdapters),
+        BillingAdaptersModule.forRoot(config.billingAdapters, config.workloadTls),
         BillingWorkerModule,
       ],
     };
