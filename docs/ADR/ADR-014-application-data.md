@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (Issue #90; final review #101). Design only: the implementation (D12) is tracked separately.
+Accepted (Issue #90; final review #101). Amends ADR-013 §§ 4 and 8 (per-collection scopes, § 5). Design only: the implementation (D12) is tracked separately.
 
 ## Context
 
@@ -46,15 +46,25 @@ The properties that decide who may reach a record and what is traced (key, owner
 Records live in generic tables created by migrations, never by runtime DDL (the migration job is the only schema writer, `docs/DEPLOY.md`):
 
 ```text
-app_collections        definition (key, owner kind, fields, policy, audited, version)
-app_records            id, collection, organization_id?, project_id?, data (jsonb), version,
-                       definition_version, created_by, updated_by, timestamps
-app_record_keys        collection, field, value, record_id   ← unique and indexed fields
+app_collections        definition (key, owner kind, fields, policy, audited, deprecated, version)
+app_records            id, collection, organization_id?, project_id?, owner_slot?, data (jsonb),
+                       version, definition_version, created_by, updated_by, timestamps
+app_record_keys        collection, field, value, unique, record_id   ← unique and indexed fields
+```
+
+Static constraints, created once by a migration, enforce the definitions' uniqueness for every collection, without a per-collection index:
+
+```text
+app_record_keys   UNIQUE (collection, field, value) WHERE unique       one record per unique value
+                  INDEX  (collection, field, value)                    lookups, unique or indexed
+app_records       UNIQUE (collection, owner_slot)                      onePerOwner
 ```
 
 - An organization record carries its organization; a project record carries its project **and that project's organization**, read when the record is created (a project never changes organization). An instance record carries neither.
-- A unique field is enforced by a unique constraint on `app_record_keys (collection, field, value)`; an indexed field is looked up there. `onePerOwner` is a unique constraint on the owner. Uniqueness is **per collection, across all owners**: two projects never hold the same `instanceId`.
-- Values are matched exactly, in one canonical text form per type (strings as written, case-sensitive; integers in decimal; booleans `true`/`false`; timestamps in UTC ISO 8601; enum values as listed). An optional field left absent has no key row, so absent values never conflict.
+- A key row is written for each `unique` or `indexed` field a record holds, with `unique` copied from the field's definition. The partial unique index sees only the unique rows, so an indexed field never becomes unique by accident. A field's `unique` never changes once the field exists (§ 3), so its rows stay consistent with the definition.
+- `owner_slot` holds the owner's id only in collections with `onePerOwner`, and is null elsewhere; nulls never conflict, so the static constraint applies exactly to the collections that ask for it. `onePerOwner` never changes (§ 1).
+- **Atomicity**: uniqueness is enforced by these constraints, never by a prior read. Of two concurrent creations or updates holding the same unique value, or the same owner in a `onePerOwner` collection, exactly one commits; the other's violation becomes `409 RECORD_CONFLICT` (§ 6). Uniqueness is **per collection, across all owners**: two projects never hold the same `instanceId`.
+- Values are matched exactly, in one canonical text form per type (strings as written, case-sensitive; integers in decimal; booleans `true`/`false`; timestamps in UTC ISO 8601; enum values as listed). An optional field left absent has no key row, so absent values never conflict. A `unique` or `indexed` value is at most **256 bytes in UTF-8**, canonical form, far within a B-tree entry: a string field marked `unique` or `indexed` must declare a maximum length of at most 64 characters (at most 256 bytes whatever the characters), other types are short by construction, and the byte length is checked again on write: a longer value is refused (`400`), never truncated or hashed.
 - A record and its key rows are written in one transaction, on every create, update and delete; a record is validated against its collection's definition on every write.
 - `created_by` and `updated_by` hold the id of the credential that wrote the record: a durable attribution that does not depend on the best-effort audit log (§ 7).
 - Limits: record size (16 KB), fields per collection (50), collections per instance (100), and records per collection (an instance default, lowered per collection, within a hard maximum). Rate limits apply like any route.
@@ -82,9 +92,17 @@ admin.data.read / admin.data.write            read and define collections (admin
 ```
 
 - Runtime routes `/v1/data/{collection}/…` declare a **scope template** (`data.{collection}.read`), resolved from the path. A key holding `data.a.write` never reaches collection `b`. An unknown collection answers like a missing scope, so a key learns nothing about collections it cannot use.
-- Data scopes are **instance data**: the runtime scopes a key may hold are the static catalog plus `data.<key>.read|write` of the collections that exist when the key is created, validated against the instance's collections, not a constant list. A collection key contains no dot, so a scope parses unambiguously.
-- The delegation rules are unchanged: requested ⊆ delegable, read never implies write, and a key never gains a scope added later.
-- This extends the runtime scope catalog (`RUNTIME_SCOPES`) with **per-collection scopes**, a change of the STS contract (`docs/STS_CONTRACT.md` § 3), announced there with this acceptance.
+- **Grammar.** The runtime scope catalog becomes the static scopes plus a dynamic namespace, recognized by grammar:
+
+  ```text
+  data-scope        = "data." collection "." ("read" | "write")
+  delegation-scope  = "admin.api-keys.grant." data-scope
+  collection        = [a-z][a-z0-9-]{0,40}        (no dot: a scope parses unambiguously)
+  ```
+
+  `admin.data.read` and `admin.data.write` join the admin catalog (a `data` area).
+- **Who decides what.** The issuer (Pilo's STS) may map and grant any delegation scope that matches the grammar, without knowing an instance's collections; it never asserts that a collection exists. The **target instance** is the authority at key creation: a requested data scope is accepted only if its collection exists and is not deprecated, and the token carries its delegation scope; otherwise the key is refused like one with an unknown runtime scope, and nothing is created. The other rules are unchanged: requested ⊆ delegable, read never implies write, and a key never gains a scope added later (a collection defined later is a scope added later). The transitional admin secret may delegate the data scopes of existing, non-deprecated collections, like every other runtime scope.
+- **Amendment of ADR-013.** This replaces, for data scopes, ADR-013 § 4's "derived one-to-one from the runtime catalog" (a delegation scope is derived from a static scope, or from a data scope by the grammar above) and § 8's static scope list (keys may also hold data scopes). ADR-013 points here. The STS contract (`docs/STS_CONTRACT.md` § 3) states the grammar and when it becomes usable.
 
 ### 6. API
 
@@ -108,6 +126,7 @@ runtime DELETE /v1/data/{collection}/records/{id}                               
 
 - **Tenant isolation**: records of organization and project collections carry their organization, and row level security is forced on them like on any tenant-owned table. In version 1 every access is a service access, which is an explicit cross-tenant operation (`docs/SECURITY.md` → Cross-tenant operations): only the data use cases set it, and a future person-facing policy must set the person's tenant context instead.
 - **Domain boundaries**: the data domain never reads or writes the organizations' or projects' tables. It checks an owner on creation, and learns whether an owner is deleted, through their public ports.
+- **No record for a deleted owner, under concurrency**: a creation runs in one transaction that first asks the owner's domain, through its port and **on the creation's own executor**, to *hold its owner active*: the organizations domain locks the organization row `FOR SHARE` and checks it is not deleted; for a project owner, the projects domain does the same on the project row, after its organization (always organization, then project). A deletion is an update of that row, whose lock conflicts with `FOR SHARE`: either the deletion commits first and the creation then sees a deleted owner (`404`, like an unknown owner), or the creation commits first and the deletion waits for it. A record is never created for an owner whose deletion committed before it. The locks are taken by each domain's own code on its own tables; the data domain only provides the transaction. Updates and deletions of records need no owner lock: they stay allowed on a deleted owner.
 - **Owner lifecycle**: a record never outlives its owner silently. Whether its owner is deleted is **read from the owner when the record is served**, never copied into the record: a project record's owner is deleted when its project or that project's organization is. A deleted owner's records stay, served to service keys with `ownerDeleted: true`, so that the SaaS's backend can finish its own cleanup (for Pilo: deprovision the instance), then delete them. A deleted owner gets no new record; existing ones may still be updated and deleted. Version 1 keeps them until the SaaS deletes them, with no deadline: the SaaS's backend, which drives its own deletions, cleans up after them. Because the mark is read from the owner, it is always current and costs one batched port call per page. Records are never moved between owners.
 - **Audit**: writes to an `audited` collection (create, update, delete), and refused writes, are recorded in the security audit log (ADR-013 § 10) with the key that wrote them, the collection, the record id and the changed field names. The values themselves are recorded only for fields the definition marks `auditable`. The log is best-effort; the record's `created_by` and `updated_by` (§ 2) are not. Collection definitions are admin operations, audited like any other.
 - **Not for secrets**: there is no secret field type. Secrets go through Platform's existing encrypted configuration, or credential references (ADR-011).

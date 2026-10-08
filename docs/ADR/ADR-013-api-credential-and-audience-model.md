@@ -123,6 +123,7 @@ admin.api-keys.read          admin.api-keys.manage            runtime API keys
 admin.usage.read             admin.usage.manage               meters, pricing versions, sources, usage settings
 admin.content.read           admin.content.write              early access, contact
 admin.email.read             admin.email.write                email settings, templates, test sends
+admin.data.read              admin.data.write                 application data collections (ADR-014)
 ```
 
 - Every admin route requires one scope; the exact route mapping is part of the implementation (#73) and of the default deny (§ 7).
@@ -132,7 +133,7 @@ admin.email.read             admin.email.write                email settings, te
   - the operation: `admin.api-keys.manage`;
   - for each runtime scope the key will hold, the matching delegation scope `admin.api-keys.grant.<runtime scope>` (e.g. `admin.api-keys.grant.usage.write`).
 
-  Platform enforces `requested runtime scopes ⊆ scopes the token may delegate`, in the use case itself, so no caller bypasses the ceiling; otherwise `403`. It does not check which runtime scopes the person holds: it checks what the issuer explicitly allowed to delegate. The namespaces stay apart: a runtime scope (`usage.write`) in an admin token delegates nothing. Delegation scopes protect no route; they are derived one-to-one from the runtime catalog, and read never implies write. Listing and revoking keys need no delegation scope. The transitional admin secret may delegate every runtime scope.
+  Platform enforces `requested runtime scopes ⊆ scopes the token may delegate`, in the use case itself, so no caller bypasses the ceiling; otherwise `403`. It does not check which runtime scopes the person holds: it checks what the issuer explicitly allowed to delegate. The namespaces stay apart: a runtime scope (`usage.write`) in an admin token delegates nothing. Delegation scopes protect no route; they are derived one-to-one from the runtime catalog, and read never implies write. *Amended by ADR-014 § 5*: data scopes (`data.<collection>.read|write`) and their delegation scopes form a dynamic namespace recognized by grammar; the target instance checks at key creation that the collection exists and is not deprecated. Listing and revoking keys need no delegation scope. The transitional admin secret may delegate every runtime scope.
 
 ### 5. Token profile
 
@@ -192,7 +193,8 @@ granted scopes  =  requested scopes ∩ maximum scopes
 ```text
 ApiKey
 ├── identity (id, name, prefix)
-├── scopes        e.g. auth.flows, users.act, projects.read, projects.write, usage.write, usage.read, billing.read, billing.manage
+├── scopes        e.g. auth.flows, users.act, projects.read, projects.write, usage.write, usage.read, billing.read, billing.manage,
+│                 and data scopes of existing collections, data.<collection>.read|write (ADR-014 § 5)
 ├── expiresAt?    (optional: long-lived keys stay possible)
 ├── lastUsedAt
 └── revokedAt
