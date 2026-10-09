@@ -64,7 +64,7 @@ app_records       UNIQUE (collection, owner_slot)                      onePerOwn
 - A key row is written for each `unique` or `indexed` field a record holds, with `unique` copied from the field's definition. The partial unique index sees only the unique rows, so an indexed field never becomes unique by accident. A field's `unique` never changes once the field exists (§ 3), so its rows stay consistent with the definition.
 - `owner_slot` holds the owner's id only in collections with `onePerOwner`, and is null elsewhere; nulls never conflict, so the static constraint applies exactly to the collections that ask for it. `onePerOwner` never changes (§ 1).
 - **Atomicity**: uniqueness is enforced by these constraints, never by a prior read. Of two concurrent creations or updates holding the same unique value, or the same owner in a `onePerOwner` collection, exactly one commits; the other's violation becomes `409 RECORD_CONFLICT` (§ 6). Uniqueness is **per collection, across all owners**: two projects never hold the same `instanceId`.
-- Values are matched exactly, in one canonical text form per type (strings as written, case-sensitive; integers in decimal; booleans `true`/`false`; timestamps in UTC ISO 8601; enum values as listed). An optional field left absent has no key row, so absent values never conflict. A `unique` or `indexed` value is at most **256 bytes in UTF-8**, canonical form, far within a B-tree entry: a string field marked `unique` or `indexed` must declare a maximum length of at most 64 characters (at most 256 bytes whatever the characters), other types are short by construction, and the byte length is checked again on write: a longer value is refused (`400`), never truncated or hashed.
+- Values are matched exactly, in one canonical text form per type (strings as written, case-sensitive; integers in decimal; booleans `true`/`false`; timestamps in UTC ISO 8601; enum values as listed). An optional field left absent has no key row, so absent values never conflict. A `unique` or `indexed` value is at most **256 bytes in UTF-8**, canonical form, far within a B-tree entry: a string field marked `unique` or `indexed` must declare a `maxLength` (at most 256 characters), other types are short by construction, and the canonical value's UTF-8 byte length is checked on every write: a value over 256 bytes is refused (`400`), never truncated or hashed. The bound is in bytes, not characters: 128 ASCII characters always fit, while multi-byte characters may reach the bound sooner.
 - A record and its key rows are written in one transaction, on every create, update and delete; a record is validated against its collection's definition on every write.
 - `created_by` and `updated_by` hold the id of the credential that wrote the record: a durable attribution that does not depend on the best-effort audit log (§ 7).
 - Limits: record size (16 KB), fields per collection (50), collections per instance (100), and records per collection (an instance default, lowered per collection, within a hard maximum). Rate limits apply like any route.
@@ -147,9 +147,9 @@ Defined by Pilo in `ins_pilo`:
   "audited": true,
   "policy": "service",
   "fields": {
-    "instanceId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", "required": true, "unique": true, "auditable": true },
+    "instanceId": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", "required": true, "unique": true, "auditable": true },
     "state": { "type": "enum", "values": ["PROVISIONING", "READY", "FAILED"], "required": true, "auditable": true },
-    "operationId": { "type": "string", "unique": true }
+    "operationId": { "type": "string", "maxLength": 128, "unique": true }
   }
 }
 ```
