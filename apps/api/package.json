@@ -21,6 +21,7 @@
     "@pilo-platform/catalog": "workspace:*",
     "@pilo-platform/config": "workspace:^",
     "@pilo-platform/contact": "workspace:^",
+    "@pilo-platform/data": "workspace:^",
     "@pilo-platform/database": "workspace:^",
     "@pilo-platform/early-access": "workspace:^",
     "@pilo-platform/encryption": "workspace:*",

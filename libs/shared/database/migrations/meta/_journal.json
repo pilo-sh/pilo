@@ -176,6 +176,13 @@
       "when": 1791359116450,
       "tag": "0024_security_audit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1791511759820,
+      "tag": "0025_application_data",
+      "breakpoints": true
     }
   ]
 }

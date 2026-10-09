@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "customConditions": []
+  },
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.int-spec.ts",
+    "src/**/testing.ts",
+    "src/**/testing.constants.ts"
+  ]
+}

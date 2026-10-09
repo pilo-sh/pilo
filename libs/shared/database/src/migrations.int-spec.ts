@@ -26,6 +26,9 @@ describe('runMigrations', () => {
     await pool.end();
     expect(rows.map((row) => row.tablename)).toEqual([
       'api_keys',
+      'app_collections',
+      'app_record_keys',
+      'app_records',
       'auth_accounts',
       'auth_sessions',
       'auth_users',

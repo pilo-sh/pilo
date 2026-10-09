@@ -239,6 +239,11 @@ export const OPENAPI_TAG_GROUPS = [
         description:
           'Email settings, templates, test sends. `admin.email.read` / `admin.email.write`.',
       },
+      {
+        name: 'Admin · Data',
+        description:
+          'Collections of application data the SaaS defines for itself (ADR-014). `admin.data.read` / `admin.data.write`.',
+      },
     ],
   },
 ] as const;
