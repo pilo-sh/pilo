@@ -21,7 +21,6 @@ CREATE TABLE "app_record_keys" (
 	"field" text NOT NULL,
 	"value" text NOT NULL,
 	"unique" boolean NOT NULL,
-	"organization_id" text,
 	CONSTRAINT "app_record_keys_pk" PRIMARY KEY("record_id","field"),
 	CONSTRAINT "app_record_keys_value_bytes_check" CHECK (octet_length("app_record_keys"."value") <= 256)
 );
@@ -53,7 +52,7 @@ CREATE UNIQUE INDEX "app_record_keys_unique_value" ON "app_record_keys" USING bt
 CREATE INDEX "app_record_keys_lookup_idx" ON "app_record_keys" USING btree ("collection","field","value");--> statement-breakpoint
 CREATE INDEX "app_records_collection_organization_idx" ON "app_records" USING btree ("collection","organization_id");--> statement-breakpoint
 CREATE INDEX "app_records_collection_project_idx" ON "app_records" USING btree ("collection","project_id");--> statement-breakpoint
-CREATE POLICY "app_record_keys_tenant_isolation" ON "app_record_keys" AS PERMISSIVE FOR ALL TO public USING ("app_record_keys"."organization_id" = current_setting('app.organization_id', true) or current_setting('app.cross_tenant', true) = 'on');--> statement-breakpoint
+CREATE POLICY "app_record_keys_tenant_isolation" ON "app_record_keys" AS PERMISSIVE FOR ALL TO public USING (exists (select 1 from "app_records" where "app_records"."id" = "app_record_keys"."record_id"));--> statement-breakpoint
 CREATE POLICY "app_records_tenant_isolation" ON "app_records" AS PERMISSIVE FOR ALL TO public USING ("app_records"."organization_id" = current_setting('app.organization_id', true) or current_setting('app.cross_tenant', true) = 'on');--> statement-breakpoint
 ALTER TABLE "app_records" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "app_record_keys" FORCE ROW LEVEL SECURITY;

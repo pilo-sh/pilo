@@ -4750,6 +4750,21 @@ describe('Platform API', () => {
           { ...projectInstances, fields: { id: { type: 'string', unique: true } } },
         ],
         ['project-instances', { ...projectInstances, extra: true }],
+        ['project-instances', { ...projectInstances, maxRecords: 100_001 }],
+        [
+          'project-instances',
+          {
+            ...projectInstances,
+            fields: { owner: { type: 'string', maxLength: 128, indexed: true } },
+          },
+        ],
+        [
+          'project-instances',
+          {
+            ...projectInstances,
+            fields: { code: { type: 'string', pattern: '(a)\\1' } },
+          },
+        ],
       ] as const) {
         // oxlint-disable-next-line no-await-in-loop
         const refused = await putCollection(key, body).expect(400);

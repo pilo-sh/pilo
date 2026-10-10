@@ -43316,9 +43316,10 @@
                     "type": "boolean"
                   },
                   "maxRecords": {
+                    "description": "Lowers the instance's default (100000) for this collection.",
                     "type": "integer",
                     "exclusiveMinimum": 0,
-                    "maximum": 1000000
+                    "maximum": 100000
                   },
                   "fields": {
                     "type": "object",
@@ -43364,7 +43365,7 @@
                           "maximum": 9007199254740991
                         },
                         "pattern": {
-                          "description": "Strings only, with a maxLength: a regular expression values match.",
+                          "description": "Strings only: an RE2 regular expression (no backreference nor lookaround, 200 characters at most) that values match; anchor it with `^…$` to constrain the whole value.",
                           "type": "string"
                         },
                         "values": {

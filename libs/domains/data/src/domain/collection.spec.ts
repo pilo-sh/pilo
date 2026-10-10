@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Collection } from './collection.js';
 import type { CollectionInput, FieldDefinition } from './data.types.js';
 import { CollectionChangeRefusedError, DataInvalidError } from './errors.js';
+import { matchesPattern } from './field-pattern.js';
 
 const now = new Date('2026-10-09T10:00:00.000Z');
 const later = new Date('2026-10-10T10:00:00.000Z');
@@ -80,7 +81,8 @@ describe('collection definition (ADR-014 §§ 1–2)', () => {
       Array.from({ length: 51 }, (_, index) => [`f${index}`, field({ type: 'boolean' })]),
     );
     expect(() => define({ fields: many })).toThrow(/between 1 and 50 fields/);
-    for (const maxRecords of [0, 1.5, 1_000_001]) {
+    // A collection only lowers the instance's default (ADR-014 § 2).
+    for (const maxRecords of [0, 1.5, 100_001, 1_000_000]) {
       expect(() => define({ maxRecords })).toThrow(/maxRecords/);
     }
     expect(define({ maxRecords: 10 }).toState().maxRecords).toBe(10);
@@ -99,16 +101,15 @@ describe('collection definition (ADR-014 §§ 1–2)', () => {
     expect(() => define(withField('n', field({ type: 'string', values: ['a'] })))).toThrow(
       /enums only/,
     );
-    expect(() => define(withField('n', field({ type: 'enum' })))).toThrow(/between 1 and 100/);
+    expect(() => define(withField('n', field({ type: 'enum' })))).toThrow(/at least one value/);
     expect(() => define(withField('n', field({ type: 'enum', values: ['a', 'a'] })))).toThrow(
       /distinct/,
     );
-    expect(() => define(withField('n', field({ type: 'enum', values: ['a b'] })))).toThrow(
-      /enum value/,
-    );
-    expect(() => define(withField('n', field({ type: 'string', maxLength: 4097 })))).toThrow(
-      /at most 4096/,
-    );
+    for (const name of ['owner', 'cursor', 'limit']) {
+      expect(() =>
+        define(withField(name, field({ type: 'string', maxLength: 10, indexed: true }))),
+      ).toThrow(/reserved for the records listing/);
+    }
   });
 
   it('bounds unique and indexed strings, never at 64 characters (ADR-014 § 2)', () => {
@@ -127,13 +128,56 @@ describe('collection definition (ADR-014 §§ 1–2)', () => {
     }
   });
 
-  it('only accepts short, valid patterns on bounded strings', () => {
-    expect(() => define(withField('n', field({ type: 'string', pattern: '^a$' })))).toThrow(
-      /declares a maxLength/,
-    );
+  it('adds no limit of its own: long strings, free enum values, many of them', () => {
+    const fields = define({
+      fields: {
+        ...projectInstances.fields,
+        notes: field({ type: 'string', maxLength: 8000 }),
+        free: field({ type: 'string' }),
+        step: field({
+          type: 'enum',
+          values: [
+            'in progress',
+            'à faire',
+            ...Array.from({ length: 150 }, (_, index) => `v${index}`),
+          ],
+        }),
+      },
+    }).toState().fields;
+    expect(fields['notes']).toMatchObject({ maxLength: 8000 });
+    expect(fields['step']?.values).toHaveLength(152);
+    // Only a unique or indexed enum value is bounded, as a key row value.
     expect(() =>
-      define(withField('n', field({ type: 'string', maxLength: 5, pattern: '(' }))),
-    ).toThrow(/not a valid regular expression/);
+      define(withField('step', field({ type: 'enum', indexed: true, values: ['é'.repeat(129)] }))),
+    ).toThrow(/at most 256 bytes/);
+    expect(
+      define(
+        withField('step', field({ type: 'enum', indexed: true, values: ['a'.repeat(256)] })),
+      ).toState().fields['step'],
+    ).toMatchObject({ indexed: true });
+  });
+
+  it('accepts RE2 patterns only, evaluated in linear time', () => {
+    expect(
+      define(withField('n', field({ type: 'string', pattern: '^a$' }))).toState().fields['n'],
+    ).toMatchObject({ pattern: '^a$' });
+    for (const pattern of ['(', '(a)\\1', '(?=a)', '(?<!a)b']) {
+      expect(() => define(withField('n', field({ type: 'string', pattern })))).toThrow(
+        /not a valid RE2 regular expression/,
+      );
+    }
+    // A pattern that backtracks catastrophically in a backtracking engine is harmless here.
+    const pathological = '^(a+)+$';
+    expect(
+      define(withField('n', field({ type: 'string', pattern: pathological }))).toState().fields[
+        'n'
+      ],
+    ).toMatchObject({ pattern: pathological });
+    const startedAt = performance.now();
+    expect(matchesPattern(pathological, `${'a'.repeat(10_000)}!`)).toBe(false);
+    expect(performance.now() - startedAt).toBeLessThan(500);
+    expect(matchesPattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$', 'ins_x')).toBe(true);
+    expect(matchesPattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$', '_ins')).toBe(false);
     expect(() =>
       define(withField('n', field({ type: 'string', maxLength: 5, pattern: 'a'.repeat(201) }))),
     ).toThrow(/between 1 and 200/);
@@ -169,7 +213,7 @@ describe('collection evolution (ADR-014 § 3)', () => {
           auditable: true,
         }),
       ),
-      only('operationId', field({ type: 'string', maxLength: 200, unique: true, auditable: true })),
+      only('operationId', field({ type: 'string', maxLength: 200, unique: true })),
       { audited: true },
       { deprecated: true },
       { maxRecords: 5 },
@@ -221,6 +265,13 @@ describe('collection evolution (ADR-014 § 3)', () => {
           field({ type: 'string', maxLength: 128, unique: true, pattern: '^o' }),
         ),
       ],
+      [
+        'auditable on',
+        withField(
+          'operationId',
+          field({ type: 'string', maxLength: 128, unique: true, auditable: true }),
+        ),
+      ],
       ['shorter', withField('operationId', field({ type: 'string', maxLength: 64, unique: true }))],
       [
         'auditable off',
@@ -256,6 +307,12 @@ describe('collection evolution (ADR-014 § 3)', () => {
   });
 
   it('applies the definition rules to an evolution too', () => {
+    // A collection's limit is never raised above the instance default, even later.
+    const lowered = define({ maxRecords: 10 });
+    expect(() => lowered.evolve({ ...projectInstances, maxRecords: 100_001 }, later)).toThrow(
+      /maxRecords/,
+    );
+    expect(lowered.evolve({ ...projectInstances, maxRecords: 100_000 }, later)).toBe(true);
     expect(() =>
       define().evolve(
         { ...projectInstances, ...withField('x', field({ type: 'string', unique: true })) },

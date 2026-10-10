@@ -89,8 +89,8 @@ describe('application data persistence (ADR-014 § 2)', () => {
     client: Pick<PoolClient, 'query'> = admin.pool,
   ) =>
     client.query(
-      `insert into app_record_keys (record_id, collection, field, value, "unique", organization_id)
-       values ($1, $2, $3, $4, $5, 'org_a')`,
+      `insert into app_record_keys (record_id, collection, field, value, "unique")
+       values ($1, $2, $3, $4, $5)`,
       [recordId, collection, field, value, unique],
     );
 
@@ -101,11 +101,11 @@ describe('application data persistence (ADR-014 § 2)', () => {
       await client.query('begin');
       await client.query(settings);
       const records = await client.query('select id from app_records order by id');
-      const keys = await client.query('select record_id from app_record_keys');
+      const keys = await client.query('select record_id from app_record_keys order by record_id');
       await client.query('rollback');
       return {
         records: records.rows.map(({ id }: { id: string }) => id),
-        keys: keys.rows.length,
+        keys: keys.rows.map(({ record_id }: { record_id: string }) => record_id),
       };
     } finally {
       client.release();
@@ -288,17 +288,42 @@ describe('application data persistence (ADR-014 § 2)', () => {
          values ('rec_instance', 'notes', '{}', 1, 1, 'key_1', 'key_1', now(), now())`,
       );
       await key('rec_a', 'instanceId', 'a', true, 'notes');
+      await key('rec_b', 'instanceId', 'b', true, 'notes');
     });
 
     it('shows nothing without a tenant, its own rows to a tenant, all rows to a cross-tenant operation', async () => {
-      expect(await visible('select 1')).toEqual({ records: [], keys: 0 });
+      expect(await visible('select 1')).toEqual({ records: [], keys: [] });
       expect(await visible(`select set_config('app.organization_id', 'org_a', true)`)).toEqual({
         records: ['rec_a'],
-        keys: 1,
+        keys: ['rec_a'],
       });
       expect(await visible(`select set_config('app.cross_tenant', 'on', true)`)).toEqual({
         records: ['rec_a', 'rec_b', 'rec_instance'],
-        keys: 1,
+        keys: ['rec_a', 'rec_b'],
+      });
+    });
+
+    it('gives key rows no tenant of their own: they follow their record', async () => {
+      const { rows } = await admin.pool.query(
+        `select column_name from information_schema.columns where table_name = 'app_record_keys'
+         order by column_name`,
+      );
+      expect(rows.map(({ column_name }: { column_name: string }) => column_name)).toEqual([
+        'collection',
+        'field',
+        'record_id',
+        'unique',
+        'value',
+      ]);
+      // There is no tenant to copy, hence none to get wrong: the record's tenant decides.
+      await admin.pool.query(`update app_records set organization_id = 'org_c' where id = 'rec_a'`);
+      expect(await visible(`select set_config('app.organization_id', 'org_a', true)`)).toEqual({
+        records: [],
+        keys: [],
+      });
+      expect(await visible(`select set_config('app.organization_id', 'org_c', true)`)).toEqual({
+        records: ['rec_a'],
+        keys: ['rec_a'],
       });
     });
 

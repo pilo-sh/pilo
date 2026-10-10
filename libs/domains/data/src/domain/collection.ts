@@ -1,8 +1,7 @@
 import {
   COLLECTION_KEY_PATTERN,
-  DEFAULT_MAX_RECORDS,
+  INSTANCE_DEFAULT_MAX_RECORDS,
   MAX_FIELDS,
-  MAX_RECORDS_LIMIT,
 } from './data.constants.js';
 import type {
   CollectionDefinition,
@@ -97,9 +96,16 @@ function validDefinition(input: CollectionInput): CollectionDefinition {
   if (input.onePerOwner && input.owner === 'instance') {
     throw new DataInvalidError('onePerOwner is for organization or project collections');
   }
-  const maxRecords = input.maxRecords ?? DEFAULT_MAX_RECORDS;
-  if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > MAX_RECORDS_LIMIT) {
-    throw new DataInvalidError(`maxRecords is an integer between 1 and ${MAX_RECORDS_LIMIT}`);
+  // A collection only lowers the instance's default (ADR-014 § 2), on definition as on evolution.
+  const maxRecords = input.maxRecords ?? INSTANCE_DEFAULT_MAX_RECORDS;
+  if (
+    !Number.isInteger(maxRecords) ||
+    maxRecords < 1 ||
+    maxRecords > INSTANCE_DEFAULT_MAX_RECORDS
+  ) {
+    throw new DataInvalidError(
+      `maxRecords is an integer between 1 and the instance default, ${INSTANCE_DEFAULT_MAX_RECORDS}`,
+    );
   }
   const entries = Object.entries(input.fields);
   if (entries.length === 0 || entries.length > MAX_FIELDS) {

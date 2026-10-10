@@ -112,7 +112,8 @@ export const appRecords = pgTable(
   ],
 );
 
-// One row per unique or indexed field a record holds, `unique` copied from the definition. The
+// One row per unique or indexed field a record holds, `unique` copied from the definition, with
+// no tenant column: row level security follows its record. The
 // partial unique index only sees unique rows: an indexed field never becomes unique by accident,
 // and of two concurrent writes of one unique value exactly one commits (ADR-014 § 2).
 export const appRecordKeys = pgTable(
@@ -123,7 +124,6 @@ export const appRecordKeys = pgTable(
     field: text('field').notNull(),
     value: text('value').notNull(),
     unique: boolean('unique').notNull(),
-    organizationId: text('organization_id'),
   },
   (table) => [
     primaryKey({ name: DATA_CONSTRAINTS.keyPrimaryKey, columns: [table.recordId, table.field] }),
@@ -141,9 +141,11 @@ export const appRecordKeys = pgTable(
       DATA_CONSTRAINTS.keyValueBytesCheck,
       sql`octet_length(${table.value}) <= ${sql.raw(String(INDEXED_VALUE_MAX_BYTES))}`,
     ),
+    // Visible exactly when its record is: the record's own policy decides, so a key row has no
+    // tenant of its own that could disagree with its record's.
     pgPolicy(DATA_POLICIES.keys, {
       for: 'all',
-      using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
+      using: sql`exists (select 1 from ${appRecords} where ${appRecords.id} = ${table.recordId})`,
     }),
   ],
 );

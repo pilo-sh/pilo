@@ -3,7 +3,7 @@ import { z } from 'zod';
 import {
   COLLECTION_POLICIES,
   FIELD_TYPES,
-  MAX_RECORDS_LIMIT,
+  INSTANCE_DEFAULT_MAX_RECORDS,
   OWNER_KINDS,
 } from '../../domain/data.constants.js';
 import { COLLECTION_KEY_EXAMPLE } from './data.constants.js';
@@ -27,10 +27,10 @@ const fieldSchema = z.strictObject({
     .positive()
     .optional()
     .meta({ description: 'Strings only; required, at most 256, when unique or indexed.' }),
-  pattern: z
-    .string()
-    .optional()
-    .meta({ description: 'Strings only, with a maxLength: a regular expression values match.' }),
+  pattern: z.string().optional().meta({
+    description:
+      'Strings only: an RE2 regular expression (no backreference nor lookaround, 200 characters at most) that values match; anchor it with `^…$` to constrain the whole value.',
+  }),
   values: z.array(z.string()).optional().meta({ description: 'Enums only: the allowed values.' }),
 });
 
@@ -50,7 +50,14 @@ export const defineCollectionSchema = z.strictObject({
   deprecated: z.boolean().default(false).meta({
     description: 'No new record nor key for it; existing ones keep working. Never undone.',
   }),
-  maxRecords: z.int().positive().max(MAX_RECORDS_LIMIT).optional(),
+  maxRecords: z
+    .int()
+    .positive()
+    .max(INSTANCE_DEFAULT_MAX_RECORDS)
+    .optional()
+    .meta({
+      description: `Lowers the instance's default (${INSTANCE_DEFAULT_MAX_RECORDS}) for this collection.`,
+    }),
   fields: z.record(z.string(), fieldSchema).meta({
     description:
       'By name. Evolves additively only: a new optional field, more enum values, a larger maxLength.',
