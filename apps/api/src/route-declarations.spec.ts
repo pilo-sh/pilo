@@ -5,6 +5,7 @@ import { ModulesContainer } from '@nestjs/core';
 import { loadApiConfig } from '@pilo-platform/config';
 import {
   ADMIN_AREAS,
+  DATA_SCOPE_TEMPLATES,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_SCOPE_METADATA,
   RUNTIME_AREAS,
@@ -52,6 +53,29 @@ const ADMIN_SCOPES = new Set<unknown>(
 const RUNTIME_SCOPES = new Set<unknown>(
   Object.values(RUNTIME_AREAS).flatMap((area) => [area.read, area.write]),
 );
+// Data routes declare a scope template, resolved per request from their collection (ADR-014 § 5).
+const DATA_TEMPLATES = new Set<unknown>(Object.values(DATA_SCOPE_TEMPLATES));
+const COLLECTION_SEGMENT = '/:collection/';
+
+// A runtime route's scope is one of the runtime catalog, or a data template on a route mounted on a
+// collection, read on GET and write otherwise.
+function hasRuntimeScope(route: DeclaredRoute): boolean {
+  if (RUNTIME_SCOPES.has(route.scope)) {
+    return true;
+  }
+  const [method, path = ''] = route.route.split(' ');
+  return (
+    DATA_TEMPLATES.has(route.scope) &&
+    `${path}/`.includes(COLLECTION_SEGMENT) &&
+    route.scope === (method === 'GET' ? DATA_SCOPE_TEMPLATES.read : DATA_SCOPE_TEMPLATES.write)
+  );
+}
+
+const runtimeRoute = (method: string, path: string, scope: string): DeclaredRoute => ({
+  route: `${method} ${path}`,
+  audience: 'runtime',
+  scope,
+});
 
 const joinPath = (...parts: unknown[]) =>
   `/${parts
@@ -146,7 +170,32 @@ describe('route declarations', () => {
 
   it('declares a scope of the runtime catalog on every runtime route', () => {
     expect(
-      routes.filter((route) => route.audience === 'runtime' && !RUNTIME_SCOPES.has(route.scope)),
+      routes.filter((route) => route.audience === 'runtime' && !hasRuntimeScope(route)),
+    ).toEqual([]);
+  });
+
+  it('accepts a data scope template only on a runtime route mounted on a collection', () => {
+    expect(
+      hasRuntimeScope(runtimeRoute('GET', '/data/:collection/records', 'data.{collection}.read')),
+    ).toBe(true);
+    expect(
+      hasRuntimeScope(runtimeRoute('POST', '/data/:collection/records', 'data.{collection}.write')),
+    ).toBe(true);
+    expect(
+      hasRuntimeScope(runtimeRoute('POST', '/data/:collection/records', 'data.{collection}.read')),
+    ).toBe(false);
+    expect(hasRuntimeScope(runtimeRoute('GET', '/projects', 'data.{collection}.read'))).toBe(false);
+    expect(
+      hasRuntimeScope(runtimeRoute('GET', '/data/:collection/records', 'data.notes.read')),
+    ).toBe(false);
+    expect(
+      hasRuntimeScope(runtimeRoute('GET', '/data/:collection/records', 'data.{other}.read')),
+    ).toBe(false);
+    // Templates are runtime scopes: never an admin route's.
+    expect(
+      routes.filter(
+        (declared) => declared.audience === 'admin' && DATA_TEMPLATES.has(declared.scope),
+      ),
     ).toEqual([]);
   });
 

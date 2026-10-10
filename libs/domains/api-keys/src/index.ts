@@ -3,3 +3,5 @@
 export { ApiKeysModule } from './api-keys.module.js';
 export { AuthenticateApiKey } from './application/authenticate-api-key.js';
 export { GetApiKey } from './application/get-api-key.js';
+export { API_KEY_DATA_SCOPES } from './application/api-keys.constants.js';
+export type { DataScopeDirectory as ApiKeyDataScopeDirectory } from './application/api-keys.types.js';

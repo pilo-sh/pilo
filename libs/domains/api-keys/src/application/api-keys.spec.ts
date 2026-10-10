@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ApiKeyNotFoundError, ApiKeyScopeNotGrantableError } from '../domain/errors.js';
+import {
+  ApiKeyNotFoundError,
+  ApiKeyScopeNotGrantableError,
+  ApiKeyScopeUnknownError,
+} from '../domain/errors.js';
 import { AuthenticateApiKey } from './authenticate-api-key.js';
 import { CreateApiKey } from './create-api-key.js';
 import { GetApiKey } from './get-api-key.js';
 import { RevokeApiKey } from './revoke-api-key.js';
-import { FakeApiKeySecrets, InMemoryApiKeys } from './testing.js';
+import { FakeApiKeySecrets, FakeDataScopes, InMemoryApiKeys } from './testing.js';
 
 const ALL = ['users.act', 'usage.write', 'usage.read', 'projects.read', 'projects.write'];
 
@@ -18,7 +22,12 @@ function setup(start = new Date('2026-10-01T10:00:00Z')) {
     advance: (ms: number) => {
       now = new Date(now.getTime() + ms);
     },
-    create: new CreateApiKey(apiKeys, secrets, clock),
+    create: new CreateApiKey(
+      apiKeys,
+      secrets,
+      new FakeDataScopes({ notes: 'usable', archive: 'deprecated' }),
+      clock,
+    ),
     revoke: new RevokeApiKey(apiKeys, clock),
     authenticate: new AuthenticateApiKey(apiKeys, secrets, clock),
     get: new GetApiKey(apiKeys),
@@ -133,5 +142,45 @@ describe('API key use cases', () => {
   it('fails to revoke an unknown key', async () => {
     const { revoke } = setup();
     await expect(revoke.execute({ id: 'key_missing' })).rejects.toThrow(ApiKeyNotFoundError);
+  });
+});
+
+const request = (scopes: string[], grantableScopes: string[], everyDataScope = false) =>
+  setup().create.execute({ name: 'Provisioning', scopes, grantableScopes, everyDataScope });
+
+describe('API keys holding application data scopes (ADR-014 § 5)', () => {
+  it('grants a data scope of a usable collection through its own delegation scope', async () => {
+    const { apiKey } = await request(
+      ['data.notes.read', 'users.act'],
+      ['data.notes.read', 'users.act'],
+    );
+    expect(apiKey.toState().scopes).toEqual(['data.notes.read', 'users.act']);
+    expect(apiKey.allows('data.notes.read')).toBe(true);
+    // Read never implies write; one collection's scope never reaches another.
+    expect(apiKey.allows('data.notes.write')).toBe(false);
+    expect(apiKey.allows('data.other.read')).toBe(false);
+  });
+
+  it('refuses a data scope the credential may not delegate, before saying anything of collections', async () => {
+    await expect(request(['data.notes.write'], ['data.notes.read'])).rejects.toThrow(
+      ApiKeyScopeNotGrantableError,
+    );
+    await expect(request(['data.missing.read'], [])).rejects.toThrow(ApiKeyScopeNotGrantableError);
+  });
+
+  it('refuses a data scope of an unknown or deprecated collection, even when delegable', async () => {
+    for (const scope of ['data.missing.read', 'data.archive.read']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(request([scope], [scope]), scope).rejects.toThrow(ApiKeyScopeUnknownError);
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(request([scope], [], true), scope).rejects.toThrow(ApiKeyScopeUnknownError);
+    }
+  });
+
+  it('lets the transitional admin secret delegate the data scopes of usable collections', async () => {
+    const { apiKey } = await request(['data.notes.write'], ['users.act'], true);
+    expect(apiKey.toState().scopes).toEqual(['data.notes.write']);
+    // Every data scope, never every static one.
+    await expect(request(['usage.write'], [], true)).rejects.toThrow(ApiKeyScopeNotGrantableError);
   });
 });

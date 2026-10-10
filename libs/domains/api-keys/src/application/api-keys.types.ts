@@ -23,6 +23,12 @@ export interface ApiKeySecrets {
   hash(secret: string): string;
 }
 
+// The data scopes among requested runtime scopes, recognized by their grammar, and those of them
+// whose collection does not exist or is deprecated (ADR-014 § 5). Implemented with the data domain.
+export interface DataScopeDirectory {
+  classify(scopes: readonly string[]): Promise<{ dataScopes: string[]; unusable: string[] }>;
+}
+
 export type Clock = () => Date;
 
 // Use case results.

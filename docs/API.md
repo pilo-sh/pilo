@@ -208,6 +208,8 @@ Reading routes (GET) require the area's read scope, the others its write scope.
 
 Creating a key delegates runtime authority: the admin token needs `admin.api-keys.manage` **and**, for each requested scope, `admin.api-keys.grant.<scope>` (e.g. `admin.api-keys.grant.usage.write`); otherwise `403 INSUFFICIENT_SCOPE` and nothing is created. A runtime scope carried directly in an admin token delegates nothing, and read never implies write.
 
+Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per collection: `data.<collection>.read` / `data.<collection>.write`, delegated with `admin.api-keys.grant.data.<collection>.read|write`. A key receives one only if the collection exists and is not deprecated, otherwise `400 INVALID_REQUEST` and nothing is created; the admin token's issuer never vouches for a collection. A key never gains the scope of a collection defined after it. The records routes that require these scopes come with the last slice of D12 (#103).
+
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its product uses; a worker that only reports usage holds `usage.write`.
 
 Target (ADR-013, before the first paying customer):

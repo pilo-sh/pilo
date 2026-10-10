@@ -84,6 +84,11 @@ export class Collection {
     return this.state.version;
   }
 
+  // A deprecated collection takes no new record nor key (ADR-014, decided for version 1).
+  get deprecated(): boolean {
+    return this.state.deprecated;
+  }
+
   toState(): CollectionState {
     return { ...this.state, fields: { ...this.state.fields } };
   }

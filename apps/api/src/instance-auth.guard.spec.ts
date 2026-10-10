@@ -12,7 +12,12 @@ import { InstanceAuthGuard } from './instance-auth.guard.js';
 const ADMIN_SECRET = 'guard-test-admin-secret-0123456789abcdef';
 
 // A request to a handler carrying the given route metadata, with the given bearer credential.
-function contextFor(metadata: Record<string, unknown>, credential?: string): ExecutionContext {
+function contextFor(
+  metadata: Record<string, unknown>,
+  credential?: string,
+  params: Record<string, string> = {},
+  locals: Record<string, unknown> = {},
+): ExecutionContext {
   // Each context needs its own handler: route metadata is defined on it.
   // oxlint-disable-next-line consistent-function-scoping
   const handler = () => undefined;
@@ -24,13 +29,14 @@ function contextFor(metadata: Record<string, unknown>, credential?: string): Exe
     originalUrl: '/v1/test',
     path: '/v1/test',
     ip: '203.0.113.1',
+    params,
     header: (name: string) =>
       name === 'authorization' && credential ? `Bearer ${credential}` : undefined,
   };
   return {
     getHandler: () => handler,
     getClass: () => Object,
-    switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals: {} }) }),
+    switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals }) }),
   } as unknown as ExecutionContext;
 }
 
@@ -39,7 +45,9 @@ function guard(adminSecret: string | null = ADMIN_SECRET) {
     execute: vi.fn(async (secret: string) =>
       secret === 'sk_valid'
         ? { id: 'key_1', allows: (scope: string) => scope === 'usage.write' }
-        : undefined,
+        : secret === 'sk_notes'
+          ? { id: 'key_2', allows: (scope: string) => scope === 'data.notes.read' }
+          : undefined,
     ),
   };
   const audit = { record: vi.fn(async (_event: unknown) => undefined) };
@@ -56,7 +64,23 @@ function guard(adminSecret: string | null = ADMIN_SECRET) {
             tokenId: 'tok_1',
             scopes: ['admin.billing.read'],
           }
-        : undefined,
+        : token === 'delegating-token'
+          ? {
+              shape: 'delegated',
+              issuer: 'https://issuer.test',
+              subject: 'usr_1',
+              clientId: 'console-bff',
+              actor: 'console-bff',
+              audience: 'urn:test:ins_1',
+              tokenId: 'tok_2',
+              scopes: [
+                'admin.api-keys.manage',
+                'admin.api-keys.grant.users.act',
+                'admin.api-keys.grant.data.notes.read',
+                'data.notes.write',
+              ],
+            }
+          : undefined,
     ),
   };
   return {
@@ -171,5 +195,61 @@ describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
     await expect(
       instance.canActivate(contextFor(admin('admin.billing.read'), ADMIN_SECRET)),
     ).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+const dataRoute = (access: 'read' | 'write') => runtime(`data.{collection}.${access}`);
+
+describe('InstanceAuthGuard: application data authority (ADR-014 § 5)', () => {
+  it("requires the scope of the path's collection, and never another collection's", async () => {
+    const { guard: instance } = guard();
+    const locals: Record<string, unknown> = {};
+    await expect(
+      instance.canActivate(
+        contextFor(dataRoute('read'), 'sk_notes', { collection: 'notes' }, locals),
+      ),
+    ).resolves.toBe(true);
+    expect(locals).toMatchObject({ apiKeyId: 'key_2' });
+    for (const [access, collection] of [
+      ['write', 'notes'],
+      ['read', 'other'],
+      ['read', 'Notes'],
+      ['read', 'notes.read'],
+    ] as const) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(contextFor(dataRoute(access), 'sk_notes', { collection })),
+        `${access} ${collection}`,
+      ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+    }
+    // A template without its parameter, or an unknown template, is refused.
+    await expect(
+      instance.canActivate(contextFor(dataRoute('read'), 'sk_notes')),
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(
+      instance.canActivate(
+        contextFor(runtime('data.{other}.read'), 'sk_notes', { other: 'notes' }),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('tells key creation what the admin credential may delegate', async () => {
+    const { guard: instance } = guard();
+    const delegated: Record<string, unknown> = {};
+    await instance.canActivate(
+      contextFor(admin('admin.api-keys.manage'), 'delegating-token', {}, delegated),
+    );
+    // Data scopes by their delegation scope only: a runtime scope in the token delegates nothing.
+    expect(delegated['grantableRuntimeScopes']).toEqual({
+      scopes: ['users.act', 'data.notes.read'],
+      everyDataScope: false,
+    });
+    const secret: Record<string, unknown> = {};
+    await instance.canActivate(
+      contextFor(admin('admin.api-keys.manage'), ADMIN_SECRET, {}, secret),
+    );
+    expect(secret['grantableRuntimeScopes']).toMatchObject({ everyDataScope: true });
   });
 });
