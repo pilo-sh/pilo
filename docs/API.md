@@ -189,6 +189,7 @@ admin.api-keys.read / manage          runtime API keys
 admin.usage.read / manage             meters, sources, pricing versions, credits, usage settings
 admin.content.read / write            early access, contact
 admin.email.read / write              email settings, templates, test sends
+admin.data.read / write               application data collections (ADR-014)
 ```
 
 Runtime scopes by area (ADR-013 § 8): grant each key the least its caller needs.

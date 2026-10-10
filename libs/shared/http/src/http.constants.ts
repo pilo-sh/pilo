@@ -82,6 +82,8 @@ export const ADMIN_AREAS = {
   usage: { read: 'admin.usage.read', write: 'admin.usage.manage' },
   content: { read: 'admin.content.read', write: 'admin.content.write' },
   email: { read: 'admin.email.read', write: 'admin.email.write' },
+  // Application data collections (ADR-014).
+  data: { read: 'admin.data.read', write: 'admin.data.write' },
 } as const;
 
 // Response of an admin route to a valid admin token without the route's scope.
@@ -137,6 +139,7 @@ export const ADMIN_AREA_TAGS: Record<string, string> = {
   usage: 'Admin · Usage',
   content: 'Admin · Content',
   email: 'Admin · Email',
+  data: 'Admin · Data',
 };
 export const ADMIN_SCOPE_PATTERN = /^admin\.([a-z-]+)\.[a-z]+$/;
 

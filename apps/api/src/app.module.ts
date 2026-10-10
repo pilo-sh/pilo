@@ -5,6 +5,7 @@ import { AuditModule } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
 import { CatalogModule } from '@pilo-platform/catalog';
 import { ContactModule } from '@pilo-platform/contact';
+import { DataModule } from '@pilo-platform/data';
 import { DatabaseModule } from '@pilo-platform/database';
 import { EarlyAccessModule } from '@pilo-platform/early-access';
 import { EncryptionModule } from '@pilo-platform/encryption';
@@ -51,6 +52,7 @@ export class AppModule {
         ProjectsModule,
         CatalogModule,
         UsageModule,
+        DataModule,
         BillingAdaptersModule.forRoot(config.billingAdapters, config.workloadTls),
         BillingModule,
       ],

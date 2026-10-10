@@ -199,6 +199,33 @@ describe('admin API with delegated tokens (ADR-013)', () => {
       .expect(401);
   });
 
+  it('defines application data collections with admin.data.* only (ADR-014)', async () => {
+    const definition = {
+      owner: 'organization',
+      policy: 'service',
+      fields: { name: { type: 'string', maxLength: 50, indexed: true } },
+    };
+    await http()
+      .put('/v1/admin/data/collections/notes')
+      .set(bearer(await token('admin.data.read')))
+      .send(definition)
+      .expect(403);
+    await http()
+      .put('/v1/admin/data/collections/notes')
+      .set(bearer(await token('admin.data.write')))
+      .send(definition)
+      .expect(201);
+    // Writing does not read.
+    await http()
+      .get('/v1/admin/data/collections/notes')
+      .set(bearer(await token('admin.data.write')))
+      .expect(403);
+    await http()
+      .get('/v1/admin/data/collections')
+      .set(bearer(await token('admin.data.read')))
+      .expect(200);
+  });
+
   it('accepts no admin secret when none is configured', async () => {
     await http()
       .get('/v1/admin/api-keys')

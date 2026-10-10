@@ -55,6 +55,7 @@ export default {
         'billing',
         'catalog',
         'contact',
+        'data',
         'early-access',
         'identity',
         'notifications',

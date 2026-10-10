@@ -39,6 +39,10 @@ Collection
 
 Field types, version 1: `string` (max length, optional pattern), `integer`, `boolean`, `timestamp`, `enum` (listed values). A record's owner is a reference to an organization or a project of the instance, checked on creation and fixed afterwards. Platform never interprets the fields: they are the SaaS's.
 
+- **Field names** match `[a-z][a-zA-Z0-9_]{0,39}`, since a name is also a lookup query parameter (§ 6). `owner`, `cursor` and `limit` are reserved: they are the records listing's own query parameters (owner filter and pagination), so a lookup is never ambiguous.
+- **Patterns** use **RE2 syntax** (no backreference, no lookaround) and are evaluated by an RE2 engine, in time linear in the value whatever the pattern, at definition as at every write: no definition can stall a write. A value is valid when the pattern finds a match in it (anchor it, `^…$`, to constrain the whole value). A pattern holds at most 200 characters, a secondary guard only.
+- **Enums** list at least one value, distinct. A string's `maxLength` and an enum's values have no bound of their own beyond the record's size (§ 2), except that a `unique` or `indexed` value is a key row value: at most 256 bytes (§ 2).
+
 The properties that decide who may reach a record and what is traced (key, owner, `onePerOwner`, policy) never change: changing them is a new collection. `audited` may be turned on later, never off, so that an admin credential cannot quietly stop the trail of an authority-bearing collection.
 
 ### 2. Storage without runtime schema changes
@@ -49,7 +53,8 @@ Records live in generic tables created by migrations, never by runtime DDL (the 
 app_collections        definition (key, owner kind, fields, policy, audited, deprecated, version)
 app_records            id, collection, organization_id?, project_id?, owner_slot?, data (jsonb),
                        version, definition_version, created_by, updated_by, timestamps
-app_record_keys        collection, field, value, unique, record_id   ← unique and indexed fields
+app_record_keys        collection, field, value, unique, record_id   ← unique and indexed fields (no tenant column:
+                                                                        row level security follows the record)
 ```
 
 Static constraints, created once by a migration, enforce the definitions' uniqueness for every collection, without a per-collection index:
@@ -68,10 +73,11 @@ app_records       UNIQUE (collection, owner_slot)                      onePerOwn
 - A record and its key rows are written in one transaction, on every create, update and delete; a record is validated against its collection's definition on every write.
 - `created_by` and `updated_by` hold the id of the credential that wrote the record: a durable attribution that does not depend on the best-effort audit log (§ 7).
 - Limits: record size (16 KB), fields per collection (50), collections per instance (100), and records per collection (an instance default, lowered per collection, within a hard maximum). Rate limits apply like any route.
+- Records per collection, version 1: the instance default is 100 000, the same for every instance (no setting changes it yet; adding one is a change of this ADR). A collection's `maxRecords` may only lower it (1 to the default), on definition as on evolution: the default is also the hard maximum.
 
 ### 3. Schema evolution
 
-A collection's definition evolves **additively** only: a new optional field (which may be `unique`, `indexed` or `auditable` from the start, since no record holds it yet), a new enum value, a larger maximum length, turning `audited` on. Changing a type, making a field required, removing a field or an enum value, or making an existing field `unique` or `indexed` is not an update: it is a new collection (with its records copied by the SaaS), so that no record is ever left invalid and no index is ever backfilled at runtime. Definitions carry a version, and every record states the version it was written with.
+A collection's definition evolves **additively** only: a new optional field (which may be `unique`, `indexed` or `auditable` from the start, since no record holds it yet), a new enum value, a larger maximum length, turning `audited` on, deprecating it, changing `maxRecords` within the instance default. An existing field's `auditable` never changes. Changing a type, making a field required, removing a field or an enum value, or making an existing field `unique` or `indexed` is not an update: it is a new collection (with its records copied by the SaaS), so that no record is ever left invalid and no index is ever backfilled at runtime. Definitions carry a version, and every record states the version it was written with.
 
 ### 4. Access policies, default deny
 

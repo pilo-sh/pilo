@@ -442,6 +442,9 @@ describe('Platform API', () => {
   const verifyAdaCode = (code: string) =>
     http().post('/v1/auth/sign-up/verify').set(visitor()).send({ email: 'ada@example.com', code });
   const runtime = () => ({ authorization: `Bearer ${apiKey}` });
+  // Defines or evolves an application data collection (ADR-014) with the admin secret.
+  const putCollection = (key: string, body: object) =>
+    http().put(`/v1/admin/data/collections/${key}`).set(admin).send(body);
   const visitor = (ip = '203.0.113.7') => ({ ...runtime(), 'x-client-ip': ip });
 
   // Variables of the latest queued email of a type to an address.
@@ -4636,6 +4639,148 @@ describe('Platform API', () => {
   // identifiers of organization A on every person-scoped route, and nothing of A is revealed or
   // changed. Machine routes (usage events, credit reservations) act for any organization by
   // design: least privilege there comes from runtime key scopes (#74).
+  describe('application data collections (ADR-014, D12)', () => {
+    const projectInstances = {
+      owner: 'project',
+      onePerOwner: true,
+      policy: 'service',
+      audited: true,
+      fields: {
+        instanceId: {
+          type: 'string',
+          maxLength: 128,
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$',
+          required: true,
+          unique: true,
+          auditable: true,
+        },
+        state: {
+          type: 'enum',
+          values: ['PROVISIONING', 'READY', 'FAILED'],
+          required: true,
+          auditable: true,
+        },
+        operationId: { type: 'string', maxLength: 128, unique: true },
+      },
+    };
+
+    it("defines ADR-014's example, restates it unchanged, then evolves it", async () => {
+      const created = await putCollection('project-instances', projectInstances).expect(201);
+      expect(created.body).toMatchObject({
+        key: 'project-instances',
+        owner: 'project',
+        onePerOwner: true,
+        policy: 'service',
+        audited: true,
+        deprecated: false,
+        maxRecords: 100_000,
+        version: 1,
+        fields: {
+          instanceId: {
+            type: 'string',
+            maxLength: 128,
+            required: true,
+            unique: true,
+            indexed: false,
+          },
+          operationId: { type: 'string', maxLength: 128, required: false, unique: true },
+        },
+      });
+      const restated = await putCollection('project-instances', projectInstances).expect(200);
+      expect(restated.body).toMatchObject({ version: 1, updatedAt: created.body.updatedAt });
+
+      const evolved = await putCollection('project-instances', {
+        ...projectInstances,
+        fields: {
+          ...projectInstances.fields,
+          state: {
+            ...projectInstances.fields.state,
+            values: ['PROVISIONING', 'READY', 'FAILED', 'DELETED'],
+          },
+          region: { type: 'string', maxLength: 32, indexed: true },
+        },
+      }).expect(200);
+      expect(evolved.body.version).toBe(2);
+
+      const listed = await http().get('/v1/admin/data/collections').set(admin).expect(200);
+      expect(listed.body.items.map(({ key }: { key: string }) => key)).toEqual([
+        'project-instances',
+      ]);
+      const read = await http()
+        .get('/v1/admin/data/collections/project-instances')
+        .set(admin)
+        .expect(200);
+      expect(read.body).toEqual(evolved.body);
+    });
+
+    it('refuses a change that is not additive, and keeps the definition', async () => {
+      await putCollection('project-instances', projectInstances).expect(201);
+      for (const change of [
+        { audited: false },
+        { owner: 'organization' },
+        { fields: { instanceId: projectInstances.fields.instanceId } },
+        {
+          fields: {
+            ...projectInstances.fields,
+            operationId: { type: 'string', maxLength: 64, unique: true },
+          },
+        },
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await putCollection('project-instances', {
+          ...projectInstances,
+          ...change,
+        }).expect(409);
+        expect(refused.body.code).toBe('COLLECTION_CHANGE_REFUSED');
+      }
+      const read = await http()
+        .get('/v1/admin/data/collections/project-instances')
+        .set(admin)
+        .expect(200);
+      expect(read.body).toMatchObject({ version: 1, audited: true, owner: 'project' });
+    });
+
+    it('refuses invalid definitions, and answers an unknown collection as not found', async () => {
+      for (const [key, body] of [
+        ['Project.Instances', projectInstances],
+        ['project-instances', { ...projectInstances, owner: 'instance' }],
+        ['project-instances', { ...projectInstances, policy: 'members' }],
+        [
+          'project-instances',
+          { ...projectInstances, fields: { id: { type: 'string', unique: true } } },
+        ],
+        ['project-instances', { ...projectInstances, extra: true }],
+        ['project-instances', { ...projectInstances, maxRecords: 100_001 }],
+        [
+          'project-instances',
+          {
+            ...projectInstances,
+            fields: { owner: { type: 'string', maxLength: 128, indexed: true } },
+          },
+        ],
+        [
+          'project-instances',
+          {
+            ...projectInstances,
+            fields: { code: { type: 'string', pattern: '(a)\\1' } },
+          },
+        ],
+      ] as const) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await putCollection(key, body).expect(400);
+        expect(refused.body.code).toMatch(/INVALID_REQUEST|VALIDATION_FAILED/);
+      }
+      await http().get('/v1/admin/data/collections/missing').set(admin).expect(404);
+      const listed = await http().get('/v1/admin/data/collections').set(admin).expect(200);
+      expect(listed.body.items).toEqual([]);
+    });
+
+    it('exposes no runtime route for records in this slice', async () => {
+      await putCollection('project-instances', projectInstances).expect(201);
+      await http().get('/v1/data/project-instances/records').set(runtime()).expect(404);
+    });
+  });
+
   describe('negative security suite: object-level authorization', () => {
     const NOT_FOUND_OR_FORBIDDEN = [403, 404];
 
