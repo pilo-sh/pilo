@@ -166,7 +166,7 @@ describe('API keys holding application data scopes (ADR-014 § 5)', () => {
       [['data.archive.read'], []],
       // One refused scope refuses the request, however usable the others are.
       [['data.notes.read', 'data.missing.write'], ['data.notes.read']],
-    ]) {
+    ] as const) {
       // oxlint-disable-next-line no-await-in-loop
       await expect(
         create.execute({ name: 'Provisioning', scopes, grantableScopes }),
