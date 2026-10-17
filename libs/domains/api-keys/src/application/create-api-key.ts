@@ -30,15 +30,19 @@ export class CreateApiKey {
     // Transitional admin secret only: every data scope is delegable.
     everyDataScope?: boolean;
   }): Promise<CreatedApiKey> {
-    const { dataScopes, unusable } = await this.dataScopes.classify(input.scopes);
+    // Authorization first, from the request alone: a refused credential learns nothing of the
+    // instance's collections, and none is looked up for it.
     const notGrantable = input.scopes.filter(
       (scope) =>
         !input.grantableScopes.includes(scope) &&
-        !(input.everyDataScope === true && dataScopes.includes(scope)),
+        !(input.everyDataScope === true && this.dataScopes.isDataScope(scope)),
     );
     if (notGrantable.length > 0) {
       throw new ApiKeyScopeNotGrantableError([...new Set(notGrantable)]);
     }
+    const unusable = await this.dataScopes.unusable(
+      input.scopes.filter((scope) => this.dataScopes.isDataScope(scope)),
+    );
     if (unusable.length > 0) {
       throw new ApiKeyScopeUnknownError([...new Set(unusable)]);
     }

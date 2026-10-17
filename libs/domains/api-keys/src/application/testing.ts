@@ -54,21 +54,25 @@ export class FakeApiKeySecrets implements ApiKeySecrets {
   }
 }
 
-// The instance's collections for the application tests: usable or deprecated, by key.
+// The instance's collections for the application tests: usable or deprecated, by key. Records
+// every lookup of the collections.
 export class FakeDataScopes implements DataScopeDirectory {
+  readonly lookups: string[][] = [];
+
   constructor(private readonly collections: Record<string, 'usable' | 'deprecated'> = {}) {}
 
   private static collectionOf(scope: string): string | undefined {
     return /^data\.([a-z][a-z0-9-]{0,40})\.(read|write)$/.exec(scope)?.[1];
   }
 
-  async classify(scopes: readonly string[]): Promise<{ dataScopes: string[]; unusable: string[] }> {
-    const dataScopes = scopes.filter((scope) => FakeDataScopes.collectionOf(scope) !== undefined);
-    return {
-      dataScopes,
-      unusable: dataScopes.filter(
-        (scope) => this.collections[FakeDataScopes.collectionOf(scope) ?? ''] !== 'usable',
-      ),
-    };
+  isDataScope(scope: string): boolean {
+    return FakeDataScopes.collectionOf(scope) !== undefined;
+  }
+
+  async unusable(dataScopes: readonly string[]): Promise<string[]> {
+    this.lookups.push([...dataScopes]);
+    return dataScopes.filter(
+      (scope) => this.collections[FakeDataScopes.collectionOf(scope) ?? ''] !== 'usable',
+    );
   }
 }

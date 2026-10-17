@@ -17,17 +17,14 @@ function setup(start = new Date('2026-10-01T10:00:00Z')) {
   const clock = () => now;
   const apiKeys = new InMemoryApiKeys();
   const secrets = new FakeApiKeySecrets();
+  const dataScopes = new FakeDataScopes({ notes: 'usable', archive: 'deprecated' });
   return {
     apiKeys,
+    dataScopes,
     advance: (ms: number) => {
       now = new Date(now.getTime() + ms);
     },
-    create: new CreateApiKey(
-      apiKeys,
-      secrets,
-      new FakeDataScopes({ notes: 'usable', archive: 'deprecated' }),
-      clock,
-    ),
+    create: new CreateApiKey(apiKeys, secrets, dataScopes, clock),
     revoke: new RevokeApiKey(apiKeys, clock),
     authenticate: new AuthenticateApiKey(apiKeys, secrets, clock),
     get: new GetApiKey(apiKeys),
@@ -161,11 +158,22 @@ describe('API keys holding application data scopes (ADR-014 § 5)', () => {
     expect(apiKey.allows('data.other.read')).toBe(false);
   });
 
-  it('refuses a data scope the credential may not delegate, before saying anything of collections', async () => {
-    await expect(request(['data.notes.write'], ['data.notes.read'])).rejects.toThrow(
-      ApiKeyScopeNotGrantableError,
-    );
-    await expect(request(['data.missing.read'], [])).rejects.toThrow(ApiKeyScopeNotGrantableError);
+  it('refuses a data scope the credential may not delegate, before looking up any collection', async () => {
+    const { create, dataScopes } = setup();
+    for (const [scopes, grantableScopes] of [
+      [['data.notes.write'], ['data.notes.read']],
+      [['data.missing.read'], []],
+      [['data.archive.read'], []],
+      // One refused scope refuses the request, however usable the others are.
+      [['data.notes.read', 'data.missing.write'], ['data.notes.read']],
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        create.execute({ name: 'Provisioning', scopes, grantableScopes }),
+        scopes.join(' '),
+      ).rejects.toThrow(ApiKeyScopeNotGrantableError);
+    }
+    expect(dataScopes.lookups).toEqual([]);
   });
 
   it('refuses a data scope of an unknown or deprecated collection, even when delegable', async () => {

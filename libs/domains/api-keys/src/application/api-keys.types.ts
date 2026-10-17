@@ -23,10 +23,12 @@ export interface ApiKeySecrets {
   hash(secret: string): string;
 }
 
-// The data scopes among requested runtime scopes, recognized by their grammar, and those of them
-// whose collection does not exist or is deprecated (ADR-014 § 5). Implemented with the data domain.
+// Application data scopes (ADR-014 § 5), implemented with the data domain. Recognizing a data
+// scope is grammar only and reads nothing, so authorization is decided before any collection is
+// looked up; only then are the data scopes whose collection does not exist or is deprecated found.
 export interface DataScopeDirectory {
-  classify(scopes: readonly string[]): Promise<{ dataScopes: string[]; unusable: string[] }>;
+  isDataScope(scope: string): boolean;
+  unusable(dataScopes: readonly string[]): Promise<string[]>;
 }
 
 export type Clock = () => Date;
