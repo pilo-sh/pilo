@@ -410,6 +410,87 @@ const eventsOf = async (requestId: string) =>
   ).rows;
 
 // The security audit log (ADR-013 § 10): attributed from the token, never storing it.
+// Data scopes (ADR-014 § 5): delegated by grammar, granted only for the instance's usable
+// collections, which the target decides and the issuer never asserts. Collection keys are unique to
+// each test: the database is shared by this file's tests.
+const defineCollection = async (key: string, changes: Record<string, unknown> = {}) =>
+  http()
+    .put(`/v1/admin/data/collections/${key}`)
+    .set(bearer(await token('admin.data.write')))
+    .send({
+      owner: 'organization',
+      policy: 'service',
+      fields: { name: { type: 'string', maxLength: 50 } },
+      ...changes,
+    })
+    .expect(201);
+const delegating = (...scopes: string[]) =>
+  ['admin.api-keys.manage', ...scopes.map((scope) => `admin.api-keys.grant.${scope}`)].join(' ');
+const keyCount = async () =>
+  (
+    await http()
+      .get('/v1/admin/api-keys')
+      .set(bearer(await token('admin.api-keys.read')))
+  ).body.items.length as number;
+
+describe('API keys with application data scopes (ADR-014 § 5)', () => {
+  it('grants the data scopes of a usable collection through their delegation scopes', async () => {
+    await defineCollection('grant-notes');
+    const created = await createKey(delegating('data.grant-notes.read', 'users.act'), [
+      'data.grant-notes.read',
+      'users.act',
+    ]);
+    expect(created.status).toBe(201);
+    expect(created.body.scopes).toEqual(['data.grant-notes.read', 'users.act']);
+  });
+
+  it('refuses a data scope the token may not delegate, whatever the collection', async () => {
+    await defineCollection('refused-notes');
+    const before = await keyCount();
+    for (const [scopes, requested] of [
+      [delegating('data.refused-notes.read'), ['data.refused-notes.write']],
+      ['admin.api-keys.manage data.refused-notes.read', ['data.refused-notes.read']],
+      [delegating('data.refused-notes.read'), ['data.other.read']],
+      ['admin.api-keys.manage', ['data.missing.read']],
+    ] as const) {
+      // oxlint-disable-next-line no-await-in-loop
+      const refused = await createKey(scopes, [...requested]);
+      expect(refused.status, requested.join()).toBe(403);
+      expect(refused.body.code).toBe('INSUFFICIENT_SCOPE');
+    }
+    expect(await keyCount()).toBe(before);
+  });
+
+  it('refuses a delegable data scope of an unknown or deprecated collection, creating nothing', async () => {
+    await defineCollection('old-notes', { deprecated: true });
+    const before = await keyCount();
+    for (const scope of ['data.missing.read', 'data.old-notes.read']) {
+      // oxlint-disable-next-line no-await-in-loop
+      const refused = await createKey(delegating(scope), [scope]);
+      expect(refused.status, scope).toBe(400);
+      expect(refused.body.code).toBe('INVALID_REQUEST');
+    }
+    expect((await createKey(delegating('data.Notes.read'), ['data.Notes.read'])).status).toBe(400);
+    expect(await keyCount()).toBe(before);
+  });
+
+  it('never gives a key the scope of a collection defined after it', async () => {
+    await defineCollection('first-notes');
+    const created = await createKey(delegating('data.first-notes.read'), ['data.first-notes.read']);
+    await defineCollection('later-notes');
+    const keys = await http()
+      .get('/v1/admin/api-keys')
+      .set(bearer(await token('admin.api-keys.read')));
+    expect(keys.body.items).toContainEqual(
+      expect.objectContaining({ id: created.body.id, scopes: ['data.first-notes.read'] }),
+    );
+    // A new key can hold it now that the instance has the collection.
+    expect(
+      (await createKey(delegating('data.later-notes.write'), ['data.later-notes.write'])).status,
+    ).toBe(201);
+  });
+});
+
 describe('security audit log', () => {
   it('records a key creation as a delegation, attributed from the token', async () => {
     const credential = await token(

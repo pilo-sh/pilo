@@ -1,4 +1,4 @@
-import { RUNTIME_SCOPES, toOpenApiSchema } from '@pilo-platform/http';
+import { DATA_SCOPE_PATTERN, RUNTIME_SCOPES, toOpenApiSchema } from '@pilo-platform/http';
 import { z } from 'zod';
 import { API_KEY_NAME_MAX_LENGTH } from '../../domain/api-keys.constants.js';
 import { API_KEY_ID_EXAMPLE, API_KEY_PREFIX_EXAMPLE } from './api-keys.constants.js';
@@ -11,11 +11,20 @@ export const createApiKeySchema = z.strictObject({
     .max(API_KEY_NAME_MAX_LENGTH)
     .meta({ description: 'What the key is used for.', example: 'Pilo BFF' }),
   scopes: z
-    .array(z.enum(RUNTIME_SCOPES))
+    .array(
+      z.union([
+        z.enum(RUNTIME_SCOPES),
+        z.string().regex(DATA_SCOPE_PATTERN).meta({
+          description:
+            'A data scope, `data.<collection>.read` or `data.<collection>.write`, of an existing, non-deprecated collection (ADR-014).',
+          example: 'data.project-instances.read',
+        }),
+      ]),
+    )
     .min(1)
     .meta({
       description:
-        'The runtime scopes the key holds: a route answers 403 to a key without its scope. Grant the least each caller needs (ADR-013).',
+        'The runtime scopes the key holds: a route answers 403 to a key without its scope. Grant the least each caller needs (ADR-013, ADR-014).',
       example: ['auth.flows', 'users.act', 'projects.read', 'projects.write'],
     }),
   expiresAt: z.iso

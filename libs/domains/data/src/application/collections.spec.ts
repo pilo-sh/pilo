@@ -7,6 +7,7 @@ import {
   CollectionNotFoundError,
 } from '../domain/errors.js';
 import { DefineCollection } from './define-collection.js';
+import { FindUsableCollections } from './find-usable-collections.js';
 import { GetCollection } from './get-collection.js';
 import { ListCollections } from './list-collections.js';
 import { InMemoryCollections } from './testing.js';
@@ -99,5 +100,19 @@ describe('collections (ADR-014 §§ 1, 3)', () => {
       maxRecords: 7,
       version: 2,
     });
+  });
+});
+
+describe('usable collections (ADR-014 § 5)', () => {
+  it('are the existing collections that are not deprecated', async () => {
+    const { collections, define } = setup();
+    await define.execute(input('notes'));
+    await define.execute(input('archive', { deprecated: true }));
+    const usable = new FindUsableCollections(collections);
+    expect(await usable.execute(['notes', 'archive', 'missing', 'notes'])).toEqual([
+      'notes',
+      'notes',
+    ]);
+    expect(await usable.execute([])).toEqual([]);
   });
 });

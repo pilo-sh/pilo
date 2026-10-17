@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Controller, Delete, Get, Post, Put } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { ADMIN_AREAS, ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from './http.constants.js';
-import { AdminRoute, AdminScope } from './route-audience.js';
+import { AdminRoute, AdminScope, DataRoute } from './route-audience.js';
 
 @AdminRoute(ADMIN_AREAS.billing)
 @Controller('admin/billing')
@@ -56,5 +56,33 @@ describe('AdminRoute (ADR-013 § 4)', () => {
 
   it('leaves methods that are not routes alone', () => {
     expect(scopeOf('helper')).toBeUndefined();
+  });
+});
+
+@DataRoute()
+@Controller('data/:collection/records')
+class Records {
+  @Get()
+  list(): void {}
+
+  @Post()
+  create(): void {}
+
+  @Delete(':id')
+  remove(): void {}
+}
+
+const recordScopeOf = (name: keyof Records): unknown =>
+  Reflect.getMetadata(ROUTE_SCOPE_METADATA, Records.prototype[name]);
+
+describe('DataRoute (ADR-014 § 5)', () => {
+  it('marks a runtime controller whose scopes are resolved from the collection', () => {
+    expect(Reflect.getMetadata(ROUTE_AUDIENCE_METADATA, Records)).toBe('runtime');
+    expect(recordScopeOf('list')).toBe('data.{collection}.read');
+    expect(recordScopeOf('create')).toBe('data.{collection}.write');
+    expect(recordScopeOf('remove')).toBe('data.{collection}.write');
+    expect(Reflect.getMetadata(SWAGGER_SECURITY_METADATA, Records.prototype.list)).toEqual([
+      { 'api-key': ['data.{collection}.read'] },
+    ]);
   });
 });

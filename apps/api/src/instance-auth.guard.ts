@@ -18,8 +18,10 @@ import {
   ROUTE_AUDIENCE_METADATA,
   GRANTABLE_RUNTIME_SCOPES_LOCAL,
   grantableRuntimeScopes,
+  resolveRouteScope,
   RUNTIME_SCOPES,
   type RouteAudience,
+  type RuntimeGrants,
 } from '@pilo-platform/http';
 import { adminActorOf } from './admin-actor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
@@ -101,8 +103,13 @@ export class InstanceAuthGuard implements CanActivate {
     if (!apiKey) {
       throw unauthenticated();
     }
-    // Default deny (ADR-013 §§ 7, 8): the key must hold the route's scope.
-    const scope = this.requiredScope(context);
+    // Default deny (ADR-013 §§ 7, 8): the key must hold the route's scope; a data route's scope is
+    // its collection's (ADR-014 § 5).
+    const declared = this.requiredScope(context);
+    const scope =
+      declared === undefined
+        ? undefined
+        : resolveRouteScope(declared, http.getRequest<Request>().params);
     if (scope === undefined || !apiKey.allows(scope)) {
       throw insufficientScope();
     }
@@ -136,11 +143,13 @@ export class InstanceAuthGuard implements CanActivate {
     if (principal) {
       response.locals[ADMIN_PRINCIPAL_LOCAL] = principal;
     }
-    // What this credential may delegate to a new API key (ADR-013 § 4): the runtime scopes of its
-    // delegation scopes; everything for the transitional admin secret.
-    response.locals[GRANTABLE_RUNTIME_SCOPES_LOCAL] = principal
-      ? grantableRuntimeScopes(principal.scopes)
-      : [...RUNTIME_SCOPES];
+    // What this credential may delegate to a new API key (ADR-013 § 4, ADR-014 § 5): the runtime
+    // scopes of its delegation scopes; every runtime scope for the transitional admin secret, data
+    // scopes included (the instance then grants those of its usable collections only).
+    const grants: RuntimeGrants = principal
+      ? { scopes: grantableRuntimeScopes(principal.scopes), everyDataScope: false }
+      : { scopes: [...RUNTIME_SCOPES], everyDataScope: true };
+    response.locals[GRANTABLE_RUNTIME_SCOPES_LOCAL] = grants;
     return true;
   }
 

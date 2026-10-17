@@ -8,6 +8,7 @@ import {
   ADMIN_SCOPE_PATTERN,
   ROUTE_SCOPE_METADATA,
   ADMIN_SECURITY_SCHEME,
+  DATA_SCOPE_TEMPLATES,
   API_KEY_SECURITY_SCHEME,
   ERROR_ENVELOPE_SCHEMA,
   ROUTE_AUDIENCE_METADATA,
@@ -101,6 +102,19 @@ export function RuntimeRoute(area: RuntimeArea): ClassDecorator {
 // The scope of one runtime route when it differs from its controller's area.
 export function RuntimeScope(scope: RuntimeScopeName): MethodDecorator {
   return SetMetadata(ROUTE_SCOPE_METADATA, scope);
+}
+
+// A runtime controller of application data (ADR-014 §§ 5–6), mounted on a `:collection` path
+// parameter: each route requires `data.{collection}.read` on GET, `data.{collection}.write`
+// otherwise, resolved per request from the path. A key holding one collection's scopes never
+// reaches another collection.
+export function DataRoute(): ClassDecorator {
+  return scopedController(
+    'runtime',
+    API_KEY_SECURITY_SCHEME,
+    RUNTIME_FORBIDDEN_DESCRIPTION,
+    DATA_SCOPE_TEMPLATES,
+  );
 }
 
 // Only for routes that carry no credential by design: health checks, the API reference, provider

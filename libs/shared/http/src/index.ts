@@ -12,6 +12,9 @@ export {
   RUNTIME_AREAS,
   RUNTIME_GRANT_SCOPE_PREFIX,
   RUNTIME_SCOPES,
+  DATA_COLLECTION_PATTERN,
+  DATA_SCOPE_PATTERN,
+  DATA_SCOPE_TEMPLATES,
   API_KEY_ID_LOCAL,
   API_KEY_SECURITY_SCHEME,
   CLIENT_IP_HEADER,
@@ -26,6 +29,7 @@ export type {
   AuditTrailDetails,
   AdminScopeName,
   RuntimeArea,
+  RuntimeGrants,
   RuntimeScopeName,
   ErrorDetails,
   ErrorEnvelope,
@@ -38,6 +42,7 @@ export { ApiErrorResponses } from './openapi.js';
 export {
   AdminRoute,
   AdminScope,
+  DataRoute,
   PublicRoute,
   RuntimeRoute,
   RuntimeScope,
@@ -45,7 +50,10 @@ export {
 export { ApiSessionTokenHeader, SessionToken } from './session-token.js';
 export { toOpenApiSchema, ZodValidationPipe } from './zod.js';
 export {
+  dataScopeCollection,
   grantableRuntimeScopes,
   GrantableRuntimeScopes,
+  isRuntimeScope,
+  resolveRouteScope,
   runtimeGrantScope,
 } from './runtime-grants.js';

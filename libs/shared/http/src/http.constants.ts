@@ -109,6 +109,19 @@ export const RUNTIME_SCOPES = [
   ...new Set(Object.values(RUNTIME_AREAS).flatMap((area) => [area.read, area.write])),
 ] as [RuntimeScopeName, ...RuntimeScopeName[]];
 
+// Application data scopes (ADR-014 § 5, amending ADR-013 §§ 4, 8): a dynamic namespace recognized
+// by grammar, one read and one write scope per collection. Whether a collection exists is decided by
+// the instance when a key is created, never by the grammar. A collection key has no dot, so a scope
+// parses unambiguously (same grammar as the data domain's collection keys).
+export const DATA_COLLECTION_PATTERN = /^[a-z][a-z0-9-]{0,40}$/;
+export const DATA_SCOPE_PATTERN = /^data\.([a-z][a-z0-9-]{0,40})\.(read|write)$/;
+// The scope a data route declares, resolved per request from its `:collection` path parameter.
+export const DATA_COLLECTION_PARAM = 'collection';
+export const DATA_SCOPE_TEMPLATES = {
+  read: 'data.{collection}.read',
+  write: 'data.{collection}.write',
+} as const;
+
 // Delegation authority (ADR-013 § 4): an admin token may give a runtime scope to a new API key only
 // if it carries the matching delegation scope, `admin.api-keys.grant.<runtime scope>`. These scopes
 // protect no route: they are capabilities of the token, derived from the runtime catalog.

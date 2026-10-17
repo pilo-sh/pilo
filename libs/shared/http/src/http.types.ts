@@ -41,3 +41,11 @@ export interface AuditTrail {
   event(name: string): void;
   details(details: AuditTrailDetails): void;
 }
+
+// What an admin credential may delegate to a new API key (ADR-013 § 4, ADR-014 § 5): the runtime
+// scopes of its delegation scopes, data scopes included, and, for the transitional admin secret
+// only, every data scope (the instance then accepts those of its usable collections).
+export interface RuntimeGrants {
+  scopes: string[];
+  everyDataScope: boolean;
+}

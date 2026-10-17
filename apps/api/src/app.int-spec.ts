@@ -4775,7 +4775,33 @@ describe('Platform API', () => {
       expect(listed.body.items).toEqual([]);
     });
 
-    it('exposes no runtime route for records in this slice', async () => {
+    it('lets the transitional admin secret delegate the data scopes of usable collections only', async () => {
+      await putCollection('project-instances', projectInstances).expect(201);
+      await putCollection('archive', { ...projectInstances, deprecated: true }).expect(201);
+      const created = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({
+          name: 'Provisioning',
+          scopes: ['data.project-instances.write', 'data.project-instances.read'],
+        })
+        .expect(201);
+      expect(created.body.scopes).toEqual([
+        'data.project-instances.write',
+        'data.project-instances.read',
+      ]);
+      for (const scope of ['data.archive.read', 'data.missing.read']) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await http()
+          .post('/v1/admin/api-keys')
+          .set(admin)
+          .send({ name: 'Refused', scopes: [scope] })
+          .expect(400);
+        expect(refused.body.code).toBe('INVALID_REQUEST');
+      }
+    });
+
+    it('exposes no runtime route for records yet', async () => {
       await putCollection('project-instances', projectInstances).expect(201);
       await http().get('/v1/data/project-instances/records').set(runtime()).expect(404);
     });

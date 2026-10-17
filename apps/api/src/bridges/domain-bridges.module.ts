@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
-import { ApiKeysModule, GetApiKey } from '@pilo-platform/api-keys';
+import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo-platform/api-keys';
+import { DataModule, FindUsableCollections } from '@pilo-platform/data';
 import {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_SALES,
@@ -46,6 +47,7 @@ import {
   USAGE_PERSON_RESOLVER,
 } from '@pilo-platform/usage';
 import { ApiKeysCredentialDirectory } from './api-keys-credential-directory.js';
+import { DataScopeDirectory } from './data-scope-directory.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';
 import { CatalogBillingPrices } from './catalog-billing-prices.js';
 import { CatalogBillingSales } from './catalog-billing-sales.js';
@@ -64,8 +66,14 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
 // each other.
 @Global()
 @Module({
-  imports: [NotificationsModule, ApiKeysModule],
+  imports: [NotificationsModule, ApiKeysModule, DataModule],
   providers: [
+    {
+      provide: API_KEY_DATA_SCOPES,
+      useFactory: (usableCollections: FindUsableCollections) =>
+        new DataScopeDirectory(usableCollections),
+      inject: [FindUsableCollections],
+    },
     {
       provide: CONTACT_TEAM_NOTIFIER,
       useFactory: (queueEmail: QueueEmail) => new EmailContactTeamNotifier(queueEmail),
@@ -184,6 +192,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     },
   ],
   exports: [
+    API_KEY_DATA_SCOPES,
     CONTACT_TEAM_NOTIFIER,
     IDENTITY_EMAIL_NOTIFIER,
     PERSON_RESOLVER,

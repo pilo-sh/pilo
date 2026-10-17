@@ -1,7 +1,15 @@
 import { Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo-platform/database';
-import { API_KEY_REPOSITORY, API_KEY_SECRETS } from './application/api-keys.constants.js';
-import type { ApiKeyRepository, ApiKeySecrets } from './application/api-keys.types.js';
+import {
+  API_KEY_DATA_SCOPES,
+  API_KEY_REPOSITORY,
+  API_KEY_SECRETS,
+} from './application/api-keys.constants.js';
+import type {
+  ApiKeyRepository,
+  ApiKeySecrets,
+  DataScopeDirectory,
+} from './application/api-keys.types.js';
 import { AuthenticateApiKey } from './application/authenticate-api-key.js';
 import { CreateApiKey } from './application/create-api-key.js';
 import { GetApiKey } from './application/get-api-key.js';
@@ -23,9 +31,12 @@ import { ApiKeysAdminController } from './presentation/http/api-keys-admin.contr
     { provide: API_KEY_SECRETS, useClass: CryptoApiKeySecrets },
     {
       provide: CreateApiKey,
-      useFactory: (apiKeys: ApiKeyRepository, secrets: ApiKeySecrets) =>
-        new CreateApiKey(apiKeys, secrets),
-      inject: [API_KEY_REPOSITORY, API_KEY_SECRETS],
+      useFactory: (
+        apiKeys: ApiKeyRepository,
+        secrets: ApiKeySecrets,
+        dataScopes: DataScopeDirectory,
+      ) => new CreateApiKey(apiKeys, secrets, dataScopes),
+      inject: [API_KEY_REPOSITORY, API_KEY_SECRETS, API_KEY_DATA_SCOPES],
     },
     {
       provide: ListApiKeys,
