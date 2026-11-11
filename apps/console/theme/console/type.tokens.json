@@ -1,0 +1,113 @@
+{
+  "eyebrow": {
+    "$type": "typography",
+    "$description": "the small line above a title: a category, a moment",
+    "$value": {
+      "fontFamily": "{tr.font.sans}",
+      "fontWeight": 600,
+      "fontSize": "12px",
+      "lineHeight": 1.2,
+      "letterSpacing": "0.08em"
+    },
+    "$extensions": {
+      "trame.desktop": {
+        "fontSize": "13px",
+        "lineHeight": 1.2
+      }
+    }
+  },
+  "punchline": {
+    "$type": "typography",
+    "$description": "the promise of a hero: one per page",
+    "$value": {
+      "fontFamily": "{tr.font.display}",
+      "fontWeight": 600,
+      "fontSize": "32px",
+      "lineHeight": 1.08,
+      "letterSpacing": "-0.02em"
+    },
+    "$extensions": {
+      "trame.desktop": {
+        "fontSize": "48px",
+        "lineHeight": 1.04
+      },
+      "trame.fluid": true,
+      "trame.measure": "22ch"
+    }
+  },
+  "display-lg": {
+    "$type": "typography",
+    "$description": "a band's title when it carries the page",
+    "$value": {
+      "fontFamily": "{tr.font.display}",
+      "fontWeight": 600,
+      "fontSize": "30px",
+      "lineHeight": 1.1,
+      "letterSpacing": "-0.02em"
+    },
+    "$extensions": {
+      "trame.desktop": {
+        "fontSize": "44px",
+        "lineHeight": 1.06
+      },
+      "trame.fluid": true,
+      "trame.measure": "26ch"
+    }
+  },
+  "display-md": {
+    "$type": "typography",
+    "$description": "a section's title",
+    "$value": {
+      "fontFamily": "{tr.font.display}",
+      "fontWeight": 600,
+      "fontSize": "26px",
+      "lineHeight": 1.14,
+      "letterSpacing": "-0.02em"
+    },
+    "$extensions": {
+      "trame.desktop": {
+        "fontSize": "36px",
+        "lineHeight": 1.1
+      },
+      "trame.fluid": true,
+      "trame.measure": "32ch"
+    }
+  },
+  "display-sm": {
+    "$type": "typography",
+    "$description": "a card's or a story's title",
+    "$value": {
+      "fontFamily": "{tr.font.display}",
+      "fontWeight": 600,
+      "fontSize": "22px",
+      "lineHeight": 1.2,
+      "letterSpacing": "-0.01em"
+    },
+    "$extensions": {
+      "trame.desktop": {
+        "fontSize": "28px",
+        "lineHeight": 1.16
+      },
+      "trame.fluid": true,
+      "trame.measure": "38ch"
+    }
+  },
+  "lead": {
+    "$type": "typography",
+    "$description": "the sentence under a title",
+    "$value": {
+      "fontFamily": "{tr.font.sans}",
+      "fontWeight": 400,
+      "fontSize": "17px",
+      "lineHeight": 1.55,
+      "letterSpacing": "0"
+    },
+    "$extensions": {
+      "trame.desktop": {
+        "fontSize": "20px",
+        "lineHeight": 1.5
+      },
+      "trame.measure": "60ch"
+    }
+  }
+}

@@ -3,6 +3,9 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 export const SOURCE_ROOTS = ['apps', 'libs', 'tools'];
 export const DOMAINS_DIRECTORY = 'libs/domains';
+// The admin console: a browser app (Nuxt), built to static files, not a composition root.
+export const CONSOLE_APP = 'console';
+export const CONSOLE_SOURCES = 'apps/console/app';
 
 export const IMPORT_PATTERN = /(?:import|export)\s(?:[^'"]*?\sfrom\s)?['"]([^'"]+)['"]/g;
 export const TECHNICAL_IMPORT_PATTERN =

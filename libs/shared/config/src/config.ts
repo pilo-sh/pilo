@@ -142,5 +142,6 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     authSecret: parsed.AUTH_SECRET,
     // The API reference describes the whole internal contract: off in production unless asked.
     apiDocsEnabled: parsed.API_DOCS_ENABLED ?? parsed.NODE_ENV !== 'production',
+    consoleHost: parsed.CONSOLE_HOST,
   };
 }

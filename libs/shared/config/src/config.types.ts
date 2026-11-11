@@ -52,6 +52,8 @@ export interface ApiConfig extends WorkerConfig {
   adminSecret: string | undefined;
   authSecret: string;
   apiDocsEnabled: boolean;
+  // Undefined: the console answers on every host.
+  consoleHost: string | undefined;
 }
 
 export type WorkerEnv = z.output<typeof workerEnvSchema>;

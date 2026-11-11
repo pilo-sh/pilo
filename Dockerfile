@@ -1,5 +1,6 @@
 # Platform: one immutable image for the `platform` component (docs/DEPLOY.md → Release
-# pipeline), run as the `api` and `worker` processes and as the one-shot `migration` job.
+# pipeline), run as the `api` and `worker` processes and as the one-shot `migration` job. The api
+# also serves the admin console's static files (apps/console).
 # Contains no secret and no instance configuration: everything is injected at runtime.
 
 FROM node:22-bookworm-slim AS build
@@ -8,7 +9,7 @@ RUN corepack enable
 COPY . .
 # --ignore-scripts: no git hooks in an image, and no install script is needed to run.
 RUN pnpm install --frozen-lockfile --ignore-scripts \
-  && pnpm nx run-many -t build -p api worker migrate \
+  && pnpm nx run-many -t build -p api worker migrate console \
   # Runtime dependencies of the api, the worker and the migration job only: no provider
   # adapter and no provider SDK (ADR-010), then nothing that does not run.
   && find . -name node_modules -type d -prune -exec rm -rf {} + \
@@ -16,6 +17,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
     --filter-prod @pilo-platform/api... --filter-prod @pilo-platform/worker... \
     --filter-prod @pilo-platform/migrate... \
   && rm -rf apps/billing-stripe libs/shared/testing \
+  # The console is only its static output: no source, no server bundle, no dependency.
+  && find apps/console -mindepth 1 -maxdepth 1 ! -name .output -exec rm -rf {} + \
+  && find apps/console/.output -mindepth 1 -maxdepth 1 ! -name public -exec rm -rf {} + \
   && find apps libs tools -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
   && rm -rf .nx docs .github .husky scripts apps/api/openapi.json
 

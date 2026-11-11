@@ -1,0 +1,85 @@
+/*
+ * sample-app — the personality of the controls (buttons, fields). GENERATED from controls.tokens.json (tokens/controls.mjs): do not edit.
+ */
+:root {
+  --control-font: var(--tr-font-sans);
+  --control-weight: 500;
+  --field-font: var(--tr-font-sans);
+  --button-weight: 600;
+  --control-case: none;
+  --control-tracking: 0;
+  --control-text-sm: calc(13px * var(--scaling, 1));
+  --control-px-sm: calc(12px * var(--scaling, 1));
+  --field-text-sm: calc(13px * var(--scaling, 1));
+  --control-text-md: calc(13px * var(--scaling, 1));
+  --control-px-md: calc(16px * var(--scaling, 1));
+  --field-text-md: calc(14px * var(--scaling, 1));
+  --control-text-lg: calc(13.5px * var(--scaling, 1));
+  --control-px-lg: calc(16px * var(--scaling, 1));
+  --field-text-lg: calc(14px * var(--scaling, 1));
+  --control-text-xl: calc(13.5px * var(--scaling, 1));
+  --control-px-xl: calc(16px * var(--scaling, 1));
+  --field-text-xl: calc(15px * var(--scaling, 1));
+  --button-radius: calc(var(--radius-control) * var(--radius-factor, 1) * var(--scaling, 1));
+  --button-radius-lg: calc(var(--radius-field) * var(--radius-factor, 1) * var(--scaling, 1));
+  --field-radius: calc(var(--radius-control) * var(--radius-factor, 1) * var(--scaling, 1));
+  --field-radius-lg: calc(var(--radius-field) * var(--radius-factor, 1) * var(--scaling, 1));
+  --scaling: 0.95;
+  --radius-factor: 1;
+  --button-bg: var(--primary);
+  --button-fg: var(--primary-foreground);
+  --button-border-width: 0;
+  --button-border-color: transparent;
+  --button-shadow: none;
+  --button-bg-hover: var(--primary-hover);
+  --button-fg-hover: var(--primary-foreground);
+  --button-shadow-hover: none;
+  --button-move-hover: 0 0;
+  --button-move-active: 0 0;
+  --button-shadow-active: none;
+  --field-bg: var(--background);
+  --field-border-width: 1px;
+  --field-border-start: 1px;
+  --field-border-color: var(--input);
+  --field-px: calc(12px * var(--scaling, 1));
+  --field-shadow: var(--shadow-control);
+  --field-focus-border: var(--ring);
+  --field-focus-outline: 2px solid var(--ring);
+  --control-h-sm: calc(var(--size-control-sm) * var(--scaling, 1));
+  --control-h-md: calc(var(--size-control-md) * var(--scaling, 1));
+  --control-h-lg: calc(var(--size-control-lg) * var(--scaling, 1));
+  --control-h-xl: calc(var(--size-control-xl) * var(--scaling, 1));
+}
+[data-mood],
+:is(.mood-inverse, .mood-brand, .mood-tint, .mood-warm, .mood-strong, .mood-alt) {
+  --button-bg: var(--primary);
+  --button-fg: var(--primary-foreground);
+  --button-border-color: transparent;
+  --button-shadow: none;
+  --button-bg-hover: var(--primary-hover);
+  --button-fg-hover: var(--primary-foreground);
+  --button-shadow-hover: none;
+  --button-shadow-active: none;
+  --field-bg: var(--background);
+  --field-border-color: var(--input);
+  --field-shadow: var(--shadow-control);
+  --field-focus-border: var(--ring);
+  --field-focus-outline: 2px solid var(--ring);
+}
+@supports (width: round(nearest, 1px, 1px)) {
+  :root {
+    --control-px-sm: round(nearest, calc(12px * var(--scaling, 1)), 1px);
+    --control-px-md: round(nearest, calc(16px * var(--scaling, 1)), 1px);
+    --control-px-lg: round(nearest, calc(16px * var(--scaling, 1)), 1px);
+    --control-px-xl: round(nearest, calc(16px * var(--scaling, 1)), 1px);
+    --button-radius: round(nearest, calc(var(--radius-control) * var(--radius-factor, 1) * var(--scaling, 1)), 1px);
+    --button-radius-lg: round(nearest, calc(var(--radius-field) * var(--radius-factor, 1) * var(--scaling, 1)), 1px);
+    --field-radius: round(nearest, calc(var(--radius-control) * var(--radius-factor, 1) * var(--scaling, 1)), 1px);
+    --field-radius-lg: round(nearest, calc(var(--radius-field) * var(--radius-factor, 1) * var(--scaling, 1)), 1px);
+    --field-px: round(nearest, calc(12px * var(--scaling, 1)), 1px);
+    --control-h-sm: round(nearest, calc(var(--size-control-sm) * var(--scaling, 1)), 1px);
+    --control-h-md: round(nearest, calc(var(--size-control-md) * var(--scaling, 1)), 1px);
+    --control-h-lg: round(nearest, calc(var(--size-control-lg) * var(--scaling, 1)), 1px);
+    --control-h-xl: round(nearest, calc(var(--size-control-xl) * var(--scaling, 1)), 1px);
+  }
+}

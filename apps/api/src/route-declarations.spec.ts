@@ -30,8 +30,12 @@ interface DeclaredRoute {
   scope: unknown;
 }
 
-// The only routes reachable without a credential (ADR-013 § 1).
+// The only routes reachable without a credential (ADR-013 § 1): the console's static files hold no
+// data, everything they show comes from authorized API routes.
 const PUBLIC_ROUTES = [
+  'GET /',
+  'GET /console',
+  'GET /console/*path',
   'GET /health/live',
   'GET /health/ready',
   'GET /openapi.json',
@@ -144,7 +148,7 @@ describe('route declarations', () => {
     ).toEqual([]);
   });
 
-  it('keeps public routes to health checks and provider webhooks', () => {
+  it('keeps public routes to health checks, provider webhooks and the console files', () => {
     expect(
       routes
         .filter((route) => route.audience === 'public')

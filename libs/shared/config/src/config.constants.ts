@@ -13,6 +13,10 @@ export const DEFAULT_JOBS_POOL_MAX = 2;
 // (`urn:pilo:platform:instance:<id>`, ADR-013), so restricted to URN-safe characters.
 export const INSTANCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
+// A host name alone (RFC 1123 labels): no scheme, port, path or trailing dot.
+export const HOST_NAME_PATTERN =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
 // Billing provider adapters (ADR-010): one endpoint and its own secret per provider, injected by
 // Pilo. A provider without an endpoint simply has no adapter on this instance.
 export const BILLING_ADAPTER_PROVIDERS = ['stripe'] as const;

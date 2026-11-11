@@ -12,6 +12,7 @@ import {
   BILLING_ADAPTER_SECRET_MIN_LENGTH,
   INSTANCE_ID_PATTERN,
   ADAPTER_SECURITY_MODES,
+  HOST_NAME_PATTERN,
 } from './config.constants.js';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -75,4 +76,7 @@ export const apiEnvSchema = processEnvSchema.extend({
   // Signs authentication data (Better Auth), injected at deployment.
   AUTH_SECRET: z.string().min(AUTH_SECRET_MIN_LENGTH),
   API_DOCS_ENABLED: booleanFromString.optional(),
+  // The host the admin console answers on (`admin.example.com`), lower case. Unset: the console
+  // answers on every host the API serves.
+  CONSOLE_HOST: z.string().regex(HOST_NAME_PATTERN).optional(),
 });

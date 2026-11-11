@@ -9,7 +9,18 @@ export const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
 // Business routes are versioned (docs/API.md → Versioning); health checks are not.
 export const API_GLOBAL_PREFIX = 'v1';
-export const UNVERSIONED_ROUTES = ['health/live', 'health/ready', 'openapi.json', 'docs'];
+// The admin console is served under its own path (apps/console builds with this base URL), and
+// the root leads to it.
+export const CONSOLE_ROUTE = 'console';
+export const UNVERSIONED_ROUTES = [
+  'health/live',
+  'health/ready',
+  'openapi.json',
+  'docs',
+  '/',
+  CONSOLE_ROUTE,
+  `${CONSOLE_ROUTE}/{*path}`,
+];
 
 export const BEARER_SCHEME = 'Bearer';
 
@@ -42,6 +53,21 @@ export const HEALTH_OK_SCHEMA = {
 
 // The API reference, served by ApiDocsController when enabled.
 export const API_DOCS_ROUTE = 'docs';
+
+// The console's static output, built by apps/console next to the API in the repository and in
+// the image.
+export const CONSOLE_FILES_DIRECTORY = new URL('../../console/.output/public/', import.meta.url);
+// Nuxt's SPA fallback page, then its index (ssr: false generates both).
+export const CONSOLE_FALLBACK_PAGES = ['200.html', 'index.html'];
+// Build assets carry a content hash in their name: cached for good. Everything else is revalidated.
+export const CONSOLE_IMMUTABLE_PREFIX = '_nuxt/';
+export const CONSOLE_IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
+export const CONSOLE_REVALIDATED_CACHE = 'no-cache';
+export const CONSOLE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+};
 export const OPENAPI_JSON_ROUTE = 'openapi.json';
 export const OPENAPI_VERSION = '3.1.0';
 export const API_VERSION = '0.1.0';

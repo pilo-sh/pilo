@@ -31,6 +31,7 @@ export default {
         'docs',
         // apps
         'api',
+        'console',
         'worker',
         'billing-stripe',
         // tools
