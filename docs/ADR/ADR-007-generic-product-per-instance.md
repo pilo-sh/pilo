@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Supersedes ADR-004 (Platform / Core boundary).
+Superseded by ADR-015 (self-hostable Platform, one application per instance). Previously accepted; superseded ADR-004 (Platform / Core boundary).
 
 ## Context
 

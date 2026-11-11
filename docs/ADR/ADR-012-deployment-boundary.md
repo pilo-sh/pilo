@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (Issue #58). Refines ADR-005 (provider portability) and ADR-007 (one instance per customer); generalizes the composition rule of ADR-010.
+Amended by ADR-015: Platform never deploys itself and stays host-agnostic, but Control is no longer required to run it. Proposed (Issue #58). Refines ADR-005 (provider portability) and ADR-007 (one instance per customer); generalizes the composition rule of ADR-010.
 
 ## Context
 

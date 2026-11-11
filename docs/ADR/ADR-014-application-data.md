@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (Issue #90; final review #101). Amends ADR-013 §§ 4 and 8 (per-collection scopes, § 5). Design only: the implementation (D12) is tracked separately.
+Withdrawn by ADR-015: generic application data is not Platform's product; the `data` domain is removed. Previously accepted (Issue #90; final review #101). Amends ADR-013 §§ 4 and 8 (per-collection scopes, § 5). Design only: the implementation (D12) is tracked separately.
 
 ## Context
 
