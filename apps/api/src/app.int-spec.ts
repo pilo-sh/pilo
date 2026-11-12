@@ -98,6 +98,19 @@ const sha256 = (token: string) => `sha256:${createHash('sha256').update(token).d
 // retry keeps the same content.
 const RUN_STARTED_AT = new Date().toISOString();
 const DAY_MS = 86_400_000;
+// The start of a monthly period ending at `end`: one calendar month earlier, on the same day or the
+// month's last, as Stripe and the catalog count them. Thirty days is shorter after a 31-day month,
+// so the renewal's allocation would not be due yet (#111).
+const monthBefore = (end: Date) => {
+  const start = new Date(end);
+  start.setUTCDate(1);
+  start.setUTCMonth(start.getUTCMonth() - 1);
+  const lastDay = new Date(
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  start.setUTCDate(Math.min(end.getUTCDate(), lastDay));
+  return start;
+};
 // A report range around now, whatever the day the tests run.
 const usageRange = () =>
   `from=${new Date(Date.now() - DAY_MS).toISOString()}&to=${new Date(Date.now() + DAY_MS).toISOString()}`;
@@ -4080,7 +4093,7 @@ describe('Platform API', () => {
       // PRO allocation.
       // The first period ends now: Stripe renews (or fails to) at its end.
       const first = {
-        start: new Date(Date.now() - 30 * DAY_MS),
+        start: monthBefore(new Date(Date.now() - 60_000)),
         end: new Date(Date.now() - 60_000),
       };
       await subscribeToPro(z, pro.id, first);
@@ -4374,7 +4387,7 @@ describe('Platform API', () => {
       const team = await addTeamPlan();
       // The paid TEAM period ends now.
       const first = {
-        start: new Date(Date.now() - 30 * DAY_MS),
+        start: monthBefore(new Date(Date.now() - 60_000)),
         end: new Date(Date.now() - 60_000),
       };
       await subscribeToPro(z, team.id, first, { price: 'price_team', quantity: 1 });
@@ -4529,7 +4542,7 @@ describe('Platform API', () => {
       const z = await organizationOf('Rui', '203.0.113.110');
       const pro = await setUpPaidPlans();
       const first = {
-        start: new Date(Date.now() - 30 * DAY_MS),
+        start: monthBefore(new Date(Date.now() - 60_000)),
         end: new Date(Date.now() - 60_000),
       };
       await subscribeToPro(z, pro.id, first);
