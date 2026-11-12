@@ -10,9 +10,9 @@
     "openapi": "node dist/generate-openapi.js"
   },
   "dependencies": {
-    "@nestjs/common": "^12.1.2",
-    "@nestjs/core": "^12.1.2",
-    "@nestjs/platform-express": "^12.1.2",
+    "@nestjs/common": "^12.3.2",
+    "@nestjs/core": "^12.3.2",
+    "@nestjs/platform-express": "^12.3.2",
     "@nestjs/swagger": "^12.0.2",
     "@opentelemetry/api": "^1.9.1",
     "@pilo-platform/api-keys": "workspace:*",
@@ -44,7 +44,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@nestjs/testing": "^12.1.2",
+    "@nestjs/testing": "^12.3.2",
     "@pilo-platform/billing-stripe": "workspace:*",
     "@pilo-platform/testing": "workspace:^",
     "@pilo-platform/workload-tls": "workspace:^",

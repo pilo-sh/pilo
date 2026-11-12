@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@nestjs/common": "^12.1.2",
+    "@nestjs/common": "^12.3.2",
     "@pilo-platform/config": "workspace:^",
     "@pilo-platform/redaction": "workspace:^",
     "pg-boss": "^12.36.0",
