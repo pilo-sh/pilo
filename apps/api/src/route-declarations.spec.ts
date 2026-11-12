@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { METHODS } from 'node:http';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { ModulesContainer } from '@nestjs/core';
@@ -13,7 +14,7 @@ import {
 } from '@pilo-platform/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
-import { OPENAPI_GENERATION_ENV } from './api.constants.js';
+import { OPENAPI_GENERATION_ENV, UNVERSIONED_ROUTES } from './api.constants.js';
 import { createApp } from './app.js';
 
 // What Express exposes of its stack (Express 5 router layers).
@@ -51,6 +52,10 @@ const EXPRESS_MIDDLEWARE = [
   'urlencodedParser',
   '<anonymous>',
 ];
+// Nest mounts its not-found handler on every route left outside the global prefix, for every
+// method, so that a method miss there still reaches the exception layer: not an application route.
+const answersEveryMethod = (layer: ExpressLayer) =>
+  METHODS.every((method) => layer.route?.methods[method.toLowerCase()] === true);
 const ADMIN_SCOPES = new Set<unknown>(
   Object.values(ADMIN_AREAS).flatMap((area) => [area.read, area.write]),
 );
@@ -220,13 +225,20 @@ describe('route declarations', () => {
 
   it('serves no route outside the Nest controllers', () => {
     const served = expressStack
-      .filter((layer) => layer.route)
+      .filter((layer) => layer.route && !answersEveryMethod(layer))
       .flatMap((layer) =>
         Object.keys(layer.route?.methods ?? {}).map(
           (method) => `${method.toUpperCase()} ${layer.route?.path.replace(/^\/v1(?=\/)/, '')}`,
         ),
       );
     expect(served.toSorted()).toEqual(routes.map((route) => route.route).toSorted());
+  });
+
+  it("answers every method with Nest's not-found handler on the unversioned routes only", () => {
+    const notFound = expressStack.filter(answersEveryMethod).map((layer) => layer.route?.path);
+    expect(notFound.toSorted()).toEqual(
+      UNVERSIONED_ROUTES.map((route) => `/${route.replace(/^\//, '')}`).toSorted(),
+    );
   });
 
   it('mounts no middleware outside the allowlist', () => {
