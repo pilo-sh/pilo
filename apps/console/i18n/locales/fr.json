@@ -1,0 +1,18 @@
+{
+  "shell": { "name": "Console" },
+  "nav": { "overview": "Vue d’ensemble" },
+  "overview": {
+    "title": "Vue d’ensemble",
+    "lead": "L’état de cette instance, tel que son API le rapporte."
+  },
+  "status": {
+    "title": "État de l’instance",
+    "checked": "Vérifié à {at}",
+    "api": { "name": "API", "description": "Le processus qui sert cette console et l’API." },
+    "database": {
+      "name": "Base de données",
+      "description": "PostgreSQL, tel que l’API l’atteint."
+    },
+    "state": { "unknown": "Vérification…", "operational": "Opérationnel", "down": "Injoignable" }
+  }
+}

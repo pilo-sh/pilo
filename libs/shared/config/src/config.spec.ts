@@ -26,7 +26,26 @@ describe('loadApiConfig', () => {
       adminSecret: validEnv.ADMIN_SECRET,
       authSecret: validEnv.AUTH_SECRET,
       apiDocsEnabled: true,
+      consoleHost: undefined,
     });
+  });
+
+  it('reads the console host as a host name alone', () => {
+    expect(loadApiConfig({ ...validEnv, CONSOLE_HOST: 'admin.example.com' }).consoleHost).toBe(
+      'admin.example.com',
+    );
+    for (const host of [
+      'https://admin.example.com',
+      'admin.example.com:8443',
+      'admin.example.com/',
+      'Admin.Example.com',
+      'admin..example.com',
+      '',
+    ]) {
+      expect(() => loadApiConfig({ ...validEnv, CONSOLE_HOST: host }), host).toThrow(
+        /CONSOLE_HOST/,
+      );
+    }
   });
 
   it('disables the API reference in production by default', () => {

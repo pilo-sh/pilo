@@ -121,6 +121,20 @@ echo "3c. the image trusts the release's admin trust policy only (ADR-013)"
 docker exec "$RUN-api" cat apps/api/admin-trust-policy.json | diff -q - "$POLICY" > /dev/null \
   || fail "admin trust policy differs from the release's"
 
+echo "3d. the api serves the admin console, and nothing else under the API's paths"
+root="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/")"
+[ "$root" = "302 http://127.0.0.1:$PORT/console/" ] || fail "root answered $root"
+page="$(curl -sf "http://127.0.0.1:$PORT/console/customers")" || fail "console page not served"
+echo "$page" | grep -q '<div id="__nuxt"' || fail "console page is not the console"
+asset="$(echo "$page" | grep -oE '/console/_nuxt/[A-Za-z0-9._-]+\.js' | head -1)"
+[ -n "$asset" ] || fail "console page names no asset"
+curl -sf -D - -o /dev/null "http://127.0.0.1:$PORT$asset" | grep -qi '^cache-control: public, max-age=31536000, immutable' \
+  || fail "console asset $asset not served immutable"
+status="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/v1/console")"
+[ "$status" = 401 ] || [ "$status" = 404 ] || fail "an API path answered $status"
+docker exec "$RUN-api" sh -c 'test ! -e apps/console/app && test ! -e apps/console/node_modules && test ! -e apps/console/.output/server' \
+  || fail "console sources, dependencies or server bundle in the image"
+
 echo "4. the worker stays up"
 sleep 3
 [ "$(docker inspect -f '{{.State.Running}}' "$RUN-worker")" = true ] || fail "worker stopped"

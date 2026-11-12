@@ -1,0 +1,267 @@
+@theme inline {
+  --animate-fade-rise: tr-fade-rise var(--enter-duration, var(--motion-base)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-fade-lift: tr-fade-lift var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-fade-zoom: tr-fade-zoom var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-fade-shift: tr-fade-shift var(--enter-duration, var(--motion-base)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-fade-drop: tr-fade-drop var(--enter-duration, var(--motion-base)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-fade-settle: tr-fade-settle var(--enter-duration, calc(var(--motion-expressive) * 2)) var(--enter-ease, ease) var(--enter-delay, 0s) both;
+  --animate-fade-hold: tr-fade-hold var(--enter-duration, calc(var(--motion-expressive) * 3)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-dim-rise: tr-dim-rise var(--enter-duration, var(--motion-base)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+
+  --animate-slide-up: tr-slide-up var(--enter-duration, var(--motion-base)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-slide-side: tr-slide-side var(--enter-duration, var(--motion-base)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-lift: tr-lift var(--enter-duration, var(--motion-base)) var(--enter-ease, cubic-bezier(0.2, 0.7, 0.2, 1)) var(--enter-delay, 0s) both;
+  --animate-settle: tr-settle var(--enter-duration, 1600ms) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-swell: tr-swell var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-grow-x: tr-grow-x var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-grow-y: tr-grow-y var(--enter-duration, var(--motion-expressive)) var(--enter-ease, linear) var(--enter-delay, 0s) both;
+  --animate-tilt-in: tr-tilt-in var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-fan-out: tr-fan-out var(--enter-duration, 900ms) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-pan: tr-pan var(--enter-duration, 2400ms) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-drift-in: tr-drift-in var(--enter-duration, calc(var(--motion-expressive) * 1.9)) var(--enter-ease, cubic-bezier(0.33, 0.8, 0.4, 1)) var(--enter-delay, 0s) both;
+  --animate-drift-settle: tr-drift-settle var(--enter-duration, calc(var(--motion-expressive) * 1.9)) var(--enter-ease, cubic-bezier(0.45, 0.05, 0.3, 1)) var(--enter-delay, 0s) both;
+  --animate-wipe: tr-wipe var(--enter-duration, 1400ms) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-draw-stroke: tr-draw-stroke var(--enter-duration, 900ms) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-word-in: tr-word-in var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-word-in-blur: tr-word-in-blur var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+
+  --animate-vanish: tr-vanish var(--enter-duration, var(--motion-expressive)) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-burst: tr-burst var(--enter-duration, 560ms) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+  --animate-revolve-fade: tr-revolve-fade var(--revolve-duration, 2400ms) var(--enter-ease, var(--ease-enter)) var(--enter-delay, 0s) both;
+
+  --animate-revolve: tr-revolve var(--revolve-duration, 6s) var(--enter-ease, linear) var(--enter-delay, 0s) infinite both;
+  --animate-seesaw: tr-seesaw var(--enter-duration, 4800ms) var(--enter-ease, ease-in-out) var(--enter-delay, 0s) infinite alternate both;
+  --animate-squash: tr-squash var(--enter-duration, 820ms) var(--enter-ease, ease-in-out) var(--enter-delay, 0s) infinite alternate both;
+  --animate-bob: tr-bob var(--enter-duration, 900ms) var(--enter-ease, ease-in-out) var(--enter-delay, 0s) infinite;
+  --animate-cylinder-turn: tr-cylinder-turn var(--cylinder-duration, 60s) var(--enter-ease, linear) var(--enter-delay, 0s) infinite;
+}
+
+@keyframes tr-fade-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise-from, 12px);
+  }
+}
+@keyframes tr-fade-lift {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lift-from, 10px)) scale(var(--lift-scale, 0.985));
+  }
+}
+@keyframes tr-fade-zoom {
+  from {
+    opacity: 0;
+    scale: var(--zoom-from, 0.94);
+  }
+}
+@keyframes tr-fade-shift {
+  from {
+    opacity: 0;
+    translate: var(--shift-from, 16px) 0;
+  }
+}
+@keyframes tr-fade-drop {
+  from {
+    opacity: 0;
+    translate: 0 var(--drop-from, -4px);
+  }
+}
+@keyframes tr-fade-settle {
+  from {
+    opacity: 0;
+    scale: var(--settle-from, 1.06);
+  }
+}
+@keyframes tr-fade-hold {
+  from {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes tr-dim-rise {
+  from {
+    opacity: 0.4;
+    translate: 0 var(--rise-from, 4px);
+  }
+}
+@keyframes tr-slide-up {
+  from {
+    translate: 0 var(--slide-up-from, 12px);
+  }
+}
+@keyframes tr-slide-side {
+  from {
+    translate: var(--slide-side-from, 24px) 0;
+  }
+}
+@keyframes tr-lift {
+  from {
+    transform: translateY(var(--lift-from, 10px)) scale(var(--lift-scale, 0.985));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes tr-settle {
+  from {
+    scale: var(--settle-from, 1.08);
+  }
+}
+@keyframes tr-swell {
+  from {
+    scale: var(--swell-from, 0.6);
+  }
+}
+@keyframes tr-grow-x {
+  from {
+    scale: var(--grow-x-from, 0) 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes tr-grow-y {
+  from {
+    scale: 1 var(--grow-y-from, 0);
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes tr-tilt-in {
+  from {
+    translate: var(--tilt-x, 0px) var(--tilt-y, 3rem);
+    rotate: var(--tilt-angle, -4deg);
+  }
+}
+@keyframes tr-fan-out {
+  from {
+    rotate: 0deg;
+    scale: 0.96;
+  }
+}
+@keyframes tr-pan {
+  from {
+    background-position: 50% 0%;
+  }
+}
+@keyframes tr-drift-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--drift-x, 0px), var(--drift-y, 0px)) rotate(var(--drift-turn, 0deg)) scale(0.95);
+  }
+  45% {
+    opacity: 1;
+  }
+  72% {
+    transform: translate(calc(var(--drift-x, 0px) * -0.07), calc(var(--drift-y, 0px) * -0.1)) rotate(calc(var(--drift-turn, 0deg) * -0.18)) scale(1.01);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes tr-drift-settle {
+  from {
+    transform: none;
+  }
+  38% {
+    transform: translate(calc(var(--drift-x, 0px) * 0.55), calc(var(--drift-y, 0px) * 0.55)) rotate(calc(var(--drift-turn, 0deg) * 0.7)) scale(1.03);
+  }
+  74% {
+    transform: translate(calc(var(--drift-x, 0px) * -0.05), calc(var(--drift-y, 0px) * -0.08)) rotate(calc(var(--drift-turn, 0deg) * -0.14));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes tr-wipe {
+  from {
+    clip-path: inset(-50% 100% -50% -50%);
+  }
+  to {
+    clip-path: inset(-50% -50% -50% -50%);
+  }
+}
+@keyframes tr-draw-stroke {
+  from {
+    stroke-dashoffset: var(--draw-from, 1);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tr-vanish {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tr-burst {
+  from {
+    opacity: 0.9;
+    scale: 0.3;
+  }
+  to {
+    opacity: 0;
+    scale: 1.4;
+  }
+}
+@keyframes tr-revolve {
+  from {
+    rotate: var(--revolve-from, 0turn);
+  }
+  to {
+    rotate: var(--revolve-to, 1turn);
+  }
+}
+@keyframes tr-revolve-fade {
+  from {
+    rotate: var(--revolve-from, 0turn);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  to {
+    rotate: var(--revolve-to, 1turn);
+    opacity: 0;
+  }
+}
+@keyframes tr-seesaw {
+  from {
+    rotate: calc(var(--seesaw-angle, 6deg) * -1);
+  }
+  to {
+    rotate: var(--seesaw-angle, 6deg);
+  }
+}
+@keyframes tr-squash {
+  to {
+    scale: 1 var(--squash-to, 0.35);
+  }
+}
+@keyframes tr-bob {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes tr-cylinder-turn {
+  from {
+    transform: translateZ(var(--cylinder-radius, 0px)) rotateY(calc(-3.6rad / 4.2)) translateZ(calc(-1 * var(--cylinder-radius, 0px)));
+  }
+  to {
+    transform: translateZ(var(--cylinder-radius, 0px)) rotateY(calc(3.6rad / 4.2)) translateZ(calc(-1 * var(--cylinder-radius, 0px)));
+  }
+}

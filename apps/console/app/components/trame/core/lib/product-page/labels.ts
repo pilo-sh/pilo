@@ -1,0 +1,18 @@
+export const LABELS = {
+  'product.trail': ['Fil d’Ariane', 'Breadcrumb'],
+  'product.details': ['Caractéristiques', 'Details'],
+  'product.about': ['À propos', 'About'],
+  'product.highlights': ['Points forts', 'Highlights'],
+  'product.picture': ['Photo {n} sur {count}', 'Picture {n} of {count}'],
+  'product.zoom': ['Agrandir la photo {n} sur {count}', 'Enlarge picture {n} of {count}'],
+  'review.outOf': ['{rating} sur 5', '{rating} out of 5'],
+  'product.reviews': ['{n} avis', '{n} reviews'],
+  'product.formerPrice': ['Ancien prix', 'Former price'],
+  'product.soldOut': ['Épuisé', 'Sold out'],
+  'product.onlyLeft': ['Plus que {n} en stock', 'Only {n} left'],
+  'product.inStock': ['En stock', 'In stock'],
+  'product.deliverables': ['Ce que vous recevez', 'What you get'],
+  'product.story': ['En savoir plus', 'Learn more'],
+  'cart.added': ['Ajouté au panier', 'Added to the cart'],
+  'product.maxPerOrder': ['{n} par commande au plus', 'At most {n} per order'],
+} as const

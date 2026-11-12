@@ -1,0 +1,82 @@
+/*
+ * sample-app — semantic tokens, dark mode. GENERATED from themes/console/dark.tokens.json: do not edit.
+ * Only redefines semantic tokens. "Auto" mode sets data-theme in JavaScript.
+ * `.theme-dark` / `.theme-light` are the canonical class forms going forward; the `[data-theme]` attribute
+ * selectors are kept for compatibility until 2.0.
+ */
+[data-theme='dark'],
+.theme-dark {
+  color-scheme: dark;
+  --background: var(--tr-neutral-900);
+  --foreground: var(--tr-neutral-50);
+  --foreground-secondary: var(--tr-neutral-250);
+  --muted-foreground: var(--tr-neutral-400);
+  --subtle-foreground: var(--tr-neutral-500);
+  --faint: var(--tr-neutral-600);
+  --canvas: var(--tr-neutral-950);
+  --card: var(--tr-neutral-850);
+  --card-foreground: var(--tr-neutral-50);
+  --popover: var(--tr-neutral-850);
+  --popover-foreground: var(--tr-neutral-50);
+  --primary: var(--tr-neutral-50);
+  --primary-hover: var(--tr-white);
+  --primary-foreground: var(--tr-neutral-900);
+  --brand-text: var(--tr-brand-50);
+  --brand-soft: var(--tr-brand-950);
+  --brand-border: var(--tr-brand-900);
+  --brand-tint: var(--tr-brand-900);
+  --accent-text: var(--tr-accent-50);
+  --accent-soft: var(--tr-accent-950);
+  --accent-border: var(--tr-accent-800);
+  --brand-emphasis: var(--tr-brand-300);
+  --secondary: var(--tr-neutral-850);
+  --secondary-hover: var(--tr-neutral-800);
+  --secondary-foreground: var(--tr-neutral-250);
+  --muted: var(--tr-neutral-925);
+  --accent: var(--tr-neutral-850);
+  --accent-foreground: var(--tr-neutral-50);
+  --disabled: var(--tr-neutral-800);
+  --disabled-foreground: var(--tr-neutral-650);
+  --destructive: var(--tr-red-300);
+  --destructive-foreground: var(--tr-neutral-950);
+  --destructive-soft: var(--tr-red-950);
+  --destructive-border: var(--tr-red-600);
+  --success-foreground: var(--tr-green-300);
+  --success-soft: var(--tr-green-950);
+  --success-border: var(--tr-green-800);
+  --warning-foreground: var(--tr-amber-300);
+  --warning-soft: var(--tr-amber-950);
+  --warning-border: var(--tr-amber-800);
+  --info: var(--tr-blue-400);
+  --info-foreground: var(--tr-blue-200);
+  --info-soft: var(--tr-blue-950);
+  --info-border: var(--tr-blue-600);
+  --border: #f6f6f61f;
+  --border-soft: #f6f6f612;
+  --border-strong: #f6f6f62e;
+  --input: #f6f6f61f;
+  --ring: var(--tr-brand-600);
+  --sidebar: var(--tr-neutral-925);
+  --sidebar-foreground: var(--tr-neutral-50);
+  --sidebar-primary: var(--tr-neutral-50);
+  --sidebar-primary-foreground: var(--tr-neutral-900);
+  --sidebar-accent: var(--tr-neutral-850);
+  --sidebar-accent-foreground: var(--tr-neutral-50);
+  --sidebar-border: var(--tr-neutral-800);
+  --sidebar-ring: var(--tr-brand-600);
+  --chart-1: var(--tr-brand-400);
+  --chart-2: var(--tr-brand-300);
+  --chart-5: var(--tr-blue-400);
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 0 0 1px var(--border-strong);
+  --shadow-control: var(--shadow-xs);
+  --shadow-lift: var(--shadow-md);
+  --shadow-popover: var(--shadow-lg);
+  --shadow-panel: var(--shadow-lg);
+  --shadow-dropdown: var(--shadow-lg);
+  --shadow-raise: none;
+  --shadow-tint: rgb(0 0 0);
+  --overlay: color-mix(in srgb, var(--tr-neutral-900) 80%, transparent);
+}

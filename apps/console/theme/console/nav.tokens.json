@@ -1,0 +1,86 @@
+{
+  "nav-fg": {
+    "$type": "other",
+    "$value": "{muted-foreground}"
+  },
+  "nav-fg-hover": {
+    "$type": "other",
+    "$value": "{foreground}"
+  },
+  "nav-fg-current": {
+    "$type": "other",
+    "$value": "{accent-text}"
+  },
+  "nav-hover-bg": {
+    "$type": "other",
+    "$value": "transparent"
+  },
+  "nav-current-bg": {
+    "$type": "other",
+    "$value": "transparent"
+  },
+  "nav-radius": {
+    "$type": "dimension",
+    "$value": "{radius-control}"
+  },
+  "nav-case": {
+    "$type": "other",
+    "$value": "none"
+  },
+  "nav-tracking": {
+    "$type": "dimension",
+    "$value": "0"
+  },
+  "nav-weight": {
+    "$type": "fontWeight",
+    "$value": 500
+  },
+  "nav-weight-current": {
+    "$type": "fontWeight",
+    "$value": 600
+  },
+  "nav-dim-siblings": {
+    "$type": "other",
+    "$value": "1"
+  },
+  "nav-marker": {
+    "$type": "other",
+    "$value": "bar"
+  },
+  "nav-marker-bg": {
+    "$type": "other",
+    "$value": "{accent-text}"
+  },
+  "nav-marker-inset": {
+    "$type": "other",
+    "$value": "15% auto 15% -2px"
+  },
+  "nav-marker-w": {
+    "$type": "dimension",
+    "$value": "3px"
+  },
+  "nav-marker-h": {
+    "$type": "dimension",
+    "$value": "auto"
+  },
+  "nav-marker-mx": {
+    "$type": "other",
+    "$value": "0"
+  },
+  "nav-marker-radius": {
+    "$type": "dimension",
+    "$value": "999px"
+  },
+  "nav-marker-hide": {
+    "$type": "other",
+    "$value": "scaleY(0)"
+  },
+  "nav-marker-origin": {
+    "$type": "other",
+    "$value": "50% 50%"
+  },
+  "nav-marker-layer": {
+    "$type": "other",
+    "$value": "0"
+  }
+}

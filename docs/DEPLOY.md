@@ -35,7 +35,7 @@ worker     long-running job consumer          node apps/worker/dist/main.js
 migration  one-shot job, before api/worker    node tools/migrate/dist/migrate.js
 ```
 
-The API and the worker are independent processes, scaled independently. The migration is never a service.
+The API and the worker are independent processes, scaled independently. The migration is never a service. The API also serves the admin console's static files (`/console/`): the console is part of the image, not a process of its own.
 
 Optional components of an instance are separate components with their own images and releases; Platform consumes them as runtime capabilities through versioned protocols (ADR-012).
 
@@ -198,6 +198,7 @@ Applying them, with network policies, is Control's (ADR-011 § 13).
 
 - built from sources only (`.dockerignore` keeps local state, build output and env files out);
 - runtime dependencies only, no sources or tests; install scripts disabled (no git hooks in an image);
+- the console as its static output only (`apps/console/.output/public`): no source, server bundle or dependency;
 - runs as the non-root `node` user;
 - contains no secret and no instance configuration: everything is injected at runtime;
 - default command: the API; the worker and the migration job override the command.
@@ -211,6 +212,7 @@ fresh PostgreSQL
   → migration job applies every migration
   → api and worker start as the non-superuser application role
   → api ready, an authenticated request reads the database
+  → api serves the console (root → /console/, client-side routes, immutable assets), API paths unaffected
   → worker stays up
   → no provider SDK in the image
   → both run as non-root
@@ -248,6 +250,7 @@ JOBS_POOL_MAX
 INSTANCE_ID
 AUTH_SECRET
 ENCRYPTION_KEY
+CONSOLE_HOST
 LOG_LEVEL
 OTEL_SERVICE_NAME
 OTEL_EXPORTER_OTLP_ENDPOINT
@@ -255,6 +258,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 
 - `INSTANCE_ID`: the instance's identifier, chosen by Control, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional until Control provides it: without it, the instance accepts no admin token.
 - `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until the delegation issuer exists, then removed (ADR-013 § 13).
+- `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console answers on. Unset, it answers on every host the API serves.
 - The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.
 
 Optional, per billing provider adapter (ADR-010), in one explicit security mode (→ Component transport security):
@@ -303,7 +307,7 @@ API and worker handle `SIGTERM` and `SIGINT`.
 ## Network exposure
 
 ```text
-api             ingress
+api             ingress (API, and the console on CONSOLE_HOST when set)
 worker          no ingress
 migration       no ingress
 billing-stripe  no ingress; reached by api and worker only; egress to Stripe only
@@ -332,7 +336,7 @@ Infrastructure tooling and provider implementations, placement, environments, DN
 
 ## Local development
 
-`docker compose up` provides PostgreSQL and Mailpit; the API and the worker run from the workspace with the same environment contract (`docs/DEVELOPMENT.md`). The image can be built and run locally with `docker build -t platform .`.
+`docker compose up` provides PostgreSQL and Mailpit; the API and the worker run from the workspace with the same environment contract (`docs/DEVELOPMENT.md`). The image can be built and run locally with `docker build -t platform .`. The console runs with `pnpm nx serve console` on port 3001 (`/console/`), and reaches the local API on port 3000 through its development proxy.
 
 ## Agent rules
 

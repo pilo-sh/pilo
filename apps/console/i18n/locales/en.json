@@ -1,0 +1,15 @@
+{
+  "shell": { "name": "Console" },
+  "nav": { "overview": "Overview" },
+  "overview": {
+    "title": "Overview",
+    "lead": "The state of this instance, as its API reports it."
+  },
+  "status": {
+    "title": "Instance status",
+    "checked": "Checked at {at}",
+    "api": { "name": "API", "description": "The process serving this console and the API." },
+    "database": { "name": "Database", "description": "PostgreSQL, as the API reaches it." },
+    "state": { "unknown": "Checking…", "operational": "Operational", "down": "Unreachable" }
+  }
+}

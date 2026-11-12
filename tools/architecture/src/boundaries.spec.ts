@@ -1,7 +1,13 @@
 import { readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DOMAINS_DIRECTORY, ROOT, TECHNICAL_IMPORT_PATTERN } from './architecture.constants.js';
+import {
+  CONSOLE_APP,
+  CONSOLE_SOURCES,
+  DOMAINS_DIRECTORY,
+  ROOT,
+  TECHNICAL_IMPORT_PATTERN,
+} from './architecture.constants.js';
 import type { SourceFile } from './architecture.types.js';
 import { sources } from './sources.js';
 
@@ -73,11 +79,29 @@ describe('architecture boundaries', () => {
   it('keeps the apps (composition roots) away from persistence and domain internals', () => {
     expect(
       violations(
-        readdirSync(join(ROOT, 'apps')).flatMap((app) => sources(join('apps', app, 'src'))),
+        readdirSync(join(ROOT, 'apps'))
+          .filter((app) => app !== CONSOLE_APP)
+          .flatMap((app) => sources(join('apps', app, 'src'))),
         (specifier) =>
           specifier.startsWith('drizzle-orm') ||
           /^@pilo-platform\/[^/]+\/.+/.test(specifier) ||
           specifier.includes('libs/'),
+      ),
+    ).toEqual([]);
+  });
+
+  // The console only talks to the API over HTTP: it shares no Platform package, persistence model
+  // or domain type (CLAUDE.md, core rule 9).
+  it('keeps the console away from every Platform package', () => {
+    const files = sources(CONSOLE_SOURCES, ['.ts', '.vue']);
+    expect(files.length).toBeGreaterThan(0);
+    expect(
+      violations(
+        files,
+        (specifier) =>
+          specifier.startsWith('@pilo-platform/') ||
+          specifier.includes('libs/') ||
+          specifier.includes('apps/'),
       ),
     ).toEqual([]);
   });

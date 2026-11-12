@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './tokens.css';
+@import './theme-light.css';
+@import './theme-dark.css';
+@import './theme-moods.css';
+@import './type.css';
+@import './controls.css';
+@import './nav.css';
+@import './motion.css';
+@import './tailwind-theme.css';
+@import './effects.css';
+@import './effects-animations.css';
+
+@source '../components';
+@source '../lib';
+
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
+
+@utility control-type {
+  font-family: var(--control-font);
+  font-weight: var(--control-weight);
+  text-transform: var(--control-case);
+  letter-spacing: var(--control-tracking);
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  @supports (-webkit-touch-callout: none) {
+    input,
+    textarea,
+    select {
+      font-size: max(1rem, 1em) !important;
+    }
+  }
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-pill);
+    background: var(--border-strong);
+  }
+}

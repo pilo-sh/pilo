@@ -1,0 +1,93 @@
+/*
+ * sample-app — type roles of public pages (punchline, display, eyebrow, lead). GENERATED from type.tokens.json: do not edit.
+ */
+:root {
+  --type-eyebrow-size: 12px;
+  --type-eyebrow-leading: 1.2;
+  --type-punchline-size: clamp(32px, calc(32px + 16 * ((100vw - 390px) / 1050)), 48px);
+  --type-punchline-leading: 1.08;
+  --type-punchline-measure: 22ch;
+  --type-display-lg-size: clamp(30px, calc(30px + 14 * ((100vw - 390px) / 1050)), 44px);
+  --type-display-lg-leading: 1.1;
+  --type-display-lg-measure: 26ch;
+  --type-display-md-size: clamp(26px, calc(26px + 10 * ((100vw - 390px) / 1050)), 36px);
+  --type-display-md-leading: 1.14;
+  --type-display-md-measure: 32ch;
+  --type-display-sm-size: clamp(22px, calc(22px + 6 * ((100vw - 390px) / 1050)), 28px);
+  --type-display-sm-leading: 1.2;
+  --type-display-sm-measure: 38ch;
+  --type-lead-size: 17px;
+  --type-lead-leading: 1.55;
+  --type-lead-measure: 60ch;
+}
+@media (min-width: 45rem) {
+  :root {
+    --type-eyebrow-size: 13px;
+    --type-eyebrow-leading: 1.2;
+    --type-punchline-leading: 1.04;
+    --type-display-lg-leading: 1.06;
+    --type-display-md-leading: 1.1;
+    --type-display-sm-leading: 1.16;
+    --type-lead-size: 20px;
+    --type-lead-leading: 1.5;
+  }
+}
+
+@utility text-eyebrow {
+  font-family: var(--tr-font-sans);
+  font-weight: 600;
+  font-size: var(--type-eyebrow-size);
+  line-height: var(--type-eyebrow-leading);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility text-punchline {
+  font-family: var(--tr-font-display);
+  font-weight: 600;
+  font-size: var(--type-punchline-size);
+  line-height: var(--type-punchline-leading);
+  letter-spacing: -0.02em;
+  max-inline-size: var(--type-punchline-measure);
+  text-wrap: balance;
+}
+
+@utility text-display-lg {
+  font-family: var(--tr-font-display);
+  font-weight: 600;
+  font-size: var(--type-display-lg-size);
+  line-height: var(--type-display-lg-leading);
+  letter-spacing: -0.02em;
+  max-inline-size: var(--type-display-lg-measure);
+  text-wrap: balance;
+}
+
+@utility text-display-md {
+  font-family: var(--tr-font-display);
+  font-weight: 600;
+  font-size: var(--type-display-md-size);
+  line-height: var(--type-display-md-leading);
+  letter-spacing: -0.02em;
+  max-inline-size: var(--type-display-md-measure);
+  text-wrap: balance;
+}
+
+@utility text-display-sm {
+  font-family: var(--tr-font-display);
+  font-weight: 600;
+  font-size: var(--type-display-sm-size);
+  line-height: var(--type-display-sm-leading);
+  letter-spacing: -0.01em;
+  max-inline-size: var(--type-display-sm-measure);
+  text-wrap: balance;
+}
+
+@utility text-lead {
+  font-family: var(--tr-font-sans);
+  font-weight: 400;
+  font-size: var(--type-lead-size);
+  line-height: var(--type-lead-leading);
+  letter-spacing: 0;
+  max-inline-size: var(--type-lead-measure);
+  text-wrap: pretty;
+}

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ApiKeysModule } from '@pilo-platform/api-keys';
@@ -22,11 +23,13 @@ import { AdminTokenVerifier } from './admin-token-verifier.js';
 import { ApiDocs } from './api-docs.js';
 import { ApiDocsController } from './api-docs.controller.js';
 import { AuthenticationFailures } from './authentication-failures.js';
-import { ADMIN_TRUST_POLICY, API_CONFIG } from './api.constants.js';
+import { ADMIN_TRUST_POLICY, API_CONFIG, CONSOLE_FILES_DIRECTORY } from './api.constants.js';
 import type { AdminTrustPolicy } from './api.types.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 import { HealthController } from './health.controller.js';
+import { ConsoleController } from './console.controller.js';
+import { ConsoleFiles } from './console-files.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';
 
 // Composition root: wires infrastructure and domain modules, holds no business logic.
@@ -56,10 +59,20 @@ export class AppModule {
         BillingAdaptersModule.forRoot(config.billingAdapters, config.workloadTls),
         BillingModule,
       ],
-      controllers: [HealthController, ...(config.apiDocsEnabled ? [ApiDocsController] : [])],
+      // The console's catch-all route comes last.
+      controllers: [
+        HealthController,
+        ...(config.apiDocsEnabled ? [ApiDocsController] : []),
+        ConsoleController,
+      ],
       providers: [
         { provide: API_CONFIG, useValue: config },
         ApiDocs,
+        {
+          provide: ConsoleFiles,
+          useFactory: () =>
+            new ConsoleFiles(fileURLToPath(CONSOLE_FILES_DIRECTORY), config.consoleHost),
+        },
         AuthenticationFailures,
         { provide: ADMIN_TRUST_POLICY, useValue: adminTrustPolicy },
         {

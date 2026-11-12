@@ -10,7 +10,15 @@
     "builtin": true,
     "node": true
   },
-  "ignorePatterns": ["**/dist/**", ".nx/**", "**/migrations/**"],
+  "ignorePatterns": [
+    "**/dist/**",
+    ".nx/**",
+    "**/migrations/**",
+    "**/.output/**",
+    "**/.nuxt/**",
+    // Trame registry blocks, copied as they are (apps/console/scripts/ui-add.sh).
+    "apps/console/app/components/trame/**"
+  ],
   "rules": {
     // reflect-metadata must be imported for its side effect by the NestJS entrypoints.
     "import/no-unassigned-import": ["error", { "allow": ["reflect-metadata"] }]
