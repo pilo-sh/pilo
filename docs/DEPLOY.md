@@ -211,7 +211,7 @@ Applying them, with network policies, is Control's (ADR-011 § 13).
 fresh PostgreSQL
   → migration job applies every migration
   → api and worker start as the non-superuser application role
-  → api ready, an authenticated request reads the database
+  → api ready; first run: the setup token from the logs creates the owner, whose console session reads the database and changes something with its CSRF token only
   → api serves the console (root → /console/, client-side routes, immutable assets), API paths unaffected
   → worker stays up
   → no provider SDK in the image
@@ -257,8 +257,10 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 ```
 
 - `INSTANCE_ID`: the instance's identifier, chosen by Control, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional until Control provides it: without it, the instance accepts no admin token.
-- `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until the delegation issuer exists, then removed (ADR-013 § 13).
-- `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console answers on. Unset, it answers on every host the API serves.
+- `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
+- `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves.
+
+First run (ADR-015 § 4): while the instance has no admin, the API writes a one-time setup token to its logs at start (warn level: keep `LOG_LEVEL` at `warn` or more verbose for the first start). Open the console, enter the token and create the owner account; the token then stops working. The console's session cookie is `Secure`: serve the console over HTTPS (TLS at the proxy or load balancer), or on `http://localhost` in development.
 - The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.
 
 Optional, per billing provider adapter (ADR-010), in one explicit security mode (→ Component transport security):
@@ -318,7 +320,7 @@ Network location alone is never trusted: service-to-service calls are authentica
 
 ## Observability
 
-Structured JSON logs, metrics and traces through OpenTelemetry; the backend is Control's or an optional component's concern (ADR-012). Logs never contain credentials, tokens, keys, secrets, checkout or portal URLs.
+Structured JSON logs, metrics and traces through OpenTelemetry; the backend is Control's or an optional component's concern (ADR-012). Logs never contain credentials, tokens, keys, secrets, checkout or portal URLs, except the first-run setup token, by design (→ First run).
 
 ## What Control validates after a deployment
 

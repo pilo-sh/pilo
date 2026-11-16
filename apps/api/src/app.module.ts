@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { AdminsModule } from '@pilo-platform/admins';
 import { ApiKeysModule } from '@pilo-platform/api-keys';
 import { AuditModule } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
@@ -47,6 +48,7 @@ export class AppModule {
         AuditModule.forRoot(config.database),
         DomainBridgesModule,
         ApiKeysModule,
+        AdminsModule,
         IdentityModule.forRoot({ authSecret: config.authSecret }),
         EarlyAccessModule,
         ContactModule,

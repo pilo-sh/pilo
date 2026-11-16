@@ -3,7 +3,9 @@ export { ApiClientIpHeader, ClientIp } from './client-ip.js';
 export { HttpError } from './http-error.js';
 export { AuditTrailOf } from './audit-trail.js';
 export {
+  ADMIN_ACCOUNT_LOCAL,
   ADMIN_AREAS,
+  ADMIN_SESSION_SECURITY_SCHEME,
   AUDIT_DETAILS_LOCAL,
   AUDIT_EVENT_LOCAL,
   ROUTE_SCOPE_METADATA,
@@ -40,7 +42,9 @@ export type {
 } from './http.types.js';
 export { ApiErrorResponses } from './openapi.js';
 export {
+  AdminPublicRoute,
   AdminRoute,
+  AdminSessionRoute,
   AdminScope,
   DataRoute,
   PublicRoute,

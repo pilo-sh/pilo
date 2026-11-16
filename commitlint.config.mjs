@@ -52,6 +52,7 @@ export default {
         'testing',
         'workload-tls',
         // libs/domains
+        'admins',
         'api-keys',
         'billing',
         'catalog',

@@ -1,3 +1,4 @@
+import type { AuthenticatedAdmin } from '@pilo-platform/admins';
 import type { AuditActor } from '@pilo-platform/audit';
 import type { AdminPrincipal } from './api.types.js';
 
@@ -16,4 +17,9 @@ export function adminActorOf(principal: AdminPrincipal | undefined): AuditActor 
     audience: principal.audience,
     tokenId: principal.tokenId,
   };
+}
+
+// An admin signed in to the console (ADR-015 § 4): the account, and the session it acted with.
+export function adminSessionActorOf(admin: AuthenticatedAdmin): AuditActor {
+  return { credential: 'admin_session', subject: admin.id, tokenId: admin.sessionId };
 }

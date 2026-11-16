@@ -1,0 +1,53 @@
+import { eq, sql } from 'drizzle-orm';
+import type { Database, DatabaseTransaction } from '@pilo-platform/database';
+import type { AdminSetupStore } from '../application/admins.types.js';
+import type { Admin } from '../domain/admin.js';
+import { toAdminRow } from './admin-rows.js';
+import { ADMIN_SETUP_LOCK } from './admins.constants.js';
+import { admins, adminSetupTokens } from './admins.schema.js';
+
+// The first run, serialized by an advisory lock: two replicas or two browsers never create two
+// owners, and a token is never issued after the owner exists.
+export class PostgresAdminSetupStore implements AdminSetupStore {
+  constructor(private readonly db: Database) {}
+
+  issueToken(tokenHash: string, now: Date): Promise<boolean> {
+    return this.underLock(async (tx) => {
+      if (await this.hasAdmin(tx)) {
+        await tx.delete(adminSetupTokens);
+        return false;
+      }
+      await tx.insert(adminSetupTokens).values({ tokenHash, createdAt: now });
+      return true;
+    });
+  }
+
+  createOwner(tokenHash: string, owner: Admin): Promise<boolean> {
+    return this.underLock(async (tx) => {
+      if (await this.hasAdmin(tx)) {
+        return false;
+      }
+      const spent = await tx
+        .delete(adminSetupTokens)
+        .where(eq(adminSetupTokens.tokenHash, tokenHash))
+        .returning({ tokenHash: adminSetupTokens.tokenHash });
+      if (spent.length === 0) {
+        return false;
+      }
+      await tx.delete(adminSetupTokens);
+      await tx.insert(admins).values(toAdminRow(owner));
+      return true;
+    });
+  }
+
+  private underLock<T>(work: (tx: DatabaseTransaction) => Promise<T>): Promise<T> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ADMIN_SETUP_LOCK}))`);
+      return work(tx);
+    });
+  }
+
+  private async hasAdmin(tx: DatabaseTransaction): Promise<boolean> {
+    return (await tx.select({ id: admins.id }).from(admins).limit(1)).length > 0;
+  }
+}

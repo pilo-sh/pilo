@@ -69,6 +69,11 @@ export const ROUTE_AUDIENCE_METADATA = 'platform:route-audience';
 // runtime routes. A route without one is refused.
 export const ROUTE_SCOPE_METADATA = 'platform:route-scope';
 export const ADMIN_SECURITY_SCHEME = 'admin-token';
+// The console's session cookie (ADR-015 § 4).
+export const ADMIN_SESSION_SECURITY_SCHEME = 'admin-session';
+// Where the instance guard, or the sign-in that opened it, leaves the admin a console session stands
+// for (Express response locals), for the audit.
+export const ADMIN_ACCOUNT_LOCAL = 'adminAccount';
 
 // Admin scopes by area (ADR-013 § 4): reading routes (GET) require the area's read scope, the
 // others its write scope, unless a route declares its own with AdminScope.

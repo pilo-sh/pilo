@@ -123,12 +123,20 @@ Never log:
 
 ## Instance credentials
 
-Each instance has two kinds of credentials (ADR-007, ADR-013):
+Each instance has two kinds of credentials (ADR-013, ADR-015):
 
-- **admin access tokens** protect the admin API. Platform is an OAuth resource server: it verifies short-lived JWT access tokens (RFC 9068) locally, against the trust policy shipped with the release (`apps/api/admin-trust-policy.json`: issuer, key source, algorithms, audience prefix, accepted principals). Neither the environment nor a token can change it: `jku`, `x5u` or `x5c` headers are never followed, only the policy's key source is fetched, and its keys are kept while the issuer is unreachable, at most 1 hour after the last successful refresh, then every admin token is refused (fail closed, never open). A delegated token's acting service is the client that obtained it (`act.sub = client_id`, no actor chain). A token must target this instance and only it (a single `aud`, built from `INSTANCE_ID`; a list is refused), last at most 10 minutes and hold the route's scope. The instance identifier is recorded by the first migration job and immutable afterwards: the migration job (before applying anything), the API and the worker refuse to start when the configured `INSTANCE_ID` differs;
+- **console sessions** of the instance's **admins** protect the admin API (ADR-015 § 4, `libs/domains/admins`):
+  - admins are local accounts, separate from the application's users: email, password, role. Passwords are stored as a scrypt hash only (`N = 2^15`, `r = 8`, `p = 1`, the parameters kept with each hash), from 12 to 256 characters;
+  - each role holds a fixed set of admin scopes: `owner` and `admin` every admin scope and every runtime scope to delegate to a new API key; `read-only` the read scopes only, and nothing to delegate;
+  - **first run:** while no admin exists, each API replica issues a one-time setup token at start and writes it to its logs (warn level). `POST /v1/admin/setup` with one of them creates the owner, under an advisory lock: the first success spends every token, and none is issued or accepted once an admin exists. Whoever reaches the console first cannot claim the instance without the logs;
+  - **sign-in** (`POST /v1/admin/session`): an unknown email and a wrong password give the same answer after the same work; attempts are limited per address (30 per 15 minutes, the TCP peer's) and per email (10 per 15 minutes). Sign-in and setup accept JSON only, which a cross-site form cannot send;
+  - the **session** is a 256-bit random token in the `__Host-platform-console` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/`, no domain), stored as its SHA-256 digest only. It ends after 12 hours without a request, after 7 days in any case, and at sign-out;
+  - **CSRF:** every request with the cookie whose method is not `GET`, `HEAD` or `OPTIONS` sends the session's CSRF token in `x-csrf-token`: an HMAC of the session token, returned at sign-in and by `GET /v1/admin/session`, compared in constant time;
+  - with `CONSOLE_HOST` set, the console, its session routes and the admin API answer only on that host (`404` elsewhere);
+- **admin access tokens** (transitional, until their removal: ADR-015 § 5) still open the admin API. Platform is an OAuth resource server: it verifies short-lived JWT access tokens (RFC 9068) locally, against the trust policy shipped with the release (`apps/api/admin-trust-policy.json`: issuer, key source, algorithms, audience prefix, accepted principals). Neither the environment nor a token can change it: `jku`, `x5u` or `x5c` headers are never followed, only the policy's key source is fetched, and its keys are kept while the issuer is unreachable, at most 1 hour after the last successful refresh, then every admin token is refused (fail closed, never open). A delegated token's acting service is the client that obtained it (`act.sub = client_id`, no actor chain). A token must target this instance and only it (a single `aud`, built from `INSTANCE_ID`; a list is refused), last at most 10 minutes and hold the route's scope. The instance identifier is recorded by the first migration job and immutable afterwards: the migration job (before applying anything), the API and the worker refuse to start when the configured `INSTANCE_ID` differs;
 - **API keys**, created through the admin API, protect the runtime API.
 
-Transitional: the **admin secret** (`ADMIN_SECRET`), when configured, is still accepted with every admin scope until the delegation issuer exists (ADR-013 § 13).
+Transitional: the **admin secret** (`ADMIN_SECRET`), when configured, is still accepted with every admin scope until its removal (ADR-015 § 5).
 
 API keys:
 
@@ -137,7 +145,7 @@ API keys:
 - are compared through their hash, never in clear;
 - hold **scopes** (ADR-013 § 8): each runtime route requires one, and a key without it is refused (`403`); a key holds only the scopes it lists, never "every scope";
 - may expire (`expiresAt`); expired keys are refused like revoked ones;
-- are delegations: an admin token creates a key only with the runtime scopes it may explicitly delegate (`admin.api-keys.grant.<scope>`), enforced in the use case;
+- are delegations: an admin creates a key only with the runtime scopes their credential may explicitly delegate (`admin.api-keys.grant.<scope>`, given by the role for a console session), enforced in the use case;
 - can be revoked; revoked keys are kept for audit and always rejected;
 - are never logged.
 
@@ -149,7 +157,8 @@ This is the current state. The target is ADR-013, before the first paying custom
 Sessions at rest (ADR-013 § 9): Better Auth's session tokens are stored only as `sha256:<hex>` of the token, through a wrapper of its database adapter (`hashed-session-tokens.ts`). The opaque token is returned once to the caller and never stored; a value read from the database and presented as a token is hashed again and matches nothing. Revocation on password reset and sign-out are unchanged. Platform's first deployed release already hashes sessions; the migration that introduced it only hashes the sessions of development databases in place. A release that ignores the hashing is **never an approved rollback target**: it would look sessions up by the value it reads, so it would accept a stored hash as a session token.
 
 Security audit log (ADR-013 § 10): `security_audit_events`, append only (a trigger refuses updates and deletions).
-- Every admin operation that passed authentication is recorded, success or failure: event, route and resource, status, request id, the credential (`admin_token` with issuer, subject, client, acting service, audience and `jti`; or the transitional `admin_secret`), the scope that authorized it.
+- Every admin operation that passed authentication is recorded, success or failure: event, route and resource, status, request id, the credential (`admin_session` with the admin account as subject and the session as token id; `admin_token` with issuer, subject, client, acting service, audience and `jti`; or the transitional `admin_secret`), the scope that authorized it.
+- The console's sessions: the first run (`admin.setup_completed`, refused attempts included), sign-ins (`admin.signed_in`, `admin.sign_in_failed` with the email tried) and sign-outs (`admin.signed_out`).
 - An authenticated admin credential refused for lacking the route's scope is recorded too (`admin.access_denied`, with the missing scope), before the route runs.
 - Creating a key records the delegation (requested, delegable and granted scopes, expiry); revoking it, the key.
 - Authentication failures are counted wherever they are refused (the guard, or the identity domain: wrong password or code, invalid session or reset token), apart for the calling service (per caller address) and the person (per visitor address); more than 20 within 10 minutes are recorded once per window.
@@ -234,6 +243,8 @@ Covered outputs:
 - a webhook's `lastError`, reduced before it is stored;
 - Better Auth's own log lines (its text is never written: a fixed message, the level, reduced errors, the count of other arguments);
 - the migration job's and billing-stripe's JSON lines.
+
+One secret is logged on purpose: the first-run setup token (ADR-015 § 4), once per API start while the instance has no admin. It creates the owner once, then no token works.
 
 Not covered here: email job payloads stored by pg-boss hold short-lived secrets in clear (verification codes, reset and invitation URLs): a storage question, tracked in #88.
 

@@ -1,7 +1,11 @@
 import 'reflect-metadata';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { loadApiConfig } from '@pilo-platform/config';
-import { ADMIN_SECURITY_SCHEME, API_KEY_SECURITY_SCHEME } from '@pilo-platform/http';
+import {
+  ADMIN_SECURITY_SCHEME,
+  ADMIN_SESSION_SECURITY_SCHEME,
+  API_KEY_SECURITY_SCHEME,
+} from '@pilo-platform/http';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV, OPENAPI_TAG_GROUPS } from './api.constants.js';
@@ -17,11 +21,17 @@ interface Operation {
 
 const GROUP_OF_SCHEME: Record<string, string> = {
   [ADMIN_SECURITY_SCHEME]: 'Admin API',
+  [ADMIN_SESSION_SECURITY_SCHEME]: 'Admin API',
   [API_KEY_SECURITY_SCHEME]: 'Runtime API',
 };
 const groupOfTag = new Map<string, string>(
   OPENAPI_TAG_GROUPS.flatMap((group) => group.tags.map((tag) => [tag.name, group.name] as const)),
 );
+
+// Without a credential, the console's sign-in and first run belong to the admin API (ADR-015 § 4);
+// any other operation is public.
+const groupWithoutCredential = (id: string) =>
+  id.split(' ')[1]?.startsWith('/v1/admin/') ? 'Admin API' : 'Public';
 
 // The area of an admin scope, e.g. `api-keys` in `admin.api-keys.manage`.
 const areaTag = (scope: string) => scope.split('.')[1];
@@ -61,7 +71,9 @@ describe('API reference groups', () => {
       operations.filter(
         (operation) =>
           groupOfTag.get(operation.tags[0] ?? '') !==
-          (operation.scheme ? GROUP_OF_SCHEME[operation.scheme] : 'Public'),
+          (operation.scheme
+            ? GROUP_OF_SCHEME[operation.scheme]
+            : groupWithoutCredential(operation.id)),
       ),
     ).toEqual([]);
   });

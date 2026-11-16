@@ -11,7 +11,10 @@ RUN="platform-acceptance-$$"
 NETWORK="$RUN"
 PORT="${ACCEPTANCE_PORT:-3299}"
 ENV_FILE="$(mktemp)"
-ADMIN_SECRET="acceptance-admin-secret-0123456789abcdef"
+# The owner the acceptance creates at first run, with the setup token the API logs (ADR-015 § 4).
+OWNER_EMAIL="owner@acceptance.test"
+OWNER_PASSWORD="acceptance-owner-password"
+SESSION_COOKIE="__Host-platform-console"
 INSTANCE_ID="ins_acceptance"
 POLICY="$(dirname "$0")/../apps/api/admin-trust-policy.json"
 # Runtime hardening Control applies (ADR-011 § 13, #97): read-only root filesystem, no Linux
@@ -64,7 +67,6 @@ psql_admin -d platform -c "grant usage on schema public, pgboss to app;
 cat > "$ENV_FILE" << ENV
 DATABASE_URL=postgres://app:app@$RUN-db:5432/platform
 ENCRYPTION_KEY=bG9jYWwtZGV2ZWxvcG1lbnQta2V5LWNoYW5nZS1tZSE=
-ADMIN_SECRET=$ADMIN_SECRET
 INSTANCE_ID=$INSTANCE_ID
 AUTH_SECRET=acceptance-auth-secret-0123456789abcdef0123
 LOG_LEVEL=warn
@@ -101,16 +103,39 @@ for _ in $(seq 1 120); do
 done
 [ -n "$ready" ] || fail "api not ready"
 
-echo "3. an authenticated request reads the database"
-status="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $ADMIN_SECRET" \
-  "http://127.0.0.1:$PORT/v1/admin/organizations/settings")"
+echo "3. first run: the setup token from the logs creates the owner, whose session reads the database"
+setup_token="$(docker logs "$RUN-api" 2>&1 | grep -oE 'setup token: [A-Za-z0-9_-]+' | head -1 | cut -d' ' -f3)"
+[ -n "$setup_token" ] || fail "no setup token in the api logs"
+setup_headers="$(mktemp)"
+setup_body="$(curl -s -D "$setup_headers" -H 'content-type: application/json' \
+  -d "{\"token\":\"$setup_token\",\"email\":\"$OWNER_EMAIL\",\"name\":\"Owner\",\"password\":\"$OWNER_PASSWORD\"}" \
+  "http://127.0.0.1:$PORT/v1/admin/setup")"
+session="$(grep -i "^set-cookie: $SESSION_COOKIE=" "$setup_headers" | head -1 | sed -E "s/^[^=]*=([^;]*).*/\1/")"
+rm -f "$setup_headers"
+[ -n "$session" ] || fail "setup opened no session: $setup_body"
+csrf_token="$(echo "$setup_body" | grep -oE '"csrfToken":"[^"]+"' | cut -d'"' -f4)"
+[ -n "$csrf_token" ] || fail "setup returned no CSRF token: $setup_body"
+admin_get() { curl -s -H "Cookie: $SESSION_COOKIE=$session" "$@"; }
+status="$(admin_get -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/v1/admin/organizations/settings")"
 [ "$status" = 200 ] || fail "admin request answered $status"
+status="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' \
+  -d "{\"token\":\"$setup_token\",\"email\":\"again@acceptance.test\",\"name\":\"Again\",\"password\":\"$OWNER_PASSWORD\"}" \
+  "http://127.0.0.1:$PORT/v1/admin/setup")"
+[ "$status" = 409 ] || fail "a spent setup token answered $status"
+status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Cookie: $SESSION_COOKIE=$session" \
+  -H 'content-type: application/json' -d '{"code":"ACCEPTANCE"}' \
+  "http://127.0.0.1:$PORT/v1/admin/early-access/profiles")"
+[ "$status" = 403 ] || fail "a change without the CSRF token answered $status"
+status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Cookie: $SESSION_COOKIE=$session" \
+  -H "x-csrf-token: $csrf_token" -H 'content-type: application/json' -d '{"code":"ACCEPTANCE"}' \
+  "http://127.0.0.1:$PORT/v1/admin/early-access/profiles")"
+[ "$status" = 201 ] || fail "a change with the CSRF token answered $status"
 
 if [ -n "$ADAPTER_IMAGE" ]; then
   echo "3b. platform reaches its billing-stripe adapter over mTLS (protocol v1)"
   adapters=""
   for _ in $(seq 1 20); do
-    adapters="$(curl -s -H "Authorization: Bearer $ADMIN_SECRET" "http://127.0.0.1:$PORT/v1/admin/billing/adapters")"
+    adapters="$(admin_get "http://127.0.0.1:$PORT/v1/admin/billing/adapters")"
     if echo "$adapters" | grep -q '"compatible":true'; then break; fi
     sleep 0.5
   done

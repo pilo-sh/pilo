@@ -64,6 +64,9 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
+      '@pilo-platform/admins':
+        specifier: workspace:*
+        version: link:../../libs/domains/admins
       '@pilo-platform/api-keys':
         specifier: workspace:*
         version: link:../../libs/domains/api-keys
@@ -305,6 +308,46 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+
+  libs/domains/admins:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.3.2
+        version: 12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/swagger':
+        specifier: ^12.0.2
+        version: 12.0.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      '@pilo-platform/database':
+        specifier: workspace:^
+        version: link:../../shared/database
+      '@pilo-platform/http':
+        specifier: workspace:^
+        version: link:../../shared/http
+      '@pilo-platform/ids':
+        specifier: workspace:^
+        version: link:../../shared/ids
+      '@pilo-platform/rate-limit':
+        specifier: workspace:^
+        version: link:../../shared/rate-limit
+      drizzle-orm:
+        specifier: ^0.45.3
+        version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pilo-platform/testing':
+        specifier: workspace:^
+        version: link:../../shared/testing
+      '@types/express':
+        specifier: ^5.0.6
+        version: 5.0.6
 
   libs/domains/api-keys:
     dependencies:
@@ -7767,7 +7810,7 @@ snapshots:
   '@emnapi/core@1.4.5':
     dependencies:
       '@emnapi/wasi-threads': 1.0.4
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@emnapi/core@2.0.0-beta.2':
     dependencies:
@@ -7782,7 +7825,7 @@ snapshots:
 
   '@emnapi/runtime@1.4.5':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@emnapi/runtime@2.0.0-beta.2':
     dependencies:
@@ -7791,7 +7834,7 @@ snapshots:
 
   '@emnapi/wasi-threads@1.0.4':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@emnapi/wasi-threads@1.2.2':
     dependencies:
@@ -9644,7 +9687,7 @@ snapshots:
 
   '@tybys/wasm-util@0.9.0':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@types/body-parser@1.19.6':
     dependencies:
@@ -12818,7 +12861,7 @@ snapshots:
 
   rxjs@7.8.2:
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   safe-buffer@5.1.2: {}
 

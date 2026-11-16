@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import type { RouteAudience } from '@pilo-platform/http';
 
 // Nest injection token of the validated ApiConfig.
 export const API_CONFIG = Symbol('API_CONFIG');
@@ -24,10 +25,28 @@ export const UNVERSIONED_ROUTES = [
 
 export const BEARER_SCHEME = 'Bearer';
 
+// Audiences the instance guard authenticates; `public` routes pass, any other is refused.
+export const GUARDED_AUDIENCES: readonly RouteAudience[] = [
+  'admin',
+  'admin-session',
+  'admin-public',
+  'runtime',
+];
+// The console's audiences: they answer on CONSOLE_HOST only, when it is set (ADR-015 § 2).
+export const CONSOLE_AUDIENCES: readonly RouteAudience[] = [
+  'admin',
+  'admin-session',
+  'admin-public',
+];
+// Methods that change nothing: no CSRF token required.
+export const SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
+
 export const API_ERROR_CODES = {
   unauthenticated: 'UNAUTHENTICATED',
   insufficientScope: 'INSUFFICIENT_SCOPE',
   forbidden: 'FORBIDDEN',
+  csrfTokenInvalid: 'CSRF_TOKEN_INVALID',
+  unsupportedMediaType: 'UNSUPPORTED_MEDIA_TYPE',
   notFound: 'NOT_FOUND',
   rateLimited: 'RATE_LIMITED',
   notReady: 'NOT_READY',
@@ -220,6 +239,11 @@ export const OPENAPI_TAG_GROUPS = [
   {
     name: 'Admin API',
     tags: [
+      {
+        name: 'Admin · Console session',
+        description:
+          "The console's first run, sign-in and session, on the console's host only. The session is an HttpOnly cookie; every unsafe request with it sends the session's CSRF token in `x-csrf-token`.",
+      },
       {
         name: 'Admin · Catalog',
         description:
