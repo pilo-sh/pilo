@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo-platform/database';
 import type { AdminRepository } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
@@ -11,6 +11,20 @@ export class PostgresAdminRepository implements AdminRepository {
   async hasAny(): Promise<boolean> {
     const rows = await this.db.select({ id: admins.id }).from(admins).limit(1);
     return rows.length > 0;
+  }
+
+  async list(): Promise<Admin[]> {
+    const rows = await this.db.select().from(admins).orderBy(asc(admins.createdAt), asc(admins.id));
+    return rows.map(toAdmin);
+  }
+
+  async insert(admin: Admin): Promise<boolean> {
+    const inserted = await this.db
+      .insert(admins)
+      .values(toAdminRow(admin))
+      .onConflictDoNothing({ target: admins.email })
+      .returning({ id: admins.id });
+    return inserted.length > 0;
   }
 
   async findById(id: string): Promise<Admin | null> {

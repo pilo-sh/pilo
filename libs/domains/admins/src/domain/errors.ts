@@ -27,3 +27,33 @@ export class AdminSetupTokenInvalidError extends Error {
     this.name = 'AdminSetupTokenInvalidError';
   }
 }
+
+export class AdminNotFoundError extends Error {
+  constructor() {
+    super('Admin not found');
+    this.name = 'AdminNotFoundError';
+  }
+}
+
+export class AdminEmailTakenError extends Error {
+  constructor() {
+    super('An admin already has this email address');
+    this.name = 'AdminEmailTakenError';
+  }
+}
+
+// The instance always keeps at least one owner: the last one is neither removed nor demoted.
+export class AdminLastOwnerError extends Error {
+  constructor() {
+    super('The instance keeps at least one owner');
+    this.name = 'AdminLastOwnerError';
+  }
+}
+
+// Changing one's own password requires the current one.
+export class AdminPasswordInvalidError extends Error {
+  constructor() {
+    super('The current password is not right');
+    this.name = 'AdminPasswordInvalidError';
+  }
+}

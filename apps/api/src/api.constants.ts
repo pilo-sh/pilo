@@ -245,6 +245,11 @@ export const OPENAPI_TAG_GROUPS = [
           "The console's first run, sign-in and session, on the console's host only. The session is an HttpOnly cookie; every unsafe request with it sends the session's CSRF token in `x-csrf-token`.",
       },
       {
+        name: 'Admin · Admins',
+        description:
+          "The instance's admins and their roles; at least one owner always remains. `admin.admins.read` / `admin.admins.manage` (owners only).",
+      },
+      {
         name: 'Admin · Catalog',
         description:
           'Offers, prices, groups, markets, translations. `admin.catalog.read` / `admin.catalog.write`.',

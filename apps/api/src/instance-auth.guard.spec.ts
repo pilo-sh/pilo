@@ -361,6 +361,38 @@ describe('InstanceAuthGuard with console sessions (ADR-015 § 4)', () => {
     );
   });
 
+  it('lets owners alone manage the instance admins', async () => {
+    const { guard: instance } = guard(null);
+    const manage = (role: string) =>
+      instance.canActivate(
+        contextFor(
+          admin('admin.admins.manage'),
+          undefined,
+          {},
+          {},
+          withSession(`session-${role}`, {
+            method: 'POST',
+            headers: { 'x-csrf-token': `csrf-${role}` },
+          }),
+        ),
+      );
+    await expect(manage('owner')).resolves.toBe(true);
+    await expect(manage('admin')).rejects.toMatchObject({
+      status: 403,
+      code: 'INSUFFICIENT_SCOPE',
+    });
+    await expect(manage('read-only')).rejects.toMatchObject({ status: 403 });
+    // Every role lists them.
+    for (const role of ['owner', 'admin', 'read-only']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(
+          contextFor(admin('admin.admins.read'), undefined, {}, {}, withSession(`session-${role}`)),
+        ),
+      ).resolves.toBe(true);
+    }
+  });
+
   it('refuses an admin route without a declared scope to every role', async () => {
     const { guard: instance } = guard(null);
     await expect(
