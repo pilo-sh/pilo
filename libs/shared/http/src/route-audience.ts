@@ -3,6 +3,7 @@ import { METHOD_METADATA } from '@nestjs/common/constants.js';
 import { ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import {
   ADMIN_AREA_TAGS,
+  ADMIN_SESSION_SECURITY_SCHEME,
   ADMIN_FORBIDDEN_DESCRIPTION,
   ADMIN_READ_METHODS,
   ADMIN_SCOPE_PATTERN,
@@ -121,4 +122,19 @@ export function DataRoute(): ClassDecorator {
 // webhooks (authenticated by their signature). The route declarations spec lists them.
 export function PublicRoute(): ReturnType<typeof applyDecorators> {
   return SetMetadata(ROUTE_AUDIENCE_METADATA, 'public' satisfies RouteAudience);
+}
+
+// The console's own session routes (ADR-015 § 4): any signed-in admin, whatever their role. They
+// require no admin scope: they act on the session itself (who is signed in, signing out).
+export function AdminSessionRoute(): ReturnType<typeof applyDecorators> {
+  return applyDecorators(
+    SetMetadata(ROUTE_AUDIENCE_METADATA, 'admin-session' satisfies RouteAudience),
+    ApiSecurity(ADMIN_SESSION_SECURITY_SCHEME),
+  );
+}
+
+// The console's sign-in and first run: no credential, on the console's host only. The route
+// declarations spec lists them.
+export function AdminPublicRoute(): ReturnType<typeof applyDecorators> {
+  return SetMetadata(ROUTE_AUDIENCE_METADATA, 'admin-public' satisfies RouteAudience);
 }

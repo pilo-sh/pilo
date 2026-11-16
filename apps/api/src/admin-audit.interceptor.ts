@@ -12,22 +12,25 @@ import { HTTP_CODE_METADATA } from '@nestjs/common/constants.js';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { catchError, concatMap, from, type Observable, throwError } from 'rxjs';
+import type { AuthenticatedAdmin } from '@pilo-platform/admins';
 import {
   AUDIT_EVENTS,
   AUDIT_LOG,
+  type AuditActor,
   type AuditDetails,
   type AuditEventName,
   type AuditLog,
   type AuditResult,
 } from '@pilo-platform/audit';
 import {
+  ADMIN_ACCOUNT_LOCAL,
   AUDIT_DETAILS_LOCAL,
   AUDIT_EVENT_LOCAL,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_SCOPE_METADATA,
 } from '@pilo-platform/http';
 import { RateLimitExceededError } from '@pilo-platform/rate-limit';
-import { adminActorOf } from './admin-actor.js';
+import { adminActorOf, adminSessionActorOf } from './admin-actor.js';
 import { ADMIN_PRINCIPAL_LOCAL } from './api.constants.js';
 import type { AdminPrincipal } from './api.types.js';
 import { requestIdOf } from './request-id.js';
@@ -41,10 +44,24 @@ function statusOf(error: unknown): number {
   return error instanceof RateLimitExceededError ? 429 : 500;
 }
 
+// The console session, the admin token, or the transitional admin secret on an admin route; no one
+// on a failed sign-in.
+function actorOf(locals: Record<string, unknown>, adminRoute: boolean): AuditActor | null {
+  const account = locals[ADMIN_ACCOUNT_LOCAL] as AuthenticatedAdmin | undefined;
+  if (account) {
+    return adminSessionActorOf(account);
+  }
+  return adminRoute
+    ? adminActorOf(locals[ADMIN_PRINCIPAL_LOCAL] as AdminPrincipal | undefined)
+    : null;
+}
+
 // Records every admin operation that passed the instance guard in the security audit log
 // (ADR-013 § 10), whether it succeeds or fails: who (from the credential), the scope that
 // authorized it, the route and resource, the result. Controllers may name a more precise event
-// and add details (AuditTrailOf). A failure to record is logged, never hidden from operators.
+// and add details (AuditTrailOf). The console's session routes (sign-in, first run, sign-out) are
+// recorded when they name their event (ADR-015 § 4). A failure to record is logged, never hidden
+// from operators.
 @Injectable()
 export class AdminAuditInterceptor implements NestInterceptor {
   private readonly logger = new Logger('AdminAuditInterceptor');
@@ -59,10 +76,16 @@ export class AdminAuditInterceptor implements NestInterceptor {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (audience !== 'admin') {
+    const named = () =>
+      context.switchToHttp().getResponse<Response>().locals[AUDIT_EVENT_LOCAL] !== undefined;
+    if (audience !== 'admin' && audience !== 'admin-session' && audience !== 'admin-public') {
       return next.handle();
     }
-    const record = (status: number, result: AuditResult) => this.record(context, status, result);
+    // Session routes name their event in the handler, before it can fail.
+    const record = (status: number, result: AuditResult) =>
+      audience === 'admin' || named()
+        ? this.record(context, status, result, audience === 'admin')
+        : Promise.resolve();
     return next.handle().pipe(
       concatMap((value) => from(record(this.successStatus(context), 'success').then(() => value))),
       catchError((error: unknown) =>
@@ -84,6 +107,7 @@ export class AdminAuditInterceptor implements NestInterceptor {
     context: ExecutionContext,
     status: number,
     result: AuditResult,
+    adminRoute: boolean,
   ): Promise<void> {
     const http = context.switchToHttp();
     const request = http.getRequest<Request>();
@@ -100,7 +124,7 @@ export class AdminAuditInterceptor implements NestInterceptor {
         result,
         status,
         requestId,
-        actor: adminActorOf(response.locals[ADMIN_PRINCIPAL_LOCAL] as AdminPrincipal | undefined),
+        actor: actorOf(response.locals, adminRoute),
         requiredScope:
           this.reflector.get<string | undefined>(ROUTE_SCOPE_METADATA, context.getHandler()) ??
           null,

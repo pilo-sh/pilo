@@ -1,6 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
-import { ADMIN_SECURITY_SCHEME, API_KEY_SECURITY_SCHEME } from '@pilo-platform/http';
+import { ADMIN_SESSION_COOKIE } from '@pilo-platform/admins';
+import {
+  ADMIN_SECURITY_SCHEME,
+  ADMIN_SESSION_SECURITY_SCHEME,
+  API_KEY_SECURITY_SCHEME,
+} from '@pilo-platform/http';
 import { API_VERSION, OPENAPI_TAG_GROUPS, OPENAPI_VERSION } from './api.constants.js';
 
 function parameterKey(parameter: unknown): string {
@@ -25,7 +30,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setOpenAPIVersion(OPENAPI_VERSION)
     .setTitle('Platform API')
     .setDescription(
-      'API of a Platform instance. `/v1/admin/*` routes require a short-lived admin access token (RFC 9068) issued for this instance by the trusted issuer, holding the scope each route lists (ADR-013); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.',
+      "API of a Platform instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists; other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
     )
     .setVersion(API_VERSION)
     .addBearerAuth(
@@ -34,9 +39,19 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
         scheme: 'bearer',
         bearerFormat: 'JWT',
         description:
-          'Admin access token (RFC 9068, `typ: at+jwt`): issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires.',
+          'Transitional, until its removal (ADR-015 § 5). Admin access token (RFC 9068, `typ: at+jwt`): issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires.',
       },
       ADMIN_SECURITY_SCHEME,
+    )
+    .addCookieAuth(
+      ADMIN_SESSION_COOKIE,
+      {
+        type: 'apiKey',
+        in: 'cookie',
+        description:
+          "The console's session cookie, set at sign-in (`POST /v1/admin/session`). The admin's role (owner, admin, read-only) gives the admin scopes it holds; every unsafe request also sends the session's CSRF token in `x-csrf-token`.",
+      },
+      ADMIN_SESSION_SECURITY_SCHEME,
     )
     .addBearerAuth(
       {

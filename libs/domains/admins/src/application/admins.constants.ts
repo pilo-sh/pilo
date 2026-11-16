@@ -1,0 +1,21 @@
+// Nest injection tokens of the admins domain's ports.
+export const ADMIN_REPOSITORY = Symbol('ADMIN_REPOSITORY');
+export const ADMIN_SESSION_REPOSITORY = Symbol('ADMIN_SESSION_REPOSITORY');
+export const ADMIN_SETUP_STORE = Symbol('ADMIN_SETUP_STORE');
+export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
+export const SECRET_TOKENS = Symbol('SECRET_TOKENS');
+
+const FIFTEEN_MINUTES_IN_SECONDS = 15 * 60;
+
+// Sign-in and setup are reachable without a credential: their attempts are limited (ADR-015 § 4).
+// The address is the TCP peer's, which behind a proxy may be shared: the per-email limit holds
+// whatever the address.
+export const ADMIN_RATE_LIMITS = {
+  signInPerIp: { name: 'admins.sign-in.ip', limit: 30, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
+  signInPerEmail: {
+    name: 'admins.sign-in.email',
+    limit: 10,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  setupPerIp: { name: 'admins.setup.ip', limit: 10, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
+};

@@ -16,7 +16,12 @@ export const AUDIT_EVENTS = {
 } as const;
 
 // The credential that performed the operation.
-export const AUDIT_CREDENTIALS = ['admin_token', 'admin_secret', 'api_key'] as const;
+export const AUDIT_CREDENTIALS = [
+  'admin_session',
+  'admin_token',
+  'admin_secret',
+  'api_key',
+] as const;
 
 export const AUDIT_RESULTS = ['success', 'failure'] as const;
 

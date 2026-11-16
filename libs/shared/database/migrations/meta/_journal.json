@@ -183,6 +183,13 @@
       "when": 1791614383199,
       "tag": "0025_application_data",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794825894228,
+      "tag": "0026_admin_accounts",
+      "breakpoints": true
     }
   ]
 }

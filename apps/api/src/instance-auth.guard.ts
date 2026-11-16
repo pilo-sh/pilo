@@ -8,10 +8,18 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
+import {
+  ADMIN_CSRF_HEADER,
+  ADMIN_ROLE_SCOPES,
+  AuthenticateAdminSession,
+  adminSessionTokenOf,
+  type AuthenticatedAdmin,
+} from '@pilo-platform/admins';
 import { AuthenticateApiKey } from '@pilo-platform/api-keys';
-import { AUDIT_EVENTS, AUDIT_LOG, type AuditLog } from '@pilo-platform/audit';
+import { AUDIT_EVENTS, AUDIT_LOG, type AuditActor, type AuditLog } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
 import {
+  ADMIN_ACCOUNT_LOCAL,
   ROUTE_SCOPE_METADATA,
   API_KEY_ID_LOCAL,
   HttpError,
@@ -23,15 +31,17 @@ import {
   type RouteAudience,
   type RuntimeGrants,
 } from '@pilo-platform/http';
-import { adminActorOf } from './admin-actor.js';
+import { adminActorOf, adminSessionActorOf } from './admin-actor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import {
   ADMIN_PRINCIPAL_LOCAL,
   API_CONFIG,
   API_ERROR_CODES,
   BEARER_SCHEME,
+  CONSOLE_AUDIENCES,
+  GUARDED_AUDIENCES,
+  SAFE_METHODS,
 } from './api.constants.js';
-import type { AdminPrincipal } from './api.types.js';
 import { requestIdOf } from './request-id.js';
 import { safeError } from '@pilo-platform/redaction';
 
@@ -48,6 +58,10 @@ function unauthenticated(): HttpError {
   return new HttpError(401, API_ERROR_CODES.unauthenticated, 'Missing or invalid credentials');
 }
 
+function notFound(): HttpError {
+  return new HttpError(404, API_ERROR_CODES.notFound, 'Not found');
+}
+
 function insufficientScope(): HttpError {
   return new HttpError(
     403,
@@ -56,9 +70,11 @@ function insufficientScope(): HttpError {
   );
 }
 
-// Authenticates every request according to the route audience (ADR-013 § 1, docs/SECURITY.md):
-// admin routes need an admin token holding the route's scope, runtime routes a usable API key
-// holding it.
+// Authenticates every request according to the route audience (ADR-013 § 1, ADR-015 § 4,
+// docs/SECURITY.md): admin routes need a console session (or an admin token) whose scopes hold the
+// route's, runtime routes a usable API key holding it. The console's routes (admin, session,
+// sign-in) answer on the console's host only when it is set, and a request made with the session
+// cookie that changes something carries the session's CSRF token.
 // Default deny (ADR-013 § 7): a route that declares no audience is refused to everyone.
 // An authenticated admin credential refused for lacking the route's scope is recorded in the security
 // audit log here (ADR-013 § 10): the audit interceptor only sees requests the guard let through.
@@ -72,8 +88,9 @@ export class InstanceAuthGuard implements CanActivate {
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AuthenticateApiKey) private readonly authenticateApiKey: AuthenticateApiKey,
     @Inject(AdminTokenVerifier) private readonly adminTokens: AdminTokenVerifier,
+    @Inject(AuthenticateAdminSession) private readonly adminSessions: AuthenticateAdminSession,
     @Inject(AUDIT_LOG) private readonly audit: AuditLog,
-    @Inject(API_CONFIG) config: ApiConfig,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {
     this.adminSecretDigest =
       config.adminSecret === undefined ? undefined : digest(config.adminSecret);
@@ -87,17 +104,33 @@ export class InstanceAuthGuard implements CanActivate {
     if (audience === 'public') {
       return true;
     }
-    if (audience !== 'admin' && audience !== 'runtime') {
+    if (audience === undefined || !GUARDED_AUDIENCES.includes(audience)) {
       throw new HttpError(403, API_ERROR_CODES.forbidden, 'This route accepts no credential');
     }
 
     const http = context.switchToHttp();
-    const token = bearerToken(http.getRequest<Request>());
+    const request = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
+    if (CONSOLE_AUDIENCES.includes(audience)) {
+      this.assertConsoleHost(request);
+    }
+    if (audience === 'admin-public') {
+      // A cross-site form can post urlencoded or text bodies without a preflight, never JSON.
+      if (!SAFE_METHODS.includes(request.method) && !request.is('application/json')) {
+        throw new HttpError(415, API_ERROR_CODES.unsupportedMediaType, 'A JSON body is required');
+      }
+      return true;
+    }
+    const token = bearerToken(request);
+    if (audience !== 'runtime') {
+      // Transitional (ADR-013 § 13): an admin token or the admin secret still opens admin routes
+      // until they are removed (ADR-015 § 5).
+      return audience === 'admin' && token
+        ? this.authorizeAdmin(context, token, response)
+        : this.authorizeSession(context, audience, request, response);
+    }
     if (!token) {
       throw unauthenticated();
-    }
-    if (audience === 'admin') {
-      return this.authorizeAdmin(context, token, http.getResponse<Response>());
     }
     const apiKey = await this.authenticateApiKey.execute(token);
     if (!apiKey) {
@@ -122,6 +155,54 @@ export class InstanceAuthGuard implements CanActivate {
     return this.reflector.get<string | undefined>(ROUTE_SCOPE_METADATA, context.getHandler());
   }
 
+  // With CONSOLE_HOST set, the console and the admin API do not exist on any other host.
+  private assertConsoleHost(request: Request): void {
+    const host = this.config.consoleHost;
+    if (host !== undefined && request.hostname !== host) {
+      throw notFound();
+    }
+  }
+
+  // A console session (ADR-015 § 4): the admin's role gives its scopes. Default deny: an admin
+  // route without a declared scope is refused to every role.
+  private async authorizeSession(
+    context: ExecutionContext,
+    audience: RouteAudience,
+    request: Request,
+    response: Response,
+  ): Promise<boolean> {
+    const token = adminSessionTokenOf(request);
+    const admin = token === undefined ? null : await this.adminSessions.execute(token);
+    if (!admin) {
+      throw unauthenticated();
+    }
+    if (!SAFE_METHODS.includes(request.method) && !this.hasCsrfToken(request, admin)) {
+      throw new HttpError(
+        403,
+        API_ERROR_CODES.csrfTokenInvalid,
+        `A request changing something sends the session's CSRF token in ${ADMIN_CSRF_HEADER}`,
+      );
+    }
+    response.locals[ADMIN_ACCOUNT_LOCAL] = admin;
+    if (audience === 'admin-session') {
+      return true;
+    }
+    const scopes = ADMIN_ROLE_SCOPES[admin.role];
+    const scope = this.requiredScope(context);
+    if (scope === undefined || !scopes.includes(scope)) {
+      await this.recordAccessDenied(context, adminSessionActorOf(admin), scope);
+      throw insufficientScope();
+    }
+    const grants: RuntimeGrants = { scopes: grantableRuntimeScopes(scopes), everyDataScope: false };
+    response.locals[GRANTABLE_RUNTIME_SCOPES_LOCAL] = grants;
+    return true;
+  }
+
+  private hasCsrfToken(request: Request, admin: AuthenticatedAdmin): boolean {
+    const sent = request.header(ADMIN_CSRF_HEADER);
+    return sent !== undefined && timingSafeEqual(digest(sent), digest(admin.csrfToken));
+  }
+
   // Default deny (ADR-013 § 7): an admin route without a declared scope is refused to everyone.
   private async authorizeAdmin(
     context: ExecutionContext,
@@ -137,7 +218,7 @@ export class InstanceAuthGuard implements CanActivate {
       throw unauthenticated();
     }
     if (scope === undefined || (principal && !principal.scopes.includes(scope))) {
-      await this.recordAccessDenied(context, principal, scope);
+      await this.recordAccessDenied(context, adminActorOf(principal), scope);
       throw insufficientScope();
     }
     if (principal) {
@@ -163,7 +244,7 @@ export class InstanceAuthGuard implements CanActivate {
   // The missing scope is recorded as the required one: the scope that would have authorized it.
   private async recordAccessDenied(
     context: ExecutionContext,
-    principal: AdminPrincipal | undefined,
+    actor: AuditActor,
     scope: string | undefined,
   ): Promise<void> {
     const http = context.switchToHttp();
@@ -179,7 +260,7 @@ export class InstanceAuthGuard implements CanActivate {
         result: 'failure',
         status: 403,
         requestId,
-        actor: adminActorOf(principal),
+        actor,
         requiredScope: scope ?? null,
         details: {},
       });

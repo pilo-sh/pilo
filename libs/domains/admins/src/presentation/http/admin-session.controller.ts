@@ -1,0 +1,158 @@
+import { Body, Controller, Delete, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import {
+  ADMIN_ACCOUNT_LOCAL,
+  AdminPublicRoute,
+  AdminSessionRoute,
+  ApiErrorResponses,
+  type AuditTrail,
+  AuditTrailOf,
+  ZodValidationPipe,
+} from '@pilo-platform/http';
+import type { AuthenticatedAdmin, OpenedAdminSession } from '../../application/admins.types.js';
+import { CompleteSetup } from '../../application/complete-setup.js';
+import { GetSetupStatus } from '../../application/get-setup-status.js';
+import { SignInAdmin } from '../../application/sign-in-admin.js';
+import { SignOutAdmin } from '../../application/sign-out-admin.js';
+import { normalizeAdminEmail } from '../../domain/admin.js';
+import { ADMIN_AUDIT_EVENTS } from './admins.constants.js';
+import {
+  toAdminSessionResponse,
+  toAdminsHttpError,
+  toAuthenticatedAdmin,
+} from './admins.mapper.js';
+import {
+  ADMIN_SESSION_RESPONSE_OPENAPI,
+  COMPLETE_SETUP_OPENAPI,
+  completeSetupSchema,
+  SETUP_STATUS_RESPONSE_OPENAPI,
+  SIGN_IN_OPENAPI,
+  signInSchema,
+} from './admins.schemas.js';
+import type {
+  AdminSessionResponse,
+  CompleteSetupBody,
+  SetupStatusResponse,
+  SignInBody,
+} from './admins.types.js';
+import {
+  adminSessionTokenOf,
+  clearAdminSessionCookie,
+  setAdminSessionCookie,
+} from './session-cookie.js';
+
+// The console's sign-in, first run and session (ADR-015 § 4), on the console's host only. The
+// session token travels in an HttpOnly cookie; the CSRF token in the body, for the console's
+// script to send back.
+@ApiTags('Admin · Console session')
+@Controller('admin')
+export class AdminSessionController {
+  constructor(
+    @Inject(GetSetupStatus) private readonly setupStatus: GetSetupStatus,
+    @Inject(CompleteSetup) private readonly completeSetup: CompleteSetup,
+    @Inject(SignInAdmin) private readonly signIn: SignInAdmin,
+    @Inject(SignOutAdmin) private readonly signOut: SignOutAdmin,
+  ) {}
+
+  @Get('setup')
+  @AdminPublicRoute()
+  @ApiOperation({ summary: 'Whether the instance still needs its first admin' })
+  @ApiResponse({ status: 200, schema: SETUP_STATUS_RESPONSE_OPENAPI })
+  getSetup(): Promise<SetupStatusResponse> {
+    return this.setupStatus.execute();
+  }
+
+  @Post('setup')
+  @HttpCode(201)
+  @AdminPublicRoute()
+  @ApiOperation({
+    summary: 'Create the owner account with the setup token, and sign it in',
+    description: "Only while the instance has no admin. The token is written to the API's logs.",
+  })
+  @ApiBody({ schema: COMPLETE_SETUP_OPENAPI })
+  @ApiResponse({ status: 201, schema: ADMIN_SESSION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 409, 429)
+  async setup(
+    @Body(new ZodValidationPipe(completeSetupSchema)) body: CompleteSetupBody,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<AdminSessionResponse> {
+    audit.event(ADMIN_AUDIT_EVENTS.setupCompleted);
+    audit.details({ email: normalizeAdminEmail(body.email) });
+    try {
+      return this.opened(
+        await this.completeSetup.execute({ ...body, clientIp: clientIpOf(request) }),
+        response,
+      );
+    } catch (error) {
+      throw toAdminsHttpError(error);
+    }
+  }
+
+  @Post('session')
+  @HttpCode(201)
+  @AdminPublicRoute()
+  @ApiOperation({ summary: 'Sign in to the console' })
+  @ApiBody({ schema: SIGN_IN_OPENAPI })
+  @ApiResponse({ status: 201, schema: ADMIN_SESSION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 429)
+  async createSession(
+    @Body(new ZodValidationPipe(signInSchema)) body: SignInBody,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<AdminSessionResponse> {
+    audit.details({ email: normalizeAdminEmail(body.email) });
+    try {
+      const opened = await this.signIn.execute({ ...body, clientIp: clientIpOf(request) });
+      audit.event(ADMIN_AUDIT_EVENTS.signedIn);
+      return this.opened(opened, response);
+    } catch (error) {
+      audit.event(ADMIN_AUDIT_EVENTS.signInFailed);
+      throw toAdminsHttpError(error);
+    }
+  }
+
+  @Get('session')
+  @AdminSessionRoute()
+  @ApiOperation({ summary: 'The signed-in admin, and the CSRF token of their session' })
+  @ApiResponse({ status: 200, schema: ADMIN_SESSION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401)
+  getSession(@Res({ passthrough: true }) response: Response): AdminSessionResponse {
+    return toAdminSessionResponse(response.locals[ADMIN_ACCOUNT_LOCAL] as AuthenticatedAdmin);
+  }
+
+  @Delete('session')
+  @HttpCode(204)
+  @AdminSessionRoute()
+  @ApiOperation({ summary: 'Sign out of the console' })
+  @ApiResponse({ status: 204, description: 'Signed out: the session no longer works.' })
+  @ApiErrorResponses(401, 403)
+  async deleteSession(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<void> {
+    audit.event(ADMIN_AUDIT_EVENTS.signedOut);
+    const token = adminSessionTokenOf(request);
+    if (token) {
+      await this.signOut.execute(token);
+    }
+    clearAdminSessionCookie(response);
+  }
+
+  // The session cookie for the browser, the admin for the audit, the CSRF token for the script.
+  private opened(opened: OpenedAdminSession, response: Response): AdminSessionResponse {
+    setAdminSessionCookie(response, opened.token, opened.session.expiresAt);
+    const admin = toAuthenticatedAdmin(opened);
+    response.locals[ADMIN_ACCOUNT_LOCAL] = admin;
+    return toAdminSessionResponse(admin);
+  }
+}
+
+// The TCP peer: the console's browser, or the proxy in front of the instance.
+function clientIpOf(request: Request): string {
+  return request.socket.remoteAddress ?? 'unknown';
+}

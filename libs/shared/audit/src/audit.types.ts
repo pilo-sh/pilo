@@ -5,7 +5,8 @@ export type AuditCredential = (typeof AUDIT_CREDENTIALS)[number];
 export type AuditResult = (typeof AUDIT_RESULTS)[number];
 
 // Who acted, as the credential says (ADR-013 § 10). The subject is recorded as given by the issuer,
-// never linked to the instance's own users. Never a token, secret or credential value.
+// never linked to the instance's own users; for a console session, it is the admin account's id and
+// the token id the session's id (ADR-015 § 4). Never a token, secret or credential value.
 export interface AuditActor {
   credential: AuditCredential;
   issuer?: string;

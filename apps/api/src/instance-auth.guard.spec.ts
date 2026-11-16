@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { AuthenticateAdminSession, AuthenticatedAdmin } from '@pilo-platform/admins';
 import type { AuthenticateApiKey } from '@pilo-platform/api-keys';
 import type { AuditLog } from '@pilo-platform/audit';
 import type { ApiConfig } from '@pilo-platform/config';
@@ -11,12 +12,20 @@ import { InstanceAuthGuard } from './instance-auth.guard.js';
 
 const ADMIN_SECRET = 'guard-test-admin-secret-0123456789abcdef';
 
+interface RequestShape {
+  method?: string;
+  hostname?: string;
+  headers?: Record<string, string>;
+  json?: boolean;
+}
+
 // A request to a handler carrying the given route metadata, with the given bearer credential.
 function contextFor(
   metadata: Record<string, unknown>,
   credential?: string,
   params: Record<string, string> = {},
   locals: Record<string, unknown> = {},
+  shape: RequestShape = {},
 ): ExecutionContext {
   // Each context needs its own handler: route metadata is defined on it.
   // oxlint-disable-next-line consistent-function-scoping
@@ -25,13 +34,15 @@ function contextFor(
     Reflect.defineMetadata(key, value, handler);
   }
   const request = {
-    method: 'GET',
+    method: shape.method ?? 'GET',
+    hostname: shape.hostname ?? 'admin.example.test',
     originalUrl: '/v1/test',
     path: '/v1/test',
     ip: '203.0.113.1',
     params,
     header: (name: string) =>
-      name === 'authorization' && credential ? `Bearer ${credential}` : undefined,
+      name === 'authorization' && credential ? `Bearer ${credential}` : shape.headers?.[name],
+    is: () => (shape.json ? 'application/json' : false),
   };
   return {
     getHandler: () => handler,
@@ -40,7 +51,28 @@ function contextFor(
   } as unknown as ExecutionContext;
 }
 
-function guard(adminSecret: string | null = ADMIN_SECRET) {
+// Console sessions of the test: one per role.
+const SESSIONS: Record<string, AuthenticatedAdmin> = Object.fromEntries(
+  (['owner', 'admin', 'read-only'] as const).map((role) => [
+    `session-${role}`,
+    {
+      id: `adm_${role}`,
+      email: `${role}@example.test`,
+      name: role,
+      role,
+      sessionId: `ads_${role}`,
+      sessionExpiresAt: new Date('2100-01-01T00:00:00.000Z'),
+      csrfToken: `csrf-${role}`,
+    },
+  ]),
+);
+
+const withSession = (session: string, shape: RequestShape = {}): RequestShape => ({
+  ...shape,
+  headers: { cookie: `theme=dark; __Host-platform-console=${session}`, ...shape.headers },
+});
+
+function guard(adminSecret: string | null = ADMIN_SECRET, consoleHost?: string) {
   const apiKeys = {
     execute: vi.fn(async (secret: string) =>
       secret === 'sk_valid'
@@ -83,16 +115,19 @@ function guard(adminSecret: string | null = ADMIN_SECRET) {
           : undefined,
     ),
   };
+  const sessions = { execute: vi.fn(async (token: string) => SESSIONS[token] ?? null) };
   return {
     apiKeys,
     adminTokens,
     audit,
+    sessions,
     guard: new InstanceAuthGuard(
       new Reflector(),
       apiKeys as unknown as AuthenticateApiKey,
       adminTokens as unknown as AdminTokenVerifier,
+      sessions as unknown as AuthenticateAdminSession,
       audit as unknown as AuditLog,
-      { adminSecret: adminSecret ?? undefined } as ApiConfig,
+      { adminSecret: adminSecret ?? undefined, consoleHost } as ApiConfig,
     ),
   };
 }
@@ -251,5 +286,190 @@ describe('InstanceAuthGuard: application data authority (ADR-014 § 5)', () => {
       contextFor(admin('admin.api-keys.manage'), ADMIN_SECRET, {}, secret),
     );
     expect(secret['grantableRuntimeScopes']).toMatchObject({ everyDataScope: true });
+  });
+});
+
+describe('InstanceAuthGuard with console sessions (ADR-015 § 4)', () => {
+  const adminSession = { [ROUTE_AUDIENCE_METADATA]: 'admin-session' };
+  const adminPublic = { [ROUTE_AUDIENCE_METADATA]: 'admin-public' };
+
+  it('serves an admin route to a session whose role holds its scope', async () => {
+    const { guard: instance } = guard(null);
+    const locals: Record<string, unknown> = {};
+    await expect(
+      instance.canActivate(
+        contextFor(
+          admin('admin.catalog.read'),
+          undefined,
+          {},
+          locals,
+          withSession('session-read-only'),
+        ),
+      ),
+    ).resolves.toBe(true);
+    expect(locals['adminAccount']).toMatchObject({ id: 'adm_read-only', role: 'read-only' });
+    // A read-only admin delegates nothing to a new API key.
+    expect(locals['grantableRuntimeScopes']).toEqual({ scopes: [], everyDataScope: false });
+  });
+
+  it('lets owners and admins delegate every runtime scope, never a data scope', async () => {
+    const { guard: instance } = guard(null);
+    for (const role of ['owner', 'admin']) {
+      const locals: Record<string, unknown> = {};
+      // oxlint-disable-next-line no-await-in-loop
+      await instance.canActivate(
+        contextFor(
+          admin('admin.api-keys.manage'),
+          undefined,
+          {},
+          locals,
+          withSession(`session-${role}`, {
+            method: 'POST',
+            headers: { 'x-csrf-token': `csrf-${role}` },
+          }),
+        ),
+      );
+      expect(locals['grantableRuntimeScopes']).toMatchObject({
+        scopes: expect.arrayContaining(['users.act', 'usage.write', 'billing.manage']),
+        everyDataScope: false,
+      });
+    }
+  });
+
+  it('refuses a read-only session writing, and records it', async () => {
+    const { guard: instance, audit } = guard(null);
+    await expect(
+      instance.canActivate(
+        contextFor(
+          admin('admin.catalog.write'),
+          undefined,
+          {},
+          {},
+          withSession('session-read-only', {
+            method: 'POST',
+            headers: { 'x-csrf-token': 'csrf-read-only' },
+          }),
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'admin.access_denied',
+        actor: { credential: 'admin_session', subject: 'adm_read-only', tokenId: 'ads_read-only' },
+        requiredScope: 'admin.catalog.write',
+      }),
+    );
+  });
+
+  it('refuses an admin route without a declared scope to every role', async () => {
+    const { guard: instance } = guard(null);
+    await expect(
+      instance.canActivate(contextFor(admin(), undefined, {}, {}, withSession('session-owner'))),
+    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+  });
+
+  it('refuses an unknown, ended or missing session', async () => {
+    const { guard: instance } = guard(null);
+    for (const shape of [withSession('session-unknown'), {}, { headers: { cookie: 'other=1' } }]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(contextFor(admin('admin.catalog.read'), undefined, {}, {}, shape)),
+      ).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+    }
+  });
+
+  it('requires the session CSRF token on every unsafe method', async () => {
+    const { guard: instance } = guard(null);
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      for (const headers of [
+        {},
+        { 'x-csrf-token': 'csrf-admin' },
+        { 'x-csrf-token': '' },
+      ] as Record<string, string>[]) {
+        // oxlint-disable-next-line no-await-in-loop
+        await expect(
+          instance.canActivate(
+            contextFor(
+              admin('admin.catalog.write'),
+              undefined,
+              {},
+              {},
+              withSession('session-owner', { method, headers }),
+            ),
+          ),
+        ).rejects.toMatchObject({ status: 403, code: 'CSRF_TOKEN_INVALID' });
+      }
+    }
+    await expect(
+      instance.canActivate(
+        contextFor(
+          adminSession,
+          undefined,
+          {},
+          {},
+          withSession('session-owner', {
+            method: 'DELETE',
+            headers: { 'x-csrf-token': 'csrf-owner' },
+          }),
+        ),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it('serves a session route to any signed-in admin, never to an admin token or the secret', async () => {
+    const { guard: instance } = guard();
+    await expect(
+      instance.canActivate(
+        contextFor(adminSession, undefined, {}, {}, withSession('session-read-only')),
+      ),
+    ).resolves.toBe(true);
+    for (const credential of [ADMIN_SECRET, 'admin-token']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(contextFor(adminSession, credential)),
+      ).rejects.toMatchObject({
+        status: 401,
+      });
+    }
+  });
+
+  it('answers the console routes on the console host only, when it is set', async () => {
+    const { guard: instance, sessions } = guard(ADMIN_SECRET, 'admin.example.test');
+    const elsewhere = { hostname: 'api.example.test', json: true };
+    for (const [metadata, credential] of [
+      [admin('admin.catalog.read'), ADMIN_SECRET],
+      [adminSession, undefined],
+      [adminPublic, undefined],
+    ] as const) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(
+          contextFor(metadata, credential, {}, {}, withSession('session-owner', elsewhere)),
+        ),
+      ).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' });
+    }
+    expect(sessions.execute).not.toHaveBeenCalled();
+    await expect(
+      instance.canActivate(contextFor(admin('admin.catalog.read'), ADMIN_SECRET)),
+    ).resolves.toBe(true);
+    // The runtime API is not the console's: it answers on any host.
+    await expect(
+      instance.canActivate(
+        contextFor(runtime('usage.write'), 'sk_valid', {}, {}, { hostname: 'api.example.test' }),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it('accepts only JSON on the sign-in and first-run routes', async () => {
+    const { guard: instance } = guard(null);
+    await expect(
+      instance.canActivate(contextFor(adminPublic, undefined, {}, {}, { method: 'POST' })),
+    ).rejects.toMatchObject({ status: 415, code: 'UNSUPPORTED_MEDIA_TYPE' });
+    await expect(
+      instance.canActivate(
+        contextFor(adminPublic, undefined, {}, {}, { method: 'POST', json: true }),
+      ),
+    ).resolves.toBe(true);
+    await expect(instance.canActivate(contextFor(adminPublic))).resolves.toBe(true);
   });
 });

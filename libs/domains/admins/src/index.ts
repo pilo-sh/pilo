@@ -1,0 +1,14 @@
+// Public API of the admins domain (ADR-015 § 4): the module, the use case apps/api uses to
+// authenticate console sessions and the one it runs at start, and what the guard needs to read a
+// session and its role's scopes.
+export { AdminsModule } from './admins.module.js';
+export { AuthenticateAdminSession } from './application/authenticate-admin-session.js';
+export { IssueSetupToken } from './application/issue-setup-token.js';
+export type { AuthenticatedAdmin } from './application/admins.types.js';
+export type { AdminRole } from './domain/admins.types.js';
+export {
+  ADMIN_CSRF_HEADER,
+  ADMIN_ROLE_SCOPES,
+  ADMIN_SESSION_COOKIE,
+} from './presentation/http/admins.constants.js';
+export { adminSessionTokenOf } from './presentation/http/session-cookie.js';

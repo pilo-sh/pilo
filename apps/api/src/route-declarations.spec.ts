@@ -43,6 +43,12 @@ const PUBLIC_ROUTES = [
   'GET /docs',
   'POST /billing/webhooks/:provider/:configurationKey',
 ];
+// The console's routes without a credential (ADR-015 § 4): its first run and its sign-in, on the
+// console's host only.
+const ADMIN_PUBLIC_ROUTES = ['GET /admin/setup', 'POST /admin/setup', 'POST /admin/session'];
+// The console's session itself, open to any signed-in admin whatever their role.
+const ADMIN_SESSION_ROUTES = ['GET /admin/session', 'DELETE /admin/session'];
+const CONSOLE_AUDIENCES = ['admin', 'admin-session', 'admin-public'];
 // Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
 // the body parsers, Nest's error handler. Nothing else may be mounted with app.use (ADR-013 § 7).
 const EXPRESS_MIDDLEWARE = [
@@ -79,6 +85,12 @@ function hasRuntimeScope(route: DeclaredRoute): boolean {
     route.scope === (method === 'GET' ? DATA_SCOPE_TEMPLATES.read : DATA_SCOPE_TEMPLATES.write)
   );
 }
+
+const routesOf = (audience: string) =>
+  routes
+    .filter((route) => route.audience === audience)
+    .map((route) => route.route)
+    .toSorted();
 
 const runtimeRoute = (method: string, path: string, scope: string): DeclaredRoute => ({
   route: `${method} ${path}`,
@@ -149,7 +161,9 @@ describe('route declarations', () => {
 
   it('declares an audience on every route', () => {
     expect(
-      routes.filter((route) => !['admin', 'runtime', 'public'].includes(route.audience as string)),
+      routes.filter(
+        (route) => ![...CONSOLE_AUDIENCES, 'runtime', 'public'].includes(route.audience as string),
+      ),
     ).toEqual([]);
   });
 
@@ -162,17 +176,33 @@ describe('route declarations', () => {
     ).toEqual(PUBLIC_ROUTES.toSorted());
   });
 
+  it("keeps the console's routes without a credential to its first run and sign-in", () => {
+    expect(routesOf('admin-public')).toEqual(ADMIN_PUBLIC_ROUTES.toSorted());
+    expect(routesOf('admin-session')).toEqual(ADMIN_SESSION_ROUTES.toSorted());
+  });
+
+  it('declares no scope on the console session routes', () => {
+    expect(
+      routes.filter(
+        (route) =>
+          ['admin-session', 'admin-public'].includes(route.audience as string) &&
+          route.scope !== undefined,
+      ),
+    ).toEqual([]);
+  });
+
   it('declares a scope of the admin catalog on every admin route', () => {
     expect(
       routes.filter((route) => route.audience === 'admin' && !ADMIN_SCOPES.has(route.scope)),
     ).toEqual([]);
   });
 
-  it('serves the admin audience under /admin only, and only it', () => {
+  it("serves the console's audiences under /admin only, and only them", () => {
     expect(
       routes.filter(
         (route) =>
-          (route.audience === 'admin') !== route.route.split(' ')[1]?.startsWith('/admin/'),
+          CONSOLE_AUDIENCES.includes(route.audience as string) !==
+          route.route.split(' ')[1]?.startsWith('/admin/'),
       ),
     ).toEqual([]);
   });
