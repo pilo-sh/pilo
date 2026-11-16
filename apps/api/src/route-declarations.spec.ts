@@ -47,7 +47,11 @@ const PUBLIC_ROUTES = [
 // console's host only.
 const ADMIN_PUBLIC_ROUTES = ['GET /admin/setup', 'POST /admin/setup', 'POST /admin/session'];
 // The console's session itself, open to any signed-in admin whatever their role.
-const ADMIN_SESSION_ROUTES = ['GET /admin/session', 'DELETE /admin/session'];
+const ADMIN_SESSION_ROUTES = [
+  'GET /admin/session',
+  'DELETE /admin/session',
+  'PUT /admin/session/password',
+];
 const CONSOLE_AUDIENCES = ['admin', 'admin-session', 'admin-public'];
 // Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
 // the body parsers, Nest's error handler. Nothing else may be mounted with app.use (ADR-013 § 7).

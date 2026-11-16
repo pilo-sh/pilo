@@ -78,6 +78,8 @@ export const ADMIN_ACCOUNT_LOCAL = 'adminAccount';
 // Admin scopes by area (ADR-013 § 4): reading routes (GET) require the area's read scope, the
 // others its write scope, unless a route declares its own with AdminScope.
 export const ADMIN_AREAS = {
+  // The instance's admins (ADR-015 § 4): managing them is the owner's alone.
+  admins: { read: 'admin.admins.read', write: 'admin.admins.manage' },
   catalog: { read: 'admin.catalog.read', write: 'admin.catalog.write' },
   billing: { read: 'admin.billing.read', write: 'admin.billing.configure' },
   subscriptions: { read: 'admin.subscriptions.read', write: 'admin.subscriptions.manage' },
@@ -148,6 +150,7 @@ export const RUNTIME_FORBIDDEN_DESCRIPTION =
 // The API reference section of each admin area (ADR-013 § 4): an admin route is listed under the area
 // of its scope, so sections always match scopes.
 export const ADMIN_AREA_TAGS: Record<string, string> = {
+  admins: 'Admin · Admins',
   catalog: 'Admin · Catalog',
   billing: 'Admin · Billing',
   subscriptions: 'Admin · Subscriptions',

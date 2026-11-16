@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import type { Database } from '@pilo-platform/database';
 import type { AdminSessionRepository } from '../application/admins.types.js';
 import type { AdminSession } from '../domain/admin-session.js';
@@ -27,5 +27,15 @@ export class PostgresAdminSessionRepository implements AdminSessionRepository {
 
   async deleteByTokenHash(tokenHash: string): Promise<void> {
     await this.db.delete(adminSessions).where(eq(adminSessions.tokenHash, tokenHash));
+  }
+
+  async deleteForAdmin(adminId: string, exceptSessionId?: string): Promise<void> {
+    await this.db
+      .delete(adminSessions)
+      .where(
+        exceptSessionId === undefined
+          ? eq(adminSessions.adminId, adminId)
+          : and(eq(adminSessions.adminId, adminId), ne(adminSessions.id, exceptSessionId)),
+      );
   }
 }

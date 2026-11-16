@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Post,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import {
@@ -11,6 +22,7 @@ import {
   ZodValidationPipe,
 } from '@pilo-platform/http';
 import type { AuthenticatedAdmin, OpenedAdminSession } from '../../application/admins.types.js';
+import { ChangeOwnPassword } from '../../application/change-own-password.js';
 import { CompleteSetup } from '../../application/complete-setup.js';
 import { GetSetupStatus } from '../../application/get-setup-status.js';
 import { SignInAdmin } from '../../application/sign-in-admin.js';
@@ -24,6 +36,8 @@ import {
 } from './admins.mapper.js';
 import {
   ADMIN_SESSION_RESPONSE_OPENAPI,
+  CHANGE_OWN_PASSWORD_OPENAPI,
+  changeOwnPasswordSchema,
   COMPLETE_SETUP_OPENAPI,
   completeSetupSchema,
   SETUP_STATUS_RESPONSE_OPENAPI,
@@ -32,6 +46,7 @@ import {
 } from './admins.schemas.js';
 import type {
   AdminSessionResponse,
+  ChangeOwnPasswordBody,
   CompleteSetupBody,
   SetupStatusResponse,
   SignInBody,
@@ -53,6 +68,7 @@ export class AdminSessionController {
     @Inject(CompleteSetup) private readonly completeSetup: CompleteSetup,
     @Inject(SignInAdmin) private readonly signIn: SignInAdmin,
     @Inject(SignOutAdmin) private readonly signOut: SignOutAdmin,
+    @Inject(ChangeOwnPassword) private readonly changePassword: ChangeOwnPassword,
   ) {}
 
   @Get('setup')
@@ -141,6 +157,35 @@ export class AdminSessionController {
       await this.signOut.execute(token);
     }
     clearAdminSessionCookie(response);
+  }
+
+  @Put('session/password')
+  @HttpCode(204)
+  @AdminSessionRoute()
+  @ApiOperation({
+    summary: 'Change your own password',
+    description: 'With the current one. Your other sessions end; this one stays open.',
+  })
+  @ApiBody({ schema: CHANGE_OWN_PASSWORD_OPENAPI })
+  @ApiResponse({ status: 204, description: 'Password changed.' })
+  @ApiErrorResponses(400, 401, 403, 429)
+  async putPassword(
+    @Body(new ZodValidationPipe(changeOwnPasswordSchema)) body: ChangeOwnPasswordBody,
+    @Res({ passthrough: true }) response: Response,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<void> {
+    audit.event(ADMIN_AUDIT_EVENTS.passwordChanged);
+    const admin = response.locals[ADMIN_ACCOUNT_LOCAL] as AuthenticatedAdmin;
+    try {
+      await this.changePassword.execute({
+        adminId: admin.id,
+        sessionId: admin.sessionId,
+        currentPassword: body.currentPassword,
+        newPassword: body.newPassword,
+      });
+    } catch (error) {
+      throw toAdminsHttpError(error);
+    }
   }
 
   // The session cookie for the browser, the admin for the audit, the CSRF token for the script.

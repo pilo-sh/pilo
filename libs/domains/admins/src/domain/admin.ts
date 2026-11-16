@@ -76,6 +76,25 @@ export class Admin {
     return this.state.passwordHash;
   }
 
+  get name(): string {
+    return this.state.name;
+  }
+
+  get isOwner(): boolean {
+    return this.state.role === 'owner';
+  }
+
+  changeRole(role: AdminRole, now: Date): void {
+    if (!ADMIN_ROLES.includes(role)) {
+      throw new AdminInvalidError('Unknown admin role');
+    }
+    this.state = { ...this.state, role, updatedAt: now };
+  }
+
+  changePassword(passwordHash: string, now: Date): void {
+    this.state = { ...this.state, passwordHash, updatedAt: now };
+  }
+
   recordSignIn(now: Date): void {
     this.state = { ...this.state, lastSignedInAt: now, updatedAt: now };
   }

@@ -6,9 +6,26 @@ export type Clock = () => Date;
 
 export interface AdminRepository {
   hasAny(): Promise<boolean>;
+  list(): Promise<Admin[]>;
   findById(id: string): Promise<Admin | null>;
   findByEmail(email: string): Promise<Admin | null>;
+  // False, storing nothing, when another admin has the email.
+  insert(admin: Admin): Promise<boolean>;
   save(admin: Admin): Promise<void>;
+}
+
+// The admins as seen while role changes and removals are serialized: the owner count read there
+// stays true until the change is stored.
+export interface LockedAdmins {
+  findById(id: string): Promise<Admin | null>;
+  countOwners(): Promise<number>;
+  save(admin: Admin): Promise<void>;
+  // Their sessions end with them.
+  remove(id: string): Promise<void>;
+}
+
+export interface AdminRoster {
+  locked<T>(work: (admins: LockedAdmins) => Promise<T>): Promise<T>;
 }
 
 export interface AdminSessionRepository {
@@ -16,6 +33,8 @@ export interface AdminSessionRepository {
   findByTokenHash(tokenHash: string): Promise<AdminSession | null>;
   save(session: AdminSession): Promise<void>;
   deleteByTokenHash(tokenHash: string): Promise<void>;
+  // Every session of an admin, but the one given.
+  deleteForAdmin(adminId: string, exceptSessionId?: string): Promise<void>;
 }
 
 // The first run (ADR-015 § 4): setup tokens exist only while the instance has no admin.
@@ -75,4 +94,19 @@ export interface AuthenticatedAdmin {
   sessionId: string;
   sessionExpiresAt: Date;
   csrfToken: string;
+}
+
+export interface CreateAdminInput {
+  email: string;
+  name: string;
+  role: AdminRole;
+  // The initial password, given to the new admin by the owner out of band.
+  password: string;
+}
+
+export interface ChangeOwnPasswordInput {
+  adminId: string;
+  sessionId: string;
+  currentPassword: string;
+  newPassword: string;
 }

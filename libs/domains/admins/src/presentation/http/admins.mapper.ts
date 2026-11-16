@@ -1,13 +1,18 @@
 import { HttpError } from '@pilo-platform/http';
 import type { AuthenticatedAdmin, OpenedAdminSession } from '../../application/admins.types.js';
+import type { Admin } from '../../domain/admin.js';
 import {
   AdminCredentialsInvalidError,
+  AdminEmailTakenError,
   AdminInvalidError,
+  AdminLastOwnerError,
+  AdminNotFoundError,
+  AdminPasswordInvalidError,
   AdminSetupClosedError,
   AdminSetupTokenInvalidError,
 } from '../../domain/errors.js';
 import { ADMIN_ERROR_CODES } from './admins.constants.js';
-import type { AdminSessionResponse } from './admins.types.js';
+import type { AdminResponse, AdminSessionResponse } from './admins.types.js';
 
 // The admin a session stands for, as the guard and the audit see it.
 export function toAuthenticatedAdmin(opened: OpenedAdminSession): AuthenticatedAdmin {
@@ -31,7 +36,32 @@ export function toAdminSessionResponse(admin: AuthenticatedAdmin): AdminSessionR
   };
 }
 
+// What the console lists of an admin: never their password hash.
+export function toAdminResponse(admin: Admin): AdminResponse {
+  const { id, email, name, role, createdAt, lastSignedInAt } = admin.toState();
+  return {
+    id,
+    email,
+    name,
+    role,
+    createdAt: createdAt.toISOString(),
+    lastSignedInAt: lastSignedInAt?.toISOString() ?? null,
+  };
+}
+
 export function toAdminsHttpError(error: unknown): unknown {
+  if (error instanceof AdminNotFoundError) {
+    return new HttpError(404, ADMIN_ERROR_CODES.notFound, error.message);
+  }
+  if (error instanceof AdminEmailTakenError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.emailTaken, error.message);
+  }
+  if (error instanceof AdminLastOwnerError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.lastOwner, error.message);
+  }
+  if (error instanceof AdminPasswordInvalidError) {
+    return new HttpError(403, ADMIN_ERROR_CODES.passwordInvalid, error.message);
+  }
   if (error instanceof AdminCredentialsInvalidError) {
     return new HttpError(401, ADMIN_ERROR_CODES.credentialsInvalid, error.message);
   }

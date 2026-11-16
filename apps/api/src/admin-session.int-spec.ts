@@ -319,3 +319,198 @@ describe('console sessions (ADR-015 § 4)', () => {
     expect(attempts[10]).toBe(429);
   });
 });
+
+// The admins as one of them lists them.
+const admins = async (session: { cookie: string; csrfToken: string }) =>
+  (await http().get('/v1/admin/admins').set(onConsole(session)).expect(200)).body.items as {
+    id: string;
+    email: string;
+    role: string;
+  }[];
+
+describe("the instance's admins (ADR-015 § 4)", () => {
+  const OPS = { email: 'ops@example.test', name: 'Ops', password: 'ops initial passphrase' };
+  let owner: { cookie: string; csrfToken: string };
+  const idOf = async (email: string, session = owner) =>
+    (await admins(session)).find((admin) => admin.email === email)!.id;
+
+  beforeAll(async () => {
+    // A new window for the sign-in limits the previous cases used.
+    await pool.query('delete from rate_limit_counters');
+    owner = sessionOf(await signIn(OWNER.email, OWNER.password).expect(201));
+  });
+
+  it('lists the admins to every admin, without their password', async () => {
+    const listed = await http().get('/v1/admin/admins').set(onConsole(owner)).expect(200);
+    expect(listed.body.items.map((admin: { email: string }) => admin.email)).toEqual([
+      'owner@example.test',
+      'reader@example.test',
+    ]);
+    expect(listed.body.items[0]).toEqual({
+      id: expect.stringMatching(/^adm_/),
+      email: 'owner@example.test',
+      name: 'Ada Owner',
+      role: 'owner',
+      createdAt: expect.any(String),
+      lastSignedInAt: expect.any(String),
+    });
+    expect(JSON.stringify(listed.body)).not.toContain('scrypt');
+  });
+
+  it('lets owners alone add admins, with an email of their own', async () => {
+    const created = await http()
+      .post('/v1/admin/admins')
+      .set(onConsole(owner))
+      .send({ ...OPS, role: 'admin' })
+      .expect(201);
+    expect(created.body).toMatchObject({ email: OPS.email, role: 'admin', lastSignedInAt: null });
+    const taken = await http()
+      .post('/v1/admin/admins')
+      .set(onConsole(owner))
+      .send({ ...OPS, email: 'OPS@Example.test', role: 'read-only' })
+      .expect(409);
+    expect(taken.body.code).toBe('ADMIN_EMAIL_TAKEN');
+    await http()
+      .post('/v1/admin/admins')
+      .set(onConsole(owner))
+      .send({ ...OPS, email: 'short@example.test', role: 'admin', password: 'short' })
+      .expect(400);
+
+    // An admin lists them, never manages them.
+    const ops = sessionOf(await signIn(OPS.email, OPS.password).expect(201));
+    expect((await admins(ops)).map((admin) => admin.email)).toContain(OPS.email);
+    const refused = await http()
+      .post('/v1/admin/admins')
+      .set(onConsole(ops))
+      .send({ email: 'x@example.test', name: 'X', role: 'owner', password: OPS.password })
+      .expect(403);
+    expect(refused.body.code).toBe('INSUFFICIENT_SCOPE');
+    await http()
+      .delete(`/v1/admin/admins/${await idOf('reader@example.test')}`)
+      .set(onConsole(ops))
+      .expect(403);
+  });
+
+  it("applies a new role to the admin's open sessions at once", async () => {
+    const ops = sessionOf(await signIn(OPS.email, OPS.password).expect(201));
+    await http()
+      .post('/v1/admin/early-access/profiles')
+      .set(onConsole(ops))
+      .send({ code: 'OPS' })
+      .expect(201);
+    const changed = await http()
+      .patch(`/v1/admin/admins/${await idOf(OPS.email)}`)
+      .set(onConsole(owner))
+      .send({ role: 'read-only' })
+      .expect(200);
+    expect(changed.body.role).toBe('read-only');
+    await http()
+      .post('/v1/admin/early-access/profiles')
+      .set(onConsole(ops))
+      .send({ code: 'OPS_AGAIN' })
+      .expect(403);
+    expect(
+      (await http().get('/v1/admin/session').set(onConsole(ops)).expect(200)).body.admin.role,
+    ).toBe('read-only');
+    await http()
+      .patch('/v1/admin/admins/adm_unknown')
+      .set(onConsole(owner))
+      .send({ role: 'admin' })
+      .expect(404);
+  });
+
+  it('always keeps an owner, and ends the sessions of a removed admin', async () => {
+    const ownerId = await idOf('owner@example.test');
+    const lastDemoted = await http()
+      .patch(`/v1/admin/admins/${ownerId}`)
+      .set(onConsole(owner))
+      .send({ role: 'admin' })
+      .expect(409);
+    expect(lastDemoted.body.code).toBe('ADMIN_LAST_OWNER');
+    const lastRemoved = await http()
+      .delete(`/v1/admin/admins/${ownerId}`)
+      .set(onConsole(owner))
+      .expect(409);
+    expect(lastRemoved.body.code).toBe('ADMIN_LAST_OWNER');
+
+    // A second owner: the first may step down, then be removed by the second.
+    await http()
+      .patch(`/v1/admin/admins/${await idOf('reader@example.test')}`)
+      .set(onConsole(owner))
+      .send({ role: 'owner' })
+      .expect(200);
+    await http()
+      .patch(`/v1/admin/admins/${ownerId}`)
+      .set(onConsole(owner))
+      .send({ role: 'admin' })
+      .expect(200);
+    await http()
+      .post('/v1/admin/admins')
+      .set(onConsole(owner))
+      .send({ ...OPS, email: 'late@example.test', role: 'admin' })
+      .expect(403);
+
+    const reader = sessionOf(await signIn('reader@example.test', OWNER.password).expect(201));
+    await http().delete(`/v1/admin/admins/${ownerId}`).set(onConsole(reader)).expect(204);
+    await http().get('/v1/admin/session').set(onConsole(owner)).expect(401);
+    await signIn(OWNER.email, OWNER.password).expect(401);
+    expect(
+      (
+        await pool.query('select count(*)::int as n from admin_sessions where admin_id = $1', [
+          ownerId,
+        ])
+      ).rows[0].n,
+    ).toBe(0);
+    await http()
+      .delete(`/v1/admin/admins/${await idOf('reader@example.test', reader)}`)
+      .set(onConsole(reader))
+      .expect(409);
+  });
+
+  it('changes your own password with the current one, ending your other sessions', async () => {
+    const current = sessionOf(await signIn('reader@example.test', OWNER.password).expect(201));
+    const other = sessionOf(await signIn('reader@example.test', OWNER.password).expect(201));
+    const wrong = await http()
+      .put('/v1/admin/session/password')
+      .set(onConsole(current))
+      .send({ currentPassword: 'not the password', newPassword: 'a brand new passphrase' })
+      .expect(403);
+    expect(wrong.body.code).toBe('ADMIN_PASSWORD_INVALID');
+    await http()
+      .put('/v1/admin/session/password')
+      .set(onConsole({ cookie: current.cookie }))
+      .send({ currentPassword: OWNER.password, newPassword: 'a brand new passphrase' })
+      .expect(403);
+    await http()
+      .put('/v1/admin/session/password')
+      .set(onConsole(current))
+      .send({ currentPassword: OWNER.password, newPassword: 'a brand new passphrase' })
+      .expect(204);
+    await http().get('/v1/admin/session').set(onConsole(current)).expect(200);
+    await http().get('/v1/admin/session').set(onConsole(other)).expect(401);
+    await signIn('reader@example.test', OWNER.password).expect(401);
+    await signIn('reader@example.test', 'a brand new passphrase').expect(201);
+  });
+
+  it('audits every change to the admins, attributed to who made it', async () => {
+    for (const event of [
+      'admin.created',
+      'admin.role_changed',
+      'admin.removed',
+      'admin.password_changed',
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      const rows = await auditEvents(event);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.filter((row) => row.result === 'success')).toEqual(
+        expect.arrayContaining([expect.objectContaining({ credential: 'admin_session' })]),
+      );
+    }
+    expect(await auditEvents('admin.removed')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ result: 'failure', status: 409 }),
+        expect.objectContaining({ result: 'success', status: 204 }),
+      ]),
+    );
+  });
+});

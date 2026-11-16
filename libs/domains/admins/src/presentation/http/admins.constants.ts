@@ -18,15 +18,19 @@ const ALL_ADMIN_SCOPES: string[] = Object.values(ADMIN_AREAS).flatMap((area) => 
   area.read,
   area.write,
 ]);
+// Managing the instance's admins is the owner's alone.
+const ADMIN_SCOPES_BUT_MANAGING_ADMINS = ALL_ADMIN_SCOPES.filter(
+  (scope) => scope !== ADMIN_AREAS.admins.write,
+);
 const READ_ADMIN_SCOPES: AdminScopeName[] = Object.values(ADMIN_AREAS).map((area) => area.read);
 // Owners and admins may give any runtime scope to a new API key (ADR-013 § 4).
 const ALL_GRANT_SCOPES = RUNTIME_SCOPES.map((scope) => runtimeGrantScope(scope));
 
-// The admin scopes each role holds (ADR-015 § 4, ADR-013 § 4). Owners will alone manage the
-// instance's admins (Issue #112, next step).
+// The admin scopes each role holds (ADR-015 § 4, ADR-013 § 4). Owners alone manage the instance's
+// admins.
 export const ADMIN_ROLE_SCOPES: Readonly<Record<AdminRole, readonly string[]>> = {
   owner: [...ALL_ADMIN_SCOPES, ...ALL_GRANT_SCOPES],
-  admin: [...ALL_ADMIN_SCOPES, ...ALL_GRANT_SCOPES],
+  admin: [...ADMIN_SCOPES_BUT_MANAGING_ADMINS, ...ALL_GRANT_SCOPES],
   'read-only': READ_ADMIN_SCOPES,
 };
 
@@ -34,6 +38,10 @@ export const ADMIN_ERROR_CODES = {
   credentialsInvalid: 'ADMIN_CREDENTIALS_INVALID',
   setupClosed: 'ADMIN_SETUP_CLOSED',
   setupTokenInvalid: 'ADMIN_SETUP_TOKEN_INVALID',
+  notFound: 'ADMIN_NOT_FOUND',
+  emailTaken: 'ADMIN_EMAIL_TAKEN',
+  lastOwner: 'ADMIN_LAST_OWNER',
+  passwordInvalid: 'ADMIN_PASSWORD_INVALID',
   invalidRequest: 'INVALID_REQUEST',
 } as const;
 
@@ -43,6 +51,12 @@ export const ADMIN_AUDIT_EVENTS = {
   signedIn: 'admin.signed_in',
   signInFailed: 'admin.sign_in_failed',
   signedOut: 'admin.signed_out',
+  passwordChanged: 'admin.password_changed',
+  created: 'admin.created',
+  roleChanged: 'admin.role_changed',
+  removed: 'admin.removed',
 } as const;
+
+export const ADMIN_ID_EXAMPLE = 'adm_01jabcdefghjkmnpqrstvwxyz0';
 
 export const ADMIN_EMAIL_EXAMPLE = 'owner@example.com';

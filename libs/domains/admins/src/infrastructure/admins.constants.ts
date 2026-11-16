@@ -8,6 +8,9 @@ export const ADMIN_CONSTRAINTS = {
 // Serializes the first run across API replicas: issuing a setup token and creating the owner
 // never interleave (PostgreSQL advisory lock, held by the transaction).
 export const ADMIN_SETUP_LOCK = 'platform.admins.setup';
+// Serializes role changes and removals: two owners demoting each other at once never leave the
+// instance without one.
+export const ADMIN_ROSTER_LOCK = 'platform.admins.roster';
 
 // scrypt (RFC 7914) from node:crypto. N = 2^15 costs 32 MiB per hash: within an API replica's
 // memory while still slow to brute force. The parameters are stored with each hash, so they can

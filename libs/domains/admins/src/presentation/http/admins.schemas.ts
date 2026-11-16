@@ -7,11 +7,22 @@ import {
   ADMIN_PASSWORD_MIN_LENGTH,
   ADMIN_ROLES,
 } from '../../domain/admins.constants.js';
-import { ADMIN_EMAIL_EXAMPLE } from './admins.constants.js';
+import { ADMIN_EMAIL_EXAMPLE, ADMIN_ID_EXAMPLE } from './admins.constants.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
 const emailSchema = z.email().max(ADMIN_EMAIL_MAX_LENGTH).meta({ example: ADMIN_EMAIL_EXAMPLE });
+const newPasswordSchema = z
+  .string()
+  .min(ADMIN_PASSWORD_MIN_LENGTH)
+  .max(ADMIN_PASSWORD_MAX_LENGTH)
+  .meta({
+    description: `${ADMIN_PASSWORD_MIN_LENGTH} to ${ADMIN_PASSWORD_MAX_LENGTH} characters.`,
+  });
+const roleSchema = z.enum(ADMIN_ROLES).meta({
+  description:
+    'owner: everything, admins included; admin: everything but managing admins; read-only: reads only.',
+});
 
 export const signInSchema = z.strictObject({
   email: emailSchema,
@@ -25,8 +36,35 @@ export const completeSetupSchema = z.strictObject({
   }),
   email: emailSchema,
   name: z.string().trim().min(1).max(ADMIN_NAME_MAX_LENGTH).meta({ example: 'Ada Lovelace' }),
-  password: z.string().min(ADMIN_PASSWORD_MIN_LENGTH).max(ADMIN_PASSWORD_MAX_LENGTH),
+  password: newPasswordSchema,
 });
+
+export const createAdminSchema = z.strictObject({
+  email: emailSchema,
+  name: z.string().trim().min(1).max(ADMIN_NAME_MAX_LENGTH).meta({ example: 'Grace Hopper' }),
+  role: roleSchema,
+  password: newPasswordSchema.meta({
+    description: 'The initial password, given to the new admin out of band.',
+  }),
+});
+
+export const changeAdminRoleSchema = z.strictObject({ role: roleSchema });
+
+export const changeOwnPasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1).max(ADMIN_PASSWORD_MAX_LENGTH),
+  newPassword: newPasswordSchema,
+});
+
+export const adminResponseSchema = z.object({
+  id: z.string().meta({ example: ADMIN_ID_EXAMPLE }),
+  email: z.string().meta({ example: ADMIN_EMAIL_EXAMPLE }),
+  name: z.string(),
+  role: z.enum(ADMIN_ROLES),
+  createdAt: z.iso.datetime(),
+  lastSignedInAt: z.iso.datetime().nullable(),
+});
+
+export const adminListResponseSchema = z.object({ items: z.array(adminResponseSchema) });
 
 export const setupStatusResponseSchema = z.object({
   required: z.boolean().meta({
@@ -51,3 +89,8 @@ export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
 export const COMPLETE_SETUP_OPENAPI = toOpenApiSchema(completeSetupSchema, 'input');
 export const SETUP_STATUS_RESPONSE_OPENAPI = toOpenApiSchema(setupStatusResponseSchema);
 export const ADMIN_SESSION_RESPONSE_OPENAPI = toOpenApiSchema(adminSessionResponseSchema);
+export const CREATE_ADMIN_OPENAPI = toOpenApiSchema(createAdminSchema, 'input');
+export const CHANGE_ADMIN_ROLE_OPENAPI = toOpenApiSchema(changeAdminRoleSchema, 'input');
+export const CHANGE_OWN_PASSWORD_OPENAPI = toOpenApiSchema(changeOwnPasswordSchema, 'input');
+export const ADMIN_RESPONSE_OPENAPI = toOpenApiSchema(adminResponseSchema);
+export const ADMIN_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminListResponseSchema);
