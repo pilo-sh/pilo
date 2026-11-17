@@ -1,4 +1,4 @@
-import { HEALTH_ROUTES } from '~/console.constants';
+import { API_BASE_URL, HEALTH_ROUTES } from '~/console.constants';
 import type { CheckState, InstanceHealth } from '~/console.types';
 
 // The instance's health as its own API reports it: liveness for the API, readiness for the
@@ -20,7 +20,7 @@ export function useInstanceHealth() {
 
 async function answers(path: string): Promise<CheckState> {
   try {
-    await $fetch(path, { retry: 0 });
+    await $fetch(path, { baseURL: API_BASE_URL, retry: 0 });
     return 'operational';
   } catch {
     return 'down';

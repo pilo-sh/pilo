@@ -260,7 +260,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 - `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
 - `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves.
 
-First run (ADR-015 § 4): while the instance has no admin, the API writes a one-time setup token to its logs at start (warn level: keep `LOG_LEVEL` at `warn` or more verbose for the first start). Open the console, enter the token and create the owner account; the token then stops working. The console's session cookie is `Secure`: serve the console over HTTPS (TLS at the proxy or load balancer), or on `http://localhost` in development.
+First run (ADR-015 § 4): while the instance has no admin, the API writes a link to the console's first-run page to its logs at start, holding a one-time setup token after its `#` (warn level: keep `LOG_LEVEL` at `warn` or more verbose for the first start). The link is `https://<CONSOLE_HOST>/console/setup#<token>`, or the path alone when `CONSOLE_HOST` is not set. Open it, create the owner account, and the token stops working. Browsers never send a fragment, so the token stays out of request lines and proxy logs. The console's session cookie is `Secure`: serve the console over HTTPS (TLS at the proxy or load balancer), or on `http://localhost` in development.
 - The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.
 
 Optional, per billing provider adapter (ADR-010), in one explicit security mode (→ Component transport security):

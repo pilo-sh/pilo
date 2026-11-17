@@ -1,6 +1,11 @@
 {
-  "shell": { "name": "Console" },
-  "nav": { "overview": "Vue d’ensemble" },
+  "shell": {
+    "name": "Console",
+    "signOut": "Se déconnecter"
+  },
+  "nav": {
+    "overview": "Vue d’ensemble"
+  },
   "overview": {
     "title": "Vue d’ensemble",
     "lead": "L’état de cette instance, tel que son API le rapporte."
@@ -8,11 +13,45 @@
   "status": {
     "title": "État de l’instance",
     "checked": "Vérifié à {at}",
-    "api": { "name": "API", "description": "Le processus qui sert cette console et l’API." },
+    "api": {
+      "name": "API",
+      "description": "Le processus qui sert cette console et l’API."
+    },
     "database": {
       "name": "Base de données",
       "description": "PostgreSQL, tel que l’API l’atteint."
     },
-    "state": { "unknown": "Vérification…", "operational": "Opérationnel", "down": "Injoignable" }
+    "state": {
+      "unknown": "Vérification…",
+      "operational": "Opérationnel",
+      "down": "Injoignable"
+    }
+  },
+  "roles": {
+    "owner": "Propriétaire",
+    "admin": "Admin",
+    "read-only": "Lecture seule"
+  },
+  "signIn": {
+    "title": "Connexion à la console",
+    "lead": "Avec votre compte admin de cette instance.",
+    "submit": "Se connecter"
+  },
+  "setup": {
+    "title": "Créer le compte propriétaire",
+    "lead": "Le premier admin de cette instance : il gère tous les autres.",
+    "submit": "Créer le compte propriétaire",
+    "noToken": "Ouvrez le lien que l’API a écrit dans ses logs au démarrage : il contient le jeton de configuration à usage unique de cette instance."
+  },
+  "errors": {
+    "credentials": "L’e-mail ou le mot de passe est incorrect.",
+    "setupToken": "Ce jeton de configuration n’est pas valide. Utilisez le lien du dernier démarrage de l’API.",
+    "setupClosed": "Cette instance a déjà un propriétaire : connectez-vous.",
+    "rateLimited": "Trop de tentatives. Attendez quelques minutes, puis réessayez.",
+    "invalid": "Vérifiez les champs et réessayez.",
+    "failed": "Cela n’a pas abouti. Vérifiez et réessayez."
+  },
+  "auth": {
+    "rule": "12 caractères au moins"
   }
 }

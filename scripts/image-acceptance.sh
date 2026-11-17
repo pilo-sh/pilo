@@ -104,7 +104,7 @@ done
 [ -n "$ready" ] || fail "api not ready"
 
 echo "3. first run: the setup token from the logs creates the owner, whose session reads the database"
-setup_token="$(docker logs "$RUN-api" 2>&1 | grep -oE 'setup token: [A-Za-z0-9_-]+' | head -1 | cut -d' ' -f3)"
+setup_token="$(docker logs "$RUN-api" 2>&1 | grep -oE '/console/setup#[A-Za-z0-9_-]+' | head -1 | cut -d'#' -f2)"
 [ -n "$setup_token" ] || fail "no setup token in the api logs"
 setup_headers="$(mktemp)"
 setup_body="$(curl -s -D "$setup_headers" -H 'content-type: application/json' \

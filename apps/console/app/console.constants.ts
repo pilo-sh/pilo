@@ -1,12 +1,57 @@
+import type { AdminRole } from './console.types';
+
 // The console's pages, by the action names Trame blocks ask their host to resolve.
 export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   overview: '/',
+  signIn: '/sign-in',
+  setup: '/setup',
 };
+
+// The pages shown without a session: the sign-in and the first run.
+export const PUBLIC_PAGES: readonly string[] = [CONSOLE_ROUTES.signIn!, CONSOLE_ROUTES.setup!];
+
+// The API's routes are on the origin's root: Nuxt's $fetch would otherwise prefix them with the
+// console's base URL (/console/), where the API answers its pages instead.
+export const API_BASE_URL = '/';
 
 // Platform's health routes, unversioned and public (apps/api, UNVERSIONED_ROUTES).
 export const HEALTH_ROUTES = {
   live: '/health/live',
   ready: '/health/ready',
 } as const;
+
+// The console's own API routes (libs/domains/admins, admin-session.controller.ts).
+export const ADMIN_API = {
+  session: '/v1/admin/session',
+  setup: '/v1/admin/setup',
+} as const;
+
+// Every request changing something, made with the session, carries its CSRF token (ADR-015 § 4).
+export const CSRF_HEADER = 'x-csrf-token';
+export const SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
+
+// The mutations the console's blocks run through their host (plugins/block-host.ts).
+export const CONSOLE_ACTIONS = {
+  signIn: 'admin.signIn',
+  setup: 'admin.setup',
+  signOut: 'admin.signOut',
+} as const;
+
+// The actions a role may not run: the host hides them (a read-only admin sees the screens without
+// their actions). The API refuses them anyway.
+export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>> = {
+  owner: [],
+  admin: [],
+  'read-only': [],
+};
+
+// The API's error codes the console words itself; any other answers with the generic failure.
+export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  ADMIN_CREDENTIALS_INVALID: 'errors.credentials',
+  ADMIN_SETUP_TOKEN_INVALID: 'errors.setupToken',
+  ADMIN_SETUP_CLOSED: 'errors.setupClosed',
+  RATE_LIMITED: 'errors.rateLimited',
+  INVALID_REQUEST: 'errors.invalid',
+};
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;

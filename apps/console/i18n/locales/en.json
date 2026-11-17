@@ -1,6 +1,11 @@
 {
-  "shell": { "name": "Console" },
-  "nav": { "overview": "Overview" },
+  "shell": {
+    "name": "Console",
+    "signOut": "Sign out"
+  },
+  "nav": {
+    "overview": "Overview"
+  },
   "overview": {
     "title": "Overview",
     "lead": "The state of this instance, as its API reports it."
@@ -8,8 +13,45 @@
   "status": {
     "title": "Instance status",
     "checked": "Checked at {at}",
-    "api": { "name": "API", "description": "The process serving this console and the API." },
-    "database": { "name": "Database", "description": "PostgreSQL, as the API reaches it." },
-    "state": { "unknown": "Checking…", "operational": "Operational", "down": "Unreachable" }
+    "api": {
+      "name": "API",
+      "description": "The process serving this console and the API."
+    },
+    "database": {
+      "name": "Database",
+      "description": "PostgreSQL, as the API reaches it."
+    },
+    "state": {
+      "unknown": "Checking…",
+      "operational": "Operational",
+      "down": "Unreachable"
+    }
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "read-only": "Read-only"
+  },
+  "signIn": {
+    "title": "Sign in to the console",
+    "lead": "With your admin account on this instance.",
+    "submit": "Sign in"
+  },
+  "setup": {
+    "title": "Create the owner account",
+    "lead": "The first admin of this instance: they manage every other.",
+    "submit": "Create the owner account",
+    "noToken": "Open the link the API wrote to its logs at start: it holds this instance's one-time setup token."
+  },
+  "errors": {
+    "credentials": "The email or the password is wrong.",
+    "setupToken": "This setup token is not valid. Use the link of the latest API start.",
+    "setupClosed": "This instance already has an owner: sign in instead.",
+    "rateLimited": "Too many attempts. Wait a few minutes, then try again.",
+    "invalid": "Check the fields and try again.",
+    "failed": "That did not go through. Check and try again."
+  },
+  "auth": {
+    "rule": "At least 12 characters"
   }
 }
