@@ -80,7 +80,9 @@
     "setupClosed": "Cette instance a déjà un propriétaire : connectez-vous.",
     "rateLimited": "Trop de tentatives. Attendez quelques minutes, puis réessayez.",
     "invalid": "Vérifiez les champs et réessayez.",
-    "failed": "Cela n’a pas abouti. Vérifiez et réessayez."
+    "failed": "Cela n’a pas abouti. Vérifiez et réessayez.",
+    "emailTaken": "Un admin a déjà cet e-mail.",
+    "insufficientScope": "Votre rôle ne le permet pas."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -98,5 +100,20 @@
       "role": "Rôle",
       "signedIn": "Dernière connexion"
     }
+  },
+  "adminNew": {
+    "title": "Ajouter un admin",
+    "lead": "Cette personne se connecte avec cet e-mail et le mot de passe initial, que vous lui transmettez vous-même : la console n’envoie rien.",
+    "name": "Nom",
+    "email": "E-mail",
+    "role": "Rôle",
+    "roleHint": "Propriétaire : tout, admins compris. Admin : tout sauf gérer les admins. Lecture seule : consulte uniquement.",
+    "password": "Mot de passe initial",
+    "passwordHint": "Au moins 12 caractères. Elle pourra le changer depuis son compte.",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "submit": "Ajouter l’admin"
   }
 }

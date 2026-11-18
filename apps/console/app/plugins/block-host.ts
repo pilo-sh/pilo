@@ -1,11 +1,6 @@
 import type { ActResult } from '~/components/trame/context';
 import { BlockContextKey, type BlockHost } from '~/components/trame/context';
-import {
-  CONSOLE_ACTIONS,
-  CONSOLE_ROUTES,
-  ERROR_MESSAGES,
-  ROLE_DENIED_ACTIONS,
-} from '~/console.constants';
+import { CONSOLE_ACTIONS, CONSOLE_ROUTES } from '~/console.constants';
 import type { ApiOutcome, ConsoleLocale } from '~/console.types';
 
 // A text field of a block's form.
@@ -27,7 +22,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (answer.ok) {
       return { ok: true };
     }
-    const key = (answer.code && ERROR_MESSAGES[answer.code]) || 'errors.failed';
+    const key = errorKey(answer.code);
     return {
       ok: false,
       error: answer.code ?? 'failed',
@@ -62,10 +57,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       return { ok: true };
     },
   };
-  const allowed = (action: string) => {
-    const role = admin.session.value?.admin.role;
-    return role === undefined || !ROLE_DENIED_ACTIONS[role].includes(action);
-  };
+  const allowed = (action: string) => roleAllows(admin.session.value?.admin.role, action);
 
   const host: BlockHost = {
     href: (action) => (allowed(action) ? (CONSOLE_ROUTES[action] ?? null) : null),
