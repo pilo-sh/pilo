@@ -102,3 +102,12 @@ export interface Crumb {
   label: string;
   to?: string;
 }
+
+// What a page tells the session middleware (middleware/session.global.ts): the console route it
+// is, checked against the admin's role, and where a role that may not use it goes instead.
+declare module '#app' {
+  interface PageMeta {
+    consoleRoute?: string;
+    deniedRedirect?: string;
+  }
+}

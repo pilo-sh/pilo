@@ -7,6 +7,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   signIn: '/sign-in',
   setup: '/setup',
   admins: '/admins',
+  adminNew: '/admins/new',
 };
 
 // The pages shown without a session: the sign-in and the first run.
@@ -40,19 +41,27 @@ export const CONSOLE_ACTIONS = {
   signOut: 'admin.signOut',
 } as const;
 
-// The actions a role may not run: the host hides them (a read-only admin sees the screens without
-// their actions). The API refuses them anyway.
+// Managing admins is the owners' (`admin.admins.manage`): its pages.
+const MANAGE_ADMINS: readonly string[] = ['adminNew'];
+
+// The pages and actions a role may not use: the host hides them (a read-only admin sees the
+// screens without their actions) and the console does not open them. The API refuses them anyway.
 export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>> = {
   owner: [],
-  admin: [],
-  'read-only': [],
+  admin: MANAGE_ADMINS,
+  'read-only': MANAGE_ADMINS,
 };
+
+// The roles, from the most to the least able (libs/domains/admins, ADMIN_ROLES).
+export const ADMIN_ROLES: readonly AdminRole[] = ['owner', 'admin', 'read-only'];
 
 // The API's error codes the console words itself; any other answers with the generic failure.
 export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_CREDENTIALS_INVALID: 'errors.credentials',
   ADMIN_SETUP_TOKEN_INVALID: 'errors.setupToken',
   ADMIN_SETUP_CLOSED: 'errors.setupClosed',
+  ADMIN_EMAIL_TAKEN: 'errors.emailTaken',
+  INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
 };
