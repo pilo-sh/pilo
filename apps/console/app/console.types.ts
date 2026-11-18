@@ -1,3 +1,5 @@
+import type { Component } from 'vue';
+
 export type ConsoleLocale = 'en' | 'fr';
 
 // What a health check found: unknown until it answered.
@@ -22,3 +24,61 @@ export interface ConsoleSession {
 export type ApiOutcome<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; code: string | undefined; fields: string[] };
+
+// The console's colour scheme: the system's, or one the admin chose (the account menu).
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+// Why a menu item calls for attention: red when something fails, amber when it is to configure.
+export type NavAttention = 'failing' | 'configure';
+
+// A page of the console's menu, by its route's action name (CONSOLE_ROUTES).
+export interface NavItemDefinition {
+  id: string;
+  route: string;
+  icon: Component;
+}
+
+export interface NavGroupDefinition {
+  id: string;
+  items: readonly NavItemDefinition[];
+}
+
+// A rail section: its own page, or the groups of its submenu (the first item is its page).
+export interface NavSectionDefinition {
+  id: string;
+  icon: Component;
+  route: string;
+  groups: readonly NavGroupDefinition[];
+}
+
+// The menu as the signed-in admin sees it: words resolved, pages their role may not open removed.
+export interface NavItem {
+  id: string;
+  label: string;
+  to: string;
+  icon: Component;
+  count?: number;
+  attention?: { tone: NavAttention; label: string };
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+export interface NavSection {
+  id: string;
+  label: string;
+  // The rail's label under the icon: short enough for its 56 px.
+  short: string;
+  icon: Component;
+  to: string;
+  groups: NavGroup[];
+}
+
+// One step of the top bar's breadcrumb, after the application's name.
+export interface Crumb {
+  label: string;
+  to?: string;
+}

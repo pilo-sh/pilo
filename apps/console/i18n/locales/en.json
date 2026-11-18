@@ -1,10 +1,33 @@
 {
   "shell": {
     "name": "Console",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "sections": "Sections",
+    "applications": "Applications",
+    "thisInstance": "This instance",
+    "account": "Account menu of {name}",
+    "password": "Password",
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "system": "System",
+      "dark": "Dark"
+    },
+    "collapseMenu": "Collapse the menu",
+    "expandMenu": "Expand the menu",
+    "closeMenu": "Close the menu",
+    "openMenu": "Open the menu",
+    "menu": "Menu",
+    "sectionMenu": "The pages of this section.",
+    "breadcrumb": "Breadcrumb"
   },
   "nav": {
-    "overview": "Overview"
+    "sections": {
+      "overview": "Overview"
+    },
+    "rail": {
+      "overview": "Overview"
+    }
   },
   "overview": {
     "title": "Overview",

@@ -5,6 +5,7 @@ import type { CheckState } from '~/console.types';
 
 const { t, locale } = useI18n();
 useHead({ title: () => t('overview.title') });
+useBreadcrumb(() => [{ label: t('overview.title') }]);
 
 const { health } = useInstanceHealth();
 const checked = computed(() => {
