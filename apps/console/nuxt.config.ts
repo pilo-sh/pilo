@@ -15,12 +15,13 @@ export default defineNuxtConfig({
     baseURL: '/console/',
     head: {
       meta: [{ name: 'robots', content: 'noindex, nofollow' }],
-      // The colour scheme is set before the first paint, from the system preference (Trame's
-      // theme-light / theme-dark classes).
+      // The colour scheme is set before the first paint (Trame's theme-light / theme-dark
+      // classes): the admin's choice kept in this browser (THEME_STORAGE_KEY, app/console.constants.ts),
+      // or the system's.
       script: [
         {
           innerHTML:
-            "try{document.documentElement.classList.add(matchMedia('(prefers-color-scheme: dark)').matches?'theme-dark':'theme-light')}catch(e){}",
+            "(function(){var d;try{var p=localStorage.getItem('console_theme');d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}catch(e){d=false}document.documentElement.classList.add(d?'theme-dark':'theme-light')})()",
         },
       ],
     },

@@ -1,4 +1,5 @@
-import type { AdminRole } from './console.types';
+import { PanelsTopLeft } from '@lucide/vue';
+import type { AdminRole, NavSectionDefinition, ThemePreference } from './console.types';
 
 // The console's pages, by the action names Trame blocks ask their host to resolve.
 export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
@@ -55,3 +56,19 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
+
+// The rail's sections, in order. A section's submenu lists its groups; a page the admin's role may
+// not open is left out, and a group or section left empty disappears. Each later screen adds its
+// section or its item here.
+export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
+  { id: 'overview', icon: PanelsTopLeft, route: 'overview', groups: [] },
+];
+
+// Per-viewer conveniences, kept in the browser: the colour scheme, and whether the submenu is
+// collapsed (per admin). Losing them only brings the defaults back.
+export const THEME_STORAGE_KEY = 'console_theme';
+export const NAV_COLLAPSED_STORAGE_KEY = 'console_nav_collapsed';
+export const THEME_PREFERENCES: readonly ThemePreference[] = ['light', 'system', 'dark'];
+
+// Below this width, the rail and the submenu move into a sheet opened from the top bar.
+export const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
