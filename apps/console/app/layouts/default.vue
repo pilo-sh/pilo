@@ -19,6 +19,13 @@ const { t } = useI18n();
 const route = useRoute();
 const { session } = useAdminSession();
 const { sections, current } = useConsoleNav();
+// The menu's counts come from the lists: the admins' is loaded once for every page.
+const { admins, refresh: refreshAdmins } = useAdmins();
+onMounted(() => {
+  if (!admins.value) {
+    void refreshAdmins();
+  }
+});
 const desktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
 
 const collapsed = useLocalStorage(

@@ -20,6 +20,26 @@ export interface ConsoleSession {
   expiresAt: string;
 }
 
+// An admin of the instance, as the API lists them (libs/domains/admins, admins-admin.controller.ts).
+export interface InstanceAdmin {
+  id: string;
+  email: string;
+  name: string;
+  role: AdminRole;
+  createdAt: string;
+  lastSignedInAt: string | null;
+}
+
+// A row of the admins table, worded by its page.
+export interface AdminRow {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  signedIn: string;
+  you: boolean;
+}
+
 // How a console call ended: the API's error code and the fields it refused, when it failed.
 export type ApiOutcome<T> =
   | { ok: true; data: T }

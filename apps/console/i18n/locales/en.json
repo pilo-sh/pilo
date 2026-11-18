@@ -23,10 +23,18 @@
   },
   "nav": {
     "sections": {
-      "overview": "Overview"
+      "overview": "Overview",
+      "settings": "Settings"
     },
     "rail": {
-      "overview": "Overview"
+      "overview": "Overview",
+      "settings": "Settings"
+    },
+    "groups": {
+      "access": "Access"
+    },
+    "items": {
+      "admins": "Admins"
     }
   },
   "overview": {
@@ -76,5 +84,19 @@
   },
   "auth": {
     "rule": "At least 12 characters"
+  },
+  "admins": {
+    "title": "Admins",
+    "lead": "The people who sign in to this console. Owners add them, change their role or remove them.",
+    "add": "Add an admin",
+    "manage": "Manage",
+    "you": "You",
+    "today": "Today, {time}",
+    "neverSignedIn": "Never signed in",
+    "columns": {
+      "admin": "Admin",
+      "role": "Role",
+      "signedIn": "Last sign-in"
+    }
   }
 }

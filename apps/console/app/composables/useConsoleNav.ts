@@ -8,6 +8,11 @@ export function useConsoleNav() {
   const { t } = useI18n();
   const route = useRoute();
   const host = useBlockHost();
+  const { admins } = useAdmins();
+  // The counts beside items, from the lists the console already loaded.
+  const counts = computed<Record<string, number | undefined>>(() => ({
+    admins: admins.value?.length,
+  }));
 
   const sections = computed<NavSection[]>(() =>
     CONSOLE_NAV.flatMap((section) => {
@@ -18,7 +23,15 @@ export function useConsoleNav() {
           items: group.items.flatMap((item) => {
             const to = host.href(item.route);
             return to
-              ? [{ id: item.id, label: t(`nav.items.${item.id}`), to, icon: item.icon }]
+              ? [
+                  {
+                    id: item.id,
+                    label: t(`nav.items.${item.id}`),
+                    to,
+                    icon: item.icon,
+                    count: counts.value[item.id],
+                  },
+                ]
               : [];
           }),
         }))
