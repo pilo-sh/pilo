@@ -23,10 +23,18 @@
   },
   "nav": {
     "sections": {
-      "overview": "Vue d’ensemble"
+      "overview": "Vue d’ensemble",
+      "settings": "Paramètres"
     },
     "rail": {
-      "overview": "Aperçu"
+      "overview": "Aperçu",
+      "settings": "Réglages"
+    },
+    "groups": {
+      "access": "Accès"
+    },
+    "items": {
+      "admins": "Admins"
     }
   },
   "overview": {
@@ -76,5 +84,19 @@
   },
   "auth": {
     "rule": "12 caractères au moins"
+  },
+  "admins": {
+    "title": "Admins",
+    "lead": "Les personnes qui se connectent à cette console. Les propriétaires les ajoutent, changent leur rôle ou les retirent.",
+    "add": "Ajouter un admin",
+    "manage": "Gérer",
+    "you": "Vous",
+    "today": "Aujourd’hui, {time}",
+    "neverSignedIn": "Jamais connecté",
+    "columns": {
+      "admin": "Admin",
+      "role": "Rôle",
+      "signedIn": "Dernière connexion"
+    }
   }
 }

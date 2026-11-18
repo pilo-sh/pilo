@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import PageHeadingWithActions from '~/components/trame/blocks/page-heading/page-heading-with-actions.vue';
 import SettingsIntegrationStatusList from '~/components/trame/blocks/settings/settings-integration-status-list.vue';
 import type { CheckState } from '~/console.types';
 
@@ -31,10 +30,6 @@ const items = computed(() => [
 </script>
 
 <template>
-  <PageHeadingWithActions
-    :title="t('overview.title')"
-    :lead="t('overview.lead')"
-    :options="{ heading: 'h1' }"
-  />
+  <ConsolePageHeader :title="t('overview.title')" :lead="t('overview.lead')" />
   <SettingsIntegrationStatusList :title="t('status.title')" :items="items" />
 </template>

@@ -1,4 +1,4 @@
-import { PanelsTopLeft } from '@lucide/vue';
+import { PanelsTopLeft, Settings, Shield } from '@lucide/vue';
 import type { AdminRole, NavSectionDefinition, ThemePreference } from './console.types';
 
 // The console's pages, by the action names Trame blocks ask their host to resolve.
@@ -6,6 +6,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   overview: '/',
   signIn: '/sign-in',
   setup: '/setup',
+  admins: '/admins',
 };
 
 // The pages shown without a session: the sign-in and the first run.
@@ -25,6 +26,7 @@ export const HEALTH_ROUTES = {
 export const ADMIN_API = {
   session: '/v1/admin/session',
   setup: '/v1/admin/setup',
+  admins: '/v1/admin/admins',
 } as const;
 
 // Every request changing something, made with the session, carries its CSRF token (ADR-015 § 4).
@@ -62,6 +64,12 @@ export const CONSOLE_LOCALES = ['en', 'fr'] as const;
 // section or its item here.
 export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
   { id: 'overview', icon: PanelsTopLeft, route: 'overview', groups: [] },
+  {
+    id: 'settings',
+    icon: Settings,
+    route: 'admins',
+    groups: [{ id: 'access', items: [{ id: 'admins', route: 'admins', icon: Shield }] }],
+  },
 ];
 
 // Per-viewer conveniences, kept in the browser: the colour scheme, and whether the submenu is
