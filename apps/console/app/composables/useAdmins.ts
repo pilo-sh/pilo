@@ -1,8 +1,11 @@
 import { ADMIN_API } from '~/console.constants';
 import type { AdminRole, ApiOutcome, InstanceAdmin } from '~/console.types';
 
+// One admin's API route.
+const path = (id: string) => `${ADMIN_API.admins}/${encodeURIComponent(id)}`;
+
 // The instance's admins (libs/domains/admins, admins-admin.controller.ts): listed for every role,
-// added by owners. Undefined until listed.
+// added, changed and removed by owners. Undefined until listed.
 export function useAdmins() {
   const admins = useState<InstanceAdmin[] | undefined>('admins', () => undefined);
   const { call } = useAdminSession();
@@ -29,5 +32,21 @@ export function useAdmins() {
     return answer;
   }
 
-  return { admins, refresh, create };
+  async function changeRole(id: string, role: AdminRole): Promise<ApiOutcome<InstanceAdmin>> {
+    const answer = await call<InstanceAdmin>('PATCH', path(id), { role });
+    if (answer.ok) {
+      await refresh();
+    }
+    return answer;
+  }
+
+  async function remove(id: string): Promise<ApiOutcome<void>> {
+    const answer = await call<void>('DELETE', path(id));
+    if (answer.ok) {
+      admins.value = admins.value?.filter((admin) => admin.id !== id);
+    }
+    return answer;
+  }
+
+  return { admins, refresh, create, changeRole, remove };
 }
