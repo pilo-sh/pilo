@@ -82,7 +82,9 @@
     "invalid": "Vérifiez les champs et réessayez.",
     "failed": "Cela n’a pas abouti. Vérifiez et réessayez.",
     "emailTaken": "Un admin a déjà cet e-mail.",
-    "insufficientScope": "Votre rôle ne le permet pas."
+    "insufficientScope": "Votre rôle ne le permet pas.",
+    "adminNotFound": "Cet admin n’existe plus.",
+    "lastOwner": "L’instance garde au moins un propriétaire : nommez-en un autre d’abord."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -115,5 +117,24 @@
     "cancel": "Annuler",
     "close": "Fermer",
     "submit": "Ajouter l’admin"
+  },
+  "admin": {
+    "since": "Admin depuis le {date}",
+    "notFound": "Admin introuvable",
+    "notFoundText": "Cet admin n’existe plus : il a peut-être été retiré.",
+    "roleTitle": "Rôle",
+    "roleHint": "Il s’applique tout de suite à ses sessions ouvertes.",
+    "roleSelfHint": "Il s’applique tout de suite à votre session : admin ou lecture seule, vous ne gérez plus les admins.",
+    "roleSubmit": "Changer le rôle",
+    "roleDone": "Rôle changé.",
+    "remove": "Retirer cet admin",
+    "removeSelf": "Supprimer votre propre compte",
+    "removeText": "Cette personne ne pourra plus se connecter à cette console.",
+    "removeSelfText": "Vous ne pourrez plus vous connecter à cette console.",
+    "removeSessions": "Ses sessions ouvertes se terminent tout de suite.",
+    "removeAccount": "Son compte est supprimé : le rajouter crée un nouveau compte.",
+    "removeConfirm": "Tapez {email} pour confirmer",
+    "removeUnderstood": "J’ai compris",
+    "removeSubmit": "Retirer l’admin"
   }
 }

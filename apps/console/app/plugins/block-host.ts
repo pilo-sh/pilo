@@ -60,7 +60,10 @@ export default defineNuxtPlugin((nuxtApp) => {
   const allowed = (action: string) => roleAllows(admin.session.value?.admin.role, action);
 
   const host: BlockHost = {
-    href: (action) => (allowed(action) ? (CONSOLE_ROUTES[action] ?? null) : null),
+    href: (action, record) => {
+      const page = allowed(action) ? CONSOLE_ROUTES[action] : undefined;
+      return page === undefined ? null : fillRoute(page, record);
+    },
     label: (key, params) => (i18n.te(key) ? i18n.t(key, params ?? {}) : undefined),
     money: (cents, currency = 'EUR') =>
       new Intl.NumberFormat(i18n.locale.value, { style: 'currency', currency }).format(cents / 100),

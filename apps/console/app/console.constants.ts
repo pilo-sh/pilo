@@ -1,13 +1,15 @@
 import { PanelsTopLeft, Settings, Shield } from '@lucide/vue';
 import type { AdminRole, NavSectionDefinition, ThemePreference } from './console.types';
 
-// The console's pages, by the action names Trame blocks ask their host to resolve.
+// The console's pages, by the action names Trame blocks ask their host to resolve. A `:name`
+// segment is filled from the record the link is for.
 export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   overview: '/',
   signIn: '/sign-in',
   setup: '/setup',
   admins: '/admins',
   adminNew: '/admins/new',
+  admin: '/admins/:id',
 };
 
 // The pages shown without a session: the sign-in and the first run.
@@ -42,7 +44,7 @@ export const CONSOLE_ACTIONS = {
 } as const;
 
 // Managing admins is the owners' (`admin.admins.manage`): its pages.
-const MANAGE_ADMINS: readonly string[] = ['adminNew'];
+const MANAGE_ADMINS: readonly string[] = ['adminNew', 'admin'];
 
 // The pages and actions a role may not use: the host hides them (a read-only admin sees the
 // screens without their actions) and the console does not open them. The API refuses them anyway.
@@ -61,6 +63,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_SETUP_TOKEN_INVALID: 'errors.setupToken',
   ADMIN_SETUP_CLOSED: 'errors.setupClosed',
   ADMIN_EMAIL_TAKEN: 'errors.emailTaken',
+  ADMIN_NOT_FOUND: 'errors.adminNotFound',
+  ADMIN_LAST_OWNER: 'errors.lastOwner',
   INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',

@@ -82,7 +82,9 @@
     "invalid": "Check the fields and try again.",
     "failed": "That did not go through. Check and try again.",
     "emailTaken": "An admin already has this email.",
-    "insufficientScope": "Your role does not allow this."
+    "insufficientScope": "Your role does not allow this.",
+    "adminNotFound": "This admin no longer exists.",
+    "lastOwner": "The instance keeps at least one owner: make someone else owner first."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -115,5 +117,24 @@
     "cancel": "Cancel",
     "close": "Close",
     "submit": "Add the admin"
+  },
+  "admin": {
+    "since": "Admin since {date}",
+    "notFound": "Admin not found",
+    "notFoundText": "This admin no longer exists: they may have been removed.",
+    "roleTitle": "Role",
+    "roleHint": "It applies to their open sessions at once.",
+    "roleSelfHint": "It applies to your session at once: as an admin or read-only, you no longer manage admins.",
+    "roleSubmit": "Change the role",
+    "roleDone": "Role changed.",
+    "remove": "Remove this admin",
+    "removeSelf": "Remove your own account",
+    "removeText": "They can no longer sign in to this console.",
+    "removeSelfText": "You can no longer sign in to this console.",
+    "removeSessions": "Their open sessions end at once.",
+    "removeAccount": "Their account is deleted: adding them back means a new account.",
+    "removeConfirm": "Type {email} to confirm",
+    "removeUnderstood": "I understand",
+    "removeSubmit": "Remove the admin"
   }
 }
