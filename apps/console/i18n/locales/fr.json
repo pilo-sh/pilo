@@ -31,10 +31,12 @@
       "settings": "Réglages"
     },
     "groups": {
-      "access": "Accès"
+      "access": "Accès",
+      "account": "Votre compte"
     },
     "items": {
-      "admins": "Admins"
+      "admins": "Admins",
+      "password": "Mot de passe"
     }
   },
   "overview": {
@@ -84,7 +86,8 @@
     "emailTaken": "Un admin a déjà cet e-mail.",
     "insufficientScope": "Votre rôle ne le permet pas.",
     "adminNotFound": "Cet admin n’existe plus.",
-    "lastOwner": "L’instance garde au moins un propriétaire : nommez-en un autre d’abord."
+    "lastOwner": "L’instance garde au moins un propriétaire : nommez-en un autre d’abord.",
+    "passwordInvalid": "Votre mot de passe actuel est incorrect."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -112,8 +115,6 @@
     "roleHint": "Propriétaire : tout, admins compris. Admin : tout sauf gérer les admins. Lecture seule : consulte uniquement.",
     "password": "Mot de passe initial",
     "passwordHint": "Au moins 12 caractères. Elle pourra le changer depuis son compte.",
-    "show": "Afficher",
-    "hide": "Masquer",
     "cancel": "Annuler",
     "close": "Fermer",
     "submit": "Ajouter l’admin"
@@ -136,5 +137,20 @@
     "removeConfirm": "Tapez {email} pour confirmer",
     "removeUnderstood": "J’ai compris",
     "removeSubmit": "Retirer l’admin"
+  },
+  "password": {
+    "crumb": "Mot de passe",
+    "title": "Changer votre mot de passe",
+    "lead": "Votre mot de passe actuel, puis le nouveau.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "noteTitle": "Vos autres sessions se terminent",
+    "note": "Reconnectez-vous sur vos autres appareils. Celle-ci reste ouverte.",
+    "submit": "Changer le mot de passe",
+    "done": "Mot de passe changé. Vos autres sessions sont terminées."
+  },
+  "form": {
+    "show": "Afficher",
+    "hide": "Masquer"
   }
 }

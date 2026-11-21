@@ -31,10 +31,12 @@
       "settings": "Settings"
     },
     "groups": {
-      "access": "Access"
+      "access": "Access",
+      "account": "Your account"
     },
     "items": {
-      "admins": "Admins"
+      "admins": "Admins",
+      "password": "Password"
     }
   },
   "overview": {
@@ -84,7 +86,8 @@
     "emailTaken": "An admin already has this email.",
     "insufficientScope": "Your role does not allow this.",
     "adminNotFound": "This admin no longer exists.",
-    "lastOwner": "The instance keeps at least one owner: make someone else owner first."
+    "lastOwner": "The instance keeps at least one owner: make someone else owner first.",
+    "passwordInvalid": "Your current password is wrong."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -112,8 +115,6 @@
     "roleHint": "Owner: everything, admins included. Admin: everything but managing admins. Read-only: reads only.",
     "password": "Initial password",
     "passwordHint": "At least 12 characters. They can change it from their account.",
-    "show": "Show",
-    "hide": "Hide",
     "cancel": "Cancel",
     "close": "Close",
     "submit": "Add the admin"
@@ -136,5 +137,20 @@
     "removeConfirm": "Type {email} to confirm",
     "removeUnderstood": "I understand",
     "removeSubmit": "Remove the admin"
+  },
+  "password": {
+    "crumb": "Password",
+    "title": "Change your password",
+    "lead": "Your current password, then the new one.",
+    "current": "Current password",
+    "new": "New password",
+    "noteTitle": "Your other sessions end",
+    "note": "Sign in again on your other devices. This one stays open.",
+    "submit": "Change the password",
+    "done": "Password changed. Your other sessions have ended."
+  },
+  "form": {
+    "show": "Show",
+    "hide": "Hide"
   }
 }

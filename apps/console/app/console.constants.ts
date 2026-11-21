@@ -1,4 +1,4 @@
-import { PanelsTopLeft, Settings, Shield } from '@lucide/vue';
+import { Lock, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
 import type { AdminRole, NavSectionDefinition, ThemePreference } from './console.types';
 
 // The console's pages, by the action names Trame blocks ask their host to resolve. A `:name`
@@ -10,6 +10,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   admins: '/admins',
   adminNew: '/admins/new',
   admin: '/admins/:id',
+  accountPassword: '/account/password',
 };
 
 // The pages shown without a session: the sign-in and the first run.
@@ -30,6 +31,7 @@ export const ADMIN_API = {
   session: '/v1/admin/session',
   setup: '/v1/admin/setup',
   admins: '/v1/admin/admins',
+  password: '/v1/admin/session/password',
 } as const;
 
 // Every request changing something, made with the session, carries its CSRF token (ADR-015 § 4).
@@ -65,6 +67,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_EMAIL_TAKEN: 'errors.emailTaken',
   ADMIN_NOT_FOUND: 'errors.adminNotFound',
   ADMIN_LAST_OWNER: 'errors.lastOwner',
+  ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',
   INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
@@ -81,7 +84,10 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
     id: 'settings',
     icon: Settings,
     route: 'admins',
-    groups: [{ id: 'access', items: [{ id: 'admins', route: 'admins', icon: Shield }] }],
+    groups: [
+      { id: 'access', items: [{ id: 'admins', route: 'admins', icon: Shield }] },
+      { id: 'account', items: [{ id: 'password', route: 'accountPassword', icon: Lock }] },
+    ],
   },
 ];
 

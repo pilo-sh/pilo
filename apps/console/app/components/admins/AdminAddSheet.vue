@@ -141,8 +141,8 @@ function focusName(event: Event) {
               required
               aria-describedby="admin-password-hint"
               :invalid="invalid('password')"
-              :show-label="t('adminNew.show')"
-              :hide-label="t('adminNew.hide')"
+              :show-label="t('form.show')"
+              :hide-label="t('form.hide')"
             />
             <p id="admin-password-hint" class="text-xs leading-[1.45] text-muted-foreground">
               {{ t('adminNew.passwordHint') }}
