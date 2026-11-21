@@ -63,6 +63,10 @@ export function useAdminSession() {
     return answer;
   }
 
+  // The API ends the admin's other sessions; this one stays open.
+  const changePassword = (currentPassword: string, newPassword: string) =>
+    call<void>('PUT', ADMIN_API.password, { currentPassword, newPassword });
+
   async function signOut(): Promise<void> {
     await call('DELETE', ADMIN_API.session);
     session.value = null;
@@ -74,7 +78,7 @@ export function useAdminSession() {
     return answer.ok && answer.data.required;
   }
 
-  return { session, load, call, signIn, completeSetup, signOut, setupRequired };
+  return { session, load, call, signIn, completeSetup, changePassword, signOut, setupRequired };
 }
 
 function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
