@@ -44,6 +44,8 @@ export class CompleteSetup {
       passwordHash: await this.passwords.hash(input.password),
       now,
     });
+    // Creating the owner signs it in: the roster shows this first session like any other.
+    owner.recordSignIn(now);
     if (!(await this.setup.createOwner(this.tokens.digest(input.token), owner))) {
       throw (await this.admins.hasAny())
         ? new AdminSetupClosedError()
