@@ -16,8 +16,8 @@ export function normalizeOrganizationName(name: string): string {
   return trimmed;
 }
 
-// The tenant, and the only one: a team using the customer's product (a « workspace » for
-// Pilo), or one person's PERSONAL space. Every resource hangs on its id, whatever its kind:
+// The tenant, and the only one: a team using the customer's product (its « workspace », say),
+// or one person's PERSONAL space. Every resource hangs on its id, whatever its kind:
 // converting a PERSONAL organization to a TEAM moves nothing. Deletion is logical: the
 // organization disappears, its history stays.
 export class Organization {

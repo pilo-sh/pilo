@@ -6,7 +6,7 @@ const now = new Date('2026-10-01T10:00:00Z');
 const later = new Date('2026-10-02T10:00:00Z');
 const input = {
   id: 'key_01',
-  name: ' Pilo BFF ',
+  name: ' Acme BFF ',
   prefix: 'sk_abcd1234',
   hash: 'h',
   scopes: ['users.act', 'projects.read', 'users.act'],
@@ -19,7 +19,7 @@ describe('ApiKey', () => {
     expect(key.isActive).toBe(true);
     expect(key.toState()).toEqual({
       id: 'key_01',
-      name: 'Pilo BFF',
+      name: 'Acme BFF',
       prefix: 'sk_abcd1234',
       hash: 'h',
       scopes: ['users.act', 'projects.read'],

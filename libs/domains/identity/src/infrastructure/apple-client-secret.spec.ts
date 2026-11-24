@@ -9,7 +9,7 @@ describe('appleClientSecret', () => {
     const jwt = appleClientSecret({
       teamId: 'ABCDE12345',
       keyId: 'KEY1234567',
-      clientId: 'ai.pilo.signin',
+      clientId: 'com.example.signin',
       privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
       now,
     });
@@ -23,7 +23,7 @@ describe('appleClientSecret', () => {
       iat: now.getTime() / 1000,
       exp: now.getTime() / 1000 + 7 * 24 * 3600,
       aud: 'https://appleid.apple.com',
-      sub: 'ai.pilo.signin',
+      sub: 'com.example.signin',
     });
     expect(
       verify(

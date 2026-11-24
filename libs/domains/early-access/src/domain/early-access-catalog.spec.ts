@@ -24,19 +24,19 @@ describe('EarlyAccessSettings', () => {
 
   it('builds the referral URL from the template', () => {
     const settings = EarlyAccessSettings.initial();
-    settings.changeReferralUrlTemplate('https://acme.example/r/{code}', now);
-    expect(settings.referralUrlFor('k3m9x2pq')).toBe('https://acme.example/r/k3m9x2pq');
+    settings.changeReferralUrlTemplate('https://example.com/r/{code}', now);
+    expect(settings.referralUrlFor('k3m9x2pq')).toBe('https://example.com/r/k3m9x2pq');
     expect(settings.toState().updatedAt).toEqual(now);
     settings.changeReferralUrlTemplate(null, now);
     expect(settings.referralUrlFor('k3m9x2pq')).toBeNull();
   });
 
   it.each([
-    'https://acme.example/r/',
-    'https://acme.example/{code}/{code}',
-    'acme.example/r/{code}',
-    'ftp://acme.example/{code}',
-    `https://acme.example/${'x'.repeat(500)}{code}`,
+    'https://example.com/r/',
+    'https://example.com/{code}/{code}',
+    'example.com/r/{code}',
+    'ftp://example.com/{code}',
+    `https://example.com/${'x'.repeat(500)}{code}`,
   ])('rejects the template %s', (template) => {
     expect(() => EarlyAccessSettings.initial().changeReferralUrlTemplate(template, now)).toThrow(
       EarlyAccessRequestInvalidError,

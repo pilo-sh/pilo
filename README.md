@@ -1,6 +1,6 @@
 # Platform
 
-Generic SaaS backend product: accounts, organizations, early access, contact, plans, billing… exposed as an API. Pilo deploys one dedicated instance per customer (for example `api.pilo.pilo.sh`) and gives the founder an admin interface; Pilo is the first customer (`docs/ADR/ADR-007-generic-product-per-instance.md`).
+Generic SaaS backend product: accounts, organizations, early access, contact, plans, billing… exposed as an API. Pilo deploys one dedicated instance per customer (for example `api.acme.pilo.sh`) and gives the founder an admin interface; Pilo is the first customer (`docs/ADR/ADR-007-generic-product-per-instance.md`).
 
 A NestJS modular monolith on PostgreSQL (see `CLAUDE.md` and `docs/`).
 

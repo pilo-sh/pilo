@@ -41,10 +41,10 @@ describe('UpdateEarlyAccessSettings', () => {
   it('stores a valid referral link template', async () => {
     const settings = new InMemoryEarlyAccessSettings();
     await new UpdateEarlyAccessSettings(settings, () => now).execute({
-      referralUrlTemplate: 'https://acme.example/r/{code}',
+      referralUrlTemplate: 'https://example.com/r/{code}',
     });
     expect(settings.state).toEqual({
-      referralUrlTemplate: 'https://acme.example/r/{code}',
+      referralUrlTemplate: 'https://example.com/r/{code}',
       updatedAt: now,
     });
   });

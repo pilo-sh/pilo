@@ -16,7 +16,7 @@ const project = (visibility: 'organization' | 'restricted') =>
 const member = {
   id: 'rol_member',
   name: 'Member',
-  permissions: ['projects.create', 'project.view', 'project.edit', 'pilo:apps.publish'],
+  permissions: ['projects.create', 'project.view', 'project.edit', 'studio:apps.publish'],
 };
 const viewAll = {
   id: 'rol_admin',
@@ -59,7 +59,7 @@ describe('effectiveProjectPermissions', () => {
         organizationRole: member,
         projectRole: null,
       }),
-    ).toEqual(['project.edit', 'project.view', 'pilo:apps.publish']);
+    ).toEqual(['project.edit', 'project.view', 'studio:apps.publish']);
   });
 
   it('hides restricted projects unless view_all or a project role', () => {
@@ -84,7 +84,7 @@ describe('effectiveProjectPermissions', () => {
         organizationRole: member,
         projectRole: viewer,
       }),
-    ).toEqual(['project.edit', 'project.view', 'pilo:apps.publish']);
+    ).toEqual(['project.edit', 'project.view', 'studio:apps.publish']);
   });
 
   it('gives guests their project role only, and nothing without project.view', () => {

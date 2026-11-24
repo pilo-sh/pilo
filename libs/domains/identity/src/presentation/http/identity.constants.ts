@@ -20,6 +20,6 @@ export const IDENTITY_ERROR_CODES = {
 
 export const ACCOUNT_ID_EXAMPLE = 'usr_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const SESSION_ID_EXAMPLE = 'ses_01jbz3k6w0q8m2v4t6y8a0c2e4';
-export const OAUTH_REDIRECT_URI_EXAMPLE = 'https://app.pilo.sh/auth/callback';
+export const OAUTH_REDIRECT_URI_EXAMPLE = 'https://app.example.com/auth/callback';
 export const PASSWORD_RESET_URL_TEMPLATE_EXAMPLE =
-  'https://auth.pilo.sh/reset-password?token={token}';
+  'https://auth.example.com/reset-password?token={token}';

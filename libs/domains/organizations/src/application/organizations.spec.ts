@@ -169,22 +169,22 @@ describe('personal and team organizations', () => {
     const organizationId = personal.organization.id;
     const input = { sessionToken: 'ada', organizationId };
     // A personal organization has no name to change.
-    await expect(rename.execute({ ...input, name: 'Pilo' })).rejects.toThrow(
+    await expect(rename.execute({ ...input, name: 'Acme' })).rejects.toThrow(
       OrganizationConversionRequiredError,
     );
-    await expect(
-      convert.execute({ ...input, sessionToken: 'bob', name: 'Pilo' }),
-    ).rejects.toThrow(OrganizationNotFoundError);
+    await expect(convert.execute({ ...input, sessionToken: 'bob', name: 'Acme' })).rejects.toThrow(
+      OrganizationNotFoundError,
+    );
     settings.state.teamOrganizationsEnabled = false;
-    await expect(convert.execute({ ...input, name: 'Pilo' })).rejects.toThrow(
+    await expect(convert.execute({ ...input, name: 'Acme' })).rejects.toThrow(
       new OrganizationKindDisabledError('TEAM'),
     );
     settings.state.teamOrganizationsEnabled = true;
-    const team = await convert.execute({ ...input, name: '  Pilo ' });
+    const team = await convert.execute({ ...input, name: '  Acme ' });
     expect(team.organization.toState()).toMatchObject({
       id: organizationId,
       kind: 'TEAM',
-      name: 'Pilo',
+      name: 'Acme',
       createdBy: 'usr_ada',
     });
     expect(organizations.rows.get(organizationId)?.kind).toBe('TEAM');

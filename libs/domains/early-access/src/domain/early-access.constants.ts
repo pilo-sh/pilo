@@ -4,7 +4,7 @@ export const EARLY_ACCESS_REQUEST_ID_PREFIX = 'ear';
 export const REFERRAL_CODE_LENGTH = 8;
 export const REFERRAL_CODE_PATTERN = /^[0-9a-hjkmnp-tv-z]{8}$/;
 
-// Referral link template configured per instance, e.g. `https://acme.example/r/{code}`.
+// Referral link template configured per instance, e.g. `https://example.com/r/{code}`.
 export const REFERRAL_CODE_PLACEHOLDER = '{code}';
 export const REFERRAL_URL_TEMPLATE_MAX_LENGTH = 500;
 export const REFERRAL_URL_PROTOCOLS = ['https:', 'http:'];

@@ -35,11 +35,11 @@ describe('early access catalog repositories', () => {
       updatedAt: null,
     });
     const updated = EarlyAccessSettings.initial();
-    updated.changeReferralUrlTemplate('https://acme.example/r/{code}', now);
+    updated.changeReferralUrlTemplate('https://example.com/r/{code}', now);
     await settings.save(updated);
-    updated.changeReferralUrlTemplate('https://acme.example/invite/{code}', now);
+    updated.changeReferralUrlTemplate('https://example.com/invite/{code}', now);
     await settings.save(updated);
-    expect((await settings.get()).referralUrlFor('abc')).toBe('https://acme.example/invite/abc');
+    expect((await settings.get()).referralUrlFor('abc')).toBe('https://example.com/invite/abc');
     const { rows } = await pool.query('select count(*)::int as count from early_access_settings');
     expect(rows[0].count).toBe(1);
   });

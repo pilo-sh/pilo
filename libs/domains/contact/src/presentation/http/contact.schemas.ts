@@ -52,7 +52,7 @@ export const updateContactSettingsSchema = z.strictObject({
     .max(MAX_NOTIFICATION_RECIPIENTS)
     .meta({
       description: 'Team addresses notified of each new message.',
-      example: ['team@pilo.sh'],
+      example: ['team@example.com'],
     }),
 });
 

@@ -187,7 +187,7 @@ const itemOf = (subscription: Record<string, unknown>) =>
     }
   ).data[0]!;
 // Stripe signs `<timestamp>.<raw body>` with the endpoint's secret.
-const signed = (payload: string, secret = 'whsec_pilo') => {
+const signed = (payload: string, secret = 'whsec_acme') => {
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');
   return `t=${timestamp},v1=${signature}`;
@@ -597,8 +597,8 @@ describe('Platform API', () => {
       .send({
         key: 'stripe-main',
         provider: 'stripe',
-        apiSecret: 'sk_test_pilo',
-        webhookSecret: 'whsec_pilo',
+        apiSecret: 'sk_test_acme',
+        webhookSecret: 'whsec_acme',
       })
       .expect(200);
     await http()
@@ -863,11 +863,11 @@ describe('Platform API', () => {
       const created = await http()
         .post('/v1/admin/api-keys')
         .set(admin)
-        .send({ name: 'Pilo BFF', scopes: ['auth.flows', 'users.act'] })
+        .send({ name: 'Acme BFF', scopes: ['auth.flows', 'users.act'] })
         .expect(201);
       expect(created.body).toMatchObject({
         id: expect.stringMatching(/^key_/),
-        name: 'Pilo BFF',
+        name: 'Acme BFF',
         scopes: ['auth.flows', 'users.act'],
         expiresAt: null,
         secret: expect.stringMatching(/^sk_[0-9a-hjkmnp-tv-z]{40}$/),
@@ -987,21 +987,21 @@ describe('Platform API', () => {
       await http()
         .put('/v1/admin/early-access/settings')
         .set(admin)
-        .send({ referralUrlTemplate: 'https://acme.example/r/{code}' })
+        .send({ referralUrlTemplate: 'https://example.com/r/{code}' })
         .expect(200);
       const created = await http()
         .post('/v1/early-access-requests')
         .set(visitor())
         .send({ email: 'ada@example.com', locale: 'fr' })
         .expect(201);
-      expect(created.body.referralUrl).toBe(`https://acme.example/r/${created.body.referralCode}`);
+      expect(created.body.referralUrl).toBe(`https://example.com/r/${created.body.referralCode}`);
 
       const settings = await http().get('/v1/admin/early-access/settings').set(admin).expect(200);
-      expect(settings.body.referralUrlTemplate).toBe('https://acme.example/r/{code}');
+      expect(settings.body.referralUrlTemplate).toBe('https://example.com/r/{code}');
       await http()
         .put('/v1/admin/early-access/settings')
         .set(admin)
-        .send({ referralUrlTemplate: 'https://acme.example/r/' })
+        .send({ referralUrlTemplate: 'https://example.com/r/' })
         .expect(400);
     });
 
@@ -2010,7 +2010,7 @@ describe('Platform API', () => {
         .send({
           name: 'Publisher',
           scope: 'organization',
-          permissions: ['project.view', 'pilo:apps.publish'],
+          permissions: ['project.view', 'studio:apps.publish'],
         })
         .expect(201);
       const promoted = await http()
@@ -2023,7 +2023,7 @@ describe('Platform API', () => {
         .get(`/v1/organizations/${organizationId}`)
         .set(bob.as())
         .expect(200);
-      expect(bobView.body.permissions).toEqual(['project.view', 'pilo:apps.publish']);
+      expect(bobView.body.permissions).toEqual(['project.view', 'studio:apps.publish']);
       const inUse = await http().delete(`/v1/admin/roles/${role.body.id}`).set(admin).expect(409);
       expect(inUse.body.code).toBe('ROLE_IN_USE');
 
@@ -3397,8 +3397,8 @@ describe('Platform API', () => {
         }
         // Two Stripe accounts of the SaaS: the one it starts with, and the one it moves to.
         const account = {
-          'Bearer sk_test_pilo': 'acct_pilo',
-          'Bearer sk_test_pilo_b': 'acct_pilo_b',
+          'Bearer sk_test_acme': 'acct_acme',
+          'Bearer sk_test_acme_b': 'acct_acme_b',
         }[new Headers(init?.headers).get('authorization') ?? ''];
         if (!account) {
           return stripeError(401, 'Invalid API Key provided');
@@ -3423,7 +3423,7 @@ describe('Platform API', () => {
         }
         if (price === 'price_outage') {
           return new Response(
-            JSON.stringify({ error: { type: 'api_error', message: 'sk_test_pilo leaked?' } }),
+            JSON.stringify({ error: { type: 'api_error', message: 'sk_test_acme leaked?' } }),
             { status: 500, headers: { 'content-type': 'application/json' } },
           );
         }
@@ -3453,7 +3453,7 @@ describe('Platform API', () => {
           key: 'stripe-main',
           provider: 'stripe',
           apiSecret: 'sk_test_wrong',
-          webhookSecret: 'whsec_pilo',
+          webhookSecret: 'whsec_acme',
         })
         .expect(422);
       expect(rejected.body.code).toBe('PROVIDER_CREDENTIALS_REJECTED');
@@ -3469,8 +3469,8 @@ describe('Platform API', () => {
         .send({
           key: 'stripe-main',
           provider: 'stripe',
-          apiSecret: 'sk_test_pilo',
-          webhookSecret: 'whsec_pilo',
+          apiSecret: 'sk_test_acme',
+          webhookSecret: 'whsec_acme',
         })
         .expect(200);
       expect(configured.body).toMatchObject({
@@ -3478,7 +3478,7 @@ describe('Platform API', () => {
         id: expect.stringMatching(/^bpc_/),
         provider: 'stripe',
         mode: 'PAYMENT_PROCESSOR',
-        externalAccountId: 'acct_pilo',
+        externalAccountId: 'acct_acme',
         key: 'stripe-main',
         webhookPath: '/v1/billing/webhooks/stripe/stripe-main',
       });
@@ -3486,8 +3486,8 @@ describe('Platform API', () => {
       const { rows } = await pool.query<{ api_secret: string }>(
         'select api_secret from billing_provider_configurations',
       );
-      expect(rows[0]?.api_secret).not.toContain('sk_test_pilo');
-      expect(JSON.stringify(configured.body)).not.toContain('sk_test_pilo');
+      expect(rows[0]?.api_secret).not.toContain('sk_test_acme');
+      expect(JSON.stringify(configured.body)).not.toContain('sk_test_acme');
 
       await createOffer({
         key: 'PRO',
@@ -3575,8 +3575,8 @@ describe('Platform API', () => {
         .send({
           key: 'stripe-main',
           provider: 'stripe',
-          apiSecret: 'sk_test_pilo',
-          webhookSecret: 'whsec_pilo',
+          apiSecret: 'sk_test_acme',
+          webhookSecret: 'whsec_acme',
         })
         .expect(200);
 
@@ -3614,23 +3614,23 @@ describe('Platform API', () => {
         .send({
           key: 'stripe-b',
           provider: 'stripe',
-          apiSecret: 'sk_test_pilo_b',
-          webhookSecret: 'whsec_pilo_b',
+          apiSecret: 'sk_test_acme_b',
+          webhookSecret: 'whsec_acme_b',
         })
         .expect(200);
-      expect(moved.body).toMatchObject({ externalAccountId: 'acct_pilo_b', key: 'stripe-b' });
+      expect(moved.body).toMatchObject({ externalAccountId: 'acct_acme_b', key: 'stripe-b' });
       const later = stripeEvent('evt_test_2');
       await deliver(later, signed(later)).expect(200);
-      await deliver(later, signed(later, 'whsec_pilo_b'), 'stripe/stripe-b').expect(200);
-      await deliver(later, signed(later, 'whsec_pilo_b')).expect(400);
+      await deliver(later, signed(later, 'whsec_acme_b'), 'stripe/stripe-b').expect(200);
+      await deliver(later, signed(later, 'whsec_acme_b')).expect(400);
       const taken = await http()
         .put('/v1/admin/billing/provider')
         .set(admin)
         .send({
           key: 'stripe-b',
           provider: 'stripe',
-          apiSecret: 'sk_test_pilo_b',
-          webhookSecret: 'whsec_pilo_b',
+          apiSecret: 'sk_test_acme_b',
+          webhookSecret: 'whsec_acme_b',
         })
         .expect(409);
       expect(taken.body.code).toBe('CONFIGURATION_KEY_TAKEN');
@@ -3665,12 +3665,12 @@ describe('Platform API', () => {
         if (!url.startsWith('https://api.stripe.com/')) {
           return realFetch(input, init);
         }
-        if (new Headers(init?.headers).get('authorization') !== 'Bearer sk_test_pilo') {
+        if (new Headers(init?.headers).get('authorization') !== 'Bearer sk_test_acme') {
           return stripeError(401, 'Invalid API Key provided');
         }
         const path = new URL(url).pathname;
         if (path === '/v1/account') {
-          return json({ id: 'acct_pilo', object: 'account' });
+          return json({ id: 'acct_acme', object: 'account' });
         }
         if (path === '/v1/prices/price_pack') {
           return json({
@@ -3706,7 +3706,7 @@ describe('Platform API', () => {
           });
         }
         if (path === '/v1/customers') {
-          return json({ id: 'cus_pilo', object: 'customer' });
+          return json({ id: 'cus_acme', object: 'customer' });
         }
         if (path === '/v1/checkout/sessions' && init?.method === 'POST') {
           const form = new URLSearchParams(String(init.body));
@@ -3917,8 +3917,8 @@ describe('Platform API', () => {
         .send({
           key: 'stripe-main',
           provider: 'stripe',
-          apiSecret: 'sk_test_pilo',
-          webhookSecret: 'whsec_pilo',
+          apiSecret: 'sk_test_acme',
+          webhookSecret: 'whsec_acme',
         })
         .expect(200);
       await http()
@@ -4285,7 +4285,7 @@ describe('Platform API', () => {
           await http()
             .patch(`/v1/organizations/${z.organizationId}`)
             .set(ada.as())
-            .send({ name: 'Pilo' })
+            .send({ name: 'Acme' })
             .expect(409)
         ).body.code,
       ).toBe('ORGANIZATION_CONVERSION_REQUIRED');
@@ -4293,9 +4293,9 @@ describe('Platform API', () => {
       const converted = await http()
         .post(`/v1/organizations/${z.organizationId}/convert-to-team`)
         .set(ada.as())
-        .send({ name: 'Pilo' })
+        .send({ name: 'Acme' })
         .expect(200);
-      expect(converted.body).toMatchObject({ id: z.organizationId, kind: 'TEAM', name: 'Pilo' });
+      expect(converted.body).toMatchObject({ id: z.organizationId, kind: 'TEAM', name: 'Acme' });
       // The same tenant: nothing moved.
       expect(await ownership()).toEqual(before);
       expect(await primaryOffer(z)).toBe('PRO');
@@ -4458,7 +4458,7 @@ describe('Platform API', () => {
         },
       });
       expect(portalSessions[0]).toEqual({
-        customer: 'cus_pilo',
+        customer: 'cus_acme',
         return_url: `https://app.example.com/o/${z.organizationId}/billing`,
         configuration: 'bpc_portal_1',
       });
@@ -4528,8 +4528,8 @@ describe('Platform API', () => {
           .send({
             key: 'stripe-other',
             provider: 'stripe',
-            apiSecret: 'sk_test_pilo',
-            webhookSecret: 'whsec_pilo',
+            apiSecret: 'sk_test_acme',
+            webhookSecret: 'whsec_acme',
           })
           .expect(409);
         expect(configure.body.code).toBe('PROVIDER_ADAPTER_UNAVAILABLE');

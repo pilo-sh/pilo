@@ -48,7 +48,7 @@ const PRO_MONTHLY = {
 function setup() {
   const configurations = new InMemoryProviderConfigurations();
   const world = new FakeProviderWorld();
-  world.accounts.set('sk_pilo_a', 'acct_A').set('sk_pilo_b', 'acct_B');
+  world.accounts.set('sk_acme_a', 'acct_A').set('sk_acme_b', 'acct_B');
   const cipher = new FakeCipher();
   const access = new ProviderAccess(configurations, world, cipher);
   const mappings = new InMemoryPriceMappings();
@@ -91,7 +91,7 @@ describe('billing configuration', () => {
     const first = await context.configure.execute({
       key: 'stripe-a',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_a',
+      apiSecret: 'sk_acme_a',
       webhookSecret: 'whsec_a',
     });
     expect(first).toMatchObject({
@@ -100,13 +100,13 @@ describe('billing configuration', () => {
       mode: 'PAYMENT_PROCESSOR',
       externalAccountId: 'acct_A',
     });
-    expect(JSON.stringify(first)).not.toContain('sk_pilo_a');
-    expect(context.configurations.rows[0]?.apiSecret).toBe('enc(sk_pilo_a)');
+    expect(JSON.stringify(first)).not.toContain('sk_acme_a');
+    expect(context.configurations.rows[0]?.apiSecret).toBe('enc(sk_acme_a)');
     // Moving to another account keeps the history.
     await context.configure.execute({
       key: 'stripe-b',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_b',
+      apiSecret: 'sk_acme_b',
       webhookSecret: 'whsec_b',
     });
     expect(context.configurations.rows.map((row) => [row.externalAccountId, row.active])).toEqual([
@@ -122,7 +122,7 @@ describe('billing configuration', () => {
       context.configure.execute({
         key: 'stripe-a',
         provider: 'stripe',
-        apiSecret: 'sk_pilo_a',
+        apiSecret: 'sk_acme_a',
         webhookSecret: 'whsec_a',
       }),
     ).rejects.toThrow(new BillingAdapterUnavailableError('stripe'));
@@ -151,7 +151,7 @@ describe('billing configuration', () => {
       context.configure.execute({
         key: 'stripe-a',
         provider: 'stripe',
-        apiSecret: 'sk_pilo_a',
+        apiSecret: 'sk_acme_a',
         webhookSecret: ' ',
       }),
     ).rejects.toThrow(BillingInvalidError);
@@ -190,7 +190,7 @@ describe('price mappings', () => {
     await context.configure.execute({
       key: 'stripe-a',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_a',
+      apiSecret: 'sk_acme_a',
       webhookSecret: 'whsec_a',
     });
     await expect(
@@ -214,7 +214,7 @@ describe('price mappings', () => {
     await context.configure.execute({
       key: 'stripe-b',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_b',
+      apiSecret: 'sk_acme_b',
       webhookSecret: 'whsec_b',
     });
     expect(await context.listMappings.execute()).toEqual([]);
@@ -234,7 +234,7 @@ describe('webhook inbox', () => {
     await context.configure.execute({
       key: 'stripe-a',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_a',
+      apiSecret: 'sk_acme_a',
       webhookSecret: 'whsec_a',
     });
     await expect(context.receive.execute(webhook('evt_1'))).resolves.toEqual({ duplicate: false });
@@ -261,13 +261,13 @@ describe('webhook inbox', () => {
     await context.configure.execute({
       key: 'stripe-a',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_a',
+      apiSecret: 'sk_acme_a',
       webhookSecret: 'whsec_a',
     });
     await context.configure.execute({
       key: 'stripe-b',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_b',
+      apiSecret: 'sk_acme_b',
       webhookSecret: 'whsec_b',
     });
     // Account A still renews, fails, refunds and retries for its customers.
@@ -290,7 +290,7 @@ describe('webhook inbox', () => {
       context.configure.execute({
         key: 'stripe-a',
         provider: 'stripe',
-        apiSecret: 'sk_pilo_a',
+        apiSecret: 'sk_acme_a',
         webhookSecret: 'whsec_a',
       }),
     ).rejects.toThrow(ConfigurationKeyTakenError);
@@ -301,7 +301,7 @@ describe('webhook inbox', () => {
     await context.configure.execute({
       key: 'stripe-a',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_a',
+      apiSecret: 'sk_acme_a',
       webhookSecret: 'whsec_a',
     });
     await context.receive.execute(webhook('evt_1', 'customer.created'));
@@ -336,7 +336,7 @@ describe('webhook inbox', () => {
     await context.configure.execute({
       key: 'stripe-a',
       provider: 'stripe',
-      apiSecret: 'sk_pilo_a',
+      apiSecret: 'sk_acme_a',
       webhookSecret: 'whsec_a',
     });
     await context.receive.execute({

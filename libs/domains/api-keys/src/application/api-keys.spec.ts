@@ -35,7 +35,7 @@ describe('API key use cases', () => {
   it('returns the secret once and stores only its hash', async () => {
     const { create, apiKeys } = setup();
     const { apiKey, secret } = await create.execute({
-      name: 'Pilo BFF',
+      name: 'Acme BFF',
       scopes: ['users.act'],
       grantableScopes: ALL,
     });

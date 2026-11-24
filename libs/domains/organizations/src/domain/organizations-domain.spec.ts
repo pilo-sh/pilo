@@ -16,14 +16,14 @@ describe('Role', () => {
       id: 'rol_1',
       name: ' Client ',
       scope: 'organization',
-      permissions: ['project.view', 'pilo:apps.publish', 'project.view'],
+      permissions: ['project.view', 'studio:apps.publish', 'project.view'],
       now,
     });
     expect(role.toState()).toMatchObject({
       name: 'Client',
-      permissions: ['project.view', 'pilo:apps.publish'],
+      permissions: ['project.view', 'studio:apps.publish'],
     });
-    expect(role.grants('pilo:apps.publish')).toBe(true);
+    expect(role.grants('studio:apps.publish')).toBe(true);
     expect(role.grants('members.manage')).toBe(false);
   });
 
@@ -59,7 +59,7 @@ describe('Role', () => {
       updatedAt: now,
     });
     expect(owner.grants('organization.delete')).toBe(true);
-    expect(owner.grants('pilo:apps.publish')).toBe(true);
+    expect(owner.grants('studio:apps.publish')).toBe(true);
     expect(owner.permissions).toContain('billing.manage');
     expect(() => owner.change({ name: 'Boss', now })).toThrow(RoleProtectedError);
     expect(() => owner.assertDeletable()).toThrow(RoleProtectedError);

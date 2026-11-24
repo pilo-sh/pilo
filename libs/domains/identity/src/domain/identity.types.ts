@@ -80,7 +80,7 @@ export interface OAuthProviderState {
   // Apple has no client secret: Platform signs one with the encrypted private key.
   encryptedClientSecret: string | null;
   encryptedPrivateKey: string | null;
-  // The caller's callback page registered at the provider (for Pilo: the BFF's /auth/callback).
+  // The caller's callback page registered at the provider (e.g. the BFF's /auth/callback).
   redirectUri: string;
   enabled: boolean;
   options: OAuthProviderOptions;

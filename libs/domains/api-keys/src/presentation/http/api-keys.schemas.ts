@@ -9,7 +9,7 @@ export const createApiKeySchema = z.strictObject({
     .trim()
     .min(1)
     .max(API_KEY_NAME_MAX_LENGTH)
-    .meta({ description: 'What the key is used for.', example: 'Pilo BFF' }),
+    .meta({ description: 'What the key is used for.', example: 'Acme BFF' }),
   scopes: z
     .array(
       z.union([
