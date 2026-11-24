@@ -55,7 +55,10 @@ export function toNotificationsHttpError(error: unknown): unknown {
     return new HttpError(422, NOTIFICATIONS_ERROR_CODES.notConfigured, error.message);
   }
   if (error instanceof EmailDeliveryFailedError) {
-    return new HttpError(502, NOTIFICATIONS_ERROR_CODES.deliveryFailed, error.message);
+    // The SMTP code (EAUTH, ECONNECTION…) lets the console say what to check.
+    return new HttpError(502, NOTIFICATIONS_ERROR_CODES.deliveryFailed, error.message, {
+      details: { reason: error.reason },
+    });
   }
   return error;
 }

@@ -36,7 +36,7 @@ export const ERROR_ENVELOPE_SCHEMA: SchemaObject = {
     details: {
       type: 'object',
       description:
-        'Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs).',
+        'Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email).',
     },
   },
   example: {

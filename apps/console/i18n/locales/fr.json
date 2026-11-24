@@ -36,6 +36,7 @@
       "account": "Votre compte"
     },
     "items": {
+      "emails": "E-mails",
       "apiKeys": "Clés API",
       "admins": "Admins",
       "password": "Mot de passe"
@@ -190,7 +191,8 @@
     "adminNotFound": "Cet admin n’existe plus.",
     "lastOwner": "L’instance garde au moins un propriétaire : nommez-en un autre d’abord.",
     "passwordInvalid": "Votre mot de passe actuel est incorrect.",
-    "apiKeyNotFound": "Cette clé API n'existe plus."
+    "apiKeyNotFound": "Cette clé API n'existe plus.",
+    "emailNotConfigured": "Configurez d'abord le serveur SMTP."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -329,5 +331,73 @@
     "lead": "L'API refuse cette clé immédiatement, sans retour possible : passez d'abord votre backend sur une autre clé. La clé reste listée avec sa date de révocation.",
     "cancel": "Annuler",
     "submit": "Révoquer la clé"
+  },
+  "emails": {
+    "title": "E-mails",
+    "lead": "Les e-mails que votre produit envoie à ses utilisateurs : codes, réinitialisations de mot de passe, invitations.",
+    "tabs": {
+      "sending": "Envoi",
+      "templates": "Modèles"
+    },
+    "notConfigured": {
+      "title": "Aucun e-mail n'est encore envoyé",
+      "lead": "Les codes d'inscription, les réinitialisations de mot de passe et les invitations échouent tant qu'aucun serveur SMTP n'est défini.",
+      "readOnly": "Les codes d'inscription, les réinitialisations de mot de passe et les invitations échouent tant qu'un propriétaire ou un admin n'a pas défini de serveur SMTP."
+    },
+    "configured": "Configuré",
+    "edit": "Modifier",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "summary": {
+      "starttls": "STARTTLS",
+      "tls": "TLS",
+      "user": "utilisateur {name}",
+      "noUser": "sans identifiant",
+      "password": "mot de passe enregistré",
+      "from": "de {from}"
+    },
+    "smtp": {
+      "title": "Serveur SMTP",
+      "lead": "Tout fournisseur qui parle SMTP : votre propre serveur, Postmark, Resend, Amazon SES, Brevo…",
+      "host": "Hôte",
+      "port": "Port",
+      "encryption": "Chiffrement",
+      "encryptions": {
+        "starttls": "STARTTLS quand le serveur le propose (587)",
+        "tls": "TLS dès la connexion (465)"
+      },
+      "encryptionHints": {
+        "starttls": "Ou TLS dès la connexion (465).",
+        "tls": "Ou STARTTLS quand le serveur le propose (587)."
+      },
+      "username": "Identifiant",
+      "password": "Mot de passe",
+      "passwordEmpty": "Saisissez-le pour le définir",
+      "passwordStored": "Enregistré, gardé si vide",
+      "passwordHint": "Jamais réaffiché. Sans identifiant, aucun mot de passe n'est utilisé."
+    },
+    "sender": {
+      "title": "Expéditeur",
+      "address": "Adresse d'envoi",
+      "name": "Nom d'envoi",
+      "locale": "Langue quand un utilisateur n'en a pas"
+    },
+    "test": {
+      "title": "Envoyer un e-mail de test",
+      "lead": "Vérifie que le serveur accepte un message de cette instance.",
+      "to": "Envoyer à",
+      "send": "Envoyer",
+      "sent": "Le serveur a accepté l'e-mail pour {to}.",
+      "failed": "L'e-mail de test n'est pas parti",
+      "refused": "Le serveur a refusé le message",
+      "reasons": {
+        "auth": "Échec de l'authentification ({code}). Vérifiez l'identifiant et le mot de passe.",
+        "connection": "Le serveur est injoignable ({code}). Vérifiez l'hôte, le port et le chiffrement.",
+        "tls": "La connexion sécurisée a échoué ({code}). Vérifiez le chiffrement et le port.",
+        "envelope": "Le serveur a refusé l'expéditeur ou le destinataire ({code}). Vérifiez l'adresse d'envoi.",
+        "other": "Le serveur a répondu par une erreur ({code})."
+      },
+      "note": "Accepté par le serveur veut dire envoyé, pas distribué : les rebonds et le journal d'envoi ne sont pas affichés ici."
+    }
   }
 }

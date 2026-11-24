@@ -1224,6 +1224,7 @@ describe('Platform API', () => {
         .send({ to: 'founder@example.com' })
         .expect(502);
       expect(failed.body.code).toBe('EMAIL_DELIVERY_FAILED');
+      expect(failed.body.details.reason).toMatch(/^[A-Z0-9_]{2,32}$/);
       expect(JSON.stringify(failed.body)).not.toContain('smtp-secret-password');
     });
 

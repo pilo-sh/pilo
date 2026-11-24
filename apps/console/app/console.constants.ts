@@ -1,4 +1,4 @@
-import { KeyRound, Lock, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
+import { KeyRound, Lock, Mail, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
 import type {
   AdminRole,
   ApiKeyExpiry,
@@ -6,7 +6,9 @@ import type {
   ApiKeyState,
   CheckState,
   NavSectionDefinition,
+  PageTab,
   ReadyStepId,
+  SmtpEncryption,
   StatusTone,
   ThemePreference,
 } from './console.types';
@@ -23,6 +25,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   accountPassword: '/account/password',
   apiKeys: '/api-keys',
   apiKeyNew: '/api-keys/new',
+  emailSettings: '/emails',
 };
 
 // The pages shown without a session: the sign-in and the first run.
@@ -46,6 +49,9 @@ export const ADMIN_API = {
   password: '/v1/admin/session/password',
   // libs/domains/api-keys, api-keys-admin.controller.ts.
   apiKeys: '/v1/admin/api-keys',
+  // libs/domains/notifications, email-admin.controller.ts.
+  emailSettings: '/v1/admin/email/settings',
+  emailTest: '/v1/admin/email/test',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -113,13 +119,15 @@ export const CONSOLE_ACTIONS = {
 const MANAGE_ADMINS: readonly string[] = ['adminNew', 'admin'];
 // Creating and revoking API keys needs `admin.api-keys.manage`: owners and admins.
 const MANAGE_API_KEYS: readonly string[] = ['apiKeyNew', 'apiKeyRevoke'];
+// Changing the email settings and sending a test email need `admin.email.write`: owners and admins.
+const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest'];
 
 // The pages and actions a role may not use: the host hides them (a read-only admin sees the
 // screens without their actions) and the console does not open them. The API refuses them anyway.
 export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>> = {
   owner: [],
   admin: MANAGE_ADMINS,
-  'read-only': [...MANAGE_ADMINS, ...MANAGE_API_KEYS],
+  'read-only': [...MANAGE_ADMINS, ...MANAGE_API_KEYS, ...MANAGE_EMAILS],
 };
 
 // The roles, from the most to the least able (libs/domains/admins, ADMIN_ROLES).
@@ -135,6 +143,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_LAST_OWNER: 'errors.lastOwner',
   ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',
   API_KEY_NOT_FOUND: 'errors.apiKeyNotFound',
+  EMAIL_NOT_CONFIGURED: 'errors.emailNotConfigured',
   INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
@@ -152,7 +161,13 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
     icon: Settings,
     route: 'admins',
     groups: [
-      { id: 'instance', items: [{ id: 'apiKeys', route: 'apiKeys', icon: KeyRound }] },
+      {
+        id: 'instance',
+        items: [
+          { id: 'emails', route: 'emailSettings', icon: Mail },
+          { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
+        ],
+      },
       { id: 'access', items: [{ id: 'admins', route: 'admins', icon: Shield }] },
       { id: 'account', items: [{ id: 'password', route: 'accountPassword', icon: Lock }] },
     ],
@@ -194,3 +209,36 @@ export const API_KEY_STATE_TONES: Readonly<Record<ApiKeyState, StatusTone>> = {
 export const MINUTE_MS = 60 * 1000;
 export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
+
+// The emails page's tabs: a tab shows once its page exists in CONSOLE_ROUTES.
+export const EMAIL_TABS: readonly PageTab[] = [
+  { id: 'sending', route: 'emailSettings' },
+  { id: 'templates', route: 'emailTemplates' },
+];
+
+// The two ways to encrypt the SMTP connection, and the port each one usually goes with: choosing
+// one moves a usual port to the other's.
+export const SMTP_ENCRYPTIONS: readonly SmtpEncryption[] = ['starttls', 'tls'];
+export const SMTP_ENCRYPTION_PORTS: Readonly<Record<SmtpEncryption, number>> = {
+  starttls: 587,
+  tls: 465,
+};
+
+// The languages emails are built in (libs/domains/notifications, BUILT_IN_TEMPLATE_LOCALES): the
+// choices for a user who has none.
+export const EMAIL_LOCALES: readonly string[] = ['en', 'fr'];
+
+// What a refused test email asks to check, by the SMTP error code the API reports; any other code
+// is shown as it is.
+export const SMTP_FAILURES: Readonly<Record<string, string>> = {
+  EAUTH: 'auth',
+  ENOAUTH: 'auth',
+  ECONNECTION: 'connection',
+  ETIMEDOUT: 'connection',
+  ESOCKET: 'connection',
+  EDNS: 'connection',
+  ETLS: 'tls',
+  EREQUIRETLS: 'tls',
+  EENVELOPE: 'envelope',
+  EMESSAGE: 'envelope',
+};

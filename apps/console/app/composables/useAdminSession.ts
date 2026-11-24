@@ -84,7 +84,7 @@ export function useAdminSession() {
 function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
   const { status, data } = error as {
     status?: number;
-    data?: { code?: unknown; details?: { fields?: { path?: unknown }[] } };
+    data?: { code?: unknown; details?: { fields?: { path?: unknown }[]; reason?: unknown } };
   };
   const fields = (data?.details?.fields ?? [])
     .map((field) => field.path)
@@ -94,5 +94,6 @@ function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
     status: status ?? 0,
     code: typeof data?.code === 'string' ? data.code : undefined,
     fields,
+    ...(typeof data?.details?.reason === 'string' ? { reason: data.details.reason } : {}),
   };
 }
