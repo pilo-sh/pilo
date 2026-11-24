@@ -218,7 +218,8 @@
     "offerKeyTaken": "Une offre a déjà cette clé.",
     "offerGroupNotFound": "Ce groupe n’existe plus.",
     "offerNotFound": "Cette offre n’existe plus.",
-    "priceCadenceTaken": "Un prix actif a déjà ce marché et ce rythme : retirez-le d’abord."
+    "priceCadenceTaken": "Un prix actif a déjà ce marché et ce rythme : retirez-le d’abord.",
+    "marketNotFound": "Ce marché n’existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1180,7 +1181,8 @@
       "offerAgain": "Proposer à nouveau",
       "withdrawNamed": "Retirer {price}",
       "offerAgainNamed": "Proposer à nouveau {price}",
-      "withdrawFirst": "Retirez d’abord {price}"
+      "withdrawFirst": "Retirez d’abord {price}",
+      "add": "Ajouter un prix"
     },
     "translations": {
       "title": "Traductions de la révision {number}",
@@ -1194,5 +1196,35 @@
       "none": "Aucune langue définie dans les réglages du catalogue pour l’instant.",
       "foot": "Les langues viennent des réglages du catalogue. Chaque révision a ses propres traductions."
     }
+  },
+  "priceNew": {
+    "title": "Ajouter un prix",
+    "lead": "{name}. Un prix ne se modifie plus ensuite : pour le changer, ajoutez-en un nouveau et retirez l’ancien.",
+    "close": "Fermer",
+    "market": "Marché",
+    "marketHint": "Sans marché : le prix par défaut, utilisé là où un marché n’a pas de prix à lui.",
+    "noMarket": "Sans marché (prix par défaut)",
+    "type": "Type",
+    "types": {
+      "recurring": "Récurrent",
+      "one_time": "Unique"
+    },
+    "amount": "Montant",
+    "currency": "Devise",
+    "currencyHint": "Un prix de marché est dans la devise du marché. La devise ne se choisit que pour un prix par défaut.",
+    "every": "Facturé tous les",
+    "count": "Nombre de périodes, de 1 à {max}",
+    "interval": "Période",
+    "intervals": {
+      "month": "Mois",
+      "year": "Ans"
+    },
+    "everyHint": "3 mois donnent un prix trimestriel.",
+    "taken": {
+      "title": "Un prix {cadence} actif existe déjà pour {market}",
+      "lead": "Retirez d’abord {price}, puis ajoutez celui-ci. Ses clients gardent l’ancien prix."
+    },
+    "cancel": "Annuler",
+    "add": "Ajouter le prix"
   }
 }

@@ -5,6 +5,7 @@ import type {
   CatalogMarketSummary,
   CatalogOffer,
   CatalogPrice,
+  PriceInput,
 } from '~/console.types';
 
 const offerPath = (key: string) => `${ADMIN_API.catalogOffers}/${encodeURIComponent(key)}`;
@@ -12,7 +13,7 @@ const pricePath = (id: string) => `${ADMIN_API.catalogPrices}/${encodeURICompone
 
 // One offer of the catalog (libs/domains/catalog, catalog-admin.controller.ts), with the markets
 // its prices are in and the languages it is translated into: read by every role; owners and
-// admins stop or resume offering it and withdraw or offer again its prices. The offer lives in
+// admins stop or resume offering it, add prices, and withdraw or offer them again. The offer lives in
 // the list's state, so both stay in step. Undefined until read; null when it does not exist.
 export function useCatalogOffer(key: MaybeRefOrGetter<string>) {
   const { offers } = useCatalogOffers();
@@ -72,5 +73,15 @@ export function useCatalogOffer(key: MaybeRefOrGetter<string>) {
     return answer;
   }
 
-  return { offer, markets, locales, refresh, setActive, setPriceActive };
+  // A new price, live at once; a price never changes afterwards.
+  async function addPrice(input: PriceInput): Promise<ApiOutcome<CatalogPrice>> {
+    const answer = await call<CatalogPrice>('POST', `${offerPath(toValue(key))}/prices`, input);
+    const current = offer.value;
+    if (answer.ok && current) {
+      keep({ ...current, prices: [...current.prices, answer.data] });
+    }
+    return answer;
+  }
+
+  return { offer, markets, locales, refresh, setActive, setPriceActive, addPrice };
 }
