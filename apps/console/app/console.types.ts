@@ -452,3 +452,45 @@ export interface AdapterCheck {
   // The i18n key of its explanation, under payments.checks.
   hint: string;
 }
+
+// A catalog price, as the admin catalog answers it (libs/domains/catalog, catalog.schemas.ts):
+// amounts in minor units, no market for the default price.
+export interface CatalogPrice {
+  id: string;
+  market: string | null;
+  type: 'recurring' | 'one_time';
+  amount: number;
+  currency: string;
+  interval: 'month' | 'year' | null;
+  intervalCount: number;
+  active: boolean;
+}
+
+// What the prices tab reads of an offer and a market.
+export interface CatalogOfferSummary {
+  key: string;
+  name: string;
+  active: boolean;
+  prices: CatalogPrice[];
+}
+export interface CatalogMarketSummary {
+  key: string;
+  name: string;
+}
+
+// A catalog price linked to the provider's price, as GET /v1/admin/billing/prices answers.
+export interface PriceMapping {
+  catalogPriceId: string;
+  providerConfigurationId: string;
+  externalPriceId: string;
+  createdAt: string;
+}
+
+// One row of the prices tab: a catalog price, its offer, its market's name, its link if any.
+export interface PriceRow {
+  price: CatalogPrice;
+  offerName: string;
+  offerKey: string;
+  marketName: string | undefined;
+  mapping: PriceMapping | undefined;
+}

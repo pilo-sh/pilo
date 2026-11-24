@@ -84,10 +84,14 @@ export function useAdminSession() {
 function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
   const { status, data } = error as {
     status?: number;
-    data?: { code?: unknown; details?: { fields?: { path?: unknown }[]; reason?: unknown } };
+    data?: {
+      code?: unknown;
+      details?: { fields?: ({ path?: unknown } | string)[]; reason?: unknown };
+    };
   };
+  // A validation error names its fields as `{ path }`; PRICE_MISMATCH names them as strings.
   const fields = (data?.details?.fields ?? [])
-    .map((field) => field.path)
+    .map((field) => (typeof field === 'string' ? field : field.path))
     .filter((path): path is string => typeof path === 'string' && path !== '');
   return {
     ok: false,
