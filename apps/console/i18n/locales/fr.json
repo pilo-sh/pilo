@@ -31,10 +31,12 @@
       "settings": "Réglages"
     },
     "groups": {
+      "instance": "Instance",
       "access": "Accès",
       "account": "Votre compte"
     },
     "items": {
+      "apiKeys": "Clés API",
       "admins": "Admins",
       "password": "Mot de passe"
     }
@@ -187,7 +189,8 @@
     "insufficientScope": "Votre rôle ne le permet pas.",
     "adminNotFound": "Cet admin n’existe plus.",
     "lastOwner": "L’instance garde au moins un propriétaire : nommez-en un autre d’abord.",
-    "passwordInvalid": "Votre mot de passe actuel est incorrect."
+    "passwordInvalid": "Votre mot de passe actuel est incorrect.",
+    "apiKeyNotFound": "Cette clé API n'existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -252,5 +255,79 @@
   "form": {
     "show": "Afficher",
     "hide": "Masquer"
+  },
+  "apiKeys": {
+    "title": "Clés API",
+    "lead": "Les clés avec lesquelles votre backend appelle l'API de cette instance. Chaque clé ne fait que ce que ses scopes permettent.",
+    "add": "Nouvelle clé",
+    "revoke": "Révoquer",
+    "never": "Jamais",
+    "more": "+{count}",
+    "until": "jusqu'au {date}",
+    "empty": "Aucune clé API pour l'instant. Créez-en une pour que votre backend appelle cette instance.",
+    "note": "Une clé ne change jamais : pour modifier ses scopes ou son expiration, créez une nouvelle clé, passez votre backend dessus, puis révoquez l'ancienne. Les clés révoquées et expirées restent listées.",
+    "columns": {
+      "key": "Clé",
+      "scopes": "Scopes",
+      "lastUsed": "Dernière utilisation",
+      "status": "Statut"
+    },
+    "states": {
+      "active": "Active",
+      "expired": "Expirée",
+      "revoked": "Révoquée"
+    }
+  },
+  "apiKeyNew": {
+    "title": "Nouvelle clé API",
+    "lead": "Ne cochez que ce dont ce backend a besoin. Le nom, les scopes et l'expiration ne changent plus ensuite.",
+    "name": "Nom",
+    "scopes": "Scopes",
+    "areas": {
+      "signIn": "Connexion",
+      "users": "Utilisateurs",
+      "projects": "Projets",
+      "billing": "Facturation",
+      "usage": "Consommation"
+    },
+    "scopeHints": {
+      "auth_flows": "Vérification d'e-mail, inscription, connexion, déconnexion, réinitialisation du mot de passe, OAuth",
+      "users_act": "Agir pour un utilisateur connecté : session, profil, organisations, membres, invitations",
+      "forms_submit": "Demandes d'accès anticipé et messages de contact",
+      "projects_read": "Lire les projets et leurs membres",
+      "projects_write": "Créer et modifier les projets, leurs membres et leurs invitations",
+      "catalog_read": "Le catalogue public",
+      "billing_read": "Droits, abonnements, achats",
+      "billing_manage": "Paiements, portail, changements d'offre, résiliation",
+      "usage_read": "Crédits, rapports, réservations",
+      "usage_write": "Déclarer la consommation, réserver des crédits"
+    },
+    "expires": "Expiration",
+    "expiresHint": "Ou à la date de votre choix.",
+    "expiries": {
+      "never": "Jamais",
+      "days": "Dans {count} jour | Dans {count} jours",
+      "date": "À une date…"
+    },
+    "date": "Date d'expiration",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "submit": "Créer la clé"
+  },
+  "apiKeyCreated": {
+    "title": "Copiez votre clé maintenant",
+    "lead": "{name} · c'est la seule fois où la clé complète s'affiche.",
+    "copy": "Copier",
+    "copied": "Copiée",
+    "copyFailed": "Le navigateur n'a pas copié la clé : sélectionnez-la et copiez-la vous-même.",
+    "warning": "Rangez-la dans les secrets de votre backend. Si elle est perdue, créez une nouvelle clé et révoquez celle-ci.",
+    "stored": "J'ai rangé la clé",
+    "done": "Terminé"
+  },
+  "apiKeyRevoke": {
+    "title": "Révoquer {name} ?",
+    "lead": "L'API refuse cette clé immédiatement, sans retour possible : passez d'abord votre backend sur une autre clé. La clé reste listée avec sa date de révocation.",
+    "cancel": "Annuler",
+    "submit": "Révoquer la clé"
   }
 }

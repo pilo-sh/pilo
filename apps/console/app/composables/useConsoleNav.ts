@@ -9,9 +9,12 @@ export function useConsoleNav() {
   const route = useRoute();
   const host = useBlockHost();
   const { admins } = useAdmins();
+  const { apiKeys } = useApiKeys();
   // The counts beside items, from the lists the console already loaded.
   const counts = computed<Record<string, number | undefined>>(() => ({
     admins: admins.value?.length,
+    // The keys the API still accepts.
+    apiKeys: apiKeys.value?.filter((key) => apiKeyState(key) === 'active').length,
   }));
 
   const sections = computed<NavSection[]>(() =>

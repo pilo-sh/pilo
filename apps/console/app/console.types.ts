@@ -195,3 +195,46 @@ declare module '#app' {
     deniedRedirect?: string;
   }
 }
+
+// An API key of the instance, as the API lists it (libs/domains/api-keys, api-keys.schemas.ts):
+// its secret is never listed, only its visible beginning.
+export interface InstanceApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+// The key just created: the only answer that carries its secret.
+export interface CreatedApiKey extends InstanceApiKey {
+  secret: string;
+}
+
+// Whether the API still accepts a key.
+export type ApiKeyState = 'active' | 'expired' | 'revoked';
+
+// The runtime scopes a new key may hold, by area (apps/api, RUNTIME_AREAS).
+export type ApiKeyScopeArea = 'signIn' | 'users' | 'projects' | 'billing' | 'usage';
+export interface ApiKeyScopeGroup {
+  id: ApiKeyScopeArea;
+  scopes: readonly string[];
+}
+
+// When a new key expires: never, after a number of days, or on a date the admin chooses.
+export type ApiKeyExpiry = 'never' | '30' | '90' | '365' | 'date';
+
+// A row of the API keys table, worded by its list.
+export interface ApiKeyRow {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  more: number;
+  lastUsed: string | undefined;
+  state: ApiKeyState;
+  since: string | undefined;
+}
