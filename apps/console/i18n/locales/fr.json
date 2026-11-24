@@ -24,16 +24,19 @@
   "nav": {
     "sections": {
       "overview": "Vue d’ensemble",
-      "settings": "Paramètres"
+      "settings": "Paramètres",
+      "offers": "Offres"
     },
     "rail": {
       "overview": "Aperçu",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "offers": "Offres"
     },
     "groups": {
       "instance": "Instance",
       "access": "Accès",
-      "account": "Votre compte"
+      "account": "Votre compte",
+      "catalog": "Catalogue"
     },
     "items": {
       "signIn": "Connexion",
@@ -43,7 +46,8 @@
       "password": "Mot de passe",
       "payments": "Paiements",
       "roles": "Rôles et permissions",
-      "organizations": "Organisations et projets"
+      "organizations": "Organisations et projets",
+      "offers": "Offres"
     }
   },
   "overview": {
@@ -1003,5 +1007,44 @@
     "waitlist": "Accepter une invitation fait sortir la personne de la liste d’attente",
     "save": "Enregistrer",
     "saved": "Enregistré."
+  },
+  "offers": {
+    "title": "Offres",
+    "lead": "Ce que vos clients peuvent acheter. Une révision fixe ce qu’une offre donne ; les prix s’ajoutent à côté.",
+    "add": "Nouvelle offre",
+    "empty": {
+      "title": "Aucune offre pour l’instant",
+      "lead": "Une nouvelle instance démarre vide. Créez une première offre, puis ajoutez ses prix. Les groupes et les marchés sont facultatifs."
+    },
+    "filters": {
+      "search": "Rechercher par nom ou clé",
+      "allKinds": "Tous les types",
+      "allGroups": "Tous les groupes",
+      "noGroup": "Sans groupe",
+      "statuses": {
+        "all": "Tous les statuts",
+        "active": "Active",
+        "inactive": "Inactive"
+      }
+    },
+    "count": "Aucune offre | {count} offre | {count} offres",
+    "noMatch": "Aucune offre ne correspond à ces filtres.",
+    "offer": "Offre",
+    "kind": "Type",
+    "group": "Groupe",
+    "revision": "Révision en cours",
+    "activePrices": "Prix actifs",
+    "translations": "Traductions",
+    "status": "Statut",
+    "open": "Ouvrir",
+    "openNamed": "Ouvrir {name}",
+    "revisionNumber": "Révision {number}",
+    "kinds": {
+      "plan": "Formule",
+      "add_on": "Option",
+      "service": "Service"
+    },
+    "active": "Active",
+    "inactive": "Inactive"
   }
 }

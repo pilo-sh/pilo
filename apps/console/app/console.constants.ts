@@ -2,12 +2,14 @@ import {
   CreditCard,
   Folder,
   KeyRound,
+  Layers,
   Lock,
   LogIn,
   Mail,
   PanelsTopLeft,
   Settings,
   Shield,
+  ShoppingBag,
   Users,
 } from '@lucide/vue';
 import type {
@@ -26,6 +28,8 @@ import type {
   EmailTemplateGroup,
   EmailTemplateView,
   NavSectionDefinition,
+  OfferKind,
+  OfferFilters,
   PageTab,
   RefundPolicy,
   RoleScope,
@@ -57,6 +61,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   paymentConnect: '/payments/connect',
   paymentPrices: '/payments/prices',
   organizationSettings: '/organizations',
+  offers: '/offers',
   roles: '/roles',
   projectRoles: '/roles/project',
   roleNew: '/roles/new',
@@ -103,6 +108,7 @@ export const ADMIN_API = {
   billingSettings: '/v1/admin/billing/settings',
   catalogOffers: '/v1/admin/catalog/offers',
   catalogMarkets: '/v1/admin/catalog/markets',
+  catalogGroups: '/v1/admin/catalog/groups',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
   organizationSettings: '/v1/admin/organizations/settings',
@@ -252,6 +258,12 @@ export const CONSOLE_LOCALES = ['en', 'fr'] as const;
 // section or its item here.
 export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
   { id: 'overview', icon: PanelsTopLeft, route: 'overview', groups: [] },
+  {
+    id: 'offers',
+    icon: ShoppingBag,
+    route: 'offers',
+    groups: [{ id: 'catalog', items: [{ id: 'offers', route: 'offers', icon: Layers }] }],
+  },
   {
     id: 'settings',
     icon: Settings,
@@ -573,3 +585,13 @@ export const ORGANIZATION_ID_PLACEHOLDER = '{organizationId}';
 export const PROJECT_ID_PLACEHOLDER = '{projectId}';
 export const REQUEST_ID_PLACEHOLDER = '{requestId}';
 export const FIRST_NAME_PLACEHOLDER = '{firstName}';
+// The kinds of offer, in the design's order (libs/domains/catalog, OFFER_KINDS).
+export const OFFER_KINDS: readonly OfferKind[] = ['plan', 'add_on', 'service'];
+export const OFFER_STATUS_FILTERS: readonly OfferFilters['status'][] = [
+  'all',
+  'active',
+  'inactive',
+];
+// The group filter's values beside a group key: every offer, or the offers in no group.
+export const ALL_GROUPS = '*';
+export const NO_GROUP = '';
