@@ -1,8 +1,8 @@
 import { ADMIN_API } from '~/console.constants';
-import type { CatalogGroupSummary, CatalogOffer } from '~/console.types';
+import type { ApiOutcome, CatalogGroupSummary, CatalogOffer, OfferInput } from '~/console.types';
 
 // The catalog's offers and groups (libs/domains/catalog, catalog-admin.controller.ts and
-// catalog-structure-admin.controller.ts): read by every role. Undefined until read.
+// catalog-structure-admin.controller.ts): read by every role, offers created by owners and admins. Undefined until read.
 export function useCatalogOffers() {
   const offers = useState<CatalogOffer[] | undefined>('catalog-offers', () => undefined);
   const groups = useState<CatalogGroupSummary[] | undefined>('catalog-groups', () => undefined);
@@ -21,5 +21,14 @@ export function useCatalogOffers() {
     }
   }
 
-  return { offers, groups, refresh };
+  // The offer is live once created, with revision 1; its prices come afterwards.
+  async function create(input: OfferInput): Promise<ApiOutcome<CatalogOffer>> {
+    const answer = await call<CatalogOffer>('POST', ADMIN_API.catalogOffers, input);
+    if (answer.ok) {
+      offers.value = [...(offers.value ?? []), answer.data];
+    }
+    return answer;
+  }
+
+  return { offers, groups, refresh, create };
 }

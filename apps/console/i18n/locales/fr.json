@@ -214,7 +214,9 @@
     "roleNotFound": "Ce rôle n’existe plus.",
     "roleProtected": "Ce rôle intégré ne peut pas être modifié ainsi.",
     "roleInUse": "Des membres ont encore ce rôle : donnez-leur-en un autre d’abord.",
-    "roleNameTaken": "Un rôle de ce type porte déjà ce nom."
+    "roleNameTaken": "Un rôle de ce type porte déjà ce nom.",
+    "offerKeyTaken": "Une offre a déjà cette clé.",
+    "offerGroupNotFound": "Ce groupe n’existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1046,5 +1048,73 @@
     },
     "active": "Active",
     "inactive": "Inactive"
+  },
+  "offerNew": {
+    "title": "Nouvelle offre",
+    "lead": "L’offre est en ligne dès sa création. Les prix s’ajoutent ensuite, sur l’offre.",
+    "close": "Fermer",
+    "key": "Clé",
+    "keyHint": "Lettres, chiffres, . _ - . Elle ne change plus ensuite.",
+    "name": "Nom",
+    "nameHint": "Interne : vos clients lisent les traductions.",
+    "kind": "Type",
+    "kindHint": "Descriptif seulement. Il ne change plus ensuite.",
+    "group": "Groupe",
+    "groupHint": "Modifiable seulement tant que l’offre n’a jamais été vendue.",
+    "noGroup": "Sans groupe",
+    "selections": {
+      "SINGLE": "{name} · une offre à la fois",
+      "MULTIPLE": "{name} · plusieurs offres"
+    },
+    "entitlements": {
+      "title": "Droits",
+      "lead": "Ce que l’offre donne. Fixés dans la révision 1 : les changer ensuite publie une nouvelle révision.",
+      "row": "Droit {number}",
+      "key": "Clé du droit",
+      "keyPlaceholder": "projects.max",
+      "type": "Type",
+      "mode": "Mode",
+      "value": "Valeur",
+      "types": {
+        "limit": "Limite",
+        "boolean": "Oui / non"
+      },
+      "modes": {
+        "SET": "Fixer",
+        "INCREMENT": "Ajouter",
+        "UNLIMITED": "Illimité"
+      },
+      "yes": "Oui",
+      "no": "Non",
+      "remove": "Retirer le droit {number}",
+      "add": "Ajouter un droit"
+    },
+    "allocations": {
+      "title": "Allocations",
+      "lead": "Crédits ou quantités de compteur accordés à un rythme donné.",
+      "row": "Allocation {number}",
+      "unit": "Unité (credits ou meter:clé)",
+      "amount": "Quantité",
+      "cadence": "Rythme",
+      "expiration": "Expiration",
+      "days": "Jours",
+      "cadences": {
+        "once": "Une fois",
+        "week": "Semaine",
+        "month": "Mois",
+        "year": "Année"
+      },
+      "expirations": {
+        "end_of_period": "Fin de période",
+        "never": "Jamais",
+        "after": "Après des jours"
+      },
+      "meterNoExpiry": "N’expire pas",
+      "remove": "Retirer l’allocation {number}",
+      "add": "Ajouter une allocation"
+    },
+    "grantsInvalid": "Vérifiez les lignes marquées : une clé en minuscules, utilisée une fois ; un nombre entier ; credits ou meter:clé, une fois par rythme ; des crédits uniques ne finissent pas avec une période.",
+    "cancel": "Annuler",
+    "create": "Créer l’offre"
   }
 }

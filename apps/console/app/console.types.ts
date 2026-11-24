@@ -606,6 +606,7 @@ export type OfferKind = 'plan' | 'add_on' | 'service';
 export interface CatalogRevision {
   number: number;
   translations: { locale: string }[];
+  entitlements: { key: string; type: EntitlementType }[];
 }
 export interface CatalogOffer extends CatalogOfferSummary {
   id: string;
@@ -618,6 +619,8 @@ export interface CatalogOffer extends CatalogOfferSummary {
 export interface CatalogGroupSummary {
   key: string;
   name: string;
+  // SINGLE: one active offer of the group per organization; MULTIPLE: any.
+  selection: 'SINGLE' | 'MULTIPLE';
 }
 // The offers list's filters: all, or one kind, group (or none) and status.
 export interface OfferFilters {
@@ -625,4 +628,57 @@ export interface OfferFilters {
   kind: OfferKind | 'all';
   group: string;
   status: 'all' | 'active' | 'inactive';
+}
+
+// What a revision grants (libs/domains/catalog, offer-revision.ts): an entitlement is a boolean
+// or a limit; a limit is set, unlimited or increased. An allocation grants credits or a meter's
+// quantity on a cadence; credits expire at the end of the period, never, or after some days.
+export type EntitlementType = 'boolean' | 'limit';
+export type EntitlementChoice = 'SET' | 'INCREMENT' | 'UNLIMITED';
+export type AllocationCadence = 'once' | 'week' | 'month' | 'year';
+export type AllocationExpiration = 'end_of_period' | 'never' | 'after';
+export interface EntitlementRow {
+  key: string;
+  type: EntitlementType;
+  // A limit's mode; a boolean is always set.
+  mode: EntitlementChoice;
+  // A limit's number as typed, or a boolean's 'true' / 'false'.
+  value: string;
+}
+export interface AllocationRow {
+  unit: string;
+  amount: string;
+  cadence: AllocationCadence;
+  // Credits only.
+  expiration: AllocationExpiration;
+  days: string;
+}
+// The new offer sheet.
+export interface OfferForm {
+  key: string;
+  name: string;
+  kind: OfferKind;
+  group: string;
+  entitlements: EntitlementRow[];
+  allocations: AllocationRow[];
+}
+// The body of POST /v1/admin/catalog/offers.
+export interface OfferInput {
+  key: string;
+  name: string;
+  kind: OfferKind;
+  groupKey: string | null;
+  entitlements: {
+    key: string;
+    type: EntitlementType;
+    mode: 'SET' | 'INCREMENT';
+    value: boolean | number | 'unlimited';
+  }[];
+  allocations: {
+    unit: string;
+    amount: number;
+    cadence: AllocationCadence;
+    expiration: AllocationExpiration | null;
+    expirationDays: number | null;
+  }[];
 }

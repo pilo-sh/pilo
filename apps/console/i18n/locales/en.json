@@ -214,7 +214,9 @@
     "roleNotFound": "This role no longer exists.",
     "roleProtected": "This built-in role cannot be changed this way.",
     "roleInUse": "Members still hold this role: give them another one first.",
-    "roleNameTaken": "A role of this kind already has this name."
+    "roleNameTaken": "A role of this kind already has this name.",
+    "offerKeyTaken": "An offer already has this key.",
+    "offerGroupNotFound": "This group no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1046,5 +1048,73 @@
     },
     "active": "Active",
     "inactive": "Inactive"
+  },
+  "offerNew": {
+    "title": "New offer",
+    "lead": "The offer is live as soon as it is created. Prices are added afterwards, on the offer.",
+    "close": "Close",
+    "key": "Key",
+    "keyHint": "Letters, digits, . _ - . It cannot change later.",
+    "name": "Name",
+    "nameHint": "Internal: customers read the translations.",
+    "kind": "Kind",
+    "kindHint": "Descriptive only. It cannot change later.",
+    "group": "Group",
+    "groupHint": "Can change only while the offer was never sold.",
+    "noGroup": "No group",
+    "selections": {
+      "SINGLE": "{name} · one offer at a time",
+      "MULTIPLE": "{name} · several offers"
+    },
+    "entitlements": {
+      "title": "Entitlements",
+      "lead": "What the offer gives. Fixed in revision 1: changing them later publishes a new revision.",
+      "row": "Entitlement {number}",
+      "key": "Entitlement key",
+      "keyPlaceholder": "projects.max",
+      "type": "Type",
+      "mode": "Mode",
+      "value": "Value",
+      "types": {
+        "limit": "Limit",
+        "boolean": "Boolean"
+      },
+      "modes": {
+        "SET": "Set",
+        "INCREMENT": "Add",
+        "UNLIMITED": "Unlimited"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "remove": "Remove entitlement {number}",
+      "add": "Add an entitlement"
+    },
+    "allocations": {
+      "title": "Allocations",
+      "lead": "Credits or meter quantities granted on a cadence.",
+      "row": "Allocation {number}",
+      "unit": "Unit (credits or meter:key)",
+      "amount": "Amount",
+      "cadence": "Cadence",
+      "expiration": "Expiration",
+      "days": "Days",
+      "cadences": {
+        "once": "Once",
+        "week": "Week",
+        "month": "Month",
+        "year": "Year"
+      },
+      "expirations": {
+        "end_of_period": "End of period",
+        "never": "Never",
+        "after": "After days"
+      },
+      "meterNoExpiry": "Does not expire",
+      "remove": "Remove allocation {number}",
+      "add": "Add an allocation"
+    },
+    "grantsInvalid": "Check the marked rows: a key written in lowercase, used once; a whole number; credits or meter:key, once per cadence; one-time credits do not end with a period.",
+    "cancel": "Cancel",
+    "create": "Create offer"
   }
 }
