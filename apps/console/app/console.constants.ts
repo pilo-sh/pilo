@@ -5,6 +5,8 @@ import type {
   ApiKeyScopeGroup,
   ApiKeyState,
   CheckState,
+  BuiltInProviderType,
+  OAuthProviderField,
   OAuthProviderType,
   SignUpAccess,
   EmailTemplateGroup,
@@ -30,6 +32,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   apiKeys: '/api-keys',
   apiKeyNew: '/api-keys/new',
   signInSettings: '/identity',
+  signInProviderNew: '/identity/new-provider',
+  signInProvider: '/identity/providers/:provider',
   emailSettings: '/emails',
   emailTemplates: '/emails/templates',
   emailTemplate: '/emails/templates/:type/:locale',
@@ -132,7 +136,11 @@ const MANAGE_ADMINS: readonly string[] = ['adminNew', 'admin'];
 // Creating and revoking API keys needs `admin.api-keys.manage`: owners and admins.
 const MANAGE_API_KEYS: readonly string[] = ['apiKeyNew', 'apiKeyRevoke'];
 // Changing the sign-in settings and providers needs `admin.identity.write`: owners and admins.
-const MANAGE_SIGN_IN: readonly string[] = ['signInSettingsEdit'];
+const MANAGE_SIGN_IN: readonly string[] = [
+  'signInSettingsEdit',
+  'signInProviderNew',
+  'signInProvider',
+];
 // Changing the email settings and sending a test email need `admin.email.write`: owners and admins.
 const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'emailTemplateEdit'];
 
@@ -163,6 +171,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
+  OAUTH_PROVIDER_NOT_CONFIGURED: 'errors.providerNotFound',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -328,7 +337,7 @@ export const RESET_TOKEN_PLACEHOLDER = '{token}';
 
 // The built-in sign-in services, in the design's order: each one once, under its own id. OIDC
 // providers are listed apart, as many as the instance adds.
-export const BUILT_IN_PROVIDERS: readonly Exclude<OAuthProviderType, 'oidc'>[] = [
+export const BUILT_IN_PROVIDERS: readonly BuiltInProviderType[] = [
   'google',
   'github',
   'microsoft',
@@ -340,7 +349,7 @@ export const BUILT_IN_PROVIDERS: readonly Exclude<OAuthProviderType, 'oidc'>[] =
 ];
 
 // A service's name, as people know it: not translated.
-export const PROVIDER_NAMES: Readonly<Record<Exclude<OAuthProviderType, 'oidc'>, string>> = {
+export const PROVIDER_NAMES: Readonly<Record<BuiltInProviderType, string>> = {
   google: 'Google',
   github: 'GitHub',
   microsoft: 'Microsoft',
@@ -350,3 +359,37 @@ export const PROVIDER_NAMES: Readonly<Record<Exclude<OAuthProviderType, 'oidc'>,
   discord: 'Discord',
   slack: 'Slack',
 };
+
+// The fields each service's sheet shows beyond the common ones (libs/domains/identity,
+// configureOAuthProviderSchema): Apple signs its client secret with a .p8 key, Microsoft may name
+// an Entra ID tenant, GitLab may be self-hosted, an OIDC provider has its own id.
+export const PROVIDER_FIELDS: Readonly<Record<OAuthProviderType, readonly OAuthProviderField[]>> = {
+  google: ['clientSecret'],
+  github: ['clientSecret'],
+  microsoft: ['clientSecret', 'tenantId'],
+  apple: ['teamId', 'keyId', 'privateKey'],
+  gitlab: ['clientSecret', 'issuer'],
+  linkedin: ['clientSecret'],
+  discord: ['clientSecret'],
+  slack: ['clientSecret'],
+  oidc: ['id', 'clientSecret', 'discoveryUrl', 'scopes'],
+};
+
+// The API's rules for a provider (libs/domains/identity, identity.constants.ts), checked before
+// sending so the sheet points at the field: the API only says the request is invalid.
+export const PROVIDER_ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
+// Ids an OIDC provider may not take: the built-in services' and the password method's.
+export const RESERVED_PROVIDER_IDS: readonly string[] = [...BUILT_IN_PROVIDERS, 'password'];
+export const PROVIDER_LABEL_MAX_LENGTH = 60;
+export const PROVIDER_CLIENT_ID_MAX_LENGTH = 255;
+export const PROVIDER_SECRET_MAX_LENGTH = 1024;
+export const APPLE_PRIVATE_KEY_MAX_LENGTH = 4096;
+export const PROVIDER_URL_MAX_LENGTH = 500;
+export const APPLE_ID_PATTERN = /^[A-Z0-9]{10}$/;
+export const MICROSOFT_TENANT_PATTERN = /^[A-Za-z0-9.-]{1,100}$/;
+export const OIDC_SCOPE_PATTERN = /^[\x21\x23-\x5B\x5D-\x7E]{1,100}$/;
+export const OIDC_MAX_SCOPES = 20;
+export const DEFAULT_OIDC_SCOPES: readonly string[] = ['openid', 'email', 'profile'];
+// What the API uses when Microsoft's tenant or GitLab's address is left empty.
+export const MICROSOFT_DEFAULT_TENANT = 'common';
+export const GITLAB_DEFAULT_ISSUER = 'https://gitlab.com';

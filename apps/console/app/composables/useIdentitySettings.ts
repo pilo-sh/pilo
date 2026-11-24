@@ -1,5 +1,11 @@
 import { ADMIN_API } from '~/console.constants';
-import type { ApiOutcome, IdentitySettings, OAuthProvider, SignUpAccess } from '~/console.types';
+import type {
+  ApiOutcome,
+  IdentitySettings,
+  OAuthProvider,
+  OAuthProviderInput,
+  SignUpAccess,
+} from '~/console.types';
 
 // The instance's sign-in settings and providers (libs/domains/identity, identity-admin.controller.ts):
 // read by every role, changed by owners and admins. Undefined until read.
@@ -33,5 +39,34 @@ export function useIdentitySettings() {
     return answer;
   }
 
-  return { settings, providers, refresh, save };
+  // Adds or changes a provider under its id; the list follows.
+  async function configure(
+    id: string,
+    input: OAuthProviderInput,
+  ): Promise<ApiOutcome<OAuthProvider>> {
+    const answer = await call<OAuthProvider>(
+      'PUT',
+      `${ADMIN_API.oauthProviders}/${encodeURIComponent(id)}`,
+      input,
+    );
+    if (answer.ok) {
+      const others = (providers.value ?? []).filter((one) => one.provider !== id);
+      providers.value = [...others, answer.data];
+    }
+    return answer;
+  }
+
+  // Removes a provider: people can no longer sign in with it; accounts keep their link.
+  async function remove(id: string): Promise<ApiOutcome<undefined>> {
+    const answer = await call<undefined>(
+      'DELETE',
+      `${ADMIN_API.oauthProviders}/${encodeURIComponent(id)}`,
+    );
+    if (answer.ok || answer.code === 'OAUTH_PROVIDER_NOT_CONFIGURED') {
+      providers.value = (providers.value ?? []).filter((one) => one.provider !== id);
+    }
+    return answer;
+  }
+
+  return { settings, providers, refresh, save, configure, remove };
 }

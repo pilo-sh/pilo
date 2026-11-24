@@ -359,3 +359,55 @@ export interface OAuthProvider {
   };
   updatedAt: string;
 }
+
+// A built-in sign-in service: its id is its type, and the instance has it once.
+export type BuiltInProviderType = Exclude<OAuthProviderType, 'oidc'>;
+
+// The fields a provider's sheet may show, beyond the client id, the address it returns to, the
+// button label and whether it is offered.
+export type OAuthProviderField =
+  | 'id'
+  | 'clientSecret'
+  | 'tenantId'
+  | 'issuer'
+  | 'teamId'
+  | 'keyId'
+  | 'privateKey'
+  | 'discoveryUrl'
+  | 'scopes';
+
+// A provider's sheet, the same for every service: the fields its service does not use stay
+// empty. Secrets start empty: typed, they replace the stored one.
+export interface OAuthProviderForm {
+  id: string;
+  displayName: string;
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+  enabled: boolean;
+  tenantId: string;
+  issuer: string;
+  teamId: string;
+  keyId: string;
+  privateKey: string;
+  discoveryUrl: string;
+  scopes: string[];
+}
+
+// The body of PUT /v1/admin/identity/oauth-providers/:provider: only the fields of its type (the
+// API refuses the others).
+export interface OAuthProviderInput {
+  type: OAuthProviderType;
+  displayName?: string;
+  clientId: string;
+  redirectUri: string;
+  enabled: boolean;
+  clientSecret?: string;
+  tenantId?: string;
+  issuer?: string;
+  teamId?: string;
+  keyId?: string;
+  privateKey?: string;
+  discoveryUrl?: string;
+  scopes?: string[];
+}
