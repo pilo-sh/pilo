@@ -216,7 +216,9 @@
     "roleInUse": "Des membres ont encore ce rôle : donnez-leur-en un autre d’abord.",
     "roleNameTaken": "Un rôle de ce type porte déjà ce nom.",
     "offerKeyTaken": "Une offre a déjà cette clé.",
-    "offerGroupNotFound": "Ce groupe n’existe plus."
+    "offerGroupNotFound": "Ce groupe n’existe plus.",
+    "offerNotFound": "Cette offre n’existe plus.",
+    "priceCadenceTaken": "Un prix actif a déjà ce marché et ce rythme : retirez-le d’abord."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1116,5 +1118,81 @@
     "grantsInvalid": "Vérifiez les lignes marquées : une clé en minuscules, utilisée une fois ; un nombre entier ; credits ou meter:clé, une fois par rythme ; des crédits uniques ne finissent pas avec une période.",
     "cancel": "Annuler",
     "create": "Créer l’offre"
+  },
+  "offer": {
+    "group": "Groupe",
+    "currentRevision": "Révision en cours {number}",
+    "created": "Créée le {date}",
+    "deactivate": "Désactiver",
+    "activate": "Proposer à nouveau",
+    "inactiveLead": "Plus proposée aux nouveaux clients. Les clients actuels la gardent.",
+    "tabs": {
+      "revisions": "Révisions",
+      "prices": "Prix",
+      "translations": "Traductions"
+    },
+    "grants": {
+      "key": "Clé",
+      "unit": "Unité",
+      "every": "Rythme",
+      "expires": "Expiration",
+      "afterDays": "Après {count} jour | Après {count} jour | Après {count} jours",
+      "noEntitlement": "Aucun droit.",
+      "noAllocation": "Aucune allocation."
+    },
+    "revisions": {
+      "current": "Révision {number} · en cours",
+      "earlierTitle": "Révision {number}",
+      "lead": "Ce que reçoivent les nouveaux clients. Une révision ne change jamais : pour changer ce que l’offre donne, publiez-en une nouvelle.",
+      "backToCurrent": "Revenir à la révision {number}",
+      "earlier": "Révisions précédentes",
+      "earlierLead": "Leurs clients les gardent jusqu’à ce qu’ils soient déplacés vers la révision en cours.",
+      "revision": "Révision",
+      "published": "Publiée",
+      "gives": "Donne",
+      "view": "Voir",
+      "viewNumber": "Voir la révision {number}",
+      "entitlements": "{count} droit | {count} droit | {count} droits",
+      "allocations": "{count} allocation | {count} allocation | {count} allocations"
+    },
+    "prices": {
+      "title": "Prix",
+      "lead": "Un prix ne change jamais : ajoutez le nouveau, puis retirez l’ancien. Un seul prix actif par marché et par rythme.",
+      "empty": "Aucun prix pour l’instant : l’offre ne peut pas être achetée sans prix.",
+      "default": "Prix par défaut",
+      "defaultLead": "Utilisé là où aucun prix de marché n’existe, si sa devise correspond",
+      "cadence": "Rythme",
+      "amount": "Montant",
+      "added": "Ajouté",
+      "actions": "Actions",
+      "once": "Une fois",
+      "per": {
+        "month": "Mensuel",
+        "year": "Annuel"
+      },
+      "every": {
+        "month": "Tous les {count} mois",
+        "year": "Tous les {count} ans"
+      },
+      "active": "Actif",
+      "withdrawn": "Retiré",
+      "withdraw": "Retirer",
+      "offerAgain": "Proposer à nouveau",
+      "withdrawNamed": "Retirer {price}",
+      "offerAgainNamed": "Proposer à nouveau {price}",
+      "withdrawFirst": "Retirez d’abord {price}"
+    },
+    "translations": {
+      "title": "Traductions de la révision {number}",
+      "lead": "Ce que les clients lisent sur les pages de prix. Sans traduction, ils voient le nom interne.",
+      "currentOption": "Révision {number} (en cours)",
+      "language": "Langue",
+      "shortDescription": "Description courte",
+      "highlights": "Points forts",
+      "updated": "Mise à jour",
+      "missing": "Pas encore traduite",
+      "none": "Aucune langue définie dans les réglages du catalogue pour l’instant.",
+      "foot": "Les langues viennent des réglages du catalogue. Chaque révision a ses propres traductions."
+    }
   }
 }

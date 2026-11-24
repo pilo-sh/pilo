@@ -8,7 +8,7 @@ import type { OfferFilters } from '~/console.types';
 
 // What customers can buy: each offer with its kind, group, current revision, active prices,
 // translations and status, filtered by name or key, kind, group and status. A new instance
-// starts empty. Opening an offer and creating one show once their pages exist.
+// starts empty. Owners and admins create one; any role opens one.
 const { t } = useI18n();
 const host = useBlockHost();
 const { offers, groups, refresh } = useCatalogOffers();

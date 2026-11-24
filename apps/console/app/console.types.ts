@@ -466,6 +466,7 @@ export interface CatalogPrice {
   interval: 'month' | 'year' | null;
   intervalCount: number;
   active: boolean;
+  createdAt?: string;
 }
 
 // What the prices tab reads of an offer and a market.
@@ -478,6 +479,8 @@ export interface CatalogOfferSummary {
 export interface CatalogMarketSummary {
   key: string;
   name: string;
+  countries?: string[];
+  currency?: string;
 }
 
 // A catalog price linked to the provider's price, as GET /v1/admin/billing/prices answers.
@@ -603,10 +606,31 @@ export interface UrlTemplateRule {
 }
 // An offer as GET /v1/admin/catalog/offers answers it, as far as the offers list reads it.
 export type OfferKind = 'plan' | 'add_on' | 'service';
+export interface CatalogTranslation {
+  locale: string;
+  name: string;
+  shortDescription: string | null;
+  description: string | null;
+  highlights: string[];
+  updatedAt: string;
+}
 export interface CatalogRevision {
   number: number;
-  translations: { locale: string }[];
-  entitlements: { key: string; type: EntitlementType }[];
+  translations: CatalogTranslation[];
+  entitlements: {
+    key: string;
+    type: EntitlementType;
+    mode: 'SET' | 'INCREMENT';
+    value: boolean | number | 'unlimited';
+  }[];
+  allocations: {
+    unit: string;
+    amount: number;
+    cadence: AllocationCadence;
+    expiration: AllocationExpiration | null;
+    expirationDays: number | null;
+  }[];
+  createdAt: string;
 }
 export interface CatalogOffer extends CatalogOfferSummary {
   id: string;
@@ -614,6 +638,7 @@ export interface CatalogOffer extends CatalogOfferSummary {
   group: string | null;
   currentRevision: number;
   revisions: CatalogRevision[];
+  createdAt: string;
 }
 // An offer group, as GET /v1/admin/catalog/groups answers it, as far as the filters read it.
 export interface CatalogGroupSummary {
@@ -681,4 +706,15 @@ export interface OfferInput {
     expiration: AllocationExpiration | null;
     expirationDays: number | null;
   }[];
+}
+
+// The catalog settings the offer page reads: the languages offers are translated into.
+export interface CatalogLocales {
+  defaultLocale: string;
+  supportedLocales: string[];
+}
+// An offer's prices under one heading: the default ones (no market) or one market's.
+export interface PriceSection {
+  market: CatalogMarketSummary | null;
+  prices: CatalogPrice[];
 }

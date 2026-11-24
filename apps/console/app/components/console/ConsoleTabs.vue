@@ -11,6 +11,10 @@ const props = defineProps<{
   counts?: TabCounts;
   // The tab to mark when the page is not a tab's own (a sheet over it, say).
   currentId?: string;
+  // The record the tabs' routes are filled from (an offer's key, say).
+  record?: Record<string, unknown>;
+  // Counts are alerts (failed events) unless they are plain numbers.
+  countTone?: 'danger' | 'muted';
 }>();
 const { t } = useI18n();
 const route = useRoute();
@@ -18,7 +22,7 @@ const host = useBlockHost();
 
 const links = computed(() =>
   props.tabs.flatMap((tab) => {
-    const to = host.href(tab.route);
+    const to = host.href(tab.route, props.record);
     return to
       ? [
           {
@@ -49,7 +53,12 @@ const links = computed(() =>
           {{ t(`${prefix}.${link.id}`) }}
           <span
             v-if="counts?.[link.id]"
-            class="ml-1.5 rounded-pill bg-destructive-soft px-1.5 text-[11px] leading-[1.6] font-medium text-destructive"
+            class="ml-1.5 text-[11px] leading-[1.6]"
+            :class="
+              countTone === 'muted'
+                ? 'font-normal text-muted-foreground'
+                : 'rounded-pill bg-destructive-soft px-1.5 font-medium text-destructive'
+            "
           >
             {{ counts[link.id] }}
           </span>
