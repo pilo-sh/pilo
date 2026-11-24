@@ -192,7 +192,8 @@
     "lastOwner": "The instance keeps at least one owner: make someone else owner first.",
     "passwordInvalid": "Your current password is wrong.",
     "apiKeyNotFound": "This API key no longer exists.",
-    "emailNotConfigured": "Set the SMTP server first."
+    "emailNotConfigured": "Set the SMTP server first.",
+    "emailTemplateNotFound": "This email does not exist in this language."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -399,5 +400,105 @@
       },
       "note": "Accepted by the server means sent, not delivered: bounces and the sending log are not shown here."
     }
+  },
+  "emailTemplates": {
+    "title": "Templates",
+    "lead": "Every email comes with a built-in text in English and French. Customize one to use your own words; reset it to go back.",
+    "groups": {
+      "account": "Account",
+      "organizations": "Organizations",
+      "projects": "Projects",
+      "contact": "Contact"
+    },
+    "types": {
+      "email_verification_code": {
+        "name": "Email verification code",
+        "lead": "A 6-digit code that confirms the email when someone signs up."
+      },
+      "password_reset": {
+        "name": "Password reset",
+        "lead": "A link to choose a new password. Sent only when the reset page is set."
+      },
+      "organization_invitation": {
+        "name": "Invitation",
+        "lead": "Someone is invited to join an organization."
+      },
+      "access_request_received": {
+        "name": "Access request received",
+        "lead": "To the organization's admins, when someone asks to join."
+      },
+      "access_request_accepted": {
+        "name": "Access request accepted",
+        "lead": "To the person who asked, once an admin accepts."
+      },
+      "access_request_refused": {
+        "name": "Access request refused",
+        "lead": "To the person who asked, once an admin refuses."
+      },
+      "project_invitation": {
+        "name": "Invitation",
+        "lead": "Someone is invited to join a project."
+      },
+      "project_access_request_received": {
+        "name": "Access request received",
+        "lead": "To the project's admins, when someone asks to join."
+      },
+      "project_access_request_accepted": {
+        "name": "Access request accepted",
+        "lead": "To the person who asked, once an admin accepts."
+      },
+      "project_access_request_refused": {
+        "name": "Access request refused",
+        "lead": "To the person who asked, once an admin refuses."
+      },
+      "contact_message_received": {
+        "name": "Contact message received",
+        "lead": "To you, when someone sends your contact form."
+      }
+    },
+    "customized": "Customized",
+    "builtIn": "Built-in",
+    "missing": "Not written in this language",
+    "note": "Another language appears on each row once one email is written in it, through the admin API."
+  },
+  "emailTemplate": {
+    "language": "Language",
+    "reset": "Reset to built-in",
+    "save": "Save",
+    "saved": "Saved: this text is sent from now on.",
+    "resetDone": "Reset: the built-in text is sent again.",
+    "unknown": "This email does not accept {unknown}. Use the variables listed on the right.",
+    "subject": "Subject",
+    "body": "Body",
+    "views": {
+      "html": "HTML",
+      "text": "Plain text",
+      "preview": "Preview"
+    },
+    "both": "Both versions are sent: the plain text one is read by clients that do not show HTML.",
+    "previewNote": "Preview with sample values, drawn by your browser without scripts. The real email is built when it is sent.",
+    "variables": "Variables",
+    "variablesLead": "Click to insert. Any other variable is refused.",
+    "variablesReadOnly": "The values this email can use. Any other variable is refused.",
+    "variableHints": {
+      "firstName": "The user's first name",
+      "name": "The sender's name",
+      "email": "The sender's email",
+      "topic": "The topic chosen in the form",
+      "message": "The message, as written",
+      "code": "The 6-digit code",
+      "expiresInMinutes": "Minutes before it expires",
+      "expiresInDays": "Days before the invitation expires",
+      "resetUrl": "The link to your reset page",
+      "inviterName": "Who sent the invitation",
+      "organizationName": "The organization's name",
+      "projectName": "The project's name",
+      "roleName": "The role offered",
+      "invitationUrl": "The link to accept the invitation",
+      "requesterName": "Who asks to join",
+      "requesterEmail": "Their email",
+      "reviewUrl": "The link to accept or refuse"
+    },
+    "fallback": "Sent in {language} to users whose language it is. Others get their own language, then the instance default (Emails › Sending), then English."
   }
 }

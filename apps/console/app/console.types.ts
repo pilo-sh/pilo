@@ -185,7 +185,7 @@ export interface OverviewCount {
 }
 
 // A row of the instance status card.
-export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral';
+export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 export interface StatusRow {
   id: string;
   name: string;
@@ -281,3 +281,36 @@ export interface PageTab {
   id: string;
   route: string;
 }
+
+// An email template as the API answers it (libs/domains/notifications, email-admin.controller.ts):
+// the instance's override, or the built-in text, with the placeholders its type accepts.
+export interface EmailTemplate {
+  type: string;
+  locale: string;
+  subject: string;
+  text: string;
+  html: string;
+  customized: boolean;
+  updatedAt: string | null;
+  variables: string[];
+}
+
+// The words a template is made of: PUT /v1/admin/email/templates/:type/:locale.
+export type EmailTemplateContent = Pick<EmailTemplate, 'subject' | 'text' | 'html'>;
+
+// The emails of one area, in the design's order.
+export interface EmailTemplateGroup {
+  id: string;
+  types: string[];
+}
+
+// A row of the templates list: its email, and per language whether it is customized, built-in or
+// missing (undefined).
+export interface EmailTemplateRow {
+  type: string;
+  to: string | null;
+  locales: { locale: string; customized: boolean | undefined }[];
+}
+
+// The editor's views of a template: its HTML, its plain text, and the HTML drawn with samples.
+export type EmailTemplateView = 'html' | 'text' | 'preview';

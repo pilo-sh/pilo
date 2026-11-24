@@ -192,7 +192,8 @@
     "lastOwner": "L’instance garde au moins un propriétaire : nommez-en un autre d’abord.",
     "passwordInvalid": "Votre mot de passe actuel est incorrect.",
     "apiKeyNotFound": "Cette clé API n'existe plus.",
-    "emailNotConfigured": "Configurez d'abord le serveur SMTP."
+    "emailNotConfigured": "Configurez d'abord le serveur SMTP.",
+    "emailTemplateNotFound": "Cet e-mail n'existe pas dans cette langue."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -399,5 +400,105 @@
       },
       "note": "Accepté par le serveur veut dire envoyé, pas distribué : les rebonds et le journal d'envoi ne sont pas affichés ici."
     }
+  },
+  "emailTemplates": {
+    "title": "Modèles",
+    "lead": "Chaque e-mail a un texte intégré en anglais et en français. Personnalisez-en un pour utiliser vos propres mots ; réinitialisez-le pour revenir en arrière.",
+    "groups": {
+      "account": "Compte",
+      "organizations": "Organisations",
+      "projects": "Projets",
+      "contact": "Contact"
+    },
+    "types": {
+      "email_verification_code": {
+        "name": "Code de vérification de l'e-mail",
+        "lead": "Un code à 6 chiffres qui confirme l'e-mail à l'inscription."
+      },
+      "password_reset": {
+        "name": "Réinitialisation du mot de passe",
+        "lead": "Un lien pour choisir un nouveau mot de passe. Envoyé seulement si la page de réinitialisation est définie."
+      },
+      "organization_invitation": {
+        "name": "Invitation",
+        "lead": "Quelqu'un est invité à rejoindre une organisation."
+      },
+      "access_request_received": {
+        "name": "Demande d'accès reçue",
+        "lead": "Aux admins de l'organisation, quand quelqu'un demande à la rejoindre."
+      },
+      "access_request_accepted": {
+        "name": "Demande d'accès acceptée",
+        "lead": "À la personne qui l'a faite, quand un admin l'accepte."
+      },
+      "access_request_refused": {
+        "name": "Demande d'accès refusée",
+        "lead": "À la personne qui l'a faite, quand un admin la refuse."
+      },
+      "project_invitation": {
+        "name": "Invitation",
+        "lead": "Quelqu'un est invité à rejoindre un projet."
+      },
+      "project_access_request_received": {
+        "name": "Demande d'accès reçue",
+        "lead": "Aux admins du projet, quand quelqu'un demande à le rejoindre."
+      },
+      "project_access_request_accepted": {
+        "name": "Demande d'accès acceptée",
+        "lead": "À la personne qui l'a faite, quand un admin l'accepte."
+      },
+      "project_access_request_refused": {
+        "name": "Demande d'accès refusée",
+        "lead": "À la personne qui l'a faite, quand un admin la refuse."
+      },
+      "contact_message_received": {
+        "name": "Message de contact reçu",
+        "lead": "À vous, quand quelqu'un envoie votre formulaire de contact."
+      }
+    },
+    "customized": "Personnalisé",
+    "builtIn": "Intégré",
+    "missing": "Pas écrit dans cette langue",
+    "note": "Une autre langue apparaît sur chaque ligne dès qu'un e-mail y est écrit, via l'API admin."
+  },
+  "emailTemplate": {
+    "language": "Langue",
+    "reset": "Revenir à l'intégré",
+    "save": "Enregistrer",
+    "saved": "Enregistré : ce texte est envoyé désormais.",
+    "resetDone": "Réinitialisé : le texte intégré est de nouveau envoyé.",
+    "unknown": "Cet e-mail n'accepte pas {unknown}. Utilisez les variables listées à droite.",
+    "subject": "Objet",
+    "body": "Corps",
+    "views": {
+      "html": "HTML",
+      "text": "Texte brut",
+      "preview": "Aperçu"
+    },
+    "both": "Les deux versions sont envoyées : le texte brut est lu par les clients qui n'affichent pas le HTML.",
+    "previewNote": "Aperçu avec des valeurs d'exemple, affiché par votre navigateur sans scripts. Le vrai e-mail est construit à l'envoi.",
+    "variables": "Variables",
+    "variablesLead": "Cliquez pour insérer. Toute autre variable est refusée.",
+    "variablesReadOnly": "Les valeurs que cet e-mail peut utiliser. Toute autre variable est refusée.",
+    "variableHints": {
+      "firstName": "Le prénom de l'utilisateur",
+      "name": "Le nom de l'expéditeur",
+      "email": "L'e-mail de l'expéditeur",
+      "topic": "Le sujet choisi dans le formulaire",
+      "message": "Le message, tel quel",
+      "code": "Le code à 6 chiffres",
+      "expiresInMinutes": "Minutes avant expiration",
+      "expiresInDays": "Jours avant que l'invitation expire",
+      "resetUrl": "Le lien vers votre page de réinitialisation",
+      "inviterName": "Qui a envoyé l'invitation",
+      "organizationName": "Le nom de l'organisation",
+      "projectName": "Le nom du projet",
+      "roleName": "Le rôle proposé",
+      "invitationUrl": "Le lien pour accepter l'invitation",
+      "requesterName": "Qui demande à rejoindre",
+      "requesterEmail": "Son e-mail",
+      "reviewUrl": "Le lien pour accepter ou refuser"
+    },
+    "fallback": "Envoyé en {language} aux utilisateurs dont c'est la langue. Les autres reçoivent leur langue, puis celle par défaut de l'instance (E-mails › Envoi), puis l'anglais."
   }
 }

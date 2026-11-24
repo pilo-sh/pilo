@@ -1258,6 +1258,10 @@ describe('Platform API', () => {
         'project_invitation:en',
         'project_invitation:fr',
       ]);
+      expect(
+        listed.body.items.find((item: { type: string }) => item.type === 'access_request_accepted')
+          .variables,
+      ).toEqual(['organizationName']);
 
       const path = '/v1/admin/email/templates/contact_message_received/de';
       await http().get(path).set(admin).expect(404);

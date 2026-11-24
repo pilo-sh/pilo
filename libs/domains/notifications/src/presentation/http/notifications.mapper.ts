@@ -1,6 +1,7 @@
 import { HttpError } from '@pilo-platform/http';
 import type { EffectiveEmailTemplate } from '../../application/notifications.types.js';
 import type { EmailSettings } from '../../domain/email-settings.js';
+import { EMAIL_TYPE_VARIABLES } from '../../domain/notifications.constants.js';
 import {
   EmailDeliveryFailedError,
   EmailNotConfiguredError,
@@ -38,7 +39,11 @@ export function toEmailSettingsResponse(settings: EmailSettings | null): EmailSe
 }
 
 export function toEmailTemplateResponse(template: EffectiveEmailTemplate): EmailTemplateResponse {
-  return { ...template, updatedAt: template.updatedAt?.toISOString() ?? null };
+  return {
+    ...template,
+    updatedAt: template.updatedAt?.toISOString() ?? null,
+    variables: [...EMAIL_TYPE_VARIABLES[template.type]],
+  };
 }
 
 export function toNotificationsHttpError(error: unknown): unknown {

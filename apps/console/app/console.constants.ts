@@ -5,6 +5,8 @@ import type {
   ApiKeyScopeGroup,
   ApiKeyState,
   CheckState,
+  EmailTemplateGroup,
+  EmailTemplateView,
   NavSectionDefinition,
   PageTab,
   ReadyStepId,
@@ -26,6 +28,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   apiKeys: '/api-keys',
   apiKeyNew: '/api-keys/new',
   emailSettings: '/emails',
+  emailTemplates: '/emails/templates',
+  emailTemplate: '/emails/templates/:type/:locale',
 };
 
 // The pages shown without a session: the sign-in and the first run.
@@ -52,6 +56,7 @@ export const ADMIN_API = {
   // libs/domains/notifications, email-admin.controller.ts.
   emailSettings: '/v1/admin/email/settings',
   emailTest: '/v1/admin/email/test',
+  emailTemplates: '/v1/admin/email/templates',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -87,6 +92,7 @@ export const STATUS_TONE_CLASSES: Readonly<Record<StatusTone, { pill: string; do
   success: { pill: 'bg-success-soft text-success-foreground', dot: 'bg-success' },
   warning: { pill: 'bg-warning-soft text-warning-foreground', dot: 'bg-warning' },
   danger: { pill: 'bg-destructive-soft text-destructive', dot: 'bg-destructive' },
+  info: { pill: 'bg-info-soft text-info-foreground', dot: 'bg-info' },
   neutral: { pill: 'bg-muted text-muted-foreground', dot: 'bg-subtle-foreground' },
 };
 
@@ -120,7 +126,7 @@ const MANAGE_ADMINS: readonly string[] = ['adminNew', 'admin'];
 // Creating and revoking API keys needs `admin.api-keys.manage`: owners and admins.
 const MANAGE_API_KEYS: readonly string[] = ['apiKeyNew', 'apiKeyRevoke'];
 // Changing the email settings and sending a test email need `admin.email.write`: owners and admins.
-const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest'];
+const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'emailTemplateEdit'];
 
 // The pages and actions a role may not use: the host hides them (a read-only admin sees the
 // screens without their actions) and the console does not open them. The API refuses them anyway.
@@ -144,6 +150,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',
   API_KEY_NOT_FOUND: 'errors.apiKeyNotFound',
   EMAIL_NOT_CONFIGURED: 'errors.emailNotConfigured',
+  EMAIL_TEMPLATE_NOT_FOUND: 'errors.emailTemplateNotFound',
+  UNKNOWN_EMAIL_TYPE: 'errors.emailTemplateNotFound',
   INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
@@ -241,4 +249,64 @@ export const SMTP_FAILURES: Readonly<Record<string, string>> = {
   EREQUIRETLS: 'tls',
   EENVELOPE: 'envelope',
   EMESSAGE: 'envelope',
+};
+
+// The emails Platform sends, by area and in the design's order (libs/domains/notifications,
+// EMAIL_TYPES). An email the API does not list is not shown.
+export const EMAIL_TEMPLATE_GROUPS: readonly EmailTemplateGroup[] = [
+  { id: 'account', types: ['email_verification_code', 'password_reset'] },
+  {
+    id: 'organizations',
+    types: [
+      'organization_invitation',
+      'access_request_received',
+      'access_request_accepted',
+      'access_request_refused',
+    ],
+  },
+  {
+    id: 'projects',
+    types: [
+      'project_invitation',
+      'project_access_request_received',
+      'project_access_request_accepted',
+      'project_access_request_refused',
+    ],
+  },
+  { id: 'contact', types: ['contact_message_received'] },
+];
+
+export const EMAIL_TEMPLATE_VIEWS: readonly EmailTemplateView[] = ['html', 'text', 'preview'];
+
+// What the preview puts in each placeholder; a variable without a sample shows its name.
+export const EMAIL_SAMPLE_VALUES: Readonly<Record<string, string>> = {
+  firstName: 'Camille',
+  name: 'Camille Martin',
+  email: 'camille@example.com',
+  requesterName: 'Camille Martin',
+  requesterEmail: 'camille@example.com',
+  inviterName: 'Alex Dupont',
+  organizationName: 'Acme',
+  projectName: 'Website',
+  roleName: 'Member',
+  topic: 'Pricing',
+  message: 'Hello, I would like to know more.',
+  code: '482916',
+  expiresInMinutes: '60',
+  expiresInDays: '7',
+  resetUrl: 'https://example.com/reset',
+  invitationUrl: 'https://example.com/invitation',
+  reviewUrl: 'https://example.com/review',
+};
+
+// A `{{variable}}` placeholder, as the API reads them (TEMPLATE_VARIABLE_PATTERN).
+export const TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([A-Za-z][A-Za-z0-9]*)\s*\}\}/g;
+
+// Escaped in a preview's values, as the API escapes them in the HTML it sends.
+export const HTML_ESCAPES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
 };
