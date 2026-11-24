@@ -218,7 +218,8 @@
     "offerKeyTaken": "An offer already has this key.",
     "offerGroupNotFound": "This group no longer exists.",
     "offerNotFound": "This offer no longer exists.",
-    "priceCadenceTaken": "An active price already has this market and cadence: withdraw it first."
+    "priceCadenceTaken": "An active price already has this market and cadence: withdraw it first.",
+    "marketNotFound": "This market no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1180,7 +1181,8 @@
       "offerAgain": "Offer again",
       "withdrawNamed": "Withdraw {price}",
       "offerAgainNamed": "Offer {price} again",
-      "withdrawFirst": "Withdraw {price} first"
+      "withdrawFirst": "Withdraw {price} first",
+      "add": "Add a price"
     },
     "translations": {
       "title": "Translations of revision {number}",
@@ -1194,5 +1196,35 @@
       "none": "No language set in the catalog settings yet.",
       "foot": "Languages come from the catalog settings. Each revision has its own translations."
     }
+  },
+  "priceNew": {
+    "title": "Add a price",
+    "lead": "{name}. A price cannot be edited afterwards: to change it, add a new one and withdraw the old one.",
+    "close": "Close",
+    "market": "Market",
+    "marketHint": "No market: the default price, used where a market has no price of its own.",
+    "noMarket": "No market (default price)",
+    "type": "Type",
+    "types": {
+      "recurring": "Recurring",
+      "one_time": "One-time"
+    },
+    "amount": "Amount",
+    "currency": "Currency",
+    "currencyHint": "A market price is in the market's currency. The currency can be chosen only for a default price.",
+    "every": "Billed every",
+    "count": "Number of periods, 1 to {max}",
+    "interval": "Period",
+    "intervals": {
+      "month": "Month",
+      "year": "Year"
+    },
+    "everyHint": "3 months makes a quarterly price.",
+    "taken": {
+      "title": "An active {cadence} price already exists for {market}",
+      "lead": "Withdraw {price} first, then add this one. Its customers keep the old price."
+    },
+    "cancel": "Cancel",
+    "add": "Add the price"
   }
 }

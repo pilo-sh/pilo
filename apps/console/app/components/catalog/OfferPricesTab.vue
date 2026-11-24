@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Plus } from '@lucide/vue';
+import { Button } from '~/components/trame/ui/button';
 import type { CatalogOffer, CatalogPrice } from '~/console.types';
 
 // An offer's prices: the default ones (used where no market price exists, when the currency
@@ -9,6 +11,8 @@ const { t, locale } = useI18n();
 const { markets, setPriceActive } = useCatalogOffer(() => props.offer.key);
 const { session } = useAdminSession();
 
+const host = useBlockHost();
+const add = computed(() => host.href('offerPriceNew', { offer: props.offer.key }));
 const editable = computed(() => roleAllows(session.value?.admin.role, 'priceActivate'));
 const sections = computed(() => priceSections(props.offer, markets.value ?? []));
 const pending = ref<string>();
@@ -44,9 +48,14 @@ async function toggle(price: CatalogPrice) {
 
 <template>
   <div class="flex flex-col gap-5">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-base font-semibold">{{ t('offer.prices.title') }}</h2>
-      <p class="text-[13px] text-muted-foreground">{{ t('offer.prices.lead') }}</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 class="text-base font-semibold">{{ t('offer.prices.title') }}</h2>
+        <p class="text-[13px] text-muted-foreground">{{ t('offer.prices.lead') }}</p>
+      </div>
+      <Button v-if="add" as-child>
+        <NuxtLink :to="add"><Plus aria-hidden="true" />{{ t('offer.prices.add') }}</NuxtLink>
+      </Button>
     </div>
     <p
       v-if="error"

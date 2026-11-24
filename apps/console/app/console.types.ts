@@ -457,13 +457,15 @@ export interface AdapterCheck {
 
 // A catalog price, as the admin catalog answers it (libs/domains/catalog, catalog.schemas.ts):
 // amounts in minor units, no market for the default price.
+export type PriceType = 'recurring' | 'one_time';
+export type PriceInterval = 'month' | 'year';
 export interface CatalogPrice {
   id: string;
   market: string | null;
-  type: 'recurring' | 'one_time';
+  type: PriceType;
   amount: number;
   currency: string;
-  interval: 'month' | 'year' | null;
+  interval: PriceInterval | null;
   intervalCount: number;
   active: boolean;
   createdAt?: string;
@@ -717,4 +719,24 @@ export interface CatalogLocales {
 export interface PriceSection {
   market: CatalogMarketSummary | null;
   prices: CatalogPrice[];
+}
+
+// The Add a price sheet's fields, as typed: the amount in major units (« 24.00 »), the market's
+// key or '' for the default price.
+export interface PriceForm {
+  market: string;
+  type: PriceType;
+  amount: string;
+  currency: string;
+  intervalCount: string;
+  interval: PriceInterval;
+}
+// What POST /v1/admin/catalog/offers/:key/prices takes: the amount in minor units.
+export interface PriceInput {
+  marketKey: string | null;
+  type: PriceType;
+  amount: number;
+  currency: string;
+  interval: PriceInterval | null;
+  intervalCount: number;
 }

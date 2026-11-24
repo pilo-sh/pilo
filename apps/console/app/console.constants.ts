@@ -69,6 +69,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   offerNew: '/offers/new',
   offer: '/offers/:offer',
   offerPrices: '/offers/:offer/prices',
+  offerPriceNew: '/offers/:offer/prices/new',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -201,7 +202,12 @@ const MANAGE_SIGN_IN: readonly string[] = [
 // Creating, changing and deleting roles needs `admin.organizations.write`: owners and admins.
 const MANAGE_ROLES: readonly string[] = ['roleNew', 'role', 'roleDelete'];
 // Creating and changing offers needs `admin.catalog.write`: owners and admins.
-const MANAGE_CATALOG: readonly string[] = ['offerNew', 'offerActivate', 'priceActivate'];
+const MANAGE_CATALOG: readonly string[] = [
+  'offerNew',
+  'offerActivate',
+  'priceActivate',
+  'offerPriceNew',
+];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
@@ -259,6 +265,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   OFFER_GROUP_NOT_FOUND: 'errors.offerGroupNotFound',
   OFFER_NOT_FOUND: 'errors.offerNotFound',
   PRICE_CADENCE_TAKEN: 'errors.priceCadenceTaken',
+  MARKET_NOT_FOUND: 'errors.marketNotFound',
   ROLE_NOT_FOUND: 'errors.roleNotFound',
   ROLE_PROTECTED: 'errors.roleProtected',
   ROLE_IN_USE: 'errors.roleInUse',
@@ -641,3 +648,10 @@ export const OFFER_TABS: readonly PageTab[] = [
   { id: 'prices', route: 'offerPrices' },
   { id: 'translations', route: 'offerTranslations' },
 ];
+
+// A price's rules (libs/domains/catalog, catalog.constants.ts and price.ts).
+export const PRICE_TYPES = ['recurring', 'one_time'] as const;
+export const PRICE_INTERVALS = ['month', 'year'] as const;
+export const INTERVAL_COUNT_MAX = 12;
+export const PRICE_AMOUNT_MAX = 100_000_000_00;
+export const CURRENCY_PATTERN = /^[A-Z]{3}$/;

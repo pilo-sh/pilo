@@ -115,6 +115,7 @@ const created = computed(() =>
       :label="offer.name"
       :record="{ offer: offer.key }"
       :counts="counts"
+      :current-id="props.tab"
       count-tone="muted"
     />
 
