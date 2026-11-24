@@ -1,8 +1,18 @@
-import { KeyRound, Lock, LogIn, Mail, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
+import {
+  CreditCard,
+  KeyRound,
+  Lock,
+  LogIn,
+  Mail,
+  PanelsTopLeft,
+  Settings,
+  Shield,
+} from '@lucide/vue';
 import type {
   AdminRole,
   ApiKeyExpiry,
   ApiKeyScopeGroup,
+  AdapterCheckState,
   ApiKeyState,
   CheckState,
   BuiltInProviderType,
@@ -34,6 +44,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   signInSettings: '/identity',
   signInProviderNew: '/identity/new-provider',
   signInProvider: '/identity/providers/:provider',
+  paymentSettings: '/payments',
+  paymentConnect: '/payments/connect',
   emailSettings: '/emails',
   emailTemplates: '/emails/templates',
   emailTemplate: '/emails/templates/:type/:locale',
@@ -67,6 +79,8 @@ export const ADMIN_API = {
   // libs/domains/identity, identity-admin.controller.ts.
   identitySettings: '/v1/admin/identity/settings',
   oauthProviders: '/v1/admin/identity/oauth-providers',
+  billingProvider: '/v1/admin/billing/provider',
+  billingAdapters: '/v1/admin/billing/adapters',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -141,6 +155,8 @@ const MANAGE_SIGN_IN: readonly string[] = [
   'signInProviderNew',
   'signInProvider',
 ];
+// Connecting a payment provider needs `admin.billing.write`: owners and admins.
+const MANAGE_PAYMENTS: readonly string[] = ['paymentConnect'];
 // Changing the email settings and sending a test email need `admin.email.write`: owners and admins.
 const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'emailTemplateEdit'];
 
@@ -149,7 +165,13 @@ const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'ema
 export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>> = {
   owner: [],
   admin: MANAGE_ADMINS,
-  'read-only': [...MANAGE_ADMINS, ...MANAGE_API_KEYS, ...MANAGE_SIGN_IN, ...MANAGE_EMAILS],
+  'read-only': [
+    ...MANAGE_ADMINS,
+    ...MANAGE_API_KEYS,
+    ...MANAGE_SIGN_IN,
+    ...MANAGE_PAYMENTS,
+    ...MANAGE_EMAILS,
+  ],
 };
 
 // The roles, from the most to the least able (libs/domains/admins, ADMIN_ROLES).
@@ -172,6 +194,10 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
   OAUTH_PROVIDER_NOT_CONFIGURED: 'errors.providerNotFound',
+  PROVIDER_CREDENTIALS_REJECTED: 'errors.paymentCredentialsRejected',
+  PROVIDER_UNAVAILABLE: 'errors.paymentProviderUnavailable',
+  PROVIDER_ADAPTER_UNAVAILABLE: 'errors.paymentAdapterUnavailable',
+  CONFIGURATION_KEY_TAKEN: 'errors.paymentKeyTaken',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -190,6 +216,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
         id: 'instance',
         items: [
           { id: 'signIn', route: 'signInSettings', icon: LogIn },
+          { id: 'payments', route: 'paymentSettings', icon: CreditCard },
           { id: 'emails', route: 'emailSettings', icon: Mail },
           { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
         ],
@@ -393,3 +420,26 @@ export const DEFAULT_OIDC_SCOPES: readonly string[] = ['openid', 'email', 'profi
 // What the API uses when Microsoft's tenant or GitLab's address is left empty.
 export const MICROSOFT_DEFAULT_TENANT = 'common';
 export const GITLAB_DEFAULT_ISSUER = 'https://gitlab.com';
+
+// The Payments screen's tabs: each shows once its page exists.
+export const PAYMENT_TABS: readonly PageTab[] = [{ id: 'provider', route: 'paymentSettings' }];
+
+// A payment provider's name, as people know it: not translated. One the console does not know
+// shows by its id.
+export const BILLING_PROVIDER_NAMES: Readonly<Record<string, string>> = { stripe: 'Stripe' };
+
+// The API's rule for a connection's key (libs/domains/billing, CONFIGURATION_KEY_PATTERN): it
+// names the connection in its webhook address.
+export const PAYMENT_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,49}$/;
+export const PAYMENT_SECRET_MAX_LENGTH = 500;
+// Where a connection receives its provider's events, on the instance's own host.
+export const PAYMENT_WEBHOOK_PREFIX = '/v1/billing/webhooks';
+
+// A checklist line's mark, by state.
+export const ADAPTER_CHECK_MARKS: Readonly<Record<AdapterCheckState, string>> = {
+  done: 'border-success bg-success',
+  failed: 'border-destructive bg-destructive',
+  pending: 'border-border-strong bg-transparent',
+};
+// How long a Copy button says « Copied ».
+export const COPIED_RESET_MS = 2000;

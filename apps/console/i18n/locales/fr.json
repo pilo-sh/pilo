@@ -40,7 +40,8 @@
       "emails": "E-mails",
       "apiKeys": "Clés API",
       "admins": "Admins",
-      "password": "Mot de passe"
+      "password": "Mot de passe",
+      "payments": "Paiements"
     }
   },
   "overview": {
@@ -195,7 +196,11 @@
     "apiKeyNotFound": "Cette clé API n'existe plus.",
     "emailNotConfigured": "Configurez d'abord le serveur SMTP.",
     "emailTemplateNotFound": "Cet e-mail n'existe pas dans cette langue.",
-    "providerNotFound": "Ce fournisseur n'existe plus."
+    "providerNotFound": "Ce fournisseur n'existe plus.",
+    "paymentCredentialsRejected": "{provider} a refusé cette clé secrète.",
+    "paymentProviderUnavailable": "{provider} n'a pas pu être joint. Réessayez dans un instant.",
+    "paymentAdapterUnavailable": "L'adaptateur de paiement n'est pas disponible : voyez son état dans l'onglet Prestataire.",
+    "paymentKeyTaken": "Une connexion porte déjà ce nom : choisissez-en un autre."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -659,6 +664,100 @@
       "cancel": "Annuler",
       "save": "Enregistrer",
       "add": "Ajouter le fournisseur"
+    }
+  },
+  "payments": {
+    "title": "Paiements",
+    "lead": "Laissez vos clients payer les offres via votre prestataire de paiement. Sans lui, les abonnements sont attribués par les admins uniquement.",
+    "tabs": {
+      "provider": "Prestataire"
+    },
+    "connected": "Connecté",
+    "notConnected": "Non connecté",
+    "connect": "Connecter {provider}",
+    "switch": "Changer de compte",
+    "modes": {
+      "PAYMENT_PROCESSOR": "Prestataire de paiement : vous êtes le vendeur, {provider} encaisse les paiements.",
+      "MERCHANT_OF_RECORD": "Marchand officiel : {provider} vend en votre nom et gère les taxes."
+    },
+    "connection": "Nom de la connexion",
+    "account": "Compte {provider}",
+    "webhook": "Adresse du webhook",
+    "copy": "Copier",
+    "copied": "Copié",
+    "secrets": "Secrets",
+    "secretsStored": "Enregistrés, jamais affichés",
+    "switchNote": "Changer de compte crée une nouvelle connexion pour les nouveaux paiements. Les clients qui paient déjà gardent la leur. Pour changer un secret, passez à une nouvelle connexion avec les nouveaux secrets.",
+    "adapter": "Adaptateur {provider}",
+    "adapterLead": "Les paiements ne peuvent pas être connectés tant que l'adaptateur n'est pas compatible.",
+    "adapterDown": "L'adaptateur ne répond plus comme prévu : les paiements sont coupés jusqu'à son retour.",
+    "noAdapter": "Aucun adaptateur de paiement n'est déployé avec cette instance.",
+    "checks": {
+      "states": {
+        "done": "fait",
+        "failed": "en échec",
+        "pending": "à venir"
+      },
+      "deployed": {
+        "name": "Déployé",
+        "failedName": "Non déployé",
+        "done": "L'adaptateur tourne à côté de cette instance.",
+        "failed": "Aucun adaptateur n'est déployé avec cette instance."
+      },
+      "reachable": {
+        "name": "Joignable",
+        "failedName": "Injoignable",
+        "done": "L'instance peut l'appeler.",
+        "failed": "L'instance ne peut pas l'appeler. Les paiements restent coupés jusqu'à ce qu'il réponde.",
+        "pending": "Une fois l'adaptateur déployé."
+      },
+      "compatible": {
+        "name": "Compatible",
+        "failedName": "Non compatible",
+        "done": "Protocole {version}, compatible avec cette instance. Capacités : {capabilities}.",
+        "failed": "Protocole {version}, non compatible avec cette instance. Les paiements restent coupés jusqu'au déploiement d'un adaptateur compatible.",
+        "pending": "Une fois que l'adaptateur répond."
+      },
+      "connected": {
+        "name": "Compte connecté",
+        "failedName": "Compte connecté",
+        "done": "Les paiements utilisent ce compte.",
+        "ready": "Connectez votre compte {provider} pour encaisser des paiements.",
+        "pending": "Possible une fois l'adaptateur compatible."
+      }
+    },
+    "sheet": {
+      "title": "Connecter {provider}",
+      "switchTitle": "Changer de compte {provider}",
+      "lead": "Trois étapes. Les secrets sont envoyés une fois et plus jamais affichés.",
+      "close": "Fermer",
+      "nameStep": "Nommez cette connexion",
+      "key": "Nom de la connexion",
+      "keyHint": "En minuscules, dans l'adresse du webhook. Il ne change plus.",
+      "keyHolder": "nom",
+      "webhookStep": "Ajoutez un endpoint de webhook dans {provider}",
+      "webhookHint": "L'adresse de cette instance telle que vous l'atteignez : prenez celle de vos applications si elle diffère.",
+      "secretsStep": "Collez les secrets",
+      "apiSecret": "Clé secrète",
+      "webhookSecret": "Secret de signature du webhook",
+      "rejected": "{provider} a refusé cette clé secrète",
+      "rejectedLead": "Vérifiez qu'elle a été copiée en entier et qu'elle appartient au bon compte.",
+      "cancel": "Annuler",
+      "submit": "Vérifier et connecter"
+    },
+    "providers": {
+      "stripe": {
+        "webhookWhere": "Dans Stripe › Developers › Webhooks, ajoutez un endpoint avec cette adresse :",
+        "apiSecretHint": "Stripe › Developers › API keys. Une clé restreinte convient.",
+        "apiSecretHolder": "sk_live_…",
+        "webhookSecretHint": "Affiché par Stripe une fois l'endpoint de l'étape 2 créé.",
+        "webhookSecretHolder": "whsec_…"
+      },
+      "default": {
+        "webhookWhere": "Dans votre compte {provider}, ajoutez un endpoint de webhook avec cette adresse :",
+        "apiSecretHint": "Votre clé d'API secrète chez {provider}.",
+        "webhookSecretHint": "Affiché par {provider} une fois l'endpoint de l'étape 2 créé."
+      }
     }
   }
 }
