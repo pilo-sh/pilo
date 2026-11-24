@@ -200,7 +200,11 @@
     "paymentCredentialsRejected": "{provider} a refusé cette clé secrète.",
     "paymentProviderUnavailable": "{provider} n'a pas pu être joint. Réessayez dans un instant.",
     "paymentAdapterUnavailable": "L'adaptateur de paiement n'est pas disponible : voyez son état dans l'onglet Prestataire.",
-    "paymentKeyTaken": "Une connexion porte déjà ce nom : choisissez-en un autre."
+    "paymentKeyTaken": "Une connexion porte déjà ce nom : choisissez-en un autre.",
+    "billingNotConfigured": "Connectez d'abord un prestataire de paiement.",
+    "providerPriceNotFound": "{provider} n'a aucun prix avec cet identifiant.",
+    "catalogPriceNotFound": "Ce prix du catalogue n'existe plus.",
+    "priceMappingNotFound": "Ce prix n'est plus lié."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -670,7 +674,8 @@
     "title": "Paiements",
     "lead": "Laissez vos clients payer les offres via votre prestataire de paiement. Sans lui, les abonnements sont attribués par les admins uniquement.",
     "tabs": {
-      "provider": "Prestataire"
+      "provider": "Prestataire",
+      "prices": "Prix"
     },
     "connected": "Connecté",
     "notConnected": "Non connecté",
@@ -758,6 +763,42 @@
         "apiSecretHint": "Votre clé d'API secrète chez {provider}.",
         "webhookSecretHint": "Affiché par {provider} une fois l'endpoint de l'étape 2 créé."
       }
+    },
+    "prices": {
+      "lead": "Liez chaque prix du catalogue à son prix {provider}. Un prix sans lien ne peut pas être payé, mais les admins peuvent toujours l'attribuer.",
+      "notConnected": "Connectez d'abord un prestataire de paiement dans l'onglet Prestataire : d'ici là, aucun prix ne peut être payé ni lié.",
+      "offer": "Offre",
+      "price": "Prix",
+      "providerPrice": "Prix {provider}",
+      "actions": "Actions",
+      "defaultMarket": "Par défaut",
+      "once": "{amount} une fois",
+      "per": {
+        "month": "{amount} / mois",
+        "year": "{amount} / an"
+      },
+      "every": {
+        "month": "{amount} tous les {count} mois",
+        "year": "{amount} tous les {count} ans"
+      },
+      "notPayable": "Non payable",
+      "link": "Lier",
+      "change": "Changer",
+      "unlink": "Délier",
+      "cancel": "Annuler",
+      "externalId": "Identifiant du prix {provider}",
+      "required": "Collez l'identifiant du prix chez votre prestataire.",
+      "mismatch": "Ne correspond pas au prix du catalogue : {fields}.",
+      "fields": {
+        "type": "type",
+        "currency": "devise",
+        "amount": "montant",
+        "interval": "intervalle",
+        "intervalCount": "nombre d'intervalles",
+        "active": "état actif"
+      },
+      "empty": "Pas encore de prix au catalogue : créez d'abord les offres et leurs prix.",
+      "note": "Le prix {provider} doit correspondre au prix du catalogue : type, devise, montant, intervalle et état actif. Créez-le d'abord dans {provider}."
     }
   }
 }

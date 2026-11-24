@@ -46,6 +46,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   signInProvider: '/identity/providers/:provider',
   paymentSettings: '/payments',
   paymentConnect: '/payments/connect',
+  paymentPrices: '/payments/prices',
   emailSettings: '/emails',
   emailTemplates: '/emails/templates',
   emailTemplate: '/emails/templates/:type/:locale',
@@ -81,6 +82,9 @@ export const ADMIN_API = {
   oauthProviders: '/v1/admin/identity/oauth-providers',
   billingProvider: '/v1/admin/billing/provider',
   billingAdapters: '/v1/admin/billing/adapters',
+  billingPrices: '/v1/admin/billing/prices',
+  catalogOffers: '/v1/admin/catalog/offers',
+  catalogMarkets: '/v1/admin/catalog/markets',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -156,7 +160,7 @@ const MANAGE_SIGN_IN: readonly string[] = [
   'signInProvider',
 ];
 // Connecting a payment provider needs `admin.billing.write`: owners and admins.
-const MANAGE_PAYMENTS: readonly string[] = ['paymentConnect'];
+const MANAGE_PAYMENTS: readonly string[] = ['paymentConnect', 'paymentPriceLink'];
 // Changing the email settings and sending a test email need `admin.email.write`: owners and admins.
 const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'emailTemplateEdit'];
 
@@ -198,6 +202,10 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PROVIDER_UNAVAILABLE: 'errors.paymentProviderUnavailable',
   PROVIDER_ADAPTER_UNAVAILABLE: 'errors.paymentAdapterUnavailable',
   CONFIGURATION_KEY_TAKEN: 'errors.paymentKeyTaken',
+  BILLING_NOT_CONFIGURED: 'errors.billingNotConfigured',
+  PROVIDER_PRICE_NOT_FOUND: 'errors.providerPriceNotFound',
+  PRICE_NOT_FOUND: 'errors.catalogPriceNotFound',
+  PRICE_MAPPING_NOT_FOUND: 'errors.priceMappingNotFound',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -422,7 +430,10 @@ export const MICROSOFT_DEFAULT_TENANT = 'common';
 export const GITLAB_DEFAULT_ISSUER = 'https://gitlab.com';
 
 // The Payments screen's tabs: each shows once its page exists.
-export const PAYMENT_TABS: readonly PageTab[] = [{ id: 'provider', route: 'paymentSettings' }];
+export const PAYMENT_TABS: readonly PageTab[] = [
+  { id: 'provider', route: 'paymentSettings' },
+  { id: 'prices', route: 'paymentPrices' },
+];
 
 // A payment provider's name, as people know it: not translated. One the console does not know
 // shows by its id.
@@ -443,3 +454,15 @@ export const ADAPTER_CHECK_MARKS: Readonly<Record<AdapterCheckState, string>> = 
 };
 // How long a Copy button says « Copied ».
 export const COPIED_RESET_MS = 2000;
+
+// The fields PRICE_MISMATCH may name (libs/domains/billing, comparable price), in the order the
+// tab lists them.
+export const PRICE_MATCH_FIELDS: readonly string[] = [
+  'type',
+  'currency',
+  'amount',
+  'interval',
+  'intervalCount',
+  'active',
+];
+export const EXTERNAL_PRICE_ID_MAX_LENGTH = 255;
