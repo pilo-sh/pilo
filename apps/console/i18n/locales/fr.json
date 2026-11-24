@@ -675,7 +675,9 @@
     "lead": "Laissez vos clients payer les offres via votre prestataire de paiement. Sans lui, les abonnements sont attribués par les admins uniquement.",
     "tabs": {
       "provider": "Prestataire",
-      "prices": "Prix"
+      "prices": "Prix",
+      "webhooks": "Webhooks",
+      "settings": "Réglages"
     },
     "connected": "Connecté",
     "notConnected": "Non connecté",
@@ -799,6 +801,67 @@
       },
       "empty": "Pas encore de prix au catalogue : créez d'abord les offres et leurs prix.",
       "note": "Le prix {provider} doit correspondre au prix du catalogue : type, devise, montant, intervalle et état actif. Créez-le d'abord dans {provider}."
+    },
+    "webhooks": {
+      "failedTitle": "{count} événement en échec | {count} événements en échec",
+      "failedLead": "Ils sont relancés automatiquement, à intervalles croissants. S’ils échouent encore, vérifiez les liens de prix et l’adaptateur.",
+      "filter": "Afficher les événements",
+      "statuses": {
+        "ALL": "Tous",
+        "FAILED": "En échec",
+        "RECEIVED": "Reçus",
+        "PROCESSED": "Traités",
+        "IGNORED": "Ignorés"
+      },
+      "received": "Reçu",
+      "event": "Événement",
+      "status": "Statut",
+      "attempts": "Tentatives",
+      "lastError": "Dernière erreur",
+      "empty": "Aucun événement reçu pour l’instant.",
+      "emptyFilter": "Aucun événement avec ce statut.",
+      "note": "Les 100 événements les plus récents. Leur contenu n’est pas conservé, et un événement ne peut pas être rejoué d’ici.",
+      "state": {
+        "FAILED": "En échec",
+        "RECEIVED": "Reçu",
+        "PROCESSED": "Traité",
+        "IGNORED": "Ignoré"
+      }
+    },
+    "settings": {
+      "theProvider": "le prestataire",
+      "returns": {
+        "title": "Adresses de retour",
+        "lead": "Où {provider} renvoie vos clients. Sans elles, le paiement en ligne est indisponible.",
+        "successUrlTemplate": "Après le paiement",
+        "cancelUrlTemplate": "Paiement annulé",
+        "portalReturnUrlTemplate": "Retour du portail de facturation",
+        "hint": "{checkout} et {organization} sont remplacés. Tant que celle-ci n’est pas renseignée, le portail de facturation est indisponible.",
+        "holders": {
+          "successUrlTemplate": "https://app.example.com/billing/done?checkout={checkout}",
+          "cancelUrlTemplate": "https://app.example.com/billing",
+          "portalReturnUrlTemplate": "https://app.example.com/orgs/{organization}/billing"
+        }
+      },
+      "renewals": {
+        "title": "Renouvellements et remboursements",
+        "lead": "Ce qui se passe quand un paiement échoue ou est remboursé.",
+        "grace": "Délai de grâce après un renouvellement échoué",
+        "graceHint": "jours (0 à {max}), puis l’abonnement payant prend fin",
+        "refund": "Quand {provider} rembourse entièrement un achat unique",
+        "refundHint": "Ou enregistrer seulement le remboursement. Un remboursement partiel ne rembourse jamais l’achat.",
+        "refunds": {
+          "FULL_REFUND_REFUNDS_PURCHASE": "Rembourser aussi l’achat dans le catalogue",
+          "RECORD_ONLY": "Enregistrer seulement le remboursement"
+        },
+        "cancel": "Quand un client résilie",
+        "timings": {
+          "END_OF_PERIOD": "À la fin de la période",
+          "IMMEDIATE": "Immédiatement"
+        }
+      },
+      "save": "Enregistrer",
+      "saved": "Enregistré."
     }
   }
 }

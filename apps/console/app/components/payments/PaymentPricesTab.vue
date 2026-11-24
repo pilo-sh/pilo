@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { PAYMENT_TABS } from '~/console.constants';
 import type { PriceRow } from '~/console.types';
 
 // The Payments screen's prices tab: each catalog price and the provider's price it is paid with.
@@ -42,8 +41,7 @@ const rows = computed<PriceRow[]>(() =>
 
 <template>
   <div class="flex w-full max-w-240 flex-col gap-5.5">
-    <ConsolePageHeader :title="t('payments.title')" :lead="t('payments.lead')" />
-    <ConsoleTabs :tabs="PAYMENT_TABS" prefix="payments.tabs" :label="t('payments.title')" />
+    <PaymentsHeader />
 
     <template v-if="offers && mappings && provider">
       <p

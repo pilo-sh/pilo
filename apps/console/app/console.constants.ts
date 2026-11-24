@@ -15,7 +15,9 @@ import type {
   AdapterCheckState,
   ApiKeyState,
   CheckState,
+  BillingUrlField,
   BuiltInProviderType,
+  CancellationTiming,
   OAuthProviderField,
   OAuthProviderType,
   SignUpAccess,
@@ -23,9 +25,11 @@ import type {
   EmailTemplateView,
   NavSectionDefinition,
   PageTab,
+  RefundPolicy,
   ReadyStepId,
   SmtpEncryption,
   StatusTone,
+  WebhookEventStatus,
   ThemePreference,
 } from './console.types';
 
@@ -47,6 +51,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   paymentSettings: '/payments',
   paymentConnect: '/payments/connect',
   paymentPrices: '/payments/prices',
+  webhookEvents: '/payments/webhooks',
+  billingSettings: '/payments/settings',
   emailSettings: '/emails',
   emailTemplates: '/emails/templates',
   emailTemplate: '/emails/templates/:type/:locale',
@@ -83,6 +89,8 @@ export const ADMIN_API = {
   billingProvider: '/v1/admin/billing/provider',
   billingAdapters: '/v1/admin/billing/adapters',
   billingPrices: '/v1/admin/billing/prices',
+  webhookEvents: '/v1/admin/billing/webhook-events',
+  billingSettings: '/v1/admin/billing/settings',
   catalogOffers: '/v1/admin/catalog/offers',
   catalogMarkets: '/v1/admin/catalog/markets',
 } as const;
@@ -160,7 +168,11 @@ const MANAGE_SIGN_IN: readonly string[] = [
   'signInProvider',
 ];
 // Connecting a payment provider needs `admin.billing.write`: owners and admins.
-const MANAGE_PAYMENTS: readonly string[] = ['paymentConnect', 'paymentPriceLink'];
+const MANAGE_PAYMENTS: readonly string[] = [
+  'paymentConnect',
+  'paymentPriceLink',
+  'billingSettingsEdit',
+];
 // Changing the email settings and sending a test email need `admin.email.write`: owners and admins.
 const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'emailTemplateEdit'];
 
@@ -433,6 +445,8 @@ export const GITLAB_DEFAULT_ISSUER = 'https://gitlab.com';
 export const PAYMENT_TABS: readonly PageTab[] = [
   { id: 'provider', route: 'paymentSettings' },
   { id: 'prices', route: 'paymentPrices' },
+  { id: 'webhooks', route: 'webhookEvents' },
+  { id: 'settings', route: 'billingSettings' },
 ];
 
 // A payment provider's name, as people know it: not translated. One the console does not know
@@ -466,3 +480,32 @@ export const PRICE_MATCH_FIELDS: readonly string[] = [
   'active',
 ];
 export const EXTERNAL_PRICE_ID_MAX_LENGTH = 255;
+
+// The webhook inbox's filters, in the design's order: none, then each status.
+export const WEBHOOK_EVENT_FILTERS: readonly (WebhookEventStatus | 'ALL')[] = [
+  'ALL',
+  'FAILED',
+  'RECEIVED',
+  'PROCESSED',
+  'IGNORED',
+];
+export const WEBHOOK_EVENT_TONES: Readonly<Record<WebhookEventStatus, StatusTone>> = {
+  FAILED: 'danger',
+  RECEIVED: 'info',
+  PROCESSED: 'success',
+  IGNORED: 'neutral',
+};
+
+// The billing policies' choices and limits (libs/domains/billing, billing.constants.ts).
+export const REFUND_POLICIES: readonly RefundPolicy[] = [
+  'FULL_REFUND_REFUNDS_PURCHASE',
+  'RECORD_ONLY',
+];
+export const CANCELLATION_TIMINGS: readonly CancellationTiming[] = ['END_OF_PERIOD', 'IMMEDIATE'];
+export const MAX_GRACE_PERIOD_DAYS = 60;
+export const BILLING_URL_FIELDS: readonly BillingUrlField[] = [
+  'successUrlTemplate',
+  'cancelUrlTemplate',
+  'portalReturnUrlTemplate',
+];
+export const BILLING_URL_MAX_LENGTH = 500;
