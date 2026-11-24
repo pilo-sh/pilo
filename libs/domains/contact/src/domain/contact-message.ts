@@ -32,7 +32,7 @@ function requireText(value: string, field: string, maxLength: number): string {
   return trimmed;
 }
 
-// A message sent to the Pilo team from the public landing contact form.
+// A message sent to the instance team from the public landing contact form.
 export class ContactMessage {
   private constructor(private readonly state: ContactMessageState) {}
 

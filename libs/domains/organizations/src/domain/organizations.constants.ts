@@ -25,7 +25,7 @@ export const PROJECT_PERMISSIONS = [
   'project.share',
 ] as const;
 
-// Permissions of the customer's own product (e.g. `pilo:apps.publish`): stored and returned
+// Permissions of the customer's own product (e.g. `studio:apps.publish`): stored and returned
 // by Platform, enforced by the customer's backend.
 export const CUSTOM_PERMISSION_PATTERN = /^[a-z][a-z0-9-]{0,30}:[a-z][a-z0-9._-]{0,63}$/;
 export const MAX_ROLE_PERMISSIONS = 100;

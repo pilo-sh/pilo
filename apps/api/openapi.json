@@ -112,7 +112,7 @@
                     "minLength": 1,
                     "maxLength": 100,
                     "description": "What the key is used for.",
-                    "example": "Pilo BFF"
+                    "example": "Acme BFF"
                   },
                   "scopes": {
                     "minItems": 1,
@@ -6447,7 +6447,7 @@
                   },
                   "passwordResetUrlTemplate": {
                     "description": "Where reset links point to: absolute http(s) URL containing `{token}` once. null disables password reset; omitted keeps the current value.",
-                    "example": "https://auth.pilo.sh/reset-password?token={token}",
+                    "example": "https://auth.example.com/reset-password?token={token}",
                     "anyOf": [
                       {
                         "type": "string",
@@ -7359,7 +7359,7 @@
                         "type": "string",
                         "format": "uri",
                         "description": "Callback page of the front registered at the provider.",
-                        "example": "https://app.pilo.sh/auth/callback"
+                        "example": "https://app.example.com/auth/callback"
                       },
                       "enabled": {
                         "type": "boolean"
@@ -7400,7 +7400,7 @@
                         "type": "string",
                         "format": "uri",
                         "description": "Callback page of the front registered at the provider.",
-                        "example": "https://app.pilo.sh/auth/callback"
+                        "example": "https://app.example.com/auth/callback"
                       },
                       "enabled": {
                         "type": "boolean"
@@ -7446,7 +7446,7 @@
                         "type": "string",
                         "format": "uri",
                         "description": "Callback page of the front registered at the provider.",
-                        "example": "https://app.pilo.sh/auth/callback"
+                        "example": "https://app.example.com/auth/callback"
                       },
                       "enabled": {
                         "type": "boolean"
@@ -7492,7 +7492,7 @@
                         "type": "string",
                         "format": "uri",
                         "description": "Callback page of the front registered at the provider.",
-                        "example": "https://app.pilo.sh/auth/callback"
+                        "example": "https://app.example.com/auth/callback"
                       },
                       "enabled": {
                         "type": "boolean"
@@ -7543,7 +7543,7 @@
                         "type": "string",
                         "format": "uri",
                         "description": "Callback page of the front registered at the provider.",
-                        "example": "https://app.pilo.sh/auth/callback"
+                        "example": "https://app.example.com/auth/callback"
                       },
                       "enabled": {
                         "type": "boolean"
@@ -8039,7 +8039,7 @@
                     },
                     "referralUrl": {
                       "description": "Personal referral link built from the instance's template; null until configured.",
-                      "example": "https://acme.example/r/k3m9x2pq",
+                      "example": "https://example.com/r/k3m9x2pq",
                       "type": [
                         "string",
                         "null"
@@ -8122,7 +8122,7 @@
                     },
                     "referralUrl": {
                       "description": "Personal referral link built from the instance's template; null until configured.",
-                      "example": "https://acme.example/r/k3m9x2pq",
+                      "example": "https://example.com/r/k3m9x2pq",
                       "type": [
                         "string",
                         "null"
@@ -8468,7 +8468,7 @@
                     },
                     "referralUrl": {
                       "description": "Personal referral link built from the instance's template; null until configured.",
-                      "example": "https://acme.example/r/k3m9x2pq",
+                      "example": "https://example.com/r/k3m9x2pq",
                       "type": [
                         "string",
                         "null"
@@ -9243,7 +9243,7 @@
                   "type": "object",
                   "properties": {
                     "referralUrlTemplate": {
-                      "example": "https://acme.example/r/{code}",
+                      "example": "https://example.com/r/{code}",
                       "type": [
                         "string",
                         "null"
@@ -9381,7 +9381,7 @@
                       }
                     ],
                     "description": "Absolute http(s) URL containing `{code}` once; null removes the referral link.",
-                    "example": "https://acme.example/r/{code}"
+                    "example": "https://example.com/r/{code}"
                   }
                 },
                 "required": [
@@ -9401,7 +9401,7 @@
                   "type": "object",
                   "properties": {
                     "referralUrlTemplate": {
-                      "example": "https://acme.example/r/{code}",
+                      "example": "https://example.com/r/{code}",
                       "type": [
                         "string",
                         "null"
@@ -10501,7 +10501,7 @@
                     },
                     "description": "Team addresses notified of each new message.",
                     "example": [
-                      "team@pilo.sh"
+                      "team@example.com"
                     ]
                   }
                 },
@@ -10924,7 +10924,7 @@
                         "type": "null"
                       }
                     ],
-                    "example": "Pilo"
+                    "example": "Acme"
                   },
                   "defaultLocale": {
                     "type": "string",
@@ -12324,7 +12324,7 @@
                             "example": [
                               "projects.create",
                               "project.view",
-                              "pilo:apps.publish"
+                              "studio:apps.publish"
                             ]
                           }
                         },
@@ -12555,7 +12555,7 @@
                       "example": [
                         "projects.create",
                         "project.view",
-                        "pilo:apps.publish"
+                        "studio:apps.publish"
                       ]
                     }
                   },
@@ -12837,7 +12837,7 @@
                       "example": [
                         "projects.create",
                         "project.view",
-                        "pilo:apps.publish"
+                        "studio:apps.publish"
                       ]
                     }
                   },
@@ -13101,7 +13101,7 @@
                       "example": [
                         "projects.create",
                         "project.view",
-                        "pilo:apps.publish"
+                        "studio:apps.publish"
                       ]
                     }
                   },
@@ -13560,7 +13560,7 @@
                       "example": [
                         "projects.create",
                         "project.view",
-                        "pilo:apps.publish"
+                        "studio:apps.publish"
                       ]
                     }
                   },
@@ -14627,7 +14627,7 @@
                             "example": [
                               "projects.create",
                               "project.view",
-                              "pilo:apps.publish"
+                              "studio:apps.publish"
                             ]
                           },
                           "createdAt": {
@@ -18068,7 +18068,7 @@
                       "example": [
                         "projects.create",
                         "project.view",
-                        "pilo:apps.publish"
+                        "studio:apps.publish"
                       ]
                     }
                   },
@@ -18734,7 +18734,7 @@
                             "example": [
                               "projects.create",
                               "project.view",
-                              "pilo:apps.publish"
+                              "studio:apps.publish"
                             ]
                           },
                           "createdAt": {
@@ -18932,7 +18932,7 @@
                     "example": [
                       "projects.create",
                       "project.view",
-                      "pilo:apps.publish"
+                      "studio:apps.publish"
                     ]
                   }
                 },
@@ -18994,7 +18994,7 @@
                       "example": [
                         "projects.create",
                         "project.view",
-                        "pilo:apps.publish"
+                        "studio:apps.publish"
                       ]
                     },
                     "createdAt": {
@@ -19227,7 +19227,7 @@
                     "example": [
                       "projects.create",
                       "project.view",
-                      "pilo:apps.publish"
+                      "studio:apps.publish"
                     ]
                   }
                 },
@@ -19284,7 +19284,7 @@
                       "example": [
                         "projects.create",
                         "project.view",
-                        "pilo:apps.publish"
+                        "studio:apps.publish"
                       ]
                     },
                     "createdAt": {

@@ -25,7 +25,7 @@ export const updateEmailSettingsSchema = z.strictObject({
     description: 'Write-only. Omit to keep the stored password, null to remove it.',
   }),
   fromAddress: z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'hello@example.com' }),
-  fromName: z.string().max(FROM_NAME_MAX_LENGTH).nullable().meta({ example: 'Pilo' }),
+  fromName: z.string().max(FROM_NAME_MAX_LENGTH).nullable().meta({ example: 'Acme' }),
   defaultLocale: z
     .string()
     .regex(LOCALE_PATTERN)

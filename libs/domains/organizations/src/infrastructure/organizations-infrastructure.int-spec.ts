@@ -145,11 +145,11 @@ describe('organizations persistence', () => {
       admin.pool.query(`update organizations set name = null where id = 'org_team'`),
     ).rejects.toThrow('organizations_team_name_check');
     // Converted, the same organization frees the account's PERSONAL slot.
-    personal!.organization.convertToTeam('Pilo', now);
+    personal!.organization.convertToTeam('Acme', now);
     await organizations.save(personal!.organization);
     await expect(organizations.findSummary(personal!.organization.id)).resolves.toEqual({
       kind: 'TEAM',
-      name: 'Pilo',
+      name: 'Acme',
     });
     const again = personalOf('usr_ada', 'p4');
     await expect(organizations.createPersonal(again.organization, again.owner)).resolves.toBe(true);

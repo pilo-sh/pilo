@@ -85,7 +85,7 @@ async function setup() {
   current = now;
   const configurations = new InMemoryProviderConfigurations();
   const world = new FakeProviderWorld();
-  world.accounts.set('sk_pilo', 'acct_pilo');
+  world.accounts.set('sk_acme', 'acct_acme');
   world.prices
     .set('price_pack', PACK)
     .set('price_pro', PRO_MONTHLY)
@@ -112,7 +112,7 @@ async function setup() {
   await new ConfigureBillingProvider(configurations, world, cipher, clock).execute({
     key: 'stripe-main',
     provider: 'stripe',
-    apiSecret: 'sk_pilo',
+    apiSecret: 'sk_acme',
     webhookSecret: 'whsec',
   });
   await new UpdateBillingSettings(settings, clock).execute({
