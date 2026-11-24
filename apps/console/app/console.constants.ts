@@ -28,6 +28,10 @@ import type {
   EmailTemplateGroup,
   EmailTemplateView,
   NavSectionDefinition,
+  AllocationCadence,
+  AllocationExpiration,
+  EntitlementChoice,
+  EntitlementType,
   OfferKind,
   OfferFilters,
   PageTab,
@@ -62,6 +66,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   paymentPrices: '/payments/prices',
   organizationSettings: '/organizations',
   offers: '/offers',
+  offerNew: '/offers/new',
   roles: '/roles',
   projectRoles: '/roles/project',
   roleNew: '/roles/new',
@@ -190,6 +195,8 @@ const MANAGE_SIGN_IN: readonly string[] = [
 // Connecting a payment provider needs `admin.billing.write`: owners and admins.
 // Creating, changing and deleting roles needs `admin.organizations.write`: owners and admins.
 const MANAGE_ROLES: readonly string[] = ['roleNew', 'role', 'roleDelete'];
+// Creating and changing offers needs `admin.catalog.write`: owners and admins.
+const MANAGE_CATALOG: readonly string[] = ['offerNew'];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
@@ -213,6 +220,7 @@ export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>>
     ...MANAGE_PAYMENTS,
     ...MANAGE_EMAILS,
     ...MANAGE_ROLES,
+    ...MANAGE_CATALOG,
     ...MANAGE_ORGANIZATIONS,
   ],
 };
@@ -242,6 +250,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PROVIDER_ADAPTER_UNAVAILABLE: 'errors.paymentAdapterUnavailable',
   CONFIGURATION_KEY_TAKEN: 'errors.paymentKeyTaken',
   BILLING_NOT_CONFIGURED: 'errors.billingNotConfigured',
+  OFFER_KEY_TAKEN: 'errors.offerKeyTaken',
+  OFFER_GROUP_NOT_FOUND: 'errors.offerGroupNotFound',
   ROLE_NOT_FOUND: 'errors.roleNotFound',
   ROLE_PROTECTED: 'errors.roleProtected',
   ROLE_IN_USE: 'errors.roleInUse',
@@ -595,3 +605,25 @@ export const OFFER_STATUS_FILTERS: readonly OfferFilters['status'][] = [
 // The group filter's values beside a group key: every offer, or the offers in no group.
 export const ALL_GROUPS = '*';
 export const NO_GROUP = '';
+
+// The rules of an offer and what its revision grants (libs/domains/catalog, catalog.constants.ts).
+export const OFFER_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$/;
+export const OFFER_NAME_MAX_LENGTH = 100;
+export const ENTITLEMENT_KEY_PATTERN = /^[a-z][a-z0-9_.:-]{0,63}$/;
+export const METER_KEY_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/;
+export const CREDITS_UNIT = 'credits';
+export const METER_UNIT_PREFIX = 'meter:';
+export const UNLIMITED = 'unlimited';
+export const LIMIT_MAX = 1_000_000_000;
+export const ALLOCATION_AMOUNT_MAX = 1_000_000_000_000;
+export const EXPIRATION_DAYS_MAX = 3650;
+export const MAX_ENTITLEMENTS_PER_REVISION = 100;
+export const MAX_ALLOCATIONS_PER_REVISION = 20;
+export const ENTITLEMENT_TYPES: readonly EntitlementType[] = ['limit', 'boolean'];
+export const ENTITLEMENT_CHOICES: readonly EntitlementChoice[] = ['SET', 'INCREMENT', 'UNLIMITED'];
+export const ALLOCATION_CADENCES: readonly AllocationCadence[] = ['once', 'week', 'month', 'year'];
+export const ALLOCATION_EXPIRATIONS: readonly AllocationExpiration[] = [
+  'end_of_period',
+  'never',
+  'after',
+];
