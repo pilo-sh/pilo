@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import type { PageTab } from '~/console.types';
+import type { PageTab, TabCounts } from '~/console.types';
 
 // A page's tabs, as links: a tab shows once its page exists (and the admin's role may open it),
-// and the one of the current page is marked. One tab alone is not worth a bar.
-const props = defineProps<{ tabs: readonly PageTab[]; prefix: string; label: string }>();
+// and the one of the current page is marked; a tab may show a count (failed events, say). One tab
+// alone is not worth a bar.
+const props = defineProps<{
+  tabs: readonly PageTab[];
+  prefix: string;
+  label: string;
+  counts?: TabCounts;
+}>();
 const { t } = useI18n();
 const route = useRoute();
 const host = useBlockHost();
@@ -31,6 +37,12 @@ const links = computed(() =>
           "
         >
           {{ t(`${prefix}.${link.id}`) }}
+          <span
+            v-if="counts?.[link.id]"
+            class="ml-1.5 rounded-pill bg-destructive-soft px-1.5 text-[11px] leading-[1.6] font-medium text-destructive"
+          >
+            {{ counts[link.id] }}
+          </span>
         </NuxtLink>
       </li>
     </ul>

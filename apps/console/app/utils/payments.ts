@@ -45,3 +45,17 @@ export function adapterChecks(adapter: BillingAdapter, connected: boolean): Adap
     },
   ];
 }
+
+// Whether a return address template is one the API takes (libs/domains/billing,
+// assertUrlTemplate): an absolute http(s) URL once its `{…}` placeholders are left out.
+export function isBillingUrl(value: string, maxLength: number): boolean {
+  if (value.length > maxLength) {
+    return false;
+  }
+  try {
+    const url = new URL(value.replaceAll('{', '').replaceAll('}', ''));
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}

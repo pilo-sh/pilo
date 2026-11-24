@@ -675,7 +675,9 @@
     "lead": "Let customers pay for offers through your payment provider. Without it, subscriptions are assigned by admins only.",
     "tabs": {
       "provider": "Provider",
-      "prices": "Prices"
+      "prices": "Prices",
+      "webhooks": "Webhooks",
+      "settings": "Settings"
     },
     "connected": "Connected",
     "notConnected": "Not connected",
@@ -799,6 +801,67 @@
       },
       "empty": "No price in the catalog yet: create offers and their prices first.",
       "note": "The {provider} price must match the catalog price: type, currency, amount, interval and active state. Create it in {provider} first."
+    },
+    "webhooks": {
+      "failedTitle": "{count} event failed | {count} events failed",
+      "failedLead": "They are retried automatically, with growing delays. If they keep failing, check the price links and the adapter.",
+      "filter": "Show events",
+      "statuses": {
+        "ALL": "All",
+        "FAILED": "Failed",
+        "RECEIVED": "Received",
+        "PROCESSED": "Processed",
+        "IGNORED": "Ignored"
+      },
+      "received": "Received",
+      "event": "Event",
+      "status": "Status",
+      "attempts": "Attempts",
+      "lastError": "Last error",
+      "empty": "No event received yet.",
+      "emptyFilter": "No event with this status.",
+      "note": "The 100 most recent events. Event contents are not kept, and an event cannot be replayed from here.",
+      "state": {
+        "FAILED": "Failed",
+        "RECEIVED": "Received",
+        "PROCESSED": "Processed",
+        "IGNORED": "Ignored"
+      }
+    },
+    "settings": {
+      "theProvider": "the provider",
+      "returns": {
+        "title": "Return addresses",
+        "lead": "Where {provider} sends customers back. Without them, checkout is unavailable.",
+        "successUrlTemplate": "After payment",
+        "cancelUrlTemplate": "Payment cancelled",
+        "portalReturnUrlTemplate": "Back from the billing portal",
+        "hint": "{checkout} and {organization} are replaced. Until this one is set, the billing portal is unavailable.",
+        "holders": {
+          "successUrlTemplate": "https://app.example.com/billing/done?checkout={checkout}",
+          "cancelUrlTemplate": "https://app.example.com/billing",
+          "portalReturnUrlTemplate": "https://app.example.com/orgs/{organization}/billing"
+        }
+      },
+      "renewals": {
+        "title": "Renewals and refunds",
+        "lead": "What happens when a payment fails or is refunded.",
+        "grace": "Grace period after a failed renewal",
+        "graceHint": "days (0 to {max}), then the paid subscription ends",
+        "refund": "When {provider} refunds a one-time purchase in full",
+        "refundHint": "Or record the refund only. A partial refund never refunds the purchase.",
+        "refunds": {
+          "FULL_REFUND_REFUNDS_PURCHASE": "Refund the purchase in the catalog too",
+          "RECORD_ONLY": "Record the refund only"
+        },
+        "cancel": "When a customer cancels",
+        "timings": {
+          "END_OF_PERIOD": "At the end of the period",
+          "IMMEDIATE": "Immediately"
+        }
+      },
+      "save": "Save",
+      "saved": "Saved."
     }
   }
 }

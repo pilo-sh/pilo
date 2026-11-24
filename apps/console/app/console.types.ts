@@ -281,6 +281,8 @@ export interface PageTab {
   id: string;
   route: string;
 }
+// A count shown next to a tab's name (failed events, for instance), by tab id.
+export type TabCounts = Readonly<Record<string, number | undefined>>;
 
 // An email template as the API answers it (libs/domains/notifications, email-admin.controller.ts):
 // the instance's override, or the built-in text, with the placeholders its type accepts.
@@ -494,3 +496,36 @@ export interface PriceRow {
   marketName: string | undefined;
   mapping: PriceMapping | undefined;
 }
+
+// A webhook event the provider sent, as GET /v1/admin/billing/webhook-events answers: its
+// contents are not kept.
+export type WebhookEventStatus = 'RECEIVED' | 'PROCESSED' | 'IGNORED' | 'FAILED';
+export interface WebhookEvent {
+  id: string;
+  externalEventId: string;
+  type: string;
+  status: WebhookEventStatus;
+  attempts: number;
+  lastError: string | null;
+  receivedAt: string;
+  processedAt: string | null;
+}
+
+// The instance's billing policies, as GET /v1/admin/billing/settings answers.
+export type RefundPolicy = 'FULL_REFUND_REFUNDS_PURCHASE' | 'RECORD_ONLY';
+export type CancellationTiming = 'END_OF_PERIOD' | 'IMMEDIATE';
+export interface BillingSettings {
+  successUrlTemplate: string | null;
+  cancelUrlTemplate: string | null;
+  portalReturnUrlTemplate: string | null;
+  gracePeriodDays: number;
+  refundPolicy: RefundPolicy;
+  cancellationTiming: CancellationTiming;
+  updatedAt: string | null;
+}
+export type BillingSettingsInput = Omit<BillingSettings, 'updatedAt'>;
+// The return addresses, by field.
+export type BillingUrlField =
+  | 'successUrlTemplate'
+  | 'cancelUrlTemplate'
+  | 'portalReturnUrlTemplate';

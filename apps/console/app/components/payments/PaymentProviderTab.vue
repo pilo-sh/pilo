@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CreditCard } from '@lucide/vue';
 import { Button } from '~/components/trame/ui/button';
-import { PAYMENT_TABS, STATUS_TONE_CLASSES } from '~/console.constants';
+import { STATUS_TONE_CLASSES } from '~/console.constants';
 
 // The Payments screen's provider tab. Connected: the provider account, its webhook address and
 // « Switch account » (while its adapter is compatible). Otherwise, per adapter Pilo deployed: its checklist, and « Connect » once it
@@ -31,8 +31,7 @@ const tone = STATUS_TONE_CLASSES.success;
 
 <template>
   <div class="flex w-full max-w-240 flex-col gap-5.5">
-    <ConsolePageHeader :title="t('payments.title')" :lead="t('payments.lead')" />
-    <ConsoleTabs :tabs="PAYMENT_TABS" prefix="payments.tabs" :label="t('payments.title')" />
+    <PaymentsHeader />
 
     <template v-if="provider && adapters">
       <template v-if="connected?.provider">
