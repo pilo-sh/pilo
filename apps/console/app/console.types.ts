@@ -411,3 +411,44 @@ export interface OAuthProviderInput {
   discoveryUrl?: string;
   scopes?: string[];
 }
+
+// A payment provider adapter Pilo deployed next to the instance, as
+// GET /v1/admin/billing/adapters answers (libs/domains/billing, billing-admin.controller.ts).
+export interface BillingAdapter {
+  provider: string;
+  configured: boolean;
+  reachable: boolean;
+  protocolVersion: string | null;
+  compatible: boolean;
+  capabilities: string[];
+}
+
+// The instance's active payment provider connection, as GET /v1/admin/billing/provider answers:
+// its secrets are never read.
+export interface BillingProvider {
+  configured: boolean;
+  id: string | null;
+  key: string | null;
+  webhookPath: string | null;
+  provider: string | null;
+  mode: 'PAYMENT_PROCESSOR' | 'MERCHANT_OF_RECORD' | null;
+  externalAccountId: string | null;
+}
+
+// The body of PUT /v1/admin/billing/provider: the connection's key and its write-only secrets.
+export interface BillingProviderInput {
+  key: string;
+  provider: string;
+  apiSecret: string;
+  webhookSecret: string;
+}
+
+// One line of an adapter's checklist: done, failed, or not reached yet.
+export type AdapterCheckId = 'deployed' | 'reachable' | 'compatible' | 'connected';
+export type AdapterCheckState = 'done' | 'failed' | 'pending';
+export interface AdapterCheck {
+  id: AdapterCheckId;
+  state: AdapterCheckState;
+  // The i18n key of its explanation, under payments.checks.
+  hint: string;
+}
