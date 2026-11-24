@@ -1,12 +1,21 @@
 <script setup lang="ts">
+import { ChevronRight } from '@lucide/vue';
 import type { OAuthProvider } from '~/console.types';
 
 // The instance's own OpenID Connect providers (Okta, Auth0, Keycloak…): as many as it adds, each
-// under its own id.
+// under its own id. For owners and admins, a provider's name opens its sheet.
 const props = defineProps<{ providers: OAuthProvider[] }>();
 const { t } = useI18n();
+const host = useBlockHost();
 
-const rows = computed(() => props.providers.filter((one) => one.type === 'oidc'));
+const rows = computed(() =>
+  props.providers
+    .filter((one) => one.type === 'oidc')
+    .map((provider) => ({
+      provider,
+      to: host.href('signInProvider', { provider: provider.provider }),
+    })),
+);
 </script>
 
 <template>
@@ -36,18 +45,30 @@ const rows = computed(() => props.providers.filter((one) => one.type === 'oidc')
         <tbody>
           <tr
             v-for="row in rows"
-            :key="row.provider"
+            :key="row.provider.provider"
             class="h-13 border-b border-border last:border-0"
           >
-            <td class="pr-3 pl-4 font-semibold">{{ row.displayName }}</td>
-            <td class="pr-3 font-mono text-xs">{{ row.provider }}</td>
+            <td class="pr-3 pl-4 font-semibold">
+              <NuxtLink
+                v-if="row.to"
+                :to="row.to"
+                class="focus-ring inline-flex items-center gap-1 rounded-sm hover:underline"
+              >
+                {{ row.provider.displayName }}
+                <ChevronRight class="size-3.5 text-muted-foreground" aria-hidden="true" />
+              </NuxtLink>
+              <template v-else>{{ row.provider.displayName }}</template>
+            </td>
+            <td class="pr-3 font-mono text-xs">{{ row.provider.provider }}</td>
             <td class="max-w-0 truncate pr-3 font-mono text-xs text-muted-foreground">
-              {{ row.options.discoveryUrl }}
+              {{ row.provider.options.discoveryUrl }}
             </td>
             <td class="pr-4">
               <StatusPill
-                :tone="row.enabled ? 'success' : 'neutral'"
-                :label="t(row.enabled ? 'identity.methods.enabled' : 'identity.methods.disabled')"
+                :tone="row.provider.enabled ? 'success' : 'neutral'"
+                :label="
+                  t(row.provider.enabled ? 'identity.methods.enabled' : 'identity.methods.disabled')
+                "
               />
             </td>
           </tr>

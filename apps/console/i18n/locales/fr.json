@@ -194,7 +194,8 @@
     "passwordInvalid": "Votre mot de passe actuel est incorrect.",
     "apiKeyNotFound": "Cette clé API n'existe plus.",
     "emailNotConfigured": "Configurez d'abord le serveur SMTP.",
-    "emailTemplateNotFound": "Cet e-mail n'existe pas dans cette langue."
+    "emailTemplateNotFound": "Cet e-mail n'existe pas dans cette langue.",
+    "providerNotFound": "Ce fournisseur n'existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -542,7 +543,8 @@
       "alwaysOn": "Toujours actif",
       "notSetUp": "Non configuré",
       "enabled": "Activé",
-      "disabled": "Désactivé"
+      "disabled": "Désactivé",
+      "add": "Ajouter un fournisseur"
     },
     "oidc": {
       "title": "Vos propres fournisseurs (OIDC)",
@@ -552,6 +554,111 @@
       "discovery": "URL de découverte",
       "status": "Statut",
       "empty": "Aucun fournisseur OpenID Connect pour l'instant."
+    },
+    "picker": {
+      "title": "Ajouter un fournisseur de connexion",
+      "lead": "Choisissez le service avec lequel vos utilisateurs se connectent.",
+      "oidc": "Le vôtre (OIDC)",
+      "oidcLead": "Tout service OpenID Connect : Okta, Auth0, Keycloak…",
+      "oidcTitle": "Votre propre fournisseur (OIDC)",
+      "added": "Ajouté",
+      "addedLead": "À modifier depuis la liste",
+      "note": "Chaque service une fois ; plusieurs services OIDC peuvent être ajoutés, chacun sous son propre identifiant.",
+      "continue": "Continuer"
+    },
+    "provider": {
+      "close": "Fermer",
+      "stored": "Enregistré · saisissez-en un autre pour le remplacer",
+      "required": "Obligatoire la première fois",
+      "id": "Identifiant",
+      "idHint": "En minuscules. Dans l'adresse de retour ; ne change plus.",
+      "label": "Libellé du bouton",
+      "discovery": "URL de découverte",
+      "httpsHint": "En https.",
+      "clientId": "Client id",
+      "servicesId": "Services id",
+      "servicesIdHint": "L'identifiant de votre Services ID dans Apple Developer.",
+      "clientSecret": "Secret client",
+      "secretHint": "Plus jamais affiché une fois enregistré.",
+      "tenant": "Tenant",
+      "tenantHint": "Facultatif. L'identifiant ou le domaine de votre tenant Entra ID ; vide : tout compte Microsoft (common).",
+      "issuer": "Adresse GitLab",
+      "issuerHint": "Facultatif. Un GitLab auto-hébergé, en https ; vide : gitlab.com.",
+      "teamId": "Team id",
+      "keyId": "Key id",
+      "appleIdHint": "10 caractères.",
+      "privateKey": "Clé privée (.p8)",
+      "keyHint": "Obligatoire la première fois. Plus jamais affichée une fois enregistrée.",
+      "keyStoredHint": "Enregistrée. Collez une autre clé pour la remplacer ; plus jamais affichée une fois enregistrée.",
+      "keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nCollez le contenu du fichier .p8\n-----END PRIVATE KEY-----",
+      "redirect": "Retour vers",
+      "redirectHint": "La page de votre produit qui termine la connexion. Vous la choisissez.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "register": {
+        "google": {
+          "title": "Enregistrez l'adresse ci-dessus dans Google Cloud",
+          "where": "APIs & Services › Credentials › votre client OAuth › Authorized redirect URIs."
+        },
+        "github": {
+          "title": "Enregistrez l'adresse ci-dessus dans GitHub",
+          "where": "Settings › Developer settings › OAuth Apps › votre app › Authorization callback URL."
+        },
+        "microsoft": {
+          "title": "Enregistrez l'adresse ci-dessus dans Microsoft Entra ID",
+          "where": "App registrations › votre app › Authentication › Redirect URIs (Web)."
+        },
+        "apple": {
+          "title": "Enregistrez l'adresse ci-dessus dans Apple Developer",
+          "where": "Identifiers › votre Services ID › Sign in with Apple › Configure › Return URLs."
+        },
+        "gitlab": {
+          "title": "Enregistrez l'adresse ci-dessus dans GitLab",
+          "where": "Preferences › Applications (ou Admin area › Applications) › votre application › Redirect URI."
+        },
+        "linkedin": {
+          "title": "Enregistrez l'adresse ci-dessus dans LinkedIn Developers",
+          "where": "Votre app › Auth › Authorized redirect URLs for your app."
+        },
+        "discord": {
+          "title": "Enregistrez l'adresse ci-dessus dans le Discord Developer Portal",
+          "where": "Votre application › OAuth2 › Redirects."
+        },
+        "slack": {
+          "title": "Enregistrez l'adresse ci-dessus dans votre app Slack",
+          "where": "api.slack.com › votre app › OAuth & Permissions › Redirect URLs."
+        },
+        "oidc": {
+          "title": "Enregistrez l'adresse ci-dessus chez votre fournisseur",
+          "where": "Dans les réglages de l'application créée chez lui, comme adresse de redirection après connexion."
+        }
+      },
+      "registerExact": "Le fournisseur refuse la connexion si elle diffère d'un seul caractère.",
+      "scopes": "Scopes",
+      "removeScope": "Retirer {scope}",
+      "addScope": "Ajouter un scope",
+      "scopesHint": "Par défaut : openid, email, profile.",
+      "optional": "Facultatif.",
+      "offer": "Proposer ce fournisseur",
+      "offerHint": "Désactivé : personne ne peut plus commencer une connexion avec lui.",
+      "leads": {
+        "google": "Créez le client OAuth dans Google Cloud, puis copiez ici son id et son secret.",
+        "github": "Créez une OAuth app dans GitHub, puis copiez ici son client id et son secret.",
+        "microsoft": "Enregistrez une app dans Microsoft Entra ID, puis copiez ici son id d'application et un secret client.",
+        "apple": "Sign in with Apple utilise une clé au lieu d'un secret client.",
+        "gitlab": "Créez une application dans GitLab, puis copiez ici son id et son secret.",
+        "linkedin": "Créez une app dans LinkedIn Developers, puis copiez ici son client id et son secret.",
+        "discord": "Créez une application dans le Discord Developer Portal, puis copiez ici son client id et son secret.",
+        "slack": "Créez une app Slack, puis copiez ici son client id et son secret.",
+        "oidc": "Tout service qui parle OpenID Connect."
+      },
+      "removeConfirm": "Retirer {name} ? Personne ne pourra plus se connecter avec ; les comptes restent.",
+      "keep": "Garder",
+      "remove": "Retirer",
+      "back": "Retour",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "add": "Ajouter le fournisseur"
     }
   }
 }

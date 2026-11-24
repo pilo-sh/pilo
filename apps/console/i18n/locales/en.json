@@ -194,7 +194,8 @@
     "passwordInvalid": "Your current password is wrong.",
     "apiKeyNotFound": "This API key no longer exists.",
     "emailNotConfigured": "Set the SMTP server first.",
-    "emailTemplateNotFound": "This email does not exist in this language."
+    "emailTemplateNotFound": "This email does not exist in this language.",
+    "providerNotFound": "This provider no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -542,7 +543,8 @@
       "alwaysOn": "Always on",
       "notSetUp": "Not set up",
       "enabled": "Enabled",
-      "disabled": "Disabled"
+      "disabled": "Disabled",
+      "add": "Add a provider"
     },
     "oidc": {
       "title": "Your own providers (OIDC)",
@@ -552,6 +554,111 @@
       "discovery": "Discovery URL",
       "status": "Status",
       "empty": "No OpenID Connect provider yet."
+    },
+    "picker": {
+      "title": "Add a sign-in provider",
+      "lead": "Pick the service your users sign in with.",
+      "oidc": "Your own (OIDC)",
+      "oidcLead": "Any OpenID Connect service: Okta, Auth0, Keycloak…",
+      "oidcTitle": "Your own provider (OIDC)",
+      "added": "Added",
+      "addedLead": "Edit it from the list",
+      "note": "Each service once; several OIDC services can be added, each under its own id.",
+      "continue": "Continue"
+    },
+    "provider": {
+      "close": "Close",
+      "stored": "Stored · type a new one to replace it",
+      "required": "Required the first time",
+      "id": "Id",
+      "idHint": "Lower case. In the return address; cannot change.",
+      "label": "Button label",
+      "discovery": "Discovery URL",
+      "httpsHint": "Must be https.",
+      "clientId": "Client id",
+      "servicesId": "Services id",
+      "servicesIdHint": "The identifier of your Services ID in Apple Developer.",
+      "clientSecret": "Client secret",
+      "secretHint": "Never shown again once saved.",
+      "tenant": "Tenant",
+      "tenantHint": "Optional. Your Entra ID tenant id or domain; empty: any Microsoft account (common).",
+      "issuer": "GitLab address",
+      "issuerHint": "Optional. A self-hosted GitLab, in https; empty: gitlab.com.",
+      "teamId": "Team id",
+      "keyId": "Key id",
+      "appleIdHint": "10 characters.",
+      "privateKey": "Private key (.p8)",
+      "keyHint": "Required the first time. Never shown again once saved.",
+      "keyStoredHint": "Stored. Paste a new key to replace it; never shown again once saved.",
+      "keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nPaste the content of the .p8 file\n-----END PRIVATE KEY-----",
+      "redirect": "Returns to",
+      "redirectHint": "The page of your product that finishes the sign-in. You choose it.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "register": {
+        "google": {
+          "title": "Register the address above in Google Cloud",
+          "where": "APIs & Services › Credentials › your OAuth client › Authorized redirect URIs."
+        },
+        "github": {
+          "title": "Register the address above in GitHub",
+          "where": "Settings › Developer settings › OAuth Apps › your app › Authorization callback URL."
+        },
+        "microsoft": {
+          "title": "Register the address above in Microsoft Entra ID",
+          "where": "App registrations › your app › Authentication › Redirect URIs (Web)."
+        },
+        "apple": {
+          "title": "Register the address above in Apple Developer",
+          "where": "Identifiers › your Services ID › Sign in with Apple › Configure › Return URLs."
+        },
+        "gitlab": {
+          "title": "Register the address above in GitLab",
+          "where": "Preferences › Applications (or Admin area › Applications) › your application › Redirect URI."
+        },
+        "linkedin": {
+          "title": "Register the address above in LinkedIn Developers",
+          "where": "Your app › Auth › Authorized redirect URLs for your app."
+        },
+        "discord": {
+          "title": "Register the address above in the Discord Developer Portal",
+          "where": "Your application › OAuth2 › Redirects."
+        },
+        "slack": {
+          "title": "Register the address above in your Slack app",
+          "where": "api.slack.com › your app › OAuth & Permissions › Redirect URLs."
+        },
+        "oidc": {
+          "title": "Register the address above at your provider",
+          "where": "In the settings of the application you created there, as a sign-in redirect URI."
+        }
+      },
+      "registerExact": "The provider refuses the sign-in if it differs by one character.",
+      "scopes": "Scopes",
+      "removeScope": "Remove {scope}",
+      "addScope": "Add a scope",
+      "scopesHint": "Default: openid, email, profile.",
+      "optional": "Optional.",
+      "offer": "Offer this provider",
+      "offerHint": "Off: people can no longer start a sign-in with it.",
+      "leads": {
+        "google": "Create the OAuth client in Google Cloud, then copy its id and secret here.",
+        "github": "Create an OAuth app in GitHub, then copy its client id and secret here.",
+        "microsoft": "Register an app in Microsoft Entra ID, then copy its application id and a client secret here.",
+        "apple": "Sign in with Apple uses a key instead of a client secret.",
+        "gitlab": "Create an application in GitLab, then copy its id and secret here.",
+        "linkedin": "Create an app in LinkedIn Developers, then copy its client id and secret here.",
+        "discord": "Create an application in the Discord Developer Portal, then copy its client id and secret here.",
+        "slack": "Create a Slack app, then copy its client id and secret here.",
+        "oidc": "Any service that speaks OpenID Connect."
+      },
+      "removeConfirm": "Remove {name}? People can no longer sign in with it; their accounts stay.",
+      "keep": "Keep",
+      "remove": "Remove",
+      "back": "Back",
+      "cancel": "Cancel",
+      "save": "Save",
+      "add": "Add provider"
     }
   }
 }
