@@ -556,3 +556,48 @@ export interface RoleForm {
   checked: string[];
   custom: string[];
 }
+
+// The instance's organization settings, as GET /v1/admin/organizations/settings answers.
+export interface OrganizationSettings {
+  autoCreateOrganization: boolean;
+  defaultOrganizationName: string;
+  invitationUrlTemplate: string | null;
+  accessRequestUrlTemplate: string | null;
+  invitationsGrantAccess: boolean;
+  personalOrganizationEnabled: boolean;
+  ensurePersonalOrganization: boolean;
+  teamOrganizationsEnabled: boolean;
+  updatedAt: string | null;
+}
+export type OrganizationSettingsInput = Omit<OrganizationSettings, 'updatedAt'>;
+// The instance's project settings, as GET /v1/admin/projects/settings answers.
+export type ProjectVisibility = 'organization' | 'restricted';
+export interface ProjectSettings {
+  defaultVisibility: ProjectVisibility;
+  invitationUrlTemplate: string | null;
+  accessRequestUrlTemplate: string | null;
+  invitationsGrantAccess: boolean;
+  updatedAt: string | null;
+}
+export type ProjectSettingsInput = Omit<ProjectSettings, 'updatedAt'>;
+// At a person's first visit: nothing, create a team organization, keep a personal one.
+export type FirstVisit = 'nothing' | 'team' | 'personal';
+// The screen's form: both settings, the first visit as one choice, the addresses as typed.
+export interface OrganizationsForm {
+  teamOrganizationsEnabled: boolean;
+  personalOrganizationEnabled: boolean;
+  firstVisit: FirstVisit;
+  defaultOrganizationName: string;
+  invitationUrl: string;
+  accessRequestUrl: string;
+  invitationsGrantAccess: boolean;
+  projectVisibility: ProjectVisibility;
+  projectInvitationUrl: string;
+  projectAccessRequestUrl: string;
+  projectInvitationsGrantAccess: boolean;
+}
+// The placeholders an address must and may hold, each once.
+export interface UrlTemplateRule {
+  required: readonly string[];
+  allowed: readonly string[];
+}

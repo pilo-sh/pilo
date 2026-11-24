@@ -1,5 +1,6 @@
 import {
   CreditCard,
+  Folder,
   KeyRound,
   Lock,
   LogIn,
@@ -28,6 +29,8 @@ import type {
   PageTab,
   RefundPolicy,
   RoleScope,
+  FirstVisit,
+  ProjectVisibility,
   ReadyStepId,
   SmtpEncryption,
   StatusTone,
@@ -53,6 +56,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   paymentSettings: '/payments',
   paymentConnect: '/payments/connect',
   paymentPrices: '/payments/prices',
+  organizationSettings: '/organizations',
   roles: '/roles',
   projectRoles: '/roles/project',
   roleNew: '/roles/new',
@@ -101,6 +105,8 @@ export const ADMIN_API = {
   catalogMarkets: '/v1/admin/catalog/markets',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
+  organizationSettings: '/v1/admin/organizations/settings',
+  projectSettings: '/v1/admin/projects/settings',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -178,6 +184,9 @@ const MANAGE_SIGN_IN: readonly string[] = [
 // Connecting a payment provider needs `admin.billing.write`: owners and admins.
 // Creating, changing and deleting roles needs `admin.organizations.write`: owners and admins.
 const MANAGE_ROLES: readonly string[] = ['roleNew', 'role', 'roleDelete'];
+// Changing the organization and project settings needs `admin.organizations.write` and
+// `admin.projects.write`: owners and admins.
+const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
   'paymentPriceLink',
@@ -198,6 +207,7 @@ export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>>
     ...MANAGE_PAYMENTS,
     ...MANAGE_EMAILS,
     ...MANAGE_ROLES,
+    ...MANAGE_ORGANIZATIONS,
   ],
 };
 
@@ -252,6 +262,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
         items: [
           { id: 'signIn', route: 'signInSettings', icon: LogIn },
           { id: 'roles', route: 'roles', icon: Users },
+          { id: 'organizations', route: 'organizationSettings', icon: Folder },
           { id: 'payments', route: 'paymentSettings', icon: CreditCard },
           { id: 'emails', route: 'emailSettings', icon: Mail },
           { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
@@ -549,3 +560,16 @@ export const BUILT_IN_ROLE_ORDER: readonly string[] = [
   'editor',
   'viewer',
 ];
+
+// What happens at a person's first visit with access and no organization (libs/domains/
+// organizations, organization-settings.ts): nothing, a team organization, a personal one kept.
+export const FIRST_VISITS: readonly FirstVisit[] = ['nothing', 'team', 'personal'];
+export const PROJECT_VISIBILITIES: readonly ProjectVisibility[] = ['organization', 'restricted'];
+// The organization and project rules (libs/domains/organizations and projects, *.constants.ts).
+export const ORGANIZATION_NAME_MAX_LENGTH = 100;
+export const URL_TEMPLATE_MAX_LENGTH = 500;
+export const TOKEN_PLACEHOLDER = '{token}';
+export const ORGANIZATION_ID_PLACEHOLDER = '{organizationId}';
+export const PROJECT_ID_PLACEHOLDER = '{projectId}';
+export const REQUEST_ID_PLACEHOLDER = '{requestId}';
+export const FIRST_NAME_PLACEHOLDER = '{firstName}';

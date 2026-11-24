@@ -42,7 +42,8 @@
       "admins": "Admins",
       "password": "Password",
       "payments": "Payments",
-      "roles": "Roles and permissions"
+      "roles": "Roles and permissions",
+      "organizations": "Organizations and projects"
     }
   },
   "overview": {
@@ -930,5 +931,77 @@
       "project_delete": "Delete a project",
       "project_share": "Share a project"
     }
+  },
+  "organizations": {
+    "title": "Organizations and projects",
+    "lead": "How your customers group their work and invite others.",
+    "kinds": {
+      "title": "Kinds of organization",
+      "lead": "Keep at least one.",
+      "required": "Keep at least one kind of organization.",
+      "team": {
+        "label": "Team organizations",
+        "lead": "Shared by several people, who invite each other."
+      },
+      "personal": {
+        "label": "Personal organizations",
+        "lead": "One per person, for their own work."
+      }
+    },
+    "firstVisit": {
+      "title": "At a person’s first visit",
+      "lead": "When they have access and no organization yet.",
+      "options": {
+        "nothing": {
+          "label": "Nothing",
+          "lead": "Your product asks them to create one.",
+          "needs": ""
+        },
+        "team": {
+          "label": "Create a team organization",
+          "lead": "Named as below.",
+          "needs": "Needs team organizations."
+        },
+        "personal": {
+          "label": "Make sure they have a personal organization",
+          "lead": "Created again whenever it is missing.",
+          "needs": "Needs personal organizations."
+        }
+      },
+      "named": "Named",
+      "nameHint": "{firstName} is replaced by the person’s first name."
+    },
+    "organization": {
+      "title": "Invitations to an organization"
+    },
+    "project": {
+      "title": "Projects",
+      "visibility": "Visibility of new projects",
+      "visibilityHint": "When the person creating it does not choose.",
+      "visibilities": {
+        "organization": "Everyone in the organization",
+        "restricted": "Only the people added to the project"
+      }
+    },
+    "urls": {
+      "invitation": {
+        "label": "Invitation page",
+        "hint": "Empty: invitations are off. Holds {token} once.",
+        "placeholder": "https://app.example.com/invite?token={token}"
+      },
+      "accessRequest": {
+        "label": "Access request page",
+        "hint": "Empty: people cannot ask to join. Holds {organizationId} and/or {requestId}.",
+        "placeholder": "https://app.example.com/orgs/{organizationId}/requests/{requestId}"
+      },
+      "projectAccessRequest": {
+        "label": "Access request page",
+        "hint": "Empty: people cannot ask to join. Holds {projectId} and/or {requestId}.",
+        "placeholder": "https://app.example.com/projects/{projectId}/requests/{requestId}"
+      }
+    },
+    "waitlist": "Accepting an invitation takes a person off the waitlist",
+    "save": "Save",
+    "saved": "Saved."
   }
 }
