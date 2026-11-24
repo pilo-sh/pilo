@@ -9,7 +9,8 @@ export function formatAmount(price: CatalogPrice, locale: string): string {
 }
 
 // One time first, then monthly, then yearly.
-const rank = (price: CatalogPrice) => (price.interval === 'year' ? 2 : price.interval ? 1 : 0);
+export const cadenceRank = (price: CatalogPrice) =>
+  price.interval === 'year' ? 2 : price.interval ? 1 : 0;
 
 // The order rows are listed in: by offer, then market (default first), then the shorter interval.
 export function comparePrices(
@@ -19,6 +20,6 @@ export function comparePrices(
   return (
     a.offerName.localeCompare(b.offerName) ||
     (a.price.market ?? '').localeCompare(b.price.market ?? '') ||
-    rank(a.price) - rank(b.price)
+    cadenceRank(a.price) - cadenceRank(b.price)
   );
 }

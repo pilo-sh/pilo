@@ -67,6 +67,9 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   organizationSettings: '/organizations',
   offers: '/offers',
   offerNew: '/offers/new',
+  offer: '/offers/:offer',
+  offerPrices: '/offers/:offer/prices',
+  offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
   roleNew: '/roles/new',
@@ -114,6 +117,8 @@ export const ADMIN_API = {
   catalogOffers: '/v1/admin/catalog/offers',
   catalogMarkets: '/v1/admin/catalog/markets',
   catalogGroups: '/v1/admin/catalog/groups',
+  catalogSettings: '/v1/admin/catalog/settings',
+  catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
   organizationSettings: '/v1/admin/organizations/settings',
@@ -196,7 +201,7 @@ const MANAGE_SIGN_IN: readonly string[] = [
 // Creating, changing and deleting roles needs `admin.organizations.write`: owners and admins.
 const MANAGE_ROLES: readonly string[] = ['roleNew', 'role', 'roleDelete'];
 // Creating and changing offers needs `admin.catalog.write`: owners and admins.
-const MANAGE_CATALOG: readonly string[] = ['offerNew'];
+const MANAGE_CATALOG: readonly string[] = ['offerNew', 'offerActivate', 'priceActivate'];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
@@ -252,6 +257,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   BILLING_NOT_CONFIGURED: 'errors.billingNotConfigured',
   OFFER_KEY_TAKEN: 'errors.offerKeyTaken',
   OFFER_GROUP_NOT_FOUND: 'errors.offerGroupNotFound',
+  OFFER_NOT_FOUND: 'errors.offerNotFound',
+  PRICE_CADENCE_TAKEN: 'errors.priceCadenceTaken',
   ROLE_NOT_FOUND: 'errors.roleNotFound',
   ROLE_PROTECTED: 'errors.roleProtected',
   ROLE_IN_USE: 'errors.roleInUse',
@@ -626,4 +633,11 @@ export const ALLOCATION_EXPIRATIONS: readonly AllocationExpiration[] = [
   'end_of_period',
   'never',
   'after',
+];
+
+// The offer page's tabs: its revisions, prices and translations.
+export const OFFER_TABS: readonly PageTab[] = [
+  { id: 'revisions', route: 'offer' },
+  { id: 'prices', route: 'offerPrices' },
+  { id: 'translations', route: 'offerTranslations' },
 ];

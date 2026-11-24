@@ -216,7 +216,9 @@
     "roleInUse": "Members still hold this role: give them another one first.",
     "roleNameTaken": "A role of this kind already has this name.",
     "offerKeyTaken": "An offer already has this key.",
-    "offerGroupNotFound": "This group no longer exists."
+    "offerGroupNotFound": "This group no longer exists.",
+    "offerNotFound": "This offer no longer exists.",
+    "priceCadenceTaken": "An active price already has this market and cadence: withdraw it first."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1116,5 +1118,81 @@
     "grantsInvalid": "Check the marked rows: a key written in lowercase, used once; a whole number; credits or meter:key, once per cadence; one-time credits do not end with a period.",
     "cancel": "Cancel",
     "create": "Create offer"
+  },
+  "offer": {
+    "group": "Group",
+    "currentRevision": "Current revision {number}",
+    "created": "Created {date}",
+    "deactivate": "Deactivate",
+    "activate": "Offer again",
+    "inactiveLead": "Not offered to new customers. Existing customers keep it.",
+    "tabs": {
+      "revisions": "Revisions",
+      "prices": "Prices",
+      "translations": "Translations"
+    },
+    "grants": {
+      "key": "Key",
+      "unit": "Unit",
+      "every": "Every",
+      "expires": "Expires",
+      "afterDays": "After {count} day | After {count} day | After {count} days",
+      "noEntitlement": "No entitlement.",
+      "noAllocation": "No allocation."
+    },
+    "revisions": {
+      "current": "Revision {number} · current",
+      "earlierTitle": "Revision {number}",
+      "lead": "What new customers get. A revision never changes: to change what the offer gives, publish a new one.",
+      "backToCurrent": "Back to revision {number}",
+      "earlier": "Earlier revisions",
+      "earlierLead": "Their customers keep them until they are moved to the current revision.",
+      "revision": "Revision",
+      "published": "Published",
+      "gives": "Gives",
+      "view": "View",
+      "viewNumber": "View revision {number}",
+      "entitlements": "{count} entitlements | {count} entitlement | {count} entitlements",
+      "allocations": "{count} allocations | {count} allocation | {count} allocations"
+    },
+    "prices": {
+      "title": "Prices",
+      "lead": "A price never changes: add the new one, then withdraw the old one. One active price per market and cadence.",
+      "empty": "No price yet: the offer cannot be bought until it has one.",
+      "default": "Default price",
+      "defaultLead": "Used where no market price exists, when its currency matches",
+      "cadence": "Cadence",
+      "amount": "Amount",
+      "added": "Added",
+      "actions": "Actions",
+      "once": "One time",
+      "per": {
+        "month": "Monthly",
+        "year": "Yearly"
+      },
+      "every": {
+        "month": "Every {count} months",
+        "year": "Every {count} years"
+      },
+      "active": "Active",
+      "withdrawn": "Withdrawn",
+      "withdraw": "Withdraw",
+      "offerAgain": "Offer again",
+      "withdrawNamed": "Withdraw {price}",
+      "offerAgainNamed": "Offer {price} again",
+      "withdrawFirst": "Withdraw {price} first"
+    },
+    "translations": {
+      "title": "Translations of revision {number}",
+      "lead": "What customers read on pricing pages. Without a translation, customers see the internal name.",
+      "currentOption": "Revision {number} (current)",
+      "language": "Language",
+      "shortDescription": "Short description",
+      "highlights": "Highlights",
+      "updated": "Updated",
+      "missing": "Not translated yet",
+      "none": "No language set in the catalog settings yet.",
+      "foot": "Languages come from the catalog settings. Each revision has its own translations."
+    }
   }
 }
