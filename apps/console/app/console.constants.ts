@@ -70,6 +70,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   offer: '/offers/:offer',
   offerPrices: '/offers/:offer/prices',
   offerPriceNew: '/offers/:offer/prices/new',
+  offerRevisionNew: '/offers/:offer/revisions/new',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -207,6 +208,8 @@ const MANAGE_CATALOG: readonly string[] = [
   'offerActivate',
   'priceActivate',
   'offerPriceNew',
+  'offerRevisionNew',
+  'revisionMigrate',
 ];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
@@ -266,6 +269,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   OFFER_NOT_FOUND: 'errors.offerNotFound',
   PRICE_CADENCE_TAKEN: 'errors.priceCadenceTaken',
   MARKET_NOT_FOUND: 'errors.marketNotFound',
+  REVISION_NOT_FOUND: 'errors.revisionNotFound',
   ROLE_NOT_FOUND: 'errors.roleNotFound',
   ROLE_PROTECTED: 'errors.roleProtected',
   ROLE_IN_USE: 'errors.roleInUse',
@@ -655,3 +659,7 @@ export const PRICE_INTERVALS = ['month', 'year'] as const;
 export const INTERVAL_COUNT_MAX = 12;
 export const PRICE_AMOUNT_MAX = 100_000_000_00;
 export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+
+// When customers move to another revision: now (allocations adjust, credits already granted this
+// period are not granted twice) or at the end of each subscription period.
+export const MIGRATION_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;

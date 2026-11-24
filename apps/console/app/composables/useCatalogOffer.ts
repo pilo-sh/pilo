@@ -5,7 +5,11 @@ import type {
   CatalogMarketSummary,
   CatalogOffer,
   CatalogPrice,
+  CatalogRevision,
+  MigrationResult,
+  MigrationTiming,
   PriceInput,
+  RevisionInput,
 } from '~/console.types';
 
 const offerPath = (key: string) => `${ADMIN_API.catalogOffers}/${encodeURIComponent(key)}`;
@@ -13,7 +17,8 @@ const pricePath = (id: string) => `${ADMIN_API.catalogPrices}/${encodeURICompone
 
 // One offer of the catalog (libs/domains/catalog, catalog-admin.controller.ts), with the markets
 // its prices are in and the languages it is translated into: read by every role; owners and
-// admins stop or resume offering it, add prices, and withdraw or offer them again. The offer lives in
+// admins stop or resume offering it, add prices, withdraw or offer them again, publish revisions
+// and move customers between them. The offer lives in
 // the list's state, so both stay in step. Undefined until read; null when it does not exist.
 export function useCatalogOffer(key: MaybeRefOrGetter<string>) {
   const { offers } = useCatalogOffers();
@@ -83,5 +88,61 @@ export function useCatalogOffer(key: MaybeRefOrGetter<string>) {
     return answer;
   }
 
-  return { offer, markets, locales, refresh, setActive, setPriceActive, addPrice };
+  // The next revision, offered to new customers at once; existing customers keep theirs until
+  // moved. With `copyFrom`, that revision's translations are copied to the new one (each revision
+  // has its own): the count of those not copied comes back.
+  async function publishRevision(
+    input: RevisionInput,
+    copyFrom?: CatalogRevision,
+  ): Promise<ApiOutcome<{ revision: CatalogRevision; notCopied: number }>> {
+    const base = offerPath(toValue(key));
+    const answer = await call<CatalogRevision>('POST', `${base}/revisions`, input);
+    if (!answer.ok) {
+      return answer;
+    }
+    const copies = await Promise.all(
+      (copyFrom?.translations ?? []).map(
+        ({ locale, name, shortDescription, description, highlights }) =>
+          call(
+            'PUT',
+            `${base}/revisions/${answer.data.number}/translations/${encodeURIComponent(locale)}`,
+            {
+              name,
+              shortDescription,
+              description,
+              highlights,
+            },
+          ),
+      ),
+    );
+    await refresh();
+    return {
+      ok: true,
+      data: { revision: answer.data, notCopied: copies.filter((copy) => !copy.ok).length },
+    };
+  }
+
+  // Customers of some revisions move to another one, now or at the end of each period.
+  function migrate(
+    to: number,
+    fromRevisions: number[],
+    effective: MigrationTiming,
+  ): Promise<ApiOutcome<MigrationResult>> {
+    return call<MigrationResult>('POST', `${offerPath(toValue(key))}/revisions/${to}/migrate`, {
+      fromRevisions,
+      effective,
+    });
+  }
+
+  return {
+    offer,
+    markets,
+    locales,
+    refresh,
+    setActive,
+    setPriceActive,
+    addPrice,
+    publishRevision,
+    migrate,
+  };
 }

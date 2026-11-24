@@ -690,6 +690,16 @@ export interface OfferForm {
   allocations: AllocationRow[];
 }
 // The body of POST /v1/admin/catalog/offers.
+// A revision's grants as typed: entitlement and allocation rows.
+export type GrantsForm = Pick<OfferForm, 'entitlements' | 'allocations'>;
+// What a revision gives, as the API takes it (a new offer's first one, or the next one).
+export type RevisionInput = Pick<OfferInput, 'entitlements' | 'allocations'>;
+// What moving customers between revisions moved (or scheduled).
+export interface MigrationResult {
+  subscriptions: number;
+  purchases: number;
+}
+export type MigrationTiming = 'IMMEDIATE' | 'NEXT_PERIOD';
 export interface OfferInput {
   key: string;
   name: string;
