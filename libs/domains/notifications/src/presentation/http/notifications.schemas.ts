@@ -65,6 +65,9 @@ export const emailTemplateResponseSchema = z.object({
     .boolean()
     .meta({ description: 'true when the instance overrides the built-in template.' }),
   updatedAt: z.iso.datetime().nullable(),
+  variables: z.array(z.string()).meta({
+    description: 'The `{{variable}}` placeholders this type accepts; any other is refused.',
+  }),
 });
 
 export const emailTemplateListResponseSchema = z.object({

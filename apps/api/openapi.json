@@ -11458,6 +11458,13 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "variables": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The `{{variable}}` placeholders this type accepts; any other is refused."
                           }
                         },
                         "required": [
@@ -11467,7 +11474,8 @@
                           "text",
                           "html",
                           "customized",
-                          "updatedAt"
+                          "updatedAt",
+                          "variables"
                         ],
                         "additionalProperties": false
                       }
@@ -11645,6 +11653,13 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "variables": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The `{{variable}}` placeholders this type accepts; any other is refused."
                     }
                   },
                   "required": [
@@ -11654,7 +11669,8 @@
                     "text",
                     "html",
                     "customized",
-                    "updatedAt"
+                    "updatedAt",
+                    "variables"
                   ],
                   "additionalProperties": false
                 }
@@ -11896,6 +11912,13 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "variables": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The `{{variable}}` placeholders this type accepts; any other is refused."
                     }
                   },
                   "required": [
@@ -11905,7 +11928,8 @@
                     "text",
                     "html",
                     "customized",
-                    "updatedAt"
+                    "updatedAt",
+                    "variables"
                   ],
                   "additionalProperties": false
                 }
