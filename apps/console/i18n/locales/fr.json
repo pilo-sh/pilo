@@ -42,7 +42,8 @@
       "admins": "Admins",
       "password": "Mot de passe",
       "payments": "Paiements",
-      "roles": "Rôles et permissions"
+      "roles": "Rôles et permissions",
+      "organizations": "Organisations et projets"
     }
   },
   "overview": {
@@ -930,5 +931,77 @@
       "project_delete": "Supprimer un projet",
       "project_share": "Partager un projet"
     }
+  },
+  "organizations": {
+    "title": "Organisations et projets",
+    "lead": "Comment vos clients regroupent leur travail et invitent d’autres personnes.",
+    "kinds": {
+      "title": "Types d’organisation",
+      "lead": "Gardez-en au moins un.",
+      "required": "Gardez au moins un type d’organisation.",
+      "team": {
+        "label": "Organisations d’équipe",
+        "lead": "Partagées par plusieurs personnes, qui s’invitent entre elles."
+      },
+      "personal": {
+        "label": "Organisations personnelles",
+        "lead": "Une par personne, pour son propre travail."
+      }
+    },
+    "firstVisit": {
+      "title": "À la première visite d’une personne",
+      "lead": "Quand elle a accès et pas encore d’organisation.",
+      "options": {
+        "nothing": {
+          "label": "Rien",
+          "lead": "Votre produit lui propose d’en créer une.",
+          "needs": ""
+        },
+        "team": {
+          "label": "Créer une organisation d’équipe",
+          "lead": "Nommée comme ci-dessous.",
+          "needs": "Nécessite les organisations d’équipe."
+        },
+        "personal": {
+          "label": "S’assurer qu’elle a une organisation personnelle",
+          "lead": "Recréée chaque fois qu’elle manque.",
+          "needs": "Nécessite les organisations personnelles."
+        }
+      },
+      "named": "Nommée",
+      "nameHint": "{firstName} est remplacé par le prénom de la personne."
+    },
+    "organization": {
+      "title": "Invitations à une organisation"
+    },
+    "project": {
+      "title": "Projets",
+      "visibility": "Visibilité des nouveaux projets",
+      "visibilityHint": "Quand la personne qui le crée ne choisit pas.",
+      "visibilities": {
+        "organization": "Toute l’organisation",
+        "restricted": "Seulement les personnes ajoutées au projet"
+      }
+    },
+    "urls": {
+      "invitation": {
+        "label": "Page d’invitation",
+        "hint": "Vide : les invitations sont désactivées. Contient {token} une fois.",
+        "placeholder": "https://app.example.com/invite?token={token}"
+      },
+      "accessRequest": {
+        "label": "Page de demande d’accès",
+        "hint": "Vide : personne ne peut demander à rejoindre. Contient {organizationId} et/ou {requestId}.",
+        "placeholder": "https://app.example.com/orgs/{organizationId}/requests/{requestId}"
+      },
+      "projectAccessRequest": {
+        "label": "Page de demande d’accès",
+        "hint": "Vide : personne ne peut demander à rejoindre. Contient {projectId} et/ou {requestId}.",
+        "placeholder": "https://app.example.com/projects/{projectId}/requests/{requestId}"
+      }
+    },
+    "waitlist": "Accepter une invitation fait sortir la personne de la liste d’attente",
+    "save": "Enregistrer",
+    "saved": "Enregistré."
   }
 }
