@@ -314,3 +314,48 @@ export interface EmailTemplateRow {
 
 // The editor's views of a template: its HTML, its plain text, and the HTML drawn with samples.
 export type EmailTemplateView = 'html' | 'text' | 'preview';
+
+// The access a new account gets: at once, or after an admin lets it in.
+export type SignUpAccess = 'GRANTED' | 'WAITLIST';
+
+// The instance's sign-in settings, as GET /v1/admin/identity/settings answers (libs/domains/identity,
+// identity-admin.controller.ts). No reset page: « Forgot password » is off.
+export interface IdentitySettings {
+  signUpAccess: SignUpAccess;
+  passwordResetUrlTemplate: string | null;
+  updatedAt: string | null;
+}
+
+// The services a sign-in provider is: a built-in one (its id is its type) or an OIDC one.
+export type OAuthProviderType =
+  | 'google'
+  | 'github'
+  | 'microsoft'
+  | 'apple'
+  | 'gitlab'
+  | 'linkedin'
+  | 'discord'
+  | 'slack'
+  | 'oidc';
+
+// A sign-in provider of the instance, as GET /v1/admin/identity/oauth-providers answers: its
+// secrets are never read, only whether they are stored.
+export interface OAuthProvider {
+  provider: string;
+  type: OAuthProviderType;
+  displayName: string;
+  clientId: string;
+  clientSecretSet: boolean;
+  privateKeySet: boolean;
+  redirectUri: string;
+  enabled: boolean;
+  options: {
+    tenantId?: string;
+    issuer?: string;
+    discoveryUrl?: string;
+    scopes?: string[];
+    teamId?: string;
+    keyId?: string;
+  };
+  updatedAt: string;
+}
