@@ -31,10 +31,12 @@
       "settings": "Settings"
     },
     "groups": {
+      "instance": "Instance",
       "access": "Access",
       "account": "Your account"
     },
     "items": {
+      "apiKeys": "API keys",
       "admins": "Admins",
       "password": "Password"
     }
@@ -187,7 +189,8 @@
     "insufficientScope": "Your role does not allow this.",
     "adminNotFound": "This admin no longer exists.",
     "lastOwner": "The instance keeps at least one owner: make someone else owner first.",
-    "passwordInvalid": "Your current password is wrong."
+    "passwordInvalid": "Your current password is wrong.",
+    "apiKeyNotFound": "This API key no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -252,5 +255,79 @@
   "form": {
     "show": "Show",
     "hide": "Hide"
+  },
+  "apiKeys": {
+    "title": "API keys",
+    "lead": "Keys your backend uses to call this instance's API. Each key does only what its scopes allow.",
+    "add": "New key",
+    "revoke": "Revoke",
+    "never": "Never",
+    "more": "+{count}",
+    "until": "until {date}",
+    "empty": "No API key yet. Create one for your backend to call this instance.",
+    "note": "A key never changes: to change its scopes or expiry, create a new key, switch your backend to it, then revoke the old one. Revoked and expired keys stay listed.",
+    "columns": {
+      "key": "Key",
+      "scopes": "Scopes",
+      "lastUsed": "Last used",
+      "status": "Status"
+    },
+    "states": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    }
+  },
+  "apiKeyNew": {
+    "title": "New API key",
+    "lead": "Pick only what this backend needs. Name, scopes and expiry cannot change later.",
+    "name": "Name",
+    "scopes": "Scopes",
+    "areas": {
+      "signIn": "Sign-in",
+      "users": "Users",
+      "projects": "Projects",
+      "billing": "Billing",
+      "usage": "Usage"
+    },
+    "scopeHints": {
+      "auth_flows": "Email check, sign-up, sign-in, sign-out, password reset, OAuth",
+      "users_act": "Act for a signed-in user: session, profile, organizations, members, invitations",
+      "forms_submit": "Early access requests and contact messages",
+      "projects_read": "Read projects and their members",
+      "projects_write": "Create and change projects, their members and invitations",
+      "catalog_read": "The public catalog",
+      "billing_read": "Entitlements, subscriptions, purchases",
+      "billing_manage": "Checkouts, portal, plan changes, cancellation",
+      "usage_read": "Credits, reports, reservations",
+      "usage_write": "Report usage, reserve credits"
+    },
+    "expires": "Expires",
+    "expiresHint": "Or on a date you choose.",
+    "expiries": {
+      "never": "Never",
+      "days": "In {count} day | In {count} days",
+      "date": "On a date…"
+    },
+    "date": "Expiry date",
+    "cancel": "Cancel",
+    "close": "Close",
+    "submit": "Create key"
+  },
+  "apiKeyCreated": {
+    "title": "Copy your key now",
+    "lead": "{name} · this is the only time the full key is shown.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "The browser did not copy the key: select it and copy it yourself.",
+    "warning": "Store it in your backend's secrets. If it is lost, create a new key and revoke this one.",
+    "stored": "I have stored the key",
+    "done": "Done"
+  },
+  "apiKeyRevoke": {
+    "title": "Revoke {name}?",
+    "lead": "The API refuses this key at once, and it cannot be undone: switch your backend to another key first. The key stays listed with its revocation date.",
+    "cancel": "Cancel",
+    "submit": "Revoke the key"
   }
 }

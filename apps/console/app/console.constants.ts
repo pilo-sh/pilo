@@ -1,6 +1,9 @@
-import { Lock, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
+import { KeyRound, Lock, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
 import type {
   AdminRole,
+  ApiKeyExpiry,
+  ApiKeyScopeGroup,
+  ApiKeyState,
   CheckState,
   NavSectionDefinition,
   ReadyStepId,
@@ -18,6 +21,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   adminNew: '/admins/new',
   admin: '/admins/:id',
   accountPassword: '/account/password',
+  apiKeys: '/api-keys',
+  apiKeyNew: '/api-keys/new',
 };
 
 // The pages shown without a session: the sign-in and the first run.
@@ -39,6 +44,8 @@ export const ADMIN_API = {
   setup: '/v1/admin/setup',
   admins: '/v1/admin/admins',
   password: '/v1/admin/session/password',
+  // libs/domains/api-keys, api-keys-admin.controller.ts.
+  apiKeys: '/v1/admin/api-keys',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -104,13 +111,15 @@ export const CONSOLE_ACTIONS = {
 
 // Managing admins is the owners' (`admin.admins.manage`): its pages.
 const MANAGE_ADMINS: readonly string[] = ['adminNew', 'admin'];
+// Creating and revoking API keys needs `admin.api-keys.manage`: owners and admins.
+const MANAGE_API_KEYS: readonly string[] = ['apiKeyNew', 'apiKeyRevoke'];
 
 // The pages and actions a role may not use: the host hides them (a read-only admin sees the
 // screens without their actions) and the console does not open them. The API refuses them anyway.
 export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>> = {
   owner: [],
   admin: MANAGE_ADMINS,
-  'read-only': MANAGE_ADMINS,
+  'read-only': [...MANAGE_ADMINS, ...MANAGE_API_KEYS],
 };
 
 // The roles, from the most to the least able (libs/domains/admins, ADMIN_ROLES).
@@ -125,6 +134,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_NOT_FOUND: 'errors.adminNotFound',
   ADMIN_LAST_OWNER: 'errors.lastOwner',
   ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',
+  API_KEY_NOT_FOUND: 'errors.apiKeyNotFound',
   INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
@@ -142,6 +152,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
     icon: Settings,
     route: 'admins',
     groups: [
+      { id: 'instance', items: [{ id: 'apiKeys', route: 'apiKeys', icon: KeyRound }] },
       { id: 'access', items: [{ id: 'admins', route: 'admins', icon: Shield }] },
       { id: 'account', items: [{ id: 'password', route: 'accountPassword', icon: Lock }] },
     ],
@@ -156,3 +167,30 @@ export const THEME_PREFERENCES: readonly ThemePreference[] = ['light', 'system',
 
 // Below this width, the rail and the submenu move into a sheet opened from the top bar.
 export const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+
+// The runtime scopes a new key may hold, by area and in the design's order (apps/api,
+// RUNTIME_AREAS). Data scopes (ADR-014) are not offered here yet.
+export const API_KEY_SCOPE_GROUPS: readonly ApiKeyScopeGroup[] = [
+  { id: 'signIn', scopes: ['auth.flows'] },
+  { id: 'users', scopes: ['users.act', 'forms.submit'] },
+  { id: 'projects', scopes: ['projects.read', 'projects.write'] },
+  { id: 'billing', scopes: ['catalog.read', 'billing.read', 'billing.manage'] },
+  { id: 'usage', scopes: ['usage.read', 'usage.write'] },
+];
+
+// When a new key expires: never by default, after a number of days, or on a chosen date.
+export const API_KEY_EXPIRIES: readonly ApiKeyExpiry[] = ['never', '30', '90', '365', 'date'];
+
+// A row shows this many scopes, then how many more.
+export const API_KEY_SCOPES_SHOWN = 3;
+
+// The tone of a key's status pill: active, expired, revoked.
+export const API_KEY_STATE_TONES: Readonly<Record<ApiKeyState, StatusTone>> = {
+  active: 'success',
+  expired: 'warning',
+  revoked: 'neutral',
+};
+
+export const MINUTE_MS = 60 * 1000;
+export const HOUR_MS = 60 * MINUTE_MS;
+export const DAY_MS = 24 * HOUR_MS;
