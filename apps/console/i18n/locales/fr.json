@@ -41,7 +41,8 @@
       "apiKeys": "Clés API",
       "admins": "Admins",
       "password": "Mot de passe",
-      "payments": "Paiements"
+      "payments": "Paiements",
+      "roles": "Rôles et permissions"
     }
   },
   "overview": {
@@ -204,7 +205,11 @@
     "billingNotConfigured": "Connectez d'abord un prestataire de paiement.",
     "providerPriceNotFound": "{provider} n'a aucun prix avec cet identifiant.",
     "catalogPriceNotFound": "Ce prix du catalogue n'existe plus.",
-    "priceMappingNotFound": "Ce prix n'est plus lié."
+    "priceMappingNotFound": "Ce prix n'est plus lié.",
+    "roleNotFound": "Ce rôle n’existe plus.",
+    "roleProtected": "Ce rôle intégré ne peut pas être modifié ainsi.",
+    "roleInUse": "Des membres ont encore ce rôle : donnez-leur-en un autre d’abord.",
+    "roleNameTaken": "Un rôle de ce type porte déjà ce nom."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -862,6 +867,68 @@
       },
       "save": "Enregistrer",
       "saved": "Enregistré."
+    }
+  },
+  "memberRoles": {
+    "title": "Rôles et permissions",
+    "lead": "Ce que les membres peuvent faire dans les organisations et projets de vos clients. Un changement s’applique aussitôt à tous ceux qui ont le rôle.",
+    "add": "Nouveau rôle",
+    "tabs": {
+      "organization": "Rôles d’organisation",
+      "project": "Rôles de projet"
+    },
+    "role": "Rôle",
+    "permissions": "Permissions",
+    "type": "Type",
+    "actions": "Actions",
+    "customRole": "Rôle personnalisé",
+    "everyPermission": "Toutes les permissions, toujours",
+    "noPermission": "Aucune permission",
+    "more": "+ {count}",
+    "builtIn": "Intégré",
+    "custom": "Personnalisé",
+    "edit": "Modifier",
+    "editNamed": "Modifier {name}",
+    "delete": "Supprimer",
+    "deleteNamed": "Supprimer {name}",
+    "confirmDelete": "Supprimer",
+    "keep": "Garder",
+    "note": "Les rôles intégrés ne peuvent pas être supprimés ; un rôle personnalisé seulement quand personne ne l’a.",
+    "sheet": {
+      "newTitle": "Nouveau rôle",
+      "editTitle": "Modifier le rôle",
+      "leads": {
+        "organization": "Rôle d’organisation. S’applique aussitôt à tous les membres qui l’ont.",
+        "project": "Rôle de projet, donné sur un projet. S’applique aussitôt à tous ceux qui l’ont."
+      },
+      "close": "Fermer",
+      "name": "Nom",
+      "groups": {
+        "organization": "Organisation",
+        "everyProject": "Dans chaque projet",
+        "project": "Projet"
+      },
+      "custom": "Vos propres permissions",
+      "customHint": "Vérifiées par votre propre backend, pas par la plateforme. Écrites prefix:name.",
+      "customPlaceholder": "prefix:name",
+      "customInvalid": "Écrivez-la prefix:name, en minuscules (par exemple studio:apps.publish).",
+      "removePermission": "Retirer {permission}",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "create": "Créer le rôle"
+    },
+    "permissionNames": {
+      "organization_update": "Modifier l’organisation",
+      "organization_delete": "Supprimer l’organisation",
+      "members_invite": "Inviter des membres",
+      "members_manage": "Gérer les membres et leurs rôles",
+      "billing_manage": "Gérer la facturation",
+      "projects_create": "Créer des projets",
+      "projects_view_all": "Voir tous les projets",
+      "project_view": "Ouvrir un projet",
+      "project_edit": "Modifier un projet",
+      "project_delete": "Supprimer un projet",
+      "project_share": "Partager un projet"
     }
   }
 }
