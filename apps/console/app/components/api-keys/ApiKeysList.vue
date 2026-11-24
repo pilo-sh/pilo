@@ -65,7 +65,6 @@ const rows = computed<ApiKeyRow[]>(() => {
 });
 
 const add = computed(() => host.href('apiKeyNew'));
-// Revoking is not a page: the role decides, as for the host's links.
 // Revoking is not a page: the role decides, as it does for the host's links.
 const revocable = computed(() => roleAllows(session.value?.admin.role, 'apiKeyRevoke'));
 const revoking = ref<ApiKeyRow>();

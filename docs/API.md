@@ -106,7 +106,8 @@ An optional `details` object carries machine-readable context:
 
 - `remainingAttempts`: attempts left before a lockout;
 - `retryAfter`: seconds to wait (also in the `Retry-After` header) on `429`;
-- `fields`: invalid inputs (`[{ "path": "email", "message": "…" }]`) on `INVALID_REQUEST`.
+- `fields`: invalid inputs (`[{ "path": "email", "message": "…" }]`) on `INVALID_REQUEST`;
+- `reason`: the SMTP server's error code (`EAUTH`, `ECONNECTION`…) on `EMAIL_DELIVERY_FAILED`.
 
 Rules:
 

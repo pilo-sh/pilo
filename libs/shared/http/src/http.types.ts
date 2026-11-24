@@ -1,7 +1,7 @@
 import type { ADMIN_AREAS, RUNTIME_AREAS } from './http.constants.js';
 
 // Machine-readable context of an error, e.g. { remainingAttempts: 2 }, { retryAfter: 60 },
-// { fields: [{ path: 'email', message: '…' }] }. Optional and additive.
+// { fields: [{ path: 'email', message: '…' }] }, { reason: 'EAUTH' }. Optional and additive.
 export type ErrorDetails = Record<string, unknown>;
 
 export interface ErrorEnvelope {

@@ -43,7 +43,14 @@ export interface AdminRow {
 // How a console call ended: the API's error code and the fields it refused, when it failed.
 export type ApiOutcome<T> =
   | { ok: true; data: T }
-  | { ok: false; status: number; code: string | undefined; fields: string[] };
+  | {
+      ok: false;
+      status: number;
+      code: string | undefined;
+      fields: string[];
+      // The SMTP error code of a failed email (EMAIL_DELIVERY_FAILED).
+      reason?: string;
+    };
 
 // The console's colour scheme: the system's, or one the admin chose (the account menu).
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -237,4 +244,40 @@ export interface ApiKeyRow {
   lastUsed: string | undefined;
   state: ApiKeyState;
   since: string | undefined;
+}
+
+// The instance's SMTP settings, as GET /v1/admin/email/settings answers (libs/domains/notifications,
+// email-admin.controller.ts): every field is null until configured; the password is never read.
+export interface InstanceEmailSettings {
+  configured: boolean;
+  smtpHost: string | null;
+  smtpPort: number | null;
+  smtpSecure: boolean | null;
+  smtpUsername: string | null;
+  smtpPasswordSet: boolean;
+  fromAddress: string | null;
+  fromName: string | null;
+  defaultLocale: string | null;
+  updatedAt: string | null;
+}
+
+// PUT /v1/admin/email/settings: the password is omitted to keep the stored one, null to remove it.
+export interface EmailSettingsInput {
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUsername: string | null;
+  smtpPassword?: string | null;
+  fromAddress: string;
+  fromName: string | null;
+  defaultLocale: string;
+}
+
+// How the SMTP connection is encrypted: STARTTLS when offered (smtpSecure false), or TLS from the start.
+export type SmtpEncryption = 'starttls' | 'tls';
+
+// A tab of a page: its label's key and the route it opens.
+export interface PageTab {
+  id: string;
+  route: string;
 }

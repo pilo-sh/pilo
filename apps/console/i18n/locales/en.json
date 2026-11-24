@@ -36,6 +36,7 @@
       "account": "Your account"
     },
     "items": {
+      "emails": "Emails",
       "apiKeys": "API keys",
       "admins": "Admins",
       "password": "Password"
@@ -190,7 +191,8 @@
     "adminNotFound": "This admin no longer exists.",
     "lastOwner": "The instance keeps at least one owner: make someone else owner first.",
     "passwordInvalid": "Your current password is wrong.",
-    "apiKeyNotFound": "This API key no longer exists."
+    "apiKeyNotFound": "This API key no longer exists.",
+    "emailNotConfigured": "Set the SMTP server first."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -329,5 +331,73 @@
     "lead": "The API refuses this key at once, and it cannot be undone: switch your backend to another key first. The key stays listed with its revocation date.",
     "cancel": "Cancel",
     "submit": "Revoke the key"
+  },
+  "emails": {
+    "title": "Emails",
+    "lead": "The emails your product sends to its users: codes, password resets, invitations.",
+    "tabs": {
+      "sending": "Sending",
+      "templates": "Templates"
+    },
+    "notConfigured": {
+      "title": "No email is sent yet",
+      "lead": "Sign-up codes, password resets and invitations fail until an SMTP server is set.",
+      "readOnly": "Sign-up codes, password resets and invitations fail until an owner or an admin sets an SMTP server."
+    },
+    "configured": "Configured",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "summary": {
+      "starttls": "STARTTLS",
+      "tls": "TLS",
+      "user": "user {name}",
+      "noUser": "no sign-in",
+      "password": "password stored",
+      "from": "from {from}"
+    },
+    "smtp": {
+      "title": "SMTP server",
+      "lead": "Any provider that speaks SMTP: your own server, Postmark, Resend, Amazon SES, Brevo…",
+      "host": "Host",
+      "port": "Port",
+      "encryption": "Encryption",
+      "encryptions": {
+        "starttls": "STARTTLS when the server offers it (587)",
+        "tls": "TLS from the start (465)"
+      },
+      "encryptionHints": {
+        "starttls": "Or TLS from the start (465).",
+        "tls": "Or STARTTLS when the server offers it (587)."
+      },
+      "username": "Username",
+      "password": "Password",
+      "passwordEmpty": "Type it to set it",
+      "passwordStored": "Stored, kept if left empty",
+      "passwordHint": "Never shown again. Without a username, no password is used."
+    },
+    "sender": {
+      "title": "Sender",
+      "address": "From address",
+      "name": "From name",
+      "locale": "Language when a user has none"
+    },
+    "test": {
+      "title": "Send a test email",
+      "lead": "Checks that the server accepts a message from this instance.",
+      "to": "Send to",
+      "send": "Send",
+      "sent": "The server accepted the email to {to}.",
+      "failed": "The test email was not sent",
+      "refused": "The server refused the message",
+      "reasons": {
+        "auth": "Authentication failed ({code}). Check the username and the password.",
+        "connection": "The server could not be reached ({code}). Check the host, the port and the encryption.",
+        "tls": "The secure connection failed ({code}). Check the encryption and the port.",
+        "envelope": "The server refused the sender or the recipient ({code}). Check the from address.",
+        "other": "The server answered with an error ({code})."
+      },
+      "note": "Accepted by the server means sent, not delivered: bounces and the sending log are not shown here."
+    }
   }
 }
