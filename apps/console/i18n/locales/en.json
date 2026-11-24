@@ -41,7 +41,100 @@
   },
   "overview": {
     "title": "Overview",
-    "lead": "The state of this instance, as its API reports it."
+    "lead": "The state of this instance, as its API reports it.",
+    "refresh": "Refresh",
+    "note": "Each block shows only what your role can read: a block you cannot read is not shown. Sales, sign-ups and usage charts are not served by the API."
+  },
+  "ready": {
+    "title": "Get your instance ready",
+    "lead": "Five steps before your product can sign people up and sell. Each one opens the right page.",
+    "done": "Done",
+    "steps": {
+      "emails": {
+        "title": "Send emails",
+        "description": "Set an SMTP server: sign-up codes and password resets need it.",
+        "action": "Set up emails"
+      },
+      "signIn": {
+        "title": "Choose how people sign in",
+        "description": "Open sign-up or a waitlist, the password reset page, Google or GitHub.",
+        "action": "Open Sign-in"
+      },
+      "offer": {
+        "title": "Create your first offer",
+        "description": "A plan or an add-on, with what it gives and its price.",
+        "action": "New offer"
+      },
+      "payments": {
+        "title": "Connect payments",
+        "description": "Optional: without it, admins assign offers themselves.",
+        "action": "Connect payments"
+      },
+      "apiKey": {
+        "title": "Create a key for your backend",
+        "description": "Your product calls this instance with it.",
+        "action": "New API key"
+      }
+    }
+  },
+  "attention": {
+    "title": "Needs attention",
+    "webhooks": {
+      "title": "{count} payment webhook failed | {count} payment webhooks failed",
+      "description": "Payment provider events Platform could not apply. Subscriptions may be out of date.",
+      "action": "View events"
+    },
+    "emails": {
+      "title": "Emails are not sent",
+      "description": "No SMTP server: sign-up codes, password resets and invitations fail.",
+      "action": "Set up emails"
+    },
+    "passwordReset": {
+      "title": "Password reset is off",
+      "description": "No reset page is set in Sign-in: “Forgot password” is refused.",
+      "action": "Set it up"
+    }
+  },
+  "checklist": {
+    "title": "Setup",
+    "progress": "{done} of {total} done",
+    "isDone": "done",
+    "isLeft": "to do",
+    "items": {
+      "emails": "Emails sent through SMTP",
+      "passwordReset": "Password reset page",
+      "payments": "Payments connected",
+      "checkoutPages": "Checkout return pages",
+      "portalPage": "Billing portal return page",
+      "organizationInvitation": "Organization invitation page",
+      "projectInvitation": "Project invitation page",
+      "firstOffer": "First offer"
+    },
+    "places": {
+      "emails": "Settings › Emails",
+      "signIn": "Settings › Sign-in",
+      "payments": "Settings › Payments",
+      "organizations": "Organizations and projects",
+      "offers": "Offers"
+    },
+    "provider": "{provider} · {mode}",
+    "modes": {
+      "PAYMENT_PROCESSOR": "Payment processor",
+      "MERCHANT_OF_RECORD": "Merchant of record"
+    },
+    "offers": "{count} offer | {count} offers"
+  },
+  "counts": {
+    "offers": "Offers",
+    "groups": "Groups",
+    "markets": "Markets",
+    "meters": "Meters",
+    "apiKeys": "API keys",
+    "active": "{count} active",
+    "activeOnly": "active"
+  },
+  "providers": {
+    "stripe": "Stripe"
   },
   "status": {
     "title": "Instance status",
@@ -57,7 +150,14 @@
     "state": {
       "unknown": "Checking…",
       "operational": "Operational",
-      "down": "Unreachable"
+      "down": "Unreachable",
+      "compatible": "Compatible",
+      "incompatible": "Incompatible"
+    },
+    "adapter": {
+      "name": "Payment adapter",
+      "description": "{provider} adapter, protocol {version}.",
+      "unversioned": "{provider} adapter."
     }
   },
   "roles": {

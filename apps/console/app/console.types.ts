@@ -103,6 +103,90 @@ export interface Crumb {
   to?: string;
 }
 
+// What the overview reads from the admin API, one source per read; a source the admin's role
+// cannot read, or that failed, is absent, and so are the blocks and steps built on it.
+export interface OverviewSources {
+  email?: { configured: boolean };
+  identity?: { passwordResetUrlTemplate: string | null };
+  offers?: { active: boolean }[];
+  groups?: unknown[];
+  markets?: { active: boolean }[];
+  meters?: { active: boolean }[];
+  apiKeys?: { revokedAt: string | null; expiresAt: string | null }[];
+  provider?: {
+    configured: boolean;
+    provider: string | null;
+    mode: 'PAYMENT_PROCESSOR' | 'MERCHANT_OF_RECORD' | null;
+  };
+  adapters?: {
+    provider: string;
+    reachable: boolean;
+    compatible: boolean;
+    protocolVersion: string | null;
+  }[];
+  billing?: {
+    successUrlTemplate: string | null;
+    cancelUrlTemplate: string | null;
+    portalReturnUrlTemplate: string | null;
+  };
+  failedWebhooks?: unknown[];
+  organizations?: { invitationUrlTemplate: string | null };
+  projects?: { invitationUrlTemplate: string | null };
+}
+
+// A step of a new instance's checklist, and the console page doing it.
+export type ReadyStepId = 'emails' | 'signIn' | 'offer' | 'payments' | 'apiKey';
+export interface ReadyStep {
+  id: ReadyStepId;
+  done: boolean;
+  optional: boolean;
+  action: string;
+}
+
+// What fails (red) or stays to configure (amber) on a running instance.
+export type AttentionId = 'webhooks' | 'emails' | 'passwordReset';
+export interface AttentionItem {
+  id: AttentionId;
+  tone: NavAttention;
+  count?: number;
+  action: string;
+}
+
+// An item of a running instance's setup, and where the console sets it.
+export type SetupItemId =
+  | 'emails'
+  | 'passwordReset'
+  | 'payments'
+  | 'checkoutPages'
+  | 'portalPage'
+  | 'organizationInvitation'
+  | 'projectInvitation'
+  | 'firstOffer';
+export type SetupPlace = 'emails' | 'signIn' | 'payments' | 'organizations' | 'offers';
+export interface SetupItem {
+  id: SetupItemId;
+  done: boolean;
+  place: SetupPlace;
+}
+
+// A figure of the catalog or the keys: how many there are, and how many are active.
+export type OverviewCountId = 'offers' | 'groups' | 'markets' | 'meters' | 'apiKeys';
+export interface OverviewCount {
+  id: OverviewCountId;
+  total: number;
+  active?: number;
+}
+
+// A row of the instance status card.
+export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral';
+export interface StatusRow {
+  id: string;
+  name: string;
+  description: string;
+  tone: StatusTone;
+  label: string;
+}
+
 // What a page tells the session middleware (middleware/session.global.ts): the console route it
 // is, checked against the admin's role, and where a role that may not use it goes instead.
 declare module '#app' {

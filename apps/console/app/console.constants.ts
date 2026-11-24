@@ -1,5 +1,12 @@
 import { Lock, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
-import type { AdminRole, NavSectionDefinition, ThemePreference } from './console.types';
+import type {
+  AdminRole,
+  CheckState,
+  NavSectionDefinition,
+  ReadyStepId,
+  StatusTone,
+  ThemePreference,
+} from './console.types';
 
 // The console's pages, by the action names Trame blocks ask their host to resolve. A `:name`
 // segment is filled from the record the link is for.
@@ -33,6 +40,56 @@ export const ADMIN_API = {
   admins: '/v1/admin/admins',
   password: '/v1/admin/session/password',
 } as const;
+
+// The admin API's reads the overview combines: one per block, no summary endpoint.
+export const OVERVIEW_API = {
+  email: '/v1/admin/email/settings',
+  identity: '/v1/admin/identity/settings',
+  offers: '/v1/admin/catalog/offers',
+  groups: '/v1/admin/catalog/groups',
+  markets: '/v1/admin/catalog/markets',
+  meters: '/v1/admin/usage/meters',
+  apiKeys: '/v1/admin/api-keys',
+  provider: '/v1/admin/billing/provider',
+  adapters: '/v1/admin/billing/adapters',
+  billing: '/v1/admin/billing/settings',
+  failedWebhooks: '/v1/admin/billing/webhook-events?status=FAILED',
+  organizations: '/v1/admin/organizations/settings',
+  projects: '/v1/admin/projects/settings',
+} as const;
+
+// The pages the overview's buttons open, by route name: a button shows once its page exists in
+// CONSOLE_ROUTES (and the admin's role may use it).
+export const OVERVIEW_ACTIONS = {
+  emails: 'emailSettings',
+  signIn: 'signInSettings',
+  offer: 'offerNew',
+  payments: 'paymentSettings',
+  apiKey: 'apiKeyNew',
+  webhooks: 'webhookEvents',
+} as const;
+
+// A status pill's colours, by tone: a soft background, its text and its dot.
+export const STATUS_TONE_CLASSES: Readonly<Record<StatusTone, { pill: string; dot: string }>> = {
+  success: { pill: 'bg-success-soft text-success-foreground', dot: 'bg-success' },
+  warning: { pill: 'bg-warning-soft text-warning-foreground', dot: 'bg-warning' },
+  danger: { pill: 'bg-destructive-soft text-destructive', dot: 'bg-destructive' },
+  neutral: { pill: 'bg-muted text-muted-foreground', dot: 'bg-subtle-foreground' },
+};
+
+// The tone of a health check's pill.
+export const CHECK_TONES: Readonly<Record<CheckState, StatusTone>> = {
+  operational: 'success',
+  down: 'danger',
+  unknown: 'neutral',
+};
+
+// The steps after which the overview treats the instance as running: a first offer, and a key
+// the product calls it with.
+export const READY_WHEN: readonly ReadyStepId[] = ['offer', 'apiKey'];
+
+// The webhook inbox answers its 100 most recent events: a full page may hide more.
+export const WEBHOOK_EVENTS_PAGE = 100;
 
 // Every request changing something, made with the session, carries its CSRF token (ADR-015 § 4).
 export const CSRF_HEADER = 'x-csrf-token';

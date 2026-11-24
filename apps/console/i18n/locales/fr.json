@@ -41,7 +41,100 @@
   },
   "overview": {
     "title": "Vue d’ensemble",
-    "lead": "L’état de cette instance, tel que son API le rapporte."
+    "lead": "L’état de cette instance, tel que son API le rapporte.",
+    "refresh": "Actualiser",
+    "note": "Chaque bloc ne montre que ce que votre rôle peut lire : un bloc que vous ne pouvez pas lire n’apparaît pas. Ventes, inscriptions et graphiques d’usage ne sont pas servis par l’API."
+  },
+  "ready": {
+    "title": "Préparer votre instance",
+    "lead": "Cinq étapes avant que votre produit puisse inscrire et vendre. Chacune ouvre la bonne page.",
+    "done": "Fait",
+    "steps": {
+      "emails": {
+        "title": "Envoyer des e-mails",
+        "description": "Configurez un serveur SMTP : les codes d’inscription et les réinitialisations de mot de passe en ont besoin.",
+        "action": "Configurer les e-mails"
+      },
+      "signIn": {
+        "title": "Choisir comment on se connecte",
+        "description": "Inscription ouverte ou liste d’attente, page de réinitialisation, Google ou GitHub.",
+        "action": "Ouvrir Connexion"
+      },
+      "offer": {
+        "title": "Créer votre première offre",
+        "description": "Un plan ou une option, avec ce qu’il donne et son prix.",
+        "action": "Nouvelle offre"
+      },
+      "payments": {
+        "title": "Connecter les paiements",
+        "description": "Facultatif : sans eux, les admins attribuent les offres eux-mêmes.",
+        "action": "Connecter les paiements"
+      },
+      "apiKey": {
+        "title": "Créer une clé pour votre backend",
+        "description": "Votre produit appelle cette instance avec elle.",
+        "action": "Nouvelle clé API"
+      }
+    }
+  },
+  "attention": {
+    "title": "À traiter",
+    "webhooks": {
+      "title": "{count} webhook de paiement en échec | {count} webhooks de paiement en échec",
+      "description": "Des événements du fournisseur de paiement que Platform n’a pas pu appliquer. Des abonnements peuvent ne plus être à jour.",
+      "action": "Voir les événements"
+    },
+    "emails": {
+      "title": "Les e-mails ne partent pas",
+      "description": "Aucun serveur SMTP : codes d’inscription, réinitialisations de mot de passe et invitations échouent.",
+      "action": "Configurer les e-mails"
+    },
+    "passwordReset": {
+      "title": "La réinitialisation du mot de passe est coupée",
+      "description": "Aucune page de réinitialisation dans Connexion : « Mot de passe oublié » est refusé.",
+      "action": "La configurer"
+    }
+  },
+  "checklist": {
+    "title": "Configuration",
+    "progress": "{done} sur {total} terminés",
+    "isDone": "fait",
+    "isLeft": "à faire",
+    "items": {
+      "emails": "E-mails envoyés par SMTP",
+      "passwordReset": "Page de réinitialisation du mot de passe",
+      "payments": "Paiements connectés",
+      "checkoutPages": "Pages de retour du paiement",
+      "portalPage": "Page de retour du portail de facturation",
+      "organizationInvitation": "Page d’invitation à une organisation",
+      "projectInvitation": "Page d’invitation à un projet",
+      "firstOffer": "Première offre"
+    },
+    "places": {
+      "emails": "Paramètres › E-mails",
+      "signIn": "Paramètres › Connexion",
+      "payments": "Paramètres › Paiements",
+      "organizations": "Organisations et projets",
+      "offers": "Offres"
+    },
+    "provider": "{provider} · {mode}",
+    "modes": {
+      "PAYMENT_PROCESSOR": "Prestataire de paiement",
+      "MERCHANT_OF_RECORD": "Revendeur officiel"
+    },
+    "offers": "{count} offre | {count} offres"
+  },
+  "counts": {
+    "offers": "Offres",
+    "groups": "Groupes",
+    "markets": "Marchés",
+    "meters": "Compteurs",
+    "apiKeys": "Clés API",
+    "active": "{count} en service",
+    "activeOnly": "en service"
+  },
+  "providers": {
+    "stripe": "Stripe"
   },
   "status": {
     "title": "État de l’instance",
@@ -57,7 +150,14 @@
     "state": {
       "unknown": "Vérification…",
       "operational": "Opérationnel",
-      "down": "Injoignable"
+      "down": "Injoignable",
+      "compatible": "Compatible",
+      "incompatible": "Incompatible"
+    },
+    "adapter": {
+      "name": "Adaptateur de paiement",
+      "description": "Adaptateur {provider}, protocole {version}.",
+      "unversioned": "Adaptateur {provider}."
     }
   },
   "roles": {
