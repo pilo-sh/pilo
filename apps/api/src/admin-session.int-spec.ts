@@ -112,6 +112,14 @@ describe('console sessions (ADR-015 § 4)', () => {
     }
     expect(cookie).not.toMatch(/Domain=/i);
     owner = sessionOf(created);
+    // Creating the owner is its first sign-in.
+    expect(
+      (
+        await pool.query('select last_signed_in_at from admins where email = $1', [
+          'owner@example.test',
+        ])
+      ).rows[0].last_signed_in_at,
+    ).toBeInstanceOf(Date);
 
     // The token is spent, and no other one works or is issued any more.
     const reused = await http()
