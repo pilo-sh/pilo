@@ -36,6 +36,7 @@
       "account": "Votre compte"
     },
     "items": {
+      "signIn": "Connexion",
       "emails": "E-mails",
       "apiKeys": "Clés API",
       "admins": "Admins",
@@ -500,5 +501,57 @@
       "reviewUrl": "Le lien pour accepter ou refuser"
     },
     "fallback": "Envoyé en {language} aux utilisateurs dont c'est la langue. Les autres reçoivent leur langue, puis celle par défaut de l'instance (E-mails › Envoi), puis l'anglais."
+  },
+  "identity": {
+    "title": "Connexion",
+    "lead": "Comment vos clients créent un compte et se connectent à votre produit.",
+    "access": {
+      "title": "Nouveaux comptes",
+      "lead": "L'accès qu'obtient une personne quand elle crée un compte.",
+      "options": {
+        "GRANTED": {
+          "label": "Ouvert",
+          "lead": "Elle utilise le produit tout de suite."
+        },
+        "WAITLIST": {
+          "label": "Liste d'attente",
+          "lead": "Elle attend que vous lui donniez accès, via l'API admin."
+        }
+      },
+      "saved": "Enregistré : les nouveaux comptes reçoivent cet accès désormais."
+    },
+    "reset": {
+      "title": "Réinitialisation du mot de passe",
+      "lead": "La page de votre produit où une personne choisit un nouveau mot de passe.",
+      "on": "Activée",
+      "off": "Désactivée",
+      "address": "Adresse de la page de réinitialisation",
+      "save": "Enregistrer",
+      "hint": "{token} est remplacé par le jeton de réinitialisation. Vide : « Mot de passe oublié » est désactivé.",
+      "invalid": "Utilisez une adresse http(s) contenant {token} une fois, ou laissez vide.",
+      "saved": "Enregistré : les e-mails de réinitialisation pointent vers cette page.",
+      "turnedOff": "Enregistré : « Mot de passe oublié » est désactivé."
+    },
+    "methods": {
+      "title": "Méthodes de connexion",
+      "lead": "Chaque fournisseur renvoie les personnes vers une page de votre produit.",
+      "password": {
+        "name": "E-mail et mot de passe",
+        "lead": "Toujours actif. Un code à 6 chiffres confirme l'e-mail ; mots de passe de 8 caractères ou plus."
+      },
+      "alwaysOn": "Toujours actif",
+      "notSetUp": "Non configuré",
+      "enabled": "Activé",
+      "disabled": "Désactivé"
+    },
+    "oidc": {
+      "title": "Vos propres fournisseurs (OIDC)",
+      "lead": "Tout service qui parle OpenID Connect : Okta, Auth0, Keycloak… Autant que nécessaire.",
+      "name": "Nom",
+      "id": "Id",
+      "discovery": "URL de découverte",
+      "status": "Statut",
+      "empty": "Aucun fournisseur OpenID Connect pour l'instant."
+    }
   }
 }

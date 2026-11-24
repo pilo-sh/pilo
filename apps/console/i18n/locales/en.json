@@ -36,6 +36,7 @@
       "account": "Your account"
     },
     "items": {
+      "signIn": "Sign-in",
       "emails": "Emails",
       "apiKeys": "API keys",
       "admins": "Admins",
@@ -500,5 +501,57 @@
       "reviewUrl": "The link to accept or refuse"
     },
     "fallback": "Sent in {language} to users whose language it is. Others get their own language, then the instance default (Emails › Sending), then English."
+  },
+  "identity": {
+    "title": "Sign-in",
+    "lead": "How your customers create an account and sign in to your product.",
+    "access": {
+      "title": "New accounts",
+      "lead": "The access a person gets when they create an account.",
+      "options": {
+        "GRANTED": {
+          "label": "Open",
+          "lead": "They use the product at once."
+        },
+        "WAITLIST": {
+          "label": "Waitlist",
+          "lead": "They wait until you give them access, through the admin API."
+        }
+      },
+      "saved": "Saved: new accounts get this access from now on."
+    },
+    "reset": {
+      "title": "Password reset",
+      "lead": "The page of your product where a person chooses a new password.",
+      "on": "On",
+      "off": "Off",
+      "address": "Reset page address",
+      "save": "Save",
+      "hint": "{token} is replaced by the reset token. Empty: « Forgot password » is off.",
+      "invalid": "Use an http(s) address with {token} once, or leave it empty.",
+      "saved": "Saved: reset emails link to this page.",
+      "turnedOff": "Saved: « Forgot password » is off."
+    },
+    "methods": {
+      "title": "Sign-in methods",
+      "lead": "Each provider sends people back to a page of your product.",
+      "password": {
+        "name": "Email and password",
+        "lead": "Always on. A 6-digit code confirms the email; passwords of 8 characters or more."
+      },
+      "alwaysOn": "Always on",
+      "notSetUp": "Not set up",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "oidc": {
+      "title": "Your own providers (OIDC)",
+      "lead": "Any service that speaks OpenID Connect: Okta, Auth0, Keycloak… As many as you need.",
+      "name": "Name",
+      "id": "Id",
+      "discovery": "Discovery URL",
+      "status": "Status",
+      "empty": "No OpenID Connect provider yet."
+    }
   }
 }

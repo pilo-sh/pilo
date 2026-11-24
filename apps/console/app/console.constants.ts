@@ -1,10 +1,12 @@
-import { KeyRound, Lock, Mail, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
+import { KeyRound, Lock, LogIn, Mail, PanelsTopLeft, Settings, Shield } from '@lucide/vue';
 import type {
   AdminRole,
   ApiKeyExpiry,
   ApiKeyScopeGroup,
   ApiKeyState,
   CheckState,
+  OAuthProviderType,
+  SignUpAccess,
   EmailTemplateGroup,
   EmailTemplateView,
   NavSectionDefinition,
@@ -27,6 +29,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   accountPassword: '/account/password',
   apiKeys: '/api-keys',
   apiKeyNew: '/api-keys/new',
+  signInSettings: '/identity',
   emailSettings: '/emails',
   emailTemplates: '/emails/templates',
   emailTemplate: '/emails/templates/:type/:locale',
@@ -57,6 +60,9 @@ export const ADMIN_API = {
   emailSettings: '/v1/admin/email/settings',
   emailTest: '/v1/admin/email/test',
   emailTemplates: '/v1/admin/email/templates',
+  // libs/domains/identity, identity-admin.controller.ts.
+  identitySettings: '/v1/admin/identity/settings',
+  oauthProviders: '/v1/admin/identity/oauth-providers',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -125,6 +131,8 @@ export const CONSOLE_ACTIONS = {
 const MANAGE_ADMINS: readonly string[] = ['adminNew', 'admin'];
 // Creating and revoking API keys needs `admin.api-keys.manage`: owners and admins.
 const MANAGE_API_KEYS: readonly string[] = ['apiKeyNew', 'apiKeyRevoke'];
+// Changing the sign-in settings and providers needs `admin.identity.write`: owners and admins.
+const MANAGE_SIGN_IN: readonly string[] = ['signInSettingsEdit'];
 // Changing the email settings and sending a test email need `admin.email.write`: owners and admins.
 const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'emailTemplateEdit'];
 
@@ -133,7 +141,7 @@ const MANAGE_EMAILS: readonly string[] = ['emailSettingsEdit', 'emailTest', 'ema
 export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>> = {
   owner: [],
   admin: MANAGE_ADMINS,
-  'read-only': [...MANAGE_ADMINS, ...MANAGE_API_KEYS, ...MANAGE_EMAILS],
+  'read-only': [...MANAGE_ADMINS, ...MANAGE_API_KEYS, ...MANAGE_SIGN_IN, ...MANAGE_EMAILS],
 };
 
 // The roles, from the most to the least able (libs/domains/admins, ADMIN_ROLES).
@@ -172,6 +180,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
       {
         id: 'instance',
         items: [
+          { id: 'signIn', route: 'signInSettings', icon: LogIn },
           { id: 'emails', route: 'emailSettings', icon: Mail },
           { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
         ],
@@ -309,4 +318,35 @@ export const HTML_ESCAPES: Readonly<Record<string, string>> = {
   '>': '&gt;',
   '"': '&quot;',
   "'": '&#39;',
+};
+
+// The access a new account may get, in the design's order.
+export const SIGN_UP_ACCESSES: readonly SignUpAccess[] = ['GRANTED', 'WAITLIST'];
+
+// The reset page's address holds the reset token where `{token}` is (libs/domains/identity).
+export const RESET_TOKEN_PLACEHOLDER = '{token}';
+
+// The built-in sign-in services, in the design's order: each one once, under its own id. OIDC
+// providers are listed apart, as many as the instance adds.
+export const BUILT_IN_PROVIDERS: readonly Exclude<OAuthProviderType, 'oidc'>[] = [
+  'google',
+  'github',
+  'microsoft',
+  'apple',
+  'gitlab',
+  'linkedin',
+  'discord',
+  'slack',
+];
+
+// A service's name, as people know it: not translated.
+export const PROVIDER_NAMES: Readonly<Record<Exclude<OAuthProviderType, 'oidc'>, string>> = {
+  google: 'Google',
+  github: 'GitHub',
+  microsoft: 'Microsoft',
+  apple: 'Apple',
+  gitlab: 'GitLab',
+  linkedin: 'LinkedIn',
+  discord: 'Discord',
+  slack: 'Slack',
 };
