@@ -601,3 +601,28 @@ export interface UrlTemplateRule {
   required: readonly string[];
   allowed: readonly string[];
 }
+// An offer as GET /v1/admin/catalog/offers answers it, as far as the offers list reads it.
+export type OfferKind = 'plan' | 'add_on' | 'service';
+export interface CatalogRevision {
+  number: number;
+  translations: { locale: string }[];
+}
+export interface CatalogOffer extends CatalogOfferSummary {
+  id: string;
+  kind: OfferKind;
+  group: string | null;
+  currentRevision: number;
+  revisions: CatalogRevision[];
+}
+// An offer group, as GET /v1/admin/catalog/groups answers it, as far as the filters read it.
+export interface CatalogGroupSummary {
+  key: string;
+  name: string;
+}
+// The offers list's filters: all, or one kind, group (or none) and status.
+export interface OfferFilters {
+  search: string;
+  kind: OfferKind | 'all';
+  group: string;
+  status: 'all' | 'active' | 'inactive';
+}

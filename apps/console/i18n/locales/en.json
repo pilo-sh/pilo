@@ -24,16 +24,19 @@
   "nav": {
     "sections": {
       "overview": "Overview",
-      "settings": "Settings"
+      "settings": "Settings",
+      "offers": "Offers"
     },
     "rail": {
       "overview": "Overview",
-      "settings": "Settings"
+      "settings": "Settings",
+      "offers": "Offers"
     },
     "groups": {
       "instance": "Instance",
       "access": "Access",
-      "account": "Your account"
+      "account": "Your account",
+      "catalog": "Catalog"
     },
     "items": {
       "signIn": "Sign-in",
@@ -43,7 +46,8 @@
       "password": "Password",
       "payments": "Payments",
       "roles": "Roles and permissions",
-      "organizations": "Organizations and projects"
+      "organizations": "Organizations and projects",
+      "offers": "Offers"
     }
   },
   "overview": {
@@ -1003,5 +1007,44 @@
     "waitlist": "Accepting an invitation takes a person off the waitlist",
     "save": "Save",
     "saved": "Saved."
+  },
+  "offers": {
+    "title": "Offers",
+    "lead": "What customers can buy. A revision fixes what an offer gives; prices are added beside it.",
+    "add": "New offer",
+    "empty": {
+      "title": "No offers yet",
+      "lead": "A new instance starts empty. Create a first offer, then add its prices. Groups and markets are optional."
+    },
+    "filters": {
+      "search": "Search by name or key",
+      "allKinds": "All kinds",
+      "allGroups": "All groups",
+      "noGroup": "No group",
+      "statuses": {
+        "all": "All statuses",
+        "active": "Active",
+        "inactive": "Inactive"
+      }
+    },
+    "count": "No offers | {count} offer | {count} offers",
+    "noMatch": "No offer matches these filters.",
+    "offer": "Offer",
+    "kind": "Kind",
+    "group": "Group",
+    "revision": "Current revision",
+    "activePrices": "Active prices",
+    "translations": "Translations",
+    "status": "Status",
+    "open": "Open",
+    "openNamed": "Open {name}",
+    "revisionNumber": "Revision {number}",
+    "kinds": {
+      "plan": "Plan",
+      "add_on": "Add-on",
+      "service": "Service"
+    },
+    "active": "Active",
+    "inactive": "Inactive"
   }
 }
