@@ -41,7 +41,8 @@
       "apiKeys": "API keys",
       "admins": "Admins",
       "password": "Password",
-      "payments": "Payments"
+      "payments": "Payments",
+      "roles": "Roles and permissions"
     }
   },
   "overview": {
@@ -204,7 +205,11 @@
     "billingNotConfigured": "Connect a payment provider first.",
     "providerPriceNotFound": "{provider} has no price with this id.",
     "catalogPriceNotFound": "This catalog price no longer exists.",
-    "priceMappingNotFound": "This price is no longer linked."
+    "priceMappingNotFound": "This price is no longer linked.",
+    "roleNotFound": "This role no longer exists.",
+    "roleProtected": "This built-in role cannot be changed this way.",
+    "roleInUse": "Members still hold this role: give them another one first.",
+    "roleNameTaken": "A role of this kind already has this name."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -862,6 +867,68 @@
       },
       "save": "Save",
       "saved": "Saved."
+    }
+  },
+  "memberRoles": {
+    "title": "Roles and permissions",
+    "lead": "What members can do in your customers’ organizations and projects. A change applies at once to everyone holding the role.",
+    "add": "New role",
+    "tabs": {
+      "organization": "Organization roles",
+      "project": "Project roles"
+    },
+    "role": "Role",
+    "permissions": "Permissions",
+    "type": "Type",
+    "actions": "Actions",
+    "customRole": "Custom role",
+    "everyPermission": "Every permission, always",
+    "noPermission": "No permission",
+    "more": "+ {count}",
+    "builtIn": "Built-in",
+    "custom": "Custom",
+    "edit": "Edit",
+    "editNamed": "Edit {name}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}",
+    "confirmDelete": "Delete",
+    "keep": "Keep",
+    "note": "Built-in roles cannot be deleted; a custom role only when nobody holds it.",
+    "sheet": {
+      "newTitle": "New role",
+      "editTitle": "Edit role",
+      "leads": {
+        "organization": "Organization role. Applies at once to every member holding it.",
+        "project": "Project role, given on a project. Applies at once to everyone holding it."
+      },
+      "close": "Close",
+      "name": "Name",
+      "groups": {
+        "organization": "Organization",
+        "everyProject": "In every project",
+        "project": "Project"
+      },
+      "custom": "Your own permissions",
+      "customHint": "Checked by your own backend, not by the platform. Written prefix:name.",
+      "customPlaceholder": "prefix:name",
+      "customInvalid": "Write it prefix:name, in lowercase (for example studio:apps.publish).",
+      "removePermission": "Remove {permission}",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Create role"
+    },
+    "permissionNames": {
+      "organization_update": "Edit the organization",
+      "organization_delete": "Delete the organization",
+      "members_invite": "Invite members",
+      "members_manage": "Manage members and their roles",
+      "billing_manage": "Manage billing",
+      "projects_create": "Create projects",
+      "projects_view_all": "See every project",
+      "project_view": "Open a project",
+      "project_edit": "Edit a project",
+      "project_delete": "Delete a project",
+      "project_share": "Share a project"
     }
   }
 }

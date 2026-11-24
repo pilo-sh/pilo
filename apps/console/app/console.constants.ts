@@ -7,6 +7,7 @@ import {
   PanelsTopLeft,
   Settings,
   Shield,
+  Users,
 } from '@lucide/vue';
 import type {
   AdminRole,
@@ -26,6 +27,7 @@ import type {
   NavSectionDefinition,
   PageTab,
   RefundPolicy,
+  RoleScope,
   ReadyStepId,
   SmtpEncryption,
   StatusTone,
@@ -51,6 +53,10 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   paymentSettings: '/payments',
   paymentConnect: '/payments/connect',
   paymentPrices: '/payments/prices',
+  roles: '/roles',
+  projectRoles: '/roles/project',
+  roleNew: '/roles/new',
+  role: '/roles/:role',
   webhookEvents: '/payments/webhooks',
   billingSettings: '/payments/settings',
   emailSettings: '/emails',
@@ -93,6 +99,8 @@ export const ADMIN_API = {
   billingSettings: '/v1/admin/billing/settings',
   catalogOffers: '/v1/admin/catalog/offers',
   catalogMarkets: '/v1/admin/catalog/markets',
+  roles: '/v1/admin/roles',
+  permissions: '/v1/admin/permissions',
 } as const;
 
 // The admin API's reads the overview combines: one per block, no summary endpoint.
@@ -168,6 +176,8 @@ const MANAGE_SIGN_IN: readonly string[] = [
   'signInProvider',
 ];
 // Connecting a payment provider needs `admin.billing.write`: owners and admins.
+// Creating, changing and deleting roles needs `admin.organizations.write`: owners and admins.
+const MANAGE_ROLES: readonly string[] = ['roleNew', 'role', 'roleDelete'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
   'paymentPriceLink',
@@ -187,6 +197,7 @@ export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>>
     ...MANAGE_SIGN_IN,
     ...MANAGE_PAYMENTS,
     ...MANAGE_EMAILS,
+    ...MANAGE_ROLES,
   ],
 };
 
@@ -215,6 +226,10 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PROVIDER_ADAPTER_UNAVAILABLE: 'errors.paymentAdapterUnavailable',
   CONFIGURATION_KEY_TAKEN: 'errors.paymentKeyTaken',
   BILLING_NOT_CONFIGURED: 'errors.billingNotConfigured',
+  ROLE_NOT_FOUND: 'errors.roleNotFound',
+  ROLE_PROTECTED: 'errors.roleProtected',
+  ROLE_IN_USE: 'errors.roleInUse',
+  ROLE_NAME_TAKEN: 'errors.roleNameTaken',
   PROVIDER_PRICE_NOT_FOUND: 'errors.providerPriceNotFound',
   PRICE_NOT_FOUND: 'errors.catalogPriceNotFound',
   PRICE_MAPPING_NOT_FOUND: 'errors.priceMappingNotFound',
@@ -236,6 +251,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
         id: 'instance',
         items: [
           { id: 'signIn', route: 'signInSettings', icon: LogIn },
+          { id: 'roles', route: 'roles', icon: Users },
           { id: 'payments', route: 'paymentSettings', icon: CreditCard },
           { id: 'emails', route: 'emailSettings', icon: Mail },
           { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
@@ -509,3 +525,27 @@ export const BILLING_URL_FIELDS: readonly BillingUrlField[] = [
   'portalReturnUrlTemplate',
 ];
 export const BILLING_URL_MAX_LENGTH = 500;
+
+// The roles screen's tabs: organization roles, then project roles.
+export const ROLE_TABS: readonly PageTab[] = [
+  { id: 'organization', route: 'roles' },
+  { id: 'project', route: 'projectRoles' },
+];
+export const ROLE_SCOPES: readonly RoleScope[] = ['organization', 'project'];
+// The role every organization has an owner of: it always holds every permission and cannot be
+// changed (libs/domains/organizations, OWNER_ROLE_KEY).
+export const OWNER_ROLE_KEY = 'owner';
+// The role rules (libs/domains/organizations, organizations.constants.ts).
+export const ROLE_NAME_MAX_LENGTH = 50;
+export const MAX_ROLE_PERMISSIONS = 100;
+export const CUSTOM_PERMISSION_PATTERN = /^[a-z][a-z0-9-]{0,30}:[a-z][a-z0-9._-]{0,63}$/;
+// A row shows this many permissions, then how many more.
+export const ROLE_PERMISSIONS_SHOWN = 3;
+// The built-in roles' order on the roles screen (libs/domains/organizations, BUILT_IN_ROLE_KEYS).
+export const BUILT_IN_ROLE_ORDER: readonly string[] = [
+  'owner',
+  'admin',
+  'member',
+  'editor',
+  'viewer',
+];

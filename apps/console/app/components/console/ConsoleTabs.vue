@@ -2,13 +2,15 @@
 import type { PageTab, TabCounts } from '~/console.types';
 
 // A page's tabs, as links: a tab shows once its page exists (and the admin's role may open it),
-// and the one of the current page is marked; a tab may show a count (failed events, say). One tab
+// and the one of the current page (or the one named) is marked; a tab may show a count (failed events, say). One tab
 // alone is not worth a bar.
 const props = defineProps<{
   tabs: readonly PageTab[];
   prefix: string;
   label: string;
   counts?: TabCounts;
+  // The tab to mark when the page is not a tab's own (a sheet over it, say).
+  currentId?: string;
 }>();
 const { t } = useI18n();
 const route = useRoute();
@@ -17,7 +19,15 @@ const host = useBlockHost();
 const links = computed(() =>
   props.tabs.flatMap((tab) => {
     const to = host.href(tab.route);
-    return to ? [{ id: tab.id, to, current: route.path === to }] : [];
+    return to
+      ? [
+          {
+            id: tab.id,
+            to,
+            current: props.currentId ? tab.id === props.currentId : route.path === to,
+          },
+        ]
+      : [];
   }),
 );
 </script>
