@@ -220,7 +220,9 @@
     "offerNotFound": "Cette offre n’existe plus.",
     "priceCadenceTaken": "Un prix actif a déjà ce marché et ce rythme : retirez-le d’abord.",
     "marketNotFound": "Ce marché n’existe plus.",
-    "revisionNotFound": "Cette révision n’existe plus."
+    "revisionNotFound": "Cette révision n’existe plus.",
+    "offerInUse": "Cette offre a déjà été vendue : son groupe ne peut plus changer.",
+    "translationNotFound": "Cette traduction n’existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1198,8 +1200,14 @@
       "updated": "Mise à jour",
       "missing": "Pas encore traduite",
       "none": "Aucune langue définie dans les réglages du catalogue pour l’instant.",
-      "foot": "Les langues viennent des réglages du catalogue. Chaque révision a ses propres traductions."
-    }
+      "foot": "Les langues viennent des réglages du catalogue. Chaque révision a ses propres traductions : publier une révision propose de les copier.",
+      "actions": "Actions",
+      "edit": "Modifier",
+      "translate": "Traduire",
+      "editNamed": "Modifier la traduction en {language}",
+      "translateNamed": "Traduire en {language}"
+    },
+    "edit": "Modifier"
   },
   "priceNew": {
     "title": "Ajouter un prix",
@@ -1263,5 +1271,27 @@
     "done": "Clients déplacés vers la révision {number}",
     "subscriptions": "{count} abonnement | {count} abonnement | {count} abonnements",
     "purchases": "{count} achat | {count} achat | {count} achats"
+  },
+  "offerEdit": {
+    "title": "Modifier {name}",
+    "lead": "La clé et le type ne changent jamais. Pour changer ce que l’offre donne, publiez une nouvelle révision.",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
+  },
+  "translationEdit": {
+    "newTitle": "Traduire en {language}",
+    "editTitle": "Traduction en {language}",
+    "lead": "{name}, révision {number}. Une correction ne demande pas de nouvelle révision.",
+    "close": "Fermer",
+    "nameHint": "Le nom que les clients lisent sur les pages de prix.",
+    "shortHint": "Une phrase, 300 caractères au plus.",
+    "description": "Description",
+    "descriptionHint": "Facultative, 5 000 caractères au plus.",
+    "highlightsHint": "Un par ligne, {max} au plus.",
+    "invalid": "Vérifiez les champs marqués : un nom, une description courte de 300 caractères au plus, au plus {max} points forts de 200 caractères.",
+    "remove": "Retirer la traduction",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue';
+import { ArrowLeft, Pencil } from '@lucide/vue';
 import { Button } from '~/components/trame/ui/button';
 import { CONSOLE_ROUTES, OFFER_TABS } from '~/console.constants';
 
@@ -25,7 +25,9 @@ useBreadcrumb(() => [
   { label: offer.value?.name ?? key.value },
 ]);
 
+const host = useBlockHost();
 const editable = computed(() => roleAllows(session.value?.admin.role, 'offerActivate'));
+const edit = computed(() => host.href('offerEdit', { offer: key.value }));
 const pending = ref(false);
 const error = ref<string>();
 async function toggle() {
@@ -93,9 +95,14 @@ const created = computed(() =>
             {{ t('offer.created', { date: created }) }}
           </p>
         </div>
-        <Button v-if="editable" variant="outline" :disabled="pending" @click="toggle">
-          {{ t(offer.active ? 'offer.deactivate' : 'offer.activate') }}
-        </Button>
+        <div class="flex shrink-0 gap-2">
+          <Button v-if="edit" variant="outline" as-child>
+            <NuxtLink :to="edit"><Pencil aria-hidden="true" />{{ t('offer.edit') }}</NuxtLink>
+          </Button>
+          <Button v-if="editable" variant="outline" :disabled="pending" @click="toggle">
+            {{ t(offer.active ? 'offer.deactivate' : 'offer.activate') }}
+          </Button>
+        </div>
       </div>
       <p
         v-if="error"

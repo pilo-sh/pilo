@@ -71,6 +71,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   offerPrices: '/offers/:offer/prices',
   offerPriceNew: '/offers/:offer/prices/new',
   offerRevisionNew: '/offers/:offer/revisions/new',
+  offerEdit: '/offers/:offer/edit',
+  offerTranslation: '/offers/:offer/revisions/:revision/translations/:locale',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -210,6 +212,8 @@ const MANAGE_CATALOG: readonly string[] = [
   'offerPriceNew',
   'offerRevisionNew',
   'revisionMigrate',
+  'offerEdit',
+  'offerTranslation',
 ];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
@@ -270,6 +274,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PRICE_CADENCE_TAKEN: 'errors.priceCadenceTaken',
   MARKET_NOT_FOUND: 'errors.marketNotFound',
   REVISION_NOT_FOUND: 'errors.revisionNotFound',
+  OFFER_IN_USE: 'errors.offerInUse',
+  TRANSLATION_NOT_FOUND: 'errors.translationNotFound',
   ROLE_NOT_FOUND: 'errors.roleNotFound',
   ROLE_PROTECTED: 'errors.roleProtected',
   ROLE_IN_USE: 'errors.roleInUse',
@@ -663,3 +669,10 @@ export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 // When customers move to another revision: now (allocations adjust, credits already granted this
 // period are not granted twice) or at the end of each subscription period.
 export const MIGRATION_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
+
+// A translation's limits (libs/domains/catalog, catalog.constants.ts).
+export const TRANSLATION_NAME_MAX_LENGTH = 100;
+export const SHORT_DESCRIPTION_MAX_LENGTH = 300;
+export const DESCRIPTION_MAX_LENGTH = 5000;
+export const MAX_HIGHLIGHTS = 20;
+export const HIGHLIGHT_MAX_LENGTH = 200;

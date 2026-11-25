@@ -220,7 +220,9 @@
     "offerNotFound": "This offer no longer exists.",
     "priceCadenceTaken": "An active price already has this market and cadence: withdraw it first.",
     "marketNotFound": "This market no longer exists.",
-    "revisionNotFound": "This revision no longer exists."
+    "revisionNotFound": "This revision no longer exists.",
+    "offerInUse": "This offer was already sold: its group can no longer change.",
+    "translationNotFound": "This translation no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1198,8 +1200,14 @@
       "updated": "Updated",
       "missing": "Not translated yet",
       "none": "No language set in the catalog settings yet.",
-      "foot": "Languages come from the catalog settings. Each revision has its own translations."
-    }
+      "foot": "Languages come from the catalog settings. Each revision has its own translations: publishing a revision offers to copy them.",
+      "actions": "Actions",
+      "edit": "Edit",
+      "translate": "Translate",
+      "editNamed": "Edit the {language} translation",
+      "translateNamed": "Translate into {language}"
+    },
+    "edit": "Edit"
   },
   "priceNew": {
     "title": "Add a price",
@@ -1263,5 +1271,27 @@
     "done": "Customers moved to revision {number}",
     "subscriptions": "{count} subscriptions | {count} subscription | {count} subscriptions",
     "purchases": "{count} purchases | {count} purchase | {count} purchases"
+  },
+  "offerEdit": {
+    "title": "Edit {name}",
+    "lead": "The key and kind never change. To change what the offer gives, publish a new revision.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "translationEdit": {
+    "newTitle": "Translate into {language}",
+    "editTitle": "{language} translation",
+    "lead": "{name}, revision {number}. A correction needs no new revision.",
+    "close": "Close",
+    "nameHint": "The name customers read on pricing pages.",
+    "shortHint": "One sentence, up to 300 characters.",
+    "description": "Description",
+    "descriptionHint": "Optional, up to 5,000 characters.",
+    "highlightsHint": "One per line, up to {max}.",
+    "invalid": "Check the marked fields: a name, a short description of 300 characters at most, up to {max} highlights of 200 characters.",
+    "remove": "Remove the translation",
+    "cancel": "Cancel",
+    "save": "Save"
   }
 }

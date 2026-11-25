@@ -8,8 +8,10 @@ import type {
   CatalogRevision,
   MigrationResult,
   MigrationTiming,
+  OfferEditInput,
   PriceInput,
   RevisionInput,
+  TranslationInput,
 } from '~/console.types';
 
 const offerPath = (key: string) => `${ADMIN_API.catalogOffers}/${encodeURIComponent(key)}`;
@@ -134,8 +136,43 @@ export function useCatalogOffer(key: MaybeRefOrGetter<string>) {
     });
   }
 
+  // Renamed, or moved to another group (only while never sold: OFFER_IN_USE otherwise).
+  async function update(input: OfferEditInput): Promise<ApiOutcome<CatalogOffer>> {
+    const answer = await call<CatalogOffer>('PATCH', offerPath(toValue(key)), input);
+    if (answer.ok) {
+      keep(answer.data);
+    }
+    return answer;
+  }
+
+  // A revision's description in a language, written or corrected (no new revision needed), or
+  // removed.
+  const translationPath = (revision: number, locale: string) =>
+    `${offerPath(toValue(key))}/revisions/${revision}/translations/${encodeURIComponent(locale)}`;
+  async function translate(
+    revision: number,
+    locale: string,
+    input: TranslationInput,
+  ): Promise<ApiOutcome<unknown>> {
+    const answer = await call('PUT', translationPath(revision, locale), input);
+    if (answer.ok) {
+      await refresh();
+    }
+    return answer;
+  }
+  async function untranslate(revision: number, locale: string): Promise<ApiOutcome<unknown>> {
+    const answer = await call('DELETE', translationPath(revision, locale));
+    if (answer.ok) {
+      await refresh();
+    }
+    return answer;
+  }
+
   return {
     offer,
+    update,
+    translate,
+    untranslate,
     markets,
     locales,
     refresh,
