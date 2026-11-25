@@ -53,7 +53,8 @@
       "markets": "Marchés",
       "catalogSettings": "Réglages",
       "meters": "Compteurs",
-      "sources": "Sources"
+      "sources": "Sources",
+      "pricing": "Versions de tarifs"
     }
   },
   "overview": {
@@ -1562,5 +1563,69 @@
     "cancel": "Annuler",
     "create": "Créer la source",
     "save": "Enregistrer"
+  },
+  "pricing": {
+    "title": "Versions de tarifs",
+    "lead": "Combien de crédits coûte chaque unité d’usage. Une version ne change jamais : modifier les règles publie la suivante, qui s’applique à partir de là.",
+    "edit": "Modifier les règles",
+    "version": "Version {number}",
+    "versionColumn": "Version",
+    "inForce": "En vigueur",
+    "since": "depuis le {date}",
+    "publishedOn": "publiée le {date}",
+    "published": "Publiée",
+    "rules": "Règles",
+    "meter": "Compteur",
+    "when": "Quand",
+    "rate": "Crédits par unité",
+    "priority": "Priorité",
+    "anyEvent": "Tout événement",
+    "noRule": "Cette version n’a aucune règle : chaque compteur coûte 0 crédit.",
+    "foot": "Une règle s’applique quand toutes ses conditions correspondent à l’événement. La règle qui a le plus de conditions l’emporte, puis la priorité la plus haute. Un compteur sans règle coûte 0 crédit.",
+    "earlier": "Versions précédentes",
+    "view": "Voir",
+    "viewNamed": "Voir la version {number}",
+    "back": "Versions de tarifs",
+    "empty": {
+      "title": "Aucune version de tarifs pour l’instant",
+      "lead": "Sans version, l’usage est compté mais coûte 0 crédit. Écrivez les règles : ce que coûte une unité de chaque compteur.",
+      "add": "Écrire les règles"
+    }
+  },
+  "pricingEditor": {
+    "title": "Modifier les règles",
+    "lead": "Part de la version {current}. Publier crée la version {next} avec toutes les règles ci-dessous ; elle s’applique aux événements à partir de là.",
+    "leadFirst": "Publier crée la version {next} avec les règles ci-dessous ; elle s’applique aux événements à partir de là.",
+    "chooseMeter": "Choisir un compteur",
+    "meterRow": "Compteur de la règle {row}",
+    "rateRow": "Crédits par unité de la règle {row}",
+    "priorityRow": "Priorité de la règle {row}",
+    "removeRow": "Retirer la règle {row}",
+    "remove": "Retirer",
+    "addCondition": "condition",
+    "addConditionRow": "Ajouter une condition à la règle {row}",
+    "condition": "Condition de la règle {row}, sous la forme clé = valeur",
+    "conditionRefused": "Une condition s’écrit clé = valeur (model = large).",
+    "removeCondition": "Retirer {condition} de la règle {row}",
+    "changed": "Modifié : {from} → {to}",
+    "new": "Nouvelle",
+    "addRule": "Ajouter une règle",
+    "changes": "Aucun changement depuis la version {current} | 1 changement depuis la version {current} | {count} changements depuis la version {current}",
+    "rulesCount": "Aucune règle | 1 règle | {count} règles",
+    "tieRule": "Deux règles qui pourraient s’appliquer ensemble à égalité sont refusées à la publication.",
+    "ties": "Aucune égalité | Deux règles pourraient s’appliquer au même événement avec autant de conditions et la même priorité : changez une priorité ou une condition. | {count} paires de règles pourraient s’appliquer au même événement avec autant de conditions et la même priorité : changez une priorité ou une condition.",
+    "cancel": "Annuler",
+    "publish": "Publier la version {number}"
+  },
+  "pricingPublish": {
+    "title": "Publier la version {number} ?",
+    "changes": "Aucun changement | 1 changement | {count} changements",
+    "rate": "{from} → {to} crédits par unité",
+    "priority": "priorité {from} → {to}",
+    "added": "nouvelle, {rate} crédits par unité",
+    "removed": "retirée",
+    "lead": "Elle s’applique à chaque événement reçu à partir de maintenant. La version {number} ne change plus ensuite : pour revenir en arrière, publiez une nouvelle version.",
+    "cancel": "Annuler",
+    "submit": "Publier la version {number}"
   }
 }
