@@ -483,6 +483,7 @@ export interface CatalogMarketSummary {
   name: string;
   countries?: string[];
   currency?: string;
+  active?: boolean;
 }
 
 // A catalog price linked to the provider's price, as GET /v1/admin/billing/prices answers.
@@ -792,4 +793,31 @@ export interface DefaultOfferChoice {
   priceId: string;
   offerName: string;
   price: CatalogPrice;
+}
+
+// A market as GET /v1/admin/catalog/markets answers it: countries sharing a currency and prices.
+export interface CatalogMarket {
+  key: string;
+  name: string;
+  countries: string[];
+  currency: string;
+  active: boolean;
+}
+// What POST /v1/admin/catalog/markets takes.
+export interface MarketInput {
+  key: string;
+  name: string;
+  countries: string[];
+  currency: string;
+}
+// What PATCH /v1/admin/catalog/markets/:key changes; its key and currency never change.
+export interface MarketEditInput {
+  name?: string;
+  countries?: string[];
+  active?: boolean;
+}
+// A country already in another active market.
+export interface CountryClash {
+  country: string;
+  market: CatalogMarket;
 }

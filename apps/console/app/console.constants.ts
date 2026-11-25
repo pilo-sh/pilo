@@ -1,6 +1,7 @@
 import {
   CreditCard,
   Folder,
+  Globe,
   KeyRound,
   Layers,
   LayoutGrid,
@@ -77,6 +78,9 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   groups: '/groups',
   groupNew: '/groups/new',
   group: '/groups/:group',
+  markets: '/markets',
+  marketNew: '/markets/new',
+  market: '/markets/:market',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -221,6 +225,8 @@ const MANAGE_CATALOG: readonly string[] = [
   'groupNew',
   'group',
   'groupDelete',
+  'marketNew',
+  'market',
 ];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
@@ -282,6 +288,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   OFFER_NOT_FOUND: 'errors.offerNotFound',
   PRICE_CADENCE_TAKEN: 'errors.priceCadenceTaken',
   MARKET_NOT_FOUND: 'errors.marketNotFound',
+  MARKET_KEY_TAKEN: 'errors.marketKeyTaken',
   REVISION_NOT_FOUND: 'errors.revisionNotFound',
   OFFER_IN_USE: 'errors.offerInUse',
   TRANSLATION_NOT_FOUND: 'errors.translationNotFound',
@@ -311,6 +318,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
         items: [
           { id: 'offers', route: 'offers', icon: Layers },
           { id: 'groups', route: 'groups', icon: LayoutGrid },
+          { id: 'markets', route: 'markets', icon: Globe },
         ],
       },
     ],
@@ -697,3 +705,12 @@ export const HIGHLIGHT_MAX_LENGTH = 200;
 // An offer group's rules (libs/domains/catalog, catalog.constants.ts).
 export const GROUP_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,49}$/;
 export const GROUP_SELECTIONS = ['SINGLE', 'MULTIPLE'] as const;
+
+// A market's rules (libs/domains/catalog, catalog.constants.ts).
+export const MARKET_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
+export const COUNTRY_PATTERN = /^[A-Z]{2}$/;
+export const MAX_COUNTRIES_PER_MARKET = 250;
+// How many country chips a market's row shows before « + N ».
+export const MARKET_COUNTRIES_SHOWN = 6;
+// The unknown region of ISO 3166-1 (user-assigned): no market's country.
+export const UNKNOWN_REGION = 'ZZ';

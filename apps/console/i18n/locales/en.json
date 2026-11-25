@@ -48,7 +48,8 @@
       "roles": "Roles and permissions",
       "organizations": "Organizations and projects",
       "offers": "Offers",
-      "groups": "Groups"
+      "groups": "Groups",
+      "markets": "Markets"
     }
   },
   "overview": {
@@ -225,7 +226,8 @@
     "offerInUse": "This offer was already sold: its group can no longer change.",
     "translationNotFound": "This translation no longer exists.",
     "offerGroupKeyTaken": "A group already has this key.",
-    "offerGroupInUse": "This group holds offers: move them out first."
+    "offerGroupInUse": "This group holds offers: move them out first.",
+    "marketKeyTaken": "A market already has this key."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1353,5 +1355,47 @@
     "lead": "The group is empty. Deleting it cannot be undone.",
     "cancel": "Cancel",
     "submit": "Delete the group"
+  },
+  "markets": {
+    "title": "Markets",
+    "lead": "Countries that share a currency and their own prices. A country belongs to one active market. Without markets, the default prices apply everywhere.",
+    "add": "New market",
+    "empty": {
+      "title": "No market yet",
+      "lead": "Without markets, the default prices apply everywhere. Add one to price some countries in their own currency."
+    },
+    "market": "Market",
+    "countries": "Countries",
+    "currency": "Currency",
+    "status": "Status",
+    "actions": "Actions",
+    "noCountry": "No country",
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit",
+    "editNamed": "Edit {name}",
+    "foot": "A market's currency never changes. Markets are deactivated, not deleted. A market has no language: the visitor's language is chosen apart."
+  },
+  "marketSheet": {
+    "newTitle": "New market",
+    "newLead": "Prices for these countries, in this currency.",
+    "editLead": "{key} · {currency}. Key and currency cannot change.",
+    "close": "Close",
+    "key": "Key",
+    "name": "Name",
+    "keyHint": "It cannot change later.",
+    "countries": "Countries",
+    "addCountry": "Add a country (GB, IE…)",
+    "removeCountry": "Remove {country}",
+    "countriesHint": "A country belongs to one active market.",
+    "clash": "{country} is already in {market} ({key}). Remove it there first, or leave it out here.",
+    "unknown": "Not a country code: {codes}.",
+    "currency": "Currency",
+    "currencyHint": "It never changes once the market exists.",
+    "active": "Active",
+    "activeHint": "An inactive market keeps its prices but sells nowhere; its countries may join another market.",
+    "cancel": "Cancel",
+    "create": "Create market",
+    "save": "Save"
   }
 }
