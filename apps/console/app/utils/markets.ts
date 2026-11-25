@@ -1,5 +1,5 @@
 import { COUNTRY_PATTERN, UNKNOWN_REGION } from '~/console.constants';
-import type { CatalogMarket, CountryClash } from '~/console.types';
+import type { CatalogMarket, CatalogPrice, CountryClash, CoveragePrice } from '~/console.types';
 
 // The countries typed (« gb, IE fr ») as ISO 3166-1 alpha-2 codes, upper case, once each.
 export function parseCountries(typed: string): string[] {
@@ -49,4 +49,33 @@ export function countryClashes(
     );
     return market ? [{ country, market }] : [];
   });
+}
+
+// A price's cadence: its type, interval and interval count.
+const cadence = (price: CatalogPrice) => `${price.type}:${price.interval}:${price.intervalCount}`;
+const byCadence = (a: CoveragePrice, b: CoveragePrice) =>
+  cadenceRank(a.price) - cadenceRank(b.price) || a.price.intervalCount - b.price.intervalCount;
+
+// The prices an offer sells at, as the catalog resolves them (libs/domains/catalog, pricing.ts):
+// per cadence, the market's active price, else the active default price when its currency is the
+// market's, else none. Without a market, the default prices.
+export function coveragePrices(
+  prices: readonly CatalogPrice[],
+  market?: Pick<CatalogMarket, 'key' | 'currency'>,
+): CoveragePrice[] {
+  const active = prices.filter((price) => price.active);
+  return [...new Set(active.map(cadence))]
+    .flatMap((one) => {
+      const ofCadence = active.filter((price) => cadence(price) === one);
+      const fallback = ofCadence.find((price) => price.market === null);
+      if (!market) {
+        return fallback ? [{ price: fallback, fallback: false }] : [];
+      }
+      const own = ofCadence.find((price) => price.market === market.key);
+      if (own) {
+        return [{ price: own, fallback: false }];
+      }
+      return fallback?.currency === market.currency ? [{ price: fallback, fallback: true }] : [];
+    })
+    .toSorted(byCadence);
 }

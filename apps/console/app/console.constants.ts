@@ -80,7 +80,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   group: '/groups/:group',
   markets: '/markets',
   marketNew: '/markets/new',
-  market: '/markets/:market',
+  market: '/markets/:market/edit',
+  marketCoverage: '/markets/coverage',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -714,3 +715,9 @@ export const MAX_COUNTRIES_PER_MARKET = 250;
 export const MARKET_COUNTRIES_SHOWN = 6;
 // The unknown region of ISO 3166-1 (user-assigned): no market's country.
 export const UNKNOWN_REGION = 'ZZ';
+
+// The markets screen's tabs.
+export const MARKET_TABS: readonly PageTab[] = [
+  { id: 'markets', route: 'markets' },
+  { id: 'coverage', route: 'marketCoverage' },
+];

@@ -17,13 +17,7 @@ const edit = (key: string) => host.href('market', { market: key });
 
 <template>
   <div class="flex w-full max-w-270 flex-col gap-5.5">
-    <ConsolePageHeader :title="t('markets.title')" :lead="t('markets.lead')">
-      <template v-if="add && markets?.length" #actions>
-        <Button as-child>
-          <NuxtLink :to="add"><Plus aria-hidden="true" />{{ t('markets.add') }}</NuxtLink>
-        </Button>
-      </template>
-    </ConsolePageHeader>
+    <MarketsHeader tab="markets" :can-add="Boolean(markets?.length)" />
 
     <template v-if="markets">
       <div
