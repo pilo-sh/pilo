@@ -647,7 +647,9 @@ export interface CatalogGroupSummary {
   key: string;
   name: string;
   // SINGLE: one active offer of the group per organization; MULTIPLE: any.
-  selection: 'SINGLE' | 'MULTIPLE';
+  selection: GroupSelection;
+  // SINGLE groups: given to organizations with nothing active in the group.
+  defaultOffer?: { offerKey: string; priceId: string } | null;
 }
 // The offers list's filters: all, or one kind, group (or none) and status.
 export interface OfferFilters {
@@ -769,4 +771,25 @@ export interface TranslationInput {
   shortDescription: string | null;
   description: string | null;
   highlights: string[];
+}
+
+export type GroupSelection = 'SINGLE' | 'MULTIPLE';
+// What POST /v1/admin/catalog/groups takes.
+export interface GroupInput {
+  key: string;
+  name: string;
+  selection: GroupSelection;
+}
+// What PATCH /v1/admin/catalog/groups/:key changes.
+export interface GroupEditInput {
+  name?: string;
+  defaultOffer?: { offerKey: string; priceId: string } | null;
+}
+// A price an offer of a group may be its default at: an offer of the group, a recurring price.
+export interface DefaultOfferChoice {
+  value: string;
+  offerKey: string;
+  priceId: string;
+  offerName: string;
+  price: CatalogPrice;
 }

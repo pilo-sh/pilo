@@ -47,7 +47,8 @@
       "payments": "Paiements",
       "roles": "Rôles et permissions",
       "organizations": "Organisations et projets",
-      "offers": "Offres"
+      "offers": "Offres",
+      "groups": "Groupes"
     }
   },
   "overview": {
@@ -222,7 +223,9 @@
     "marketNotFound": "Ce marché n’existe plus.",
     "revisionNotFound": "Cette révision n’existe plus.",
     "offerInUse": "Cette offre a déjà été vendue : son groupe ne peut plus changer.",
-    "translationNotFound": "Cette traduction n’existe plus."
+    "translationNotFound": "Cette traduction n’existe plus.",
+    "offerGroupKeyTaken": "Un groupe a déjà cette clé.",
+    "offerGroupInUse": "Ce groupe contient des offres : sortez-les d’abord."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1293,5 +1296,62 @@
     "remove": "Retirer la traduction",
     "cancel": "Annuler",
     "save": "Enregistrer"
+  },
+  "groups": {
+    "title": "Groupes",
+    "lead": "Des offres qui vont ensemble. Dans un groupe à une offre à la fois, une organisation n’a qu’une offre active : en acheter une autre la remplace.",
+    "add": "Nouveau groupe",
+    "empty": {
+      "title": "Aucun groupe pour l’instant",
+      "lead": "Un groupe réunit des offres : une à la fois pour les formules, plusieurs pour les options et services."
+    },
+    "group": "Groupe",
+    "selection": "Sélection",
+    "offers": "Offres",
+    "defaultOffer": "Offre par défaut",
+    "actions": "Actions",
+    "selections": {
+      "SINGLE": "Une à la fois",
+      "MULTIPLE": "Plusieurs"
+    },
+    "selectionsLower": {
+      "SINGLE": "une offre à la fois",
+      "MULTIPLE": "plusieurs offres"
+    },
+    "noOffer": "Aucune offre pour l’instant",
+    "singleOnly": "Seulement pour les groupes à une offre à la fois",
+    "edit": "Modifier",
+    "editNamed": "Modifier {name}",
+    "delete": "Supprimer",
+    "deleteNamed": "Supprimer {name}",
+    "foot": "Une offre rejoint un groupe depuis sa fiche. Un groupe ne se supprime que vide ; sa sélection ne change pas."
+  },
+  "groupSheet": {
+    "newTitle": "Nouveau groupe",
+    "newLead": "Les offres le rejoignent depuis leur fiche.",
+    "editLead": "{key} · {selection}. La clé et la sélection ne changent pas.",
+    "close": "Fermer",
+    "key": "Clé",
+    "name": "Nom",
+    "keyHint": "En minuscules. Elle ne change plus ensuite.",
+    "selection": "Sélection",
+    "selectionLeads": {
+      "SINGLE": "Une organisation a une seule offre active du groupe. En acheter une autre la remplace. Convient aux formules.",
+      "MULTIPLE": "Les offres du groupe se cumulent. Convient aux options et services."
+    },
+    "selectionHint": "Elle ne change plus ensuite.",
+    "defaultLater": "L’offre par défaut se choisit ensuite, parmi celles du groupe, dès qu’une a un prix récurrent.",
+    "defaultHint": "L’offre qu’une organisation reçoit quand elle n’a aucune offre du groupe. Un prix récurrent d’une offre du groupe.",
+    "noChoice": "Aucune offre du groupe n’a encore de prix récurrent.",
+    "noDefault": "Pas d’offre par défaut",
+    "cancel": "Annuler",
+    "create": "Créer le groupe",
+    "save": "Enregistrer"
+  },
+  "groupDelete": {
+    "title": "Supprimer {name} ?",
+    "lead": "Le groupe est vide. La suppression est définitive.",
+    "cancel": "Annuler",
+    "submit": "Supprimer le groupe"
   }
 }

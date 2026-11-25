@@ -47,7 +47,8 @@
       "payments": "Payments",
       "roles": "Roles and permissions",
       "organizations": "Organizations and projects",
-      "offers": "Offers"
+      "offers": "Offers",
+      "groups": "Groups"
     }
   },
   "overview": {
@@ -222,7 +223,9 @@
     "marketNotFound": "This market no longer exists.",
     "revisionNotFound": "This revision no longer exists.",
     "offerInUse": "This offer was already sold: its group can no longer change.",
-    "translationNotFound": "This translation no longer exists."
+    "translationNotFound": "This translation no longer exists.",
+    "offerGroupKeyTaken": "A group already has this key.",
+    "offerGroupInUse": "This group holds offers: move them out first."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1293,5 +1296,62 @@
     "remove": "Remove the translation",
     "cancel": "Cancel",
     "save": "Save"
+  },
+  "groups": {
+    "title": "Groups",
+    "lead": "Offers that go together. In a one-at-a-time group, an organization holds a single active offer: buying another replaces it.",
+    "add": "New group",
+    "empty": {
+      "title": "No group yet",
+      "lead": "A group puts offers together: one at a time for plans, several for add-ons and services."
+    },
+    "group": "Group",
+    "selection": "Selection",
+    "offers": "Offers",
+    "defaultOffer": "Default offer",
+    "actions": "Actions",
+    "selections": {
+      "SINGLE": "One at a time",
+      "MULTIPLE": "Several"
+    },
+    "selectionsLower": {
+      "SINGLE": "one offer at a time",
+      "MULTIPLE": "several offers"
+    },
+    "noOffer": "No offer yet",
+    "singleOnly": "Only for one-at-a-time groups",
+    "edit": "Edit",
+    "editNamed": "Edit {name}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}",
+    "foot": "Offers are put in a group from the offer. A group is deleted only when it is empty; its selection cannot change."
+  },
+  "groupSheet": {
+    "newTitle": "New group",
+    "newLead": "Offers join it from their own page.",
+    "editLead": "{key} · {selection}. Key and selection cannot change.",
+    "close": "Close",
+    "key": "Key",
+    "name": "Name",
+    "keyHint": "Lower case. It cannot change later.",
+    "selection": "Selection",
+    "selectionLeads": {
+      "SINGLE": "An organization holds one active offer of the group. Buying another replaces it. Fits plans.",
+      "MULTIPLE": "Offers of the group stack. Fits add-ons and services."
+    },
+    "selectionHint": "It cannot change later.",
+    "defaultLater": "The default offer is chosen afterwards, from the group, once it holds an offer with a recurring price.",
+    "defaultHint": "The offer an organization gets when it has none of this group. A recurring price of an offer already in the group.",
+    "noChoice": "No offer of the group has a recurring price yet.",
+    "noDefault": "No default offer",
+    "cancel": "Cancel",
+    "create": "Create group",
+    "save": "Save"
+  },
+  "groupDelete": {
+    "title": "Delete {name}?",
+    "lead": "The group is empty. Deleting it cannot be undone.",
+    "cancel": "Cancel",
+    "submit": "Delete the group"
   }
 }
