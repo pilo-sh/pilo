@@ -1,6 +1,7 @@
 import {
   CreditCard,
   Folder,
+  ChartNoAxesColumn,
   Globe,
   KeyRound,
   Layers,
@@ -83,6 +84,9 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   market: '/markets/:market/edit',
   marketCoverage: '/markets/coverage',
   catalogSettings: '/catalog/settings',
+  meters: '/usage/meters',
+  meterNew: '/usage/meters/new',
+  meter: '/usage/meters/:meter/edit',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -132,6 +136,7 @@ export const ADMIN_API = {
   catalogMarkets: '/v1/admin/catalog/markets',
   catalogGroups: '/v1/admin/catalog/groups',
   catalogSettings: '/v1/admin/catalog/settings',
+  usageMeters: '/v1/admin/usage/meters',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
@@ -231,6 +236,8 @@ const MANAGE_CATALOG: readonly string[] = [
   'market',
   'catalogSettingsEdit',
 ];
+// Declaring and changing meters needs `admin.usage.manage`: owners and admins.
+const MANAGE_USAGE: readonly string[] = ['meterNew', 'meter'];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
@@ -255,6 +262,7 @@ export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>>
     ...MANAGE_EMAILS,
     ...MANAGE_ROLES,
     ...MANAGE_CATALOG,
+    ...MANAGE_USAGE,
     ...MANAGE_ORGANIZATIONS,
   ],
 };
@@ -302,6 +310,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PROVIDER_PRICE_NOT_FOUND: 'errors.providerPriceNotFound',
   PRICE_NOT_FOUND: 'errors.catalogPriceNotFound',
   PRICE_MAPPING_NOT_FOUND: 'errors.priceMappingNotFound',
+  METER_KEY_TAKEN: 'errors.meterKeyTaken',
+  METER_NOT_FOUND: 'errors.meterNotFound',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -324,6 +334,10 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
           { id: 'markets', route: 'markets', icon: Globe },
           { id: 'catalogSettings', route: 'catalogSettings', icon: Settings },
         ],
+      },
+      {
+        id: 'usage',
+        items: [{ id: 'meters', route: 'meters', icon: ChartNoAxesColumn }],
       },
     ],
   },
@@ -729,3 +743,7 @@ export const MARKET_TABS: readonly PageTab[] = [
 export const CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
 export const LOCALE_PATTERN = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 export const MAX_SUPPORTED_LOCALES = 50;
+
+// A meter's rules (libs/domains/usage, usage.constants.ts); its key follows METER_KEY_PATTERN.
+export const METER_UNIT_MAX_LENGTH = 30;
+export const METER_DESCRIPTION_MAX_LENGTH = 300;

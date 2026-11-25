@@ -839,3 +839,24 @@ export interface CatalogSettings extends CatalogLocales {
 }
 // What PUT /v1/admin/catalog/settings changes; fields left out keep their value.
 export type CatalogSettingsInput = Partial<Omit<CatalogSettings, 'updatedAt'>>;
+
+// A meter as GET /v1/admin/usage/meters answers it: what the product reports, in a unit.
+export interface UsageMeter {
+  key: string;
+  unit: string;
+  description: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+// What POST /v1/admin/usage/meters takes.
+export interface MeterInput {
+  key: string;
+  unit: string;
+  description: string | null;
+}
+// What PATCH /v1/admin/usage/meters/:key changes; its key and unit never change.
+export interface MeterEditInput {
+  description?: string | null;
+  active?: boolean;
+}

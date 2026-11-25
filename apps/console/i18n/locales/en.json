@@ -36,7 +36,8 @@
       "instance": "Instance",
       "access": "Access",
       "account": "Your account",
-      "catalog": "Catalog"
+      "catalog": "Catalog",
+      "usage": "Usage"
     },
     "items": {
       "signIn": "Sign-in",
@@ -50,7 +51,8 @@
       "offers": "Offers",
       "groups": "Groups",
       "markets": "Markets",
-      "catalogSettings": "Settings"
+      "catalogSettings": "Settings",
+      "meters": "Meters"
     }
   },
   "overview": {
@@ -228,7 +230,9 @@
     "translationNotFound": "This translation no longer exists.",
     "offerGroupKeyTaken": "A group already has this key.",
     "offerGroupInUse": "This group holds offers: move them out first.",
-    "marketKeyTaken": "A market already has this key."
+    "marketKeyTaken": "A market already has this key.",
+    "meterKeyTaken": "A meter already has this key.",
+    "meterNotFound": "This meter no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1449,5 +1453,55 @@
     "save": "Save",
     "saved": "Settings saved.",
     "unchanged": "Nothing has changed."
+  },
+  "meters": {
+    "title": "Meters",
+    "lead": "What your product reports as usage. A meter only counts: what it costs in credits is set in Pricing versions.",
+    "add": "New meter",
+    "meter": "Meter",
+    "unit": "Unit",
+    "status": "Status",
+    "actions": "Actions",
+    "noDescription": "No description",
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit",
+    "editNamed": "Edit {key}",
+    "foot": "Meters are never deleted. An inactive meter refuses new events: the reporting backend gets UNKNOWN_METER.",
+    "empty": {
+      "title": "Charge for what your customers use",
+      "lead": "Usage is optional. Declare what your product counts, link the backend that reports it, then set what each unit costs in credits.",
+      "add": "Create the first meter",
+      "steps": {
+        "meter": {
+          "title": "A meter",
+          "example": "api.calls, in calls"
+        },
+        "source": {
+          "title": "A source",
+          "example": "your backend and its API key"
+        },
+        "pricing": {
+          "title": "A pricing version",
+          "example": "0.01 credit per call"
+        }
+      }
+    }
+  },
+  "meterSheet": {
+    "newTitle": "New meter",
+    "newLead": "What your product counts, in one unit.",
+    "editLead": "Counted in {unit}. Key and unit cannot change.",
+    "close": "Close",
+    "key": "Key",
+    "unit": "Unit",
+    "keyHint": "Lower case (api.calls, ai.tokens). Neither changes later.",
+    "description": "Description",
+    "descriptionHint": "What one unit is, for whoever sets prices.",
+    "active": "Active",
+    "activeHint": "An inactive meter refuses new events; the reporting backend gets UNKNOWN_METER.",
+    "cancel": "Cancel",
+    "create": "Create meter",
+    "save": "Save"
   }
 }
