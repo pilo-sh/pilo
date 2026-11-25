@@ -36,7 +36,8 @@
       "instance": "Instance",
       "access": "Accès",
       "account": "Votre compte",
-      "catalog": "Catalogue"
+      "catalog": "Catalogue",
+      "usage": "Usage"
     },
     "items": {
       "signIn": "Connexion",
@@ -50,7 +51,8 @@
       "offers": "Offres",
       "groups": "Groupes",
       "markets": "Marchés",
-      "catalogSettings": "Réglages"
+      "catalogSettings": "Réglages",
+      "meters": "Compteurs"
     }
   },
   "overview": {
@@ -228,7 +230,9 @@
     "translationNotFound": "Cette traduction n’existe plus.",
     "offerGroupKeyTaken": "Un groupe a déjà cette clé.",
     "offerGroupInUse": "Ce groupe contient des offres : sortez-les d’abord.",
-    "marketKeyTaken": "Un marché a déjà cette clé."
+    "marketKeyTaken": "Un marché a déjà cette clé.",
+    "meterKeyTaken": "Un compteur a déjà cette clé.",
+    "meterNotFound": "Ce compteur n’existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1449,5 +1453,55 @@
     "save": "Enregistrer",
     "saved": "Réglages enregistrés.",
     "unchanged": "Rien n’a changé."
+  },
+  "meters": {
+    "title": "Compteurs",
+    "lead": "Ce que votre produit déclare comme usage. Un compteur ne fait que compter : son coût en crédits se règle dans Versions de tarifs.",
+    "add": "Nouveau compteur",
+    "meter": "Compteur",
+    "unit": "Unité",
+    "status": "Statut",
+    "actions": "Actions",
+    "noDescription": "Pas de description",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "edit": "Modifier",
+    "editNamed": "Modifier {key}",
+    "foot": "Un compteur ne se supprime jamais. Un compteur inactif refuse les nouveaux événements : le backend qui les envoie reçoit UNKNOWN_METER.",
+    "empty": {
+      "title": "Facturez ce que vos clients consomment",
+      "lead": "L’usage est facultatif. Déclarez ce que votre produit compte, reliez le backend qui l’envoie, puis fixez le coût de chaque unité en crédits.",
+      "add": "Créer le premier compteur",
+      "steps": {
+        "meter": {
+          "title": "Un compteur",
+          "example": "api.calls, en appels"
+        },
+        "source": {
+          "title": "Une source",
+          "example": "votre backend et sa clé d’API"
+        },
+        "pricing": {
+          "title": "Une version de tarifs",
+          "example": "0,01 crédit par appel"
+        }
+      }
+    }
+  },
+  "meterSheet": {
+    "newTitle": "Nouveau compteur",
+    "newLead": "Ce que votre produit compte, dans une unité.",
+    "editLead": "Compté en {unit}. La clé et l’unité ne changent pas.",
+    "close": "Fermer",
+    "key": "Clé",
+    "unit": "Unité",
+    "keyHint": "En minuscules (api.calls, ai.tokens). Ni l’une ni l’autre ne changent ensuite.",
+    "description": "Description",
+    "descriptionHint": "Ce qu’est une unité, pour qui fixe les prix.",
+    "active": "Actif",
+    "activeHint": "Un compteur inactif refuse les nouveaux événements ; le backend qui les envoie reçoit UNKNOWN_METER.",
+    "cancel": "Annuler",
+    "create": "Créer le compteur",
+    "save": "Enregistrer"
   }
 }
