@@ -860,3 +860,30 @@ export interface MeterEditInput {
   description?: string | null;
   active?: boolean;
 }
+
+// A usage source as GET /v1/admin/usage/sources answers it: a backend reporting usage, with the
+// API keys it reports with (their ids).
+export interface UsageSource {
+  key: string;
+  displayName: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+  credentials: string[];
+}
+// What POST /v1/admin/usage/sources takes.
+export interface SourceInput {
+  key: string;
+  displayName: string;
+}
+// What PATCH /v1/admin/usage/sources/:key changes; its key never changes.
+export interface SourceEditInput {
+  displayName?: string;
+  active?: boolean;
+}
+// A key a source reports with, as its row shows it: unknown when the key is no longer listed.
+export interface SourceKey {
+  id: string;
+  key?: InstanceApiKey;
+  state: ApiKeyState | 'unknown';
+}

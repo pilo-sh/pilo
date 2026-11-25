@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue';
 import { Button } from '~/components/trame/ui/button';
-import { API_KEY_SCOPES_SHOWN, HOUR_MS, MINUTE_MS } from '~/console.constants';
+import { API_KEY_SCOPES_SHOWN } from '~/console.constants';
 import type { ApiKeyRow, InstanceApiKey } from '~/console.types';
 
 // The instance's API keys, newest first: every role sees them; owners and admins create and revoke
@@ -14,28 +14,11 @@ const { session } = useAdminSession();
 const { apiKeys, refresh } = useApiKeys();
 onMounted(() => void refresh());
 
-const day = (at: Date) =>
-  new Intl.DateTimeFormat(locale.value, {
-    day: 'numeric',
-    month: 'short',
-    ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
-  }).format(at);
+const day = (at: Date) => shortDay(at, locale.value);
 
 // Minutes or hours ago within the day, the date before.
-function lastUsed(key: InstanceApiKey, now: Date): string | undefined {
-  if (!key.lastUsedAt) {
-    return undefined;
-  }
-  const at = new Date(key.lastUsedAt);
-  const ago = now.getTime() - at.getTime();
-  const relative = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto', style: 'short' });
-  if (ago < HOUR_MS) {
-    return relative.format(-Math.max(1, Math.round(ago / MINUTE_MS)), 'minute');
-  }
-  return at.toDateString() === now.toDateString()
-    ? relative.format(-Math.round(ago / HOUR_MS), 'hour')
-    : day(at);
-}
+const lastUsed = (key: InstanceApiKey, now: Date) =>
+  key.lastUsedAt ? usedAgo(key.lastUsedAt, locale.value, now) : undefined;
 
 // Until when an active key runs, or since when a revoked one stopped.
 function since(key: InstanceApiKey, state: ApiKeyRow['state']): string | undefined {

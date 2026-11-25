@@ -52,7 +52,8 @@
       "groups": "Groupes",
       "markets": "Marchés",
       "catalogSettings": "Réglages",
-      "meters": "Compteurs"
+      "meters": "Compteurs",
+      "sources": "Sources"
     }
   },
   "overview": {
@@ -232,7 +233,10 @@
     "offerGroupInUse": "Ce groupe contient des offres : sortez-les d’abord.",
     "marketKeyTaken": "Un marché a déjà cette clé.",
     "meterKeyTaken": "Un compteur a déjà cette clé.",
-    "meterNotFound": "Ce compteur n’existe plus."
+    "meterNotFound": "Ce compteur n’existe plus.",
+    "sourceKeyTaken": "Une source a déjà cette clé.",
+    "sourceNotFound": "Cette source n’existe plus.",
+    "apiKeyAlreadyLinked": "Cette clé d’API sert déjà une autre source."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1502,6 +1506,61 @@
     "activeHint": "Un compteur inactif refuse les nouveaux événements ; le backend qui les envoie reçoit UNKNOWN_METER.",
     "cancel": "Annuler",
     "create": "Créer le compteur",
+    "save": "Enregistrer"
+  },
+  "sources": {
+    "title": "Sources",
+    "lead": "Les backends autorisés à déclarer de l’usage. Chacun le fait avec ses propres clés d’API ; une clé ne sert qu’une source.",
+    "add": "Nouvelle source",
+    "source": "Source",
+    "status": "Statut",
+    "actions": "Actions",
+    "active": "Active",
+    "inactive": "Inactive",
+    "manage": "Gérer",
+    "manageNamed": "Gérer {name}",
+    "empty": {
+      "title": "Aucune source pour l’instant",
+      "lead": "Une source est un backend qui déclare de l’usage, comme votre app ou un worker. Enregistrez-la, puis reliez la clé d’API qu’elle utilise."
+    },
+    "rotate": "Pour changer de clé : reliez la nouvelle, passez le backend dessus, puis révoquez l’ancienne dans Clés API dès que la nouvelle apparaît comme utilisée. « Utilisée » vaut pour tout usage de la clé, pas seulement les déclarations d’usage.",
+    "keys": {
+      "title": "Clés de déclaration",
+      "none": "Aucune clé : cette source ne peut rien déclarer",
+      "used": "utilisée {when}",
+      "neverUsed": "jamais utilisée",
+      "lastUsed": "{state} · dernière utilisation {when}",
+      "unknown": "Clé supprimée",
+      "states": {
+        "revoked": "révoquée",
+        "expired": "expirée",
+        "unknown": "plus listée"
+      }
+    }
+  },
+  "sourceSheet": {
+    "newTitle": "Nouvelle source",
+    "newLead": "Un backend qui déclare de l’usage.",
+    "editLead": "{key}. La clé ne change pas.",
+    "close": "Fermer",
+    "key": "Clé",
+    "keyHint": "En minuscules (app, ai-worker). Elle ne change plus ensuite.",
+    "name": "Nom",
+    "namePlaceholder": "Backend de l’app",
+    "active": "Active",
+    "activeHint": "Une source inactive ne peut rien déclarer ; ses clés restent reliées.",
+    "keys": {
+      "title": "Clés de déclaration",
+      "lead": "Les clés d’API avec lesquelles ce backend déclare l’usage. Elles ont besoin du scope {scope} ; relier ou retirer une clé s’applique tout de suite.",
+      "withdraw": "Retirer",
+      "withdrawNamed": "Retirer {name}",
+      "choose": "Choisir une clé à relier",
+      "link": "Relier",
+      "noneToLink": "Aucune clé active avec le scope {scope} n’est libre. Créez-en une dans",
+      "apiKeys": "Clés API"
+    },
+    "cancel": "Annuler",
+    "create": "Créer la source",
     "save": "Enregistrer"
   }
 }

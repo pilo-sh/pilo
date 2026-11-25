@@ -2,6 +2,7 @@ import {
   CreditCard,
   Folder,
   ChartNoAxesColumn,
+  Database,
   Globe,
   KeyRound,
   Layers,
@@ -87,6 +88,9 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   meters: '/usage/meters',
   meterNew: '/usage/meters/new',
   meter: '/usage/meters/:meter/edit',
+  sources: '/usage/sources',
+  sourceNew: '/usage/sources/new',
+  source: '/usage/sources/:source/edit',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -137,6 +141,7 @@ export const ADMIN_API = {
   catalogGroups: '/v1/admin/catalog/groups',
   catalogSettings: '/v1/admin/catalog/settings',
   usageMeters: '/v1/admin/usage/meters',
+  usageSources: '/v1/admin/usage/sources',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
@@ -236,8 +241,8 @@ const MANAGE_CATALOG: readonly string[] = [
   'market',
   'catalogSettingsEdit',
 ];
-// Declaring and changing meters needs `admin.usage.manage`: owners and admins.
-const MANAGE_USAGE: readonly string[] = ['meterNew', 'meter'];
+// Declaring and changing meters and sources needs `admin.usage.manage`: owners and admins.
+const MANAGE_USAGE: readonly string[] = ['meterNew', 'meter', 'sourceNew', 'source'];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
@@ -312,6 +317,9 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PRICE_MAPPING_NOT_FOUND: 'errors.priceMappingNotFound',
   METER_KEY_TAKEN: 'errors.meterKeyTaken',
   METER_NOT_FOUND: 'errors.meterNotFound',
+  USAGE_SOURCE_KEY_TAKEN: 'errors.sourceKeyTaken',
+  USAGE_SOURCE_NOT_FOUND: 'errors.sourceNotFound',
+  API_KEY_ALREADY_LINKED: 'errors.apiKeyAlreadyLinked',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -337,7 +345,10 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
       },
       {
         id: 'usage',
-        items: [{ id: 'meters', route: 'meters', icon: ChartNoAxesColumn }],
+        items: [
+          { id: 'meters', route: 'meters', icon: ChartNoAxesColumn },
+          { id: 'sources', route: 'sources', icon: Database },
+        ],
       },
     ],
   },
@@ -747,3 +758,8 @@ export const MAX_SUPPORTED_LOCALES = 50;
 // A meter's rules (libs/domains/usage, usage.constants.ts); its key follows METER_KEY_PATTERN.
 export const METER_UNIT_MAX_LENGTH = 30;
 export const METER_DESCRIPTION_MAX_LENGTH = 300;
+// A usage source's rules (libs/domains/usage, usage.constants.ts), and the scope a key needs to
+// report usage (libs/shared/http, http.constants.ts).
+export const SOURCE_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,49}$/;
+export const SOURCE_NAME_MAX_LENGTH = 100;
+export const USAGE_REPORT_SCOPE = 'usage.write';
