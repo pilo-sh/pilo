@@ -54,7 +54,8 @@
       "catalogSettings": "Settings",
       "meters": "Meters",
       "sources": "Sources",
-      "pricing": "Pricing versions"
+      "pricing": "Pricing versions",
+      "usageSettings": "Usage settings"
     }
   },
   "overview": {
@@ -1627,5 +1628,45 @@
     "lead": "It applies to every event received from now on. Version {number} never changes afterwards: to go back, publish a new version.",
     "cancel": "Cancel",
     "submit": "Publish version {number}"
+  },
+  "usageSettings": {
+    "title": "Usage settings",
+    "lead": "How credits are named and spent.",
+    "credits": {
+      "title": "Credits",
+      "lead": "The name customers see for their balance.",
+      "unitName": "Unit name"
+    },
+    "policy": {
+      "title": "When the balance runs out",
+      "lead": "What happens when a reservation asks for more credits than are available.",
+      "DENY_OVER_AVAILABLE": {
+        "title": "Refuse",
+        "lead": "The reservation is refused. The customer cannot go below zero."
+      },
+      "ALLOW_DEBT": {
+        "title": "Allow a debt",
+        "lead": "The reservation goes through, up to a debt limit. The debt is taken from the next credits."
+      },
+      "debtLimit": "Debt limit",
+      "after": "Usage recorded after the fact is always kept, even beyond the limit: it becomes a debt."
+    },
+    "reservations": {
+      "title": "Reservations",
+      "lead": "How long credits stay held for an operation in progress.",
+      "defaultTtl": "Default",
+      "maxTtl": "Maximum",
+      "unit": "Unit of the {field} duration",
+      "hint": "Between 1 minute and 7 days; the default at most the maximum."
+    },
+    "units": {
+      "minutes": "minute | minute | minutes",
+      "hours": "hour | hour | hours",
+      "days": "day | day | days"
+    },
+    "defaultOverMax": "The default duration is longer than the maximum.",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "unchanged": "Nothing has changed."
   }
 }
