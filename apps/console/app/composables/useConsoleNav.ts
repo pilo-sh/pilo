@@ -22,7 +22,7 @@ export function useConsoleNav() {
       const groups = section.groups
         .map((group) => ({
           id: group.id,
-          label: t(`nav.groups.${group.id}`),
+          label: group.unlabelled ? undefined : t(`nav.groups.${group.id}`),
           items: group.items.flatMap((item) => {
             const to = host.href(item.route);
             return to

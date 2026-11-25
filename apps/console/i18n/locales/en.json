@@ -25,12 +25,14 @@
     "sections": {
       "overview": "Overview",
       "settings": "Settings",
-      "offers": "Offers"
+      "offers": "Offers",
+      "customers": "Customers"
     },
     "rail": {
       "overview": "Overview",
       "settings": "Settings",
-      "offers": "Offers"
+      "offers": "Offers",
+      "customers": "Customers"
     },
     "groups": {
       "instance": "Instance",
@@ -55,7 +57,8 @@
       "meters": "Meters",
       "sources": "Sources",
       "pricing": "Pricing versions",
-      "usageSettings": "Usage settings"
+      "usageSettings": "Usage settings",
+      "accounts": "Accounts"
     }
   },
   "overview": {
@@ -238,7 +241,8 @@
     "meterNotFound": "This meter no longer exists.",
     "sourceKeyTaken": "A source already has this key.",
     "sourceNotFound": "This source no longer exists.",
-    "apiKeyAlreadyLinked": "This API key already reports for another source."
+    "apiKeyAlreadyLinked": "This API key already reports for another source.",
+    "accountNotFound": "No account found."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1668,5 +1672,30 @@
     "save": "Save",
     "saved": "Settings saved.",
     "unchanged": "Nothing has changed."
+  },
+  "accounts": {
+    "title": "Accounts",
+    "lead": "Find an account by its email to see it and give it access.",
+    "email": "Email",
+    "find": "Find",
+    "hint": "The exact email address.",
+    "emailRequired": "Type an email address.",
+    "emailInvalid": "This is not an email address.",
+    "none": "No account uses {email}.",
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "access": {
+      "GRANTED": "Access given",
+      "WAITLIST": "Waitlist"
+    },
+    "id": "Account id",
+    "language": "Language",
+    "created": "Created",
+    "accessTitle": "Access",
+    "accessLead": {
+      "GRANTED": "The account can use the product.",
+      "WAITLIST": "On the waitlist, the account can sign in but not use the product."
+    },
+    "giveAccess": "Give access"
   }
 }

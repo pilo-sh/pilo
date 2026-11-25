@@ -25,12 +25,14 @@
     "sections": {
       "overview": "Vue d’ensemble",
       "settings": "Paramètres",
-      "offers": "Offres"
+      "offers": "Offres",
+      "customers": "Clients"
     },
     "rail": {
       "overview": "Aperçu",
       "settings": "Réglages",
-      "offers": "Offres"
+      "offers": "Offres",
+      "customers": "Clients"
     },
     "groups": {
       "instance": "Instance",
@@ -55,7 +57,8 @@
       "meters": "Compteurs",
       "sources": "Sources",
       "pricing": "Versions de tarifs",
-      "usageSettings": "Réglages d’usage"
+      "usageSettings": "Réglages d’usage",
+      "accounts": "Comptes"
     }
   },
   "overview": {
@@ -238,7 +241,8 @@
     "meterNotFound": "Ce compteur n’existe plus.",
     "sourceKeyTaken": "Une source a déjà cette clé.",
     "sourceNotFound": "Cette source n’existe plus.",
-    "apiKeyAlreadyLinked": "Cette clé d’API sert déjà une autre source."
+    "apiKeyAlreadyLinked": "Cette clé d’API sert déjà une autre source.",
+    "accountNotFound": "Compte introuvable."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1668,5 +1672,30 @@
     "save": "Enregistrer",
     "saved": "Réglages enregistrés.",
     "unchanged": "Rien n’a changé."
+  },
+  "accounts": {
+    "title": "Comptes",
+    "lead": "Retrouvez un compte par son e-mail pour le consulter et lui donner l’accès.",
+    "email": "E-mail",
+    "find": "Chercher",
+    "hint": "L’adresse e-mail exacte.",
+    "emailRequired": "Saisissez une adresse e-mail.",
+    "emailInvalid": "Ce n’est pas une adresse e-mail.",
+    "none": "Aucun compte n’utilise {email}.",
+    "verified": "Vérifié",
+    "unverified": "Non vérifié",
+    "access": {
+      "GRANTED": "Accès donné",
+      "WAITLIST": "Liste d’attente"
+    },
+    "id": "Id du compte",
+    "language": "Langue",
+    "created": "Créé le",
+    "accessTitle": "Accès",
+    "accessLead": {
+      "GRANTED": "Le compte peut utiliser le produit.",
+      "WAITLIST": "Sur la liste d’attente, le compte peut se connecter mais pas utiliser le produit."
+    },
+    "giveAccess": "Donner l’accès"
   }
 }

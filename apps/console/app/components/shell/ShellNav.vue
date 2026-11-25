@@ -28,7 +28,9 @@ const { matches } = useConsoleNav();
     </div>
     <nav class="flex flex-col gap-4" :aria-label="section.label">
       <div v-for="group in section.groups" :key="group.id" class="flex flex-col gap-0.5">
-        <div class="pb-1 pl-2 text-xs leading-[1.45] text-muted-foreground">{{ group.label }}</div>
+        <div v-if="group.label" class="pb-1 pl-2 text-xs leading-[1.45] text-muted-foreground">
+          {{ group.label }}
+        </div>
         <NuxtLink
           v-for="item in group.items"
           :key="item.id"
