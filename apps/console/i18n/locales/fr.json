@@ -1374,7 +1374,11 @@
     "inactive": "Inactif",
     "edit": "Modifier",
     "editNamed": "Modifier {name}",
-    "foot": "La devise d’un marché ne change jamais. Un marché se désactive, il ne se supprime pas. Un marché n’a pas de langue : celle du visiteur se choisit à part."
+    "foot": "La devise d’un marché ne change jamais. Un marché se désactive, il ne se supprime pas. Un marché n’a pas de langue : celle du visiteur se choisit à part.",
+    "tabs": {
+      "markets": "Marchés",
+      "coverage": "Couverture"
+    }
   },
   "marketSheet": {
     "newTitle": "Nouveau marché",
@@ -1397,5 +1401,18 @@
     "cancel": "Annuler",
     "create": "Créer le marché",
     "save": "Enregistrer"
+  },
+  "coverage": {
+    "lead": "Quelles offres s’achètent dans chaque marché, et à quel prix. Un marché sans prix propre utilise le prix par défaut, dans sa devise seulement.",
+    "noOffer": "Aucune offre active pour l’instant.",
+    "offer": "Offre",
+    "default": "Par défaut",
+    "allCountries": "Tous les pays",
+    "inactive": "inactif",
+    "notAvailable": "Non disponible",
+    "usesDefault": "Utilise le prix par défaut",
+    "restDefault": "et le prix par défaut {prices}",
+    "notPayable": "Non payable",
+    "foot": "« Non payable » : aucun prix du prestataire de paiement n’est lié (Réglages › Paiements › Prix) ; un admin peut quand même l’attribuer. Cliquez sur une cellule pour ouvrir les prix de l’offre."
   }
 }

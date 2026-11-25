@@ -821,3 +821,9 @@ export interface CountryClash {
   country: string;
   market: CatalogMarket;
 }
+
+// A price in a market's coverage cell: the market's own, or the default one it falls back to.
+export interface CoveragePrice {
+  price: CatalogPrice;
+  fallback: boolean;
+}

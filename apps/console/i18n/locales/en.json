@@ -1374,7 +1374,11 @@
     "inactive": "Inactive",
     "edit": "Edit",
     "editNamed": "Edit {name}",
-    "foot": "A market's currency never changes. Markets are deactivated, not deleted. A market has no language: the visitor's language is chosen apart."
+    "foot": "A market's currency never changes. Markets are deactivated, not deleted. A market has no language: the visitor's language is chosen apart.",
+    "tabs": {
+      "markets": "Markets",
+      "coverage": "Coverage"
+    }
   },
   "marketSheet": {
     "newTitle": "New market",
@@ -1397,5 +1401,18 @@
     "cancel": "Cancel",
     "create": "Create market",
     "save": "Save"
+  },
+  "coverage": {
+    "lead": "Which offers can be bought in each market, at which price. A market without its own price uses the default price, in its currency only.",
+    "noOffer": "No active offer yet.",
+    "offer": "Offer",
+    "default": "Default",
+    "allCountries": "All countries",
+    "inactive": "inactive",
+    "notAvailable": "Not available",
+    "usesDefault": "Uses the default price",
+    "restDefault": "and the default {prices}",
+    "notPayable": "Not payable",
+    "foot": "“Not payable”: no payment-provider price is linked (Settings › Payments › Prices); admins can still assign it. Click a cell to open the offer’s prices."
   }
 }
