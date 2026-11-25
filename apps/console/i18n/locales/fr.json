@@ -48,7 +48,8 @@
       "roles": "Rôles et permissions",
       "organizations": "Organisations et projets",
       "offers": "Offres",
-      "groups": "Groupes"
+      "groups": "Groupes",
+      "markets": "Marchés"
     }
   },
   "overview": {
@@ -225,7 +226,8 @@
     "offerInUse": "Cette offre a déjà été vendue : son groupe ne peut plus changer.",
     "translationNotFound": "Cette traduction n’existe plus.",
     "offerGroupKeyTaken": "Un groupe a déjà cette clé.",
-    "offerGroupInUse": "Ce groupe contient des offres : sortez-les d’abord."
+    "offerGroupInUse": "Ce groupe contient des offres : sortez-les d’abord.",
+    "marketKeyTaken": "Un marché a déjà cette clé."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1353,5 +1355,47 @@
     "lead": "Le groupe est vide. La suppression est définitive.",
     "cancel": "Annuler",
     "submit": "Supprimer le groupe"
+  },
+  "markets": {
+    "title": "Marchés",
+    "lead": "Des pays qui partagent une devise et leurs propres prix. Un pays appartient à un seul marché actif. Sans marché, les prix par défaut s’appliquent partout.",
+    "add": "Nouveau marché",
+    "empty": {
+      "title": "Aucun marché pour l’instant",
+      "lead": "Sans marché, les prix par défaut s’appliquent partout. Ajoutez-en un pour fixer les prix de certains pays dans leur devise."
+    },
+    "market": "Marché",
+    "countries": "Pays",
+    "currency": "Devise",
+    "status": "Statut",
+    "actions": "Actions",
+    "noCountry": "Aucun pays",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "edit": "Modifier",
+    "editNamed": "Modifier {name}",
+    "foot": "La devise d’un marché ne change jamais. Un marché se désactive, il ne se supprime pas. Un marché n’a pas de langue : celle du visiteur se choisit à part."
+  },
+  "marketSheet": {
+    "newTitle": "Nouveau marché",
+    "newLead": "Des prix pour ces pays, dans cette devise.",
+    "editLead": "{key} · {currency}. La clé et la devise ne changent pas.",
+    "close": "Fermer",
+    "key": "Clé",
+    "name": "Nom",
+    "keyHint": "Elle ne change plus ensuite.",
+    "countries": "Pays",
+    "addCountry": "Ajouter un pays (GB, IE…)",
+    "removeCountry": "Retirer {country}",
+    "countriesHint": "Un pays appartient à un seul marché actif.",
+    "clash": "{country} est déjà dans {market} ({key}). Retirez-le d’abord de ce marché, ou laissez-le de côté ici.",
+    "unknown": "Pas un code de pays : {codes}.",
+    "currency": "Devise",
+    "currencyHint": "Elle ne change plus une fois le marché créé.",
+    "active": "Actif",
+    "activeHint": "Un marché inactif garde ses prix mais ne vend nulle part ; ses pays peuvent rejoindre un autre marché.",
+    "cancel": "Annuler",
+    "create": "Créer le marché",
+    "save": "Enregistrer"
   }
 }
