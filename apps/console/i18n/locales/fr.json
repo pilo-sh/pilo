@@ -54,7 +54,8 @@
       "catalogSettings": "Réglages",
       "meters": "Compteurs",
       "sources": "Sources",
-      "pricing": "Versions de tarifs"
+      "pricing": "Versions de tarifs",
+      "usageSettings": "Réglages d’usage"
     }
   },
   "overview": {
@@ -1627,5 +1628,45 @@
     "lead": "Elle s’applique à chaque événement reçu à partir de maintenant. La version {number} ne change plus ensuite : pour revenir en arrière, publiez une nouvelle version.",
     "cancel": "Annuler",
     "submit": "Publier la version {number}"
+  },
+  "usageSettings": {
+    "title": "Réglages d’usage",
+    "lead": "Comment les crédits s’appellent et se dépensent.",
+    "credits": {
+      "title": "Crédits",
+      "lead": "Le nom que les clients voient pour leur solde.",
+      "unitName": "Nom de l’unité"
+    },
+    "policy": {
+      "title": "Quand le solde est épuisé",
+      "lead": "Ce qui se passe quand une réservation demande plus de crédits qu’il n’y en a de disponibles.",
+      "DENY_OVER_AVAILABLE": {
+        "title": "Refuser",
+        "lead": "La réservation est refusée. Le client ne peut pas passer sous zéro."
+      },
+      "ALLOW_DEBT": {
+        "title": "Autoriser une dette",
+        "lead": "La réservation passe, jusqu’à une limite de dette. La dette est prise sur les crédits suivants."
+      },
+      "debtLimit": "Limite de dette",
+      "after": "L’usage déclaré après coup est toujours gardé, même au-delà de la limite : il devient une dette."
+    },
+    "reservations": {
+      "title": "Réservations",
+      "lead": "Combien de temps les crédits restent bloqués pour une opération en cours.",
+      "defaultTtl": "Par défaut",
+      "maxTtl": "Maximum",
+      "unit": "Unité de la durée {field}",
+      "hint": "Entre 1 minute et 7 jours ; la durée par défaut au plus égale au maximum."
+    },
+    "units": {
+      "minutes": "minute | minute | minutes",
+      "hours": "heure | heure | heures",
+      "days": "jour | jour | jours"
+    },
+    "defaultOverMax": "La durée par défaut dépasse le maximum.",
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés.",
+    "unchanged": "Rien n’a changé."
   }
 }

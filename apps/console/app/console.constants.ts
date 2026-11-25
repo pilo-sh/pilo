@@ -95,6 +95,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   pricing: '/usage/pricing',
   pricingEdit: '/usage/pricing/edit',
   pricingVersion: '/usage/pricing/versions/:version',
+  usageSettings: '/usage/settings',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -147,6 +148,7 @@ export const ADMIN_API = {
   usageMeters: '/v1/admin/usage/meters',
   usageSources: '/v1/admin/usage/sources',
   usagePricing: '/v1/admin/usage/pricing-versions',
+  usageSettings: '/v1/admin/usage/settings',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
@@ -247,7 +249,14 @@ const MANAGE_CATALOG: readonly string[] = [
   'catalogSettingsEdit',
 ];
 // Declaring and changing meters and sources needs `admin.usage.manage`: owners and admins.
-const MANAGE_USAGE: readonly string[] = ['meterNew', 'meter', 'sourceNew', 'source', 'pricingEdit'];
+const MANAGE_USAGE: readonly string[] = [
+  'meterNew',
+  'meter',
+  'sourceNew',
+  'source',
+  'pricingEdit',
+  'usageSettingsEdit',
+];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
@@ -354,6 +363,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
           { id: 'meters', route: 'meters', icon: ChartNoAxesColumn },
           { id: 'sources', route: 'sources', icon: Database },
           { id: 'pricing', route: 'pricing', icon: History },
+          { id: 'usageSettings', route: 'usageSettings', icon: Settings },
         ],
       },
     ],
@@ -778,3 +788,11 @@ export const RATE_MAX = 1_000_000;
 // A rate in credits per unit: 6 decimals at most.
 export const RATE_PATTERN = /^\d+([.,]\d{1,6})?$/;
 export const PRIORITY_PATTERN = /^-?\d+$/;
+// The usage settings' rules (libs/domains/usage, usage.constants.ts and usage-settings.ts).
+export const USAGE_UNIT_NAME_MAX_LENGTH = 50;
+export const RESERVATION_POLICIES = ['DENY_OVER_AVAILABLE', 'ALLOW_DEBT'] as const;
+export const RESERVATION_TTL_MIN_SECONDS = 60;
+export const RESERVATION_TTL_MAX_SECONDS = 7 * 86_400;
+export const DEBT_LIMIT_MAX = 1_000_000_000;
+// The units a reservation's duration is typed in, in seconds.
+export const DURATION_UNITS = { minutes: 60, hours: 3600, days: 86_400 } as const;

@@ -918,3 +918,32 @@ export interface PricingChange {
   from?: PricingRule;
   to?: PricingRule;
 }
+
+// What a reservation asking for more credits than available meets: a refusal, or a debt up to
+// the limit.
+export type ReservationPolicy = 'DENY_OVER_AVAILABLE' | 'ALLOW_DEBT';
+// The usage settings as GET /v1/admin/usage/settings answers them.
+export interface UsageSettings {
+  unitName: string;
+  reservationPolicy: ReservationPolicy;
+  debtLimit: number;
+  reservationDefaultTtlSeconds: number;
+  reservationMaxTtlSeconds: number;
+  updatedAt: string | null;
+}
+// What PUT /v1/admin/usage/settings changes; fields left out keep their value.
+export type UsageSettingsInput = Partial<Omit<UsageSettings, 'updatedAt'>>;
+// A duration as typed: an amount in a unit.
+export type DurationUnit = 'minutes' | 'hours' | 'days';
+export interface DurationForm {
+  amount: string;
+  unit: DurationUnit;
+}
+// The usage settings as the form holds them, typed.
+export interface UsageSettingsForm {
+  unitName: string;
+  reservationPolicy: ReservationPolicy;
+  debtLimit: string;
+  defaultTtl: DurationForm;
+  maxTtl: DurationForm;
+}
