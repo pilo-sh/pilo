@@ -1,15 +1,27 @@
 <script setup lang="ts">
+import { Button } from '~/components/trame/ui/button';
 import { fieldVariants } from '~/components/trame/ui/lib/controls';
 import type { CatalogOffer } from '~/console.types';
 
 // What customers read on pricing pages, for one revision (the current one first): one row per
 // language of the catalog settings, and any other the revision is translated into. Without a
-// translation, customers see the internal name.
+// translation, customers see the internal name. Owners and admins write or correct each one. The
+// revision shown follows the address (`?revision=`), so a sheet closed comes back to it.
 const props = defineProps<{ offer: CatalogOffer }>();
 const { t, locale } = useI18n();
 const { locales } = useCatalogOffer(() => props.offer.key);
 
-const number = ref(props.offer.currentRevision);
+const route = useRoute();
+const router = useRouter();
+const host = useBlockHost();
+// Under a translation's sheet, the revision is in the path.
+const asked = Number(route.query.revision ?? route.params.revision);
+const number = ref(
+  props.offer.revisions.some((one) => one.number === asked) ? asked : props.offer.currentRevision,
+);
+watch(number, (value) => void router.replace({ query: { ...route.query, revision: value } }));
+const write = (code: string) =>
+  host.href('offerTranslation', { offer: props.offer.key, revision: number.value, locale: code });
 const revisions = computed(() => props.offer.revisions.toSorted((a, b) => b.number - a.number));
 const revision = computed(() => props.offer.revisions.find((one) => one.number === number.value));
 const rows = computed(() =>
@@ -76,7 +88,10 @@ const language = (code: string) => {
             <th scope="col" class="w-24 pr-3 font-medium">
               {{ t('offer.translations.highlights') }}
             </th>
-            <th scope="col" class="w-32 pr-4 font-medium">{{ t('offer.translations.updated') }}</th>
+            <th scope="col" class="w-32 pr-3 font-medium">{{ t('offer.translations.updated') }}</th>
+            <th scope="col" class="w-28 pr-4">
+              <span class="sr-only">{{ t('offer.translations.actions') }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -89,14 +104,34 @@ const language = (code: string) => {
               <td class="pr-3 break-words">{{ row.translation.name }}</td>
               <td class="pr-3 break-words">{{ row.translation.shortDescription ?? '—' }}</td>
               <td class="pr-3 tabular-nums">{{ row.translation.highlights.length }}</td>
-              <td class="pr-4">{{ updated(row.translation.updatedAt) }}</td>
+              <td class="pr-3">{{ updated(row.translation.updatedAt) }}</td>
             </template>
             <template v-else>
               <td class="pr-3 text-muted-foreground">—</td>
               <td class="pr-3 text-muted-foreground">{{ t('offer.translations.missing') }}</td>
               <td class="pr-3 text-muted-foreground">—</td>
-              <td class="pr-4 text-muted-foreground">—</td>
+              <td class="pr-3 text-muted-foreground">—</td>
             </template>
+            <td class="pr-4 text-right">
+              <NuxtLink
+                v-if="write(row.code) && row.translation"
+                :to="write(row.code)!"
+                class="focus-ring rounded-sm font-medium hover:underline"
+                :aria-label="t('offer.translations.editNamed', { language: language(row.code) })"
+              >
+                {{ t('offer.translations.edit') }}
+              </NuxtLink>
+              <Button v-else-if="write(row.code)" variant="outline" size="sm" as-child>
+                <NuxtLink
+                  :to="write(row.code)!"
+                  :aria-label="
+                    t('offer.translations.translateNamed', { language: language(row.code) })
+                  "
+                >
+                  {{ t('offer.translations.translate') }}
+                </NuxtLink>
+              </Button>
+            </td>
           </tr>
         </tbody>
       </table>

@@ -750,3 +750,23 @@ export interface PriceInput {
   interval: PriceInterval | null;
   intervalCount: number;
 }
+
+// What PATCH /v1/admin/catalog/offers/:key changes: its internal name, its group (while never sold).
+export interface OfferEditInput {
+  name?: string;
+  groupKey?: string | null;
+}
+// A translation as typed: the highlights one per line.
+export interface TranslationForm {
+  name: string;
+  shortDescription: string;
+  description: string;
+  highlights: string;
+}
+// What PUT …/revisions/:number/translations/:locale takes.
+export interface TranslationInput {
+  name: string;
+  shortDescription: string | null;
+  description: string | null;
+  highlights: string[];
+}
