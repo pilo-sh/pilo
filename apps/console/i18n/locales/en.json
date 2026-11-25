@@ -53,7 +53,8 @@
       "markets": "Markets",
       "catalogSettings": "Settings",
       "meters": "Meters",
-      "sources": "Sources"
+      "sources": "Sources",
+      "pricing": "Pricing versions"
     }
   },
   "overview": {
@@ -1562,5 +1563,69 @@
     "cancel": "Cancel",
     "create": "Create source",
     "save": "Save"
+  },
+  "pricing": {
+    "title": "Pricing versions",
+    "lead": "How many credits each unit of usage costs. A version never changes: editing the rules publishes the next one, which applies from then on.",
+    "edit": "Edit the rules",
+    "version": "Version {number}",
+    "versionColumn": "Version",
+    "inForce": "In force",
+    "since": "since {date}",
+    "publishedOn": "published {date}",
+    "published": "Published",
+    "rules": "Rules",
+    "meter": "Meter",
+    "when": "When",
+    "rate": "Credits per unit",
+    "priority": "Priority",
+    "anyEvent": "Any event",
+    "noRule": "This version has no rule: every meter costs 0 credits.",
+    "foot": "A rule applies when all its conditions match the event. The rule with the most conditions wins, then the highest priority. A meter with no rule costs 0 credits.",
+    "earlier": "Earlier versions",
+    "view": "View",
+    "viewNamed": "View version {number}",
+    "back": "Pricing versions",
+    "empty": {
+      "title": "No pricing version yet",
+      "lead": "Without one, usage is counted but costs 0 credits. Write the rules: what one unit of each meter costs.",
+      "add": "Write the rules"
+    }
+  },
+  "pricingEditor": {
+    "title": "Edit the rules",
+    "lead": "Starts from version {current}. Publishing creates version {next} with all the rules below; it applies to events from then on.",
+    "leadFirst": "Publishing creates version {next} with the rules below; it applies to events from then on.",
+    "chooseMeter": "Choose a meter",
+    "meterRow": "Meter of rule {row}",
+    "rateRow": "Credits per unit of rule {row}",
+    "priorityRow": "Priority of rule {row}",
+    "removeRow": "Remove rule {row}",
+    "remove": "Remove",
+    "addCondition": "condition",
+    "addConditionRow": "Add a condition to rule {row}",
+    "condition": "Condition of rule {row}, as key = value",
+    "conditionRefused": "A condition reads key = value (model = large).",
+    "removeCondition": "Remove {condition} from rule {row}",
+    "changed": "Changed: {from} → {to}",
+    "new": "New",
+    "addRule": "Add a rule",
+    "changes": "No change from version {current} | 1 change from version {current} | {count} changes from version {current}",
+    "rulesCount": "No rule | 1 rule | {count} rules",
+    "tieRule": "Two rules that could tie are refused at publication.",
+    "ties": "No tie | Two rules could apply to the same event with as many conditions and the same priority: change a priority or a condition. | {count} pairs of rules could apply to the same event with as many conditions and the same priority: change a priority or a condition.",
+    "cancel": "Cancel",
+    "publish": "Publish version {number}"
+  },
+  "pricingPublish": {
+    "title": "Publish version {number}?",
+    "changes": "No change | 1 change | {count} changes",
+    "rate": "{from} → {to} credits per unit",
+    "priority": "priority {from} → {to}",
+    "added": "new, {rate} credits per unit",
+    "removed": "removed",
+    "lead": "It applies to every event received from now on. Version {number} never changes afterwards: to go back, publish a new version.",
+    "cancel": "Cancel",
+    "submit": "Publish version {number}"
   }
 }

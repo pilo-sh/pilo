@@ -3,6 +3,7 @@ import {
   Folder,
   ChartNoAxesColumn,
   Database,
+  History,
   Globe,
   KeyRound,
   Layers,
@@ -91,6 +92,9 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   sources: '/usage/sources',
   sourceNew: '/usage/sources/new',
   source: '/usage/sources/:source/edit',
+  pricing: '/usage/pricing',
+  pricingEdit: '/usage/pricing/edit',
+  pricingVersion: '/usage/pricing/versions/:version',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -142,6 +146,7 @@ export const ADMIN_API = {
   catalogSettings: '/v1/admin/catalog/settings',
   usageMeters: '/v1/admin/usage/meters',
   usageSources: '/v1/admin/usage/sources',
+  usagePricing: '/v1/admin/usage/pricing-versions',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
@@ -242,7 +247,7 @@ const MANAGE_CATALOG: readonly string[] = [
   'catalogSettingsEdit',
 ];
 // Declaring and changing meters and sources needs `admin.usage.manage`: owners and admins.
-const MANAGE_USAGE: readonly string[] = ['meterNew', 'meter', 'sourceNew', 'source'];
+const MANAGE_USAGE: readonly string[] = ['meterNew', 'meter', 'sourceNew', 'source', 'pricingEdit'];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
@@ -348,6 +353,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
         items: [
           { id: 'meters', route: 'meters', icon: ChartNoAxesColumn },
           { id: 'sources', route: 'sources', icon: Database },
+          { id: 'pricing', route: 'pricing', icon: History },
         ],
       },
     ],
@@ -763,3 +769,12 @@ export const METER_DESCRIPTION_MAX_LENGTH = 300;
 export const SOURCE_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,49}$/;
 export const SOURCE_NAME_MAX_LENGTH = 100;
 export const USAGE_REPORT_SCOPE = 'usage.write';
+// A pricing version's rules (libs/domains/usage, usage.constants.ts and pricing-version.ts).
+export const DIMENSION_KEY_PATTERN = /^[a-z][a-z0-9_.-]{0,31}$/;
+export const DIMENSION_VALUE_MAX_LENGTH = 64;
+export const MAX_DIMENSIONS = 10;
+export const MAX_RULES_PER_VERSION = 500;
+export const RATE_MAX = 1_000_000;
+// A rate in credits per unit: 6 decimals at most.
+export const RATE_PATTERN = /^\d+([.,]\d{1,6})?$/;
+export const PRIORITY_PATTERN = /^-?\d+$/;

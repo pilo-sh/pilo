@@ -887,3 +887,34 @@ export interface SourceKey {
   key?: InstanceApiKey;
   state: ApiKeyState | 'unknown';
 }
+
+// A rule of a pricing version: what one unit of a meter costs in credits when the event's
+// dimensions match all of the rule's.
+export interface PricingRule {
+  meter: string;
+  dimensions: Record<string, string>;
+  rate: number;
+  priority: number;
+}
+// A pricing version as GET /v1/admin/usage/pricing-versions answers it; the last one is in force.
+export interface PricingVersion {
+  number: number;
+  rules: PricingRule[];
+  publishedAt: string;
+}
+// A rule as the editor holds it, typed.
+export interface PricingRuleForm {
+  uid: number;
+  meter: string;
+  dimensions: { key: string; value: string }[];
+  rate: string;
+  priority: string;
+}
+// A difference between the version in force and the rules about to be published.
+export interface PricingChange {
+  kind: 'added' | 'removed' | 'changed';
+  meter: string;
+  dimensions: Record<string, string>;
+  from?: PricingRule;
+  to?: PricingRule;
+}
