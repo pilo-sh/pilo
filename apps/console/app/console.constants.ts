@@ -18,6 +18,7 @@ import {
   Users,
 } from '@lucide/vue';
 import type {
+  AccountAccess,
   AdminRole,
   ApiKeyExpiry,
   ApiKeyScopeGroup,
@@ -70,6 +71,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   paymentConnect: '/payments/connect',
   paymentPrices: '/payments/prices',
   organizationSettings: '/organizations',
+  accounts: '/customers/accounts',
   offers: '/offers',
   offerNew: '/offers/new',
   offer: '/offers/:offer',
@@ -149,6 +151,7 @@ export const ADMIN_API = {
   usageSources: '/v1/admin/usage/sources',
   usagePricing: '/v1/admin/usage/pricing-versions',
   usageSettings: '/v1/admin/usage/settings',
+  accounts: '/v1/admin/accounts',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
@@ -260,6 +263,7 @@ const MANAGE_USAGE: readonly string[] = [
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
+const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
   'paymentPriceLink',
@@ -283,6 +287,7 @@ export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>>
     ...MANAGE_CATALOG,
     ...MANAGE_USAGE,
     ...MANAGE_ORGANIZATIONS,
+    ...MANAGE_CUSTOMERS,
   ],
 };
 
@@ -334,6 +339,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   USAGE_SOURCE_KEY_TAKEN: 'errors.sourceKeyTaken',
   USAGE_SOURCE_NOT_FOUND: 'errors.sourceNotFound',
   API_KEY_ALREADY_LINKED: 'errors.apiKeyAlreadyLinked',
+  ACCOUNT_NOT_FOUND: 'errors.accountNotFound',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -343,6 +349,18 @@ export const CONSOLE_LOCALES = ['en', 'fr'] as const;
 // section or its item here.
 export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
   { id: 'overview', icon: PanelsTopLeft, route: 'overview', groups: [] },
+  {
+    id: 'customers',
+    icon: Users,
+    route: 'accounts',
+    groups: [
+      {
+        id: 'customers',
+        unlabelled: true,
+        items: [{ id: 'accounts', route: 'accounts', icon: Users }],
+      },
+    ],
+  },
   {
     id: 'offers',
     icon: ShoppingBag,
@@ -796,3 +814,9 @@ export const RESERVATION_TTL_MAX_SECONDS = 7 * 86_400;
 export const DEBT_LIMIT_MAX = 1_000_000_000;
 // The units a reservation's duration is typed in, in seconds.
 export const DURATION_UNITS = { minutes: 60, hours: 3600, days: 86_400 } as const;
+
+// An account's access to the product (libs/domains/identity, ACCESS_LEVELS), and its pill.
+export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> = {
+  GRANTED: 'success',
+  WAITLIST: 'warning',
+};

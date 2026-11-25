@@ -67,6 +67,8 @@ export interface NavItemDefinition {
 
 export interface NavGroupDefinition {
   id: string;
+  // A group alone in its section needs no title.
+  unlabelled?: boolean;
   items: readonly NavItemDefinition[];
 }
 
@@ -90,7 +92,7 @@ export interface NavItem {
 
 export interface NavGroup {
   id: string;
-  label: string;
+  label?: string;
   items: NavItem[];
 }
 
@@ -946,4 +948,19 @@ export interface UsageSettingsForm {
   debtLimit: string;
   defaultTtl: DurationForm;
   maxTtl: DurationForm;
+}
+
+// An application user's access (libs/domains/identity, ACCESS_LEVELS): granted, or on the waitlist
+// (signs in, cannot use the product).
+export type AccountAccess = 'GRANTED' | 'WAITLIST';
+// An application user as GET /v1/admin/accounts answers it.
+export interface CustomerAccount {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  firstName: string;
+  avatarUrl: string | null;
+  locale: string;
+  access: AccountAccess;
+  createdAt: string;
 }
