@@ -15,6 +15,9 @@ import {
 import type {
   AllocationRow,
   CatalogOffer,
+  CatalogRevision,
+  GrantsForm,
+  RevisionInput,
   EntitlementRow,
   EntitlementType,
   OfferForm,
@@ -87,15 +90,12 @@ function allocationProblem(row: AllocationRow): boolean {
   return row.expiration === 'after' && Number.isNaN(whole(row.days, 1, EXPIRATION_DAYS_MAX));
 }
 
-// What the API would refuse (libs/domains/catalog, offer.ts and offer-revision.ts), by field:
-// `key`, `name`, `entitlement-<i>`, `allocation-<i>`.
-export function offerProblems(form: OfferForm, known: Map<string, EntitlementType>): string[] {
-  const name = form.name.trim();
+// What the API would refuse of a revision's grants (libs/domains/catalog, offer-revision.ts), by
+// row: `entitlement-<i>`, `allocation-<i>`, or `grants` when there are too many.
+export function grantProblems(form: GrantsForm, known: Map<string, EntitlementType>): string[] {
   const keys = form.entitlements.map((row) => row.key.trim());
   const units = form.allocations.map((row) => `${row.unit.trim()}:${row.cadence}`);
   return [
-    ...(OFFER_KEY_PATTERN.test(form.key.trim()) ? [] : ['key']),
-    ...(name && name.length <= OFFER_NAME_MAX_LENGTH ? [] : ['name']),
     ...form.entitlements.flatMap((row, index) =>
       entitlementProblem(row, known) || keys.indexOf(keys[index]!) !== index
         ? [`entitlement-${index}`]
@@ -113,12 +113,19 @@ export function offerProblems(form: OfferForm, known: Map<string, EntitlementTyp
   ];
 }
 
-export function offerInput(form: OfferForm): OfferInput {
+// What the API would refuse of a new offer (libs/domains/catalog, offer.ts), by field: `key`,
+// `name`, then its grants'.
+export function offerProblems(form: OfferForm, known: Map<string, EntitlementType>): string[] {
+  const name = form.name.trim();
+  return [
+    ...(OFFER_KEY_PATTERN.test(form.key.trim()) ? [] : ['key']),
+    ...(name && name.length <= OFFER_NAME_MAX_LENGTH ? [] : ['name']),
+    ...grantProblems(form, known),
+  ];
+}
+
+export function grantsInput(form: GrantsForm): RevisionInput {
   return {
-    key: form.key.trim(),
-    name: form.name.trim(),
-    kind: form.kind,
-    groupKey: form.group || null,
     entitlements: form.entitlements.map((row) => {
       const key = row.key.trim();
       if (row.type === 'boolean') {
@@ -138,5 +145,37 @@ export function offerInput(form: OfferForm): OfferInput {
         expirationDays: credits && row.expiration === 'after' ? Number(row.days.trim()) : null,
       };
     }),
+  };
+}
+
+export function offerInput(form: OfferForm): OfferInput {
+  return {
+    key: form.key.trim(),
+    name: form.name.trim(),
+    kind: form.kind,
+    groupKey: form.group || null,
+    ...grantsInput(form),
+  };
+}
+
+// A revision's grants as rows to edit: what the next revision starts from.
+export function grantsForm(revision: CatalogRevision): GrantsForm {
+  return {
+    entitlements: revision.entitlements.map((grant) => ({
+      key: grant.key,
+      type: grant.type,
+      mode: grant.value === UNLIMITED ? 'UNLIMITED' : grant.mode,
+      value:
+        typeof grant.value === 'boolean' || grant.value === UNLIMITED
+          ? String(grant.value === true)
+          : String(grant.value),
+    })),
+    allocations: revision.allocations.map((grant) => ({
+      unit: grant.unit,
+      amount: String(grant.amount),
+      cadence: grant.cadence,
+      expiration: grant.expiration ?? 'end_of_period',
+      days: grant.expirationDays === null ? '' : String(grant.expirationDays),
+    })),
   };
 }

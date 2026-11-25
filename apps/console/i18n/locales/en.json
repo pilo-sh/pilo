@@ -219,7 +219,8 @@
     "offerGroupNotFound": "This group no longer exists.",
     "offerNotFound": "This offer no longer exists.",
     "priceCadenceTaken": "An active price already has this market and cadence: withdraw it first.",
-    "marketNotFound": "This market no longer exists."
+    "marketNotFound": "This market no longer exists.",
+    "revisionNotFound": "This revision no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1154,7 +1155,10 @@
       "view": "View",
       "viewNumber": "View revision {number}",
       "entitlements": "{count} entitlements | {count} entitlement | {count} entitlements",
-      "allocations": "{count} allocations | {count} allocation | {count} allocations"
+      "allocations": "{count} allocations | {count} allocation | {count} allocations",
+      "publish": "Publish a new revision",
+      "move": "Move customers to revision {number}",
+      "actions": "Actions"
     },
     "prices": {
       "title": "Prices",
@@ -1226,5 +1230,38 @@
     },
     "cancel": "Cancel",
     "add": "Add the price"
+  },
+  "revisionNew": {
+    "title": "Publish revision {number}",
+    "lead": "{name}. It starts from what revision {current} gives. New customers get it at once; existing ones keep theirs until you move them.",
+    "close": "Close",
+    "entitlementsLead": "What the offer gives from this revision on.",
+    "copy": "Copy the translations of revision {number}",
+    "notCopied": "The revision is published, but {count} translation was not copied: add it on the Translations tab. | The revision is published, but {count} translation was not copied: add it on the Translations tab. | The revision is published, but {count} translations were not copied: add them on the Translations tab.",
+    "cancel": "Cancel",
+    "publish": "Publish revision {number}"
+  },
+  "moveCustomers": {
+    "title": "Move customers to revision {number}",
+    "lead": "They get what revision {number} gives. Their price does not change.",
+    "from": "From",
+    "when": "When",
+    "timings": {
+      "IMMEDIATE": {
+        "title": "Now",
+        "lead": "Allowances adjust today; credits already granted this period are not granted twice."
+      },
+      "NEXT_PERIOD": {
+        "title": "At the end of each period",
+        "lead": "Subscriptions move at renewal. One-time purchases stay on their revision."
+      }
+    },
+    "note": "The number of customers moved shows once it is done.",
+    "noneChosen": "Choose at least one revision.",
+    "cancel": "Cancel",
+    "submit": "Move customers",
+    "done": "Customers moved to revision {number}",
+    "subscriptions": "{count} subscriptions | {count} subscription | {count} subscriptions",
+    "purchases": "{count} purchases | {count} purchase | {count} purchases"
   }
 }

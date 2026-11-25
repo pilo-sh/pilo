@@ -219,7 +219,8 @@
     "offerGroupNotFound": "Ce groupe n’existe plus.",
     "offerNotFound": "Cette offre n’existe plus.",
     "priceCadenceTaken": "Un prix actif a déjà ce marché et ce rythme : retirez-le d’abord.",
-    "marketNotFound": "Ce marché n’existe plus."
+    "marketNotFound": "Ce marché n’existe plus.",
+    "revisionNotFound": "Cette révision n’existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1154,7 +1155,10 @@
       "view": "Voir",
       "viewNumber": "Voir la révision {number}",
       "entitlements": "{count} droit | {count} droit | {count} droits",
-      "allocations": "{count} allocation | {count} allocation | {count} allocations"
+      "allocations": "{count} allocation | {count} allocation | {count} allocations",
+      "publish": "Publier une nouvelle révision",
+      "move": "Déplacer les clients vers la révision {number}",
+      "actions": "Actions"
     },
     "prices": {
       "title": "Prix",
@@ -1226,5 +1230,38 @@
     },
     "cancel": "Annuler",
     "add": "Ajouter le prix"
+  },
+  "revisionNew": {
+    "title": "Publier la révision {number}",
+    "lead": "{name}. Elle part de ce que donne la révision {current}. Les nouveaux clients la reçoivent aussitôt ; les clients actuels gardent la leur jusqu’à ce que vous les déplaciez.",
+    "close": "Fermer",
+    "entitlementsLead": "Ce que l’offre donne à partir de cette révision.",
+    "copy": "Copier les traductions de la révision {number}",
+    "notCopied": "La révision est publiée, mais {count} traduction n’a pas été copiée : ajoutez-la dans l’onglet Traductions. | La révision est publiée, mais {count} traduction n’a pas été copiée : ajoutez-la dans l’onglet Traductions. | La révision est publiée, mais {count} traductions n’ont pas été copiées : ajoutez-les dans l’onglet Traductions.",
+    "cancel": "Annuler",
+    "publish": "Publier la révision {number}"
+  },
+  "moveCustomers": {
+    "title": "Déplacer les clients vers la révision {number}",
+    "lead": "Ils reçoivent ce que donne la révision {number}. Leur prix ne change pas.",
+    "from": "Depuis",
+    "when": "Quand",
+    "timings": {
+      "IMMEDIATE": {
+        "title": "Maintenant",
+        "lead": "Les droits s’ajustent aujourd’hui ; les crédits déjà accordés pour la période ne sont pas accordés deux fois."
+      },
+      "NEXT_PERIOD": {
+        "title": "À la fin de chaque période",
+        "lead": "Les abonnements changent au renouvellement. Les achats uniques restent sur leur révision."
+      }
+    },
+    "note": "Le nombre de clients déplacés s’affiche une fois l’opération faite.",
+    "noneChosen": "Choisissez au moins une révision.",
+    "cancel": "Annuler",
+    "submit": "Déplacer les clients",
+    "done": "Clients déplacés vers la révision {number}",
+    "subscriptions": "{count} abonnement | {count} abonnement | {count} abonnements",
+    "purchases": "{count} achat | {count} achat | {count} achats"
   }
 }
