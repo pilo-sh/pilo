@@ -49,7 +49,8 @@
       "organizations": "Organisations et projets",
       "offers": "Offres",
       "groups": "Groupes",
-      "markets": "Marchés"
+      "markets": "Marchés",
+      "catalogSettings": "Réglages"
     }
   },
   "overview": {
@@ -1414,5 +1415,39 @@
     "restDefault": "et le prix par défaut {prices}",
     "notPayable": "Non payable",
     "foot": "« Non payable » : aucun prix du prestataire de paiement n’est lié (Réglages › Paiements › Prix) ; un admin peut quand même l’attribuer. Cliquez sur une cellule pour ouvrir les prix de l’offre."
+  },
+  "catalogSettings": {
+    "title": "Réglages du catalogue",
+    "lead": "Les règles qui s’appliquent à tout le catalogue.",
+    "primary": {
+      "title": "Offre principale",
+      "lead": "Le groupe dont l’offre active est l’offre principale de chaque organisation, affichée en premier dans Clients.",
+      "none": "Aucune offre principale"
+    },
+    "languages": {
+      "title": "Langues",
+      "lead": "Les langues dans lesquelles les offres peuvent être traduites. Vide : toutes les langues sont acceptées.",
+      "supported": "Prises en charge",
+      "any": "Toutes les langues",
+      "add": "Ajouter une langue",
+      "remove": "Retirer {language}",
+      "refused": "Une langue est un code comme de ou pt-BR.",
+      "default": "Par défaut",
+      "defaultHint": "Utilisée quand la langue d’un client n’a pas de traduction.",
+      "defaultOutside": "{language} est la langue par défaut mais n’est plus prise en charge : choisissez une autre langue par défaut, ou remettez-la."
+    },
+    "changes": {
+      "title": "Changements d’offre",
+      "lead": "Quand un changement d’offre prend effet, sauf si la demande dit autrement.",
+      "upgrades": "Montées en gamme",
+      "downgrades": "Descentes en gamme"
+    },
+    "timings": {
+      "IMMEDIATE": "Immédiatement",
+      "NEXT_PERIOD": "À la fin de la période"
+    },
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés.",
+    "unchanged": "Rien n’a changé."
   }
 }

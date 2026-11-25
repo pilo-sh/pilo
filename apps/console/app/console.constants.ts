@@ -82,6 +82,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   marketNew: '/markets/new',
   market: '/markets/:market/edit',
   marketCoverage: '/markets/coverage',
+  catalogSettings: '/catalog/settings',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -228,6 +229,7 @@ const MANAGE_CATALOG: readonly string[] = [
   'groupDelete',
   'marketNew',
   'market',
+  'catalogSettingsEdit',
 ];
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
@@ -320,6 +322,7 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
           { id: 'offers', route: 'offers', icon: Layers },
           { id: 'groups', route: 'groups', icon: LayoutGrid },
           { id: 'markets', route: 'markets', icon: Globe },
+          { id: 'catalogSettings', route: 'catalogSettings', icon: Settings },
         ],
       },
     ],
@@ -721,3 +724,8 @@ export const MARKET_TABS: readonly PageTab[] = [
   { id: 'markets', route: 'markets' },
   { id: 'coverage', route: 'marketCoverage' },
 ];
+
+// The catalog settings' rules (libs/domains/catalog, catalog.constants.ts).
+export const CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
+export const LOCALE_PATTERN = /^[a-z]{2,3}(-[A-Z]{2})?$/;
+export const MAX_SUPPORTED_LOCALES = 50;

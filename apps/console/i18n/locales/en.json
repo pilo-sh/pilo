@@ -49,7 +49,8 @@
       "organizations": "Organizations and projects",
       "offers": "Offers",
       "groups": "Groups",
-      "markets": "Markets"
+      "markets": "Markets",
+      "catalogSettings": "Settings"
     }
   },
   "overview": {
@@ -1414,5 +1415,39 @@
     "restDefault": "and the default {prices}",
     "notPayable": "Not payable",
     "foot": "“Not payable”: no payment-provider price is linked (Settings › Payments › Prices); admins can still assign it. Click a cell to open the offer’s prices."
+  },
+  "catalogSettings": {
+    "title": "Catalog settings",
+    "lead": "Rules that apply to the whole catalog.",
+    "primary": {
+      "title": "Primary offer",
+      "lead": "The group whose active offer is each organization's main plan, shown first in Customers.",
+      "none": "No primary offer"
+    },
+    "languages": {
+      "title": "Languages",
+      "lead": "Languages offers can be translated into. Empty: any language is accepted.",
+      "supported": "Supported",
+      "any": "Any language",
+      "add": "Add a language",
+      "remove": "Remove {language}",
+      "refused": "A language is a code such as de or pt-BR.",
+      "default": "Default",
+      "defaultHint": "Used when a customer's language has no translation.",
+      "defaultOutside": "{language} is the default but no longer supported: choose another default, or add it back."
+    },
+    "changes": {
+      "title": "Plan changes",
+      "lead": "When a change of offer takes effect, unless the request says otherwise.",
+      "upgrades": "Upgrades",
+      "downgrades": "Downgrades"
+    },
+    "timings": {
+      "IMMEDIATE": "Immediately",
+      "NEXT_PERIOD": "At the end of the period"
+    },
+    "save": "Save",
+    "saved": "Settings saved.",
+    "unchanged": "Nothing has changed."
   }
 }

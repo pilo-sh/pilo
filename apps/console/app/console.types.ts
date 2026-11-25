@@ -827,3 +827,15 @@ export interface CoveragePrice {
   price: CatalogPrice;
   fallback: boolean;
 }
+
+// When a change of offer takes effect (libs/domains/catalog, CHANGE_TIMINGS).
+export type ChangeTiming = 'IMMEDIATE' | 'NEXT_PERIOD';
+// The catalog settings as GET /v1/admin/catalog/settings answers them.
+export interface CatalogSettings extends CatalogLocales {
+  primaryGroupKey: string | null;
+  upgradeTiming: ChangeTiming;
+  downgradeTiming: ChangeTiming;
+  updatedAt: string | null;
+}
+// What PUT /v1/admin/catalog/settings changes; fields left out keep their value.
+export type CatalogSettingsInput = Partial<Omit<CatalogSettings, 'updatedAt'>>;
