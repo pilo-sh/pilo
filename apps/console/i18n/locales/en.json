@@ -52,7 +52,8 @@
       "groups": "Groups",
       "markets": "Markets",
       "catalogSettings": "Settings",
-      "meters": "Meters"
+      "meters": "Meters",
+      "sources": "Sources"
     }
   },
   "overview": {
@@ -232,7 +233,10 @@
     "offerGroupInUse": "This group holds offers: move them out first.",
     "marketKeyTaken": "A market already has this key.",
     "meterKeyTaken": "A meter already has this key.",
-    "meterNotFound": "This meter no longer exists."
+    "meterNotFound": "This meter no longer exists.",
+    "sourceKeyTaken": "A source already has this key.",
+    "sourceNotFound": "This source no longer exists.",
+    "apiKeyAlreadyLinked": "This API key already reports for another source."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1502,6 +1506,61 @@
     "activeHint": "An inactive meter refuses new events; the reporting backend gets UNKNOWN_METER.",
     "cancel": "Cancel",
     "create": "Create meter",
+    "save": "Save"
+  },
+  "sources": {
+    "title": "Sources",
+    "lead": "Backends allowed to report usage. Each reports with its own API keys; a key reports for one source at most.",
+    "add": "New source",
+    "source": "Source",
+    "status": "Status",
+    "actions": "Actions",
+    "active": "Active",
+    "inactive": "Inactive",
+    "manage": "Manage",
+    "manageNamed": "Manage {name}",
+    "empty": {
+      "title": "No source yet",
+      "lead": "A source is a backend that reports usage, such as your app or a worker. Register it, then link the API key it reports with."
+    },
+    "rotate": "To rotate a key: link the new key, switch the backend to it, then revoke the old one in API keys once the new one shows as used. “Used” is the key’s last use of any kind, not only usage reports.",
+    "keys": {
+      "title": "Reporting keys",
+      "none": "No key: this source cannot report",
+      "used": "used {when}",
+      "neverUsed": "never used",
+      "lastUsed": "{state} · last used {when}",
+      "unknown": "Deleted key",
+      "states": {
+        "revoked": "revoked",
+        "expired": "expired",
+        "unknown": "no longer listed"
+      }
+    }
+  },
+  "sourceSheet": {
+    "newTitle": "New source",
+    "newLead": "A backend that reports usage.",
+    "editLead": "{key}. The key cannot change.",
+    "close": "Close",
+    "key": "Key",
+    "keyHint": "Lower case (app, ai-worker). It cannot change later.",
+    "name": "Name",
+    "namePlaceholder": "App backend",
+    "active": "Active",
+    "activeHint": "An inactive source cannot report; its keys stay linked.",
+    "keys": {
+      "title": "Reporting keys",
+      "lead": "The API keys this backend reports with. They need the {scope} scope; linking or withdrawing one applies at once.",
+      "withdraw": "Withdraw",
+      "withdrawNamed": "Withdraw {name}",
+      "choose": "Choose a key to link",
+      "link": "Link",
+      "noneToLink": "No active key with the {scope} scope is free to link. Create one in",
+      "apiKeys": "API keys"
+    },
+    "cancel": "Cancel",
+    "create": "Create source",
     "save": "Save"
   }
 }
