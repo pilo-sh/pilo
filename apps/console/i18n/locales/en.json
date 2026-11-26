@@ -1729,7 +1729,8 @@
       "purchase": "{name} · revision {revision} · from a purchase"
     },
     "tabs": {
-      "commerce": "Commerce"
+      "commerce": "Commerce",
+      "credits": "Credits"
     },
     "recordPurchase": "Record a purchase",
     "subscribe": "Subscribe"
@@ -1855,5 +1856,48 @@
       "purchase": "Its {holder} purchase holds the group: refund it first.",
       "changeInstead": "Change {holder} instead"
     }
+  },
+  "organizationCredits": {
+    "available": {
+      "title": "Available",
+      "lead": "{unit}, reservations not deducted"
+    },
+    "reserved": {
+      "title": "Reserved",
+      "lead": "held by operations in progress"
+    },
+    "debt": {
+      "title": "Debt",
+      "lead": "repaid by the next {unit}"
+    },
+    "period": "This period · {period}",
+    "used": "{used} of {allowance} used",
+    "periodLead": "Allowance of the period: what the subscriptions give at each renewal. Offered credits come on top.",
+    "noPeriod": "No subscription gives credits for a period.",
+    "included": {
+      "title": "Included usage",
+      "lead": "Quantities included per meter this period, before credits are spent",
+      "meter": "Meter",
+      "amount": "Included",
+      "usedColumn": "Used",
+      "remaining": "Remaining",
+      "period": "Period",
+      "none": "No quantity included this period."
+    }
+  },
+  "offerCredits": {
+    "open": "Offer {unit}",
+    "title": "Offer {unit}",
+    "lead": "To {id}. They repay any debt first.",
+    "close": "Close",
+    "amount": "Amount of {unit}",
+    "amountHint": "Up to 6 decimals.",
+    "reason": "Reason",
+    "reasonHint": "Kept with the grant. Up to {max} characters.",
+    "expires": "Expires",
+    "expiresHint": "Optional: they expire at the end of that day. Without a date, they never expire.",
+    "cancel": "Cancel",
+    "submit": "Offer",
+    "submitAmount": "Offer {amount} {unit}"
   }
 }

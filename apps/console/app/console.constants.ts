@@ -74,6 +74,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   accounts: '/customers/accounts',
   customerOrganizations: '/customers/organizations',
   customerOrganization: '/customers/organizations/:organization',
+  customerOrganizationCredits: '/customers/organizations/:organization/credits',
   offers: '/offers',
   offerNew: '/offers/new',
   offer: '/offers/:offer',
@@ -268,7 +269,7 @@ const MANAGE_USAGE: readonly string[] = [
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
-const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit', 'commerceEdit'];
+const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit', 'commerceEdit', 'creditsGrant'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
   'paymentPriceLink',
@@ -843,9 +844,15 @@ export const RECENT_ORGANIZATIONS_STORAGE_KEY = 'console_recent_organizations';
 export const RECENT_ORGANIZATIONS_MAX = 8;
 export const ORGANIZATION_TABS: readonly PageTab[] = [
   { id: 'commerce', route: 'customerOrganization' },
+  { id: 'credits', route: 'customerOrganizationCredits' },
 ];
 // When a subscription stops (libs/domains/catalog, CANCEL_TIMINGS): at the end of the period paid
 // for, or now.
 export const CANCEL_TIMINGS = ['END_OF_PERIOD', 'IMMEDIATE'] as const;
 // How many of an add-on a subscription or a purchase takes (libs/domains/catalog, QUANTITY_MAX).
 export const QUANTITY_MAX = 10_000;
+// A grant of credits by hand (libs/domains/usage, MAX_CREDITS and GRANT_REASON_MAX_LENGTH): a
+// positive amount with up to 6 decimals, and why.
+export const GRANT_CREDITS_MAX = 1_000_000_000;
+export const GRANT_CREDITS_PATTERN = /^\d+([.,]\d{1,6})?$/;
+export const GRANT_REASON_MAX_LENGTH = 200;

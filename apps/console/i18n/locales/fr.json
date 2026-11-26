@@ -1729,7 +1729,8 @@
       "purchase": "{name} · révision {revision} · par un achat"
     },
     "tabs": {
-      "commerce": "Commerce"
+      "commerce": "Commerce",
+      "credits": "Crédits"
     },
     "recordPurchase": "Enregistrer un achat",
     "subscribe": "Abonner"
@@ -1855,5 +1856,48 @@
       "purchase": "Son achat {holder} occupe le groupe : remboursez-le d’abord.",
       "changeInstead": "Changer {holder} à la place"
     }
+  },
+  "organizationCredits": {
+    "available": {
+      "title": "Disponible",
+      "lead": "{unit}, réservations non déduites"
+    },
+    "reserved": {
+      "title": "Réservé",
+      "lead": "bloqué par des opérations en cours"
+    },
+    "debt": {
+      "title": "Dette",
+      "lead": "remboursée par les prochains {unit}"
+    },
+    "period": "Cette période · {period}",
+    "used": "{used} sur {allowance} utilisés",
+    "periodLead": "Allocation de la période : ce que les abonnements donnent à chaque renouvellement. Les crédits offerts s’y ajoutent.",
+    "noPeriod": "Aucun abonnement ne donne de crédits pour une période.",
+    "included": {
+      "title": "Usage inclus",
+      "lead": "Quantités incluses par compteur sur la période, avant de dépenser des crédits",
+      "meter": "Compteur",
+      "amount": "Inclus",
+      "usedColumn": "Utilisé",
+      "remaining": "Restant",
+      "period": "Période",
+      "none": "Aucune quantité incluse sur la période."
+    }
+  },
+  "offerCredits": {
+    "open": "Offrir des {unit}",
+    "title": "Offrir des {unit}",
+    "lead": "À {id}. Ils remboursent d’abord la dette éventuelle.",
+    "close": "Fermer",
+    "amount": "Quantité de {unit}",
+    "amountHint": "Jusqu’à 6 décimales.",
+    "reason": "Motif",
+    "reasonHint": "Gardé avec l’octroi. {max} caractères au plus.",
+    "expires": "Expiration",
+    "expiresHint": "Facultatif : ils expirent à la fin de ce jour. Sans date, ils n’expirent jamais.",
+    "cancel": "Annuler",
+    "submit": "Offrir",
+    "submitAmount": "Offrir {amount} {unit}"
   }
 }
