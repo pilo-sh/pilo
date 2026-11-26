@@ -15,6 +15,7 @@ import {
   Settings,
   Shield,
   ShoppingBag,
+  Sparkles,
   Users,
 } from '@lucide/vue';
 import type {
@@ -103,6 +104,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   pricingEdit: '/usage/pricing/edit',
   pricingVersion: '/usage/pricing/versions/:version',
   usageSettings: '/usage/settings',
+  earlyAccessSettings: '/growth/early-access/settings',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -156,6 +158,8 @@ export const ADMIN_API = {
   usageSources: '/v1/admin/usage/sources',
   usagePricing: '/v1/admin/usage/pricing-versions',
   usageSettings: '/v1/admin/usage/settings',
+  earlyAccessProfiles: '/v1/admin/early-access/profiles',
+  earlyAccessSettings: '/v1/admin/early-access/settings',
   accounts: '/v1/admin/accounts',
   organizations: '/v1/admin/organizations',
   subscriptions: '/v1/admin/subscriptions',
@@ -272,6 +276,7 @@ const MANAGE_USAGE: readonly string[] = [
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
 const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit', 'commerceEdit', 'creditsGrant'];
+const MANAGE_GROWTH: readonly string[] = ['earlyAccessEdit'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
   'paymentPriceLink',
@@ -296,6 +301,7 @@ export const ROLE_DENIED_ACTIONS: Readonly<Record<AdminRole, readonly string[]>>
     ...MANAGE_USAGE,
     ...MANAGE_ORGANIZATIONS,
     ...MANAGE_CUSTOMERS,
+    ...MANAGE_GROWTH,
   ],
 };
 
@@ -354,6 +360,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   SUBSCRIPTION_BILLING_MANAGED: 'errors.subscriptionBillingManaged',
   PURCHASE_NOT_FOUND: 'errors.purchaseNotFound',
   GROUP_ALREADY_ACTIVE: 'errors.groupAlreadyActive',
+  PROFILE_ALREADY_EXISTS: 'errors.profileTaken',
+  PROFILE_NOT_FOUND: 'errors.profileNotFound',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -400,6 +408,18 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
           { id: 'pricing', route: 'pricing', icon: History },
           { id: 'usageSettings', route: 'usageSettings', icon: Settings },
         ],
+      },
+    ],
+  },
+  {
+    id: 'growth',
+    icon: Sparkles,
+    route: 'earlyAccessSettings',
+    groups: [
+      {
+        id: 'growth',
+        unlabelled: true,
+        items: [{ id: 'earlyAccess', route: 'earlyAccessSettings', icon: Sparkles }],
       },
     ],
   },
@@ -868,3 +888,12 @@ export const LEDGER_KIND_TONES: Readonly<Record<LedgerKind, StatusTone>> = {
   expiry: 'warning',
   adjustment: 'neutral',
 };
+
+// The growth whitelists' codes (libs/domains/early-access, PROFILE_CODE_PATTERN; libs/domains/
+// contact, TOPIC_CODE_PATTERN): a capital, then capitals, digits and _, up to 50.
+export const GROWTH_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,49}$/;
+// The referral link template (libs/domains/early-access): an absolute http(s) address holding
+// {code} once, up to 500 characters.
+export const REFERRAL_CODE_PLACEHOLDER = '{code}';
+export const REFERRAL_URL_TEMPLATE_MAX_LENGTH = 500;
+export const REFERRAL_URL_PROTOCOLS: readonly string[] = ['https:', 'http:'];
