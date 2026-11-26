@@ -18,6 +18,7 @@ import {
   Users,
 } from '@lucide/vue';
 import type {
+  LedgerKind,
   AccountAccess,
   AdminRole,
   ApiKeyExpiry,
@@ -75,6 +76,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   customerOrganizations: '/customers/organizations',
   customerOrganization: '/customers/organizations/:organization',
   customerOrganizationCredits: '/customers/organizations/:organization/credits',
+  customerOrganizationLedger: '/customers/organizations/:organization/ledger',
   offers: '/offers',
   offerNew: '/offers/new',
   offer: '/offers/:offer',
@@ -845,6 +847,7 @@ export const RECENT_ORGANIZATIONS_MAX = 8;
 export const ORGANIZATION_TABS: readonly PageTab[] = [
   { id: 'commerce', route: 'customerOrganization' },
   { id: 'credits', route: 'customerOrganizationCredits' },
+  { id: 'ledger', route: 'customerOrganizationLedger' },
 ];
 // When a subscription stops (libs/domains/catalog, CANCEL_TIMINGS): at the end of the period paid
 // for, or now.
@@ -856,3 +859,12 @@ export const QUANTITY_MAX = 10_000;
 export const GRANT_CREDITS_MAX = 1_000_000_000;
 export const GRANT_CREDITS_PATTERN = /^\d+([.,]\d{1,6})?$/;
 export const GRANT_REASON_MAX_LENGTH = 200;
+// The ledger's pages (libs/domains/usage, LEDGER_PAGE_SIZE): a full page may have older entries.
+export const LEDGER_PAGE_SIZE = 100;
+// A ledger entry's pill: credits in, usage, expiry, adjustment.
+export const LEDGER_KIND_TONES: Readonly<Record<LedgerKind, StatusTone>> = {
+  grant: 'success',
+  consumption: 'neutral',
+  expiry: 'warning',
+  adjustment: 'neutral',
+};
