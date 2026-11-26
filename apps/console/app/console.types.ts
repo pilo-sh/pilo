@@ -1083,3 +1083,15 @@ export interface CreditGrantInput {
   reason: string;
   expiresAt: string | null;
 }
+
+// A credit movement (libs/domains/usage, LEDGER_KINDS): a grant, a consumption, an expiry or an
+// adjustment; signed.
+export type LedgerKind = 'grant' | 'consumption' | 'expiry' | 'adjustment';
+export interface LedgerEntry {
+  id: string;
+  kind: LedgerKind;
+  credits: number;
+  grantId: string | null;
+  usageEventId: string | null;
+  createdAt: string;
+}

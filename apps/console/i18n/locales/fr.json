@@ -1730,7 +1730,8 @@
     },
     "tabs": {
       "commerce": "Commerce",
-      "credits": "Crédits"
+      "credits": "Crédits",
+      "ledger": "Historique"
     },
     "recordPurchase": "Enregistrer un achat",
     "subscribe": "Abonner"
@@ -1899,5 +1900,25 @@
     "cancel": "Annuler",
     "submit": "Offrir",
     "submitAmount": "Offrir {amount} {unit}"
+  },
+  "organizationLedger": {
+    "lead": "Chaque mouvement de crédits, du plus récent au plus ancien. Les entrées ne changent jamais.",
+    "columns": {
+      "date": "Date",
+      "movement": "Mouvement",
+      "credits": "Crédits",
+      "source": "Origine"
+    },
+    "kinds": {
+      "grant": "Crédits reçus",
+      "consumption": "Usage",
+      "expiry": "Expirés",
+      "adjustment": "Ajustement"
+    },
+    "grant": "octroi {id}",
+    "event": "événement {id}",
+    "none": "ni octroi ni événement",
+    "empty": "Aucun mouvement de crédits pour l’instant.",
+    "older": "Charger les entrées plus anciennes"
   }
 }

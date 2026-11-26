@@ -1730,7 +1730,8 @@
     },
     "tabs": {
       "commerce": "Commerce",
-      "credits": "Credits"
+      "credits": "Credits",
+      "ledger": "Ledger"
     },
     "recordPurchase": "Record a purchase",
     "subscribe": "Subscribe"
@@ -1899,5 +1900,25 @@
     "cancel": "Cancel",
     "submit": "Offer",
     "submitAmount": "Offer {amount} {unit}"
+  },
+  "organizationLedger": {
+    "lead": "Every credit movement, most recent first. Entries never change.",
+    "columns": {
+      "date": "Date",
+      "movement": "Movement",
+      "credits": "Credits",
+      "source": "Source"
+    },
+    "kinds": {
+      "grant": "Credits in",
+      "consumption": "Usage",
+      "expiry": "Expired",
+      "adjustment": "Adjustment"
+    },
+    "grant": "grant {id}",
+    "event": "event {id}",
+    "none": "no grant or event",
+    "empty": "No credit movement yet.",
+    "older": "Load older entries"
   }
 }
