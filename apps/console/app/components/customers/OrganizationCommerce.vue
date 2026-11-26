@@ -9,13 +9,14 @@ import type {
 } from '~/console.types';
 
 // What an organization has, all offers combined: entitlements, subscriptions, purchases and the
-// allocations in force. Owners and admins cancel the console's own subscriptions (billing ends
-// paid ones) and refund purchases.
+// allocations in force. Owners and admins change and cancel the console's own subscriptions
+// (billing manages paid ones) and refund purchases.
 const props = defineProps<{
   commerce: OrganizationCommerce;
   cancel: (id: string, effective: CancelTiming) => Promise<ApiOutcome<CustomerSubscription>>;
   refund: (id: string) => Promise<ApiOutcome<CustomerPurchase>>;
 }>();
+const emit = defineEmits<{ change: [subscription: CustomerSubscription] }>();
 const { t, locale } = useI18n();
 const { session } = useAdminSession();
 const priceLabel = usePriceLabel();
@@ -164,17 +165,30 @@ const offerName = (offer: { name: string }, quantity: number) =>
                 >
                   {{ t('organizationCommerce.managedByBilling') }}
                 </span>
-                <button
-                  v-else-if="editable && cancellable(subscription)"
-                  type="button"
-                  class="rounded-control font-medium outline-none hover:underline focus-ring"
-                  :aria-label="
-                    t('organizationCommerce.cancel.one', { name: subscription.offer.name })
-                  "
-                  @click="canceling = subscription"
-                >
-                  {{ t('organizationCommerce.cancel.action') }}
-                </button>
+                <span v-else-if="editable" class="inline-flex gap-4">
+                  <button
+                    v-if="subscription.status !== 'ended'"
+                    type="button"
+                    class="rounded-control font-medium outline-none hover:underline focus-ring"
+                    :aria-label="
+                      t('organizationCommerce.change.one', { name: subscription.offer.name })
+                    "
+                    @click="emit('change', subscription)"
+                  >
+                    {{ t('organizationCommerce.change.action') }}
+                  </button>
+                  <button
+                    v-if="cancellable(subscription)"
+                    type="button"
+                    class="rounded-control font-medium outline-none hover:underline focus-ring"
+                    :aria-label="
+                      t('organizationCommerce.cancel.one', { name: subscription.offer.name })
+                    "
+                    @click="canceling = subscription"
+                  >
+                    {{ t('organizationCommerce.cancel.action') }}
+                  </button>
+                </span>
               </td>
             </tr>
           </tbody>

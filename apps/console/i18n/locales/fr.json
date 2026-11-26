@@ -248,7 +248,8 @@
     "subscriptionNotFound": "Cet abonnement n’existe plus.",
     "subscriptionEnded": "Cet abonnement est déjà terminé.",
     "subscriptionBillingManaged": "La facturation gère cet abonnement : modifiez-le depuis la facturation.",
-    "purchaseNotFound": "Cet achat n’existe plus."
+    "purchaseNotFound": "Cet achat n’existe plus.",
+    "groupAlreadyActive": "Cette organisation a déjà une offre de ce groupe : changez-la plutôt."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1729,7 +1730,9 @@
     },
     "tabs": {
       "commerce": "Commerce"
-    }
+    },
+    "recordPurchase": "Enregistrer un achat",
+    "subscribe": "Abonner"
   },
   "organizationCommerce": {
     "entitlements": {
@@ -1806,6 +1809,51 @@
       "title": "Rembourser {name} ?",
       "lead": "Rembourser arrête ce que l’achat donne. Aucun argent ne bouge : remboursez le paiement chez votre prestataire.",
       "submit": "Rembourser"
+    },
+    "change": {
+      "action": "Changer",
+      "one": "Changer {name}"
+    }
+  },
+  "commerceSheet": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "offer": "Offre",
+    "chooseOffer": "Choisissez une offre",
+    "offerOption": "{name} ({key})",
+    "price": "Prix",
+    "defaultMarket": "Par défaut",
+    "quantity": "Quantité",
+    "quantityHint": "Pour les add-ons. De 1 à {max}.",
+    "subscribe": {
+      "title": "Abonner",
+      "lead": "Utilise la révision en cours de l’offre.",
+      "priceHint": "Prix récurrents actifs de cette offre.",
+      "submit": "Abonner"
+    },
+    "purchase": {
+      "title": "Enregistrer un achat",
+      "lead": "Un achat unique, réglé hors de la console : il donne l’offre sans fin. Utilise la révision en cours de l’offre.",
+      "priceHint": "Prix uniques actifs de cette offre.",
+      "submit": "Enregistrer l’achat"
+    },
+    "change": {
+      "title": "Changer {name}",
+      "lead": "Une autre offre, un autre prix ou une autre quantité, à la révision en cours.",
+      "when": "Quand",
+      "whenHint": "Maintenant garde la période et n’accorde que la différence ; en fin de période, le changement attend jusque-là.",
+      "policy": "Selon les réglages du catalogue (montée ou descente)",
+      "timings": {
+        "IMMEDIATE": "Maintenant",
+        "NEXT_PERIOD": "À la fin de la période"
+      },
+      "submit": "Changer l’abonnement"
+    },
+    "held": {
+      "title": "Cette organisation a déjà une offre du groupe {group}",
+      "change": "Changez plutôt son abonnement {holder} vers {offer}.",
+      "purchase": "Son achat {holder} occupe le groupe : remboursez-le d’abord.",
+      "changeInstead": "Changer {holder} à la place"
     }
   }
 }
