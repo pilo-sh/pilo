@@ -1056,3 +1056,30 @@ export interface SubscriptionChangeInput {
   quantity?: number;
   effective?: ChangeTiming;
 }
+
+// An organization's credits as GET /v1/admin/organizations/:id/credits answers them: available
+// (reservations not deducted), reserved, debt, the period's allowance and use, and the quantities
+// included per meter.
+export interface OrganizationCredits {
+  unitName: string;
+  available: number;
+  reserved: number;
+  debt: number;
+  period: { start: string; end: string } | null;
+  allowance: number;
+  used: number;
+  included: {
+    meter: string;
+    amount: number;
+    used: number;
+    remaining: number;
+    periodStart: string;
+    periodEnd: string;
+  }[];
+}
+// What POST /v1/admin/organizations/:id/credit-grants takes.
+export interface CreditGrantInput {
+  credits: number;
+  reason: string;
+  expiresAt: string | null;
+}
