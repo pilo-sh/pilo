@@ -72,6 +72,8 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   paymentPrices: '/payments/prices',
   organizationSettings: '/organizations',
   accounts: '/customers/accounts',
+  customerOrganizations: '/customers/organizations',
+  customerOrganization: '/customers/organizations/:organization',
   offers: '/offers',
   offerNew: '/offers/new',
   offer: '/offers/:offer',
@@ -152,6 +154,9 @@ export const ADMIN_API = {
   usagePricing: '/v1/admin/usage/pricing-versions',
   usageSettings: '/v1/admin/usage/settings',
   accounts: '/v1/admin/accounts',
+  organizations: '/v1/admin/organizations',
+  subscriptions: '/v1/admin/subscriptions',
+  purchases: '/v1/admin/purchases',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
   permissions: '/v1/admin/permissions',
@@ -263,7 +268,7 @@ const MANAGE_USAGE: readonly string[] = [
 // Changing the organization and project settings needs `admin.organizations.write` and
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
-const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit'];
+const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit', 'commerceEdit'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
   'paymentPriceLink',
@@ -340,6 +345,11 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   USAGE_SOURCE_NOT_FOUND: 'errors.sourceNotFound',
   API_KEY_ALREADY_LINKED: 'errors.apiKeyAlreadyLinked',
   ACCOUNT_NOT_FOUND: 'errors.accountNotFound',
+  ORGANIZATION_NOT_FOUND: 'errors.organizationNotFound',
+  SUBSCRIPTION_NOT_FOUND: 'errors.subscriptionNotFound',
+  SUBSCRIPTION_ENDED: 'errors.subscriptionEnded',
+  SUBSCRIPTION_BILLING_MANAGED: 'errors.subscriptionBillingManaged',
+  PURCHASE_NOT_FOUND: 'errors.purchaseNotFound',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -352,12 +362,15 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
   {
     id: 'customers',
     icon: Users,
-    route: 'accounts',
+    route: 'customerOrganizations',
     groups: [
       {
         id: 'customers',
         unlabelled: true,
-        items: [{ id: 'accounts', route: 'accounts', icon: Users }],
+        items: [
+          { id: 'customerOrganizations', route: 'customerOrganizations', icon: Folder },
+          { id: 'accounts', route: 'accounts', icon: Users },
+        ],
       },
     ],
   },
@@ -820,3 +833,16 @@ export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> =
   GRANTED: 'success',
   WAITLIST: 'warning',
 };
+
+// An organization's id as the API gives it (libs/shared/ids, ID_PATTERN): opened only by its exact
+// id.
+export const ORGANIZATION_ID_PATTERN = /^org_[0-9a-hjkmnp-tv-z]{26}$/;
+// The organizations an admin opened lately, kept in this browser only (per admin), newest first.
+export const RECENT_ORGANIZATIONS_STORAGE_KEY = 'console_recent_organizations';
+export const RECENT_ORGANIZATIONS_MAX = 8;
+export const ORGANIZATION_TABS: readonly PageTab[] = [
+  { id: 'commerce', route: 'customerOrganization' },
+];
+// When a subscription stops (libs/domains/catalog, CANCEL_TIMINGS): at the end of the period paid
+// for, or now.
+export const CANCEL_TIMINGS = ['END_OF_PERIOD', 'IMMEDIATE'] as const;

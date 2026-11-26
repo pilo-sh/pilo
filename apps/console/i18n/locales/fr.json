@@ -58,7 +58,8 @@
       "sources": "Sources",
       "pricing": "Versions de tarifs",
       "usageSettings": "Réglages d’usage",
-      "accounts": "Comptes"
+      "accounts": "Comptes",
+      "customerOrganizations": "Organisations"
     }
   },
   "overview": {
@@ -242,7 +243,12 @@
     "sourceKeyTaken": "Une source a déjà cette clé.",
     "sourceNotFound": "Cette source n’existe plus.",
     "apiKeyAlreadyLinked": "Cette clé d’API sert déjà une autre source.",
-    "accountNotFound": "Compte introuvable."
+    "accountNotFound": "Compte introuvable.",
+    "organizationNotFound": "Aucune organisation n’a cet id.",
+    "subscriptionNotFound": "Cet abonnement n’existe plus.",
+    "subscriptionEnded": "Cet abonnement est déjà terminé.",
+    "subscriptionBillingManaged": "La facturation gère cet abonnement : modifiez-le depuis la facturation.",
+    "purchaseNotFound": "Cet achat n’existe plus."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1697,5 +1703,109 @@
       "WAITLIST": "Sur la liste d’attente, le compte peut se connecter mais pas utiliser le produit."
     },
     "giveAccess": "Donner l’accès"
+  },
+  "customerOrganizations": {
+    "title": "Organisations",
+    "lead": "Ouvrez une organisation par son id pour voir ce qu’elle a : offres, crédits et leur historique.",
+    "id": "Id de l’organisation",
+    "open": "Ouvrir",
+    "openOne": "Ouvrir {id}",
+    "hint": "Copiez-le depuis votre backend, un ticket de support ou un webhook. Les organisations ouvertes récemment restent ci-dessous, dans ce navigateur.",
+    "idInvalid": "Un id d’organisation est org_ suivi de 26 lettres et chiffres.",
+    "recent": "Ouvertes récemment",
+    "columns": {
+      "organization": "Organisation",
+      "primaryOffer": "Offre principale",
+      "opened": "Ouverte"
+    },
+    "offerRevision": "{name} · révision {revision}",
+    "noPrimaryOffer": "Aucune offre principale",
+    "today": "Aujourd’hui, {time}",
+    "yesterday": "Hier",
+    "primaryOffer": "Offre principale",
+    "primaryOrigin": {
+      "subscription": "{name} · révision {revision} · par un abonnement",
+      "purchase": "{name} · révision {revision} · par un achat"
+    },
+    "tabs": {
+      "commerce": "Commerce"
+    }
+  },
+  "organizationCommerce": {
+    "entitlements": {
+      "title": "Droits",
+      "lead": "Ce que l’organisation peut faire maintenant, toutes offres confondues",
+      "none": "Aucun droit."
+    },
+    "subscriptions": {
+      "title": "Abonnements",
+      "none": "Aucun abonnement."
+    },
+    "purchases": {
+      "title": "Achats",
+      "none": "Aucun achat."
+    },
+    "allocations": {
+      "title": "Allocations",
+      "none": "Aucune allocation en cours."
+    },
+    "columns": {
+      "offer": "Offre",
+      "price": "Prix",
+      "period": "Période en cours",
+      "status": "Statut",
+      "actions": "Actions",
+      "unit": "Unité",
+      "amount": "Quantité",
+      "why": "Origine",
+      "expires": "Expire le"
+    },
+    "yes": "Oui",
+    "no": "Non",
+    "unlimited": "Illimité",
+    "quantity": "{name} × {quantity}",
+    "keyRevision": "{key} · révision {revision}",
+    "pendingChange": "Passe à {name} le {date}",
+    "status": {
+      "active": "Actif",
+      "ends": "Se termine le {date}",
+      "ended": "Terminé"
+    },
+    "billing": "Facturation",
+    "managedByBilling": "Géré par la facturation",
+    "purchaseStatus": {
+      "completed": "Réglé",
+      "refunded": "Remboursé"
+    },
+    "reasons": {
+      "start": "Début",
+      "renewal": "Renouvellement",
+      "transition": "Changement",
+      "purchase": "Achat"
+    },
+    "keep": "Garder",
+    "cancel": {
+      "action": "Résilier",
+      "one": "Résilier {name}",
+      "title": "Résilier {name} ?",
+      "when": "Quand il s’arrête",
+      "END_OF_PERIOD": {
+        "title": "Le {date}, à la fin de la période",
+        "lead": "Ce qu’il donne reste jusque-là."
+      },
+      "IMMEDIATE": {
+        "title": "Maintenant",
+        "lead": "Ce qu’il donne s’arrête maintenant."
+      },
+      "lead": "Aucun argent ne bouge : un remboursement éventuel se fait chez votre prestataire de paiement.",
+      "submit": "Résilier l’abonnement"
+    },
+    "refund": {
+      "action": "Rembourser",
+      "one": "Rembourser {name}",
+      "title": "Rembourser {name} ?",
+      "lead": "Rembourser arrête ce que l’achat donne. Aucun argent ne bouge : remboursez le paiement chez votre prestataire.",
+      "submit": "Rembourser"
+    }
   }
 }
