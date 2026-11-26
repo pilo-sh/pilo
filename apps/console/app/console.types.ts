@@ -1095,3 +1095,14 @@ export interface LedgerEntry {
   usageEventId: string | null;
   createdAt: string;
 }
+
+// Early access (libs/domains/early-access, early-access-admin.controller.ts): the profile
+// whitelist, and the referral link template.
+export interface EarlyAccessProfile {
+  code: string;
+  createdAt: string;
+}
+export interface EarlyAccessSettings {
+  referralUrlTemplate: string | null;
+  updatedAt: string | null;
+}

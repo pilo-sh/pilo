@@ -26,13 +26,15 @@
       "overview": "Vue d’ensemble",
       "settings": "Paramètres",
       "offers": "Offres",
-      "customers": "Clients"
+      "customers": "Clients",
+      "growth": "Growth"
     },
     "rail": {
       "overview": "Aperçu",
       "settings": "Réglages",
       "offers": "Offres",
-      "customers": "Clients"
+      "customers": "Clients",
+      "growth": "Growth"
     },
     "groups": {
       "instance": "Instance",
@@ -59,7 +61,8 @@
       "pricing": "Versions de tarifs",
       "usageSettings": "Réglages d’usage",
       "accounts": "Comptes",
-      "customerOrganizations": "Organisations"
+      "customerOrganizations": "Organisations",
+      "earlyAccess": "Accès anticipé"
     }
   },
   "overview": {
@@ -249,7 +252,9 @@
     "subscriptionEnded": "Cet abonnement est déjà terminé.",
     "subscriptionBillingManaged": "La facturation gère cet abonnement : modifiez-le depuis la facturation.",
     "purchaseNotFound": "Cet achat n’existe plus.",
-    "groupAlreadyActive": "Cette organisation a déjà une offre de ce groupe : changez-la plutôt."
+    "groupAlreadyActive": "Cette organisation a déjà une offre de ce groupe : changez-la plutôt.",
+    "profileTaken": "Ce profil est déjà dans la liste.",
+    "profileNotFound": "Ce profil n’est plus dans la liste."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -1920,5 +1925,31 @@
     "none": "ni octroi ni événement",
     "empty": "Aucun mouvement de crédits pour l’instant.",
     "older": "Charger les entrées plus anciennes"
+  },
+  "codeWhitelist": {
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "removeLabel": "Retirer {code}",
+    "invalid": "Une majuscule d’abord, puis majuscules, chiffres et _ ; 50 au plus."
+  },
+  "earlyAccess": {
+    "title": "Accès anticipé",
+    "lead": "Le formulaire de liste d’attente de votre produit : ce que les visiteurs disent d’eux, et comment ils en invitent d’autres.",
+    "profiles": {
+      "title": "Profils",
+      "lead": "Les choix proposés au visiteur pour se décrire. Votre produit les formule ; ici, ce sont des codes.",
+      "hint": "Commence par une majuscule ; majuscules, chiffres et _ ; 50 au plus. En retirer un le garde sur les demandes qui l’ont déjà utilisé.",
+      "empty": "Aucun profil : on ne demande pas aux visiteurs de se décrire."
+    },
+    "referral": {
+      "title": "Lien de parrainage",
+      "lead": "Chaque personne de la liste d’attente reçoit un code à partager.",
+      "label": "Adresse du lien",
+      "hint": "{placeholder} est remplacé par le code de la personne. Vide : seul le code est donné.",
+      "invalid": "Une adresse http(s) contenant {placeholder} une fois, ou rien."
+    },
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "unchanged": "Rien n’a changé."
   }
 }

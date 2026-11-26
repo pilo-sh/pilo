@@ -26,13 +26,15 @@
       "overview": "Overview",
       "settings": "Settings",
       "offers": "Offers",
-      "customers": "Customers"
+      "customers": "Customers",
+      "growth": "Growth"
     },
     "rail": {
       "overview": "Overview",
       "settings": "Settings",
       "offers": "Offers",
-      "customers": "Customers"
+      "customers": "Customers",
+      "growth": "Growth"
     },
     "groups": {
       "instance": "Instance",
@@ -59,7 +61,8 @@
       "pricing": "Pricing versions",
       "usageSettings": "Usage settings",
       "accounts": "Accounts",
-      "customerOrganizations": "Organizations"
+      "customerOrganizations": "Organizations",
+      "earlyAccess": "Early access"
     }
   },
   "overview": {
@@ -249,7 +252,9 @@
     "subscriptionEnded": "This subscription has already ended.",
     "subscriptionBillingManaged": "Billing manages this subscription: change it from billing.",
     "purchaseNotFound": "This purchase no longer exists.",
-    "groupAlreadyActive": "This organization already has an offer of this group: change it instead."
+    "groupAlreadyActive": "This organization already has an offer of this group: change it instead.",
+    "profileTaken": "This profile is already in the list.",
+    "profileNotFound": "This profile is no longer in the list."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1920,5 +1925,31 @@
     "none": "no grant or event",
     "empty": "No credit movement yet.",
     "older": "Load older entries"
+  },
+  "codeWhitelist": {
+    "add": "Add",
+    "remove": "Remove",
+    "removeLabel": "Remove {code}",
+    "invalid": "A capital first, then capitals, digits and _; up to 50."
+  },
+  "earlyAccess": {
+    "title": "Early access",
+    "lead": "The waitlist form of your product: what visitors say about themselves, and how they invite others.",
+    "profiles": {
+      "title": "Profiles",
+      "lead": "The choices a visitor picks from to describe themselves. Your product words them; here they are codes.",
+      "hint": "Starts with a capital; capitals, digits and _; up to 50. Removing one keeps it on the requests that already used it.",
+      "empty": "No profile: visitors are not asked to describe themselves."
+    },
+    "referral": {
+      "title": "Referral link",
+      "lead": "Each person on the waitlist gets a code to share.",
+      "label": "Link address",
+      "hint": "{placeholder} is replaced by the person’s code. Empty: only the code is given.",
+      "invalid": "An http(s) address holding {placeholder} once, or empty."
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "unchanged": "Nothing changed."
   }
 }
