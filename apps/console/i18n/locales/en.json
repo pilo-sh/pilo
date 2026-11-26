@@ -248,7 +248,8 @@
     "subscriptionNotFound": "This subscription no longer exists.",
     "subscriptionEnded": "This subscription has already ended.",
     "subscriptionBillingManaged": "Billing manages this subscription: change it from billing.",
-    "purchaseNotFound": "This purchase no longer exists."
+    "purchaseNotFound": "This purchase no longer exists.",
+    "groupAlreadyActive": "This organization already has an offer of this group: change it instead."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1729,7 +1730,9 @@
     },
     "tabs": {
       "commerce": "Commerce"
-    }
+    },
+    "recordPurchase": "Record a purchase",
+    "subscribe": "Subscribe"
   },
   "organizationCommerce": {
     "entitlements": {
@@ -1806,6 +1809,51 @@
       "title": "Refund {name}?",
       "lead": "Refunding stops what the purchase gives. It moves no money: refund the payment with your provider.",
       "submit": "Refund"
+    },
+    "change": {
+      "action": "Change",
+      "one": "Change {name}"
+    }
+  },
+  "commerceSheet": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "offer": "Offer",
+    "chooseOffer": "Choose an offer",
+    "offerOption": "{name} ({key})",
+    "price": "Price",
+    "defaultMarket": "Default",
+    "quantity": "Quantity",
+    "quantityHint": "For add-ons. 1 to {max}.",
+    "subscribe": {
+      "title": "Subscribe",
+      "lead": "Uses the current revision of the offer.",
+      "priceHint": "Active recurring prices of this offer.",
+      "submit": "Subscribe"
+    },
+    "purchase": {
+      "title": "Record a purchase",
+      "lead": "A one-time purchase, paid outside the console: it gives the offer without end. Uses the current revision of the offer.",
+      "priceHint": "Active one-time prices of this offer.",
+      "submit": "Record the purchase"
+    },
+    "change": {
+      "title": "Change {name}",
+      "lead": "Another offer, price or quantity, at the current revision.",
+      "when": "When",
+      "whenHint": "Now keeps the period and grants only the difference; at the end of the period, the change waits until then.",
+      "policy": "As the catalog settings say (upgrade or downgrade)",
+      "timings": {
+        "IMMEDIATE": "Now",
+        "NEXT_PERIOD": "At the end of the period"
+      },
+      "submit": "Change the subscription"
+    },
+    "held": {
+      "title": "This organization already has an offer of the group {group}",
+      "change": "Change its {holder} subscription to {offer} instead.",
+      "purchase": "Its {holder} purchase holds the group: refund it first.",
+      "changeInstead": "Change {holder} instead"
     }
   }
 }

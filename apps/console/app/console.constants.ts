@@ -350,6 +350,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   SUBSCRIPTION_ENDED: 'errors.subscriptionEnded',
   SUBSCRIPTION_BILLING_MANAGED: 'errors.subscriptionBillingManaged',
   PURCHASE_NOT_FOUND: 'errors.purchaseNotFound',
+  GROUP_ALREADY_ACTIVE: 'errors.groupAlreadyActive',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -846,3 +847,5 @@ export const ORGANIZATION_TABS: readonly PageTab[] = [
 // When a subscription stops (libs/domains/catalog, CANCEL_TIMINGS): at the end of the period paid
 // for, or now.
 export const CANCEL_TIMINGS = ['END_OF_PERIOD', 'IMMEDIATE'] as const;
+// How many of an add-on a subscription or a purchase takes (libs/domains/catalog, QUANTITY_MAX).
+export const QUANTITY_MAX = 10_000;

@@ -1038,3 +1038,21 @@ export interface RecentOrganization {
   primaryOffer: { name: string; revision: number } | null;
   openedAt: string;
 }
+
+// What the commerce sheet does: subscribe at a recurring price, record a one-time purchase, or
+// change a subscription.
+export type CommerceSheetMode = 'subscribe' | 'purchase' | 'change';
+// What POST /v1/admin/organizations/:id/subscriptions and …/purchases take.
+export interface CommerceSaleInput {
+  offerKey: string;
+  priceId: string;
+  quantity?: number;
+}
+// What PATCH /v1/admin/subscriptions/:id takes; without `effective`, the instance's upgrade or
+// downgrade policy decides.
+export interface SubscriptionChangeInput {
+  offerKey?: string;
+  priceId?: string;
+  quantity?: number;
+  effective?: ChangeTiming;
+}
