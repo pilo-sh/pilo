@@ -964,3 +964,77 @@ export interface CustomerAccount {
   access: AccountAccess;
   createdAt: string;
 }
+
+// An offer as an organization's commerce names it.
+export interface CommerceOfferSummary {
+  key: string;
+  name: string;
+  kind: 'plan' | 'add_on' | 'service';
+}
+// The active offer of the instance's primary group, and where it comes from.
+export interface PrimaryOffer {
+  key: string;
+  name: string;
+  revision: number;
+  origin: 'subscription' | 'purchase';
+}
+// A subscription as GET /v1/admin/organizations/:id/commerce answers it. AUTONOMOUS renews by
+// itself; BILLING is advanced and ended by billing only.
+export interface CustomerSubscription {
+  id: string;
+  organizationId: string;
+  offer: CommerceOfferSummary;
+  revision: number;
+  price: CatalogPrice;
+  quantity: number;
+  status: 'active' | 'canceled' | 'ended';
+  management: 'AUTONOMOUS' | 'BILLING';
+  startedAt: string;
+  currentPeriod: { start: string; end: string };
+  pendingChange: {
+    offer: CommerceOfferSummary;
+    revision: number;
+    price: CatalogPrice;
+    quantity: number;
+    effectiveAt: string;
+  } | null;
+  canceledAt: string | null;
+  endsAt: string | null;
+}
+export interface CustomerPurchase {
+  id: string;
+  organizationId: string;
+  offer: CommerceOfferSummary;
+  revision: number;
+  price: CatalogPrice;
+  quantity: number;
+  status: 'completed' | 'refunded';
+  purchasedAt: string;
+  refundedAt: string | null;
+}
+// Credits or a meter's quantity granted for a period.
+export interface CustomerAllocation {
+  id: string;
+  unit: string;
+  amount: number;
+  reason: 'start' | 'renewal' | 'transition' | 'purchase';
+  periodStart: string;
+  periodEnd: string | null;
+  expiresAt: string | null;
+  subscriptionId: string | null;
+  purchaseId: string | null;
+}
+export interface OrganizationCommerce {
+  entitlements: Record<string, boolean | number | 'unlimited'>;
+  primaryOffer: PrimaryOffer | null;
+  subscriptions: CustomerSubscription[];
+  purchases: CustomerPurchase[];
+  allocations: CustomerAllocation[];
+}
+export type CancelTiming = 'END_OF_PERIOD' | 'IMMEDIATE';
+// An organization opened lately in this browser, with what it showed then.
+export interface RecentOrganization {
+  id: string;
+  primaryOffer: { name: string; revision: number } | null;
+  openedAt: string;
+}

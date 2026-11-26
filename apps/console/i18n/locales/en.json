@@ -58,7 +58,8 @@
       "sources": "Sources",
       "pricing": "Pricing versions",
       "usageSettings": "Usage settings",
-      "accounts": "Accounts"
+      "accounts": "Accounts",
+      "customerOrganizations": "Organizations"
     }
   },
   "overview": {
@@ -242,7 +243,12 @@
     "sourceKeyTaken": "A source already has this key.",
     "sourceNotFound": "This source no longer exists.",
     "apiKeyAlreadyLinked": "This API key already reports for another source.",
-    "accountNotFound": "No account found."
+    "accountNotFound": "No account found.",
+    "organizationNotFound": "No organization has this id.",
+    "subscriptionNotFound": "This subscription no longer exists.",
+    "subscriptionEnded": "This subscription has already ended.",
+    "subscriptionBillingManaged": "Billing manages this subscription: change it from billing.",
+    "purchaseNotFound": "This purchase no longer exists."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1697,5 +1703,109 @@
       "WAITLIST": "On the waitlist, the account can sign in but not use the product."
     },
     "giveAccess": "Give access"
+  },
+  "customerOrganizations": {
+    "title": "Organizations",
+    "lead": "Open an organization by its id to see what it has: offers, credits and their history.",
+    "id": "Organization id",
+    "open": "Open",
+    "openOne": "Open {id}",
+    "hint": "Copy it from your backend, a support ticket or a webhook. Recently opened organizations stay below, in this browser.",
+    "idInvalid": "An organization id is org_ followed by 26 letters and digits.",
+    "recent": "Recently opened",
+    "columns": {
+      "organization": "Organization",
+      "primaryOffer": "Primary offer",
+      "opened": "Opened"
+    },
+    "offerRevision": "{name} · revision {revision}",
+    "noPrimaryOffer": "No primary offer",
+    "today": "Today, {time}",
+    "yesterday": "Yesterday",
+    "primaryOffer": "Primary offer",
+    "primaryOrigin": {
+      "subscription": "{name} · revision {revision} · from a subscription",
+      "purchase": "{name} · revision {revision} · from a purchase"
+    },
+    "tabs": {
+      "commerce": "Commerce"
+    }
+  },
+  "organizationCommerce": {
+    "entitlements": {
+      "title": "Entitlements",
+      "lead": "What the organization can do now, all offers combined",
+      "none": "No entitlement."
+    },
+    "subscriptions": {
+      "title": "Subscriptions",
+      "none": "No subscription."
+    },
+    "purchases": {
+      "title": "Purchases",
+      "none": "No purchase."
+    },
+    "allocations": {
+      "title": "Allocations",
+      "none": "No allocation in force."
+    },
+    "columns": {
+      "offer": "Offer",
+      "price": "Price",
+      "period": "Current period",
+      "status": "Status",
+      "actions": "Actions",
+      "unit": "Unit",
+      "amount": "Amount",
+      "why": "Why",
+      "expires": "Expires"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "unlimited": "Unlimited",
+    "quantity": "{name} × {quantity}",
+    "keyRevision": "{key} · revision {revision}",
+    "pendingChange": "Changes to {name} on {date}",
+    "status": {
+      "active": "Active",
+      "ends": "Ends {date}",
+      "ended": "Ended"
+    },
+    "billing": "Billing",
+    "managedByBilling": "Managed by billing",
+    "purchaseStatus": {
+      "completed": "Completed",
+      "refunded": "Refunded"
+    },
+    "reasons": {
+      "start": "Start",
+      "renewal": "Renewal",
+      "transition": "Change",
+      "purchase": "Purchase"
+    },
+    "keep": "Keep it",
+    "cancel": {
+      "action": "Cancel",
+      "one": "Cancel {name}",
+      "title": "Cancel {name}?",
+      "when": "When it stops",
+      "END_OF_PERIOD": {
+        "title": "On {date}, at the end of the period",
+        "lead": "What it gives stays until then."
+      },
+      "IMMEDIATE": {
+        "title": "Now",
+        "lead": "What it gives stops now."
+      },
+      "lead": "No money moves: a refund, if any, is made with your payment provider.",
+      "submit": "Cancel the subscription"
+    },
+    "refund": {
+      "action": "Refund",
+      "one": "Refund {name}",
+      "title": "Refund {name}?",
+      "lead": "Refunding stops what the purchase gives. It moves no money: refund the payment with your provider.",
+      "submit": "Refund"
+    }
   }
 }
