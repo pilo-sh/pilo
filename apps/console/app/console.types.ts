@@ -1106,3 +1106,14 @@ export interface EarlyAccessSettings {
   referralUrlTemplate: string | null;
   updatedAt: string | null;
 }
+
+// Contact (libs/domains/contact, contact-admin.controller.ts): the topic whitelist, and the
+// addresses told of each new message.
+export interface ContactTopic {
+  code: string;
+  createdAt: string;
+}
+export interface ContactSettings {
+  notificationRecipients: string[];
+  updatedAt: string | null;
+}

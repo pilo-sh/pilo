@@ -1,4 +1,6 @@
 import {
+  NOTIFICATION_EMAIL_MAX_LENGTH,
+  NOTIFICATION_EMAIL_PATTERN,
   REFERRAL_CODE_PLACEHOLDER,
   REFERRAL_URL_PROTOCOLS,
   REFERRAL_URL_TEMPLATE_MAX_LENGTH,
@@ -28,4 +30,14 @@ export function referralTemplateValid(template: string): boolean {
   } catch {
     return false;
   }
+}
+
+// Whether an address can be told of new contact messages.
+export function notificationEmailValid(email: string): boolean {
+  return email.length <= NOTIFICATION_EMAIL_MAX_LENGTH && NOTIFICATION_EMAIL_PATTERN.test(email);
+}
+
+// The addresses in a typed text (spaces, commas, semicolons or new lines between them).
+export function parseEmails(typed: string): string[] {
+  return typed.split(/[\s,;]+/).filter(Boolean);
 }
