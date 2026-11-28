@@ -64,6 +64,9 @@ jobs:
           file: apps/billing-stripe/Dockerfile
           cache-from: type=gha,scope=billing-stripe
           cache-to: type=gha,mode=max,scope=billing-stripe
+          # The runtime stage upgrades its Debian packages: rebuilt every time, so new fixes
+          # are never missed behind a cached layer (#171).
+          no-cache-filters: runtime
           provenance: true
           sbom: true
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
