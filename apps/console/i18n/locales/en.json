@@ -62,7 +62,8 @@
       "usageSettings": "Usage settings",
       "accounts": "Accounts",
       "customerOrganizations": "Organizations",
-      "earlyAccess": "Early access"
+      "earlyAccess": "Early access",
+      "contact": "Contact"
     }
   },
   "overview": {
@@ -254,7 +255,9 @@
     "purchaseNotFound": "This purchase no longer exists.",
     "groupAlreadyActive": "This organization already has an offer of this group: change it instead.",
     "profileTaken": "This profile is already in the list.",
-    "profileNotFound": "This profile is no longer in the list."
+    "profileNotFound": "This profile is no longer in the list.",
+    "topicTaken": "This topic is already in the list.",
+    "topicNotFound": "This topic is no longer in the list."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -1947,6 +1950,29 @@
       "label": "Link address",
       "hint": "{placeholder} is replaced by the person’s code. Empty: only the code is given.",
       "invalid": "An http(s) address holding {placeholder} once, or empty."
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "unchanged": "Nothing changed."
+  },
+  "contact": {
+    "title": "Contact",
+    "lead": "The contact form of your product: its topics and who is told about new messages.",
+    "topics": {
+      "title": "Topics",
+      "lead": "What a visitor writes about. Your product words them; here they are codes.",
+      "hint": "Starts with a capital; capitals, digits and _; up to 50. Removing one keeps it on the messages that already used it.",
+      "empty": "No topic: the contact form cannot be sent until one is added."
+    },
+    "notify": {
+      "title": "Notify",
+      "lead": "Each new message is emailed to these addresses. Up to {max}.",
+      "placeholder": "Add an address",
+      "hint": "Needs a working SMTP server (Settings › Emails). Without addresses, messages are kept but nobody is told.",
+      "remove": "Remove {email}",
+      "invalid": "Not an address: {emails}.",
+      "full": "Up to {max} addresses.",
+      "none": "Nobody is told of new messages."
     },
     "save": "Save",
     "saved": "Saved.",

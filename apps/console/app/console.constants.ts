@@ -105,6 +105,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   pricingVersion: '/usage/pricing/versions/:version',
   usageSettings: '/usage/settings',
   earlyAccessSettings: '/growth/early-access/settings',
+  contactSettings: '/growth/contact/settings',
   offerTranslations: '/offers/:offer/translations',
   roles: '/roles',
   projectRoles: '/roles/project',
@@ -160,6 +161,8 @@ export const ADMIN_API = {
   usageSettings: '/v1/admin/usage/settings',
   earlyAccessProfiles: '/v1/admin/early-access/profiles',
   earlyAccessSettings: '/v1/admin/early-access/settings',
+  contactTopics: '/v1/admin/contact/topics',
+  contactSettings: '/v1/admin/contact/settings',
   accounts: '/v1/admin/accounts',
   organizations: '/v1/admin/organizations',
   subscriptions: '/v1/admin/subscriptions',
@@ -276,7 +279,7 @@ const MANAGE_USAGE: readonly string[] = [
 // `admin.projects.write`: owners and admins.
 const MANAGE_ORGANIZATIONS: readonly string[] = ['organizationSettingsEdit'];
 const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit', 'commerceEdit', 'creditsGrant'];
-const MANAGE_GROWTH: readonly string[] = ['earlyAccessEdit'];
+const MANAGE_GROWTH: readonly string[] = ['earlyAccessEdit', 'contactEdit'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
   'paymentPriceLink',
@@ -362,6 +365,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   GROUP_ALREADY_ACTIVE: 'errors.groupAlreadyActive',
   PROFILE_ALREADY_EXISTS: 'errors.profileTaken',
   PROFILE_NOT_FOUND: 'errors.profileNotFound',
+  TOPIC_ALREADY_EXISTS: 'errors.topicTaken',
+  TOPIC_NOT_FOUND: 'errors.topicNotFound',
 };
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
@@ -419,7 +424,10 @@ export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
       {
         id: 'growth',
         unlabelled: true,
-        items: [{ id: 'earlyAccess', route: 'earlyAccessSettings', icon: Sparkles }],
+        items: [
+          { id: 'earlyAccess', route: 'earlyAccessSettings', icon: Sparkles },
+          { id: 'contact', route: 'contactSettings', icon: Mail },
+        ],
       },
     ],
   },
@@ -897,3 +905,7 @@ export const GROWTH_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,49}$/;
 export const REFERRAL_CODE_PLACEHOLDER = '{code}';
 export const REFERRAL_URL_TEMPLATE_MAX_LENGTH = 500;
 export const REFERRAL_URL_PROTOCOLS: readonly string[] = ['https:', 'http:'];
+// The addresses told of each new contact message (libs/domains/contact): up to 10.
+export const MAX_NOTIFICATION_RECIPIENTS = 10;
+export const NOTIFICATION_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const NOTIFICATION_EMAIL_MAX_LENGTH = 254;
