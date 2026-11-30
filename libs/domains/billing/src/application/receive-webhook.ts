@@ -5,6 +5,7 @@ import { WEBHOOK_EVENT_ID_PREFIX } from '../domain/billing.constants.js';
 import { ConfigurationNotFoundError, UnknownProviderError } from '../domain/errors.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { PROCESS_WEBHOOK_EVENT_JOB } from './billing.constants.js';
+import { providerFor } from './provider-for.js';
 import type {
   BillingProvidersRegistry,
   Clock,
@@ -36,13 +37,11 @@ export class ReceiveWebhook {
       throw new UnknownProviderError(input.provider);
     }
     const configuration = await configurations.findByKey(input.configurationKey);
-    if (configuration?.provider !== input.provider) {
+    // A retired configuration has no obligation left: its address answers like an unknown one.
+    if (configuration?.provider !== input.provider || configuration.status === 'RETIRED') {
       throw new ConfigurationNotFoundError();
     }
-    const provider = registry.create(configuration.provider, {
-      apiSecret: cipher.decrypt(configuration.apiSecret),
-      webhookSecret: cipher.decrypt(configuration.webhookSecret),
-    });
+    const provider = providerFor(registry, cipher, configuration);
     const providerEvent = await provider.verifyWebhook(input.rawBody, input.headers);
     const event = WebhookEvent.receive({
       id: generateId(WEBHOOK_EVENT_ID_PREFIX),

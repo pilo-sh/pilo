@@ -12,6 +12,7 @@ import type {
   ProviderCheckout,
   WebhookEventKind,
   ProviderMode,
+  ProviderConfigurationStatus,
   WebhookSource,
   WebhookEventStatus,
   CatalogPlan,
@@ -31,6 +32,19 @@ export interface ProviderConfigurationRepository {
   findByKey(key: string): Promise<ProviderConfiguration | null>;
   // Inserts the configuration as the active one; the previous one is deactivated, never deleted.
   activate(configuration: ProviderConfiguration, now: Date): Promise<'saved' | 'key_taken'>;
+  // Every configuration, retired ones included, newest first.
+  list(): Promise<ProviderConfiguration[]>;
+  // Saves a disconnection or a retirement.
+  save(configuration: ProviderConfiguration): Promise<void>;
+  // The financial relations still using a configuration (ADR-009).
+  usage(id: string): Promise<ProviderConfigurationUsage>;
+}
+
+export interface ProviderConfigurationUsage {
+  // Not ended: active or past due, renewed by the provider.
+  subscriptions: number;
+  // Still payable at the provider (PENDING).
+  checkouts: number;
 }
 
 export interface BillingSettingsRepository {
@@ -321,6 +335,30 @@ export interface ProviderView {
   accountName: string | null;
   livemode: boolean | null;
   webhookSource: WebhookSource | null;
+}
+
+// One configuration in the admin list (ADR-016): never the secrets.
+export interface ProviderConfigurationView {
+  id: string;
+  key: string;
+  status: ProviderConfigurationStatus;
+  webhookPath: string;
+  provider: BillingProviderName;
+  mode: ProviderMode;
+  externalAccountId: string;
+  accountName: string | null;
+  livemode: boolean;
+  webhookSource: WebhookSource;
+  usage: ProviderConfigurationUsage;
+  createdAt: Date;
+  deactivatedAt: Date | null;
+  retiredAt: Date | null;
+}
+
+export interface RetiredProviderConfiguration extends ProviderConfigurationView {
+  // The provider refused the erased key's last call: the endpoint Platform created is left at
+  // the provider, for the admin to delete there.
+  webhookEndpointLeft: boolean;
 }
 
 // Lower-case header names, as Node.js gives them.

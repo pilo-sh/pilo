@@ -3,6 +3,7 @@ import type {
   CANCELLATION_TIMINGS,
   PROVIDER_MODES,
   WEBHOOK_SOURCES,
+  PROVIDER_CONFIGURATION_STATUSES,
   REFUND_POLICIES,
   WEBHOOK_EVENT_STATUSES,
   CHECKOUT_STATUSES,
@@ -17,6 +18,7 @@ import type {
 
 export type BillingProviderName = (typeof BILLING_PROVIDERS)[number];
 export type ProviderMode = (typeof PROVIDER_MODES)[number];
+export type ProviderConfigurationStatus = (typeof PROVIDER_CONFIGURATION_STATUSES)[number];
 export type WebhookSource = (typeof WEBHOOK_SOURCES)[number];
 export type RefundPolicy = (typeof REFUND_POLICIES)[number];
 export type CancellationTiming = (typeof CANCELLATION_TIMINGS)[number];
@@ -46,14 +48,16 @@ export interface ProviderConfigurationState {
   // The webhook endpoint Platform created at the provider (ADR-016); null when the admin gave
   // the signing secret by hand.
   webhookEndpointId: string | null;
-  // Ciphertexts (SecretCipher): never returned, never logged.
-  apiSecret: string;
-  webhookSecret: string;
+  // Ciphertexts (SecretCipher): never returned, never logged. Erased when retired.
+  apiSecret: string | null;
+  webhookSecret: string | null;
   // Used for new payments. Every configuration, active or not, keeps its obligations: renewals,
   // failures, refunds and webhook retries of its customers.
   active: boolean;
   createdAt: Date;
   deactivatedAt: Date | null;
+  // Retired: no obligation left, secrets erased, its events refused (ADR-016).
+  retiredAt: Date | null;
 }
 
 export interface BillingSettingsState {

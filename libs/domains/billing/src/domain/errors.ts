@@ -170,3 +170,29 @@ export class NoBillingCustomerError extends Error {
     this.name = 'NoBillingCustomerError';
   }
 }
+
+// Retiring keeps every obligation: the active configuration is disconnected first.
+export class ConfigurationActiveError extends Error {
+  constructor() {
+    super('The active provider configuration must be disconnected before it is retired');
+  }
+}
+
+// ADR-009: a configuration stays operational until no financial relation uses it.
+export class ConfigurationInUseError extends Error {
+  constructor(
+    readonly subscriptions: number,
+    readonly checkouts: number,
+  ) {
+    super(
+      `The provider configuration still has ${subscriptions} ongoing subscription(s) and ${checkouts} unfinished checkout(s)`,
+    );
+  }
+}
+
+// A retired configuration has no secret left: it can no longer reach the provider.
+export class ConfigurationRetiredError extends Error {
+  constructor() {
+    super('This provider configuration is retired');
+  }
+}

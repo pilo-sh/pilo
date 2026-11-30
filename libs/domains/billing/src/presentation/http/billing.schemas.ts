@@ -8,6 +8,7 @@ import {
   PROVIDER_MODES,
   PUBLIC_BASE_URL_MAX_LENGTH,
   WEBHOOK_SOURCES,
+  PROVIDER_CONFIGURATION_STATUSES,
   REFUND_POLICIES,
   SECRET_MAX_LENGTH,
   URL_TEMPLATE_MAX_LENGTH,
@@ -107,6 +108,38 @@ export const providerResponseSchema = z.object({
   webhookSource: z.enum(WEBHOOK_SOURCES).nullable().meta({
     description:
       'CREATED: Platform registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret.',
+  }),
+});
+
+export const providerConfigurationResponseSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  status: z.enum(PROVIDER_CONFIGURATION_STATUSES).meta({
+    description:
+      'ACTIVE: takes new payments. DISCONNECTED: keeps serving the relations it holds (renewals, changes, portal, webhooks). RETIRED: no relation left, secrets erased, webhook address answers 404.',
+  }),
+  webhookPath: z.string(),
+  provider: z.enum(BILLING_PROVIDERS),
+  mode: z.enum(PROVIDER_MODES),
+  externalAccountId: z.string(),
+  accountName: z.string().nullable(),
+  livemode: z.boolean(),
+  webhookSource: z.enum(WEBHOOK_SOURCES),
+  usage: z
+    .object({
+      subscriptions: z.number().int().meta({ description: 'Subscriptions not ended.' }),
+      checkouts: z.number().int().meta({ description: 'Checkouts still payable (PENDING).' }),
+    })
+    .meta({ description: 'Relations still using the configuration: it retires at zero.' }),
+  createdAt: z.iso.datetime(),
+  deactivatedAt: z.iso.datetime().nullable(),
+  retiredAt: z.iso.datetime().nullable(),
+});
+
+export const retiredConfigurationResponseSchema = providerConfigurationResponseSchema.extend({
+  webhookEndpointLeft: z.boolean().meta({
+    description:
+      'The provider refused the revoked key: the endpoint Platform created is left at the provider, to delete there.',
   }),
 });
 
@@ -234,6 +267,10 @@ export const CONFIGURE_PROVIDER_OPENAPI = toOpenApiSchema(configureProviderSchem
 export const BILLING_SETTINGS_OPENAPI = toOpenApiSchema(billingSettingsSchema, 'input');
 export const PUT_PRICE_MAPPING_OPENAPI = toOpenApiSchema(putPriceMappingSchema, 'input');
 export const PROVIDER_RESPONSE_OPENAPI = toOpenApiSchema(providerResponseSchema);
+export const PROVIDER_CONFIGURATION_LIST_OPENAPI = toOpenApiSchema(
+  z.object({ items: z.array(providerConfigurationResponseSchema) }),
+);
+export const RETIRED_CONFIGURATION_OPENAPI = toOpenApiSchema(retiredConfigurationResponseSchema);
 
 export const BILLING_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(billingSettingsResponseSchema);
 export const PRICE_MAPPING_RESPONSE_OPENAPI = toOpenApiSchema(priceMappingResponseSchema);

@@ -1,6 +1,7 @@
 export const BILLING_CONSTRAINTS = {
   oneActiveConfiguration: 'billing_provider_configurations_one_active',
   uniqueConfigurationKey: 'billing_provider_configurations_key_unique',
+  retiredConfigurationCheck: 'billing_provider_configurations_retired_check',
   singleSettingsRowCheck: 'billing_settings_single_row_check',
   mappingPrimaryKey: 'billing_price_mappings_pk',
   uniqueCustomerPerConfiguration: 'billing_customers_organization_configuration_unique',

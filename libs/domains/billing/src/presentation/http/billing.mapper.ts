@@ -2,7 +2,11 @@ import { HttpError } from '@pilo-platform/http';
 import { ID_PATTERN } from '@pilo-platform/ids';
 import type { BillingSubscription } from '../../domain/billing-subscription.js';
 import type { Checkout } from '../../domain/checkout.js';
-import type { ProviderView } from '../../application/billing.types.js';
+import type {
+  ProviderConfigurationView,
+  ProviderView,
+  RetiredProviderConfiguration,
+} from '../../application/billing.types.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
 import {
   AccessPendingError,
@@ -20,6 +24,9 @@ import {
   CatalogPriceNotFoundError,
   ConfigurationKeyTakenError,
   ConfigurationNotFoundError,
+  ConfigurationActiveError,
+  ConfigurationInUseError,
+  ConfigurationRetiredError,
   PriceMappingNotFoundError,
   PriceMismatchError,
   ProviderCredentialsRejectedError,
@@ -38,12 +45,34 @@ import type {
   BillingSubscriptionResponse,
   CheckoutResponse,
   PriceMappingResponse,
+  ProviderConfigurationResponse,
   ProviderResponse,
+  RetiredConfigurationResponse,
   WebhookEventResponse,
 } from './billing.types.js';
 
 export function toProviderResponse(view: ProviderView): ProviderResponse {
   return view;
+}
+
+export function toProviderConfigurationResponse(
+  view: ProviderConfigurationView,
+): ProviderConfigurationResponse {
+  return {
+    ...view,
+    createdAt: view.createdAt.toISOString(),
+    deactivatedAt: view.deactivatedAt?.toISOString() ?? null,
+    retiredAt: view.retiredAt?.toISOString() ?? null,
+  };
+}
+
+export function toRetiredConfigurationResponse(
+  view: RetiredProviderConfiguration,
+): RetiredConfigurationResponse {
+  return {
+    ...toProviderConfigurationResponse(view),
+    webhookEndpointLeft: view.webhookEndpointLeft,
+  };
 }
 
 export function toBillingSettingsResponse(settings: BillingSettings): BillingSettingsResponse {
@@ -137,6 +166,11 @@ export function toBillingHttpError(error: unknown): unknown {
       details: { fields: error.fields },
     });
   }
+  if (error instanceof ConfigurationInUseError) {
+    return new HttpError(409, BILLING_ERROR_CODES.configurationInUse, error.message, {
+      details: { subscriptions: error.subscriptions, checkouts: error.checkouts },
+    });
+  }
   if (error instanceof ProviderCredentialsInsufficientError) {
     return new HttpError(422, BILLING_ERROR_CODES.credentialsInsufficient, error.message, {
       details: { permissions: error.permissions },
@@ -149,6 +183,8 @@ export function toBillingHttpError(error: unknown): unknown {
     [UnknownProviderError, 404, BILLING_ERROR_CODES.providerNotFound],
     [ConfigurationNotFoundError, 404, BILLING_ERROR_CODES.configurationNotFound],
     [ConfigurationKeyTakenError, 409, BILLING_ERROR_CODES.configurationKeyTaken],
+    [ConfigurationActiveError, 409, BILLING_ERROR_CODES.configurationActive],
+    [ConfigurationRetiredError, 404, BILLING_ERROR_CODES.configurationNotFound],
     [ProviderCredentialsRejectedError, 422, BILLING_ERROR_CODES.credentialsRejected],
     [WebhookUrlRejectedError, 422, BILLING_ERROR_CODES.webhookUrlRejected],
     [ProviderUnavailableError, 502, BILLING_ERROR_CODES.providerUnavailable],

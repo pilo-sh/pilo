@@ -39,6 +39,8 @@ export const PROVIDER_MODES = ['PAYMENT_PROCESSOR', 'MERCHANT_OF_RECORD'] as con
 // Who registered a configuration's webhook endpoint at the provider: Platform, from the admin's
 // public base URL, or the admin, giving its signing secret by hand (ADR-016).
 export const WEBHOOK_SOURCES = ['CREATED', 'MANUAL'] as const;
+// ACTIVE takes new payments; DISCONNECTED keeps its obligations only; RETIRED has none left.
+export const PROVIDER_CONFIGURATION_STATUSES = ['ACTIVE', 'DISCONNECTED', 'RETIRED'] as const;
 
 export const REFUND_POLICIES = ['FULL_REFUND_REFUNDS_PURCHASE', 'RECORD_ONLY'] as const;
 export const CANCELLATION_TIMINGS = ['END_OF_PERIOD', 'IMMEDIATE'] as const;

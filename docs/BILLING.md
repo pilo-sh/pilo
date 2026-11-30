@@ -278,11 +278,33 @@ PUT /v1/admin/billing/provider      { provider, apiSecret, publicBaseUrl | webho
                                     précédente reste opérationnelle. Sans key, Platform en choisit une
 GET /v1/admin/billing/provider      { configured, id, key, webhookPath, provider, mode, externalAccountId,
                                       accountName, livemode, webhookSource: CREATED | MANUAL }
+DELETE /v1/admin/billing/provider   déconnecte la configuration active → 204 ; plus de nouveau paiement
+GET /v1/admin/billing/provider-configurations
+                                    { items: [{ id, key, status: ACTIVE | DISCONNECTED | RETIRED, …,
+                                      usage: { subscriptions, checkouts }, createdAt, deactivatedAt,
+                                      retiredAt }] }, la plus récente d'abord
+POST /v1/admin/billing/provider-configurations/{id}/retire
+                                    → { …, status: RETIRED, webhookEndpointLeft }
 PUT /v1/admin/billing/settings      URLs de retour, politiques (champs omis inchangés)
 GET /v1/admin/billing/settings
 ```
 
 - Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Jamais renvoyés ni journalisés. Chiffrés avec `ENCRYPTION_KEY` dans la base de Platform, déchiffrés seulement pour construire l'adapter le temps d'un appel (ADR-016). Une clé restreinte Stripe, limitée aux permissions qu'utilise Platform, est recommandée plutôt que la clé secrète du compte.
+- **Permissions d'une clé restreinte Stripe.** Platform vérifie à la connexion les lectures de cette liste et renvoie `PROVIDER_CREDENTIALS_INSUFFICIENT` avec les noms qui manquent dans `details.permissions`. Le niveau requis dépend du nom, pas de ce qui manque : la console l'affiche à partir de ce tableau.
+
+  | `details.permissions` | Ressource Stripe | Niveau |
+  | --- | --- | --- |
+  | `account` | Account | Lecture |
+  | `prices` | Prices | Lecture |
+  | `customers` | Customers | Écriture |
+  | `checkout_sessions` | Checkout Sessions | Écriture |
+  | `subscriptions` | Subscriptions | Écriture |
+  | `subscription_schedules` | Subscription schedules | Écriture |
+  | `customer_portal` | Customer portal | Écriture |
+  | `webhook_endpoints` | Webhook Endpoints | Écriture |
+
+- **Déconnecter** (`DELETE /v1/admin/billing/provider`) arrête les nouveaux paiements : les checkouts répondent `BILLING_NOT_CONFIGURED`. La configuration reste opérationnelle pour ses relations (renouvellements, changements, annulations, portail, webhooks), avec sa clé et son endpoint. Rien à déconnecter n'est pas une erreur.
+- **Retirer** une configuration déconnectée supprime chez le prestataire l'endpoint que Platform a créé, et lui seul, puis efface les secrets ; son adresse de webhook répond `404`. Refusé si elle est active (`409 CONFIGURATION_ACTIVE`) ou tant qu'un abonnement non terminé ou un checkout payable l'utilise (`409 CONFIGURATION_IN_USE`, comptes dans `details.subscriptions` et `details.checkouts`), comme l'exige l'ADR-009. Si la clé a été révoquée chez le prestataire, le retrait se fait quand même et `webhookEndpointLeft: true` signale l'endpoint à supprimer dans le tableau de bord du prestataire. La base refuse aussi, par contrainte, des secrets sur une configuration retirée ou le retrait d'une configuration active.
 - Ce que Pilo peut lire : `{ provider, configured }` (et le chemin du webhook). Jamais les secrets, les clients finaux ni les paiements.
 - Une instance sans billing configuré fonctionne comme aujourd'hui : attribution par l'admin, aucune route de paiement disponible (`BILLING_NOT_CONFIGURED`).
 
@@ -302,7 +324,8 @@ Public
 POST /v1/billing/webhooks/{provider}
 
 Admin
-PUT|GET /v1/admin/billing/provider · PUT|GET /v1/admin/billing/settings
+PUT|GET|DELETE /v1/admin/billing/provider · PUT|GET /v1/admin/billing/settings
+GET  /v1/admin/billing/provider-configurations · POST …/provider-configurations/{id}/retire
 PUT|DELETE|GET /v1/admin/billing/prices…
 GET  /v1/admin/organizations/{id}/billing
 GET  /v1/admin/billing/webhook-events?status=FAILED

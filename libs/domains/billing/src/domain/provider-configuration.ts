@@ -2,10 +2,15 @@ import { CONFIGURATION_KEY_PATTERN, WEBHOOK_PATH_PREFIX } from './billing.consta
 import type {
   BillingProviderName,
   ProviderConfigurationState,
+  ProviderConfigurationStatus,
   ProviderMode,
   WebhookSource,
 } from './billing.types.js';
-import { BillingInvalidError } from './errors.js';
+import {
+  BillingInvalidError,
+  ConfigurationActiveError,
+  ConfigurationRetiredError,
+} from './errors.js';
 
 // The SaaS's own account at its payment provider (ADR-009): Pilo never stands between them.
 export class ProviderConfiguration {
@@ -29,6 +34,7 @@ export class ProviderConfiguration {
       active: true,
       createdAt: input.now,
       deactivatedAt: null,
+      retiredAt: null,
     });
   }
 
@@ -77,12 +83,42 @@ export class ProviderConfiguration {
     return 'PAYMENT_PROCESSOR';
   }
 
-  get apiSecret(): string {
-    return this.state.apiSecret;
+  get status(): ProviderConfigurationStatus {
+    if (this.state.retiredAt) {
+      return 'RETIRED';
+    }
+    return this.state.active ? 'ACTIVE' : 'DISCONNECTED';
   }
 
-  get webhookSecret(): string {
-    return this.state.webhookSecret;
+  // The ciphertexts, as long as the configuration is not retired.
+  get secrets(): { apiSecret: string; webhookSecret: string } {
+    const { apiSecret, webhookSecret } = this.state;
+    if (apiSecret === null || webhookSecret === null) {
+      throw new ConfigurationRetiredError();
+    }
+    return { apiSecret, webhookSecret };
+  }
+
+  // Stops new payments; the configuration keeps its obligations and its webhook endpoint.
+  disconnect(now: Date): void {
+    if (this.state.active) {
+      this.state.active = false;
+      this.state.deactivatedAt = now;
+    }
+  }
+
+  // Erases the secrets; the caller has checked that no financial relation uses it (ADR-009) and
+  // deleted the webhook endpoint Platform created.
+  retire(now: Date): void {
+    if (this.state.active) {
+      throw new ConfigurationActiveError();
+    }
+    if (this.state.retiredAt) {
+      return;
+    }
+    this.state.apiSecret = null;
+    this.state.webhookSecret = null;
+    this.state.retiredAt = now;
   }
 
   toState(): ProviderConfigurationState {

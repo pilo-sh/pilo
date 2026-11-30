@@ -12,6 +12,8 @@ export const BILLING_ERROR_CODES = {
   priceMappingNotFound: 'PRICE_MAPPING_NOT_FOUND',
   configurationKeyTaken: 'CONFIGURATION_KEY_TAKEN',
   configurationNotFound: 'CONFIGURATION_NOT_FOUND',
+  configurationActive: 'CONFIGURATION_ACTIVE',
+  configurationInUse: 'CONFIGURATION_IN_USE',
   priceNotPayable: 'PRICE_NOT_PAYABLE',
   checkoutNotFound: 'CHECKOUT_NOT_FOUND',
   subscriptionNotFound: 'SUBSCRIPTION_NOT_FOUND',
@@ -27,6 +29,7 @@ export const BILLING_ERROR_CODES = {
 
 export const PROVIDER_EXAMPLE = 'stripe';
 export const CONFIGURATION_KEY_EXAMPLE = 'stripe-main';
+export const CONFIGURATION_ID_EXAMPLE = 'bpc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const CHECKOUT_ID_EXAMPLE = 'chk_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const SUBSCRIPTION_ID_EXAMPLE = 'bsb_01jbz3k6w0q8m2v4t6y8a0c2e4';

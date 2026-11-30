@@ -16,9 +16,16 @@ import {
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import { ConfigureBillingProvider } from './configure-billing-provider.js';
 import { DeletePriceMapping } from './delete-price-mapping.js';
+import { DisconnectBillingProvider } from './disconnect-billing-provider.js';
+import { ListProviderConfigurations } from './list-provider-configurations.js';
+import { RetireProviderConfiguration } from './retire-provider-configuration.js';
 import { GetBillingProvider } from './get-billing-provider.js';
 import { ListPriceMappings } from './list-price-mappings.js';
-import { ProviderUnavailableError } from '../domain/errors.js';
+import {
+  ConfigurationActiveError,
+  ConfigurationInUseError,
+  ProviderUnavailableError,
+} from '../domain/errors.js';
 import { ProcessWebhookEvent } from './process-webhook-event.js';
 import { ProviderAccess } from './provider-access.js';
 import { PutPriceMapping } from './put-price-mapping.js';
@@ -69,6 +76,9 @@ function setup() {
     deleteMapping: new DeletePriceMapping(configurations, mappings),
     listMappings: new ListPriceMappings(configurations, mappings),
     receive: new ReceiveWebhook({ configurations, registry: world, cipher, events, queue, clock }),
+    disconnect: new DisconnectBillingProvider(configurations, clock),
+    listConfigurations: new ListProviderConfigurations(configurations),
+    retire: new RetireProviderConfiguration(configurations, world, cipher, clock),
     settings: new UpdateBillingSettings(new InMemoryBillingSettings(), clock),
   };
 }
@@ -288,6 +298,110 @@ describe('billing configuration', () => {
     await expect(context.settings.execute({ gracePeriodDays: 90 })).rejects.toThrow(
       BillingInvalidError,
     );
+  });
+});
+
+async function connectOneKey(context: ReturnType<typeof setup>) {
+  return context.configure.execute({
+    key: 'stripe-a',
+    provider: 'stripe',
+    apiSecret: 'sk_acme_a',
+    publicBaseUrl: 'https://api.acme.test',
+  });
+}
+
+describe('disconnecting and retiring a configuration', () => {
+  it('stops new payments only: the configuration keeps its key, endpoint and events', async () => {
+    const context = setup();
+    const configuration = await connectOneKey(context);
+    await context.disconnect.execute();
+    await expect(context.provider.execute()).resolves.toMatchObject({ configured: false });
+    const access = new ProviderAccess(context.configurations, context.world, new FakeCipher());
+    await expect(access.active()).rejects.toThrow(BillingNotConfiguredError);
+    expect(context.configurations.rows[0]).toMatchObject({
+      active: false,
+      deactivatedAt: now,
+      apiSecret: 'enc(sk_acme_a)',
+      retiredAt: null,
+    });
+    expect(context.world.webhookEndpoints[0]?.deleted).toBe(false);
+    await expect(
+      context.receive.execute(webhook('evt_1', undefined, 'whsec_we_1')),
+    ).resolves.toEqual({ duplicate: false });
+    // Nothing to disconnect is not an error.
+    await expect(context.disconnect.execute()).resolves.toBeUndefined();
+    await expect(context.listConfigurations.execute()).resolves.toEqual([
+      expect.objectContaining({
+        id: configuration.id,
+        status: 'DISCONNECTED',
+        usage: { subscriptions: 0, checkouts: 0 },
+        deactivatedAt: now,
+      }),
+    ]);
+  });
+
+  it('retires only a disconnected configuration no relation uses', async () => {
+    const context = setup();
+    const configuration = await connectOneKey(context);
+    const id = configuration.id ?? '';
+    await expect(context.retire.execute(id)).rejects.toThrow(ConfigurationActiveError);
+    await expect(context.retire.execute('bpc_unknown')).rejects.toThrow(ConfigurationNotFoundError);
+    await context.disconnect.execute();
+    context.configurations.usages.set(id, { subscriptions: 2, checkouts: 1 });
+    await expect(context.retire.execute(id)).rejects.toMatchObject(
+      new ConfigurationInUseError(2, 1),
+    );
+    expect(context.world.webhookEndpoints[0]?.deleted).toBe(false);
+    context.configurations.usages.delete(id);
+    await expect(context.retire.execute(id)).resolves.toMatchObject({
+      status: 'RETIRED',
+      retiredAt: now,
+      webhookEndpointLeft: false,
+    });
+    // The secrets are erased, and the endpoint Platform created is deleted.
+    expect(context.configurations.rows[0]).toMatchObject({
+      apiSecret: null,
+      webhookSecret: null,
+      retiredAt: now,
+    });
+    expect(context.world.webhookEndpoints[0]?.deleted).toBe(true);
+    // Its address answers like an unknown one.
+    await expect(
+      context.receive.execute(webhook('evt_1', undefined, 'whsec_we_1')),
+    ).rejects.toThrow(ConfigurationNotFoundError);
+    // Retiring again changes nothing.
+    await expect(context.retire.execute(id)).resolves.toMatchObject({ status: 'RETIRED' });
+  });
+
+  it('retires a configuration whose key was revoked, leaving its endpoint to the admin', async () => {
+    const context = setup();
+    const configuration = await connectOneKey(context);
+    await context.disconnect.execute();
+    context.world.accounts.delete('sk_acme_a');
+    await expect(context.retire.execute(configuration.id ?? '')).resolves.toMatchObject({
+      status: 'RETIRED',
+      webhookEndpointLeft: true,
+    });
+    expect(context.world.webhookEndpoints[0]?.deleted).toBe(false);
+  });
+
+  it('never deletes an endpoint it did not create', async () => {
+    const context = setup();
+    const manual = await context.configure.execute({
+      key: 'stripe-local',
+      provider: 'stripe',
+      apiSecret: 'sk_acme_b',
+      webhookSecret: 'whsec_local',
+    });
+    await connectOneKey(context);
+    await expect(context.retire.execute(manual.id ?? '')).resolves.toMatchObject({
+      status: 'RETIRED',
+      webhookSource: 'MANUAL',
+      webhookEndpointLeft: false,
+    });
+    expect(context.world.webhookEndpoints.every((endpoint) => !endpoint.deleted)).toBe(true);
+    // The active one is untouched.
+    await expect(context.provider.execute()).resolves.toMatchObject({ key: 'stripe-a' });
   });
 });
 

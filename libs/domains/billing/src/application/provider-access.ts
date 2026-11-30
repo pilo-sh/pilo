@@ -1,6 +1,7 @@
 import type { SecretCipher } from '@pilo-platform/encryption';
 import { BillingNotConfiguredError } from '../domain/errors.js';
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
+import { providerFor } from './provider-for.js';
 import type {
   BillingProvider,
   BillingProvidersRegistry,
@@ -23,10 +24,7 @@ export class ProviderAccess {
     }
     return {
       configuration,
-      provider: this.registry.create(configuration.provider, {
-        apiSecret: this.cipher.decrypt(configuration.apiSecret),
-        webhookSecret: this.cipher.decrypt(configuration.webhookSecret),
-      }),
+      provider: providerFor(this.registry, this.cipher, configuration),
     };
   }
 }

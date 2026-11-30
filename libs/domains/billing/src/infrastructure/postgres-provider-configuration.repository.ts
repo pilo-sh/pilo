@@ -1,9 +1,20 @@
-import { eq } from 'drizzle-orm';
-import { type Database, uniqueViolationConstraint } from '@pilo-platform/database';
-import type { ProviderConfigurationRepository } from '../application/billing.types.js';
+import { and, count, desc, eq, ne } from 'drizzle-orm';
+import {
+  type Database,
+  uniqueViolationConstraint,
+  withTenantContext,
+} from '@pilo-platform/database';
+import type {
+  ProviderConfigurationRepository,
+  ProviderConfigurationUsage,
+} from '../application/billing.types.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { BILLING_CONSTRAINTS } from './billing.constants.js';
-import { billingProviderConfigurations } from './billing.schema.js';
+import {
+  billingCheckouts,
+  billingProviderConfigurations,
+  billingSubscriptions,
+} from './billing.schema.js';
 
 export class PostgresProviderConfigurationRepository implements ProviderConfigurationRepository {
   constructor(private readonly db: Database) {}
@@ -48,5 +59,46 @@ export class PostgresProviderConfigurationRepository implements ProviderConfigur
       }
       throw error;
     }
+  }
+
+  async list(): Promise<ProviderConfiguration[]> {
+    const rows = await this.db
+      .select()
+      .from(billingProviderConfigurations)
+      .orderBy(desc(billingProviderConfigurations.createdAt));
+    return rows.map((row) => ProviderConfiguration.restore(row));
+  }
+
+  async save(configuration: ProviderConfiguration): Promise<void> {
+    const { active, deactivatedAt, retiredAt, apiSecret, webhookSecret } = configuration.toState();
+    await this.db
+      .update(billingProviderConfigurations)
+      .set({ active, deactivatedAt, retiredAt, apiSecret, webhookSecret })
+      .where(eq(billingProviderConfigurations.id, configuration.id));
+  }
+
+  // Across organizations: the relations of every customer of the configuration.
+  async usage(id: string): Promise<ProviderConfigurationUsage> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const [subscriptions] = await tx
+        .select({ value: count() })
+        .from(billingSubscriptions)
+        .where(
+          and(
+            eq(billingSubscriptions.providerConfigurationId, id),
+            ne(billingSubscriptions.status, 'ENDED'),
+          ),
+        );
+      const [checkouts] = await tx
+        .select({ value: count() })
+        .from(billingCheckouts)
+        .where(
+          and(
+            eq(billingCheckouts.providerConfigurationId, id),
+            eq(billingCheckouts.status, 'PENDING'),
+          ),
+        );
+      return { subscriptions: subscriptions?.value ?? 0, checkouts: checkouts?.value ?? 0 };
+    });
   }
 }
