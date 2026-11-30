@@ -16,7 +16,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
   && pnpm install --frozen-lockfile --ignore-scripts --prod --offline \
     --filter-prod @pilo-platform/api... --filter-prod @pilo-platform/worker... \
     --filter-prod @pilo-platform/migrate... \
-  && rm -rf apps/billing-stripe libs/shared/testing \
+  && rm -rf libs/shared/testing \
   # The console is only its static output: no source, no server bundle, no dependency.
   && find apps/console -mindepth 1 -maxdepth 1 ! -name .output -exec rm -rf {} + \
   && find apps/console/.output -mindepth 1 -maxdepth 1 ! -name public -exec rm -rf {} + \

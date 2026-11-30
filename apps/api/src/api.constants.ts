@@ -257,7 +257,7 @@ export const OPENAPI_TAG_GROUPS = [
       {
         name: 'Admin · Billing',
         description:
-          'Payment provider, its credentials, settings, price mappings, adapters. `admin.billing.read` / `admin.billing.configure`.',
+          'Payment provider, its credentials, settings, price mappings. `admin.billing.read` / `admin.billing.configure`.',
       },
       {
         name: 'Admin · Subscriptions',

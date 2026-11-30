@@ -1,5 +1,4 @@
 import { BILLING_PROVIDER_NAMES, PAYMENT_WEBHOOK_PREFIX } from '~/console.constants';
-import type { AdapterCheck, BillingAdapter } from '~/console.types';
 
 // A payment provider's name, or its id when the console does not know it.
 export function billingProviderName(provider: string): string {
@@ -14,36 +13,6 @@ export function paymentWebhookUrl(origin: string, path: string): string {
 
 export function paymentWebhookPath(provider: string, key: string): string {
   return `${PAYMENT_WEBHOOK_PREFIX}/${provider}/${key}`;
-}
-
-// An adapter's checklist, in order: each line is reached once the previous one is done. Payments
-// can be connected once the adapter is compatible.
-export function adapterChecks(adapter: BillingAdapter, connected: boolean): AdapterCheck[] {
-  const deployed = adapter.configured;
-  const reachable = deployed && adapter.reachable;
-  const compatible = reachable && adapter.compatible;
-  return [
-    {
-      id: 'deployed',
-      state: deployed ? 'done' : 'failed',
-      hint: deployed ? 'deployed.done' : 'deployed.failed',
-    },
-    {
-      id: 'reachable',
-      state: reachable ? 'done' : deployed ? 'failed' : 'pending',
-      hint: reachable ? 'reachable.done' : deployed ? 'reachable.failed' : 'reachable.pending',
-    },
-    {
-      id: 'compatible',
-      state: compatible ? 'done' : reachable ? 'failed' : 'pending',
-      hint: compatible ? 'compatible.done' : reachable ? 'compatible.failed' : 'compatible.pending',
-    },
-    {
-      id: 'connected',
-      state: connected ? 'done' : 'pending',
-      hint: connected ? 'connected.done' : compatible ? 'connected.ready' : 'connected.pending',
-    },
-  ];
 }
 
 // Whether a return address template is one the API takes (libs/domains/billing,

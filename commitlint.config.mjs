@@ -33,13 +33,11 @@ export default {
         'api',
         'console',
         'worker',
-        'billing-stripe',
         // tools
         'architecture',
         'migrate',
         // libs/shared
         'audit',
-        'billing-provider-protocol',
         'config',
         'database',
         'encryption',
@@ -50,7 +48,6 @@ export default {
         'rate-limit',
         'redaction',
         'testing',
-        'workload-tls',
         // libs/domains
         'admins',
         'api-keys',

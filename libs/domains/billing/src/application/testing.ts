@@ -377,22 +377,8 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
     this.subscriptions.get(subscriptionId)!.status = 'past_due';
   }
 
-  // The adapter component of the provider: deployed and compatible unless a test says otherwise.
-  adapterAvailable = true;
-
   supports(provider: string): provider is BillingProviderName {
     return provider === 'stripe';
-  }
-
-  async describe(provider: BillingProviderName) {
-    return {
-      provider,
-      configured: this.adapterAvailable,
-      reachable: this.adapterAvailable,
-      protocolVersion: this.adapterAvailable ? 'v1' : null,
-      compatible: this.adapterAvailable,
-      capabilities: this.adapterAvailable ? ['checkout.redirect', 'subscriptions'] : [],
-    };
   }
 
   create(_provider: BillingProviderName, secrets: { apiSecret: string; webhookSecret: string }) {

@@ -164,14 +164,7 @@
     "state": {
       "unknown": "Checking…",
       "operational": "Operational",
-      "down": "Unreachable",
-      "compatible": "Compatible",
-      "incompatible": "Incompatible"
-    },
-    "adapter": {
-      "name": "Payment adapter",
-      "description": "{provider} adapter, protocol {version}.",
-      "unversioned": "{provider} adapter."
+      "down": "Unreachable"
     }
   },
   "roles": {
@@ -210,7 +203,6 @@
     "providerNotFound": "This provider no longer exists.",
     "paymentCredentialsRejected": "{provider} refused this secret key.",
     "paymentProviderUnavailable": "{provider} could not be reached. Try again in a moment.",
-    "paymentAdapterUnavailable": "The payment adapter is not available: see its state in the Provider tab.",
     "paymentKeyTaken": "A connection already has this name: choose another one.",
     "billingNotConfigured": "Connect a payment provider first.",
     "providerPriceNotFound": "{provider} has no price with this id.",
@@ -740,44 +732,6 @@
     "secrets": "Secrets",
     "secretsStored": "Stored, never shown",
     "switchNote": "Switching account creates a new connection for new payments. Customers who already pay keep their current one. To change a secret, switch to a new connection with the new secrets.",
-    "adapter": "{provider} adapter",
-    "adapterLead": "Payments cannot be connected until the adapter is compatible.",
-    "adapterDown": "The adapter no longer answers as expected: payments are off until it is back.",
-    "noAdapter": "No payment adapter is deployed with this instance.",
-    "checks": {
-      "states": {
-        "done": "done",
-        "failed": "failed",
-        "pending": "to do"
-      },
-      "deployed": {
-        "name": "Deployed",
-        "failedName": "Not deployed",
-        "done": "The adapter runs next to this instance.",
-        "failed": "No adapter is deployed with this instance."
-      },
-      "reachable": {
-        "name": "Reachable",
-        "failedName": "Not reachable",
-        "done": "The instance can call it.",
-        "failed": "The instance cannot call it. Payments stay off until it answers.",
-        "pending": "Once the adapter is deployed."
-      },
-      "compatible": {
-        "name": "Compatible",
-        "failedName": "Not compatible",
-        "done": "Protocol {version}, compatible with this instance. Capabilities: {capabilities}.",
-        "failed": "Protocol {version}, not compatible with this instance. Payments stay off until a compatible adapter is deployed.",
-        "pending": "Once the adapter answers."
-      },
-      "connected": {
-        "name": "Account connected",
-        "failedName": "Account connected",
-        "done": "Payments use this account.",
-        "ready": "Connect your {provider} account to take payments.",
-        "pending": "Available once the adapter is compatible."
-      }
-    },
     "sheet": {
       "title": "Connect {provider}",
       "switchTitle": "Switch {provider} account",

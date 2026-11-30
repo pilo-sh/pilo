@@ -146,12 +146,6 @@ export interface OverviewSources {
     provider: string | null;
     mode: 'PAYMENT_PROCESSOR' | 'MERCHANT_OF_RECORD' | null;
   };
-  adapters?: {
-    provider: string;
-    reachable: boolean;
-    compatible: boolean;
-    protocolVersion: string | null;
-  }[];
   billing?: {
     successUrlTemplate: string | null;
     cancelUrlTemplate: string | null;
@@ -435,17 +429,6 @@ export interface OAuthProviderInput {
   scopes?: string[];
 }
 
-// A payment provider adapter Pilo deployed next to the instance, as
-// GET /v1/admin/billing/adapters answers (libs/domains/billing, billing-admin.controller.ts).
-export interface BillingAdapter {
-  provider: string;
-  configured: boolean;
-  reachable: boolean;
-  protocolVersion: string | null;
-  compatible: boolean;
-  capabilities: string[];
-}
-
 // The instance's active payment provider connection, as GET /v1/admin/billing/provider answers:
 // its secrets are never read.
 export interface BillingProvider {
@@ -464,16 +447,6 @@ export interface BillingProviderInput {
   provider: string;
   apiSecret: string;
   webhookSecret: string;
-}
-
-// One line of an adapter's checklist: done, failed, or not reached yet.
-export type AdapterCheckId = 'deployed' | 'reachable' | 'compatible' | 'connected';
-export type AdapterCheckState = 'done' | 'failed' | 'pending';
-export interface AdapterCheck {
-  id: AdapterCheckId;
-  state: AdapterCheckState;
-  // The i18n key of its explanation, under payments.checks.
-  hint: string;
 }
 
 // A catalog price, as the admin catalog answers it (libs/domains/catalog, catalog.schemas.ts):

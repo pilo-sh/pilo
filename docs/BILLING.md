@@ -56,11 +56,11 @@ MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, fac
 ```text
 ProviderConfiguration      (le compte du SaaS chez son prestataire)
 - id (bpc_), key           clé choisie par le SaaS : adresse la configuration dans l'URL de ses webhooks
-- provider                 stripe | … (adapters disponibles)
+- provider                 stripe | … (adapters fournis par Platform)
 - active                   pour les nouveaux paiements ; une seule à la fois
 - mode                     découle du prestataire : PAYMENT_PROCESSOR (Stripe)
 - credentials              secret API, secret de signature des webhooks : jamais renvoyés ; chiffrés dans Platform
-                           au niveau 1, remplacés par un credentialRef opaque en production (ADR-011)
+                           avec ENCRYPTION_KEY (ADR-016)
 
 BillingSettings            (politiques de l'instance)
 - checkout URLs            successUrlTemplate, cancelUrlTemplate, portalReturnUrlTemplate
@@ -279,7 +279,7 @@ PUT /v1/admin/billing/settings      URLs de retour, politiques (champs omis inch
 GET /v1/admin/billing/settings
 ```
 
-- Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Jamais renvoyés ni journalisés. **Aujourd'hui (niveau 1)** : chiffrés avec `ENCRYPTION_KEY` dans la base de Platform et transmis à l'adapter à chaque appel ; ce n'est pas la frontière de production. **Cible (ADR-011)** : Platform ne garde qu'une référence opaque (`credentialRef`) ; l'adapter seul lit les secrets dans un magasin de secrets, par son identité de workload ; aucun client payant avant cette cible.
+- Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Jamais renvoyés ni journalisés. Chiffrés avec `ENCRYPTION_KEY` dans la base de Platform, déchiffrés seulement pour construire l'adapter le temps d'un appel (ADR-016). Une clé restreinte Stripe, limitée aux permissions qu'utilise Platform, est recommandée plutôt que la clé secrète du compte.
 - Ce que Pilo peut lire : `{ provider, configured }` (et le chemin du webhook). Jamais les secrets, les clients finaux ni les paiements.
 - Une instance sans billing configuré fonctionne comme aujourd'hui : attribution par l'admin, aucune route de paiement disponible (`BILLING_NOT_CONFIGURED`).
 
@@ -309,7 +309,7 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 ## 9. Persistance et domaine
 
 ```text
-billing_provider_configurations (secrets chiffrés au niveau 1, credentialRef en cible), billing_settings,
+billing_provider_configurations (secrets chiffrés), billing_settings,                 
 billing_price_mappings                                                        données d'instance
 billing_customers, billing_checkouts, billing_purchases,
 billing_subscriptions, billing_scheduled_actions, billing_payments            par organisation (RLS forcée)
@@ -333,8 +333,8 @@ interface BillingProvider {
 
 - Le port suit les parcours que Platform supporte, pas l'union imaginaire de tous les prestataires. Un seul adapter réel tant qu'un client n'en demande pas un autre.
 - Aucun contrat de billing ne suppose que le compte marchand appartient à un prestataire tiers : une future offre de paiement de Pilo serait un `BillingProvider` comme un autre, sans changer le catalogue ni l'usage.
-- L'usage d'un SDK du prestataire est une décision d'infrastructure de l'adapter, pas un principe du domaine. Pour Stripe, le SDK officiel est préféré (signatures, encodage, erreurs, versions d'API, clés d'idempotence) ; il vit dans le composant `billing-stripe` (`apps/billing-stripe`), hors du processus et de l'image de Platform (ADR-010).
-- **Adapter hors processus (ADR-010, #64)** : Platform parle à chaque prestataire par `billing-provider-protocol/v1` (`libs/shared/billing-provider-protocol`, schémas JSON commités) via un client HTTP derrière le port `BillingProvider` ; les cas d'usage ne savent pas que le prestataire est ailleurs. Endpoint et mode de sécurité explicite propres à chaque adapter, injectés par Pilo (`BILLING_ADAPTER_STRIPE_URL`, `BILLING_ADAPTER_STRIPE_SECURITY_MODE`) : `shared-secret` (secret partagé, tests et sandbox uniquement) ou `mtls` (certificats de workload, identité exacte de l'adapter, sans repli sur le secret) ; voir `docs/DEPLOY.md` → Component transport security. `GET /v1/admin/billing/adapters` dit si l'adapter est joignable et compatible ; configurer un prestataire sans adapter compatible est refusé (`409 PROVIDER_ADAPTER_UNAVAILABLE`). Adapter injoignable : `502 PROVIDER_UNAVAILABLE` sur les parcours, erreur sur le webhook pour que le prestataire réessaie, et jamais d'événement non vérifié en inbox.
+- L'usage d'un SDK du prestataire est une décision d'infrastructure de l'adapter, pas un principe du domaine. Pour Stripe, le SDK officiel est préféré (signatures, encodage, erreurs, versions d'API, clés d'idempotence) ; il vit dans l'adapter Stripe (`libs/domains/billing/src/infrastructure/stripe`), dans le processus de Platform (ADR-016).
+- **Adapter dans le processus (ADR-016)** : chaque prestataire est un adapter de `libs/domains/billing` (infrastructure) derrière le port `BillingProvider` ; les cas d'usage ne connaissent que le port. Aucune variable d'environnement : le SaaS connecte son compte depuis la console. Prestataire injoignable : `502 PROVIDER_UNAVAILABLE` sur les parcours, job réessayé dans le worker.
 - Ports vers le catalogue (`PurchaseOffer`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
 
 ## 10. Sous-étapes

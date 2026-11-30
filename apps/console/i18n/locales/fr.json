@@ -164,14 +164,7 @@
     "state": {
       "unknown": "Vérification…",
       "operational": "Opérationnel",
-      "down": "Injoignable",
-      "compatible": "Compatible",
-      "incompatible": "Incompatible"
-    },
-    "adapter": {
-      "name": "Adaptateur de paiement",
-      "description": "Adaptateur {provider}, protocole {version}.",
-      "unversioned": "Adaptateur {provider}."
+      "down": "Injoignable"
     }
   },
   "roles": {
@@ -210,7 +203,6 @@
     "providerNotFound": "Ce fournisseur n'existe plus.",
     "paymentCredentialsRejected": "{provider} a refusé cette clé secrète.",
     "paymentProviderUnavailable": "{provider} n'a pas pu être joint. Réessayez dans un instant.",
-    "paymentAdapterUnavailable": "L'adaptateur de paiement n'est pas disponible : voyez son état dans l'onglet Prestataire.",
     "paymentKeyTaken": "Une connexion porte déjà ce nom : choisissez-en un autre.",
     "billingNotConfigured": "Connectez d'abord un prestataire de paiement.",
     "providerPriceNotFound": "{provider} n'a aucun prix avec cet identifiant.",
@@ -740,44 +732,6 @@
     "secrets": "Secrets",
     "secretsStored": "Enregistrés, jamais affichés",
     "switchNote": "Changer de compte crée une nouvelle connexion pour les nouveaux paiements. Les clients qui paient déjà gardent la leur. Pour changer un secret, passez à une nouvelle connexion avec les nouveaux secrets.",
-    "adapter": "Adaptateur {provider}",
-    "adapterLead": "Les paiements ne peuvent pas être connectés tant que l'adaptateur n'est pas compatible.",
-    "adapterDown": "L'adaptateur ne répond plus comme prévu : les paiements sont coupés jusqu'à son retour.",
-    "noAdapter": "Aucun adaptateur de paiement n'est déployé avec cette instance.",
-    "checks": {
-      "states": {
-        "done": "fait",
-        "failed": "en échec",
-        "pending": "à venir"
-      },
-      "deployed": {
-        "name": "Déployé",
-        "failedName": "Non déployé",
-        "done": "L'adaptateur tourne à côté de cette instance.",
-        "failed": "Aucun adaptateur n'est déployé avec cette instance."
-      },
-      "reachable": {
-        "name": "Joignable",
-        "failedName": "Injoignable",
-        "done": "L'instance peut l'appeler.",
-        "failed": "L'instance ne peut pas l'appeler. Les paiements restent coupés jusqu'à ce qu'il réponde.",
-        "pending": "Une fois l'adaptateur déployé."
-      },
-      "compatible": {
-        "name": "Compatible",
-        "failedName": "Non compatible",
-        "done": "Protocole {version}, compatible avec cette instance. Capacités : {capabilities}.",
-        "failed": "Protocole {version}, non compatible avec cette instance. Les paiements restent coupés jusqu'au déploiement d'un adaptateur compatible.",
-        "pending": "Une fois que l'adaptateur répond."
-      },
-      "connected": {
-        "name": "Compte connecté",
-        "failedName": "Compte connecté",
-        "done": "Les paiements utilisent ce compte.",
-        "ready": "Connectez votre compte {provider} pour encaisser des paiements.",
-        "pending": "Possible une fois l'adaptateur compatible."
-      }
-    },
     "sheet": {
       "title": "Connecter {provider}",
       "switchTitle": "Changer de compte {provider}",

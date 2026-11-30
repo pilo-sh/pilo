@@ -21,7 +21,6 @@ import type {
   AdminRole,
   ApiKeyExpiry,
   ApiKeyScopeGroup,
-  AdapterCheckState,
   ApiKeyState,
   CheckState,
   BillingUrlField,
@@ -145,7 +144,6 @@ export const ADMIN_API = {
   identitySettings: '/v1/admin/identity/settings',
   oauthProviders: '/v1/admin/identity/oauth-providers',
   billingProvider: '/v1/admin/billing/provider',
-  billingAdapters: '/v1/admin/billing/adapters',
   billingPrices: '/v1/admin/billing/prices',
   webhookEvents: '/v1/admin/billing/webhook-events',
   billingSettings: '/v1/admin/billing/settings',
@@ -182,7 +180,6 @@ export const OVERVIEW_API = {
   meters: '/v1/admin/usage/meters',
   apiKeys: '/v1/admin/api-keys',
   provider: '/v1/admin/billing/provider',
-  adapters: '/v1/admin/billing/adapters',
   billing: '/v1/admin/billing/settings',
   failedWebhooks: '/v1/admin/billing/webhook-events?status=FAILED',
   organizations: '/v1/admin/organizations/settings',
@@ -329,7 +326,6 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   OAUTH_PROVIDER_NOT_CONFIGURED: 'errors.providerNotFound',
   PROVIDER_CREDENTIALS_REJECTED: 'errors.paymentCredentialsRejected',
   PROVIDER_UNAVAILABLE: 'errors.paymentProviderUnavailable',
-  PROVIDER_ADAPTER_UNAVAILABLE: 'errors.paymentAdapterUnavailable',
   CONFIGURATION_KEY_TAKEN: 'errors.paymentKeyTaken',
   BILLING_NOT_CONFIGURED: 'errors.billingNotConfigured',
   OFFER_KEY_TAKEN: 'errors.offerKeyTaken',
@@ -637,12 +633,6 @@ export const PAYMENT_SECRET_MAX_LENGTH = 500;
 // Where a connection receives its provider's events, on the instance's own host.
 export const PAYMENT_WEBHOOK_PREFIX = '/v1/billing/webhooks';
 
-// A checklist line's mark, by state.
-export const ADAPTER_CHECK_MARKS: Readonly<Record<AdapterCheckState, string>> = {
-  done: 'border-success bg-success',
-  failed: 'border-destructive bg-destructive',
-  pending: 'border-border-strong bg-transparent',
-};
 // How long a Copy button says « Copied ».
 export const COPIED_RESET_MS = 2000;
 

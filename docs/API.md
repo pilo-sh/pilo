@@ -182,7 +182,7 @@ Admin scopes by area (ADR-013 § 4):
 
 ```text
 admin.catalog.read / write            catalog, markets, offers, prices, groups, translations
-admin.billing.read / configure        billing provider and credentials, settings, price mappings, adapters
+admin.billing.read / configure        billing provider and credentials, settings, price mappings
 admin.subscriptions.read / manage     commerce of an organization, subscriptions, purchases, webhook events
 admin.identity.read / write           identity settings, OAuth providers, accounts, roles, permissions
 admin.organizations.read / write      organization and project settings

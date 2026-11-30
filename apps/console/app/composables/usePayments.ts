@@ -1,29 +1,16 @@
 import { ADMIN_API } from '~/console.constants';
-import type {
-  ApiOutcome,
-  BillingAdapter,
-  BillingProvider,
-  BillingProviderInput,
-} from '~/console.types';
+import type { ApiOutcome, BillingProvider, BillingProviderInput } from '~/console.types';
 
-// The instance's payment provider and the adapters Pilo deployed for it (libs/domains/billing,
-// billing-admin.controller.ts): read by every role, connected by owners and admins. Undefined
-// until read.
+// The instance's payment provider (libs/domains/billing, billing-admin.controller.ts): read by
+// every role, connected by owners and admins. Undefined until read.
 export function usePayments() {
   const provider = useState<BillingProvider | undefined>('billing-provider', () => undefined);
-  const adapters = useState<BillingAdapter[] | undefined>('billing-adapters', () => undefined);
   const { call } = useAdminSession();
 
   async function refresh(): Promise<void> {
-    const [read, listed] = await Promise.all([
-      call<BillingProvider>('GET', ADMIN_API.billingProvider),
-      call<{ items: BillingAdapter[] }>('GET', ADMIN_API.billingAdapters),
-    ]);
+    const read = await call<BillingProvider>('GET', ADMIN_API.billingProvider);
     if (read.ok) {
       provider.value = read.data;
-    }
-    if (listed.ok) {
-      adapters.value = listed.data.items;
     }
   }
 
@@ -37,5 +24,5 @@ export function usePayments() {
     return answer;
   }
 
-  return { provider, adapters, refresh, connect };
+  return { provider, refresh, connect };
 }

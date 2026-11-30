@@ -217,22 +217,6 @@ export const BILLING_SETTINGS_OPENAPI = toOpenApiSchema(billingSettingsSchema, '
 export const PUT_PRICE_MAPPING_OPENAPI = toOpenApiSchema(putPriceMappingSchema, 'input');
 export const PROVIDER_RESPONSE_OPENAPI = toOpenApiSchema(providerResponseSchema);
 
-export const billingAdapterResponseSchema = z.object({
-  provider: z.enum(BILLING_PROVIDERS),
-  configured: z
-    .boolean()
-    .meta({ description: 'An adapter endpoint is injected for this provider.' }),
-  reachable: z.boolean(),
-  protocolVersion: z.string().nullable().meta({ example: 'v1' }),
-  compatible: z.boolean().meta({
-    description:
-      'Reachable and speaking the protocol version Platform speaks: the provider can be configured.',
-  }),
-  capabilities: z.array(z.string()).meta({ example: ['checkout.redirect', 'subscriptions'] }),
-});
-export const BILLING_ADAPTER_LIST_OPENAPI = toOpenApiSchema(
-  z.object({ items: z.array(billingAdapterResponseSchema) }),
-);
 export const BILLING_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(billingSettingsResponseSchema);
 export const PRICE_MAPPING_RESPONSE_OPENAPI = toOpenApiSchema(priceMappingResponseSchema);
 export const PRICE_MAPPING_LIST_OPENAPI = toOpenApiSchema(

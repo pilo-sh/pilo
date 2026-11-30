@@ -70,8 +70,8 @@ jobs:
 
   image:
     name: Container images
-    # Both components must keep building and passing their acceptance, alone and together;
-    # nothing is pushed from pull requests or main.
+    # The platform image must keep building and passing its acceptance; nothing is pushed from
+    # pull requests or main.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -88,24 +88,8 @@ jobs:
           # The runtime stage upgrades its Debian packages: rebuilt every time, so new fixes
           # are never missed behind a cached layer (#171).
           no-cache-filters: runtime
-      - name: Build billing-stripe
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
-        with:
-          context: .
-          file: apps/billing-stripe/Dockerfile
-          load: true
-          tags: billing-stripe:ci
-          cache-from: type=gha,scope=billing-stripe
-          cache-to: type=gha,mode=max,scope=billing-stripe
-          # The runtime stage upgrades its Debian packages: rebuilt every time, so new fixes
-          # are never missed behind a cached layer (#171).
-          no-cache-filters: runtime
-      - name: Acceptance of billing-stripe
-        run: scripts/billing-stripe-acceptance.sh billing-stripe:ci
-      - name: Acceptance of platform, with its billing-stripe adapter
-        run: scripts/image-acceptance.sh platform:ci billing-stripe:ci
+      - name: Acceptance of platform
+        run: scripts/image-acceptance.sh platform:ci
       # The release workflows run the same scan on the digest they publish (#69).
-      - name: Scan of billing-stripe (blocking)
-        run: scripts/image-scan.sh billing-stripe:ci
       - name: Scan of platform (blocking)
         run: scripts/image-scan.sh platform:ci

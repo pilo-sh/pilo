@@ -152,12 +152,3 @@ export class NoBillingCustomerError extends Error {
     this.name = 'NoBillingCustomerError';
   }
 }
-
-// The provider's adapter component is missing, unreachable or speaks another protocol version:
-// configuring this provider is refused until Pilo deploys a compatible one (ADR-010).
-export class BillingAdapterUnavailableError extends Error {
-  constructor(readonly provider: string) {
-    super(`No compatible ${provider} adapter is available to this instance`);
-    this.name = 'BillingAdapterUnavailableError';
-  }
-}

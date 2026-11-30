@@ -152,15 +152,9 @@ importers:
       '@nestjs/testing':
         specifier: ^12.3.2
         version: 12.3.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2)(@nestjs/platform-express@12.3.2)
-      '@pilo-platform/billing-stripe':
-        specifier: workspace:*
-        version: link:../billing-stripe
       '@pilo-platform/testing':
         specifier: workspace:^
         version: link:../../libs/shared/testing
-      '@pilo-platform/workload-tls':
-        specifier: workspace:^
-        version: link:../../libs/shared/workload-tls
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -179,28 +173,6 @@ importers:
       supertest:
         specifier: ^7.3.1
         version: 7.3.1
-
-  apps/billing-stripe:
-    dependencies:
-      '@pilo-platform/billing-provider-protocol':
-        specifier: workspace:*
-        version: link:../../libs/shared/billing-provider-protocol
-      '@pilo-platform/redaction':
-        specifier: workspace:*
-        version: link:../../libs/shared/redaction
-      '@pilo-platform/workload-tls':
-        specifier: workspace:*
-        version: link:../../libs/shared/workload-tls
-      stripe:
-        specifier: ^23.0.0
-        version: 23.0.0(@types/node@22.20.5)
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-    devDependencies:
-      '@pilo-platform/testing':
-        specifier: workspace:*
-        version: link:../../libs/shared/testing
 
   apps/console:
     dependencies:
@@ -403,9 +375,6 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/billing-provider-protocol':
-        specifier: workspace:*
-        version: link:../../shared/billing-provider-protocol
       '@pilo-platform/database':
         specifier: workspace:^
         version: link:../../shared/database
@@ -427,9 +396,6 @@ importers:
       '@pilo-platform/redaction':
         specifier: workspace:^
         version: link:../../shared/redaction
-      '@pilo-platform/workload-tls':
-        specifier: workspace:^
-        version: link:../../shared/workload-tls
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -442,6 +408,9 @@ importers:
       rxjs:
         specifier: ^7.8.2
         version: 7.8.2
+      stripe:
+        specifier: ^23.0.0
+        version: 23.0.0(@types/node@22.20.5)
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -955,12 +924,6 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
 
-  libs/shared/billing-provider-protocol:
-    dependencies:
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
   libs/shared/config:
     dependencies:
       zod:
@@ -1141,12 +1104,6 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
-
-  libs/shared/workload-tls:
-    devDependencies:
-      '@pilo-platform/testing':
-        specifier: workspace:^
-        version: link:../testing
 
   tools/architecture: {}
 

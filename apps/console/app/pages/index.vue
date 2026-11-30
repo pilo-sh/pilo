@@ -45,30 +45,10 @@ const checkRow = (id: 'api' | 'database', state: CheckState): StatusRow => ({
   label: t(`status.state.${state}`),
 });
 const providerName = (id: string) => (te(`providers.${id}`) ? t(`providers.${id}`) : id);
-// The configured provider's adapter: compatible, reachable on another protocol, or unreachable.
-const adapter = computed<StatusRow | undefined>(() => {
-  const provider = sources.value?.provider;
-  const adapters = sources.value?.adapters;
-  if (!provider?.configured || !provider.provider || !adapters) {
-    return undefined;
-  }
-  const found = adapters.find((one) => one.provider === provider.provider);
-  const state = found?.compatible ? 'compatible' : found?.reachable ? 'incompatible' : 'down';
-  const name = providerName(provider.provider);
-  return {
-    id: 'adapter',
-    name: t('status.adapter.name'),
-    description: found?.protocolVersion
-      ? t('status.adapter.description', { provider: name, version: found.protocolVersion })
-      : t('status.adapter.unversioned', { provider: name }),
-    tone: state === 'compatible' ? 'success' : state === 'incompatible' ? 'warning' : 'danger',
-    label: t(`status.state.${state}`),
-  };
-});
-const rows = computed(() => {
-  const checks = [checkRow('api', health.value.api), checkRow('database', health.value.database)];
-  return ready.value && adapter.value ? [...checks, adapter.value] : checks;
-});
+const rows = computed(() => [
+  checkRow('api', health.value.api),
+  checkRow('database', health.value.database),
+]);
 </script>
 
 <template>
