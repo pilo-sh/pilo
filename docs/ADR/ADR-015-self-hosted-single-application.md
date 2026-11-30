@@ -83,7 +83,7 @@ Each removal is its own issue and pull request. Platform is deployed nowhere, so
 
 ### 7. Not decided here
 
-- **Billing outside the process** (ADR-010, ADR-011): whether the Stripe adapter returns into the process, so that self-hosting stays a single image.
+- **Billing outside the process** (ADR-010, ADR-011): whether the Stripe adapter returns into the process, so that self-hosting stays a single image. Settled by ADR-016: it does.
 - **The license:** open source or source-available. It also governs the Trame blocks copied into the console.
 - **Pilo Cloud's design and pricing:** outlined in the vision note only.
 

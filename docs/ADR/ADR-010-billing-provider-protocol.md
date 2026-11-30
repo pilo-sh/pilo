@@ -4,6 +4,8 @@
 
 Accepted (Issue #58); implemented by the `billing-stripe` extraction (Issue #64). Builds on ADR-009 (billing); records the first extraction ADR-001 (modular monolith) allows; within ADR-007 (one instance per customer).
 
+**Amended by ADR-016:** the adapter returns into the Platform process. The process boundary (§ 7), Pilo composing the instance (§ 8), the second credential level (§ 5) and the options table no longer apply. The protocol's operations, normalized states, presentations, capabilities, routing and webhooks stay.
+
 ## Context
 
 Billing D1–D5 (ADR-009) shipped with one adapter, Stripe, behind the `BillingProvider` port. The port was shaped by real journeys: one-time checkout, subscriptions, renewals, grace, provider-first cancellation, plan changes, customer portal. Three needs now push on it:

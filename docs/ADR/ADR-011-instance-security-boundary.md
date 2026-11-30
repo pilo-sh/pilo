@@ -4,6 +4,8 @@
 
 Accepted (Issue #61). Completes ADR-010 (§ 5, credential levels) and ADR-012 (deferred decisions 2–4). Documentation only: it defines the production target, not its implementation.
 
+**Amended by ADR-016:** the billing adapter runs in the Platform process. What this ADR decides about the adapter (workload identity, mTLS, `credentialRef` and the secret store, Control's responsibilities towards the adapter) no longer applies; provider secrets stay with Platform, encrypted with `ENCRYPTION_KEY`.
+
 ## Context
 
 Pilo now handles the data, subscriptions, API keys and payment credentials of real SaaS. The first boundary to secure exists and has been exercised against the real Stripe sandbox:
