@@ -52,7 +52,11 @@ The public base URL comes from the admin with the request: Platform never knows 
 
 **Manual webhook secret.** Stripe cannot reach an instance on `localhost` or a private network. For that case the admin may still give a webhook secret, for example the one `stripe listen` prints. Platform then creates no endpoint.
 
-**Disconnecting** a configuration deletes the endpoint Platform created. Events already received stay verifiable while the configuration exists (BILLING.md § 6).
+**Replacing the key** with another one creates a new configuration, active for new payments. Existing payers stay with the configuration they paid through (ADR-009).
+
+**Disconnecting** stops new payments: the instance has no active configuration, and checkouts answer `BILLING_NOT_CONFIGURED`. A disconnected configuration stays operational for the financial relations it already holds, so that renewals, plan changes, cancellations, the customer portal and their webhooks keep working. Its key and its webhook endpoint therefore stay.
+
+**Retiring** a configuration deletes its key and the endpoint Platform created, and only that endpoint. It is refused while an active subscription or an unfinished checkout still uses the configuration (`409`), as ADR-009 requires (« operational until explicitly retired »).
 
 ### 4. « Connect with Stripe », later and on Cloud only
 
