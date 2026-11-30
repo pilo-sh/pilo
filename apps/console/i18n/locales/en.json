@@ -195,13 +195,15 @@
   "signIn": {
     "title": "Sign in to the console",
     "lead": "With your admin account on this instance.",
-    "submit": "Sign in"
+    "submit": "Sign in",
+    "lost": "Lost your password? Another owner removes your account and adds it again."
   },
   "setup": {
     "title": "Create the owner account",
     "lead": "The first admin of this instance: they manage every other.",
     "submit": "Create the owner account",
-    "noToken": "Open the link the API wrote to its logs at start: it holds this instance's one-time setup token."
+    "noToken": "Open the link the API wrote to its logs at start: it holds this instance's one-time setup token.",
+    "noTokenTitle": "Open the setup link"
   },
   "errors": {
     "credentials": "The email or the password is wrong.",
@@ -321,7 +323,10 @@
   },
   "form": {
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password"
   },
   "apiKeys": {
     "title": "API keys",

@@ -1,11 +1,7 @@
 import type { ActResult } from '~/components/trame/context';
 import { BlockContextKey, type BlockHost } from '~/components/trame/context';
 import { CONSOLE_ACTIONS, CONSOLE_ROUTES } from '~/console.constants';
-import type { ApiOutcome, ConsoleLocale } from '~/console.types';
-
-// A text field of a block's form.
-const text = (payload: Record<string, unknown>, field: string) =>
-  typeof payload[field] === 'string' ? payload[field] : '';
+import type { ConsoleLocale } from '~/console.types';
 
 // The host Trame blocks ask for links, words, the current page and their mutations
 // (components/trame/context.ts). A block's link is one of the console's routes, its mutation one
@@ -16,42 +12,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   const i18n = nuxtApp.$i18n;
   const route = useRoute();
   const admin = useAdminSession();
-  const setupToken = useSetupToken();
-
-  const outcome = (answer: ApiOutcome<unknown>): ActResult => {
-    if (answer.ok) {
-      return { ok: true };
-    }
-    const key = errorKey(answer.code);
-    return {
-      ok: false,
-      error: answer.code ?? 'failed',
-      message: i18n.t(key),
-      fields: answer.fields,
-    };
-  };
 
   const actions: Record<string, (payload: Record<string, unknown>) => Promise<ActResult>> = {
-    [CONSOLE_ACTIONS.signIn]: async (payload) => {
-      const answer = await admin.signIn(text(payload, 'email'), text(payload, 'password'));
-      if (answer.ok) {
-        await navigateTo(CONSOLE_ROUTES.overview);
-      }
-      return outcome(answer);
-    },
-    [CONSOLE_ACTIONS.setup]: async (payload) => {
-      const answer = await admin.completeSetup({
-        token: setupToken.value,
-        email: text(payload, 'email'),
-        name: text(payload, 'name'),
-        password: text(payload, 'password'),
-      });
-      if (answer.ok) {
-        setupToken.value = '';
-        await navigateTo(CONSOLE_ROUTES.overview);
-      }
-      return outcome(answer);
-    },
     [CONSOLE_ACTIONS.signOut]: async () => {
       await admin.signOut();
       return { ok: true };
