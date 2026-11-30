@@ -1,7 +1,6 @@
 import type { z } from 'zod';
 import type {
   billingSettingsResponseSchema,
-  billingAdapterResponseSchema,
   billingSettingsSchema,
   billingSubscriptionResponseSchema,
   billingPortalResponseSchema,
@@ -31,4 +30,3 @@ export type CancelSubscriptionBody = z.output<typeof cancelSubscriptionSchema>;
 export type BillingSubscriptionResponse = z.infer<typeof billingSubscriptionResponseSchema>;
 export type ChangeSubscriptionBody = z.output<typeof changeSubscriptionSchema>;
 export type BillingPortalResponse = z.infer<typeof billingPortalResponseSchema>;
-export type BillingAdapterResponse = z.infer<typeof billingAdapterResponseSchema>;

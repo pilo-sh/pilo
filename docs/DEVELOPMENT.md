@@ -239,11 +239,6 @@ curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -
   -d '{"id":"task_1","organizationId":"org_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
 
-# Billing runs Stripe through its adapter component (ADR-010): start it next to the API, with
-# apps/billing-stripe/.env (from its .env.example) and BILLING_ADAPTER_STRIPE_* in the root .env
-pnpm nx serve billing-stripe
-curl -s localhost:3000/v1/admin/billing/adapters -H "$ADMIN"   # stripe: compatible
-
 # Billing: plug a Stripe test account into the local instance; `stripe listen` gives the webhook secret
 # (`--print-secret`) and forwards only the events Platform handles
 stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev \
@@ -266,11 +261,11 @@ curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations/crs_
 
 ## Billing lifecycle acceptance (Stripe Test Clocks)
 
-Before production billing (#53), and after any change to billing or `billing-stripe`: replay the subscription lifecycle against a Stripe **sandbox**, through the containers, with a Stripe test clock. Keys stay on the instance (admin API) and in a local `0600` env file; never in commands, logs, issues or PRs.
+Before production billing (#53), and after any change to billing or its Stripe adapter: replay the subscription lifecycle against a Stripe **sandbox**, through the containers, with a Stripe test clock. Keys stay on the instance (admin API) and in a local `0600` env file; never in commands, logs, issues or PRs.
 
 Bench:
 
-1. Build both images (`docker build -t platform .`, `docker build -f apps/billing-stripe/Dockerfile -t billing-stripe .`); run PostgreSQL, the migration job, `api`, `worker` (as the non-superuser `app` role) and `billing-stripe` on one network, with `BILLING_ADAPTER_STRIPE_*`.
+1. Build the image (`docker build -t platform .`); run PostgreSQL, the migration job, `api` and `worker` (as the non-superuser `app` role) on one network.
 2. `stripe listen --forward-to localhost:<api port>/v1/billing/webhooks/stripe/<key> --events …` (DEVELOPMENT.md → Local instance).
 3. Configure the catalog (FREE default, PRO, TEAM), the provider, the price mappings and `gracePeriodDays`.
 4. `stripe test_helpers test_clocks create --frozen-time $(date +%s)`; for each organization, a customer on that clock (`stripe customers create -d test_clock=<clock>`), recorded as the organization's billing customer **on the bench only** (`insert into billing_customers …`): Platform reuses an existing billing customer, so the checkout's subscription lives on the clock.

@@ -37,45 +37,11 @@ migration  one-shot job, before api/worker    node tools/migrate/dist/migrate.js
 
 The API and the worker are independent processes, scaled independently. The migration is never a service. The API also serves the admin console's static files (`/console/`): the console is part of the image, not a process of its own.
 
-Optional components of an instance are separate components with their own images and releases; Platform consumes them as runtime capabilities through versioned protocols (ADR-012).
-
-## The `billing-stripe` component
-
-The Stripe adapter (ADR-010): `componentId = billing-stripe`, `kind = billing-provider`, `provides: billing-provider/v1`. One image, one process:
-
-```text
-adapter    long-running HTTP process (private)   node apps/billing-stripe/dist/main.js
-```
-
-- Deployed by Control only on instances that sell through Stripe; Platform receives its endpoint and how to authenticate to it (`BILLING_ADAPTER_STRIPE_*`, below).
-- Environment: `PORT` (default 8080), `LOG_LEVEL`, and the explicit `SECURITY_MODE` with its settings (→ Component transport security).
-- No database, no public route, egress to Stripe only. In `shared-secret` mode `GET /health/live` is its only unauthenticated route. In `mtls` mode no route is served outside an authenticated connection, `/health/live` included; how Control probes the component in that mode is not decided here (Control's workload-identity ADR), and this is not a liveness contract.
-- Stateless: Stripe credentials arrive with each call and are forgotten. First credential level only: not the production secret boundary (ADR-010, ADR-011).
-- Released independently: tag `billing-stripe-vX.Y.Z` on `main` → `ghcr.io/pilo-sh/billing-stripe` (`.github/workflows/release-billing-stripe.yml`), same rules as `platform`.
-
-## Component transport security
-
-How Platform and a component authenticate each other (ADR-011 §§ 2–3, #99) is one explicit mode on each side, never inferred and never a fallback:
-
-| Mode | Use | Platform (`api`, `worker`) | `billing-stripe` |
-| --- | --- | --- | --- |
-| `shared-secret` | level 1, tests and sandboxes only, transitional | `BILLING_ADAPTER_STRIPE_SECURITY_MODE=shared-secret`, `BILLING_ADAPTER_STRIPE_SECRET` | `SECURITY_MODE=shared-secret`, `BILLING_ADAPTER_SECRET` (the same secret, distinct per instance and per adapter) |
-| `mtls` | the production target | `BILLING_ADAPTER_STRIPE_SECURITY_MODE=mtls`, `BILLING_ADAPTER_STRIPE_PEER_IDENTITY`, `WORKLOAD_TLS_*`, an `https` URL | `SECURITY_MODE=mtls`, `PEER_IDENTITY`, `WORKLOAD_TLS_*` |
-
-In `mtls` mode:
-
-- Each workload reads its own certificate, private key and trust bundle from files whose paths are configuration: `WORKLOAD_TLS_CERT_FILE`, `WORKLOAD_TLS_KEY_FILE`, `WORKLOAD_TLS_TRUST_FILE`. Platform imposes no location; read-only mounts work (the image never writes them).
-- Each side verifies that the peer's certificate chains to its trust bundle and carries the configured peer identity, compared exactly. The identity is opaque to Platform: no scheme or form is assumed, and DNS names in the certificate prove nothing. Platform's `PEER_IDENTITY` is the adapter's identity; the adapter's is Platform's.
-- **Provisional carrier, not a contract:** until Control's workload-identity ADR decides where an identity is carried in the certificate, it is read from the URI subject alternative names. Only `hasPeerIdentity` (`libs/shared/workload-tls`) knows this, and it changes when the ADR is accepted; Control should not build on it before then.
-- The `WORKLOAD_TLS_*` files belong to `mtls` mode only: set in `shared-secret` mode (or without an adapter) they are refused at startup, on both sides.
-- A process does not start when its mode is missing or incomplete, when the files cannot be read, when the key is not the certificate's, or when the other mode's settings are present (no shared secret in `mtls` mode).
-- A connection without a client certificate, from another trust bundle or with another identity is closed by the adapter before any request is read; Platform refuses an adapter that does not present the expected identity. Either way the operation is `PROVIDER_UNAVAILABLE`, never retried with a secret. TLS 1.3 only.
-- Short-lived certificates: the files are re-read every 30 seconds and rotated material is taken into use without a restart (new connections use it; Platform opens a connection per call). A rotated set that is incomplete or invalid, e.g. caught mid-replacement, is ignored and logged without its content; the current material stays in use until the next read.
-- Not decided here (Control's workload-identity ADR): the PKI, the identity format and carrier, the certificate lifetime, revocation, and how files are delivered. A CA exists only in tests (`scripts/test-pki.sh`, generated per run); no certificate or CA is in an image.
+Billing providers run inside the `api` and `worker` processes (ADR-016): selling through Stripe needs no other image, no setting in the environment, and only egress to Stripe's API. The SaaS connects its Stripe account from the console; its secrets are stored encrypted with `ENCRYPTION_KEY` (`docs/BILLING.md`).
 
 ## Release pipeline
 
-A release of `platform` is a semver git tag `vX.Y.Z` on `main` (`billing-stripe-vX.Y.Z` for the adapter):
+A release of `platform` is a semver git tag `vX.Y.Z` on `main`:
 
 ```text
 git tag vX.Y.Z (on main)
@@ -135,7 +101,7 @@ Rules:
 
 `schemaVersion` versions this format, so that its readers (Control, Console, audit) never guess which generation they read. `source.commit` links an installed digest back to its source revision.
 
-`provides` and `requires` map protocols to versions (`billing-stripe` provides `{ "billing-provider": "v1" }`). `platform` declares none yet: a release never claims a protocol it does not serve.
+`provides` and `requires` map protocols to versions. `platform` declares none yet: a release never claims a protocol it does not serve.
 
 Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`, release job only): the repository and the image both live in the `pilo-io` organization, so the release chain stores no credential. The image also carries build provenance and an SBOM.
 
@@ -155,7 +121,7 @@ Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`
 
 **Provenance and SBOM**: attached to the image by the build (`provenance: true`, `sbom: true`).
 
-**Signature** (keyless, decided with Control). Each release workflow signs the published digest with its own GitHub OIDC identity (cosign `sign-blob` on the image's manifest, whose sha256 is the digest; no stored key). The Sigstore bundle v0.3 (signature, certificate, transparency log entry, timestamp) is self-contained and published next to the image, with the manifest it signs: `ghcr.io/pilo-sh/platform:v<version>.sigstore` (`billing-stripe:v<version>.sigstore`), annotated `dev.pilo.signed-digest`. `release.json` gives `sourceCommit` and `signature.bundle`.
+**Signature** (keyless, decided with Control). The release workflow signs the published digest with its own GitHub OIDC identity (cosign `sign-blob` on the image's manifest, whose sha256 is the digest; no stored key). The Sigstore bundle v0.3 (signature, certificate, transparency log entry, timestamp) is self-contained and published next to the image, with the manifest it signs: `ghcr.io/pilo-sh/platform:v<version>.sigstore`, annotated `dev.pilo.signed-digest`. `release.json` gives `sourceCommit` and `signature.bundle`.
 
 **What Control verifies, before deploying** (offline: no call to Rekor, Fulcio or TUF; cosign and the Sigstore trusted root belong to the Control host, never to the artifact). The expected identity comes from Control's own policy and the release's version, never from the artifact:
 
@@ -173,7 +139,7 @@ cosign verify-blob --offline --trusted-root <host trusted root> \
   manifest.json
 ```
 
-For `billing-stripe`: workflow `release-billing-stripe.yml`, ref `refs/tags/billing-stripe-v<version>`. The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which Control's policy requires. **Control does not verify signatures today**: implementing it belongs to its repository (with the Instance work); a release it cannot verify is not deployed.
+The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which Control's policy requires. **Control does not verify signatures today**: implementing it belongs to its repository (with the Instance work); a release it cannot verify is not deployed.
 
 **Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. Pilo explicitly accepted it for `pilo-platform`, in exchange for having no long-lived signing key and sharing Control's trust model.
 
@@ -183,12 +149,12 @@ For `billing-stripe`: workflow `release-billing-stripe.yml`, ref `refs/tags/bill
 
 ## Runtime hardening
 
-Both components support the runtime hardening Control applies (ADR-011 § 13). Their acceptances run every process (migration job, API, worker, billing-stripe) under it, and check it is in effect:
+The image supports the runtime hardening Control applies (ADR-011 § 13). Its acceptance runs every process (migration job, API, worker) under it, and check it is in effect:
 
 - **read-only root filesystem** (`--read-only`): no process writes to disk, so no `tmpfs` is needed;
 - **no Linux capability** (`--cap-drop=ALL`; the bounding set is empty);
 - **no privilege escalation** (`no-new-privileges`);
-- **CPU, memory and PID limits**. Tested with `api` and `worker`: 1 CPU, 512 MB, 256 PIDs; `billing-stripe`: 0.5 CPU, 256 MB, 128 PIDs. These are test values, not a sizing recommendation: Control sizes instances.
+- **CPU, memory and PID limits**. Tested with `api` and `worker`: 1 CPU, 512 MB, 256 PIDs. These are test values, not a sizing recommendation: Control sizes instances.
 
 Applying them, with network policies, is Control's (ADR-011 § 13).
 
@@ -205,7 +171,7 @@ Applying them, with network policies, is Control's (ADR-011 § 13).
 
 ## Acceptance
 
-`scripts/image-acceptance.sh <image> [billing-stripe image]` checks the contract Control relies on, without knowing what the application does; `scripts/billing-stripe-acceptance.sh <image>` does the same for the adapter (no Platform code, its own secret only, protocol v1, non-root, graceful stop). CI runs both on every pull request, then Platform with its adapter (Platform reaches it, compatible); each release workflow runs its component's acceptance before publishing:
+`scripts/image-acceptance.sh <image>` checks the contract Control relies on, without knowing what the application does. CI runs it on every pull request, and the release workflow before publishing:
 
 ```text
 fresh PostgreSQL
@@ -214,7 +180,6 @@ fresh PostgreSQL
   → api ready; first run: the setup token from the logs creates the owner, whose console session reads the database and changes something with its CSRF token only
   → api serves the console (root → /console/, client-side routes, immutable assets), API paths unaffected
   → worker stays up
-  → no provider SDK in the image
   → both run as non-root
   → both stop gracefully (exit 0)
 ```
@@ -263,25 +228,13 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 First run (ADR-015 § 4): while the instance has no admin, the API writes a link to the console's first-run page to its logs at start, holding a one-time setup token after its `#` (warn level: keep `LOG_LEVEL` at `warn` or more verbose for the first start). The link is `https://<CONSOLE_HOST>/console/setup#<token>`, or the path alone when `CONSOLE_HOST` is not set. Open it, create the owner account, and the token stops working. Browsers never send a fragment, so the token stays out of request lines and proxy logs. The console's session cookie is `Secure`: serve the console over HTTPS (TLS at the proxy or load balancer), or on `http://localhost` in development.
 - The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.
 
-Optional, per billing provider adapter (ADR-010), in one explicit security mode (→ Component transport security):
-
-```text
-BILLING_ADAPTER_STRIPE_URL             where the billing-stripe component listens (https in mtls mode)
-BILLING_ADAPTER_STRIPE_SECURITY_MODE   shared-secret | mtls, required with the URL
-BILLING_ADAPTER_STRIPE_SECRET          shared-secret only: this instance's secret for that adapter (min. 32 characters)
-BILLING_ADAPTER_STRIPE_PEER_IDENTITY   mtls only: the adapter's exact workload identity
-WORKLOAD_TLS_CERT_FILE                 mtls: this workload's certificate (chain), set together with
-WORKLOAD_TLS_KEY_FILE                  its private key
-WORKLOAD_TLS_TRUST_FILE                and the trust bundle peers must chain to
-```
-
 No provider-specific variable (`DIGITALOCEAN_*`, `GCP_*`, `AWS_*`…) appears in application code.
 
 ## Secrets
 
 Injected at runtime by Control; Platform does not know which secret store provides them. Never in Git, images, Dockerfiles or logs. Rotating a secret never requires a rebuild.
 
-Secrets configured through the admin API (OAuth clients, email settings) are instance data, encrypted at rest with `ENCRYPTION_KEY`; Control never receives them. Payment provider credentials are encrypted in Platform only at level 1; in production Platform keeps an opaque `credentialRef` and the adapter reads them from a secret store (ADR-011). Neither Control nor any deployment artifact ever carries them.
+Secrets configured through the admin API (OAuth clients, email settings) are instance data, encrypted at rest with `ENCRYPTION_KEY`; Control never receives them. Payment provider credentials are the same: entered by the admin, encrypted with `ENCRYPTION_KEY`, decrypted only for a call to the provider (ADR-016). Neither Control nor any deployment artifact ever carries them.
 
 ## Database
 
@@ -309,11 +262,10 @@ API and worker handle `SIGTERM` and `SIGINT`.
 ## Network exposure
 
 ```text
-api             ingress (API, and the console on CONSOLE_HOST when set)
-worker          no ingress
-migration       no ingress
-billing-stripe  no ingress; reached by api and worker only; egress to Stripe only
-database        private
+api        ingress (API, and the console on CONSOLE_HOST when set); egress to Stripe
+worker     no ingress; egress to Stripe
+migration  no ingress
+database   private
 ```
 
 Network location alone is never trusted: service-to-service calls are authenticated.

@@ -4,7 +4,7 @@ import { DatabaseModule } from '@pilo-platform/database';
 import { EncryptionModule } from '@pilo-platform/encryption';
 import { JobsModule } from '@pilo-platform/jobs';
 import { NotificationsWorkerModule } from '@pilo-platform/notifications';
-import { BillingAdaptersModule, BillingWorkerModule } from '@pilo-platform/billing';
+import { BillingWorkerModule } from '@pilo-platform/billing';
 import { CatalogWorkerModule } from '@pilo-platform/catalog';
 import { WorkerBridgesModule } from './bridges/worker-bridges.module.js';
 
@@ -22,7 +22,6 @@ export class WorkerModule {
         NotificationsWorkerModule,
         CatalogWorkerModule,
         WorkerBridgesModule,
-        BillingAdaptersModule.forRoot(config.billingAdapters, config.workloadTls),
         BillingWorkerModule,
       ],
     };

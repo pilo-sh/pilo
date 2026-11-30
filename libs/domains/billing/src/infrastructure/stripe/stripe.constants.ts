@@ -1,9 +1,7 @@
-import type { WireProviderEvent } from '@pilo-platform/billing-provider-protocol';
-
-export const STRIPE_PROVIDER = 'stripe';
+import type { WebhookEventKind } from '../../domain/billing.types.js';
 
 // Stripe events and what they mean for Platform (kinds): the only place their names appear.
-export const STRIPE_EVENT_KINDS: Record<string, NonNullable<WireProviderEvent['kind']>> = {
+export const STRIPE_EVENT_KINDS: Record<string, WebhookEventKind> = {
   'checkout.session.completed': 'CHECKOUT_UPDATED',
   'checkout.session.async_payment_succeeded': 'CHECKOUT_UPDATED',
   'checkout.session.expired': 'CHECKOUT_UPDATED',
@@ -37,11 +35,6 @@ export const STRIPE_PORTAL_CUSTOMER_UPDATES = [
 // changes what the adapter reads.
 export const STRIPE_API_VERSION = '2026-09-30.endive';
 export const STRIPE_SIGNATURE_HEADER = 'stripe-signature';
-
-export const STRIPE_CAPABILITIES = [
-  'checkout.redirect',
-  'one_time_payments',
-  'subscriptions',
-  'deferred_subscription_changes',
-  'customer_portal',
-] as const;
+// A slow or silent Stripe is an unavailable one; the SDK retries idempotent calls itself.
+export const STRIPE_TIMEOUT_MS = 15_000;
+export const STRIPE_MAX_NETWORK_RETRIES = 2;

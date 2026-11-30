@@ -139,7 +139,7 @@ export interface ProviderCheckout {
   externalSessionId: string;
   // Platform's checkout id, given to the provider when the session was created.
   reference: string | null;
-  // Platform's states, whatever the provider calls them (billing-provider-protocol/v1).
+  // Platform's states, whatever the provider calls them (ADR-010).
   status: 'OPEN' | 'COMPLETE' | 'EXPIRED';
   paymentStatus: 'PAID' | 'UNPAID' | 'NO_PAYMENT_REQUIRED';
   externalPaymentId: string | null;

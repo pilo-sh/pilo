@@ -1,7 +1,11 @@
 import { Stripe } from 'stripe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AdapterError } from '../adapter-error.js';
-import { StripeAdapter } from './stripe-adapter.js';
+import {
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  WebhookSignatureError,
+} from '../../domain/errors.js';
+import { StripeBillingProvider } from './stripe-billing-provider.js';
 
 const credentials = { apiSecret: 'sk_test_adapter', webhookSecret: 'whsec_adapter' };
 const json = (body: unknown, status = 200) =>
@@ -30,13 +34,23 @@ const subscription = (invoice: unknown) => ({
     ],
   },
 });
-const read = () =>
-  new StripeAdapter(credentials).retrieveSubscription({
-    credentials,
-    externalSubscriptionId: 'sub_1',
+const read = () => new StripeBillingProvider(credentials).retrieveSubscription('sub_1');
+
+describe('Stripe behind the BillingProvider port', () => {
+  it('names the account behind a key, and refuses a key Stripe refuses', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    fetch.mockResolvedValueOnce(json({ id: 'acct_1', object: 'account' }));
+    await expect(new StripeBillingProvider(credentials).verifyCredentials()).resolves.toEqual({
+      externalAccountId: 'acct_1',
+    });
+    fetch.mockResolvedValueOnce(
+      json({ error: { type: 'invalid_request_error', message: 'Invalid API Key provided' } }, 401),
+    );
+    await expect(new StripeBillingProvider(credentials).verifyCredentials()).rejects.toThrow(
+      ProviderCredentialsRejectedError,
+    );
   });
 
-describe('Stripe behind the protocol', () => {
   it('translates a Checkout Session into Platform states', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       json({
@@ -51,10 +65,8 @@ describe('Stripe behind the protocol', () => {
         currency: 'eur',
       }),
     );
-    await expect(
-      new StripeAdapter(credentials).retrieveCheckout({ credentials, externalCheckoutId: 'cs_1' }),
-    ).resolves.toEqual({
-      externalCheckoutId: 'cs_1',
+    await expect(new StripeBillingProvider(credentials).retrieveCheckout('cs_1')).resolves.toEqual({
+      externalSessionId: 'cs_1',
       reference: 'chk_1',
       status: 'COMPLETE',
       paymentStatus: 'PAID',
@@ -85,15 +97,16 @@ describe('Stripe behind the protocol', () => {
         400,
       ),
     );
-    const error = await new StripeAdapter(credentials)
-      .retrieveCheckout({ credentials, externalCheckoutId: 'cs_x' })
+    const error = await new StripeBillingProvider(credentials)
+      .retrieveCheckout('cs_x')
       .catch((caught: unknown) => caught);
-    expect(error).toEqual(new AdapterError('PROVIDER_UNAVAILABLE', 'StripeInvalidRequestError'));
+    expect(error).toEqual(new ProviderUnavailableError('StripeInvalidRequestError'));
+    expect((error as Error).message).not.toContain('sk_test');
     expect(JSON.stringify(error)).not.toContain('sk_test');
   });
 
-  it('verifies webhook signatures with the configuration secret and names the subject', () => {
-    const adapter = new StripeAdapter(credentials);
+  it('verifies webhook signatures with the configuration secret and names the subject', async () => {
+    const provider = new StripeBillingProvider(credentials);
     const payload = JSON.stringify({
       id: 'evt_1',
       object: 'event',
@@ -103,20 +116,16 @@ describe('Stripe behind the protocol', () => {
     const signed = (secret: string) => ({
       'stripe-signature': Stripe.webhooks.generateTestHeaderString({ payload, secret }),
     });
-    const rawBody = Buffer.from(payload).toString('base64');
-    expect(
-      adapter.verifyWebhook({ credentials, rawBody, headers: signed('whsec_adapter') }),
-    ).toEqual({
+    const rawBody = Buffer.from(payload);
+    await expect(provider.verifyWebhook(rawBody, signed('whsec_adapter'))).resolves.toEqual({
       id: 'evt_1',
       type: 'invoice.payment_failed',
       kind: 'SUBSCRIPTION_UPDATED',
       externalObjectId: 'sub_1',
     });
-    expect(() =>
-      adapter.verifyWebhook({ credentials, rawBody, headers: signed('whsec_other') }),
-    ).toThrow(new AdapterError('WEBHOOK_SIGNATURE_INVALID'));
-    expect(() => adapter.verifyWebhook({ credentials, rawBody, headers: {} })).toThrow(
-      new AdapterError('WEBHOOK_SIGNATURE_INVALID'),
+    await expect(provider.verifyWebhook(rawBody, signed('whsec_other'))).rejects.toThrow(
+      WebhookSignatureError,
     );
+    await expect(provider.verifyWebhook(rawBody, {})).rejects.toThrow(WebhookSignatureError);
   });
 });

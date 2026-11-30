@@ -17,7 +17,7 @@ import { NotificationsModule } from '@pilo-platform/notifications';
 import { OrganizationsModule } from '@pilo-platform/organizations';
 import { ProjectsModule } from '@pilo-platform/projects';
 import { UsageModule } from '@pilo-platform/usage';
-import { BillingAdaptersModule, BillingModule } from '@pilo-platform/billing';
+import { BillingModule } from '@pilo-platform/billing';
 import { RateLimitModule } from '@pilo-platform/rate-limit';
 import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
@@ -58,7 +58,6 @@ export class AppModule {
         CatalogModule,
         UsageModule,
         DataModule,
-        BillingAdaptersModule.forRoot(config.billingAdapters, config.workloadTls),
         BillingModule,
       ],
       // The console's catch-all route comes last.

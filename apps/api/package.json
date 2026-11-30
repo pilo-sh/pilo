@@ -46,9 +46,7 @@
   },
   "devDependencies": {
     "@nestjs/testing": "^12.3.2",
-    "@pilo-platform/billing-stripe": "workspace:*",
     "@pilo-platform/testing": "workspace:^",
-    "@pilo-platform/workload-tls": "workspace:^",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",

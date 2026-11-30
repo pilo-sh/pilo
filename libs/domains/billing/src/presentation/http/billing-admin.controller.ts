@@ -7,7 +7,6 @@ import {
   ADMIN_AREAS,
   AdminScope,
 } from '@pilo-platform/http';
-import { ListBillingAdapters } from '../../application/list-billing-adapters.js';
 import { ConfigureBillingProvider } from '../../application/configure-billing-provider.js';
 import { DeletePriceMapping } from '../../application/delete-price-mapping.js';
 import { GetBillingProvider } from '../../application/get-billing-provider.js';
@@ -38,14 +37,12 @@ import {
   putPriceMappingSchema,
   WEBHOOK_EVENT_LIST_OPENAPI,
   webhookEventsQuerySchema,
-  BILLING_ADAPTER_LIST_OPENAPI,
 } from './billing.schemas.js';
 import type {
   BillingSettingsBody,
   BillingSettingsResponse,
   ConfigureProviderBody,
   PriceMappingResponse,
-  BillingAdapterResponse,
   ProviderResponse,
   PutPriceMappingBody,
   WebhookEventResponse,
@@ -66,7 +63,6 @@ export class BillingAdminController {
     @Inject(DeletePriceMapping) private readonly deleteMapping: DeletePriceMapping,
     @Inject(ListPriceMappings) private readonly listMappings: ListPriceMappings,
     @Inject(ListWebhookEvents) private readonly listEvents: ListWebhookEvents,
-    @Inject(ListBillingAdapters) private readonly listAdapters: ListBillingAdapters,
   ) {}
 
   @Put('provider')
@@ -86,18 +82,6 @@ export class BillingAdminController {
     } catch (error) {
       throw toBillingHttpError(error);
     }
-  }
-
-  @Get('adapters')
-  @ApiOperation({
-    summary: 'Provider adapters this instance can use',
-    description:
-      "Platform's own view of each provider adapter component Pilo deployed (ADR-012): reachable, protocol version, compatible, capabilities. A provider is configured only once its adapter is compatible.",
-  })
-  @ApiResponse({ status: 200, schema: BILLING_ADAPTER_LIST_OPENAPI })
-  @ApiErrorResponses(401)
-  async adapters(): Promise<{ items: BillingAdapterResponse[] }> {
-    return { items: await this.listAdapters.execute() };
   }
 
   @Get('provider')

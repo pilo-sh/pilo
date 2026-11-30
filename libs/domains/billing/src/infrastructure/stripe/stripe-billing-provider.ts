@@ -1,42 +1,57 @@
 import { Stripe } from 'stripe';
 import type {
-  Credentials,
-  OperationRequest,
-  OperationResult,
-  WireProviderSubscription,
-} from '@pilo-platform/billing-provider-protocol';
-import { AdapterError } from '../adapter-error.js';
+  BillingProvider,
+  ProviderCredentials,
+  ProviderEvent,
+  WebhookHeaders,
+} from '../../application/billing.types.js';
+import type {
+  CancellationTiming,
+  CheckoutMode,
+  ComparablePrice,
+  PlanChangeTiming,
+  ProviderCheckout,
+  ProviderSubscription,
+} from '../../domain/billing.types.js';
+import {
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  WebhookSignatureError,
+} from '../../domain/errors.js';
 import {
   STRIPE_API_VERSION,
   STRIPE_ENDED_STATUSES,
   STRIPE_EVENT_KINDS,
   STRIPE_INVOICE_EVENTS,
+  STRIPE_MAX_NETWORK_RETRIES,
   STRIPE_PAST_DUE_STATUSES,
   STRIPE_PORTAL_CUSTOMER_UPDATES,
   STRIPE_PORTAL_METADATA_KEY,
   STRIPE_PORTAL_NAME,
   STRIPE_PORTAL_VERSION,
   STRIPE_SIGNATURE_HEADER,
+  STRIPE_TIMEOUT_MS,
 } from './stripe.constants.js';
 
-// Stripe behind billing-provider-protocol/v1 (ADR-010): the only place the Stripe SDK and
-// Stripe's concepts exist (Checkout Session, PaymentIntent, Subscription Schedule, portal
-// configuration). Built per call from the credentials Platform sends, then forgotten. The SDK
-// uses `fetch`, so tests intercept Stripe like any other HTTP dependency.
-export class StripeAdapter {
+// Stripe behind the BillingProvider port (ADR-016): the only place the Stripe SDK and Stripe's
+// concepts exist (Checkout Session, PaymentIntent, Subscription Schedule, portal configuration).
+// Built per configuration from its decrypted secrets, then forgotten. The SDK uses `fetch`, so
+// tests intercept Stripe like any other HTTP dependency.
+export class StripeBillingProvider implements BillingProvider {
   private readonly stripe: Stripe;
   private readonly webhookSecret: string;
 
-  constructor(credentials: Credentials) {
+  constructor(credentials: ProviderCredentials) {
     this.webhookSecret = credentials.webhookSecret;
     this.stripe = new Stripe(credentials.apiSecret, {
       apiVersion: STRIPE_API_VERSION,
       httpClient: Stripe.createFetchHttpClient(),
-      maxNetworkRetries: 2,
+      maxNetworkRetries: STRIPE_MAX_NETWORK_RETRIES,
+      timeout: STRIPE_TIMEOUT_MS,
     });
   }
 
-  async verifyCredentials(): Promise<OperationResult<'verifyCredentials'>> {
+  async verifyCredentials(): Promise<{ externalAccountId: string }> {
     try {
       const account = await this.stripe.accounts.retrieveCurrent();
       return { externalAccountId: account.id };
@@ -45,41 +60,38 @@ export class StripeAdapter {
         error instanceof Stripe.errors.StripeAuthenticationError ||
         error instanceof Stripe.errors.StripePermissionError
       ) {
-        throw new AdapterError('CREDENTIALS_REJECTED');
+        throw new ProviderCredentialsRejectedError();
       }
       throw sanitized(error);
     }
   }
 
-  async retrievePrice({
-    externalPriceId,
-  }: OperationRequest<'retrievePrice'>): Promise<OperationResult<'retrievePrice'>> {
+  async retrievePrice(externalPriceId: string): Promise<ComparablePrice | null> {
     let price: Stripe.Price;
     try {
       price = await this.stripe.prices.retrieve(externalPriceId);
     } catch (error) {
       if (error instanceof Stripe.errors.StripeInvalidRequestError && error.statusCode === 404) {
-        return { price: null };
+        return null;
       }
       throw sanitized(error);
     }
     // Stripe's enums are open: anything unknown never matches a catalog price.
     const interval = price.recurring?.interval;
     return {
-      price: {
-        type: price.type === 'recurring' ? 'recurring' : 'one_time',
-        amount: price.unit_amount ?? 0,
-        currency: price.currency.toUpperCase(),
-        interval: interval === 'month' ? 'month' : interval === 'year' ? 'year' : null,
-        intervalCount: price.recurring?.interval_count ?? 1,
-        active: price.active,
-      },
+      type: price.type === 'recurring' ? 'recurring' : 'one_time',
+      amount: price.unit_amount ?? 0,
+      currency: price.currency.toUpperCase(),
+      interval: interval === 'month' ? 'month' : interval === 'year' ? 'year' : null,
+      intervalCount: price.recurring?.interval_count ?? 1,
+      active: price.active,
     };
   }
 
-  async createCustomer(
-    input: OperationRequest<'createCustomer'>,
-  ): Promise<OperationResult<'createCustomer'>> {
+  async createCustomer(input: {
+    organizationId: string;
+    email: string | null;
+  }): Promise<{ externalCustomerId: string }> {
     try {
       const customer = await this.stripe.customers.create(
         { email: input.email ?? undefined, metadata: { organizationId: input.organizationId } },
@@ -93,9 +105,15 @@ export class StripeAdapter {
   }
 
   // A Stripe Checkout Session, presented as a redirect.
-  async createCheckout(
-    input: OperationRequest<'createCheckout'>,
-  ): Promise<OperationResult<'createCheckout'>> {
+  async createCheckout(input: {
+    mode: CheckoutMode;
+    externalCustomerId: string;
+    externalPriceId: string;
+    quantity: number;
+    reference: string;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<{ externalSessionId: string; url: string }> {
     let session: Stripe.Checkout.Session;
     try {
       session = await this.stripe.checkout.sessions.create(
@@ -117,27 +135,22 @@ export class StripeAdapter {
       throw sanitized(error);
     }
     if (!session.url) {
-      throw new AdapterError('PROVIDER_UNAVAILABLE', 'missing_checkout_url');
+      throw new ProviderUnavailableError('missing_checkout_url');
     }
-    return {
-      externalCheckoutId: session.id,
-      presentation: { type: 'REDIRECT', url: session.url },
-    };
+    return { externalSessionId: session.id, url: session.url };
   }
 
-  async retrieveCheckout({
-    externalCheckoutId,
-  }: OperationRequest<'retrieveCheckout'>): Promise<OperationResult<'retrieveCheckout'>> {
+  async retrieveCheckout(externalSessionId: string): Promise<ProviderCheckout> {
     let session: Stripe.Checkout.Session;
     try {
-      session = await this.stripe.checkout.sessions.retrieve(externalCheckoutId);
+      session = await this.stripe.checkout.sessions.retrieve(externalSessionId);
     } catch (error) {
       throw sanitized(error);
     }
     const intent = session.payment_intent;
     const subscription = session.subscription;
     return {
-      externalCheckoutId: session.id,
+      externalSessionId: session.id,
       reference: session.client_reference_id,
       status:
         session.status === 'complete'
@@ -159,9 +172,7 @@ export class StripeAdapter {
     };
   }
 
-  async retrieveSubscription({
-    externalSubscriptionId,
-  }: OperationRequest<'retrieveSubscription'>): Promise<OperationResult<'retrieveSubscription'>> {
+  async retrieveSubscription(externalSubscriptionId: string): Promise<ProviderSubscription> {
     try {
       return toProviderSubscription(
         await this.stripe.subscriptions.retrieve(externalSubscriptionId, {
@@ -173,9 +184,11 @@ export class StripeAdapter {
     }
   }
 
-  async createPortalSession(
-    input: OperationRequest<'createPortalSession'>,
-  ): Promise<OperationResult<'createPortalSession'>> {
+  async createPortalSession(input: {
+    externalCustomerId: string;
+    returnUrl: string;
+    cancellation: CancellationTiming;
+  }): Promise<{ url: string }> {
     try {
       const configuration = await this.portalConfiguration(input.cancellation);
       const session = await this.stripe.billingPortal.sessions.create({
@@ -192,9 +205,7 @@ export class StripeAdapter {
   // Payment methods, invoices, billing details and cancellation; plan changes stay with
   // Platform (the catalog's rules apply to every transition). In an account without any portal
   // configuration yet, Stripe makes this first one the account's default.
-  private async portalConfiguration(
-    cancellation: OperationRequest<'createPortalSession'>['cancellation'],
-  ): Promise<string> {
+  private async portalConfiguration(cancellation: CancellationTiming): Promise<string> {
     const mode = cancellation === 'IMMEDIATE' ? 'immediately' : 'at_period_end';
     const marker = `${STRIPE_PORTAL_VERSION}:${mode}`;
     const existing = await this.stripe.billingPortal.configurations.list({
@@ -224,17 +235,18 @@ export class StripeAdapter {
   // IMMEDIATE: prorated, applied by Stripe only once that invoice is paid. NEXT_PERIOD: a
   // Subscription Schedule, invisible outside this adapter.
   async changeSubscription(
-    change: OperationRequest<'changeSubscription'>,
-  ): Promise<OperationResult<'changeSubscription'>> {
+    externalSubscriptionId: string,
+    change: { externalPriceId: string; quantity: number; timing: PlanChangeTiming },
+  ): Promise<void> {
     let subscription: Stripe.Subscription;
     try {
-      subscription = await this.stripe.subscriptions.retrieve(change.externalSubscriptionId);
+      subscription = await this.stripe.subscriptions.retrieve(externalSubscriptionId);
     } catch (error) {
       throw sanitized(error);
     }
     const item = subscription.items.data[0];
     if (!item) {
-      throw new AdapterError('PROVIDER_UNAVAILABLE', 'missing_subscription_item');
+      throw new ProviderUnavailableError('missing_subscription_item');
     }
     const scheduleId =
       typeof subscription.schedule === 'string'
@@ -246,23 +258,23 @@ export class StripeAdapter {
         if (scheduleId) {
           await this.stripe.subscriptionSchedules.release(scheduleId);
         }
-        await this.stripe.subscriptions.update(change.externalSubscriptionId, {
+        await this.stripe.subscriptions.update(externalSubscriptionId, {
           items: [{ id: item.id, price: change.externalPriceId, quantity: change.quantity }],
           proration_behavior: 'always_invoice',
           payment_behavior: 'pending_if_incomplete',
         });
-        return {};
+        return;
       }
       // At the renewal: the current phase ends with the paid period, the next one bills the new
       // price, then the schedule releases the subscription.
       const schedule = scheduleId
         ? await this.stripe.subscriptionSchedules.retrieve(scheduleId)
         : await this.stripe.subscriptionSchedules.create({
-            from_subscription: change.externalSubscriptionId,
+            from_subscription: externalSubscriptionId,
           });
       const next = await this.stripe.prices.retrieve(change.externalPriceId);
       if (!next.recurring) {
-        throw new AdapterError('PROVIDER_UNAVAILABLE', 'price_not_recurring');
+        throw new ProviderUnavailableError('price_not_recurring');
       }
       const startDate = schedule.current_phase?.start_date ?? schedule.phases[0]?.start_date;
       await this.stripe.subscriptionSchedules.update(schedule.id, {
@@ -282,9 +294,8 @@ export class StripeAdapter {
           },
         ],
       });
-      return {};
     } catch (error) {
-      if (error instanceof AdapterError) {
+      if (error instanceof ProviderUnavailableError) {
         throw error;
       }
       throw sanitized(error);
@@ -293,15 +304,16 @@ export class StripeAdapter {
 
   // Asks Stripe to end it, at the end of the paid period or now; returns its new state.
   async cancelSubscription(
-    input: OperationRequest<'cancelSubscription'>,
-  ): Promise<OperationResult<'cancelSubscription'>> {
+    externalSubscriptionId: string,
+    timing: { atPeriodEnd: boolean },
+  ): Promise<ProviderSubscription> {
     try {
-      const subscription = input.atPeriodEnd
-        ? await this.stripe.subscriptions.update(input.externalSubscriptionId, {
+      const subscription = timing.atPeriodEnd
+        ? await this.stripe.subscriptions.update(externalSubscriptionId, {
             cancel_at_period_end: true,
             expand: ['latest_invoice'],
           })
-        : await this.stripe.subscriptions.cancel(input.externalSubscriptionId, {
+        : await this.stripe.subscriptions.cancel(externalSubscriptionId, {
             expand: ['latest_invoice'],
           });
       return toProviderSubscription(subscription);
@@ -310,21 +322,17 @@ export class StripeAdapter {
     }
   }
 
-  verifyWebhook(input: OperationRequest<'verifyWebhook'>): OperationResult<'verifyWebhook'> {
-    const header = input.headers[STRIPE_SIGNATURE_HEADER];
+  async verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): Promise<ProviderEvent> {
+    const header = headers[STRIPE_SIGNATURE_HEADER];
     const signature = Array.isArray(header) ? header[0] : header;
     if (typeof signature !== 'string') {
-      throw new AdapterError('WEBHOOK_SIGNATURE_INVALID');
+      throw new WebhookSignatureError();
     }
     let event: Stripe.Event;
     try {
-      event = this.stripe.webhooks.constructEvent(
-        Buffer.from(input.rawBody, 'base64'),
-        signature,
-        this.webhookSecret,
-      );
+      event = this.stripe.webhooks.constructEvent(rawBody, signature, this.webhookSecret);
     } catch {
-      throw new AdapterError('WEBHOOK_SIGNATURE_INVALID');
+      throw new WebhookSignatureError();
     }
     const object = event.data.object as {
       id?: unknown;
@@ -345,9 +353,8 @@ export class StripeAdapter {
 
 // Stripe's messages may echo part of a key: only its error kind leaves the adapter
 // (docs/SECURITY.md → Secrets configured at runtime).
-function sanitized(error: unknown): AdapterError {
-  return new AdapterError(
-    'PROVIDER_UNAVAILABLE',
+function sanitized(error: unknown): ProviderUnavailableError {
+  return new ProviderUnavailableError(
     error instanceof Stripe.errors.StripeError ? error.type : 'unknown_error',
   );
 }
@@ -355,7 +362,7 @@ function sanitized(error: unknown): AdapterError {
 // Stripe keeps the period on the subscription's items (one item here: one price). At a renewal,
 // Stripe opens the next period with a draft invoice, finalizes it, then charges it: the period is
 // paid only once its latest invoice is (nothing to pay counts as paid).
-function toProviderSubscription(subscription: Stripe.Subscription): WireProviderSubscription {
+function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubscription {
   const item = subscription.items.data[0];
   const status = subscription.status;
   const invoice = subscription.latest_invoice;
@@ -373,12 +380,8 @@ function toProviderSubscription(subscription: Stripe.Subscription): WireProvider
           : STRIPE_ENDED_STATUSES.includes(status)
             ? 'ended'
             : 'incomplete',
-    currentPeriodStart: new Date(
-      (item?.current_period_start ?? subscription.start_date) * 1000,
-    ).toISOString(),
-    currentPeriodEnd: new Date(
-      (item?.current_period_end ?? subscription.start_date) * 1000,
-    ).toISOString(),
+    currentPeriodStart: new Date((item?.current_period_start ?? subscription.start_date) * 1000),
+    currentPeriodEnd: new Date((item?.current_period_end ?? subscription.start_date) * 1000),
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
     externalPriceId: item?.price.id ?? '',
     quantity: item?.quantity ?? 1,

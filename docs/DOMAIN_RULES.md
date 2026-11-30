@@ -341,5 +341,5 @@ Exemples :
 ## Déploiement et capacités d'exécution (ADR-012)
 
 1. L'infrastructure de déploiement n'est pas un domaine de Platform : Platform ne déploie rien, ne connaît ni son hébergeur, ni ses hôtes, ni ses images.
-2. Des capacités d'exécution peuvent être fournies par des composants déployés à l'extérieur (par exemple `billing-stripe`) ; Platform n'interagit avec eux qu'au travers de protocoles explicites et versionnés.
+2. Des capacités d'exécution peuvent être fournies par des composants déployés à l'extérieur ; Platform n'interagit avec eux qu'au travers de protocoles explicites et versionnés.
 3. Un composant déployé et une intégration métier configurée sont deux états distincts ; Platform fait autorité sur le second et sur sa propre santé sémantique.

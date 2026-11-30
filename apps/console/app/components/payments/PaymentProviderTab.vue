@@ -1,22 +1,20 @@
 <script setup lang="ts">
 import { CreditCard } from '@lucide/vue';
 import { Button } from '~/components/trame/ui/button';
-import { STATUS_TONE_CLASSES } from '~/console.constants';
+import { BILLING_PROVIDER_NAMES, STATUS_TONE_CLASSES } from '~/console.constants';
 
 // The Payments screen's provider tab. Connected: the provider account, its webhook address and
-// « Switch account » (while its adapter is compatible). Otherwise, per adapter Pilo deployed: its checklist, and « Connect » once it
-// is compatible. Owners and admins connect; a read-only admin sees the state.
+// « Switch account ». Otherwise, each provider Platform ships with « Connect ». Owners and admins
+// connect; a read-only admin sees the state.
 const { t } = useI18n();
 const host = useBlockHost();
-const { provider, adapters, refresh } = usePayments();
+const { provider, refresh } = usePayments();
 const { copied, copy } = useClipboard();
 onMounted(() => void refresh());
 
 const NuxtLink = resolveComponent('NuxtLink');
 const connected = computed(() => (provider.value?.configured ? provider.value : undefined));
-const activeAdapter = computed(() =>
-  adapters.value?.find((adapter) => adapter.provider === connected.value?.provider),
-);
+const providers = Object.keys(BILLING_PROVIDER_NAMES);
 const connectHref = (name: string) => {
   const to = host.href('paymentConnect');
   return to && `${to}?provider=${encodeURIComponent(name)}`;
@@ -33,7 +31,7 @@ const tone = STATUS_TONE_CLASSES.success;
   <div class="flex w-full max-w-240 flex-col gap-5.5">
     <PaymentsHeader />
 
-    <template v-if="provider && adapters">
+    <template v-if="provider">
       <template v-if="connected?.provider">
         <section
           class="flex flex-col gap-3.5 rounded-card border border-border bg-card p-4.5"
@@ -67,11 +65,7 @@ const tone = STATUS_TONE_CLASSES.success;
                 }}
               </p>
             </div>
-            <Button
-              v-if="activeAdapter?.compatible && connectHref(connected.provider)"
-              as-child
-              variant="outline"
-            >
+            <Button v-if="connectHref(connected.provider)" as-child variant="outline">
               <NuxtLink :to="connectHref(connected.provider)">{{ t('payments.switch') }}</NuxtLink>
             </Button>
           </div>
@@ -104,76 +98,40 @@ const tone = STATUS_TONE_CLASSES.success;
               {{ t('payments.secretsStored') }}
             </dd>
           </dl>
-          <template v-if="activeAdapter && !activeAdapter.compatible">
-            <p
-              role="status"
-              class="rounded-control border border-warning-border bg-warning-soft px-3 py-2 text-xs leading-[1.45] text-warning-foreground"
-            >
-              {{ t('payments.adapterDown') }}
-            </p>
-            <AdapterChecklist :adapter="activeAdapter" :connected="true" />
-          </template>
         </section>
         <p class="text-xs leading-[1.45] text-muted-foreground">{{ t('payments.switchNote') }}</p>
       </template>
 
-      <template v-else-if="adapters.length">
+      <template v-else>
         <section
-          v-for="adapter in adapters"
-          :key="adapter.provider"
+          v-for="name in providers"
+          :key="name"
           class="flex flex-col gap-3.5 rounded-card border border-border bg-card p-4.5"
-          :aria-labelledby="`payment-adapter-${adapter.provider}`"
+          :aria-labelledby="`payment-provider-${name}`"
         >
-          <template v-if="adapter.compatible">
-            <div class="flex flex-wrap items-center gap-3">
-              <span
-                class="grid size-9 shrink-0 place-items-center rounded-control bg-muted"
-                aria-hidden="true"
-              >
-                <CreditCard class="size-4.5" />
-              </span>
-              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <h2
-                  :id="`payment-adapter-${adapter.provider}`"
-                  class="text-[13px] leading-normal font-semibold"
-                >
-                  {{ billingProviderName(adapter.provider) }}
-                </h2>
-                <p class="text-xs leading-[1.45] text-muted-foreground">
-                  {{ t('payments.notConnected') }}
-                </p>
-              </div>
-              <Button v-if="connectHref(adapter.provider)" as-child>
-                <NuxtLink :to="connectHref(adapter.provider)">
-                  {{ t('payments.connect', { provider: billingProviderName(adapter.provider) }) }}
-                </NuxtLink>
-              </Button>
-            </div>
-            <p class="border-t border-border pt-3.5 text-xs leading-[1.45] text-muted-foreground">
-              {{ t('payments.adapter', { provider: billingProviderName(adapter.provider) }) }}
-            </p>
-          </template>
-          <div v-else class="flex flex-col gap-1">
-            <h2
-              :id="`payment-adapter-${adapter.provider}`"
-              class="text-[13px] leading-normal font-semibold"
+          <div class="flex flex-wrap items-center gap-3">
+            <span
+              class="grid size-9 shrink-0 place-items-center rounded-control bg-muted"
+              aria-hidden="true"
             >
-              {{ t('payments.adapter', { provider: billingProviderName(adapter.provider) }) }}
-            </h2>
-            <p class="text-xs leading-[1.45] text-muted-foreground">
-              {{ t('payments.adapterLead') }}
-            </p>
+              <CreditCard class="size-4.5" />
+            </span>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <h2 :id="`payment-provider-${name}`" class="text-[13px] leading-normal font-semibold">
+                {{ billingProviderName(name) }}
+              </h2>
+              <p class="text-xs leading-[1.45] text-muted-foreground">
+                {{ t('payments.notConnected') }}
+              </p>
+            </div>
+            <Button v-if="connectHref(name)" as-child>
+              <NuxtLink :to="connectHref(name)">
+                {{ t('payments.connect', { provider: billingProviderName(name) }) }}
+              </NuxtLink>
+            </Button>
           </div>
-          <AdapterChecklist :adapter="adapter" :connected="false" />
         </section>
       </template>
-
-      <p
-        v-else
-        class="rounded-card border border-dashed border-border px-4 py-8 text-center text-[13px] text-muted-foreground"
-      >
-        {{ t('payments.noAdapter') }}
-      </p>
     </template>
   </div>
 </template>

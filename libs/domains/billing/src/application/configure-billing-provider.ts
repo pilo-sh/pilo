@@ -5,7 +5,6 @@ import {
   SECRET_MAX_LENGTH,
 } from '../domain/billing.constants.js';
 import {
-  BillingAdapterUnavailableError,
   BillingInvalidError,
   ConfigurationKeyTakenError,
   UnknownProviderError,
@@ -42,10 +41,6 @@ export class ConfigureBillingProvider {
       if (value.trim().length === 0 || value.length > SECRET_MAX_LENGTH) {
         throw new BillingInvalidError(`${field} is required`);
       }
-    }
-    // The provider's adapter must be deployed and speak Platform's protocol (ADR-010).
-    if (!(await this.registry.describe(input.provider)).compatible) {
-      throw new BillingAdapterUnavailableError(input.provider);
     }
     const provider = this.registry.create(input.provider, {
       apiSecret: input.apiSecret,
