@@ -2,6 +2,7 @@
 import { Plus } from '@lucide/vue';
 import { Button } from '~/components/trame/ui/button';
 import type { CommerceSheetMode, CustomerSubscription } from '~/console.types';
+import { CONSOLE_ROUTES } from '~/console.constants';
 
 // An organization's commerce.
 definePageMeta({ consoleRoute: 'customerOrganization' });
@@ -9,7 +10,10 @@ const { t } = useI18n();
 const route = useRoute();
 const id = computed(() => String(route.params.organization));
 useHead({ title: () => id.value });
-useBreadcrumb(() => [{ label: id.value }]);
+useBreadcrumb(() => [
+  { label: t('customerOrganizations.title'), to: CONSOLE_ROUTES.customerOrganizations },
+  { label: id.value },
+]);
 
 const { commerce, failure, refresh, cancel, refund, subscribe, purchase, change } =
   useOrganizationCommerce(id);

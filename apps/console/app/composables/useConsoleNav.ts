@@ -1,54 +1,47 @@
-import { CONSOLE_NAV, CONSOLE_ROUTES } from '~/console.constants';
-import type { NavSection } from '~/console.types';
+import { CONSOLE_NAV, CONSOLE_ROUTES, SETTINGS_NAV } from '~/console.constants';
+import type { NavEntry, NavGroup, NavItem, NavItemDefinition } from '~/console.types';
 
-// The rail and its submenus as the signed-in admin sees them: words from the console's messages,
-// links from the block host, so a page the admin's role may not open is left out (and a group or a
-// section left empty disappears). The current section is the one holding the current page.
+// The sidebar as the signed-in admin sees it: words from the console's messages, links from the
+// block host, so a page the admin's role may not open is left out (and an entry or a group left
+// without a page disappears). The current entry is the one holding the current page; on a
+// settings page, the settings menu replaces the main one.
 export function useConsoleNav() {
   const { t } = useI18n();
   const route = useRoute();
   const host = useBlockHost();
-  const { admins } = useAdmins();
-  const { apiKeys } = useApiKeys();
-  // The counts beside items, from the lists the console already loaded.
-  const counts = computed<Record<string, number | undefined>>(() => ({
-    admins: admins.value?.length,
-    // The keys the API still accepts.
-    apiKeys: apiKeys.value?.filter((key) => apiKeyState(key) === 'active').length,
-  }));
 
-  const sections = computed<NavSection[]>(() =>
-    CONSOLE_NAV.flatMap((section) => {
-      const groups = section.groups
-        .map((group) => ({
-          id: group.id,
-          label: group.unlabelled ? undefined : t(`nav.groups.${group.id}`),
-          items: group.items.flatMap((item) => {
-            const to = host.href(item.route);
-            return to
-              ? [
-                  {
-                    id: item.id,
-                    label: t(`nav.items.${item.id}`),
-                    to,
-                    icon: item.icon,
-                    count: counts.value[item.id],
-                  },
-                ]
-              : [];
-          }),
-        }))
-        .filter((group) => group.items.length > 0);
-      const to = section.groups.length > 0 ? groups[0]?.items[0]?.to : host.href(section.route);
+  const item = (definition: NavItemDefinition): NavItem[] => {
+    const to = host.href(definition.route);
+    return to
+      ? [{ id: definition.id, label: t(`nav.items.${definition.id}`), to, icon: definition.icon }]
+      : [];
+  };
+
+  const settingsGroups = computed<NavGroup[]>(() =>
+    SETTINGS_NAV.map((group) => ({
+      id: group.id,
+      label: t(`nav.groups.${group.id}`),
+      items: group.items.flatMap(item),
+    })).filter((group) => group.items.length > 0),
+  );
+
+  const entries = computed<NavEntry[]>(() =>
+    CONSOLE_NAV.flatMap((definition) => {
+      const pages = definition.settings
+        ? settingsGroups.value.flatMap((group) => group.items)
+        : (definition.items ?? []).flatMap(item);
+      const to = definition.route ? host.href(definition.route) : pages[0]?.to;
       return to
         ? [
             {
-              id: section.id,
-              label: t(`nav.sections.${section.id}`),
-              short: t(`nav.rail.${section.id}`),
-              icon: section.icon,
+              id: definition.id,
+              label: t(`nav.entries.${definition.id}`),
+              icon: definition.icon,
               to,
-              groups,
+              pages,
+              section: definition.items !== undefined,
+              settings: definition.settings === true,
+              attention: mostSevereAlert(pages.map((page) => page.attention)),
             },
           ]
         : [];
@@ -61,12 +54,10 @@ export function useConsoleNav() {
       : route.path === to || route.path.startsWith(`${to}/`);
 
   const current = computed(() =>
-    sections.value.find((section) =>
-      section.groups.length > 0
-        ? section.groups.some((group) => group.items.some((item) => matches(item.to)))
-        : matches(section.to),
+    entries.value.find((entry) =>
+      entry.pages.length > 0 ? entry.pages.some((page) => matches(page.to)) : matches(entry.to),
     ),
   );
 
-  return { sections, current, matches };
+  return { entries, settingsGroups, current, matches };
 }

@@ -2,46 +2,33 @@
   "shell": {
     "name": "Console",
     "signOut": "Sign out",
-    "sections": "Sections",
-    "applications": "Applications",
-    "thisInstance": "This instance",
     "account": "Account menu of {name}",
-    "password": "Password",
     "theme": {
       "label": "Theme",
       "light": "Light",
       "system": "System",
       "dark": "Dark"
     },
-    "collapseMenu": "Collapse the menu",
-    "expandMenu": "Expand the menu",
-    "closeMenu": "Close the menu",
     "openMenu": "Open the menu",
     "menu": "Menu",
-    "sectionMenu": "The pages of this section.",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "leaveSettings": "Leave the settings",
+    "menuDescription": "The console’s pages."
   },
   "nav": {
-    "sections": {
+    "entries": {
       "overview": "Overview",
-      "settings": "Settings",
-      "offers": "Offers",
       "customers": "Customers",
-      "growth": "Growth"
-    },
-    "rail": {
-      "overview": "Overview",
-      "settings": "Settings",
       "offers": "Offers",
-      "customers": "Customers",
-      "growth": "Growth"
+      "earlyAccess": "Early access",
+      "contact": "Contact",
+      "settings": "Settings"
     },
     "groups": {
       "instance": "Instance",
+      "commerce": "Commerce",
       "access": "Access",
-      "account": "Your account",
-      "catalog": "Catalog",
-      "usage": "Usage"
+      "account": "Your account"
     },
     "items": {
       "signIn": "Sign-in",
@@ -55,11 +42,11 @@
       "offers": "Offers",
       "groups": "Groups",
       "markets": "Markets",
-      "catalogSettings": "Settings",
+      "catalogSettings": "Catalog",
       "meters": "Meters",
       "sources": "Sources",
       "pricing": "Pricing versions",
-      "usageSettings": "Usage settings",
+      "usageSettings": "Usage",
       "accounts": "Accounts",
       "customerOrganizations": "Organizations",
       "earlyAccess": "Early access",
