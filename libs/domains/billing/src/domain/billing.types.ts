@@ -2,6 +2,7 @@ import type {
   BILLING_PROVIDERS,
   CANCELLATION_TIMINGS,
   PROVIDER_MODES,
+  WEBHOOK_SOURCES,
   REFUND_POLICIES,
   WEBHOOK_EVENT_STATUSES,
   CHECKOUT_STATUSES,
@@ -16,6 +17,7 @@ import type {
 
 export type BillingProviderName = (typeof BILLING_PROVIDERS)[number];
 export type ProviderMode = (typeof PROVIDER_MODES)[number];
+export type WebhookSource = (typeof WEBHOOK_SOURCES)[number];
 export type RefundPolicy = (typeof REFUND_POLICIES)[number];
 export type CancellationTiming = (typeof CANCELLATION_TIMINGS)[number];
 export type WebhookEventStatus = (typeof WEBHOOK_EVENT_STATUSES)[number];
@@ -37,6 +39,13 @@ export interface ProviderConfigurationState {
   provider: BillingProviderName;
   // The account at the provider, as the provider names it (not secret).
   externalAccountId: string;
+  // The account's display name at the provider, when it has one.
+  accountName: string | null;
+  // Live or test payments: the provider's own mode of the key.
+  livemode: boolean;
+  // The webhook endpoint Platform created at the provider (ADR-016); null when the admin gave
+  // the signing secret by hand.
+  webhookEndpointId: string | null;
   // Ciphertexts (SecretCipher): never returned, never logged.
   apiSecret: string;
   webhookSecret: string;

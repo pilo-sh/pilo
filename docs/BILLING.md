@@ -266,15 +266,18 @@ Invariants :
 
 - Les événements inconnus ou inutiles sont `IGNORED`, pas en erreur.
 - **Rétention** : l'inbox ne conserve **aucun payload** du prestataire, seulement l'id de l'événement, son type, l'id de l'objet concerné et l'état du traitement. Le traitement relit l'état courant chez le prestataire, qui reste la source de ses données (e-mails, adresses, moyens de paiement, factures). Si un payload devait un jour être conservé (rejeu, audit), ce serait pour une durée bornée et configurable, jamais en archive permanente.
-- Les webhooks arrivent sur l'instance du SaaS, jamais sur Pilo. Platform ne connaît pas son nom d'hôte (ADR-007). Ordre de mise en place : le SaaS (ou Pilo pour son compte) choisit une clé, enregistre `https://<hôte de l'instance>/v1/billing/webhooks/{provider}/{clé}` dans **son** compte chez le prestataire, qui lui donne le secret de signature, puis envoie clé et secrets à l'instance par l'API admin.
+- Les webhooks arrivent sur l'instance du SaaS, jamais sur Pilo. Platform ne connaît pas son nom d'hôte : l'admin lui donne l'adresse publique de l'instance avec la clé, et Platform crée lui-même l'endpoint `<adresse publique>/v1/billing/webhooks/{provider}/{clé}` dans le compte du SaaS, puis garde son secret de signature (ADR-016). Pour une instance que le prestataire ne peut pas joindre (`localhost`, `stripe listen`), l'admin donne à la place le secret de signature d'un endpoint enregistré à la main.
 
 ## 7. Configuration et secrets
 
 ```text
-PUT /v1/admin/billing/provider      { key, provider, apiSecret, webhookSecret }   secrets en écriture seule
-                                    vérifie les secrets chez le prestataire, devient la configuration active
-                                    pour les nouveaux paiements ; la précédente reste opérationnelle
-GET /v1/admin/billing/provider      { configured, id, key, webhookPath, provider, mode, externalAccountId }
+PUT /v1/admin/billing/provider      { provider, apiSecret, publicBaseUrl | webhookSecret, key? }
+                                    secrets en écriture seule ; vérifie la clé et ses permissions, crée
+                                    l'endpoint du webhook (publicBaseUrl) ou prend son secret (webhookSecret),
+                                    devient la configuration active pour les nouveaux paiements ; la
+                                    précédente reste opérationnelle. Sans key, Platform en choisit une
+GET /v1/admin/billing/provider      { configured, id, key, webhookPath, provider, mode, externalAccountId,
+                                      accountName, livemode, webhookSource: CREATED | MANUAL }
 PUT /v1/admin/billing/settings      URLs de retour, politiques (champs omis inchangés)
 GET /v1/admin/billing/settings
 ```
@@ -342,9 +345,10 @@ interface BillingProvider {
 D1, en pratique :
 
 ```text
-PUT  /v1/admin/billing/provider { key: "stripe-main", provider: "stripe", apiSecret, webhookSecret }
-     → la clé API est vérifiée chez Stripe (compte courant), les secrets chiffrés ; 422 PROVIDER_CREDENTIALS_REJECTED
-       sinon ; 409 CONFIGURATION_KEY_TAKEN
+PUT  /v1/admin/billing/provider { provider: "stripe", apiSecret, publicBaseUrl }
+     → la clé est vérifiée chez Stripe (compte, mode, permissions), l'endpoint du webhook créé, les secrets
+       chiffrés ; 422 PROVIDER_CREDENTIALS_REJECTED · 422 PROVIDER_CREDENTIALS_INSUFFICIENT { details.permissions }
+       · 422 PROVIDER_WEBHOOK_URL_REJECTED · 409 CONFIGURATION_KEY_TAKEN
 PUT  /v1/admin/billing/prices/{catalogPriceId} { externalPriceId }
      → 422 PRICE_MISMATCH { details.fields } · 422 PROVIDER_PRICE_NOT_FOUND · 404 PRICE_NOT_FOUND
 POST /v1/billing/webhooks/stripe/stripe-main   (en-tête Stripe-Signature, corps brut)

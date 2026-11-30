@@ -22,8 +22,11 @@ const configuration = (id: string) =>
     key: id.replace('bpc_', 'stripe-'),
     provider: 'stripe',
     externalAccountId: `acct_${id}`,
+    accountName: null,
+    livemode: false,
     apiSecret: 'ciphertext',
     webhookSecret: 'ciphertext',
+    webhookEndpointId: null,
     now,
   });
 

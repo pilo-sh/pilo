@@ -91,6 +91,8 @@ const usageTokens = (id: string, quantity: number, model = 'large') => ({
 });
 
 // Fake Stripe responses and webhooks (billing).
+const STRIPE_PROBED_LISTS =
+  /^\/v1\/(customers|prices|checkout\/sessions|subscriptions|subscription_schedules|billing_portal\/configurations)$/;
 const stripeError = (status: number, message: string) =>
   new Response(JSON.stringify({ error: { type: 'invalid_request_error', message } }), {
     status,
@@ -3355,6 +3357,8 @@ describe('Platform API', () => {
 
   describe('billing (D1)', () => {
     const realFetch = globalThis.fetch;
+    // Webhook endpoints Platform asked the fake Stripe to create, by URL.
+    const createdEndpoints: string[] = [];
     beforeAll(() => {
       // A fake Stripe account; everything else goes to the network as usual.
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -3372,7 +3376,11 @@ describe('Platform API', () => {
           return stripeError(401, 'Invalid API Key provided');
         }
         if (url === 'https://api.stripe.com/v1/account') {
-          return json({ id: account, object: 'account' });
+          return json({
+            id: account,
+            object: 'account',
+            settings: { dashboard: { display_name: 'Acme' } },
+          });
         }
         const price = /\/v1\/prices\/(\w+)$/.exec(url)?.[1];
         if (price === 'price_pro_monthly' || price === 'price_pro_yearly') {
@@ -3395,12 +3403,80 @@ describe('Platform API', () => {
             { status: 500, headers: { 'content-type': 'application/json' } },
           );
         }
+        if (url === 'https://api.stripe.com/v1/webhook_endpoints' && init?.method === 'POST') {
+          const body = new URLSearchParams(String(init.body));
+          createdEndpoints.push(body.get('url') ?? '');
+          if (body.get('url')?.startsWith('http://localhost')) {
+            return new Response(
+              JSON.stringify({
+                error: { type: 'invalid_request_error', param: 'url', message: 'Invalid URL' },
+              }),
+              { status: 400, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          return json({
+            id: `we_test_${createdEndpoints.length}`,
+            object: 'webhook_endpoint',
+            secret: `whsec_created_${createdEndpoints.length}`,
+          });
+        }
+        // The reads Platform probes when a key is connected (ADR-016).
+        if (STRIPE_PROBED_LISTS.test(new URL(url).pathname)) {
+          return json({ object: 'list', data: [], has_more: false });
+        }
         return stripeError(404, 'No such price');
       });
     });
 
     afterAll(() => {
       vi.restoreAllMocks();
+    });
+
+    it('connects Stripe with one key: Platform creates the webhook endpoint', async () => {
+      const connected = await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          provider: 'stripe',
+          apiSecret: 'sk_test_acme',
+          publicBaseUrl: 'https://api.acme.test',
+        })
+        .expect(200);
+      expect(connected.body).toMatchObject({
+        configured: true,
+        externalAccountId: 'acct_acme',
+        accountName: 'Acme',
+        livemode: false,
+        webhookSource: 'CREATED',
+        key: expect.stringMatching(/^stripe-[0-9a-f]{8}$/),
+      });
+      expect(createdEndpoints).toEqual([
+        `https://api.acme.test/v1/billing/webhooks/stripe/${connected.body.key}`,
+      ]);
+      // The endpoint's signing secret verifies its events.
+      const payload = stripeEvent('evt_one_key');
+      await http()
+        .post(`/v1/billing/webhooks/stripe/${connected.body.key}`)
+        .set({
+          'content-type': 'application/json',
+          'stripe-signature': signed(payload, 'whsec_created_1'),
+        })
+        .send(payload)
+        .expect(200);
+      // An address Stripe cannot reach is refused, and nothing is saved.
+      const unreachable = await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          provider: 'stripe',
+          apiSecret: 'sk_test_acme_b',
+          publicBaseUrl: 'http://localhost:3000',
+        })
+        .expect(422);
+      expect(unreachable.body.code).toBe('PROVIDER_WEBHOOK_URL_REJECTED');
+      const current = await http().get('/v1/admin/billing/provider').set(admin).expect(200);
+      expect(current.body.key).toBe(connected.body.key);
+      createdEndpoints.length = 0;
     });
 
     it("plugs the SaaS's Stripe account in and maps catalog prices", async () => {
@@ -3413,6 +3489,9 @@ describe('Platform API', () => {
         provider: null,
         mode: null,
         externalAccountId: null,
+        accountName: null,
+        livemode: null,
+        webhookSource: null,
       });
       const rejected = await http()
         .put('/v1/admin/billing/provider')
@@ -3786,6 +3865,10 @@ describe('Platform API', () => {
             };
           }
           return json(schedule);
+        }
+        // The reads Platform probes when a key is connected (ADR-016).
+        if (STRIPE_PROBED_LISTS.test(new URL(url).pathname)) {
+          return json({ object: 'list', data: [], has_more: false });
         }
         return stripeError(404, 'No such object');
       });

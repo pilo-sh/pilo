@@ -14,6 +14,24 @@ export class ProviderCredentialsRejectedError extends Error {
   }
 }
 
+// The provider accepts the key, but it lacks permissions Platform uses (a restricted key):
+// `permissions` names them in the provider's terms, never with the provider's text.
+export class ProviderCredentialsInsufficientError extends Error {
+  constructor(readonly permissions: string[]) {
+    super(`The API key lacks permissions: ${permissions.join(', ')}`);
+    this.name = 'ProviderCredentialsInsufficientError';
+  }
+}
+
+// The provider refuses to send webhooks to this address (not public, not https in live mode…):
+// the admin gives another base URL, or the signing secret of an endpoint registered by hand.
+export class WebhookUrlRejectedError extends Error {
+  constructor() {
+    super('The payment provider refused this webhook address');
+    this.name = 'WebhookUrlRejectedError';
+  }
+}
+
 // The provider failed or could not be reached; `code` is the provider's error kind only.
 export class ProviderUnavailableError extends Error {
   constructor(readonly code: string) {

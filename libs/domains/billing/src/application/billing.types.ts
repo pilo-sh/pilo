@@ -12,6 +12,7 @@ import type {
   ProviderCheckout,
   WebhookEventKind,
   ProviderMode,
+  WebhookSource,
   WebhookEventStatus,
   CatalogPlan,
   PlanChangeTiming,
@@ -117,8 +118,19 @@ export interface SalesStore {
 // an imagined union of every provider. D1 needs these; checkouts, subscriptions, refunds and
 // the portal come with D2 to D5.
 export interface BillingProvider {
-  // The account behind the API secret; throws ProviderCredentialsRejectedError.
-  verifyCredentials(): Promise<{ externalAccountId: string }>;
+  // The account behind the API secret, once the key holds every permission Platform uses but
+  // the webhook endpoints'; throws ProviderCredentialsRejectedError or
+  // ProviderCredentialsInsufficientError.
+  verifyCredentials(): Promise<ProviderAccount>;
+  // Registers `url` to receive the events Platform handles; returns the endpoint and its signing
+  // secret (given once). Throws WebhookUrlRejectedError, or ProviderCredentialsInsufficientError
+  // when the key may not manage webhook endpoints.
+  createWebhookEndpoint(
+    url: string,
+    key: string,
+  ): Promise<{ externalEndpointId: string; secret: string }>;
+  // Removes an endpoint Platform created; an endpoint already gone is not an error.
+  deleteWebhookEndpoint(externalEndpointId: string): Promise<void>;
   // The SaaS's end customer at the provider.
   createCustomer(input: {
     organizationId: string;
@@ -279,11 +291,22 @@ export type Clock = () => Date;
 
 // Use case inputs and results.
 
+// The provider account behind a key.
+export interface ProviderAccount {
+  externalAccountId: string;
+  accountName: string | null;
+  livemode: boolean;
+}
+
+// One key, and either the instance's public base URL (Platform creates the webhook endpoint) or
+// the signing secret of an endpoint the admin registered (ADR-016). Without `key`, Platform
+// chooses one.
 export interface ConfigureProviderInput {
-  key: string;
+  key?: string;
   provider: string;
   apiSecret: string;
-  webhookSecret: string;
+  webhookSecret?: string;
+  publicBaseUrl?: string;
 }
 
 export interface ProviderView {
@@ -295,6 +318,9 @@ export interface ProviderView {
   provider: BillingProviderName | null;
   mode: ProviderMode | null;
   externalAccountId: string | null;
+  accountName: string | null;
+  livemode: boolean | null;
+  webhookSource: WebhookSource | null;
 }
 
 // Lower-case header names, as Node.js gives them.

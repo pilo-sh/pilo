@@ -1,6 +1,7 @@
 import { Stripe } from 'stripe';
 import type {
   BillingProvider,
+  ProviderAccount,
   ProviderCredentials,
   ProviderEvent,
   WebhookHeaders,
@@ -14,23 +15,30 @@ import type {
   ProviderSubscription,
 } from '../../domain/billing.types.js';
 import {
+  ProviderCredentialsInsufficientError,
   ProviderCredentialsRejectedError,
   ProviderUnavailableError,
   WebhookSignatureError,
+  WebhookUrlRejectedError,
 } from '../../domain/errors.js';
 import {
   STRIPE_API_VERSION,
   STRIPE_ENDED_STATUSES,
   STRIPE_EVENT_KINDS,
   STRIPE_INVOICE_EVENTS,
+  STRIPE_LIVE_KEY_PREFIXES,
   STRIPE_MAX_NETWORK_RETRIES,
   STRIPE_PAST_DUE_STATUSES,
+  STRIPE_PERMISSIONS,
   STRIPE_PORTAL_CUSTOMER_UPDATES,
   STRIPE_PORTAL_METADATA_KEY,
   STRIPE_PORTAL_NAME,
   STRIPE_PORTAL_VERSION,
   STRIPE_SIGNATURE_HEADER,
+  STRIPE_TEST_KEY_PREFIXES,
   STRIPE_TIMEOUT_MS,
+  STRIPE_WEBHOOK_DESCRIPTION,
+  STRIPE_WEBHOOK_METADATA_KEY,
 } from './stripe.constants.js';
 
 // Stripe behind the BillingProvider port (ADR-016): the only place the Stripe SDK and Stripe's
@@ -40,9 +48,11 @@ import {
 export class StripeBillingProvider implements BillingProvider {
   private readonly stripe: Stripe;
   private readonly webhookSecret: string;
+  private readonly apiSecret: string;
 
   constructor(credentials: ProviderCredentials) {
     this.webhookSecret = credentials.webhookSecret;
+    this.apiSecret = credentials.apiSecret;
     this.stripe = new Stripe(credentials.apiSecret, {
       apiVersion: STRIPE_API_VERSION,
       httpClient: Stripe.createFetchHttpClient(),
@@ -51,16 +61,99 @@ export class StripeBillingProvider implements BillingProvider {
     });
   }
 
-  async verifyCredentials(): Promise<{ externalAccountId: string }> {
+  // The account, then every read Platform needs, probed at once: a restricted key missing any of
+  // them is refused with the list, so the admin fixes it in one go.
+  async verifyCredentials(): Promise<ProviderAccount> {
+    const livemode = keyMode(this.apiSecret);
+    let account: Stripe.Account | null;
     try {
-      const account = await this.stripe.accounts.retrieveCurrent();
-      return { externalAccountId: account.id };
+      account = await this.stripe.accounts.retrieveCurrent();
     } catch (error) {
-      if (
-        error instanceof Stripe.errors.StripeAuthenticationError ||
-        error instanceof Stripe.errors.StripePermissionError
-      ) {
+      if (error instanceof Stripe.errors.StripeAuthenticationError) {
         throw new ProviderCredentialsRejectedError();
+      }
+      if (!(error instanceof Stripe.errors.StripePermissionError)) {
+        throw sanitized(error);
+      }
+      account = null;
+    }
+    const probes: [string, () => Promise<unknown>][] = [
+      [STRIPE_PERMISSIONS.customers, () => this.stripe.customers.list({ limit: 1 })],
+      [STRIPE_PERMISSIONS.prices, () => this.stripe.prices.list({ limit: 1 })],
+      [STRIPE_PERMISSIONS.checkoutSessions, () => this.stripe.checkout.sessions.list({ limit: 1 })],
+      [STRIPE_PERMISSIONS.subscriptions, () => this.stripe.subscriptions.list({ limit: 1 })],
+      [
+        STRIPE_PERMISSIONS.subscriptionSchedules,
+        () => this.stripe.subscriptionSchedules.list({ limit: 1 }),
+      ],
+      [
+        STRIPE_PERMISSIONS.customerPortal,
+        () => this.stripe.billingPortal.configurations.list({ limit: 1 }),
+      ],
+    ];
+    const results = await Promise.allSettled(probes.map(([, probe]) => probe()));
+    const missing: string[] = account === null ? [STRIPE_PERMISSIONS.account] : [];
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'fulfilled') {
+        continue;
+      }
+      if (result.reason instanceof Stripe.errors.StripePermissionError) {
+        missing.push(probes[index]![0]);
+      } else {
+        throw sanitized(result.reason);
+      }
+    }
+    if (missing.length > 0 || account === null) {
+      throw new ProviderCredentialsInsufficientError(missing);
+    }
+    return {
+      externalAccountId: account.id,
+      accountName:
+        account.settings?.dashboard?.display_name || account.business_profile?.name || null,
+      livemode,
+    };
+  }
+
+  // Subscribed to the events this adapter translates, on the pinned API version.
+  async createWebhookEndpoint(
+    url: string,
+    key: string,
+  ): Promise<{ externalEndpointId: string; secret: string }> {
+    let endpoint: Stripe.WebhookEndpoint;
+    try {
+      endpoint = await this.stripe.webhookEndpoints.create(
+        {
+          url,
+          enabled_events: Object.keys(
+            STRIPE_EVENT_KINDS,
+          ) as Stripe.WebhookEndpointCreateParams.EnabledEvent[],
+          api_version: STRIPE_API_VERSION,
+          description: STRIPE_WEBHOOK_DESCRIPTION,
+          metadata: { [STRIPE_WEBHOOK_METADATA_KEY]: key },
+        },
+        { idempotencyKey: `webhook-endpoint-${key}` },
+      );
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripePermissionError) {
+        throw new ProviderCredentialsInsufficientError([STRIPE_PERMISSIONS.webhookEndpoints]);
+      }
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.param === 'url') {
+        throw new WebhookUrlRejectedError();
+      }
+      throw sanitized(error);
+    }
+    if (!endpoint.secret) {
+      throw new ProviderUnavailableError('missing_webhook_secret');
+    }
+    return { externalEndpointId: endpoint.id, secret: endpoint.secret };
+  }
+
+  async deleteWebhookEndpoint(externalEndpointId: string): Promise<void> {
+    try {
+      await this.stripe.webhookEndpoints.del(externalEndpointId);
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.statusCode === 404) {
+        return;
       }
       throw sanitized(error);
     }
@@ -349,6 +442,17 @@ export class StripeBillingProvider implements BillingProvider {
       externalObjectId: typeof subject === 'string' ? subject : null,
     };
   }
+}
+
+// Live or test, from the key's prefix; anything else is not a key Stripe issues.
+function keyMode(apiSecret: string): boolean {
+  if (STRIPE_LIVE_KEY_PREFIXES.some((prefix) => apiSecret.startsWith(prefix))) {
+    return true;
+  }
+  if (STRIPE_TEST_KEY_PREFIXES.some((prefix) => apiSecret.startsWith(prefix))) {
+    return false;
+  }
+  throw new ProviderCredentialsRejectedError();
 }
 
 // Stripe's messages may echo part of a key: only its error kind leaves the adapter

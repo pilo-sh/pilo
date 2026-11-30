@@ -46259,7 +46259,7 @@
     },
     "/v1/admin/billing/provider": {
       "put": {
-        "description": "Choose a `key`, register `/v1/billing/webhooks/{provider}/{key}` of this instance in the provider account, then send its signing secret here with the API secret. The secrets are checked with the provider, encrypted, and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
+        "description": "One key (ADR-016): Platform checks it with the provider (`PROVIDER_CREDENTIALS_REJECTED`, or `PROVIDER_CREDENTIALS_INSUFFICIENT` naming the missing permissions in `details.permissions`), then creates the webhook endpoint `/v1/billing/webhooks/{provider}/{key}` under `publicBaseUrl` and keeps its signing secret (`PROVIDER_WEBHOOK_URL_REJECTED` when the provider cannot use that address). For an instance the provider cannot reach, give the `webhookSecret` of an endpoint registered by hand instead. The secrets are encrypted and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
         "operationId": "BillingAdminController_putProvider",
         "parameters": [],
         "requestBody": {
@@ -46270,10 +46270,10 @@
                 "type": "object",
                 "properties": {
                   "key": {
+                    "description": "Names the configuration in its webhook endpoint, `/v1/billing/webhooks/{provider}/{key}` on the instance. Platform chooses one when absent.",
+                    "example": "stripe-main",
                     "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9-]{1,49}$",
-                    "description": "Chosen before registering the webhook endpoint at the provider: the endpoint is `/v1/billing/webhooks/{provider}/{key}` on the instance.",
-                    "example": "stripe-main"
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,49}$"
                   },
                   "provider": {
                     "type": "string",
@@ -46286,20 +46286,25 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500,
-                    "description": "The SaaS's own secret API key at its provider. Write only."
+                    "description": "The SaaS's own key at its provider: a restricted key holding the permissions Platform uses is recommended. Write only."
                   },
-                  "webhookSecret": {
+                  "publicBaseUrl": {
+                    "description": "Where the provider reaches this instance's runtime API (`https://api.example.com`): Platform creates the webhook endpoint under it and keeps its signing secret. Give this or `webhookSecret`.",
+                    "example": "https://api.example.com",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 500,
-                    "description": "The signing secret of the webhook endpoint registered in the SaaS's provider account. Write only."
+                    "maxLength": 500
+                  },
+                  "webhookSecret": {
+                    "description": "The signing secret of an endpoint registered by hand, for an instance the provider cannot reach (e.g. `stripe listen`): Platform then creates none. Give this or `publicBaseUrl`. Write only.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
                   }
                 },
                 "required": [
-                  "key",
                   "provider",
-                  "apiSecret",
-                  "webhookSecret"
+                  "apiSecret"
                 ],
                 "additionalProperties": false
               }
@@ -46369,6 +46374,35 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "accountName": {
+                      "description": "The account's display name at the provider, when it has one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "livemode": {
+                      "description": "Live payments, or the provider's test mode.",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "webhookSource": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "CREATED",
+                            "MANUAL"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "CREATED: Platform registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
                     }
                   },
                   "required": [
@@ -46378,7 +46412,10 @@
                     "webhookPath",
                     "provider",
                     "mode",
-                    "externalAccountId"
+                    "externalAccountId",
+                    "accountName",
+                    "livemode",
+                    "webhookSource"
                   ],
                   "additionalProperties": false
                 }
@@ -46730,6 +46767,35 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "accountName": {
+                      "description": "The account's display name at the provider, when it has one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "livemode": {
+                      "description": "Live payments, or the provider's test mode.",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "webhookSource": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "CREATED",
+                            "MANUAL"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "CREATED: Platform registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
                     }
                   },
                   "required": [
@@ -46739,7 +46805,10 @@
                     "webhookPath",
                     "provider",
                     "mode",
-                    "externalAccountId"
+                    "externalAccountId",
+                    "accountName",
+                    "livemode",
+                    "webhookSource"
                   ],
                   "additionalProperties": false
                 }

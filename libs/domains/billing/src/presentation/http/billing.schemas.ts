@@ -6,6 +6,8 @@ import {
   CONFIGURATION_KEY_PATTERN,
   EXTERNAL_ID_MAX_LENGTH,
   PROVIDER_MODES,
+  PUBLIC_BASE_URL_MAX_LENGTH,
+  WEBHOOK_SOURCES,
   REFUND_POLICIES,
   SECRET_MAX_LENGTH,
   URL_TEMPLATE_MAX_LENGTH,
@@ -27,20 +29,24 @@ import {
 } from './billing.constants.js';
 
 export const configureProviderSchema = z.strictObject({
-  key: z.string().regex(CONFIGURATION_KEY_PATTERN).meta({
+  key: z.string().regex(CONFIGURATION_KEY_PATTERN).optional().meta({
     description:
-      'Chosen before registering the webhook endpoint at the provider: the endpoint is `/v1/billing/webhooks/{provider}/{key}` on the instance.',
+      'Names the configuration in its webhook endpoint, `/v1/billing/webhooks/{provider}/{key}` on the instance. Platform chooses one when absent.',
     example: CONFIGURATION_KEY_EXAMPLE,
   }),
   provider: z.enum(BILLING_PROVIDERS).meta({ example: PROVIDER_EXAMPLE }),
-  apiSecret: z
-    .string()
-    .min(1)
-    .max(SECRET_MAX_LENGTH)
-    .meta({ description: "The SaaS's own secret API key at its provider. Write only." }),
-  webhookSecret: z.string().min(1).max(SECRET_MAX_LENGTH).meta({
+  apiSecret: z.string().min(1).max(SECRET_MAX_LENGTH).meta({
     description:
-      "The signing secret of the webhook endpoint registered in the SaaS's provider account. Write only.",
+      "The SaaS's own key at its provider: a restricted key holding the permissions Platform uses is recommended. Write only.",
+  }),
+  publicBaseUrl: z.string().min(1).max(PUBLIC_BASE_URL_MAX_LENGTH).optional().meta({
+    description:
+      "Where the provider reaches this instance's runtime API (`https://api.example.com`): Platform creates the webhook endpoint under it and keeps its signing secret. Give this or `webhookSecret`.",
+    example: 'https://api.example.com',
+  }),
+  webhookSecret: z.string().min(1).max(SECRET_MAX_LENGTH).optional().meta({
+    description:
+      'The signing secret of an endpoint registered by hand, for an instance the provider cannot reach (e.g. `stripe listen`): Platform then creates none. Give this or `publicBaseUrl`. Write only.',
   }),
 });
 
@@ -90,6 +96,18 @@ export const providerResponseSchema = z.object({
     .string()
     .nullable()
     .meta({ description: "The SaaS's account at the provider (not secret)." }),
+  accountName: z
+    .string()
+    .nullable()
+    .meta({ description: "The account's display name at the provider, when it has one." }),
+  livemode: z
+    .boolean()
+    .nullable()
+    .meta({ description: "Live payments, or the provider's test mode." }),
+  webhookSource: z.enum(WEBHOOK_SOURCES).nullable().meta({
+    description:
+      'CREATED: Platform registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret.',
+  }),
 });
 
 export const billingSettingsResponseSchema = z.object({

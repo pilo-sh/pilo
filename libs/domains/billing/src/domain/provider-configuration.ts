@@ -3,6 +3,7 @@ import type {
   BillingProviderName,
   ProviderConfigurationState,
   ProviderMode,
+  WebhookSource,
 } from './billing.types.js';
 import { BillingInvalidError } from './errors.js';
 
@@ -15,21 +16,34 @@ export class ProviderConfiguration {
     key: string;
     provider: BillingProviderName;
     externalAccountId: string;
+    accountName: string | null;
+    livemode: boolean;
     apiSecret: string;
     webhookSecret: string;
+    webhookEndpointId: string | null;
     now: Date;
   }): ProviderConfiguration {
-    if (!CONFIGURATION_KEY_PATTERN.test(input.key)) {
-      throw new BillingInvalidError(
-        'key must contain 2 to 50 lowercase letters, digits or `-`, starting with a letter or digit',
-      );
-    }
+    ProviderConfiguration.assertKey(input.key);
     return new ProviderConfiguration({
       ...input,
       active: true,
       createdAt: input.now,
       deactivatedAt: null,
     });
+  }
+
+  // Checked before anything is created at the provider: the key is part of the webhook address.
+  static assertKey(key: string): void {
+    if (!CONFIGURATION_KEY_PATTERN.test(key)) {
+      throw new BillingInvalidError(
+        'key must contain 2 to 50 lowercase letters, digits or `-`, starting with a letter or digit',
+      );
+    }
+  }
+
+  // Where the provider sends a configuration's events, on the instance's own host.
+  static webhookPathFor(provider: BillingProviderName, key: string): string {
+    return `${WEBHOOK_PATH_PREFIX}/${provider}/${key}`;
   }
 
   static restore(state: ProviderConfigurationState): ProviderConfiguration {
@@ -46,7 +60,11 @@ export class ProviderConfiguration {
 
   // Where the provider sends this configuration's events, on the instance's own host.
   get webhookPath(): string {
-    return `${WEBHOOK_PATH_PREFIX}/${this.state.provider}/${this.state.key}`;
+    return ProviderConfiguration.webhookPathFor(this.state.provider, this.state.key);
+  }
+
+  get webhookSource(): WebhookSource {
+    return this.state.webhookEndpointId === null ? 'MANUAL' : 'CREATED';
   }
 
   get provider(): BillingProviderName {

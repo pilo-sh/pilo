@@ -3,6 +3,8 @@ export const BILLING_ERROR_CODES = {
   billingNotConfigured: 'BILLING_NOT_CONFIGURED',
   providerNotFound: 'PROVIDER_NOT_FOUND',
   credentialsRejected: 'PROVIDER_CREDENTIALS_REJECTED',
+  credentialsInsufficient: 'PROVIDER_CREDENTIALS_INSUFFICIENT',
+  webhookUrlRejected: 'PROVIDER_WEBHOOK_URL_REJECTED',
   providerUnavailable: 'PROVIDER_UNAVAILABLE',
   priceNotFound: 'PRICE_NOT_FOUND',
   providerPriceNotFound: 'PROVIDER_PRICE_NOT_FOUND',

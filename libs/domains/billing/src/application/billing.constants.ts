@@ -3,6 +3,8 @@ import type { TrustedErrorClass } from '@pilo-platform/redaction';
 import {
   BillingNotConfiguredError,
   ProviderCredentialsRejectedError,
+  ProviderCredentialsInsufficientError,
+  WebhookUrlRejectedError,
   ProviderUnavailableError,
   ConfigurationKeyTakenError,
   ConfigurationNotFoundError,
@@ -55,6 +57,8 @@ export const BILLING_PERMISSION = 'billing.manage';
 export const BILLING_TRUSTED_ERRORS: readonly TrustedErrorClass[] = [
   BillingNotConfiguredError,
   ProviderCredentialsRejectedError,
+  ProviderCredentialsInsufficientError,
+  WebhookUrlRejectedError,
   ProviderUnavailableError,
   ConfigurationKeyTakenError,
   ConfigurationNotFoundError,

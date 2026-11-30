@@ -23,6 +23,8 @@ import {
   PriceMappingNotFoundError,
   PriceMismatchError,
   ProviderCredentialsRejectedError,
+  ProviderCredentialsInsufficientError,
+  WebhookUrlRejectedError,
   ProviderPriceNotFoundError,
   ProviderUnavailableError,
   UnknownProviderError,
@@ -135,6 +137,11 @@ export function toBillingHttpError(error: unknown): unknown {
       details: { fields: error.fields },
     });
   }
+  if (error instanceof ProviderCredentialsInsufficientError) {
+    return new HttpError(422, BILLING_ERROR_CODES.credentialsInsufficient, error.message, {
+      details: { permissions: error.permissions },
+    });
+  }
   const statuses: [new (...args: never[]) => Error, number, string][] = [
     [BillingNotConfiguredError, 409, BILLING_ERROR_CODES.billingNotConfigured],
     [BillingPortalNotConfiguredError, 422, BILLING_ERROR_CODES.portalNotConfigured],
@@ -143,6 +150,7 @@ export function toBillingHttpError(error: unknown): unknown {
     [ConfigurationNotFoundError, 404, BILLING_ERROR_CODES.configurationNotFound],
     [ConfigurationKeyTakenError, 409, BILLING_ERROR_CODES.configurationKeyTaken],
     [ProviderCredentialsRejectedError, 422, BILLING_ERROR_CODES.credentialsRejected],
+    [WebhookUrlRejectedError, 422, BILLING_ERROR_CODES.webhookUrlRejected],
     [ProviderUnavailableError, 502, BILLING_ERROR_CODES.providerUnavailable],
     [CatalogPriceNotFoundError, 404, BILLING_ERROR_CODES.priceNotFound],
     [ProviderPriceNotFoundError, 422, BILLING_ERROR_CODES.providerPriceNotFound],
