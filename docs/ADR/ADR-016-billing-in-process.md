@@ -44,9 +44,13 @@ Competitors aimed at the same developers make Stripe a one-step setup. RevenueCa
 
 The owner pastes one Stripe key in the console. Platform then:
 
-1. **Checks the key** with a call it is allowed to make, and reads the mode (test or live) and the account it belongs to. A refused key is `PAYMENT_CREDENTIALS_REJECTED`, and nothing is saved.
+1. **Checks the key**, and reads the mode (test or live) and the account it belongs to. Nothing is saved when the check fails:
+   - a key Stripe refuses is `PAYMENT_CREDENTIALS_REJECTED`;
+   - a valid key missing a permission Platform needs is `PAYMENT_CREDENTIALS_INSUFFICIENT`, naming the missing permissions, so the console can say which ones to add.
 2. **Creates the webhook endpoint itself** through Stripe's API. The address is `<public base URL>/v1/billing/webhooks/stripe/<key>`, and the endpoint subscribes to the events the adapter handles. Platform keeps the signing secret Stripe returns, encrypted like the key.
 3. **Saves the configuration** as the active one for new payments. The previous one stays operational (ADR-009).
+
+The admin API then shows the configuration without its secrets: the account's display name and id, the mode, and the webhook endpoint (created by Platform, or given by hand).
 
 The public base URL comes from the admin with the request: Platform never knows its own host name. The console proposes its own origin, and the admin can change it when the runtime API is served on another host. Platform marks the endpoint as its own in its metadata, and never changes an endpoint it did not create.
 
