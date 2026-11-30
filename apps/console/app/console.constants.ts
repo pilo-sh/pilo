@@ -1,21 +1,18 @@
 import {
+  ChartNoAxesColumn,
   CreditCard,
   Folder,
-  ChartNoAxesColumn,
-  Database,
-  History,
-  Globe,
   KeyRound,
-  Layers,
-  LayoutGrid,
   Lock,
   LogIn,
   Mail,
+  MessageSquare,
   PanelsTopLeft,
   Settings,
   Shield,
   ShoppingBag,
   Sparkles,
+  UserCog,
   Users,
 } from '@lucide/vue';
 import type {
@@ -35,7 +32,8 @@ import type {
   SignUpAccess,
   EmailTemplateGroup,
   EmailTemplateView,
-  NavSectionDefinition,
+  NavEntryDefinition,
+  NavGroupDefinition,
   AllocationCadence,
   AllocationExpiration,
   EntitlementChoice,
@@ -372,95 +370,67 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 
 export const CONSOLE_LOCALES = ['en', 'fr'] as const;
 
-// The rail's sections, in order. A section's submenu lists its groups; a page the admin's role may
-// not open is left out, and a group or section left empty disappears. Each later screen adds its
-// section or its item here.
-export const CONSOLE_NAV: readonly NavSectionDefinition[] = [
-  { id: 'overview', icon: PanelsTopLeft, route: 'overview', groups: [] },
+// The main menu, in order: a page, a section whose pages open under it, or the settings, whose
+// menu replaces this one. A page the admin's role may not open is left out, and an entry left
+// without a page disappears. Infrastructure is Cloud only, like the application switcher: a
+// self-hosted instance shows neither.
+export const CONSOLE_NAV: readonly NavEntryDefinition[] = [
+  { id: 'overview', icon: PanelsTopLeft, route: 'overview' },
   {
     id: 'customers',
     icon: Users,
-    route: 'customerOrganizations',
-    groups: [
-      {
-        id: 'customers',
-        unlabelled: true,
-        items: [
-          { id: 'customerOrganizations', route: 'customerOrganizations', icon: Folder },
-          { id: 'accounts', route: 'accounts', icon: Users },
-        ],
-      },
+    items: [
+      { id: 'customerOrganizations', route: 'customerOrganizations' },
+      { id: 'accounts', route: 'accounts' },
     ],
   },
   {
     id: 'offers',
     icon: ShoppingBag,
-    route: 'offers',
-    groups: [
-      {
-        id: 'catalog',
-        items: [
-          { id: 'offers', route: 'offers', icon: Layers },
-          { id: 'groups', route: 'groups', icon: LayoutGrid },
-          { id: 'markets', route: 'markets', icon: Globe },
-          { id: 'catalogSettings', route: 'catalogSettings', icon: Settings },
-        ],
-      },
-      {
-        id: 'usage',
-        items: [
-          { id: 'meters', route: 'meters', icon: ChartNoAxesColumn },
-          { id: 'sources', route: 'sources', icon: Database },
-          { id: 'pricing', route: 'pricing', icon: History },
-          { id: 'usageSettings', route: 'usageSettings', icon: Settings },
-        ],
-      },
+    items: [
+      { id: 'offers', route: 'offers' },
+      { id: 'groups', route: 'groups' },
+      { id: 'markets', route: 'markets' },
+      { id: 'meters', route: 'meters' },
+      { id: 'sources', route: 'sources' },
+      { id: 'pricing', route: 'pricing' },
     ],
   },
-  {
-    id: 'growth',
-    icon: Sparkles,
-    route: 'earlyAccessSettings',
-    groups: [
-      {
-        id: 'growth',
-        unlabelled: true,
-        items: [
-          { id: 'earlyAccess', route: 'earlyAccessSettings', icon: Sparkles },
-          { id: 'contact', route: 'contactSettings', icon: Mail },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'settings',
-    icon: Settings,
-    route: 'admins',
-    groups: [
-      {
-        id: 'instance',
-        items: [
-          { id: 'signIn', route: 'signInSettings', icon: LogIn },
-          { id: 'roles', route: 'roles', icon: Users },
-          { id: 'organizations', route: 'organizationSettings', icon: Folder },
-          { id: 'payments', route: 'paymentSettings', icon: CreditCard },
-          { id: 'emails', route: 'emailSettings', icon: Mail },
-          { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
-        ],
-      },
-      { id: 'access', items: [{ id: 'admins', route: 'admins', icon: Shield }] },
-      { id: 'account', items: [{ id: 'password', route: 'accountPassword', icon: Lock }] },
-    ],
-  },
+  { id: 'earlyAccess', icon: Sparkles, route: 'earlyAccessSettings' },
+  { id: 'contact', icon: MessageSquare, route: 'contactSettings' },
+  { id: 'settings', icon: Settings, settings: true },
 ];
 
-// Per-viewer conveniences, kept in the browser: the colour scheme, and whether the submenu is
-// collapsed (per admin). Losing them only brings the defaults back.
+// The settings menu, by group: it replaces the main menu on a settings page.
+export const SETTINGS_NAV: readonly NavGroupDefinition[] = [
+  {
+    id: 'instance',
+    items: [
+      { id: 'signIn', route: 'signInSettings', icon: LogIn },
+      { id: 'roles', route: 'roles', icon: Shield },
+      { id: 'organizations', route: 'organizationSettings', icon: Folder },
+      { id: 'emails', route: 'emailSettings', icon: Mail },
+      { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
+    ],
+  },
+  {
+    id: 'commerce',
+    items: [
+      { id: 'catalogSettings', route: 'catalogSettings', icon: ShoppingBag },
+      { id: 'usageSettings', route: 'usageSettings', icon: ChartNoAxesColumn },
+      { id: 'payments', route: 'paymentSettings', icon: CreditCard },
+    ],
+  },
+  { id: 'access', items: [{ id: 'admins', route: 'admins', icon: UserCog }] },
+  { id: 'account', items: [{ id: 'password', route: 'accountPassword', icon: Lock }] },
+];
+
+// A per-viewer convenience, kept in the browser: the colour scheme. Losing it only brings the
+// default back.
 export const THEME_STORAGE_KEY = 'console_theme';
-export const NAV_COLLAPSED_STORAGE_KEY = 'console_nav_collapsed';
 export const THEME_PREFERENCES: readonly ThemePreference[] = ['light', 'system', 'dark'];
 
-// Below this width, the rail and the submenu move into a sheet opened from the top bar.
+// Below this width, the sidebar moves into a drawer opened from the top bar.
 export const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
 // The runtime scopes a new key may hold, by area and in the design's order (apps/api,

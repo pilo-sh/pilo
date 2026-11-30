@@ -2,46 +2,33 @@
   "shell": {
     "name": "Console",
     "signOut": "Se déconnecter",
-    "sections": "Sections",
-    "applications": "Applications",
-    "thisInstance": "Cette instance",
     "account": "Menu du compte de {name}",
-    "password": "Mot de passe",
     "theme": {
       "label": "Thème",
       "light": "Clair",
       "system": "Système",
       "dark": "Sombre"
     },
-    "collapseMenu": "Replier le menu",
-    "expandMenu": "Déplier le menu",
-    "closeMenu": "Fermer le menu",
     "openMenu": "Ouvrir le menu",
     "menu": "Menu",
-    "sectionMenu": "Les pages de cette section.",
-    "breadcrumb": "Fil d'Ariane"
+    "breadcrumb": "Fil d'Ariane",
+    "leaveSettings": "Quitter les paramètres",
+    "menuDescription": "Les pages de la console."
   },
   "nav": {
-    "sections": {
+    "entries": {
       "overview": "Vue d’ensemble",
-      "settings": "Paramètres",
-      "offers": "Offres",
       "customers": "Clients",
-      "growth": "Growth"
-    },
-    "rail": {
-      "overview": "Aperçu",
-      "settings": "Réglages",
       "offers": "Offres",
-      "customers": "Clients",
-      "growth": "Growth"
+      "earlyAccess": "Accès anticipé",
+      "contact": "Contact",
+      "settings": "Paramètres"
     },
     "groups": {
       "instance": "Instance",
+      "commerce": "Commerce",
       "access": "Accès",
-      "account": "Votre compte",
-      "catalog": "Catalogue",
-      "usage": "Usage"
+      "account": "Votre compte"
     },
     "items": {
       "signIn": "Connexion",
@@ -55,11 +42,11 @@
       "offers": "Offres",
       "groups": "Groupes",
       "markets": "Marchés",
-      "catalogSettings": "Réglages",
+      "catalogSettings": "Catalogue",
       "meters": "Compteurs",
       "sources": "Sources",
       "pricing": "Versions de tarifs",
-      "usageSettings": "Réglages d’usage",
+      "usageSettings": "Usage",
       "accounts": "Comptes",
       "customerOrganizations": "Organisations",
       "earlyAccess": "Accès anticipé",

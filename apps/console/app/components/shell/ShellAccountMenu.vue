@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock, Monitor } from '@lucide/vue';
+import { Monitor } from '@lucide/vue';
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -10,9 +10,8 @@ import {
 } from 'reka-ui';
 import { CONSOLE_ACTIONS, THEME_PREFERENCES } from '~/console.constants';
 
-// The signed-in admin's menu: who they are and their role, their password (once the console has
-// that page), the colour scheme, and the sign-out.
-defineProps<{ side?: 'right' | 'bottom' }>();
+// The signed-in admin's row at the foot of the sidebar (avatar, email, role) and its menu: the
+// colour scheme and the sign-out. Their password is in the settings menu.
 const { t } = useI18n();
 const { session } = useAdminSession();
 const host = useBlockHost();
@@ -27,7 +26,6 @@ const initials = computed(() =>
     .map((part) => part.charAt(0).toUpperCase())
     .join(''),
 );
-const password = computed(() => host.href('accountPassword'));
 
 async function signOut() {
   await host.act?.(CONSOLE_ACTIONS.signOut);
@@ -37,15 +35,26 @@ async function signOut() {
 <template>
   <DropdownMenuRoot v-if="admin">
     <DropdownMenuTrigger
-      class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-medium text-foreground outline-none focus-ring"
+      class="flex w-full items-center gap-2.5 rounded-card py-1 pr-2 pl-1.5 text-left outline-none hover:bg-accent focus-ring"
       :aria-label="t('shell.account', { name: admin.name })"
     >
-      {{ initials }}
+      <span
+        class="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[11.5px] leading-[1.45] text-foreground"
+        aria-hidden="true"
+      >
+        {{ initials }}
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col text-xs">
+        <span class="truncate leading-[1.4] font-medium text-foreground">{{ admin.email }}</span>
+        <span class="truncate leading-[1.45] text-muted-foreground">
+          {{ t(`roles.${admin.role}`) }}
+        </span>
+      </span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
-        :side="side ?? 'right'"
-        align="end"
+        side="top"
+        align="start"
         :side-offset="6"
         class="z-50 w-65 rounded-card border border-border bg-popover py-1.5 shadow-dropdown"
       >
@@ -56,14 +65,6 @@ async function signOut() {
           </span>
         </div>
         <DropdownMenuSeparator class="my-1 h-px bg-border" />
-        <DropdownMenuItem
-          v-if="password"
-          class="flex h-8 cursor-pointer items-center gap-2.5 pr-2 pl-3 text-[13px] text-foreground outline-none data-highlighted:bg-accent"
-          @select="navigateTo(password)"
-        >
-          <Lock class="size-4" :stroke-width="1.8" aria-hidden="true" />
-          {{ t('shell.password') }}
-        </DropdownMenuItem>
         <div class="flex h-8 items-center gap-2.5 pr-2 pl-3 text-[13px] text-foreground">
           <Monitor class="size-4" :stroke-width="1.8" aria-hidden="true" />
           <span id="console-theme-label">{{ t('shell.theme.label') }}</span>

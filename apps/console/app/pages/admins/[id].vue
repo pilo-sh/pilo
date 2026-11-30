@@ -24,7 +24,10 @@ const since = computed(() =>
 );
 const title = computed(() => admin.value?.name ?? t('admin.notFound'));
 useHead({ title });
-useBreadcrumb(() => [{ label: title.value }]);
+useBreadcrumb(() => [
+  { label: t('admins.title'), to: CONSOLE_ROUTES.admins },
+  { label: title.value },
+]);
 </script>
 
 <template>

@@ -67,26 +67,34 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 // Why a menu item calls for attention: red when something fails, amber when it is to configure.
 export type NavAttention = 'failing' | 'configure';
 
-// A page of the console's menu, by its route's action name (CONSOLE_ROUTES).
+// A page of the console's menu, by its route's action name (CONSOLE_ROUTES). A section's pages
+// open under it without an icon; the settings menu's pages have one.
 export interface NavItemDefinition {
   id: string;
   route: string;
-  icon: Component;
+  icon?: Component;
 }
 
+// A titled group of the settings menu.
 export interface NavGroupDefinition {
   id: string;
-  // A group alone in its section needs no title.
-  unlabelled?: boolean;
   items: readonly NavItemDefinition[];
 }
 
-// A rail section: its own page, or the groups of its submenu (the first item is its page).
-export interface NavSectionDefinition {
+// An entry of the main menu: a page (`route`), a section whose pages open under it (`items`), or
+// the settings, whose menu replaces the main one (`settings`).
+export interface NavEntryDefinition {
   id: string;
   icon: Component;
-  route: string;
-  groups: readonly NavGroupDefinition[];
+  route?: string;
+  items?: readonly NavItemDefinition[];
+  settings?: boolean;
+}
+
+// Why an entry calls for attention, and the words read out for it.
+export interface NavAlert {
+  tone: NavAttention;
+  label: string;
 }
 
 // The menu as the signed-in admin sees it: words resolved, pages their role may not open removed.
@@ -94,28 +102,30 @@ export interface NavItem {
   id: string;
   label: string;
   to: string;
-  icon: Component;
-  count?: number;
-  attention?: { tone: NavAttention; label: string };
+  icon?: Component;
+  attention?: NavAlert;
 }
 
 export interface NavGroup {
   id: string;
-  label?: string;
+  label: string;
   items: NavItem[];
 }
 
-export interface NavSection {
+// An entry of the main menu with the pages it holds: a section's open under it, the settings'
+// in their own menu. It carries the most severe alert of those pages.
+export interface NavEntry {
   id: string;
   label: string;
-  // The rail's label under the icon: short enough for its 56 px.
-  short: string;
   icon: Component;
   to: string;
-  groups: NavGroup[];
+  pages: NavItem[];
+  section: boolean;
+  settings: boolean;
+  attention?: NavAlert;
 }
 
-// One step of the top bar's breadcrumb, after the application's name.
+// One step of the top bar's breadcrumb, after the section's name.
 export interface Crumb {
   label: string;
   to?: string;
