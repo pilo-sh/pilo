@@ -70,6 +70,35 @@ describe('billing persistence', () => {
     ).rejects.toThrow('billing_provider_configurations_one_active');
   });
 
+  it('erases the secrets of a retired configuration, whatever the application does', async () => {
+    const retired = configuration('bpc_a');
+    await configurations.activate(retired, now);
+    await configurations.activate(configuration('bpc_b'), now);
+    const loaded = await configurations.findById('bpc_a');
+    loaded?.retire(now);
+    if (loaded) {
+      await configurations.save(loaded);
+    }
+    expect((await configurations.findById('bpc_a'))?.toState()).toMatchObject({
+      apiSecret: null,
+      webhookSecret: null,
+      retiredAt: now,
+    });
+    expect((await configurations.list()).map(({ status }) => status)).toEqual(
+      expect.arrayContaining(['RETIRED', 'ACTIVE']),
+    );
+    await expect(
+      admin.pool.query(
+        `update billing_provider_configurations set api_secret = 'x' where id = 'bpc_a'`,
+      ),
+    ).rejects.toThrow('billing_provider_configurations_retired_check');
+    await expect(
+      admin.pool.query(
+        `update billing_provider_configurations set retired_at = now(), api_secret = null, webhook_secret = null where id = 'bpc_b'`,
+      ),
+    ).rejects.toThrow('billing_provider_configurations_retired_check');
+  });
+
   it('stores each provider event once, even under concurrency', async () => {
     await configurations.activate(configuration('bpc_a'), now);
     const receive = (id: string) =>
@@ -197,6 +226,11 @@ describe('billing persistence', () => {
     expect((await restrictedPool.query('select id from billing_subscriptions')).rows).toEqual([]);
     await expect(sales.organizationOfSubscription('bpc_a', 'sub_1')).resolves.toBe('org_a');
     await expect(sales.organizationOfSubscription('bpc_a', 'sub_x')).resolves.toBeNull();
+    // Counted across organizations, so the admin knows whether the configuration can retire.
+    await expect(configurations.usage('bpc_a')).resolves.toEqual({
+      subscriptions: 1,
+      checkouts: 1,
+    });
     await expect(
       sales.forOrganization('org_b', (organization) => organization.findSubscription('bsb_1')),
     ).resolves.toBeNull();

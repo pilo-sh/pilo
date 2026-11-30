@@ -10,7 +10,9 @@ import type {
   createCheckoutSchema,
   configureProviderSchema,
   priceMappingResponseSchema,
+  providerConfigurationResponseSchema,
   providerResponseSchema,
+  retiredConfigurationResponseSchema,
   putPriceMappingSchema,
   webhookEventResponseSchema,
   webhookEventsQuerySchema,
@@ -21,6 +23,8 @@ export type BillingSettingsBody = z.output<typeof billingSettingsSchema>;
 export type PutPriceMappingBody = z.output<typeof putPriceMappingSchema>;
 export type WebhookEventsQuery = z.output<typeof webhookEventsQuerySchema>;
 export type ProviderResponse = z.infer<typeof providerResponseSchema>;
+export type ProviderConfigurationResponse = z.infer<typeof providerConfigurationResponseSchema>;
+export type RetiredConfigurationResponse = z.infer<typeof retiredConfigurationResponseSchema>;
 export type BillingSettingsResponse = z.infer<typeof billingSettingsResponseSchema>;
 export type PriceMappingResponse = z.infer<typeof priceMappingResponseSchema>;
 export type WebhookEventResponse = z.infer<typeof webhookEventResponseSchema>;

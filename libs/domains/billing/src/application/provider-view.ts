@@ -1,5 +1,9 @@
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
-import type { ProviderView } from './billing.types.js';
+import type {
+  ProviderConfigurationUsage,
+  ProviderConfigurationView,
+  ProviderView,
+} from './billing.types.js';
 
 // What may be read about the configuration, Pilo included: never the secrets.
 export function toProviderView(configuration: ProviderConfiguration | null): ProviderView {
@@ -28,5 +32,28 @@ export function toProviderView(configuration: ProviderConfiguration | null): Pro
     accountName: configuration.toState().accountName,
     livemode: configuration.toState().livemode,
     webhookSource: configuration.webhookSource,
+  };
+}
+
+export function toProviderConfigurationView(
+  configuration: ProviderConfiguration,
+  usage: ProviderConfigurationUsage,
+): ProviderConfigurationView {
+  const state = configuration.toState();
+  return {
+    id: state.id,
+    key: state.key,
+    status: configuration.status,
+    webhookPath: configuration.webhookPath,
+    provider: state.provider,
+    mode: configuration.mode,
+    externalAccountId: state.externalAccountId,
+    accountName: state.accountName,
+    livemode: state.livemode,
+    webhookSource: configuration.webhookSource,
+    usage,
+    createdAt: state.createdAt,
+    deactivatedAt: state.deactivatedAt,
+    retiredAt: state.retiredAt,
   };
 }

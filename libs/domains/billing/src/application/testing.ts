@@ -48,6 +48,7 @@ import type {
   SalesStore,
   PriceMappingRepository,
   ProviderConfigurationRepository,
+  ProviderConfigurationUsage,
   ProviderEvent,
   WebhookHeaders,
   WebhookEventRepository,
@@ -84,6 +85,24 @@ export class InMemoryProviderConfigurations implements ProviderConfigurationRepo
     }
     this.rows.push(configuration.toState());
     return 'saved' as const;
+  }
+
+  async list() {
+    return this.rows
+      .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((row) => ProviderConfiguration.restore(row));
+  }
+
+  async save(configuration: ProviderConfiguration) {
+    const index = this.rows.findIndex((row) => row.id === configuration.id);
+    this.rows[index] = configuration.toState();
+  }
+
+  // Set by tests: the relations each configuration still holds.
+  readonly usages = new Map<string, ProviderConfigurationUsage>();
+
+  async usage(id: string) {
+    return this.usages.get(id) ?? { subscriptions: 0, checkouts: 0 };
   }
 }
 
@@ -226,6 +245,10 @@ export class FakeProvider implements BillingProvider {
   }
 
   async deleteWebhookEndpoint(externalEndpointId: string) {
+    // A key removed from the world was revoked at the provider.
+    if (!this.world.accounts.has(this.secrets.apiSecret)) {
+      throw new ProviderCredentialsRejectedError();
+    }
     const endpoint = this.world.webhookEndpoints.find(({ id }) => id === externalEndpointId);
     if (endpoint) {
       endpoint.deleted = true;

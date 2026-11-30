@@ -3359,6 +3359,7 @@ describe('Platform API', () => {
     const realFetch = globalThis.fetch;
     // Webhook endpoints Platform asked the fake Stripe to create, by URL.
     const createdEndpoints: string[] = [];
+    const deletedEndpoints: string[] = [];
     beforeAll(() => {
       // A fake Stripe account; everything else goes to the network as usual.
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -3420,6 +3421,11 @@ describe('Platform API', () => {
             secret: `whsec_created_${createdEndpoints.length}`,
           });
         }
+        const endpoint = /\/v1\/webhook_endpoints\/(\w+)$/.exec(url)?.[1];
+        if (endpoint && init?.method === 'DELETE') {
+          deletedEndpoints.push(endpoint);
+          return json({ id: endpoint, object: 'webhook_endpoint', deleted: true });
+        }
         // The reads Platform probes when a key is connected (ADR-016).
         if (STRIPE_PROBED_LISTS.test(new URL(url).pathname)) {
           return json({ object: 'list', data: [], has_more: false });
@@ -3477,6 +3483,79 @@ describe('Platform API', () => {
       const current = await http().get('/v1/admin/billing/provider').set(admin).expect(200);
       expect(current.body.key).toBe(connected.body.key);
       createdEndpoints.length = 0;
+    });
+
+    it('disconnects, then retires a configuration no relation uses', async () => {
+      const connected = await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          provider: 'stripe',
+          apiSecret: 'sk_test_acme',
+          publicBaseUrl: 'https://api.acme.test',
+        })
+        .expect(200);
+      const id: string = connected.body.id;
+      // The active configuration is disconnected first.
+      const active = await http()
+        .post(`/v1/admin/billing/provider-configurations/${id}/retire`)
+        .set(admin)
+        .expect(409);
+      expect(active.body.code).toBe('CONFIGURATION_ACTIVE');
+      await http().delete('/v1/admin/billing/provider').set(admin).expect(204);
+      const provider = await http().get('/v1/admin/billing/provider').set(admin).expect(200);
+      expect(provider.body.configured).toBe(false);
+      // Disconnected, it still verifies its customers' events.
+      const payload = stripeEvent('evt_after_disconnect');
+      await http()
+        .post(`/v1/billing/webhooks/stripe/${connected.body.key}`)
+        .set({
+          'content-type': 'application/json',
+          'stripe-signature': signed(payload, 'whsec_created_1'),
+        })
+        .send(payload)
+        .expect(200);
+      const listed = await http()
+        .get('/v1/admin/billing/provider-configurations')
+        .set(admin)
+        .expect(200);
+      expect(listed.body.items).toEqual([
+        expect.objectContaining({
+          id,
+          status: 'DISCONNECTED',
+          accountName: 'Acme',
+          webhookSource: 'CREATED',
+          usage: { subscriptions: 0, checkouts: 0 },
+          deactivatedAt: expect.any(String),
+          retiredAt: null,
+        }),
+      ]);
+      const retired = await http()
+        .post(`/v1/admin/billing/provider-configurations/${id}/retire`)
+        .set(admin)
+        .expect(200);
+      expect(retired.body).toMatchObject({ status: 'RETIRED', webhookEndpointLeft: false });
+      expect(deletedEndpoints).toEqual(['we_test_1']);
+      const { rows } = await pool.query<{
+        api_secret: string | null;
+        webhook_secret: string | null;
+      }>('select api_secret, webhook_secret from billing_provider_configurations');
+      expect(rows).toEqual([{ api_secret: null, webhook_secret: null }]);
+      // Its address answers like an unknown one.
+      await http()
+        .post(`/v1/billing/webhooks/stripe/${connected.body.key}`)
+        .set({
+          'content-type': 'application/json',
+          'stripe-signature': signed(payload, 'whsec_created_1'),
+        })
+        .send(payload)
+        .expect(404);
+      await http()
+        .post('/v1/admin/billing/provider-configurations/bpc_unknown/retire')
+        .set(admin)
+        .expect(404);
+      createdEndpoints.length = 0;
+      deletedEndpoints.length = 0;
     });
 
     it("plugs the SaaS's Stripe account in and maps catalog prices", async () => {

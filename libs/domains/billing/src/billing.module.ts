@@ -34,6 +34,9 @@ import { ConfigureBillingProvider } from './application/configure-billing-provid
 import { CreateCheckout } from './application/create-checkout.js';
 import { GetCheckout } from './application/get-checkout.js';
 import { DeletePriceMapping } from './application/delete-price-mapping.js';
+import { DisconnectBillingProvider } from './application/disconnect-billing-provider.js';
+import { ListProviderConfigurations } from './application/list-provider-configurations.js';
+import { RetireProviderConfiguration } from './application/retire-provider-configuration.js';
 import { GetBillingProvider } from './application/get-billing-provider.js';
 import { GetBillingSettings } from './application/get-billing-settings.js';
 import { ListPriceMappings } from './application/list-price-mappings.js';
@@ -188,6 +191,27 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
         registry: BillingProvidersRegistry,
         cipher: SecretCipher,
       ) => new ConfigureBillingProvider(configurations, registry, cipher),
+      inject: [PROVIDER_CONFIGURATION_REPOSITORY, BILLING_PROVIDERS_REGISTRY, SECRET_CIPHER],
+    },
+    {
+      provide: DisconnectBillingProvider,
+      useFactory: (configurations: ProviderConfigurationRepository) =>
+        new DisconnectBillingProvider(configurations),
+      inject: [PROVIDER_CONFIGURATION_REPOSITORY],
+    },
+    {
+      provide: ListProviderConfigurations,
+      useFactory: (configurations: ProviderConfigurationRepository) =>
+        new ListProviderConfigurations(configurations),
+      inject: [PROVIDER_CONFIGURATION_REPOSITORY],
+    },
+    {
+      provide: RetireProviderConfiguration,
+      useFactory: (
+        configurations: ProviderConfigurationRepository,
+        registry: BillingProvidersRegistry,
+        cipher: SecretCipher,
+      ) => new RetireProviderConfiguration(configurations, registry, cipher),
       inject: [PROVIDER_CONFIGURATION_REPOSITORY, BILLING_PROVIDERS_REGISTRY, SECRET_CIPHER],
     },
     {

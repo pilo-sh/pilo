@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
@@ -9,6 +20,9 @@ import {
 } from '@pilo-platform/http';
 import { ConfigureBillingProvider } from '../../application/configure-billing-provider.js';
 import { DeletePriceMapping } from '../../application/delete-price-mapping.js';
+import { DisconnectBillingProvider } from '../../application/disconnect-billing-provider.js';
+import { ListProviderConfigurations } from '../../application/list-provider-configurations.js';
+import { RetireProviderConfiguration } from '../../application/retire-provider-configuration.js';
 import { GetBillingProvider } from '../../application/get-billing-provider.js';
 import { GetBillingSettings } from '../../application/get-billing-settings.js';
 import { ListPriceMappings } from '../../application/list-price-mappings.js';
@@ -16,12 +30,14 @@ import { ListWebhookEvents } from '../../application/list-webhook-events.js';
 import { PutPriceMapping } from '../../application/put-price-mapping.js';
 import { UpdateBillingSettings } from '../../application/update-billing-settings.js';
 import { WEBHOOK_EVENT_STATUSES } from '../../domain/billing.constants.js';
-import { CATALOG_PRICE_ID_EXAMPLE } from './billing.constants.js';
+import { CATALOG_PRICE_ID_EXAMPLE, CONFIGURATION_ID_EXAMPLE } from './billing.constants.js';
 import {
   toBillingHttpError,
   toBillingSettingsResponse,
   toPriceMappingResponse,
+  toProviderConfigurationResponse,
   toProviderResponse,
+  toRetiredConfigurationResponse,
   toWebhookEventResponse,
 } from './billing.mapper.js';
 import {
@@ -32,7 +48,9 @@ import {
   configureProviderSchema,
   PRICE_MAPPING_LIST_OPENAPI,
   PRICE_MAPPING_RESPONSE_OPENAPI,
+  PROVIDER_CONFIGURATION_LIST_OPENAPI,
   PROVIDER_RESPONSE_OPENAPI,
+  RETIRED_CONFIGURATION_OPENAPI,
   PUT_PRICE_MAPPING_OPENAPI,
   putPriceMappingSchema,
   WEBHOOK_EVENT_LIST_OPENAPI,
@@ -43,7 +61,9 @@ import type {
   BillingSettingsResponse,
   ConfigureProviderBody,
   PriceMappingResponse,
+  ProviderConfigurationResponse,
   ProviderResponse,
+  RetiredConfigurationResponse,
   PutPriceMappingBody,
   WebhookEventResponse,
   WebhookEventsQuery,
@@ -63,6 +83,10 @@ export class BillingAdminController {
     @Inject(DeletePriceMapping) private readonly deleteMapping: DeletePriceMapping,
     @Inject(ListPriceMappings) private readonly listMappings: ListPriceMappings,
     @Inject(ListWebhookEvents) private readonly listEvents: ListWebhookEvents,
+    @Inject(DisconnectBillingProvider) private readonly disconnect: DisconnectBillingProvider,
+    @Inject(ListProviderConfigurations)
+    private readonly listConfigurations: ListProviderConfigurations,
+    @Inject(RetireProviderConfiguration) private readonly retire: RetireProviderConfiguration,
   ) {}
 
   @Put('provider')
@@ -90,6 +114,48 @@ export class BillingAdminController {
   @ApiErrorResponses(401)
   async provider(): Promise<ProviderResponse> {
     return toProviderResponse(await this.getProvider.execute());
+  }
+
+  @Delete('provider')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Disconnect the active provider configuration: stop new payments',
+    description:
+      'Checkouts then answer `BILLING_NOT_CONFIGURED`. The configuration keeps serving the relations it holds (renewals, plan changes, cancellations, the customer portal and their webhooks), with its key and its webhook endpoint (ADR-016). Nothing to disconnect is not an error.',
+  })
+  @ApiResponse({ status: 204 })
+  @ApiErrorResponses(401)
+  async disconnectProvider(): Promise<void> {
+    await this.disconnect.execute();
+  }
+
+  @Get('provider-configurations')
+  @ApiOperation({
+    summary: 'Every provider configuration, newest first, with the relations still using it',
+  })
+  @ApiResponse({ status: 200, schema: PROVIDER_CONFIGURATION_LIST_OPENAPI })
+  @ApiErrorResponses(401)
+  async configurations(): Promise<{ items: ProviderConfigurationResponse[] }> {
+    const views = await this.listConfigurations.execute();
+    return { items: views.map(toProviderConfigurationResponse) };
+  }
+
+  @Post('provider-configurations/:id/retire')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Retire a disconnected configuration no relation uses any more',
+    description:
+      'Deletes the webhook endpoint Platform created at the provider, and only that one, then erases the secrets; its webhook address answers 404 from then on. Refused while the configuration is active (`CONFIGURATION_ACTIVE`: disconnect it first) or while ongoing subscriptions or payable checkouts use it (`CONFIGURATION_IN_USE`, counts in `details`). Retiring again changes nothing.',
+  })
+  @ApiParam({ name: 'id', type: String, example: CONFIGURATION_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: RETIRED_CONFIGURATION_OPENAPI })
+  @ApiErrorResponses(401, 404, 409, 502)
+  async retireConfiguration(@Param('id') id: string): Promise<RetiredConfigurationResponse> {
+    try {
+      return toRetiredConfigurationResponse(await this.retire.execute(id));
+    } catch (error) {
+      throw toBillingHttpError(error);
+    }
   }
 
   @Get('settings')

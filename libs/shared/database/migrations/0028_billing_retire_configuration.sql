@@ -1,0 +1,4 @@
+ALTER TABLE "billing_provider_configurations" ALTER COLUMN "api_secret" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "billing_provider_configurations" ALTER COLUMN "webhook_secret" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "billing_provider_configurations" ADD COLUMN "retired_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "billing_provider_configurations" ADD CONSTRAINT "billing_provider_configurations_retired_check" CHECK (("billing_provider_configurations"."retired_at" is null and "billing_provider_configurations"."api_secret" is not null and "billing_provider_configurations"."webhook_secret" is not null) or ("billing_provider_configurations"."retired_at" is not null and "billing_provider_configurations"."api_secret" is null and "billing_provider_configurations"."webhook_secret" is null and not "billing_provider_configurations"."active"));

@@ -56,14 +56,15 @@ export const billingProviderConfigurations = pgTable(
     externalAccountId: text('external_account_id').notNull(),
     accountName: text('account_name'),
     livemode: boolean('livemode').notNull(),
-    // Ciphertexts.
-    apiSecret: text('api_secret').notNull(),
-    webhookSecret: text('webhook_secret').notNull(),
+    // Ciphertexts, erased when the configuration is retired.
+    apiSecret: text('api_secret'),
+    webhookSecret: text('webhook_secret'),
     // The endpoint Platform created at the provider; null when given by hand.
     webhookEndpointId: text('webhook_endpoint_id'),
     active: boolean('active').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),
+    retiredAt: timestamp('retired_at', { withTimezone: true }),
   },
   // One active configuration at most, whatever the application does.
   (table) => [
@@ -71,6 +72,11 @@ export const billingProviderConfigurations = pgTable(
     uniqueIndex(BILLING_CONSTRAINTS.oneActiveConfiguration)
       .on(table.active)
       .where(sql`${table.active}`),
+    // Secrets exist exactly until retirement, and only a disconnected configuration retires.
+    check(
+      BILLING_CONSTRAINTS.retiredConfigurationCheck,
+      sql`(${table.retiredAt} is null and ${table.apiSecret} is not null and ${table.webhookSecret} is not null) or (${table.retiredAt} is not null and ${table.apiSecret} is null and ${table.webhookSecret} is null and not ${table.active})`,
+    ),
   ],
 );
 

@@ -155,6 +155,13 @@ export class StripeBillingProvider implements BillingProvider {
       if (error instanceof Stripe.errors.StripeInvalidRequestError && error.statusCode === 404) {
         return;
       }
+      // The key was revoked, or its write access removed, since the endpoint was created.
+      if (error instanceof Stripe.errors.StripeAuthenticationError) {
+        throw new ProviderCredentialsRejectedError();
+      }
+      if (error instanceof Stripe.errors.StripePermissionError) {
+        throw new ProviderCredentialsInsufficientError([STRIPE_PERMISSIONS.webhookEndpoints]);
+      }
       throw sanitized(error);
     }
   }
