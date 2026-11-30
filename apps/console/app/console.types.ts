@@ -52,6 +52,15 @@ export type ApiOutcome<T> =
       reason?: string;
     };
 
+// A failed call as a form shows it: the message's key and the fields to mark invalid.
+export interface FormFailure {
+  key: string;
+  fields: string[];
+}
+
+// A banner's tone (ConsoleAlert): a failure, or something to do first.
+export type AlertTone = 'destructive' | 'warning';
+
 // The console's colour scheme: the system's, or one the admin chose (the account menu).
 export type ThemePreference = 'system' | 'light' | 'dark';
 

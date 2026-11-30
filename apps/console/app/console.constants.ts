@@ -231,10 +231,11 @@ export const SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
 
 // The mutations the console's blocks run through their host (plugins/block-host.ts).
 export const CONSOLE_ACTIONS = {
-  signIn: 'admin.signIn',
-  setup: 'admin.setup',
   signOut: 'admin.signOut',
 } as const;
+
+// What stands for the setup token in the API's first-run log line, as the setup page shows it.
+export const SETUP_TOKEN_PLACEHOLDER = '<token>';
 
 // Managing admins is the owners' (`admin.admins.manage`): its pages.
 const MANAGE_ADMINS: readonly string[] = ['adminNew', 'admin'];
