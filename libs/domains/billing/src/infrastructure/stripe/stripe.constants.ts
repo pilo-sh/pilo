@@ -38,3 +38,25 @@ export const STRIPE_SIGNATURE_HEADER = 'stripe-signature';
 // A slow or silent Stripe is an unavailable one; the SDK retries idempotent calls itself.
 export const STRIPE_TIMEOUT_MS = 15_000;
 export const STRIPE_MAX_NETWORK_RETRIES = 2;
+
+// The mode of a key, from its prefix: secret (`sk_`) or restricted (`rk_`) keys only.
+export const STRIPE_LIVE_KEY_PREFIXES = ['sk_live_', 'rk_live_'] as const;
+export const STRIPE_TEST_KEY_PREFIXES = ['sk_test_', 'rk_test_'] as const;
+
+// The permissions a restricted key needs, named as Stripe's dashboard groups them (ADR-016).
+// Reading each resource is probed when the key is connected; a write the key lacks surfaces at
+// its first use as the provider's `StripePermissionError`.
+export const STRIPE_PERMISSIONS = {
+  account: 'account',
+  customers: 'customers',
+  prices: 'prices',
+  checkoutSessions: 'checkout_sessions',
+  subscriptions: 'subscriptions',
+  subscriptionSchedules: 'subscription_schedules',
+  customerPortal: 'customer_portal',
+  webhookEndpoints: 'webhook_endpoints',
+} as const;
+
+// Recognises the endpoints this adapter creates; it never changes one it did not create.
+export const STRIPE_WEBHOOK_METADATA_KEY = 'platform_configuration';
+export const STRIPE_WEBHOOK_DESCRIPTION = 'Platform';

@@ -239,8 +239,9 @@ curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -
   -d '{"id":"task_1","organizationId":"org_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
 
-# Billing: plug a Stripe test account into the local instance; `stripe listen` gives the webhook secret
-# (`--print-secret`) and forwards only the events Platform handles
+# Billing: plug a Stripe test account into the local instance. Stripe cannot reach localhost, so the
+# webhook secret comes from `stripe listen` (`--print-secret`), which forwards only the events Platform
+# handles. A public instance sends `publicBaseUrl` instead: Platform creates the endpoint itself.
 stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev \
   --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed
 curl -s -X PUT localhost:3000/v1/admin/billing/provider -H "$ADMIN" -H 'content-type: application/json' \

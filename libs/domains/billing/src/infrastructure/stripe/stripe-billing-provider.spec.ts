@@ -1,11 +1,14 @@
 import { Stripe } from 'stripe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  ProviderCredentialsInsufficientError,
   ProviderCredentialsRejectedError,
   ProviderUnavailableError,
   WebhookSignatureError,
+  WebhookUrlRejectedError,
 } from '../../domain/errors.js';
 import { StripeBillingProvider } from './stripe-billing-provider.js';
+import { STRIPE_API_VERSION } from './stripe.constants.js';
 
 const credentials = { apiSecret: 'sk_test_adapter', webhookSecret: 'whsec_adapter' };
 const json = (body: unknown, status = 200) =>
@@ -36,19 +39,107 @@ const subscription = (invoice: unknown) => ({
 });
 const read = () => new StripeBillingProvider(credentials).retrieveSubscription('sub_1');
 
+// A Stripe account answering every read, but the paths `forbidden` names (a restricted key).
+const account = (forbidden: string[] = []) =>
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const path = new URL(String(input)).pathname;
+    if (forbidden.some((prefix) => path.startsWith(prefix))) {
+      return json({ error: { type: 'invalid_request_error', message: 'rk_test_ lacks' } }, 403);
+    }
+    if (path === '/v1/account') {
+      return json({
+        id: 'acct_1',
+        object: 'account',
+        settings: { dashboard: { display_name: 'Acme' } },
+      });
+    }
+    return json({ object: 'list', data: [], has_more: false });
+  });
+
 describe('Stripe behind the BillingProvider port', () => {
-  it('names the account behind a key, and refuses a key Stripe refuses', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
-    fetch.mockResolvedValueOnce(json({ id: 'acct_1', object: 'account' }));
+  it('names the account behind a key, its mode, and refuses a key Stripe refuses', async () => {
+    account();
     await expect(new StripeBillingProvider(credentials).verifyCredentials()).resolves.toEqual({
       externalAccountId: 'acct_1',
+      accountName: 'Acme',
+      livemode: false,
     });
-    fetch.mockResolvedValueOnce(
+    await expect(
+      new StripeBillingProvider({ ...credentials, apiSecret: 'rk_live_x' }).verifyCredentials(),
+    ).resolves.toMatchObject({ livemode: true });
+    // Not a key Stripe issues: refused before any call.
+    await expect(
+      new StripeBillingProvider({ ...credentials, apiSecret: 'pk_test_x' }).verifyCredentials(),
+    ).rejects.toThrow(ProviderCredentialsRejectedError);
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       json({ error: { type: 'invalid_request_error', message: 'Invalid API Key provided' } }, 401),
     );
     await expect(new StripeBillingProvider(credentials).verifyCredentials()).rejects.toThrow(
       ProviderCredentialsRejectedError,
     );
+  });
+
+  it('lists every permission a restricted key lacks, at once', async () => {
+    account(['/v1/account', '/v1/subscription_schedules', '/v1/billing_portal']);
+    const error = await new StripeBillingProvider(credentials)
+      .verifyCredentials()
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ProviderCredentialsInsufficientError);
+    expect((error as ProviderCredentialsInsufficientError).permissions).toEqual([
+      'account',
+      'subscription_schedules',
+      'customer_portal',
+    ]);
+    expect((error as Error).message).not.toContain('rk_test_');
+  });
+
+  it('creates its webhook endpoint for the events it translates, and keeps the secret', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json({ id: 'we_1', object: 'webhook_endpoint', secret: 'whsec_created' }));
+    await expect(
+      new StripeBillingProvider(credentials).createWebhookEndpoint(
+        'https://api.acme.test/v1/billing/webhooks/stripe/stripe-a',
+        'stripe-a',
+      ),
+    ).resolves.toEqual({ externalEndpointId: 'we_1', secret: 'whsec_created' });
+    const body = new URLSearchParams(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(body.get('url')).toBe('https://api.acme.test/v1/billing/webhooks/stripe/stripe-a');
+    expect([...body.entries()].filter(([name]) => name.startsWith('enabled_events'))).toHaveLength(
+      8,
+    );
+    expect(body.get('api_version')).toBe(STRIPE_API_VERSION);
+    expect(body.get('metadata[platform_configuration]')).toBe('stripe-a');
+    fetch.mockResolvedValueOnce(
+      json({ error: { type: 'invalid_request_error', param: 'url', message: 'Invalid URL' } }, 400),
+    );
+    await expect(
+      new StripeBillingProvider(credentials).createWebhookEndpoint('http://localhost/x', 'k'),
+    ).rejects.toThrow(WebhookUrlRejectedError);
+    fetch.mockResolvedValueOnce(
+      json({ error: { type: 'invalid_request_error', message: 'forbidden' } }, 403),
+    );
+    const refused = await new StripeBillingProvider(credentials)
+      .createWebhookEndpoint('https://api.acme.test/x', 'k')
+      .catch((caught: unknown) => caught);
+    expect((refused as ProviderCredentialsInsufficientError).permissions).toEqual([
+      'webhook_endpoints',
+    ]);
+  });
+
+  it('deletes an endpoint, an endpoint already gone included', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json({ id: 'we_1', object: 'webhook_endpoint', deleted: true }));
+    await new StripeBillingProvider(credentials).deleteWebhookEndpoint('we_1');
+    expect(fetch.mock.calls[0]?.[1]?.method).toBe('DELETE');
+    fetch.mockResolvedValueOnce(
+      json({ error: { type: 'invalid_request_error', message: 'No such webhook endpoint' } }, 404),
+    );
+    await expect(
+      new StripeBillingProvider(credentials).deleteWebhookEndpoint('we_gone'),
+    ).resolves.toBeUndefined();
   });
 
   it('translates a Checkout Session into Platform states', async () => {

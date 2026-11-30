@@ -37,7 +37,7 @@ Competitors aimed at the same developers make Stripe a one-step setup. RevenueCa
 - The second level of ADR-011 (`credentialRef`, a secret store, workload identity) is withdrawn with the separate process. A self-hosted instance has no store to delegate to. Protecting `ENCRYPTION_KEY` and the database is the operator's responsibility (`docs/SECURITY.md`).
 - **A restricted key is the recommended secret.** It holds only the permissions Platform uses, so a leak is narrower than a leak of the account's secret key. Its permissions follow what the adapter calls:
   - write on Checkout Sessions, Customers, Subscriptions, Subscription Schedules and the Customer Portal;
-  - read on Prices;
+  - read on Prices and on the account;
   - write on Webhook Endpoints, for the quick setup.
 
 ### 3. Quick setup: one key, Platform does the rest
@@ -45,9 +45,9 @@ Competitors aimed at the same developers make Stripe a one-step setup. RevenueCa
 The owner pastes one Stripe key in the console. Platform then:
 
 1. **Checks the key**, and reads the mode (test or live) and the account it belongs to. Nothing is saved when the check fails:
-   - a key Stripe refuses is `PAYMENT_CREDENTIALS_REJECTED`;
-   - a valid key missing a permission Platform needs is `PAYMENT_CREDENTIALS_INSUFFICIENT`, naming the missing permissions, so the console can say which ones to add.
-2. **Creates the webhook endpoint itself** through Stripe's API. The address is `<public base URL>/v1/billing/webhooks/stripe/<key>`, and the endpoint subscribes to the events the adapter handles. Platform keeps the signing secret Stripe returns, encrypted like the key.
+   - a key Stripe refuses is `PROVIDER_CREDENTIALS_REJECTED`;
+   - a valid key missing a permission Platform needs is `PROVIDER_CREDENTIALS_INSUFFICIENT`, naming the missing permissions, so the console can say which ones to add.
+2. **Creates the webhook endpoint itself** through Stripe's API. The address is `<public base URL>/v1/billing/webhooks/stripe/<key>`, and the endpoint subscribes to the events the adapter handles. Platform keeps the signing secret Stripe returns, encrypted like the key. An address Stripe refuses (not public, for example) is `PROVIDER_WEBHOOK_URL_REJECTED`.
 3. **Saves the configuration** as the active one for new payments. The previous one stays operational (ADR-009).
 
 The admin API then shows the configuration without its secrets: the account's display name and id, the mode, and the webhook endpoint (created by Platform, or given by hand).

@@ -23,7 +23,12 @@ import type {
   WebhookEventStatus,
   CatalogPlan,
 } from '../domain/billing.types.js';
-import { ProviderCredentialsRejectedError, WebhookSignatureError } from '../domain/errors.js';
+import {
+  ProviderCredentialsInsufficientError,
+  ProviderCredentialsRejectedError,
+  WebhookSignatureError,
+  WebhookUrlRejectedError,
+} from '../domain/errors.js';
 import { PriceMapping } from '../domain/price-mapping.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
@@ -204,7 +209,27 @@ export class FakeProvider implements BillingProvider {
     if (!accountId) {
       throw new ProviderCredentialsRejectedError();
     }
-    return { externalAccountId: accountId };
+    const missing = this.world.missingPermissions.get(this.secrets.apiSecret);
+    if (missing) {
+      throw new ProviderCredentialsInsufficientError(missing);
+    }
+    return { externalAccountId: accountId, accountName: `Account ${accountId}`, livemode: false };
+  }
+
+  async createWebhookEndpoint(url: string, key: string) {
+    if (this.world.rejectedWebhookUrls.some((prefix) => url.startsWith(prefix))) {
+      throw new WebhookUrlRejectedError();
+    }
+    const id = `we_${this.world.webhookEndpoints.length + 1}`;
+    this.world.webhookEndpoints.push({ id, url, key, deleted: false });
+    return { externalEndpointId: id, secret: `whsec_${id}` };
+  }
+
+  async deleteWebhookEndpoint(externalEndpointId: string) {
+    const endpoint = this.world.webhookEndpoints.find(({ id }) => id === externalEndpointId);
+    if (endpoint) {
+      endpoint.deleted = true;
+    }
   }
 
   async retrievePrice(externalPriceId: string) {
@@ -313,6 +338,11 @@ export class FakeProvider implements BillingProvider {
 export class FakeProviderWorld implements BillingProvidersRegistry {
   // API secret → account id.
   readonly accounts = new Map<string, string>();
+  // API secret → permissions the key lacks.
+  readonly missingPermissions = new Map<string, string[]>();
+  readonly webhookEndpoints: { id: string; url: string; key: string; deleted: boolean }[] = [];
+  // URL prefixes the provider will not send webhooks to.
+  readonly rejectedWebhookUrls: string[] = [];
   readonly prices = new Map<string, ComparablePrice>();
   readonly customers: { organizationId: string; email: string | null }[] = [];
   readonly sessions = new Map<string, ProviderCheckout>();

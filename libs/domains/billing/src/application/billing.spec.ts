@@ -6,10 +6,12 @@ import {
   ConfigurationKeyTakenError,
   ConfigurationNotFoundError,
   PriceMismatchError,
+  ProviderCredentialsInsufficientError,
   ProviderCredentialsRejectedError,
   ProviderPriceNotFoundError,
   UnknownProviderError,
   WebhookSignatureError,
+  WebhookUrlRejectedError,
 } from '../domain/errors.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import { ConfigureBillingProvider } from './configure-billing-provider.js';
@@ -141,6 +143,133 @@ describe('billing configuration', () => {
       }),
     ).rejects.toThrow(BillingInvalidError);
     expect(context.configurations.rows).toEqual([]);
+  });
+
+  it('connects with one key: Platform creates the webhook endpoint and keeps its secret', async () => {
+    const context = setup();
+    const connected = await context.configure.execute({
+      provider: 'stripe',
+      apiSecret: 'sk_acme_a',
+      publicBaseUrl: 'https://api.acme.test/',
+    });
+    expect(connected).toMatchObject({
+      configured: true,
+      externalAccountId: 'acct_A',
+      accountName: 'Account acct_A',
+      livemode: false,
+      webhookSource: 'CREATED',
+    });
+    // A key Platform chose, in the endpoint it registered under the instance's public address.
+    expect(connected.key).toMatch(/^stripe-[0-9a-f]{8}$/);
+    expect(context.world.webhookEndpoints).toEqual([
+      {
+        id: 'we_1',
+        url: `https://api.acme.test/v1/billing/webhooks/stripe/${connected.key}`,
+        key: connected.key,
+        deleted: false,
+      },
+    ]);
+    expect(context.configurations.rows[0]).toMatchObject({
+      webhookSecret: 'enc(whsec_we_1)',
+      webhookEndpointId: 'we_1',
+    });
+    // A secret given by hand: no endpoint is created.
+    const manual = await context.configure.execute({
+      key: 'stripe-local',
+      provider: 'stripe',
+      apiSecret: 'sk_acme_b',
+      webhookSecret: 'whsec_local',
+    });
+    expect(manual).toMatchObject({ webhookSource: 'MANUAL', key: 'stripe-local' });
+    expect(context.world.webhookEndpoints).toHaveLength(1);
+  });
+
+  it('names the permissions a key lacks, and creates nothing for a refused one', async () => {
+    const context = setup();
+    context.world.accounts.set('rk_narrow', 'acct_N');
+    context.world.missingPermissions.set('rk_narrow', ['subscriptions', 'customer_portal']);
+    const refused = await context.configure
+      .execute({
+        provider: 'stripe',
+        apiSecret: 'rk_narrow',
+        publicBaseUrl: 'https://api.acme.test',
+      })
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ProviderCredentialsInsufficientError);
+    expect((refused as ProviderCredentialsInsufficientError).permissions).toEqual([
+      'subscriptions',
+      'customer_portal',
+    ]);
+    await expect(
+      context.configure.execute({
+        provider: 'stripe',
+        apiSecret: 'sk_wrong',
+        publicBaseUrl: 'https://api.acme.test',
+      }),
+    ).rejects.toThrow(ProviderCredentialsRejectedError);
+    context.world.rejectedWebhookUrls.push('http://localhost');
+    await expect(
+      context.configure.execute({
+        provider: 'stripe',
+        apiSecret: 'sk_acme_a',
+        publicBaseUrl: 'http://localhost:3000',
+      }),
+    ).rejects.toThrow(WebhookUrlRejectedError);
+    expect(context.world.webhookEndpoints).toEqual([]);
+    expect(context.configurations.rows).toEqual([]);
+  });
+
+  it('needs exactly one way to receive webhooks, at an absolute address', async () => {
+    const context = setup();
+    for (const input of [
+      { provider: 'stripe', apiSecret: 'sk_acme_a' },
+      {
+        provider: 'stripe',
+        apiSecret: 'sk_acme_a',
+        webhookSecret: 'whsec_a',
+        publicBaseUrl: 'https://api.acme.test',
+      },
+      { provider: 'stripe', apiSecret: 'sk_acme_a', publicBaseUrl: '/relative' },
+      { provider: 'stripe', apiSecret: 'sk_acme_a', publicBaseUrl: 'ftp://api.acme.test' },
+      { provider: 'stripe', apiSecret: 'sk_acme_a', publicBaseUrl: 'https://api.acme.test/?a=1' },
+    ]) {
+      await expect(context.configure.execute(input)).rejects.toThrow(BillingInvalidError);
+    }
+    expect(context.world.webhookEndpoints).toEqual([]);
+  });
+
+  it('refuses a taken key before creating anything at the provider', async () => {
+    const context = setup();
+    await context.configure.execute({
+      key: 'stripe-a',
+      provider: 'stripe',
+      apiSecret: 'sk_acme_a',
+      webhookSecret: 'whsec_a',
+    });
+    await expect(
+      context.configure.execute({
+        key: 'stripe-a',
+        provider: 'stripe',
+        apiSecret: 'sk_acme_b',
+        publicBaseUrl: 'https://api.acme.test',
+      }),
+    ).rejects.toThrow(ConfigurationKeyTakenError);
+    expect(context.world.webhookEndpoints).toEqual([]);
+  });
+
+  it('removes the endpoint it created when the configuration is not saved', async () => {
+    const context = setup();
+    const activate = context.configurations.activate.bind(context.configurations);
+    context.configurations.activate = async () => 'key_taken' as const;
+    await expect(
+      context.configure.execute({
+        provider: 'stripe',
+        apiSecret: 'sk_acme_a',
+        publicBaseUrl: 'https://api.acme.test',
+      }),
+    ).rejects.toThrow(ConfigurationKeyTakenError);
+    expect(context.world.webhookEndpoints).toMatchObject([{ id: 'we_1', deleted: true }]);
+    context.configurations.activate = activate;
   });
 
   it('validates the instance policies; return URLs are absolute', async () => {

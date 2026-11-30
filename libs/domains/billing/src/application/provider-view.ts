@@ -12,6 +12,9 @@ export function toProviderView(configuration: ProviderConfiguration | null): Pro
       provider: null,
       mode: null,
       externalAccountId: null,
+      accountName: null,
+      livemode: null,
+      webhookSource: null,
     };
   }
   return {
@@ -22,5 +25,8 @@ export function toProviderView(configuration: ProviderConfiguration | null): Pro
     provider: configuration.provider,
     mode: configuration.mode,
     externalAccountId: configuration.toState().externalAccountId,
+    accountName: configuration.toState().accountName,
+    livemode: configuration.toState().livemode,
+    webhookSource: configuration.webhookSource,
   };
 }

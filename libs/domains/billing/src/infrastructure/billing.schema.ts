@@ -54,9 +54,13 @@ export const billingProviderConfigurations = pgTable(
     key: text('key').notNull(),
     provider: text('provider').$type<BillingProviderName>().notNull(),
     externalAccountId: text('external_account_id').notNull(),
+    accountName: text('account_name'),
+    livemode: boolean('livemode').notNull(),
     // Ciphertexts.
     apiSecret: text('api_secret').notNull(),
     webhookSecret: text('webhook_secret').notNull(),
+    // The endpoint Platform created at the provider; null when given by hand.
+    webhookEndpointId: text('webhook_endpoint_id'),
     active: boolean('active').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),

@@ -36,6 +36,9 @@ export const WEBHOOK_EVENT_KINDS = [
 // Adapters Platform ships; an instance chooses one (ADR-009 § 8).
 export const BILLING_PROVIDERS = ['stripe'] as const;
 export const PROVIDER_MODES = ['PAYMENT_PROCESSOR', 'MERCHANT_OF_RECORD'] as const;
+// Who registered a configuration's webhook endpoint at the provider: Platform, from the admin's
+// public base URL, or the admin, giving its signing secret by hand (ADR-016).
+export const WEBHOOK_SOURCES = ['CREATED', 'MANUAL'] as const;
 
 export const REFUND_POLICIES = ['FULL_REFUND_REFUNDS_PURCHASE', 'RECORD_ONLY'] as const;
 export const CANCELLATION_TIMINGS = ['END_OF_PERIOD', 'IMMEDIATE'] as const;
@@ -53,6 +56,9 @@ export const SECRET_MAX_LENGTH = 500;
 // configuration in the webhook URL, so every configuration keeps receiving its own events.
 export const CONFIGURATION_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,49}$/;
 export const WEBHOOK_PATH_PREFIX = '/v1/billing/webhooks';
+// A configuration key Platform chooses when the admin gives none: `<provider>-<random>`.
+export const GENERATED_KEY_RANDOM_BYTES = 4;
+export const PUBLIC_BASE_URL_MAX_LENGTH = 500;
 export const EXTERNAL_ID_MAX_LENGTH = 255;
 
 // What a provider price must say exactly like the catalog price it is mapped to.

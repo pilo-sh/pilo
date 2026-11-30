@@ -69,7 +69,7 @@ export class BillingAdminController {
   @ApiOperation({
     summary: "Plug the SaaS's own provider account into the instance",
     description:
-      "Choose a `key`, register `/v1/billing/webhooks/{provider}/{key}` of this instance in the provider account, then send its signing secret here with the API secret. The secrets are checked with the provider, encrypted, and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
+      "One key (ADR-016): Platform checks it with the provider (`PROVIDER_CREDENTIALS_REJECTED`, or `PROVIDER_CREDENTIALS_INSUFFICIENT` naming the missing permissions in `details.permissions`), then creates the webhook endpoint `/v1/billing/webhooks/{provider}/{key}` under `publicBaseUrl` and keeps its signing secret (`PROVIDER_WEBHOOK_URL_REJECTED` when the provider cannot use that address). For an instance the provider cannot reach, give the `webhookSecret` of an endpoint registered by hand instead. The secrets are encrypted and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
   })
   @ApiBody({ schema: CONFIGURE_PROVIDER_OPENAPI })
   @ApiResponse({ status: 200, schema: PROVIDER_RESPONSE_OPENAPI })
