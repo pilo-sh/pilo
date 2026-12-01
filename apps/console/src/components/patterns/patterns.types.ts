@@ -25,4 +25,6 @@ export interface PageTab {
   to: string;
   label: string;
   end?: boolean;
+  // Names the tab for PageTabs' `active`, when the address alone can't say which one is open.
+  id?: string;
 }

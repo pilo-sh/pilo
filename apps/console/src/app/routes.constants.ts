@@ -29,6 +29,7 @@ export const ROUTES = {
   offerNew: '/offers/new',
   offer: '/offers/:offer',
   offerPrices: '/offers/:offer/prices',
+  offerRevisions: '/offers/:offer/revisions',
   offerPriceNew: '/offers/:offer/prices/new',
   offerRevisionNew: '/offers/:offer/revisions/new',
   offerEdit: '/offers/:offer/edit',

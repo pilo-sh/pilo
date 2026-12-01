@@ -181,9 +181,10 @@ export function RolesPage({
     >
       <PageTabs
         label={t('memberRoles.title')}
+        active={scope}
         tabs={[
-          { to: routePath('roles'), label: t('memberRoles.tabs.organization') },
-          { to: routePath('projectRoles'), label: t('memberRoles.tabs.project') },
+          { id: 'organization', to: routePath('roles'), label: t('memberRoles.tabs.organization') },
+          { id: 'project', to: routePath('projectRoles'), label: t('memberRoles.tabs.project') },
         ]}
       />
       {roles.isError ? (

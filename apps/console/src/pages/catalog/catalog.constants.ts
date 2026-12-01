@@ -33,9 +33,6 @@ export const MARKETS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'markets'] as const;
 export const SETTINGS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'settings'] as const;
 export const PRICE_MAPPINGS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'price-mappings'] as const;
 
-// The offer page's revisions tab: not in ROUTES (the Nuxt console showed revisions on the offer's
-// own address), so declared beside the section's routes.
-export const OFFER_REVISIONS_PATH = '/offers/:offer/revisions';
 // The translations tab keeps the revision it shows in the address.
 export const REVISION_QUERY_PARAM = 'revision';
 

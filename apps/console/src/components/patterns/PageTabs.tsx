@@ -3,7 +3,16 @@ import { NavLink } from 'react-router';
 import type { PageTab } from './patterns.types';
 
 // A detail page's tabs, each its own route: the address says which one is open.
-export function PageTabs({ tabs, label }: { tabs: readonly PageTab[]; label: string }) {
+export function PageTabs({
+  tabs,
+  label,
+  active,
+}: {
+  tabs: readonly PageTab[];
+  label: string;
+  // The open tab's id, when a sheet's address sits under another tab's (or none).
+  active?: string;
+}) {
   return (
     <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
       {tabs.map((tab) => (
@@ -14,7 +23,7 @@ export function PageTabs({ tabs, label }: { tabs: readonly PageTab[]; label: str
           className={({ isActive }) =>
             cn(
               '-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
-              isActive
+              (active === undefined ? isActive : tab.id === active)
                 ? 'border-foreground text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )
