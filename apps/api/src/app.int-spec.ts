@@ -1943,6 +1943,7 @@ describe('Platform API', () => {
         owner: { accountId: bob.owner.accountId, email: expect.stringContaining('@') },
         memberCount: 1,
         createdAt: expect.any(String),
+        commerce: { status: 'FREE', primaryOffer: null, mrr: [] },
       });
       expect(all.pageInfo).toEqual({ nextCursor: null });
 
