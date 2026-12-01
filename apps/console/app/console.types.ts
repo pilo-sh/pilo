@@ -1027,6 +1027,18 @@ export interface CustomerSubscription {
   canceledAt: string | null;
   endsAt: string | null;
 }
+// A subscription as GET /v1/admin/sales/subscriptions lists it (libs/domains/catalog,
+// sales-admin.controller.ts): every organization's, with its Sales status.
+export type SalesSubscriptionStatus = 'active' | 'past_due' | 'ending' | 'ended';
+export interface SalesSubscription extends Omit<CustomerSubscription, 'organizationId' | 'status'> {
+  organization: { id: string; name: string | null; ownerEmail: string | null };
+  status: SalesSubscriptionStatus;
+  renewsAt: string | null;
+  graceEndsAt: string | null;
+}
+export type SalesSubscriptionCounts = Record<SalesSubscriptionStatus, number> & {
+  endedRecently: number;
+};
 export interface CustomerPurchase {
   id: string;
   organizationId: string;

@@ -22,7 +22,8 @@
       "offers": "Offres",
       "earlyAccess": "Accès anticipé",
       "contact": "Contact",
-      "settings": "Paramètres"
+      "settings": "Paramètres",
+      "sales": "Ventes"
     },
     "groups": {
       "instance": "Instance",
@@ -50,7 +51,8 @@
       "accounts": "Comptes",
       "customerOrganizations": "Organisations",
       "earlyAccess": "Accès anticipé",
-      "contact": "Contact"
+      "contact": "Contact",
+      "salesSubscriptions": "Abonnements"
     }
   },
   "overview": {
@@ -1984,5 +1986,45 @@
     "save": "Enregistrer",
     "saved": "Enregistré.",
     "unchanged": "Rien n’a changé."
+  },
+  "sales": {
+    "subscriptions": {
+      "title": "Abonnements",
+      "lead": "Tous les abonnements de cette instance, toutes organisations confondues.",
+      "cards": {
+        "active": "Actifs",
+        "past_due": "Impayés",
+        "ending": "En fin",
+        "endedRecently": "Terminés · 30 jours"
+      },
+      "statusFilter": "Filtrer par statut",
+      "status": {
+        "all": "Tous",
+        "active": "Actif",
+        "past_due": "Impayé",
+        "ending": "En fin",
+        "ended": "Terminé"
+      },
+      "offer": "Offre",
+      "allOffers": "Toutes les offres",
+      "search": "Rechercher une organisation",
+      "find": "Rechercher",
+      "searchInvalid": "Saisissez un id d’organisation, une adresse e-mail ou une partie du nom.",
+      "none": "Aucun abonnement pour l’instant. Ils apparaissent ici quand une organisation s’abonne, depuis la console ou par un paiement.",
+      "noMatch": "Aucun abonnement ne correspond à ces filtres.",
+      "columns": {
+        "organization": "Organisation",
+        "offer": "Offre",
+        "price": "Prix",
+        "status": "Statut",
+        "started": "Début",
+        "horizon": "Renouvellement ou fin"
+      },
+      "renews": "Renouvellement le {date}",
+      "graceEnds": "Grâce jusqu’au {date}",
+      "ends": "Se termine le {date}",
+      "ended": "Terminé le {date}",
+      "newestFirst": "Les plus récents d’abord."
+    }
   }
 }
