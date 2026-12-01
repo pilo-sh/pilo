@@ -1,8 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
-import { NotBuilt } from '@/components/patterns/NotBuilt';
+import { OverviewPage } from './OverviewPage';
 
 // The overview pages.
-export const overviewRoutes: RouteObject[] = [
-  { path: ROUTES.overview, element: <NotBuilt titleKey="overview.title" /> },
-];
+export const overviewRoutes: RouteObject[] = [{ path: ROUTES.overview, element: <OverviewPage /> }];
