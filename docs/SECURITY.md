@@ -100,7 +100,7 @@ Never disable RLS to simplify repository implementation.
 
 Any operation crossing tenant boundaries must be explicit and privileged.
 
-Such reads set `crossTenant` in the tenant context (`app.cross_tenant`); only tables whose policy allows it are reached (today: subscriptions, purchases and catalog allocations, for admin operations such as revision migrations; billing checkouts, for the worker to find the organization of a provider's session and for the admin's Sales list of checkouts; organizations and their memberships, for the admin's list of customers; billing subscriptions and their scheduled actions, for the past due subscriptions of the admin's Sales list).
+Such reads set `crossTenant` in the tenant context (`app.cross_tenant`); only tables whose policy allows it are reached (today: subscriptions, purchases and catalog allocations, for admin operations such as revision migrations; billing checkouts, for the worker to find the organization of a provider's session and for the admin's Sales list of checkouts; organizations and their memberships, for the admin's list of customers; billing subscriptions and their scheduled actions, for the past due subscriptions of the admin's Sales list; the billing revenue journal, billing subscriptions and checkouts, for the admin analytics).
 
 Future admin/support capabilities must use dedicated use cases and auditing.
 

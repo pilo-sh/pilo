@@ -4539,6 +4539,35 @@ describe('Platform API', () => {
           ['SUBSCRIPTION_ENDED', 'EUR', 0, -2900],
         ].toSorted(),
       );
+      // The admin analytics read it (#181).
+      const analytics = (
+        await http().get('/v1/admin/analytics').query({ period: '30d' }).set(admin).expect(200)
+      ).body;
+      expect(analytics).toMatchObject({
+        period: '30d',
+        bucket: 'day',
+        currencies: ['EUR'],
+        mrr: { current: [{ currency: 'EUR', amount: 0 }], previous: [] },
+        revenue: { current: [{ currency: 'EUR', amount: 5800 }], previous: [] },
+        mrrMovement: {
+          new: [{ currency: 'EUR', amount: 2900 }],
+          expansion: [],
+          contraction: [],
+          churned: [{ currency: 'EUR', amount: 2900 }],
+          net: [{ currency: 'EUR', amount: 0 }],
+        },
+        activeSubscriptions: { current: 0, previous: 0 },
+        newSubscriptions: { current: 1, previous: 0 },
+        canceledSubscriptions: { current: 1, previous: 0 },
+        churnedSubscriptions: { current: 1, previous: 0 },
+        churnRate: { current: null, previous: null },
+        checkoutsStarted: { current: 1, previous: 0 },
+        checkoutsPaid: { current: 1, previous: 0 },
+        checkoutConversion: { current: 1, previous: null },
+      });
+      expect(analytics.series).toHaveLength(30);
+      await http().get('/v1/admin/analytics?period=1y').set(admin).expect(400);
+      await http().get('/v1/admin/analytics').set(z.owner.as()).expect(401);
     });
 
     it('ends a subscription never paid again once grace expires, provider first', async () => {

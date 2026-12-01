@@ -6,6 +6,7 @@ import type {
   ProviderConfigurationView,
   ProviderView,
   RetiredProviderConfiguration,
+  Analytics,
   SalesCheckoutPage,
 } from '../../application/billing.types.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
@@ -49,6 +50,7 @@ import type {
   ProviderConfigurationResponse,
   ProviderResponse,
   RetiredConfigurationResponse,
+  AnalyticsResponse,
   SalesCheckoutListResponse,
   WebhookEventResponse,
 } from './billing.types.js';
@@ -224,4 +226,14 @@ export function toBillingHttpError(error: unknown): unknown {
   ];
   const match = statuses.find(([type]) => error instanceof type);
   return match && error instanceof Error ? new HttpError(match[1], match[2], error.message) : error;
+}
+
+export function toAnalyticsResponse(analytics: Analytics): AnalyticsResponse {
+  return {
+    ...analytics,
+    from: analytics.from.toISOString(),
+    to: analytics.to.toISOString(),
+    previousFrom: analytics.previousFrom.toISOString(),
+    series: analytics.series.map((point) => ({ ...point, start: point.start.toISOString() })),
+  };
 }

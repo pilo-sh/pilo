@@ -1,0 +1,123 @@
+import { and, eq, gte, lt, ne, sql } from 'drizzle-orm';
+import { type Database, withTenantContext } from '@pilo/database';
+import type {
+  AnalyticsBucket,
+  CheckoutTotal,
+  Money,
+  RevenueBucketTotal,
+  RevenueReader,
+  RevenueTotal,
+} from '../application/billing.types.js';
+import { billingCheckouts, billingRevenueEntries, billingSubscriptions } from './billing.schema.js';
+
+// Cross-organization reads of the revenue journal and the checkouts, for the admin analytics
+// (docs/SECURITY.md → Cross-tenant operations). Aggregated in the database: never row by row.
+export class PostgresRevenueReader implements RevenueReader {
+  constructor(private readonly db: Database) {}
+
+  revenueBefore(date: Date): Promise<RevenueTotal[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      return tx
+        .select({
+          kind: billingRevenueEntries.kind,
+          currency: billingRevenueEntries.currency,
+          count: sql<number>`count(*)::int`,
+          mrrChange: sql<number>`coalesce(sum(${billingRevenueEntries.mrrChange}), 0)::int`,
+        })
+        .from(billingRevenueEntries)
+        .where(lt(billingRevenueEntries.occurredAt, date))
+        .groupBy(billingRevenueEntries.kind, billingRevenueEntries.currency);
+    });
+  }
+
+  revenueBuckets(from: Date, to: Date, bucket: AnalyticsBucket): Promise<RevenueBucketTotal[]> {
+    const start = sql<Date>`date_trunc(${bucket}, ${billingRevenueEntries.occurredAt}, 'UTC')`;
+    const change = billingRevenueEntries.mrrChange;
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const rows = await tx
+        .select({
+          bucket: start,
+          kind: billingRevenueEntries.kind,
+          currency: billingRevenueEntries.currency,
+          count: sql<number>`count(*)::int`,
+          collected: sql<number>`coalesce(sum(${billingRevenueEntries.collected}), 0)::int`,
+          mrrChange: sql<number>`coalesce(sum(${change}), 0)::int`,
+          mrrUp: sql<number>`coalesce(sum(greatest(${change}, 0)), 0)::int`,
+          mrrDown: sql<number>`coalesce(sum(greatest(-${change}, 0)), 0)::int`,
+        })
+        .from(billingRevenueEntries)
+        .where(
+          and(
+            gte(billingRevenueEntries.occurredAt, from),
+            lt(billingRevenueEntries.occurredAt, to),
+          ),
+        )
+        // By position: the bucket's parameters are bound again in a GROUP BY expression.
+        .groupBy(sql.raw('1'), sql.raw('2'), sql.raw('3'));
+      for (const row of rows) {
+        row.bucket = new Date(row.bucket);
+      }
+      return rows;
+    });
+  }
+
+  payingOrganizations(): Promise<{ currency: string; count: number }[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const { rows } = await tx.execute<{ currency: string; count: number }>(sql`
+        select currency, count(distinct organization_id)::int as count
+        from (
+          select organization_id, billing_subscription_id, currency
+          from ${billingRevenueEntries}
+          where billing_subscription_id is not null
+            and kind in ('SUBSCRIPTION_STARTED', 'SUBSCRIPTION_ENDED')
+          group by organization_id, billing_subscription_id, currency
+          having count(*) filter (where kind = 'SUBSCRIPTION_STARTED')
+               > count(*) filter (where kind = 'SUBSCRIPTION_ENDED')
+        ) running
+        group by currency`);
+      return rows.map((row) => ({ currency: row.currency, count: Number(row.count) }));
+    });
+  }
+
+  mrrAtRisk(): Promise<Money[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const rows = await tx
+        .select({
+          currency: billingRevenueEntries.currency,
+          amount: sql<number>`coalesce(sum(${billingRevenueEntries.mrrChange}), 0)::int`,
+        })
+        .from(billingRevenueEntries)
+        .innerJoin(
+          billingSubscriptions,
+          eq(billingSubscriptions.id, billingRevenueEntries.billingSubscriptionId),
+        )
+        .where(
+          and(
+            eq(billingSubscriptions.cancelAtPeriodEnd, true),
+            ne(billingSubscriptions.status, 'ENDED'),
+          ),
+        )
+        .groupBy(billingRevenueEntries.currency);
+      return rows.filter((row) => row.amount !== 0);
+    });
+  }
+
+  checkoutTotals(previousFrom: Date, from: Date, to: Date): Promise<CheckoutTotal[]> {
+    const current = sql<boolean>`${billingCheckouts.createdAt} >= ${from}`;
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      return tx
+        .select({
+          current,
+          status: billingCheckouts.status,
+          currency: billingCheckouts.currency,
+          count: sql<number>`count(*)::int`,
+          amount: sql<number>`coalesce(sum(${billingCheckouts.amount}), 0)::int`,
+        })
+        .from(billingCheckouts)
+        .where(
+          and(gte(billingCheckouts.createdAt, previousFrom), lt(billingCheckouts.createdAt, to)),
+        )
+        .groupBy(sql.raw('1'), sql.raw('2'), sql.raw('3'));
+    });
+  }
+}

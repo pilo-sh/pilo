@@ -1,5 +1,8 @@
 import { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
 import { Global, Module } from '@nestjs/common';
+import { DATABASE, type Database } from '@pilo/database';
+import { GetAnalytics } from './application/get-analytics.js';
+import { PostgresRevenueReader } from './infrastructure/postgres-revenue.reader.js';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
 import {
@@ -12,6 +15,7 @@ import {
   BILLING_SETTINGS_REPOSITORY,
   PRICE_MAPPING_REPOSITORY,
   PROVIDER_CONFIGURATION_REPOSITORY,
+  REVENUE_READER,
   SALES_STORE,
   WEBHOOK_EVENT_REPOSITORY,
 } from './application/billing.constants.js';
@@ -24,6 +28,7 @@ import type {
   OrganizationDirectory,
   PersonResolver,
   SalesStore,
+  RevenueReader,
   PriceMappingRepository,
   ProviderConfigurationRepository,
   WebhookEventRepository,
@@ -55,6 +60,7 @@ import { BillingPortalController } from './presentation/http/billing-portal.cont
 import { BillingSubscriptionsController } from './presentation/http/billing-subscriptions.controller.js';
 import { CheckoutsController } from './presentation/http/checkouts.controller.js';
 import { SalesCheckoutsAdminController } from './presentation/http/sales-checkouts-admin.controller.js';
+import { AnalyticsAdminController } from './presentation/http/analytics-admin.controller.js';
 import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
 
 // Billing is a capability of each instance (ADR-009). Use cases stay framework-free: they are
@@ -69,6 +75,7 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
     BillingWebhooksController,
     CheckoutsController,
     SalesCheckoutsAdminController,
+    AnalyticsAdminController,
     BillingSubscriptionsController,
     BillingPortalController,
   ],
@@ -295,6 +302,16 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
       useFactory: (store: SalesStore, customers: CustomerDirectory) =>
         new ListSalesCheckouts(store, customers),
       inject: [SALES_STORE, BILLING_CUSTOMER_DIRECTORY],
+    },
+    {
+      provide: REVENUE_READER,
+      useFactory: (db: Database) => new PostgresRevenueReader(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: GetAnalytics,
+      useFactory: (reader: RevenueReader) => new GetAnalytics(reader),
+      inject: [REVENUE_READER],
     },
   ],
   exports: [ListPastDueSubscriptions],
