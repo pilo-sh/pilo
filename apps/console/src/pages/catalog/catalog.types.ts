@@ -278,7 +278,7 @@ export interface CoveragePrice {
 }
 
 // The offer page's tabs, and the sheet a route opens over it.
-export type OfferTab = 'overview' | 'revisions' | 'prices' | 'translations';
+export type OfferTab = 'revisions' | 'prices' | 'translations';
 export type OfferSheetName = 'edit' | 'price' | 'revision' | 'translation';
 // The markets page's tabs.
 export type MarketsTab = 'markets' | 'coverage';

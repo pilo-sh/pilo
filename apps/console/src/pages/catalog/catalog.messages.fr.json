@@ -2,17 +2,7 @@
   "offer": {
     "more": "Plus d’actions",
     "delete": "Supprimer l’offre",
-    "facts": {
-      "group": "Groupe",
-      "created": "Créée le"
-    },
-    "tabs": {
-      "overview": "Vue d’ensemble"
-    },
-    "revisions": {
-      "historyTitle": "Toutes les révisions",
-      "currentBadge": "Actuelle"
-    }
+    "tabs": {}
   },
   "offerDelete": {
     "title": "Supprimer {name} ?",

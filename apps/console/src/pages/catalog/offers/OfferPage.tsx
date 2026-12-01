@@ -12,7 +12,6 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { FactList } from '@/components/patterns/FormRow';
 import { Page } from '@/components/patterns/Page';
 import { PageTabs } from '@/components/patterns/PageTabs';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -22,10 +21,9 @@ import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { ActiveBadge } from '../CatalogParts';
 import { useDeleteOffer, useGroups, useOffer, useUpdateOffer } from '../catalog.queries';
-import { activePriceCount } from '../catalog.rules';
+import { activePriceCount, offerLocales } from '../catalog.rules';
 import type { CatalogOffer, OfferSheetName, OfferTab } from '../catalog.types';
 import { OfferEditSheet } from './OfferEditSheet';
-import { OfferOverviewTab } from './OfferOverviewTab';
 import { OfferPricesTab } from './OfferPricesTab';
 import { OfferRevisionsTab } from './OfferRevisionsTab';
 import { OfferTranslationsTab } from './OfferTranslationsTab';
@@ -33,8 +31,8 @@ import { PriceSheet } from './PriceSheet';
 import { RevisionSheet } from './RevisionSheet';
 import { TranslationSheet } from './TranslationSheet';
 
-// One offer: its name, kind, status and facts, then the tab its address names (overview,
-// revisions, prices, translations). A sheet's address opens it over its tab. An unknown offer
+// One offer: its name, kind, status and facts, then the tab its address names (revisions — the
+// offer's own address —, prices, translations). A sheet's address opens it over its tab. An unknown offer
 // goes back to the list.
 export function OfferPage({ tab, sheet }: { tab: OfferTab; sheet?: OfferSheetName }) {
   const { t } = useI18n();
@@ -77,26 +75,51 @@ function OfferView({
   const group = offer.group ? groups.data?.find((one) => one.key === offer.group) : undefined;
 
   const tabPath: Record<OfferTab, string> = {
-    overview: routePath('offer', params),
     revisions: routePath('offerRevisions', params),
     prices: routePath('offerPrices', params),
     translations: routePath('offerTranslations', params),
   };
   const close = (to: string) => () => void navigate(to);
+  const facts = [
+    <span key="key" className="font-mono">
+      {offer.key}
+    </span>,
+    offer.group ? (
+      <span key="group">
+        {t('offer.group')}{' '}
+        <span className="font-mono" title={group?.name}>
+          {offer.group}
+        </span>
+      </span>
+    ) : null,
+    <span key="revision">{t('offer.currentRevision', { number: offer.currentRevision })}</span>,
+    <span key="created">{t('offer.created', { date: formatDate(locale, offer.createdAt) })}</span>,
+  ].filter(Boolean);
 
   return (
     <Page
       title={offer.name}
-      back={{ to: routePath('offers'), label: t('offers.title') }}
-      meta={
+      badges={
         <>
-          <Badge variant="outline">{t(`offers.kinds.${offer.kind}`)}</Badge>
+          <Badge variant="outline" className="text-xs font-medium">
+            {t(`offers.kinds.${offer.kind}`)}
+          </Badge>
           <ActiveBadge
             active={offer.active}
             label={t(offer.active ? 'offers.active' : 'offers.inactive')}
           />
-          <span className="font-mono text-xs text-muted-foreground">{offer.key}</span>
         </>
+      }
+      back={{ to: routePath('offers'), label: t('offers.title') }}
+      meta={
+        <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+          {facts.map((fact, index) => (
+            <span key={index} className="flex items-center gap-1.5">
+              {index > 0 && <span aria-hidden="true">·</span>}
+              {fact}
+            </span>
+          ))}
+        </p>
       }
       actions={
         can && (
@@ -135,32 +158,31 @@ function OfferView({
         <p className="-mt-3 text-sm text-muted-foreground">{t('offer.inactiveLead')}</p>
       )}
 
-      <div className="rounded-card border border-border bg-card p-4">
-        <FactList
-          items={[
-            { label: t('offer.facts.group'), value: group?.name ?? offer.group ?? '—' },
-            {
-              label: t('offers.revision'),
-              value: t('offers.revisionNumber', { number: offer.currentRevision }),
-            },
-            { label: t('offers.activePrices'), value: activePriceCount(offer) },
-            { label: t('offer.facts.created'), value: formatDate(locale, offer.createdAt) },
-          ]}
-        />
-      </div>
-
       <PageTabs
         label={offer.name}
         active={tab}
         tabs={[
-          { id: 'overview', to: tabPath.overview, label: t('offer.tabs.overview') },
-          { id: 'revisions', to: tabPath.revisions, label: t('offer.tabs.revisions') },
-          { id: 'prices', to: tabPath.prices, label: t('offer.tabs.prices') },
-          { id: 'translations', to: tabPath.translations, label: t('offer.tabs.translations') },
+          {
+            id: 'revisions',
+            to: tabPath.revisions,
+            label: t('offer.tabs.revisions'),
+            count: offer.revisions.length,
+          },
+          {
+            id: 'prices',
+            to: tabPath.prices,
+            label: t('offer.tabs.prices'),
+            count: activePriceCount(offer),
+          },
+          {
+            id: 'translations',
+            to: tabPath.translations,
+            label: t('offer.tabs.translations'),
+            count: offerLocales(offer).length,
+          },
         ]}
       />
 
-      {tab === 'overview' && <OfferOverviewTab offer={offer} />}
       {tab === 'revisions' && <OfferRevisionsTab offer={offer} />}
       {tab === 'prices' && <OfferPricesTab offer={offer} />}
       {tab === 'translations' && <OfferTranslationsTab offer={offer} />}
@@ -171,7 +193,7 @@ function OfferView({
             key={`edit-${sheet === 'edit'}`}
             offer={offer}
             open={sheet === 'edit'}
-            onClose={close(tabPath.overview)}
+            onClose={close(tabPath.revisions)}
           />
           <RevisionSheet
             key={`revision-${sheet === 'revision'}`}

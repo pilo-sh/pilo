@@ -2,17 +2,7 @@
   "offer": {
     "more": "More actions",
     "delete": "Delete offer",
-    "facts": {
-      "group": "Group",
-      "created": "Created"
-    },
-    "tabs": {
-      "overview": "Overview"
-    },
-    "revisions": {
-      "historyTitle": "All revisions",
-      "currentBadge": "Current"
-    }
+    "tabs": {}
   },
   "offerDelete": {
     "title": "Delete {name}?",

@@ -1,5 +1,4 @@
 import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Badge } from '@shadcnstack/react/components/badge';
 import { Button } from '@shadcnstack/react/components/button';
 import { CircleCheck, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -16,30 +15,29 @@ import type { CatalogOffer, CatalogRevision, MigrationResult } from '../catalog.
 import { MoveCustomersDialog } from './MoveCustomersDialog';
 import { RevisionGrants } from './RevisionGrants';
 
-// An offer's revisions, the latest first: when each was published and what it gives. « View »
-// shows what one gives below; the earlier ones' customers keep them until owners and admins move
-// them to the current one. Publishing the next revision opens its sheet.
+// An offer's revisions: the current one first, with what it gives, then the earlier ones, the
+// latest first. « View » shows what an earlier one gives in place of the current one; their
+// customers keep them until owners and admins move them to the current one. Publishing the next
+// revision opens its sheet.
 export function OfferRevisionsTab({ offer }: { offer: CatalogOffer }) {
   const { t, locale } = useI18n();
   const can = useCan('write');
   const [shownNumber, setShownNumber] = useState(offer.currentRevision);
   const [moving, setMoving] = useState<number>();
   const [moved, setMoved] = useState<MigrationResult & { to: number }>();
-  const revisions = revisionsByNumber(offer);
+  const earlier = revisionsByNumber(offer).filter((one) => one.number !== offer.currentRevision);
   const shown =
-    revisions.find((one) => one.number === shownNumber) ??
-    revisions.find((one) => one.number === offer.currentRevision);
+    offer.revisions.find((one) => one.number === shownNumber) ??
+    offer.revisions.find((one) => one.number === offer.currentRevision);
+  const showingCurrent = shown?.number === offer.currentRevision;
 
   const columns: DataColumn<CatalogRevision>[] = [
     {
       id: 'revision',
       header: t('offer.revisions.revision'),
       cell: (revision) => (
-        <span className="flex items-center gap-2 font-medium">
+        <span className="font-medium">
           {t('offers.revisionNumber', { number: revision.number })}
-          {revision.number === offer.currentRevision && (
-            <Badge variant="secondary">{t('offer.revisions.currentBadge')}</Badge>
-          )}
         </span>
       ),
     },
@@ -73,7 +71,7 @@ export function OfferRevisionsTab({ offer }: { offer: CatalogOffer }) {
           >
             {t('offer.revisions.view')}
           </Button>
-          {can && revision.number !== offer.currentRevision && (
+          {can && (
             <Button variant="outline" size="sm" onClick={() => setMoving(revision.number)}>
               {t('offer.revisions.move', { number: offer.currentRevision })}
             </Button>
@@ -95,42 +93,43 @@ export function OfferRevisionsTab({ offer }: { offer: CatalogOffer }) {
           </AlertDescription>
         </Alert>
       )}
-      <Section
-        title={t('offer.revisions.historyTitle')}
-        description={t('offer.revisions.earlierLead')}
-        actions={
-          can && (
-            <Button size="sm" asChild>
-              <Link to={routePath('offerRevisionNew', { offer: offer.key })}>
-                <Plus aria-hidden="true" />
-                {t('offer.revisions.publish')}
-              </Link>
-            </Button>
-          )
-        }
-      >
-        <DataTable
-          columns={columns}
-          rows={revisions}
-          rowKey={(revision) => String(revision.number)}
-          empty={{ title: t('offer.revisions.earlier') }}
-        />
-      </Section>
       {shown && (
         <Section
-          title={t(
-            shown.number === offer.currentRevision
-              ? 'offer.revisions.current'
-              : 'offer.revisions.earlierTitle',
-            { number: shown.number },
-          )}
-          description={
-            shown.number === offer.currentRevision
-              ? t('offer.revisions.lead')
-              : t('offer.revisions.earlierLead')
+          title={t(showingCurrent ? 'offer.revisions.current' : 'offer.revisions.earlierTitle', {
+            number: shown.number,
+          })}
+          description={t(showingCurrent ? 'offer.revisions.lead' : 'offer.revisions.earlierLead')}
+          actions={
+            showingCurrent ? (
+              can && (
+                <Button asChild>
+                  <Link to={routePath('offerRevisionNew', { offer: offer.key })}>
+                    <Plus aria-hidden="true" />
+                    {t('offer.revisions.publish')}
+                  </Link>
+                </Button>
+              )
+            ) : (
+              <Button variant="outline" onClick={() => setShownNumber(offer.currentRevision)}>
+                {t('offer.revisions.backToCurrent', { number: offer.currentRevision })}
+              </Button>
+            )
           }
         >
           <RevisionGrants revision={shown} />
+        </Section>
+      )}
+      {earlier.length > 0 && (
+        <Section
+          title={t('offer.revisions.earlier')}
+          description={t('offer.revisions.earlierLead')}
+        >
+          <DataTable
+            columns={columns}
+            rows={earlier}
+            rowKey={(revision) => String(revision.number)}
+            empty={{ title: t('offer.revisions.earlier') }}
+          />
         </Section>
       )}
       <MoveCustomersDialog

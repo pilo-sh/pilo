@@ -76,8 +76,12 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
           <ul className="flex flex-wrap gap-1.5">
             {list.map((offer) => (
               <li key={offer.key}>
-                <Badge variant="outline" asChild>
-                  <Link to={routePath('offer', { offer: offer.key })} className="font-mono">
+                <Badge variant="secondary" asChild>
+                  <Link
+                    to={routePath('offer', { offer: offer.key })}
+                    className="font-mono text-xs"
+                    title={offer.name}
+                  >
                     {offer.key}
                   </Link>
                 </Badge>

@@ -1,7 +1,7 @@
 import { Badge } from '@shadcnstack/react/components/badge';
 import { Button } from '@shadcnstack/react/components/button';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
-import { Plus } from 'lucide-react';
+import { ChevronRight, Layers, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -12,7 +12,7 @@ import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
-import { ActiveBadge } from '../CatalogParts';
+import { ActiveBadge, IconEmpty } from '../CatalogParts';
 import {
   ALL_GROUPS,
   ALL_KINDS,
@@ -77,7 +77,13 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
       id: 'group',
       header: t('offers.group'),
       cell: (offer) =>
-        offer.group ? groupName(offer.group) : <span className="text-muted-foreground">—</span>,
+        offer.group ? (
+          <span className="font-mono text-xs" title={groupName(offer.group)}>
+            {offer.group}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
     },
     {
       id: 'revision',
@@ -112,12 +118,27 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
         />
       ),
     },
+    {
+      id: 'open',
+      header: null,
+      className: 'w-8 text-right',
+      cell: () => (
+        <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
+      ),
+    },
   ];
 
   return (
     <Page title={t('offers.title')} description={t('offers.lead')} actions={hasOffers && add}>
       {offers.isError ? (
         <ErrorAlert error={offers.error} onRetry={() => void offers.refetch()} />
+      ) : offers.data && !hasOffers ? (
+        <IconEmpty
+          icon={Layers}
+          title={t('offers.empty.title')}
+          description={t('offers.empty.lead')}
+          action={add}
+        />
       ) : (
         <>
           {hasOffers && (
@@ -182,15 +203,7 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
             rowKey={(offer) => offer.id}
             rowHref={(offer) => routePath('offer', { offer: offer.key })}
             loading={offers.isPending}
-            empty={
-              hasOffers
-                ? { title: t('offers.noMatch') }
-                : {
-                    title: t('offers.empty.title'),
-                    description: t('offers.empty.lead'),
-                    action: add,
-                  }
-            }
+            empty={{ title: t('offers.noMatch') }}
           />
         </>
       )}

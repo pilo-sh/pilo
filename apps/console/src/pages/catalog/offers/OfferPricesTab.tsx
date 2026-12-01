@@ -9,7 +9,7 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
-import { ActiveBadge } from '../CatalogParts';
+import { ActiveBadge, InlineHeading } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
 import { useMarkets, useSetPriceActive } from '../catalog.queries';
 import { activeTwin, priceSections } from '../catalog.rules';
@@ -26,7 +26,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
   const toggle = useSetPriceActive();
   const sections = priceSections(offer, markets.data ?? []);
   const add = can ? (
-    <Button size="sm" asChild>
+    <Button asChild>
       <Link to={routePath('offerPriceNew', { offer: offer.key })}>
         <Plus aria-hidden="true" />
         {t('offer.prices.add')}
@@ -106,11 +106,15 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
   const lead = (section: PriceSection) => {
     if (!section.market) return t('offer.prices.defaultLead');
     const market = markets.data?.find((one) => one.key === section.key);
-    return market
-      ? [market.countries.map(format.country).join(', '), market.currency]
+    return market ? (
+      <span title={market.countries.map(format.country).join(', ')}>
+        {[market.key, market.currency, market.active ? '' : t('coverage.inactive')]
           .filter(Boolean)
-          .join(' · ')
-      : section.key;
+          .join(' · ')}
+      </span>
+    ) : (
+      section.key
+    );
   };
 
   return (
@@ -127,18 +131,15 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
         )}
       </Section>
       {sections.map((section) => (
-        <Section
-          key={section.key ?? 'default'}
-          title={heading(section)}
-          description={lead(section)}
-        >
+        <section key={section.key ?? 'default'} className="flex flex-col gap-2.5">
+          <InlineHeading title={heading(section)} lead={lead(section)} />
           <DataTable
             columns={columns}
             rows={section.prices}
             rowKey={(price) => price.id}
             empty={{ title: t('offer.prices.empty') }}
           />
-        </Section>
+        </section>
       ))}
     </div>
   );
