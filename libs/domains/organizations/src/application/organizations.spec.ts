@@ -27,6 +27,7 @@ import { DeleteOrganization } from './delete-organization.js';
 import { DeleteRole } from './delete-role.js';
 import { ListMembers } from './list-members.js';
 import { ListMyOrganizations } from './list-my-organizations.js';
+import { GetAdminOrganization } from './get-admin-organization.js';
 import { ListOrganizations } from './list-organizations.js';
 import { OrganizationAccess } from './organization-access.js';
 import { RemoveMember } from './remove-member.js';
@@ -71,6 +72,12 @@ function setup() {
     removeMember: new RemoveMember(access, memberships),
     commerce,
     listAll: new ListOrganizations(organizations, people, commerce),
+    detail: new GetAdminOrganization(
+      new ListOrganizations(organizations, people, commerce),
+      memberships,
+      roles,
+      commerce,
+    ),
   };
 }
 
@@ -497,5 +504,35 @@ describe('ListOrganizations', () => {
         (item) => item.organization.id,
       ),
     ).toEqual([lumen]);
+  });
+});
+
+describe('GetAdminOrganization', () => {
+  it('gives the list item with members by role and the revenue collected', async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    context.commerce.revenue.set(organizationId, [{ currency: 'EUR', amount: 8700, payments: 3 }]);
+    const detail = await context.detail.execute(organizationId);
+    expect(detail.organization.id).toBe(organizationId);
+    expect(detail.owner).toEqual({ accountId: 'usr_ada', email: 'usr_ada@example.com' });
+    expect(detail.memberCount).toBe(2);
+    expect(detail.commerce).toEqual({ status: 'FREE', primaryOffer: null, mrr: [] });
+    expect(detail.membersByRole).toEqual([
+      { roleId: BUILT_IN_ROLE_IDS.owner, name: 'Owner', count: 1 },
+      { roleId: BUILT_IN_ROLE_IDS.member, name: 'Member', count: 1 },
+    ]);
+    expect(detail.revenue).toEqual([{ currency: 'EUR', amount: 8700, payments: 3 }]);
+  });
+
+  it('does not find an unknown or deleted organization', async () => {
+    const context = setup();
+    const [acme] = await threeOrganizations(context);
+    await context.remove.execute({ sessionToken: 'ada', organizationId: acme ?? '' });
+    await expect(context.detail.execute(acme ?? '')).rejects.toBeInstanceOf(
+      OrganizationNotFoundError,
+    );
+    await expect(
+      context.detail.execute(generateId(ORGANIZATION_ID_PREFIX, now.getTime())),
+    ).rejects.toBeInstanceOf(OrganizationNotFoundError);
   });
 });

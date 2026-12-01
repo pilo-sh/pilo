@@ -1,10 +1,11 @@
-import { and, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import { type Database, withTenantContext } from '@pilo/database';
 import type {
   AnalyticsBucket,
   CheckoutTotal,
   Money,
   OrganizationMrr,
+  OrganizationRevenue,
   RevenueBucketTotal,
   RevenueReader,
   RevenueTotal,
@@ -139,6 +140,26 @@ export class PostgresRevenueReader implements RevenueReader {
         .groupBy(billingRevenueEntries.organizationId, billingRevenueEntries.currency)
         .having(sql`sum(${billingRevenueEntries.mrrChange}) <> 0`)
         .orderBy(billingRevenueEntries.organizationId, billingRevenueEntries.currency),
+    );
+  }
+
+  organizationRevenue(organizationId: string): Promise<OrganizationRevenue[]> {
+    return withTenantContext(this.db, { organizationId }, (tx) =>
+      tx
+        .select({
+          currency: billingRevenueEntries.currency,
+          amount: sql<number>`coalesce(sum(${billingRevenueEntries.collected}), 0)::int`,
+          payments: sql<number>`count(*)::int`,
+        })
+        .from(billingRevenueEntries)
+        .where(
+          and(
+            eq(billingRevenueEntries.organizationId, organizationId),
+            gt(billingRevenueEntries.collected, 0),
+          ),
+        )
+        .groupBy(billingRevenueEntries.currency)
+        .orderBy(billingRevenueEntries.currency),
     );
   }
 }

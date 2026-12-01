@@ -20,6 +20,7 @@ export type {
   CustomerLabel as BillingCustomerLabel,
   OrganizationDirectory as BillingOrganizationDirectory,
   OrganizationMrr as BillingOrganizationMrr,
+  OrganizationRevenue as BillingOrganizationRevenue,
   PastDueSubscription as BillingPastDueSubscription,
   PersonResolver as BillingPersonResolver,
 } from './application/billing.types.js';

@@ -144,6 +144,24 @@ export const adminOrganizationResponseSchema = z.object({
   }),
 });
 
+export const adminOrganizationDetailResponseSchema = adminOrganizationResponseSchema.extend({
+  membersByRole: z
+    .array(z.object({ roleId: z.string(), name: z.string(), count: z.number().int() }))
+    .meta({ description: 'Roles held by at least one member, built-in roles first.' }),
+  revenue: z
+    .array(
+      z.object({
+        currency: z.string().meta({ example: 'EUR' }),
+        amount: z.number().int().meta({ description: 'Minor units.' }),
+        payments: z.number().int(),
+      }),
+    )
+    .meta({
+      description:
+        'Collected since the start per currency (paid purchases, first periods and paid invoices), with the payments counted. Refunds at the provider are not deducted.',
+    }),
+});
+
 export const adminOrganizationListResponseSchema = z.object({
   items: z.array(adminOrganizationResponseSchema),
   pageInfo: z.object({
@@ -346,6 +364,9 @@ export const ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(organizationRespons
 export const ORGANIZATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(organizationListResponseSchema);
 export const ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   adminOrganizationListResponseSchema,
+);
+export const ADMIN_ORGANIZATION_DETAIL_RESPONSE_OPENAPI = toOpenApiSchema(
+  adminOrganizationDetailResponseSchema,
 );
 export const MEMBER_RESPONSE_OPENAPI = toOpenApiSchema(memberResponseSchema);
 export const MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(memberListResponseSchema);

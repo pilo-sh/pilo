@@ -74,6 +74,20 @@ export interface CommerceDirectory {
   commerceOf(organizationIds: string[]): Promise<Map<string, OrganizationCommerce>>;
   // The organizations of a status: these ones, or every organization but these ones.
   scope(status: CommerceStatus): Promise<{ organizationIds: string[]; exclude: boolean }>;
+  // Collected since the start, per currency, with the number of payments.
+  revenueOf(organizationId: string): Promise<LifetimeRevenue[]>;
+}
+
+export interface LifetimeRevenue {
+  currency: string;
+  amount: number;
+  payments: number;
+}
+
+// The admin's customer detail (#215).
+export interface AdminOrganizationDetail extends AdminOrganizationItem {
+  membersByRole: { roleId: string; name: string; count: number }[];
+  revenue: LifetimeRevenue[];
 }
 
 export interface OrganizationPage {
