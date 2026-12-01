@@ -13,6 +13,7 @@ import type {
   CheckoutMode,
   CheckoutState,
   ComparablePrice,
+  RevenueEntryState,
   PriceMappingState,
   ProviderCheckout,
   ProviderSubscription,
@@ -409,6 +410,8 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
         currentPeriodEnd: period!.end,
         cancelAtPeriodEnd: false,
         currentPeriodPaid: true,
+        // The first period is paid through the checkout.
+        latestInvoice: null,
         ...this.sessionPlans.get(sessionId)!,
       });
     } else {
@@ -416,13 +419,25 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
     }
   }
 
-  // The provider renews: the next period is paid, on the plan scheduled for it if any.
-  renew(subscriptionId: string, period: { start: Date; end: Date }, paid = true) {
+  // The provider renews: the next period is paid, on the plan scheduled for it if any, with an
+  // invoice of `amountPaid` (minor units, EUR).
+  renew(
+    subscriptionId: string,
+    period: { start: Date; end: Date },
+    paid = true,
+    amountPaid = 2900,
+  ) {
     Object.assign(this.subscriptions.get(subscriptionId)!, {
       status: 'active',
       currentPeriodStart: period.start,
       currentPeriodEnd: period.end,
       currentPeriodPaid: paid,
+      latestInvoice: {
+        externalInvoiceId: `in_${subscriptionId}_${period.start.getTime()}`,
+        paid,
+        amountPaid: paid ? amountPaid : 0,
+        currency: 'EUR',
+      },
       ...this.scheduled.get(subscriptionId),
     });
     this.scheduled.delete(subscriptionId);
@@ -483,6 +498,8 @@ export class InMemorySales implements SalesStore {
   readonly purchases = new Map<string, BillingPurchaseState>();
   readonly subscriptions = new Map<string, BillingSubscriptionState>();
   readonly actions = new Map<string, ScheduledActionState>();
+  // The revenue journal, by deduplication key.
+  readonly revenue = new Map<string, RevenueEntryState>();
 
   forOrganization<T>(organizationId: string, work: (sales: OrganizationSales) => Promise<T>) {
     const ofOrganization = (state: { organizationId: string } | undefined) =>
@@ -601,6 +618,13 @@ export class InMemorySales implements SalesStore {
               state.billingSubscriptionId === billingSubscriptionId && state.status === 'PENDING',
           )
           .map((state) => ScheduledAction.restore(state)),
+      recordRevenue: async (entries) => {
+        for (const entry of entries) {
+          if (!this.revenue.has(entry.deduplicationKey)) {
+            this.revenue.set(entry.deduplicationKey, { ...entry });
+          }
+        }
+      },
       saveAction: async (action) => {
         this.actions.set(action.id, action.toState());
       },

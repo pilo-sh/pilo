@@ -3,6 +3,7 @@ import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, JOB_RUNNER, type JobQueue, type JobRunner } from '@pilo/jobs';
 import {
   BILLING_CATALOG_FULFILMENT,
+  BILLING_CATALOG_PRICES,
   BILLING_PROVIDERS_REGISTRY,
   BILLING_SETTINGS_REPOSITORY,
   PAYMENT_GRACE_JOB,
@@ -17,6 +18,7 @@ import type {
   BillingProvidersRegistry,
   BillingSettingsRepository,
   CatalogFulfilment,
+  CatalogPrices,
   PriceMappingRepository,
   ProviderConfigurationRepository,
   SalesStore,
@@ -30,8 +32,8 @@ import { SyncSubscription } from './application/sync-subscription.js';
 import { billingInfrastructureProviders } from './billing.providers.js';
 
 // Worker side: processes the webhook inbox by Platform event kind, subscription syncs and
-// expired payment graces. BILLING_CATALOG_FULFILMENT (catalog) is provided by apps/worker
-// bridges.
+// expired payment graces. BILLING_CATALOG_FULFILMENT and BILLING_CATALOG_PRICES (catalog) are
+// provided by apps/worker bridges.
 @Module({
   providers: [
     ...billingInfrastructureProviders(),
@@ -54,7 +56,9 @@ import { billingInfrastructureProviders } from './billing.providers.js';
         store: SalesStore,
         catalog: CatalogFulfilment,
         lifecycle: SubscriptionLifecycle,
-      ) => new SyncCheckout({ configurations, registry, cipher, store, catalog, lifecycle }),
+        prices: CatalogPrices,
+      ) =>
+        new SyncCheckout({ configurations, registry, cipher, store, catalog, lifecycle, prices }),
       inject: [
         PROVIDER_CONFIGURATION_REPOSITORY,
         BILLING_PROVIDERS_REGISTRY,
@@ -62,6 +66,7 @@ import { billingInfrastructureProviders } from './billing.providers.js';
         SALES_STORE,
         BILLING_CATALOG_FULFILMENT,
         SubscriptionLifecycle,
+        BILLING_CATALOG_PRICES,
       ],
     },
     {
@@ -73,7 +78,17 @@ import { billingInfrastructureProviders } from './billing.providers.js';
         store: SalesStore,
         lifecycle: SubscriptionLifecycle,
         mappings: PriceMappingRepository,
-      ) => new SyncSubscription({ configurations, registry, cipher, store, lifecycle, mappings }),
+        prices: CatalogPrices,
+      ) =>
+        new SyncSubscription({
+          configurations,
+          registry,
+          cipher,
+          store,
+          lifecycle,
+          mappings,
+          prices,
+        }),
       inject: [
         PROVIDER_CONFIGURATION_REPOSITORY,
         BILLING_PROVIDERS_REGISTRY,
@@ -81,6 +96,7 @@ import { billingInfrastructureProviders } from './billing.providers.js';
         SALES_STORE,
         SubscriptionLifecycle,
         PRICE_MAPPING_REPOSITORY,
+        BILLING_CATALOG_PRICES,
       ],
     },
     {
@@ -91,13 +107,15 @@ import { billingInfrastructureProviders } from './billing.providers.js';
         cipher: SecretCipher,
         store: SalesStore,
         lifecycle: SubscriptionLifecycle,
-      ) => new ExpirePaymentGrace({ configurations, registry, cipher, store, lifecycle }),
+        prices: CatalogPrices,
+      ) => new ExpirePaymentGrace({ configurations, registry, cipher, store, lifecycle, prices }),
       inject: [
         PROVIDER_CONFIGURATION_REPOSITORY,
         BILLING_PROVIDERS_REGISTRY,
         SECRET_CIPHER,
         SALES_STORE,
         SubscriptionLifecycle,
+        BILLING_CATALOG_PRICES,
       ],
     },
     {

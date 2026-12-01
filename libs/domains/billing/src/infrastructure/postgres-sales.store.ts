@@ -18,6 +18,7 @@ import {
   billingCheckouts,
   billingCustomers,
   billingPurchases,
+  billingRevenueEntries,
   billingScheduledActions,
   billingSubscriptions,
 } from './billing.schema.js';
@@ -302,6 +303,11 @@ export class PostgresSalesStore implements SalesStore {
               ),
             )
         ).map((row) => ScheduledAction.restore(row)),
+      recordRevenue: async (entries) => {
+        if (entries.length > 0) {
+          await tx.insert(billingRevenueEntries).values(entries).onConflictDoNothing();
+        }
+      },
       saveAction: async (action) => {
         const { id, ...state } = action.toState();
         await tx

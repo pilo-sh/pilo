@@ -1,8 +1,11 @@
 import type { SecretCipher } from '@pilo/encryption';
+import { subscriptionRevenue } from '../domain/revenue.js';
 import { providerFor } from './provider-for.js';
+import { pricesOf, revenueEntries } from './revenue-journal.js';
 import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
 import type {
   BillingProvidersRegistry,
+  CatalogPrices,
   Clock,
   PaymentGraceJob,
   ProviderConfigurationRepository,
@@ -22,6 +25,7 @@ export class ExpirePaymentGrace {
       cipher: SecretCipher;
       store: SalesStore;
       lifecycle: SubscriptionLifecycle;
+      prices: CatalogPrices;
       clock?: Clock;
     },
   ) {}
@@ -46,11 +50,13 @@ export class ExpirePaymentGrace {
     }
     const provider = providerFor(registry, cipher, configuration);
     const now = this.deps.clock?.() ?? new Date();
+    const priceOf = await pricesOf(this.deps.prices, [state.catalogPriceId]);
 
     // 1. What the provider says now: recovered or ended in the meantime?
     const current = await provider.retrieveSubscription(state.externalSubscriptionId);
     const first = await store.forOrganization(input.organizationId, async (sales) => {
       const subscription = (await sales.findSubscription(state.id))!;
+      const before = subscription.toState();
       const effects = subscription.converge(current, now);
       const action = (await sales.findAction(input.actionId))!;
       if (subscription.status !== 'PAST_DUE') {
@@ -60,6 +66,18 @@ export class ExpirePaymentGrace {
       }
       await sales.saveSubscription(subscription);
       await sales.saveAction(action);
+      await sales.recordRevenue(
+        revenueEntries(
+          subscriptionRevenue({
+            before,
+            after: subscription.toState(),
+            effects,
+            invoice: current.latestInvoice,
+            priceOf,
+            now,
+          }),
+        ),
+      );
       return { subscription, effects };
     });
     await lifecycle.apply(input.organizationId, first.subscription, first.effects);
@@ -73,11 +91,24 @@ export class ExpirePaymentGrace {
     });
     const second = await store.forOrganization(input.organizationId, async (sales) => {
       const subscription = (await sales.findSubscription(state.id))!;
+      const before = subscription.toState();
       const effects = subscription.converge(ended, now);
       const action = (await sales.findAction(input.actionId))!;
       action.done(now);
       await sales.saveSubscription(subscription);
       await sales.saveAction(action);
+      await sales.recordRevenue(
+        revenueEntries(
+          subscriptionRevenue({
+            before,
+            after: subscription.toState(),
+            effects,
+            invoice: ended.latestInvoice,
+            priceOf,
+            now,
+          }),
+        ),
+      );
       return { subscription, effects };
     });
     await lifecycle.apply(input.organizationId, second.subscription, second.effects);

@@ -18,6 +18,8 @@ export const BILLING_CONSTRAINTS = {
   uniqueSubscriptionCatalog: 'billing_subscriptions_catalog_unique',
   uniqueActionKey: 'billing_scheduled_actions_key_unique',
   actionSubscriptionIndex: 'billing_scheduled_actions_subscription_idx',
+  uniqueRevenueKey: 'billing_revenue_entries_key_unique',
+  revenueOccurredIndex: 'billing_revenue_entries_occurred_idx',
 } as const;
 
 export const BILLING_POLICIES = {
@@ -26,6 +28,7 @@ export const BILLING_POLICIES = {
   purchases: 'billing_purchases_tenant_isolation',
   subscriptions: 'billing_subscriptions_tenant_isolation',
   actions: 'billing_scheduled_actions_tenant_isolation',
+  revenue: 'billing_revenue_entries_tenant_isolation',
 } as const;
 
 export const BILLING_SETTINGS_ROW_ID = 1;

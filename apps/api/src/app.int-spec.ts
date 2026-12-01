@@ -10,6 +10,7 @@ import {
 import { NestFactory } from '@nestjs/core';
 import {
   BILLING_CATALOG_FULFILMENT,
+  BILLING_CATALOG_PRICES,
   type BillingCatalogFulfilment,
   BillingWorkerModule,
 } from '@pilo/billing';
@@ -18,6 +19,7 @@ import {
   CatalogWorkerModule,
   ChangeBillingSubscription,
   EndBillingSubscription,
+  FindPrice,
   RecordBillingPurchase,
   StartBillingSubscription,
 } from '@pilo/catalog';
@@ -39,6 +41,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
+import { CatalogBillingPrices } from './bridges/catalog-billing-prices.js';
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
 // The tests' main key holds every runtime scope; the negative suite narrows it.
@@ -400,6 +403,22 @@ describe('Platform API', () => {
   // Verification codes are emailed by the worker: tests read them from the queued email job.
   const latestCode = async (email: string) =>
     (await latestEmail('email_verification_code', email))?.code ?? '';
+  // An organization's revenue journal: [kind, currency, collected, MRR change], sorted.
+  const revenueOf = async (organizationId: string) =>
+    (
+      await pool.query(
+        `select kind, currency, collected, mrr_change from billing_revenue_entries
+         where organization_id = $1`,
+        [organizationId],
+      )
+    ).rows
+      .map((row: { kind: string; currency: string; collected: number; mrr_change: number }) => [
+        row.kind,
+        row.currency,
+        row.collected,
+        row.mrr_change,
+      ])
+      .toSorted();
   const http = () => request(app.getHttpServer());
   const configureOAuthProvider = (provider: string, overrides: object = {}) =>
     http()
@@ -4135,8 +4154,13 @@ describe('Platform API', () => {
               ChangeBillingSubscription,
             ],
           },
+          {
+            provide: BILLING_CATALOG_PRICES,
+            useFactory: (findPrice: FindPrice) => new CatalogBillingPrices(findPrice),
+            inject: [FindPrice],
+          },
         ],
-        exports: [BILLING_CATALOG_FULFILMENT],
+        exports: [BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES],
       })
       // oxlint-disable-next-line typescript/no-extraneous-class
       class TestWorkerBridges {}
@@ -4287,6 +4311,7 @@ describe('Platform API', () => {
         .get(`/v1/admin/organizations/${z.organizationId}/commerce`)
         .set(admin)
         .expect(200);
+      expect(await revenueOf(z.organizationId)).toEqual([['PURCHASE_PAID', 'EUR', 2000, 0]]);
       // Paid through the provider: refunded there, never with the admin's refund route.
       expect(owned.body.purchases).toEqual([expect.objectContaining({ management: 'BILLING' })]);
       const ledger = await http()
@@ -4357,6 +4382,8 @@ describe('Platform API', () => {
         object: 'invoice',
         status: invoice,
         amount_due: 2900,
+        amount_paid: invoice === 'paid' ? 2900 : 0,
+        currency: 'eur',
       };
       subscription.items = stripeSubscription(
         id,
@@ -4502,6 +4529,16 @@ describe('Platform API', () => {
       expect(
         inbox.body.items.every((event: { status: string }) => event.status === 'PROCESSED'),
       ).toBe(true);
+      // The revenue journal (#181): the first period, the recovered renewal, the cancellation
+      // and the end, once each whatever the replays.
+      expect(await revenueOf(z.organizationId)).toEqual(
+        [
+          ['SUBSCRIPTION_STARTED', 'EUR', 2900, 2900],
+          ['SUBSCRIPTION_PAID', 'EUR', 2900, 0],
+          ['SUBSCRIPTION_CANCELED', 'EUR', 0, 0],
+          ['SUBSCRIPTION_ENDED', 'EUR', 0, -2900],
+        ].toSorted(),
+      );
     });
 
     it('ends a subscription never paid again once grace expires, provider first', async () => {

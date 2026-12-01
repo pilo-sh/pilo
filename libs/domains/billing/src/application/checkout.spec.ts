@@ -142,6 +142,7 @@ async function setup() {
     store,
     catalog,
     lifecycle,
+    prices: catalogPrices,
     clock,
   });
   const syncSubscription = new SyncSubscription({
@@ -151,6 +152,7 @@ async function setup() {
     store,
     lifecycle,
     mappings,
+    prices: catalogPrices,
     clock,
   });
   const providerEvent = (externalObjectId: string, kind: WebhookEventKind) =>
@@ -206,6 +208,7 @@ async function setup() {
       cipher,
       store,
       lifecycle,
+      prices: catalogPrices,
       clock,
     }),
     // A provider event about a subscription (renewal, failure, end), as the inbox keeps it.
@@ -719,6 +722,117 @@ describe('plan changes (D4)', () => {
     await expect(context.subscriptionEvent('sub_cs_1')).rejects.toThrow(
       ProviderPriceNotMappedError,
     );
+  });
+});
+
+// The revenue journal (#181): [kind, currency, collected, MRR change], in the order recorded.
+const journal = (context: Awaited<ReturnType<typeof setup>>) =>
+  [...context.store.revenue.values()].map((entry) => [
+    entry.kind,
+    entry.currency,
+    entry.collected,
+    entry.mrrChange,
+  ]);
+
+describe('revenue journal (#181)', () => {
+  it('records a paid purchase once, whatever the events', async () => {
+    const context = await setup();
+    await context.create.execute(buy);
+    context.world.pay('cs_1');
+    await context.event('cs_1');
+    await context.event('cs_1');
+    expect(journal(context)).toEqual([['PURCHASE_PAID', 'EUR', 2000, 0]]);
+    expect([...context.store.revenue.values()][0]).toMatchObject({
+      organizationId: 'org_1',
+      billingPurchaseId: expect.stringMatching(/^bpu_/),
+      billingSubscriptionId: null,
+      id: expect.stringMatching(/^bre_/),
+    });
+  });
+
+  it('follows a subscription: start, paid renewal, cancellation, end', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    current = SECOND.start;
+    context.world.renew('sub_cs_1', SECOND);
+    await context.subscriptionEvent('sub_cs_1');
+    // Replays record nothing more.
+    await context.subscriptionEvent('sub_cs_1');
+    await context.event('cs_1');
+    await context.cancel.execute({
+      sessionToken: 'ada',
+      organizationId: 'org_1',
+      subscriptionId: subscription.id,
+    });
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    current = SECOND.end;
+    context.world.subscriptions.get('sub_cs_1')!.status = 'ended';
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(journal(context)).toEqual([
+      ['SUBSCRIPTION_STARTED', 'EUR', 2900, 2900],
+      ['SUBSCRIPTION_PAID', 'EUR', 2900, 0],
+      ['SUBSCRIPTION_CANCELED', 'EUR', 0, 0],
+      ['SUBSCRIPTION_ENDED', 'EUR', 0, -2900],
+    ]);
+    expect(
+      [...context.store.revenue.values()].every(
+        (entry) => entry.billingSubscriptionId === subscription.id,
+      ),
+    ).toBe(true);
+    expect([...context.store.revenue.values()][1]?.externalInvoiceId).toBe(
+      `in_sub_cs_1_${SECOND.start.getTime()}`,
+    );
+  });
+
+  it('records nothing for a renewal not paid yet, and the end of an exhausted grace', async () => {
+    const context = await setup();
+    await subscribed(context);
+    current = day('2026-11-05');
+    context.world.renew('sub_cs_1', SECOND, false);
+    context.world.failRenewal('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    const [action] = [...context.store.actions.values()];
+    current = day('2026-11-08');
+    await context.grace.execute({ organizationId: 'org_1', actionId: action!.id });
+    await context.grace.execute({ organizationId: 'org_1', actionId: action!.id });
+    expect(journal(context)).toEqual([
+      ['SUBSCRIPTION_STARTED', 'EUR', 2900, 2900],
+      ['SUBSCRIPTION_ENDED', 'EUR', 0, -2900],
+    ]);
+  });
+
+  it('records plan changes as MRR moves: now, at the renewal, by quantity', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    context.catalog.changeAnswers.set('prc_team', UPGRADE);
+    await context.change.execute({
+      ...subscribe,
+      subscriptionId: subscription.id,
+      priceId: 'prc_team',
+      effective: 'NEXT_PERIOD',
+    });
+    await context.subscriptionEvent('sub_cs_1');
+    current = SECOND.start;
+    context.world.renew('sub_cs_1', SECOND, true, 9900);
+    await context.subscriptionEvent('sub_cs_1');
+    context.catalog.changeAnswers.set('prc_team', { ...UPGRADE, quantity: 3 });
+    current = day('2026-11-10');
+    await context.change.execute({
+      ...subscribe,
+      subscriptionId: subscription.id,
+      priceId: 'prc_team',
+      quantity: 3,
+    });
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(journal(context)).toEqual([
+      ['SUBSCRIPTION_STARTED', 'EUR', 2900, 2900],
+      ['SUBSCRIPTION_CHANGED', 'EUR', 0, 7000],
+      ['SUBSCRIPTION_PAID', 'EUR', 9900, 0],
+      ['SUBSCRIPTION_CHANGED', 'EUR', 0, 19_800],
+    ]);
   });
 });
 

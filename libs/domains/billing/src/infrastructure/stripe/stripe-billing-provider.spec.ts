@@ -176,9 +176,23 @@ describe('Stripe behind the BillingProvider port', () => {
     await expect(read()).resolves.toMatchObject({ status: 'active', currentPeriodPaid: false });
     expect(String(fetch.mock.calls[0]?.[0])).toContain('expand');
     fetch.mockResolvedValueOnce(
-      json(subscription({ id: 'in_1', status: 'paid', amount_due: 2900 })),
+      json(
+        subscription({
+          id: 'in_1',
+          status: 'paid',
+          amount_due: 2900,
+          amount_paid: 2900,
+          currency: 'eur',
+        }),
+      ),
     );
-    await expect(read()).resolves.toMatchObject({ currentPeriodPaid: true });
+    // What was collected, for the revenue journal.
+    await expect(read()).resolves.toMatchObject({
+      currentPeriodPaid: true,
+      latestInvoice: { externalInvoiceId: 'in_1', paid: true, amountPaid: 2900, currency: 'EUR' },
+    });
+    fetch.mockResolvedValueOnce(json(subscription(null)));
+    await expect(read()).resolves.toMatchObject({ latestInvoice: null });
   });
 
   it('keeps Stripe messages inside: only the error kind leaves', async () => {

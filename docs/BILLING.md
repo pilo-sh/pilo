@@ -250,6 +250,27 @@ POST /v1/organizations/{id}/billing/portal   (session, billing.manage)   → 200
 - **Configuration propre à Platform**, jamais celle du compte par défaut : l'adapter Stripe crée puis réutilise une configuration reconnue par ses métadonnées (une par mode de résiliation, selon `cancellationTiming`) : moyens de paiement, factures, coordonnées de facturation, résiliation ; **pas de changement d'offre**. Si le compte n'avait encore aucune configuration de portail, Stripe fait de la première celle par défaut du compte (constaté sur le sandbox) : les liens de portail générés depuis le tableau de bord n'offrent alors pas non plus de changement d'offre, ce qui va dans le même sens. Les changements passent par `/change` (§ 5.5), pour que les règles du catalogue (groupe `SINGLE`, révisions, moment, différentiel) s'appliquent toujours : le prestataire ne permet jamais une transition que le catalogue refuserait.
 - Plusieurs prestataires par organisation (routage par marché, #58) feront du portail une ressource par relation financière plutôt que par organisation.
 
+### 5.8 Journal des revenus (#181)
+
+Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à partir d'un **journal en ajout seul**, `billing_revenue_entries`. L'état courant des abonnements ne suffit pas : il écrase l'ancien plan et ne garde ni les renouvellements payés ni les dates de résiliation.
+
+- **Écriture** : une ligne est écrite dans la même transaction que la transition confirmée par le prestataire qu'elle enregistre, au plus une fois par clé de déduplication. Un webhook rejoué ou un job relancé ne compte jamais deux fois.
+- **Lignes du journal** :
+
+| Ligne | Encaissé | Variation de MRR | Clé |
+|---|---|---|---|
+| `PURCHASE_PAID` | montant du checkout | 0 | `purchase:<achat billing>` |
+| `SUBSCRIPTION_STARTED` | première période, payée par le checkout | + MRR du plan | `started:<abonnement>` |
+| `SUBSCRIPTION_PAID` | montant payé de la facture (renouvellement, changement facturé tout de suite) | 0 | `invoice:<facture du prestataire>` |
+| `SUBSCRIPTION_CHANGED` | 0 | MRR après − MRR avant (deux lignes si la devise change) | `changed:<abonnement>:<instant>` |
+| `SUBSCRIPTION_CANCELED` | 0 | 0 : l'abonnement court jusqu'à la fin de sa période | `canceled:<abonnement>:<fin de période>` |
+| `SUBSCRIPTION_ENDED` | 0 | − MRR du plan | `ended:<abonnement>` |
+
+- **MRR d'un plan** : le prix du catalogue × la quantité, ramené au mois : un prix mensuel compte tel quel, un prix annuel est divisé par 12, un prix tous les N mois par N. Le résultat est en unités mineures par mois, arrondi. Un abonnement en retard de paiement garde son MRR pendant sa grâce, jusqu'à sa fin.
+- **Devises** : chaque ligne porte sa devise ISO 4217 et aucun montant n'est converti.
+- **Hors journal** : les achats et abonnements attribués par l'admin sans paiement. Les remboursements chez le prestataire n'y sont pas encore, puisque billing ne les observe pas encore (§ 5.6) ; ils y entreront avec cette observation.
+- **Lecture** : la route de lecture des analytics vient dans une étape suivante.
+
 ## 6. Webhooks
 
 ```text
@@ -339,7 +360,8 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 billing_provider_configurations (secrets chiffrés), billing_settings,                 
 billing_price_mappings                                                        données d'instance
 billing_customers, billing_checkouts, billing_purchases,
-billing_subscriptions, billing_scheduled_actions, billing_payments            par organisation (RLS forcée)
+billing_subscriptions, billing_scheduled_actions, billing_payments,
+billing_revenue_entries                                                       par organisation (RLS forcée)
 billing_webhook_events                                                         instance (avant de connaître l'organisation)
 ```
 
