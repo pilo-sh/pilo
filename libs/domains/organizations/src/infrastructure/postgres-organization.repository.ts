@@ -1,11 +1,14 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, ilike, isNull, lt, sql } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
   withTenantContext,
 } from '@pilo-platform/database';
+import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import type {
   MemberAccess,
+  OrganizationListCriteria,
+  OrganizationListing,
   OrganizationRepository,
   OrganizationSummary,
 } from '../application/organizations.types.js';
@@ -94,6 +97,66 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     );
   }
 
+  list(criteria: OrganizationListCriteria): Promise<OrganizationListing[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const members = tx
+        .select({ value: count() })
+        .from(organizationMemberships)
+        .where(eq(organizationMemberships.organizationId, organizations.id));
+      const owner = tx
+        .select({ accountId: organizationMemberships.accountId })
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, organizations.id),
+            eq(organizationMemberships.roleId, BUILT_IN_ROLE_IDS.owner),
+          ),
+        )
+        .orderBy(asc(organizationMemberships.createdAt), asc(organizationMemberships.id))
+        .limit(1);
+      const rows = await tx
+        .select({
+          organization: organizations,
+          ownerAccountId: sql<string | null>`(${owner})`,
+          memberCount: sql<number>`(${members})::int`,
+        })
+        .from(organizations)
+        .where(
+          and(
+            isNull(organizations.deletedAt),
+            criteria.before === undefined ? undefined : lt(organizations.id, criteria.before),
+            criteria.organizationId === undefined
+              ? undefined
+              : eq(organizations.id, criteria.organizationId),
+            criteria.nameContains === undefined
+              ? undefined
+              : ilike(organizations.name, `%${escapeLike(criteria.nameContains)}%`),
+            criteria.ownerAccountId === undefined
+              ? undefined
+              : exists(
+                  tx
+                    .select({ id: organizationMemberships.id })
+                    .from(organizationMemberships)
+                    .where(
+                      and(
+                        eq(organizationMemberships.organizationId, organizations.id),
+                        eq(organizationMemberships.accountId, criteria.ownerAccountId),
+                        eq(organizationMemberships.roleId, BUILT_IN_ROLE_IDS.owner),
+                      ),
+                    ),
+                ),
+          ),
+        )
+        .orderBy(desc(organizations.id))
+        .limit(criteria.limit);
+      return rows.map((row) => ({
+        organization: toOrganization(row.organization),
+        ownerAccountId: row.ownerAccountId,
+        memberCount: row.memberCount,
+      }));
+    });
+  }
+
   private async accesses(
     tx: DatabaseTransaction,
     accountId: string,
@@ -118,4 +181,9 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
       role: toRole(row.role),
     }));
   }
+}
+
+// `%`, `_` and backslashes in a searched name match themselves.
+function escapeLike(value: string): string {
+  return value.replaceAll(/[\\%_]/g, (character) => `\\${character}`);
 }

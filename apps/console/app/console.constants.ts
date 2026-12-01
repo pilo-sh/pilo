@@ -844,12 +844,6 @@ export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> =
   WAITLIST: 'warning',
 };
 
-// An organization's id as the API gives it (libs/shared/ids, ID_PATTERN): opened only by its exact
-// id.
-export const ORGANIZATION_ID_PATTERN = /^org_[0-9a-hjkmnp-tv-z]{26}$/;
-// The organizations an admin opened lately, kept in this browser only (per admin), newest first.
-export const RECENT_ORGANIZATIONS_STORAGE_KEY = 'console_recent_organizations';
-export const RECENT_ORGANIZATIONS_MAX = 8;
 export const ORGANIZATION_TABS: readonly PageTab[] = [
   { id: 'commerce', route: 'customerOrganization' },
   { id: 'credits', route: 'customerOrganizationCredits' },

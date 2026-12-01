@@ -1726,22 +1726,8 @@
   },
   "customerOrganizations": {
     "title": "Organizations",
-    "lead": "Open an organization by its id to see what it has: offers, credits and their history.",
-    "id": "Organization id",
-    "open": "Open",
-    "openOne": "Open {id}",
-    "hint": "Copy it from your backend, a support ticket or a webhook. Recently opened organizations stay below, in this browser.",
-    "idInvalid": "An organization id is org_ followed by 26 letters and digits.",
-    "recent": "Recently opened",
-    "columns": {
-      "organization": "Organization",
-      "primaryOffer": "Primary offer",
-      "opened": "Opened"
-    },
-    "offerRevision": "{name} · revision {revision}",
+    "lead": "Every organization of your product, newest first. Open one to see its offers, credits and their history.",
     "noPrimaryOffer": "No primary offer",
-    "today": "Today, {time}",
-    "yesterday": "Yesterday",
     "primaryOffer": "Primary offer",
     "primaryOrigin": {
       "subscription": "{name} · revision {revision} · from a subscription",
@@ -1753,7 +1739,17 @@
       "ledger": "Ledger"
     },
     "recordPurchase": "Record a purchase",
-    "subscribe": "Subscribe"
+    "subscribe": "Subscribe",
+    "search": "Search by name, owner email or id",
+    "find": "Search",
+    "searchInvalid": "Type an organization id, an email address or part of a name.",
+    "none": "No organization yet. They appear here when people create them in your product.",
+    "noMatch": "No organization matches « {query} ».",
+    "personal": "Personal",
+    "noOwner": "No owner",
+    "members": "{count} member | {count} members",
+    "newestFirst": "Newest first.",
+    "loadMore": "Load more"
   },
   "organizationCommerce": {
     "entitlements": {

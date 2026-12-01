@@ -4,6 +4,7 @@ import type {
   InvitationView,
   MemberAccess,
   MemberView,
+  OrganizationPage,
   PermissionCatalog,
 } from '../../application/organizations.types.js';
 import {
@@ -37,6 +38,7 @@ import type { Role } from '../../domain/role.js';
 import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
   AccessRequestResponse,
+  AdminOrganizationListResponse,
   InvitationResponse,
   MemberResponse,
   OrganizationResponse,
@@ -58,6 +60,18 @@ export function toOrganizationResponse(access: MemberAccess): OrganizationRespon
     membershipId: access.membership.id,
     role: { id: access.role.id, name: roleName },
     permissions: access.role.permissions,
+  };
+}
+
+export function toAdminOrganizationListResponse(
+  page: OrganizationPage,
+): AdminOrganizationListResponse {
+  return {
+    items: page.items.map(({ organization, owner, memberCount }) => {
+      const { id, kind, name, createdAt } = organization.toState();
+      return { id, kind, name, owner, memberCount, createdAt: createdAt.toISOString() };
+    }),
+    pageInfo: { nextCursor: page.next },
   };
 }
 

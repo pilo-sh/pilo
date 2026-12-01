@@ -8,24 +8,6 @@ import type {
   StatusTone,
 } from '~/console.types';
 
-// When an organization was opened: the time today, « yesterday », a short day before.
-export function openedWhen(
-  openedAt: string,
-  locale: string,
-  words: { today: (time: string) => string; yesterday: string },
-  now = new Date(),
-): string {
-  const at = new Date(openedAt);
-  if (at.toDateString() === now.toDateString()) {
-    return words.today(new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(at));
-  }
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  return at.toDateString() === yesterday.toDateString()
-    ? words.yesterday
-    : shortDay(at, locale, now);
-}
-
 // A period, « 1 Nov – 1 Dec 2026 », its year once.
 export function periodLabel(start: string, end: string | null, locale: string): string {
   const format = new Intl.DateTimeFormat(locale, {
@@ -122,4 +104,13 @@ export function groupHolder(
   );
   const holder = subscription?.offer.name ?? purchase?.offer.name;
   return holder ? { group: group.name, holder, subscription } : undefined;
+}
+
+// The two letters of an organization's tile: its name's first two words, or its owner's email.
+export function organizationInitials(name: string | null, email: string | undefined): string {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1) {
+    return `${words[0]?.charAt(0)}${words[1]?.charAt(0)}`.toUpperCase();
+  }
+  return (words[0] ?? email ?? '?').slice(0, 2).toUpperCase();
 }

@@ -28,6 +28,42 @@ export interface MemberAccess {
   role: Role;
 }
 
+// Criteria of the admin's list of every organization of the instance (newest first).
+export interface OrganizationListCriteria {
+  // Only organizations created before this one (its id), for the next page.
+  before?: string;
+  limit: number;
+  organizationId?: string;
+  // Organizations this account owns.
+  ownerAccountId?: string;
+  // Part of the name, without case.
+  nameContains?: string;
+}
+
+export interface OrganizationListing {
+  organization: Organization;
+  // The oldest owner: an organization always has at least one.
+  ownerAccountId: string | null;
+  memberCount: number;
+}
+
+export interface OrganizationOverview extends Omit<OrganizationListing, 'ownerAccountId'> {
+  owner: { accountId: string; email: string } | null;
+}
+
+export interface OrganizationPage {
+  items: OrganizationOverview[];
+  // Id to pass as `before` for the next page; null on the last one.
+  next: string | null;
+}
+
+export interface ListOrganizationsInput {
+  // An organization id, an owner's email address, or part of a name.
+  query?: string;
+  before?: string;
+  limit?: number;
+}
+
 export interface OrganizationRepository {
   // Organizations (not deleted) the account belongs to, oldest first.
   listForAccount(accountId: string): Promise<MemberAccess[]>;
@@ -43,6 +79,8 @@ export interface OrganizationRepository {
   // Same, at most once per account: false when one was already created automatically.
   createAutomatically(organization: Organization, owner: Membership): Promise<boolean>;
   save(organization: Organization): Promise<void>;
+  // Every organization of the instance (not deleted), across tenants: admin reads only.
+  list(criteria: OrganizationListCriteria): Promise<OrganizationListing[]>;
 }
 
 // Memberships of one organization, locked for the duration of a change so that concurrent
