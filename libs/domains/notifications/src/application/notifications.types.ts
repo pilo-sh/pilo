@@ -67,6 +67,14 @@ export interface OutgoingEmail {
   variables: EmailVariables;
 }
 
+// What the delivery job stores (#88): the email's type in clear, for operations; its recipient,
+// locale and variables (verification codes, reset and invitation links…) sealed with the
+// instance key, so that the job table, its backups and exports never hold them in clear.
+export interface EmailDeliveryJob {
+  type: EmailType;
+  sealed: string;
+}
+
 export interface EffectiveEmailTemplate extends EmailTemplateContent {
   type: EmailType;
   locale: string;

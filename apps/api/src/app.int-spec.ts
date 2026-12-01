@@ -22,7 +22,7 @@ import {
   StartBillingSubscription,
 } from '@pilo/catalog';
 import { DatabaseModule } from '@pilo/database';
-import { EncryptionModule } from '@pilo/encryption';
+import { AesGcmSecretCipher, EncryptionModule } from '@pilo/encryption';
 import { JobsModule } from '@pilo/jobs';
 import { Pool } from 'pg';
 import request from 'supertest';
@@ -373,23 +373,33 @@ describe('Platform API', () => {
   let apiKeyId: string;
   const pool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
 
-  const deliveryJobs = async () => {
-    const { rows } = await pool.query(
-      `select data from pgboss.job where name = 'notifications.deliver-email' order by created_on`,
-    );
-    return rows.map((row: { data: unknown }) => row.data);
-  };
-  // Verification codes are emailed by the worker: tests read them from the queued email job.
-  const latestCode = async (email: string) => {
+  // Email jobs hold their recipient and variables sealed with the instance key (#88): tests open
+  // them with the key of configFor.
+  const jobCipher = new AesGcmSecretCipher(Buffer.alloc(32, 9));
+  const deliveryJobs = async (type?: string) => {
     const { rows } = await pool.query(
       `select data from pgboss.job
-       where name = 'notifications.deliver-email' and data->>'type' = 'email_verification_code'
-         and data->>'to' = $1
-       order by created_on desc limit 1`,
-      [email],
+       where name = 'notifications.deliver-email' and ($1::text is null or data->>'type' = $1)
+       order by created_on`,
+      [type ?? null],
     );
-    return (rows[0]?.data as { variables: { code: string } } | undefined)?.variables.code ?? '';
+    return rows.map((row: { data: { type: string; sealed: string } }) =>
+      Object.assign(
+        { type: row.data.type },
+        JSON.parse(jobCipher.decrypt(row.data.sealed)) as {
+          to: string;
+          locale?: string;
+          variables: Record<string, string>;
+        },
+      ),
+    );
   };
+  // Variables of the latest queued email of a type to an address.
+  const latestEmail = async (type: string, to: string) =>
+    (await deliveryJobs(type)).findLast((job) => job.to === to)?.variables;
+  // Verification codes are emailed by the worker: tests read them from the queued email job.
+  const latestCode = async (email: string) =>
+    (await latestEmail('email_verification_code', email))?.code ?? '';
   const http = () => request(app.getHttpServer());
   const configureOAuthProvider = (provider: string, overrides: object = {}) =>
     http()
@@ -410,13 +420,7 @@ describe('Platform API', () => {
   const requestReset = (email = 'ada@example.com') =>
     http().post('/v1/auth/password-reset').set(visitor()).send({ email });
   const latestResetToken = async () => {
-    const { rows } = await pool.query(
-      `select data from pgboss.job
-       where name = 'notifications.deliver-email' and data->>'type' = 'password_reset'
-       order by created_on desc limit 1`,
-    );
-    const url = (rows[0]?.data as { variables: { resetUrl: string } } | undefined)?.variables
-      .resetUrl;
+    const url = (await deliveryJobs('password_reset')).at(-1)?.variables.resetUrl;
     return url ? (new URL(url).searchParams.get('token') ?? '') : '';
   };
   const signIn = (email: string, secret: string) =>
@@ -429,16 +433,6 @@ describe('Platform API', () => {
     http().put(`/v1/admin/data/collections/${key}`).set(admin).send(body);
   const visitor = (ip = '203.0.113.7') => ({ ...runtime(), 'x-client-ip': ip });
 
-  // Variables of the latest queued email of a type to an address.
-  const latestEmail = async (type: string, to: string) => {
-    const { rows } = await pool.query(
-      `select data from pgboss.job
-       where name = 'notifications.deliver-email' and data->>'type' = $1 and data->>'to' = $2
-       order by created_on desc limit 1`,
-      [type, to],
-    );
-    return (rows[0]?.data as { variables: Record<string, string> } | undefined)?.variables;
-  };
   const configureLinks = () =>
     http()
       .put('/v1/admin/organizations/settings')
@@ -1281,6 +1275,14 @@ describe('Platform API', () => {
         .expect(201);
       const jobs = await deliveryJobs();
       expect(jobs).toHaveLength(2);
+      // Stored sealed: neither the recipient nor the message appears in the job table (#88).
+      const { rows: raw } = await pool.query(
+        `select data::text as data from pgboss.job where name = 'notifications.deliver-email'`,
+      );
+      for (const row of raw as { data: string }[]) {
+        expect(row.data).not.toContain('team@example.com');
+        expect(row.data).not.toContain('Hello team');
+      }
       expect(jobs[0]).toEqual({
         type: 'contact_message_received',
         to: 'team@example.com',

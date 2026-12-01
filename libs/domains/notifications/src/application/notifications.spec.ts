@@ -1,8 +1,10 @@
+import { AesGcmSecretCipher } from '@pilo/encryption';
 import { describe, expect, it } from 'vitest';
 import { EmailNotConfiguredError, UnknownEmailTypeError } from '../domain/errors.js';
 import { DeliverEmail } from './deliver-email.js';
 import { ListEmailTemplates } from './list-email-templates.js';
 import { DELIVER_EMAIL_JOB } from './notifications.constants.js';
+import type { EmailDeliveryJob, OutgoingEmail } from './notifications.types.js';
 import { PutEmailTemplate } from './put-email-template.js';
 import { QueueEmail } from './queue-email.js';
 import { SendTestEmail } from './send-test-email.js';
@@ -59,29 +61,63 @@ describe('UpdateEmailSettings', () => {
   });
 });
 
+// The delivery job QueueEmail enqueues for an email.
+async function queued(email: OutgoingEmail): Promise<EmailDeliveryJob> {
+  const jobs = new RecordingJobQueue();
+  await new QueueEmail(jobs, reversibleCipher).execute(email);
+  return jobs.jobs[0]?.data as EmailDeliveryJob;
+}
+
 describe('QueueEmail', () => {
-  it('enqueues a delivery job', async () => {
+  it('enqueues a delivery job with the email sealed', async () => {
     const jobs = new RecordingJobQueue();
-    await new QueueEmail(jobs).execute(contactEmail);
-    expect(jobs.jobs).toEqual([{ name: DELIVER_EMAIL_JOB.name, data: contactEmail }]);
+    await new QueueEmail(jobs, reversibleCipher).execute(contactEmail);
+    expect(jobs.jobs).toEqual([
+      {
+        name: DELIVER_EMAIL_JOB.name,
+        data: {
+          type: 'contact_message_received',
+          sealed: reversibleCipher.encrypt(
+            JSON.stringify({ to: contactEmail.to, variables: contactEmail.variables }),
+          ),
+        },
+      },
+    ]);
+  });
+
+  it('keeps the recipient and the variables out of the job in clear', async () => {
+    const jobs = new RecordingJobQueue();
+    const cipher = new AesGcmSecretCipher(Buffer.alloc(32, 1));
+    await new QueueEmail(jobs, cipher).execute(contactEmail);
+    // '@' and '<' never appear in the cipher's base64url output.
+    const stored = JSON.stringify(jobs.jobs[0]?.data);
+    expect(stored).not.toContain('team@example.com');
+    expect(stored).not.toContain('ada@example.com');
+    expect(stored).not.toContain('<b>Hi</b>');
+    expect(stored).not.toContain('@');
   });
 
   it('rejects unknown types', async () => {
     await expect(
-      new QueueEmail(new RecordingJobQueue()).execute({ ...contactEmail, type: 'nope' as never }),
+      new QueueEmail(new RecordingJobQueue(), reversibleCipher).execute({
+        ...contactEmail,
+        type: 'nope' as never,
+      }),
     ).rejects.toThrow(UnknownEmailTypeError);
   });
 });
 
 describe('DeliverEmail', () => {
   it('fails (and is retried) until the instance is configured', async () => {
-    await expect(setup().deliver.execute(contactEmail)).rejects.toThrow(EmailNotConfiguredError);
+    await expect(setup().deliver.execute(await queued(contactEmail))).rejects.toThrow(
+      EmailNotConfiguredError,
+    );
   });
 
   it('renders the built-in template in the default locale with decrypted credentials', async () => {
     const { update, deliver, transport } = setup();
     await update.execute(settingsInput);
-    await deliver.execute(contactEmail);
+    await deliver.execute(await queued(contactEmail));
     expect(transport.sent).toHaveLength(1);
     const [{ connection, message }] = transport.sent as [(typeof transport.sent)[number]];
     expect(connection).toEqual({
@@ -108,7 +144,7 @@ describe('DeliverEmail', () => {
         html: '<p>{{message}}</p>',
       },
     });
-    await deliver.execute({ ...contactEmail, locale: 'de' });
+    await deliver.execute(await queued({ ...contactEmail, locale: 'de' }));
     expect(transport.sent[0]?.message.subject).toBe('Neue Nachricht von Ada');
   });
 });

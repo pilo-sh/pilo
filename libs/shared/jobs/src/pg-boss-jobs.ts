@@ -73,6 +73,13 @@ class QueueRegistry {
           retryDelay: definition.retryDelaySeconds,
           retryBackoff: definition.retryBackoff,
           expireInSeconds: definition.expireInSeconds,
+          // pg-boss rejects an option set to undefined: absent ones keep its defaults.
+          ...(definition.retentionSeconds === undefined
+            ? {}
+            : { retentionSeconds: definition.retentionSeconds }),
+          ...(definition.deleteAfterSeconds === undefined
+            ? {}
+            : { deleteAfterSeconds: definition.deleteAfterSeconds }),
         })
         .catch((error: unknown) => {
           this.ensured.delete(definition.name);
