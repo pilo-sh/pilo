@@ -1,0 +1,80 @@
+{
+  "admins": {
+    "roleLeads": {
+      "owner": "Tout, gestion des admins comprise.",
+      "admin": "Tout sauf gérer les admins.",
+      "read-only": "Consulte uniquement."
+    }
+  },
+  "admin": {
+    "lastOwnerHint": "Seul propriétaire : l’instance en garde au moins un. Nommez d’abord quelqu’un d’autre propriétaire.",
+    "lastOwnerRemove": "Le seul propriétaire ne peut pas être retiré : nommez d’abord quelqu’un d’autre propriétaire.",
+    "removeDialog": "{name} est retiré de cette console. C’est définitif.",
+    "removeMismatch": "Tapez l’e-mail exactement comme indiqué."
+  },
+  "organizations": {
+    "organization": {
+      "lead": "Les pages de votre produit vers lesquelles mènent les invitations et les demandes d’accès."
+    },
+    "project": {
+      "lead": "Les nouveaux projets, et les pages de votre produit vers lesquelles mènent leurs invitations et demandes d’accès."
+    }
+  },
+  "identity": {
+    "provider": {
+      "removeTitle": "Retirer {name}"
+    }
+  },
+  "memberRoles": {
+    "empty": "Aucun rôle de ce type pour l’instant.",
+    "deleteTitle": "Supprimer {name}",
+    "deleteConfirm": "Supprimer le rôle {name} ? Il ne pourra plus être attribué. C’est définitif."
+  },
+  "emails": {
+    "summary": {
+      "updated": "Modifié le {date}",
+      "labels": {
+        "server": "Serveur",
+        "signIn": "Connexion"
+      }
+    }
+  },
+  "emailTemplates": {
+    "columns": {
+      "email": "E-mail"
+    },
+    "emptyTitle": "Aucun modèle d’e-mail",
+    "emptyLead": "L’API ne liste aucun e-mail envoyé par cette instance."
+  },
+  "emailTemplate": {
+    "resetConfirm": {
+      "title": "Revenir au texte intégré ?",
+      "lead": "Votre texte en {language} est supprimé et ne peut pas être récupéré. Le texte intégré est de nouveau envoyé ; dans une langue qui n’en a pas, cet e-mail n’y est plus écrit."
+    }
+  },
+  "apiKeys": {
+    "columns": {
+      "created": "Créée"
+    },
+    "emptyTitle": "Aucune clé API pour l’instant",
+    "emptyLead": "Créez-en une pour que votre backend appelle cette instance."
+  },
+  "payments": {
+    "prices": {
+      "openCatalog": "Ouvrir les offres",
+      "market": "Marché",
+      "linkTitle": "Lier un prix {provider}",
+      "changeTitle": "Changer le prix {provider}",
+      "unlinkTitle": "Délier ce prix ?",
+      "unlinkLead": "{offer} · {price} ne peut plus être payé avec {provider}. Les admins peuvent toujours l’attribuer, et vous pourrez le lier à nouveau."
+    },
+    "webhooks": {
+      "emptyLead": "Les événements envoyés par votre prestataire de paiement s’affichent ici, avec ce que l’instance en a fait."
+    },
+    "settings": {
+      "renewals": {
+        "graceInvalid": "Saisissez un nombre entier de jours, de 0 à {max}."
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+import type { StatusTone } from '@/components/patterns/patterns.types';
+import type {
+  AccountAccess,
+  CancelTiming,
+  ChangeTiming,
+  LedgerKind,
+  PurchaseStatus,
+  SubscriptionStateKey,
+} from './customers.types';
+
+export const CUSTOMERS_API = {
+  accounts: '/v1/admin/accounts',
+  organizations: '/v1/admin/organizations',
+  subscriptions: '/v1/admin/subscriptions',
+  purchases: '/v1/admin/purchases',
+  catalogOffers: '/v1/admin/catalog/offers',
+  catalogGroups: '/v1/admin/catalog/groups',
+  catalogMarkets: '/v1/admin/catalog/markets',
+} as const;
+
+// Query keys: every read of an organization starts with its id, so a write refreshes them together.
+export const CUSTOMERS_KEYS = {
+  accounts: ['customers', 'accounts'] as const,
+  organizations: ['customers', 'organizations'] as const,
+  organization: (id: string) => ['customers', 'organization', id] as const,
+  catalog: ['customers', 'catalog'] as const,
+} as const;
+
+export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> = {
+  GRANTED: 'success',
+  WAITLIST: 'warning',
+};
+
+export const SUBSCRIPTION_STATE_TONES: Readonly<Record<SubscriptionStateKey, StatusTone>> = {
+  active: 'success',
+  ends: 'warning',
+  ended: 'neutral',
+};
+
+export const PURCHASE_STATUS_TONES: Readonly<Record<PurchaseStatus, StatusTone>> = {
+  completed: 'success',
+  refunded: 'neutral',
+};
+
+export const LEDGER_KIND_TONES: Readonly<Record<LedgerKind, StatusTone>> = {
+  grant: 'success',
+  consumption: 'neutral',
+  expiry: 'warning',
+  adjustment: 'neutral',
+};
+
+// When a subscription stops (libs/domains/catalog, CANCEL_TIMINGS): at the end of the period paid
+// for (the default), or now.
+export const CANCEL_TIMINGS: readonly CancelTiming[] = ['END_OF_PERIOD', 'IMMEDIATE'];
+export const CHANGE_TIMINGS: readonly ChangeTiming[] = ['IMMEDIATE', 'NEXT_PERIOD'];
+
+// How many of an add-on a subscription or a purchase takes (libs/domains/catalog, QUANTITY_MAX).
+export const QUANTITY_MAX = 10_000;
+
+// A grant of credits by hand (libs/domains/usage, MAX_CREDITS and GRANT_REASON_MAX_LENGTH): a
+// positive amount with up to 6 decimals, and why.
+export const GRANT_CREDITS_MAX = 1_000_000_000;
+export const GRANT_CREDITS_PATTERN = /^\d+([.,]\d{1,6})?$/;
+export const GRANT_REASON_MAX_LENGTH = 200;
+
+// The ledger's pages (libs/domains/usage, LEDGER_PAGE_SIZE): a full page may have older entries.
+export const LEDGER_PAGE_SIZE = 100;
+
+// Credits keep up to 6 decimals.
+export const CREDIT_DIGITS = 6;
+
+// How long typing pauses before a list searches.
+export const SEARCH_DELAY_MS = 300;

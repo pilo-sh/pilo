@@ -1,0 +1,145 @@
+import { Button } from '@shadcnstack/react/components/button';
+import { Plus } from 'lucide-react';
+import { Link } from 'react-router';
+import { routePath } from '@/app/routes';
+import { DataTable } from '@/components/patterns/DataTable';
+import { ErrorAlert } from '@/components/patterns/ErrorAlert';
+import { Section } from '@/components/patterns/Page';
+import type { DataColumn } from '@/components/patterns/patterns.types';
+import { useI18n } from '@/i18n/i18n';
+import { formatDate } from '@/lib/format';
+import { useCan } from '@/lib/roles';
+import { ActiveBadge } from '../CatalogParts';
+import { useCatalogFormat } from '../catalog.format';
+import { useMarkets, useSetPriceActive } from '../catalog.queries';
+import { activeTwin, priceSections } from '../catalog.rules';
+import type { CatalogOffer, CatalogPrice, PriceSection } from '../catalog.types';
+
+// An offer's prices: the default ones (used where no market price exists, when the currency
+// matches), then each market's. A price never changes: owners and admins withdraw it (its
+// subscriptions keep it) or offer it again while no active price has its market and cadence.
+export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
+  const { t, locale } = useI18n();
+  const can = useCan('write');
+  const format = useCatalogFormat();
+  const markets = useMarkets();
+  const toggle = useSetPriceActive();
+  const sections = priceSections(offer, markets.data ?? []);
+  const add = can ? (
+    <Button size="sm" asChild>
+      <Link to={routePath('offerPriceNew', { offer: offer.key })}>
+        <Plus aria-hidden="true" />
+        {t('offer.prices.add')}
+      </Link>
+    </Button>
+  ) : undefined;
+
+  const action = (price: CatalogPrice) => {
+    const blocker = price.active ? undefined : activeTwin(offer, price);
+    if (blocker) {
+      return (
+        <span className="text-xs text-muted-foreground">
+          {t('offer.prices.withdrawFirst', { price: format.priceName(blocker) })}
+        </span>
+      );
+    }
+    const pending = toggle.isPending && toggle.variables?.id === price.id;
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={pending}
+        aria-label={t(
+          price.active ? 'offer.prices.withdrawNamed' : 'offer.prices.offerAgainNamed',
+          { price: format.priceName(price) },
+        )}
+        onClick={() => toggle.mutate({ id: price.id, active: !price.active })}
+      >
+        {t(price.active ? 'offer.prices.withdraw' : 'offer.prices.offerAgain')}
+      </Button>
+    );
+  };
+
+  const columns: DataColumn<CatalogPrice>[] = [
+    { id: 'cadence', header: t('offer.prices.cadence'), cell: (price) => format.cadence(price) },
+    {
+      id: 'amount',
+      header: t('offer.prices.amount'),
+      numeric: true,
+      cell: (price) => (
+        <span className={price.active ? 'font-medium' : 'text-muted-foreground'}>
+          {format.amount(price)}
+        </span>
+      ),
+    },
+    {
+      id: 'status',
+      header: t('offers.status'),
+      cell: (price) => (
+        <ActiveBadge
+          active={price.active}
+          label={t(price.active ? 'offer.prices.active' : 'offer.prices.withdrawn')}
+        />
+      ),
+    },
+    {
+      id: 'added',
+      header: t('offer.prices.added'),
+      cell: (price) => formatDate(locale, price.createdAt),
+    },
+    ...(can
+      ? [
+          {
+            id: 'actions',
+            header: <span className="sr-only">{t('offer.prices.actions')}</span>,
+            className: 'text-right',
+            cell: action,
+          },
+        ]
+      : []),
+  ];
+
+  const heading = (section: PriceSection) => {
+    if (!section.market) return t('offer.prices.default');
+    return section.market.name;
+  };
+  const lead = (section: PriceSection) => {
+    if (!section.market) return t('offer.prices.defaultLead');
+    const market = markets.data?.find((one) => one.key === section.key);
+    return market
+      ? [market.countries.map(format.country).join(', '), market.currency]
+          .filter(Boolean)
+          .join(' · ')
+      : section.key;
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Section title={t('offer.prices.title')} description={t('offer.prices.lead')} actions={add}>
+        {toggle.error ? <ErrorAlert error={toggle.error} /> : null}
+        {!sections.length && (
+          <DataTable
+            columns={columns}
+            rows={[]}
+            rowKey={(price) => price.id}
+            empty={{ title: t('offer.prices.empty'), action: add }}
+          />
+        )}
+      </Section>
+      {sections.map((section) => (
+        <Section
+          key={section.key ?? 'default'}
+          title={heading(section)}
+          description={lead(section)}
+        >
+          <DataTable
+            columns={columns}
+            rows={section.prices}
+            rowKey={(price) => price.id}
+            empty={{ title: t('offer.prices.empty') }}
+          />
+        </Section>
+      ))}
+    </div>
+  );
+}

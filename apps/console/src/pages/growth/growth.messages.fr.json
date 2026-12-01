@@ -1,0 +1,19 @@
+{
+  "growthLists": {
+    "code": "Code",
+    "added": "Ajouté",
+    "profile": {
+      "add": "Ajouter un profil",
+      "newTitle": "Nouveau profil",
+      "removeTitle": "Retirer {code} ?",
+      "removeDescription": "Les visiteurs ne pourront plus choisir ce profil, dès maintenant. Les demandes qui l’ont déjà utilisé le gardent."
+    },
+    "topic": {
+      "add": "Ajouter un sujet",
+      "newTitle": "Nouveau sujet",
+      "removeTitle": "Retirer {code} ?",
+      "removeDescription": "Les visiteurs ne pourront plus écrire sur ce sujet, dès maintenant. Les messages qui l’ont déjà utilisé le gardent.",
+      "removeLast": "C’est le dernier sujet : le formulaire de contact ne pourra plus être envoyé tant qu’un autre n’est pas ajouté."
+    }
+  }
+}

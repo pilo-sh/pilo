@@ -1,0 +1,24 @@
+{
+  "usageForms": {
+    "meterKey": "A lower-case letter first, then lower case, digits, . _ or -; up to 64.",
+    "meterUnit": "Required, up to 30 characters.",
+    "meterDescription": "Up to 300 characters.",
+    "sourceKey": "Lower case, digits, . _ or -; up to 50.",
+    "sourceName": "Required, up to 100 characters.",
+    "unitName": "Required, up to 50 characters.",
+    "debtLimit": "A number of credits, 6 decimals at most, up to 1,000,000,000.",
+    "withdraw": {
+      "title": "Withdraw {name}?",
+      "description": "{source} can no longer report usage with this key, from now on. The key itself stays valid; link it again to undo."
+    },
+    "status": "Status",
+    "replaced": "Replaced by a later version",
+    "versionLead": "A published version never changes.",
+    "tie": "Tie",
+    "conditionPlaceholder": "model = large",
+    "noMeter": {
+      "title": "No meter yet: a rule prices a meter.",
+      "action": "Create a meter"
+    }
+  }
+}

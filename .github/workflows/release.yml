@@ -67,6 +67,8 @@ jobs:
           # The runtime stage upgrades its Debian packages: rebuilt every time, so new fixes
           # are never missed behind a cached layer (#171).
           no-cache-filters: runtime
+          # The npm read token reaches the build as a BuildKit secret: never in a layer.
+          secrets: npm_token=${{ secrets.NPM_TOKEN }}
           provenance: true
           sbom: true
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true

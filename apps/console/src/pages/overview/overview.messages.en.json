@@ -1,0 +1,36 @@
+{
+  "overview": {
+    "sales": "Sales",
+    "catalog": "Catalog and keys",
+    "viewAll": "View all",
+    "loading": "Reading this instance…"
+  },
+  "figures": {
+    "labels": {
+      "subscriptions": "Active subscriptions",
+      "pastDue": "Past due",
+      "ended": "Ended, last 30 days",
+      "purchases": "Purchases, last 30 days",
+      "offers": "Offers",
+      "groups": "Groups",
+      "markets": "Markets",
+      "meters": "Meters",
+      "apiKeys": "API keys"
+    },
+    "subscriptionsCaption": "{count} ending at period end | {count} ending at period end",
+    "pastDueCaption": "Subscriptions whose last payment failed",
+    "endedCaption": "{count} ended in all | {count} ended in all",
+    "purchasesCaption": "{count} completed in all · refunded: {refunded} | {count} completed in all · refunded: {refunded}",
+    "apiKeysCaption": "Neither revoked nor expired"
+  },
+  "attention": {
+    "pastDue": {
+      "title": "{count} subscription past due | {count} subscriptions past due",
+      "description": "Their last payment failed at the payment provider.",
+      "action": "View subscriptions"
+    }
+  },
+  "checklist": {
+    "open": "Open {place}"
+  }
+}

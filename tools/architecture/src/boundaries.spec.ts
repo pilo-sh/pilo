@@ -93,7 +93,7 @@ describe('architecture boundaries', () => {
   // The console only talks to the API over HTTP: it shares no Platform package, persistence model
   // or domain type (CLAUDE.md, core rule 9).
   it('keeps the console away from every Platform package', () => {
-    const files = sources(CONSOLE_SOURCES, ['.ts', '.vue']);
+    const files = sources(CONSOLE_SOURCES, ['.ts', '.tsx']);
     expect(files.length).toBeGreaterThan(0);
     expect(
       violations(

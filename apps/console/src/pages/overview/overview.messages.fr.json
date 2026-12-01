@@ -1,0 +1,36 @@
+{
+  "overview": {
+    "sales": "Ventes",
+    "catalog": "Catalogue et clés",
+    "viewAll": "Tout voir",
+    "loading": "Lecture de cette instance…"
+  },
+  "figures": {
+    "labels": {
+      "subscriptions": "Abonnements actifs",
+      "pastDue": "Impayés",
+      "ended": "Terminés, 30 derniers jours",
+      "purchases": "Achats, 30 derniers jours",
+      "offers": "Offres",
+      "groups": "Groupes",
+      "markets": "Marchés",
+      "meters": "Compteurs",
+      "apiKeys": "Clés API"
+    },
+    "subscriptionsCaption": "{count} prend fin à l’échéance | {count} prennent fin à l’échéance",
+    "pastDueCaption": "Abonnements dont le dernier paiement a échoué",
+    "endedCaption": "{count} terminé au total | {count} terminés au total",
+    "purchasesCaption": "{count} réalisé au total · remboursés : {refunded} | {count} réalisés au total · remboursés : {refunded}",
+    "apiKeysCaption": "Ni révoquées ni expirées"
+  },
+  "attention": {
+    "pastDue": {
+      "title": "{count} abonnement impayé | {count} abonnements impayés",
+      "description": "Leur dernier paiement a échoué chez le fournisseur de paiement.",
+      "action": "Voir les abonnements"
+    }
+  },
+  "checklist": {
+    "open": "Ouvrir {place}"
+  }
+}

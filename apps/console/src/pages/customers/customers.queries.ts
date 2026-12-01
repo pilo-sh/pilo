@@ -1,0 +1,224 @@
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { get, patch, post } from '@/lib/api';
+import {
+  CUSTOMERS_API,
+  CUSTOMERS_KEYS,
+  LEDGER_PAGE_SIZE,
+  SEARCH_DELAY_MS,
+} from './customers.constants';
+import { SALES_KEYS } from '@/pages/sales/sales.constants';
+import type {
+  AccountAccess,
+  CancelTiming,
+  CatalogGroup,
+  CatalogMarket,
+  CatalogOffer,
+  CommerceSaleInput,
+  CreditGrantInput,
+  CustomerAccount,
+  CustomerOrganization,
+  CustomerPurchase,
+  CustomerSubscription,
+  LedgerEntry,
+  OrganizationCommerce,
+  OrganizationCredits,
+  Page,
+  SubscriptionChangeInput,
+} from './customers.types';
+
+function organizationPath(id: string): string {
+  return `${CUSTOMERS_API.organizations}/${encodeURIComponent(id)}`;
+}
+
+// A typed value once typing paused: what a list searches for.
+export function useDebouncedValue<T>(value: T, delay = SEARCH_DELAY_MS): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
+
+// An application user, found by the exact email; null when no account uses it. Not read until an
+// email is searched.
+export function useAccount(email: string) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_KEYS.accounts, email],
+    queryFn: async () =>
+      (await get<{ items: CustomerAccount[] }>(CUSTOMERS_API.accounts, { email })).items[0] ?? null,
+    enabled: email !== '',
+  });
+}
+
+// Gives an account access (or puts it back on the waitlist); the account found shows the answer.
+export function useChangeAccess(email: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, access }: { id: string; access: AccountAccess }) =>
+      patch<CustomerAccount>(`${CUSTOMERS_API.accounts}/${encodeURIComponent(id)}`, { access }),
+    onSuccess: (account) => {
+      client.setQueryData([...CUSTOMERS_KEYS.accounts, email], account);
+    },
+  });
+}
+
+// Every organization, newest first, a page at a time. The query is an organization id, an owner's
+// email (both exact) or part of a name.
+export function useOrganizations(q: string) {
+  return useInfiniteQuery({
+    queryKey: [...CUSTOMERS_KEYS.organizations, q],
+    queryFn: ({ pageParam }) =>
+      get<Page<CustomerOrganization>>(CUSTOMERS_API.organizations, { q, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// One organization, found by its exact id through the list: what titles its pages. Undefined when
+// the list does not have it.
+export function useOrganization(id: string) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'summary'],
+    queryFn: async () =>
+      (await get<Page<CustomerOrganization>>(CUSTOMERS_API.organizations, { q: id })).items.find(
+        (one) => one.id === id,
+      ) ?? null,
+  });
+}
+
+export function useCommerce(id: string) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'commerce'],
+    queryFn: () => get<OrganizationCommerce>(`${organizationPath(id)}/commerce`),
+  });
+}
+
+export function useCredits(id: string) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'credits'],
+    queryFn: () => get<OrganizationCredits>(`${organizationPath(id)}/credits`),
+  });
+}
+
+// Credit movements, most recent first: a full page may have older entries, read before its last.
+export function useLedger(id: string) {
+  return useInfiniteQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'ledger'],
+    queryFn: ({ pageParam }) =>
+      get<{ items: LedgerEntry[] }>(`${organizationPath(id)}/ledger`, { before: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) =>
+      last.items.length === LEDGER_PAGE_SIZE ? last.items.at(-1)?.createdAt : undefined,
+  });
+}
+
+// The catalog the commerce sheet sells from: offers, groups and markets.
+export function useCatalog() {
+  return useQuery({
+    queryKey: CUSTOMERS_KEYS.catalog,
+    queryFn: async () => {
+      const [offers, groups, markets] = await Promise.all([
+        get<{ items: CatalogOffer[] }>(CUSTOMERS_API.catalogOffers),
+        get<{ items: CatalogGroup[] }>(CUSTOMERS_API.catalogGroups),
+        get<{ items: CatalogMarket[] }>(CUSTOMERS_API.catalogMarkets),
+      ]);
+      return { offers: offers.items, groups: groups.items, markets: markets.items };
+    },
+  });
+}
+
+// The offers alone, for the sales lists' offer filter.
+export function useCatalogOffers() {
+  return useQuery({
+    queryKey: [...CUSTOMERS_KEYS.catalog, 'offers'],
+    queryFn: async () => (await get<{ items: CatalogOffer[] }>(CUSTOMERS_API.catalogOffers)).items,
+  });
+}
+
+// After a sale, a change, a cancel or a refund: what the organization has, its credits and its
+// ledger change, and so do the sales lists.
+function useCommerceRefresh() {
+  const client = useQueryClient();
+  return async (organizationId: string) => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organization(organizationId) }),
+      client.invalidateQueries({ queryKey: SALES_KEYS.root }),
+    ]);
+  };
+}
+
+export function useSubscribe(organizationId: string) {
+  const refresh = useCommerceRefresh();
+  return useMutation({
+    mutationFn: (input: CommerceSaleInput) =>
+      post<CustomerSubscription>(`${organizationPath(organizationId)}/subscriptions`, input),
+    onSuccess: () => refresh(organizationId),
+  });
+}
+
+export function useRecordPurchase(organizationId: string) {
+  const refresh = useCommerceRefresh();
+  return useMutation({
+    mutationFn: (input: CommerceSaleInput) =>
+      post<CustomerPurchase>(`${organizationPath(organizationId)}/purchases`, input),
+    onSuccess: () => refresh(organizationId),
+  });
+}
+
+export function useChangeSubscription(organizationId: string) {
+  const refresh = useCommerceRefresh();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: SubscriptionChangeInput }) =>
+      patch<CustomerSubscription>(
+        `${CUSTOMERS_API.subscriptions}/${encodeURIComponent(id)}`,
+        input,
+      ),
+    onSuccess: () => refresh(organizationId),
+  });
+}
+
+export function useCancelSubscription() {
+  const refresh = useCommerceRefresh();
+  return useMutation({
+    mutationFn: ({ id, effective }: { id: string; effective: CancelTiming }) =>
+      post<CustomerSubscription>(
+        `${CUSTOMERS_API.subscriptions}/${encodeURIComponent(id)}/cancel`,
+        { effective },
+      ),
+    onSuccess: (subscription) => refresh(subscription.organizationId),
+  });
+}
+
+// Refunds a purchase: what it gives stops; no money moves.
+export function useRefundPurchase() {
+  const refresh = useCommerceRefresh();
+  return useMutation({
+    mutationFn: (id: string) =>
+      post<CustomerPurchase>(`${CUSTOMERS_API.purchases}/${encodeURIComponent(id)}/refund`),
+    onSuccess: (purchase) => refresh(purchase.organizationId),
+  });
+}
+
+// Offers credits by hand; they repay any debt first. The answer is the new credits.
+export function useGrantCredits(organizationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreditGrantInput) =>
+      post<OrganizationCredits>(`${organizationPath(organizationId)}/credit-grants`, input),
+    onSuccess: async (credits) => {
+      client.setQueryData([...CUSTOMERS_KEYS.organization(organizationId), 'credits'], credits);
+      await client.invalidateQueries({
+        queryKey: [...CUSTOMERS_KEYS.organization(organizationId), 'ledger'],
+      });
+    },
+  });
+}

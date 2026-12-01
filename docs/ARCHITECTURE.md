@@ -102,7 +102,7 @@ It contains no business rules, use cases, or direct access to business tables.
 
 ## `apps/console`
 
-The admin console: a Nuxt single-page app built to static files. The API serves them under `/console/` (`ConsoleController`, public routes holding no data; `/` leads there), with the app's page for every client-side route, hashed assets cached for good and everything else revalidated. The files are listed once at start, so no request path reaches the file system; without a build, the console routes answer 404. With `CONSOLE_HOST` set, the console answers on that host only.
+The admin console: a React single-page app (Vite) built to static files. The API serves them under `/console/` (`ConsoleController`, public routes holding no data; `/` leads there), with the app's page for every client-side route, hashed assets cached for good and everything else revalidated. The files are listed once at start, so no request path reaches the file system; without a build, the console routes answer 404. With `CONSOLE_HOST` set, the console answers on that host only.
 
 The console administers its own instance. It calls the API on its own origin and holds no business rule: it imports no Platform package, and everything it shows comes from authorized API routes. Its screens are assembled from Trame blocks (docs/STACK.md → Console).
 

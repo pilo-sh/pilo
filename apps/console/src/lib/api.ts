@@ -1,0 +1,131 @@
+import { CSRF_HEADER, SAFE_METHODS } from './api.constants';
+import type { ApiFailure, HttpMethod, QueryParams } from './api.types';
+
+// The admin API on the console's own origin (the API serves the console under /console/ and
+// answers /v1/admin/* at the root). The session cookie is HttpOnly: the console never reads it;
+// it only keeps the CSRF token the session answers, and sends it on every change.
+
+export class ApiError extends Error implements ApiFailure {
+  readonly status: number;
+  readonly code: string | undefined;
+  readonly fields: string[];
+  readonly reason?: string;
+  readonly permissions?: string[];
+  readonly retryAfter?: number;
+
+  constructor(failure: ApiFailure) {
+    super(failure.code ?? `HTTP ${failure.status}`);
+    this.status = failure.status;
+    this.code = failure.code;
+    this.fields = failure.fields;
+    if (failure.reason !== undefined) this.reason = failure.reason;
+    if (failure.permissions !== undefined) this.permissions = failure.permissions;
+    if (failure.retryAfter !== undefined) this.retryAfter = failure.retryAfter;
+  }
+}
+
+let csrfToken: string | undefined;
+let onUnauthorized: (() => void) | undefined;
+
+// The session sets the token it answered; signing out clears it.
+export function setCsrfToken(token: string | undefined): void {
+  csrfToken = token;
+}
+
+// What the console does when a call answers 401 with a session open: back to the sign-in.
+export function handleUnauthorized(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
+export function withQuery(path: string, params?: QueryParams): string {
+  if (!params) return path;
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(name, String(value));
+  }
+  const query = search.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+function failureOf(status: number, body: unknown): ApiFailure {
+  const data = (body ?? {}) as {
+    code?: unknown;
+    details?: {
+      fields?: ({ path?: unknown } | string)[];
+      reason?: unknown;
+      permissions?: unknown;
+      retryAfter?: unknown;
+    };
+  };
+  const fields = (data.details?.fields ?? [])
+    .map((field) => (typeof field === 'string' ? field : field.path))
+    .filter((path): path is string => typeof path === 'string' && path !== '');
+  const failure: ApiFailure = {
+    status,
+    code: typeof data.code === 'string' ? data.code : undefined,
+    fields,
+  };
+  if (typeof data.details?.reason === 'string') failure.reason = data.details.reason;
+  if (typeof data.details?.retryAfter === 'number' && data.details.retryAfter > 0) {
+    failure.retryAfter = Math.ceil(data.details.retryAfter);
+  }
+  if (Array.isArray(data.details?.permissions)) {
+    failure.permissions = data.details.permissions.filter(
+      (permission): permission is string => typeof permission === 'string',
+    );
+  }
+  return failure;
+}
+
+export async function api<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (!SAFE_METHODS.includes(method) && csrfToken) headers[CSRF_HEADER] = csrfToken;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      credentials: 'same-origin',
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new ApiError({ status: 0, code: undefined, fields: [] });
+  }
+  const text = await response.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = undefined;
+  }
+  if (!response.ok) {
+    const failure = failureOf(response.status, data);
+    if (response.status === 401 && csrfToken !== undefined) {
+      csrfToken = undefined;
+      onUnauthorized?.();
+    }
+    throw new ApiError(failure);
+  }
+  return data as T;
+}
+
+export function get<T>(path: string, params?: QueryParams): Promise<T> {
+  return api<T>('GET', withQuery(path, params));
+}
+
+export function post<T>(path: string, body?: unknown): Promise<T> {
+  return api<T>('POST', path, body ?? {});
+}
+
+export function put<T>(path: string, body?: unknown): Promise<T> {
+  return api<T>('PUT', path, body ?? {});
+}
+
+export function patch<T>(path: string, body?: unknown): Promise<T> {
+  return api<T>('PATCH', path, body ?? {});
+}
+
+export function del<T>(path: string): Promise<T> {
+  return api<T>('DELETE', path);
+}

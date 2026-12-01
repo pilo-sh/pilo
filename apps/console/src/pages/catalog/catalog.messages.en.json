@@ -1,0 +1,26 @@
+{
+  "offer": {
+    "more": "More actions",
+    "delete": "Delete offer",
+    "facts": {
+      "group": "Group",
+      "created": "Created"
+    },
+    "tabs": {
+      "overview": "Overview"
+    },
+    "revisions": {
+      "historyTitle": "All revisions",
+      "currentBadge": "Current"
+    }
+  },
+  "offerDelete": {
+    "title": "Delete {name}?",
+    "lead": "Only an offer that was never sold can be deleted, with its revisions, prices and translations. This cannot be undone. An offer already sold is deactivated instead.",
+    "submit": "Delete the offer"
+  },
+  "translationDelete": {
+    "title": "Remove the {language} translation?",
+    "lead": "{name}, revision {number}. Customers reading this language then see the internal name."
+  }
+}

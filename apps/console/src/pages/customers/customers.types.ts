@@ -1,0 +1,224 @@
+// The customers section's API shapes (apps/api/openapi.json, /v1/admin/accounts and
+// /v1/admin/organizations/*) and the forms of its sheets.
+
+export type AccountAccess = 'GRANTED' | 'WAITLIST';
+
+// An application user (GET /v1/admin/accounts?email=).
+export interface CustomerAccount {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  firstName: string;
+  avatarUrl: string | null;
+  locale: string;
+  access: AccountAccess;
+  createdAt: string;
+}
+
+export type OrganizationKind = 'PERSONAL' | 'TEAM';
+
+// An organization of the instance (GET /v1/admin/organizations).
+export interface CustomerOrganization {
+  id: string;
+  kind: OrganizationKind;
+  // Null for a personal organization: it is titled by its owner.
+  name: string | null;
+  owner: { accountId: string; email: string } | null;
+  memberCount: number;
+  createdAt: string;
+}
+
+// What the lists of sales say of an organization, and what titles it anywhere.
+export interface OrganizationRef {
+  name: string | null;
+  ownerEmail: string | null;
+}
+
+export interface Page<Item> {
+  items: Item[];
+  pageInfo: { nextCursor: string | null };
+}
+
+export type OfferKind = 'plan' | 'add_on' | 'service';
+
+export interface OfferRef {
+  key: string;
+  name: string;
+  kind: OfferKind;
+}
+
+export interface CatalogPrice {
+  id: string;
+  // Null: the default market.
+  market: string | null;
+  type: 'recurring' | 'one_time';
+  // In the currency's minor unit.
+  amount: number;
+  currency: string;
+  interval: 'month' | 'year' | null;
+  intervalCount: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export type Management = 'AUTONOMOUS' | 'BILLING';
+
+export interface PendingChange {
+  offer: OfferRef;
+  revision: number;
+  price: CatalogPrice;
+  quantity: number;
+  effectiveAt: string;
+}
+
+export interface CustomerSubscription {
+  id: string;
+  organizationId: string;
+  offer: OfferRef;
+  revision: number;
+  price: CatalogPrice;
+  quantity: number;
+  status: 'active' | 'canceled' | 'ended';
+  management: Management;
+  startedAt: string;
+  currentPeriod: { start: string; end: string };
+  pendingChange: PendingChange | null;
+  canceledAt: string | null;
+  endsAt: string | null;
+}
+
+export type PurchaseStatus = 'completed' | 'refunded';
+
+export interface CustomerPurchase {
+  id: string;
+  organizationId: string;
+  offer: OfferRef;
+  revision: number;
+  price: CatalogPrice;
+  quantity: number;
+  status: PurchaseStatus;
+  purchasedAt: string;
+  refundedAt: string | null;
+}
+
+export type AllocationReason = 'start' | 'renewal' | 'transition' | 'purchase';
+
+export interface Allocation {
+  id: string;
+  unit: string;
+  amount: number;
+  reason: AllocationReason;
+  periodStart: string;
+  periodEnd: string | null;
+  expiresAt: string | null;
+  subscriptionId: string | null;
+  purchaseId: string | null;
+}
+
+export type EntitlementValue = boolean | number | 'unlimited';
+
+export interface PrimaryOffer {
+  key: string;
+  name: string;
+  revision: number;
+  origin: 'subscription' | 'purchase';
+}
+
+// GET /v1/admin/organizations/{id}/commerce.
+export interface OrganizationCommerce {
+  entitlements: Record<string, EntitlementValue>;
+  primaryOffer: PrimaryOffer | null;
+  subscriptions: CustomerSubscription[];
+  purchases: CustomerPurchase[];
+  allocations: Allocation[];
+}
+
+// GET /v1/admin/organizations/{id}/credits.
+export interface OrganizationCredits {
+  unitName: string;
+  available: number;
+  reserved: number;
+  debt: number;
+  period: { start: string; end: string } | null;
+  allowance: number;
+  used: number;
+  included: {
+    meter: string;
+    amount: number;
+    used: number;
+    remaining: number;
+    periodStart: string;
+    periodEnd: string;
+  }[];
+}
+
+export type LedgerKind = 'grant' | 'consumption' | 'expiry' | 'adjustment';
+
+export interface LedgerEntry {
+  id: string;
+  kind: LedgerKind;
+  credits: number;
+  grantId: string | null;
+  usageEventId: string | null;
+  createdAt: string;
+}
+
+export interface CreditGrantInput {
+  credits: number;
+  reason: string;
+  expiresAt: string | null;
+}
+
+// The catalog as the commerce sheet reads it (GET /v1/admin/catalog/offers, groups, markets).
+export interface CatalogOffer {
+  id: string;
+  key: string;
+  name: string;
+  kind: OfferKind;
+  group: string | null;
+  active: boolean;
+  currentRevision: number;
+  prices: CatalogPrice[];
+}
+
+export interface CatalogGroup {
+  key: string;
+  name: string;
+  selection: 'SINGLE' | 'MULTIPLE';
+}
+
+export interface CatalogMarket {
+  key: string;
+  name: string;
+  currency: string;
+  active: boolean;
+}
+
+export type CommerceSheetMode = 'subscribe' | 'purchase' | 'change';
+export type CancelTiming = 'END_OF_PERIOD' | 'IMMEDIATE';
+export type ChangeTiming = 'IMMEDIATE' | 'NEXT_PERIOD';
+
+export interface CommerceSaleInput {
+  offerKey: string;
+  priceId: string;
+  quantity?: number;
+}
+
+export interface SubscriptionChangeInput extends CommerceSaleInput {
+  effective?: ChangeTiming;
+}
+
+// The sheet's open state: which form, and the subscription a change is about.
+export interface CommerceSheetState {
+  mode: CommerceSheetMode;
+  subscription?: CustomerSubscription;
+}
+
+// The subscription or purchase already holding the single-offer group of the chosen offer.
+export interface GroupHolder {
+  group: string;
+  holder: string;
+  subscription: CustomerSubscription | undefined;
+}
+
+export type SubscriptionStateKey = 'active' | 'ends' | 'ended';

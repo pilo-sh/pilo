@@ -19,10 +19,10 @@ let app: INestApplication | undefined;
 
 beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), 'console-'));
-  mkdirSync(join(directory, '_nuxt'));
+  mkdirSync(join(directory, 'assets'));
   writeFileSync(join(directory, '200.html'), PAGE);
   writeFileSync(join(directory, 'index.html'), PAGE);
-  writeFileSync(join(directory, '_nuxt', 'entry.abc123.js'), 'console.log(1)');
+  writeFileSync(join(directory, 'assets', 'entry.abc123.js'), 'console.log(1)');
   writeFileSync(join(directory, 'favicon.svg'), '<svg/>');
 });
 
@@ -71,7 +71,7 @@ describe('ConsoleController', () => {
 
   it('serves built assets, hashed ones cached for good', async () => {
     const server = (await serve(new ConsoleFiles(directory, undefined))).getHttpServer();
-    const asset = await request(server).get('/console/_nuxt/entry.abc123.js');
+    const asset = await request(server).get('/console/assets/entry.abc123.js');
     expect(asset.status).toBe(200);
     expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable');
     const icon = await request(server).get('/console/favicon.svg');
@@ -82,7 +82,7 @@ describe('ConsoleController', () => {
   it('answers 404 for a missing file and never reads outside the build', async () => {
     const server = (await serve(new ConsoleFiles(directory, undefined))).getHttpServer();
     for (const path of [
-      '/console/_nuxt/missing.js',
+      '/console/assets/missing.js',
       '/console/../package.json',
       '/console/%2e%2e/%2e%2e/package.json',
       '/console/..%2f..%2fpackage.json',
@@ -97,7 +97,7 @@ describe('ConsoleController', () => {
     const server = (await serve(new ConsoleFiles(directory, 'admin.example.com'))).getHttpServer();
     const on = await request(server).get('/console/').set('Host', 'admin.example.com');
     expect(on.status).toBe(200);
-    for (const path of ['/', '/console/', '/console/_nuxt/entry.abc123.js']) {
+    for (const path of ['/', '/console/', '/console/assets/entry.abc123.js']) {
       const off = await request(server).get(path).set('Host', 'api.example.com');
       expect(off.status, path).toBe(404);
     }

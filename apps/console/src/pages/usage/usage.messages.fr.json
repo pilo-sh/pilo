@@ -1,0 +1,24 @@
+{
+  "usageForms": {
+    "meterKey": "Une minuscule d’abord, puis minuscules, chiffres, . _ ou - ; 64 au plus.",
+    "meterUnit": "Requise, 30 caractères au plus.",
+    "meterDescription": "300 caractères au plus.",
+    "sourceKey": "Minuscules, chiffres, . _ ou - ; 50 au plus.",
+    "sourceName": "Requis, 100 caractères au plus.",
+    "unitName": "Requis, 50 caractères au plus.",
+    "debtLimit": "Un nombre de crédits, 6 décimales au plus, jusqu’à 1 000 000 000.",
+    "withdraw": {
+      "title": "Retirer {name} ?",
+      "description": "{source} ne pourra plus déclarer d’usage avec cette clé, dès maintenant. La clé reste valide ; la relier à nouveau annule le retrait."
+    },
+    "status": "Statut",
+    "replaced": "Remplacée par une version plus récente",
+    "versionLead": "Une version publiée ne change jamais.",
+    "tie": "Égalité",
+    "conditionPlaceholder": "model = large",
+    "noMeter": {
+      "title": "Aucun compteur : une règle tarifie un compteur.",
+      "action": "Créer un compteur"
+    }
+  }
+}
