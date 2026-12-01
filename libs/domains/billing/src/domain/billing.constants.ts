@@ -7,6 +7,7 @@ export const CHECKOUT_ID_PREFIX = 'chk';
 export const BILLING_PURCHASE_ID_PREFIX = 'bpu';
 export const BILLING_SUBSCRIPTION_ID_PREFIX = 'bsb';
 export const SCHEDULED_ACTION_ID_PREFIX = 'bsa';
+export const REVENUE_ENTRY_ID_PREFIX = 'bre';
 
 export const CHECKOUT_MODES = ['payment', 'subscription'] as const;
 // IMMEDIATE: prorated and invoiced now, applied once paid; NEXT_PERIOD: at the renewal.
@@ -21,6 +22,19 @@ export const SUBSCRIPTION_END_REASONS = [
 export const SCHEDULED_ACTION_TYPES = ['PAYMENT_GRACE_EXPIRED'] as const;
 export const SCHEDULED_ACTION_STATUSES = ['PENDING', 'DONE', 'CANCELLED'] as const;
 export const DAY_IN_MS = 86_400_000;
+
+// The revenue journal (#181): what the admin analytics are computed from. Money collected
+// (a paid purchase, a subscription's first period at its checkout, a paid subscription invoice),
+// and the moves of a subscription's monthly recurring revenue.
+export const REVENUE_ENTRY_KINDS = [
+  'PURCHASE_PAID',
+  'SUBSCRIPTION_STARTED',
+  'SUBSCRIPTION_PAID',
+  'SUBSCRIPTION_CHANGED',
+  'SUBSCRIPTION_CANCELED',
+  'SUBSCRIPTION_ENDED',
+] as const;
+export const MONTHS_PER_YEAR = 12;
 
 export const CHECKOUT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'EXPIRED'] as const;
 export const MAX_CHECKOUT_QUANTITY = 100;

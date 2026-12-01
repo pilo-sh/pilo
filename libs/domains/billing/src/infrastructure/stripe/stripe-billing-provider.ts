@@ -497,5 +497,14 @@ function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubs
     externalPriceId: item?.price.id ?? '',
     quantity: item?.quantity ?? 1,
     currentPeriodPaid,
+    latestInvoice:
+      typeof invoice === 'object' && invoice !== null && invoice.id
+        ? {
+            externalInvoiceId: invoice.id,
+            paid: invoice.status === 'paid',
+            amountPaid: invoice.amount_paid ?? 0,
+            currency: (invoice.currency ?? '').toUpperCase(),
+          }
+        : null,
   };
 }

@@ -212,6 +212,7 @@ describe('billing persistence', () => {
           externalPriceId: 'price_pro',
           quantity: 1,
           currentPeriodPaid: true,
+          latestInvoice: null,
         },
         plan: { catalogPriceId: 'prc_pro', quantity: 1 },
         now,
@@ -254,6 +255,7 @@ describe('billing persistence', () => {
           externalPriceId: 'price_pro',
           quantity: 1,
           currentPeriodPaid: true,
+          latestInvoice: null,
         },
         now,
       );
@@ -367,6 +369,41 @@ describe('billing persistence', () => {
       failed: 1,
       expired: 0,
     });
+  });
+
+  it('appends to the revenue journal once per key, isolated per organization', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const sales = new PostgresSalesStore(db);
+    const entry = (id: string, key: string) => ({
+      id,
+      organizationId: 'org_a',
+      providerConfigurationId: 'bpc_a',
+      kind: 'SUBSCRIPTION_ENDED' as const,
+      billingSubscriptionId: null,
+      billingPurchaseId: null,
+      currency: 'EUR',
+      collected: 0,
+      mrrChange: -2900,
+      externalInvoiceId: null,
+      deduplicationKey: key,
+      occurredAt: now,
+    });
+    await sales.forOrganization('org_a', (organization) =>
+      organization.recordRevenue([entry('bre_1', 'ended:bsb_1'), entry('bre_2', 'ended:bsb_2')]),
+    );
+    // A replay with new ids records nothing more.
+    await sales.forOrganization('org_a', (organization) =>
+      organization.recordRevenue([entry('bre_3', 'ended:bsb_1')]),
+    );
+    const { rows } = await admin.pool.query(
+      'select id, mrr_change from billing_revenue_entries order by id',
+    );
+    expect(rows).toEqual([
+      { id: 'bre_1', mrr_change: -2900 },
+      { id: 'bre_2', mrr_change: -2900 },
+    ]);
+    // Tenant-owned: the restricted role sees nothing outside an organization's context.
+    expect((await restrictedPool.query('select id from billing_revenue_entries')).rows).toEqual([]);
   });
 
   it('isolates billing customers per organization', async () => {

@@ -14,6 +14,7 @@ import type {
   SCHEDULED_ACTION_TYPES,
   SUBSCRIPTION_END_REASONS,
   PLAN_CHANGE_TIMINGS,
+  REVENUE_ENTRY_KINDS,
 } from './billing.constants.js';
 
 export type BillingProviderName = (typeof BILLING_PROVIDERS)[number];
@@ -28,6 +29,7 @@ export type WebhookEventKind = (typeof WEBHOOK_EVENT_KINDS)[number];
 export type CheckoutMode = (typeof CHECKOUT_MODES)[number];
 export type PlanChangeTiming = (typeof PLAN_CHANGE_TIMINGS)[number];
 export type BillingSubscriptionStatus = (typeof BILLING_SUBSCRIPTION_STATUSES)[number];
+export type RevenueEntryKind = (typeof REVENUE_ENTRY_KINDS)[number];
 export type SubscriptionEndReason = (typeof SUBSCRIPTION_END_REASONS)[number];
 export type ScheduledActionType = (typeof SCHEDULED_ACTION_TYPES)[number];
 export type ScheduledActionStatus = (typeof SCHEDULED_ACTION_STATUSES)[number];
@@ -176,7 +178,42 @@ export interface ProviderSubscription {
   quantity: number;
   // The current period is paid: a provider may open the next period before collecting it.
   currentPeriodPaid: boolean;
+  // The subscription's latest invoice, when the provider has one.
+  latestInvoice: ProviderInvoice | null;
 }
+
+// What a provider collected for a subscription: a renewal, or a change invoiced now.
+export interface ProviderInvoice {
+  externalInvoiceId: string;
+  paid: boolean;
+  // Minor units actually paid.
+  amountPaid: number;
+  // ISO 4217, upper case.
+  currency: string;
+}
+
+// One line of the revenue journal: append-only, written in the same transaction as the
+// transition it records, at most once per deduplication key.
+export interface RevenueEntryState {
+  id: string;
+  organizationId: string;
+  providerConfigurationId: string;
+  kind: RevenueEntryKind;
+  billingSubscriptionId: string | null;
+  billingPurchaseId: string | null;
+  // ISO 4217, upper case: amounts are never converted.
+  currency: string;
+  // Minor units collected (0 when nothing was paid).
+  collected: number;
+  // Change of the monthly recurring revenue, in minor units per month (signed).
+  mrrChange: number;
+  externalInvoiceId: string | null;
+  deduplicationKey: string;
+  occurredAt: Date;
+}
+
+// An entry before the application gives it an id.
+export type RevenueEntryDraft = Omit<RevenueEntryState, 'id'>;
 
 // The provider's current price, as a catalog price (through the configuration's mappings).
 export interface BillingPlan {

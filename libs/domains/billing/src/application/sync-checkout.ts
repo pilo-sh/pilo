@@ -6,12 +6,15 @@ import {
   BILLING_PURCHASE_ID_PREFIX,
   BILLING_SUBSCRIPTION_ID_PREFIX,
 } from '../domain/billing.constants.js';
+import { monthlyAmount } from '../domain/revenue.js';
 import { providerFor } from './provider-for.js';
+import { pricesOf, revenueEntries } from './revenue-journal.js';
 import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import type {
   BillingProvidersRegistry,
   CatalogFulfilment,
+  CatalogPrices,
   Clock,
   ProviderConfigurationRepository,
   SalesStore,
@@ -31,6 +34,7 @@ export class SyncCheckout {
       store: SalesStore;
       catalog: CatalogFulfilment;
       lifecycle: SubscriptionLifecycle;
+      prices: CatalogPrices;
       clock?: Clock;
     },
   ) {}
@@ -58,8 +62,15 @@ export class SyncCheckout {
         ? await provider.retrieveSubscription(current.externalSubscriptionId)
         : null;
     const now = this.deps.clock?.() ?? new Date();
+    // The price sold, for the MRR of a subscription that starts (read before billing's lock).
+    const sold = providerSubscription
+      ? await store.forOrganization(organizationId, (sales) =>
+          sales.findCheckoutBySession(configuration.id, sessionId),
+        )
+      : null;
+    const priceOf = await pricesOf(this.deps.prices, [sold?.toState().catalogPriceId]);
 
-    // 1. Converge the checkout; on PAID, record the payment once.
+    // 1. Converge the checkout; on PAID, record the payment once, and its revenue.
     const settled = await store.forOrganization(organizationId, async (sales) => {
       const checkout = await sales.findCheckoutBySession(configuration.id, sessionId);
       if (!checkout) {
@@ -94,6 +105,27 @@ export class SyncCheckout {
           now,
         });
         await sales.insertSubscription(subscription);
+        const sale = checkout.toState();
+        const price = priceOf(sale.catalogPriceId);
+        await sales.recordRevenue(
+          revenueEntries([
+            {
+              organizationId,
+              providerConfigurationId: configuration.id,
+              kind: 'SUBSCRIPTION_STARTED',
+              billingSubscriptionId: subscription.id,
+              billingPurchaseId: null,
+              currency: sale.currency,
+              // The first period, paid through the checkout.
+              collected: sale.amount,
+              mrrChange:
+                price && price.currency === sale.currency ? monthlyAmount(price, sale.quantity) : 0,
+              externalInvoiceId: null,
+              deduplicationKey: `started:${subscription.id}`,
+              occurredAt: now,
+            },
+          ]),
+        );
         return { kind: 'subscription' as const, checkout, subscription };
       }
       const recorded = await sales.purchaseOfCheckout(checkout.id);
@@ -112,6 +144,23 @@ export class SyncCheckout {
         paidAt: now,
       });
       await sales.insertPurchase(purchase);
+      await sales.recordRevenue(
+        revenueEntries([
+          {
+            organizationId,
+            providerConfigurationId: configuration.id,
+            kind: 'PURCHASE_PAID',
+            billingSubscriptionId: null,
+            billingPurchaseId: purchase.id,
+            currency: state.currency,
+            collected: state.amount,
+            mrrChange: 0,
+            externalInvoiceId: null,
+            deduplicationKey: `purchase:${purchase.id}`,
+            occurredAt: now,
+          },
+        ]),
+      );
       return { kind: 'purchase' as const, checkout, purchase };
     });
     if (!settled) {

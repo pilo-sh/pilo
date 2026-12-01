@@ -1,10 +1,13 @@
 import type { SecretCipher } from '@pilo/encryption';
 import type { WebhookEvent } from '../domain/webhook-event.js';
+import { subscriptionRevenue } from '../domain/revenue.js';
 import { providerFor } from './provider-for.js';
 import { providerPlan } from './provider-plan.js';
+import { pricesOf, revenueEntries } from './revenue-journal.js';
 import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
 import type {
   BillingProvidersRegistry,
+  CatalogPrices,
   Clock,
   PriceMappingRepository,
   ProviderConfigurationRepository,
@@ -25,6 +28,7 @@ export class SyncSubscription {
       store: SalesStore;
       lifecycle: SubscriptionLifecycle;
       mappings: PriceMappingRepository;
+      prices: CatalogPrices;
       clock?: Clock;
     },
   ) {}
@@ -63,6 +67,10 @@ export class SyncSubscription {
       known && current.status !== 'ended'
         ? await providerPlan(this.deps.mappings, configuration.id, current, known)
         : null;
+    const priceOf = await pricesOf(this.deps.prices, [
+      known?.toState().catalogPriceId,
+      plan?.catalogPriceId,
+    ]);
     const converged = await store.forOrganization(organizationId, async (sales) => {
       const subscription = await sales.findSubscriptionByExternal(
         configuration.id,
@@ -71,8 +79,21 @@ export class SyncSubscription {
       if (!subscription) {
         return null;
       }
+      const before = subscription.toState();
       const effects = subscription.converge(current, now, plan);
       await sales.saveSubscription(subscription);
+      await sales.recordRevenue(
+        revenueEntries(
+          subscriptionRevenue({
+            before,
+            after: subscription.toState(),
+            effects,
+            invoice: current.latestInvoice,
+            priceOf,
+            now,
+          }),
+        ),
+      );
       return { subscription, effects };
     });
     if (!converged) {

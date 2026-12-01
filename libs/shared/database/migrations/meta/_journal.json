@@ -218,6 +218,13 @@
       "when": 1796092331539,
       "tag": "0030_sales_past_due_read",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796158322551,
+      "tag": "0031_billing_revenue_journal",
+      "breakpoints": true
     }
   ]
 }

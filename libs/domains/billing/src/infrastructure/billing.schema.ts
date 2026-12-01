@@ -26,6 +26,7 @@ import type {
   ScheduledActionStatus,
   ScheduledActionType,
   SubscriptionEndReason,
+  RevenueEntryKind,
 } from '../domain/billing.types.js';
 import {
   BILLING_CONSTRAINTS,
@@ -314,6 +315,38 @@ export const billingScheduledActions = pgTable(
     unique(BILLING_CONSTRAINTS.uniqueActionKey).on(table.deduplicationKey),
     index(BILLING_CONSTRAINTS.actionSubscriptionIndex).on(table.billingSubscriptionId),
     pgPolicy(BILLING_POLICIES.actions, {
+      for: 'all',
+      using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
+    }),
+  ],
+);
+
+// The revenue journal (#181): append-only, one row per deduplication key, written with the
+// transition it records. The admin analytics read it across organizations.
+export const billingRevenueEntries = pgTable(
+  'billing_revenue_entries',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    providerConfigurationId: text('provider_configuration_id')
+      .notNull()
+      .references(() => billingProviderConfigurations.id),
+    kind: text('kind').$type<RevenueEntryKind>().notNull(),
+    billingSubscriptionId: text('billing_subscription_id').references(
+      () => billingSubscriptions.id,
+    ),
+    billingPurchaseId: text('billing_purchase_id').references(() => billingPurchases.id),
+    currency: text('currency').notNull(),
+    collected: integer('collected').notNull(),
+    mrrChange: integer('mrr_change').notNull(),
+    externalInvoiceId: text('external_invoice_id'),
+    deduplicationKey: text('deduplication_key').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(BILLING_CONSTRAINTS.uniqueRevenueKey).on(table.deduplicationKey),
+    index(BILLING_CONSTRAINTS.revenueOccurredIndex).on(table.occurredAt),
+    pgPolicy(BILLING_POLICIES.revenue, {
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
     }),

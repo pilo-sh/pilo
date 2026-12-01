@@ -19,6 +19,7 @@ import type {
   CatalogPlan,
   PlanChangeTiming,
   CancellationTiming,
+  RevenueEntryState,
 } from '../domain/billing.types.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
@@ -110,6 +111,8 @@ export interface OrganizationSales {
   findAction(id: string): Promise<ScheduledAction | null>;
   pendingActions(billingSubscriptionId: string): Promise<ScheduledAction[]>;
   saveAction(action: ScheduledAction): Promise<void>;
+  // Appends to the revenue journal; an entry whose deduplication key exists is skipped.
+  recordRevenue(entries: RevenueEntryState[]): Promise<void>;
 }
 
 // A paid subscription whose renewal failed, while its grace runs (admin's Sales list).

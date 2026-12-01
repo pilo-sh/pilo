@@ -1,17 +1,20 @@
 import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { CommerceEngine } from './application/commerce-engine.js';
-import { COMMERCE_STORE } from './application/catalog.constants.js';
-import type { CommerceStore } from './application/catalog.types.js';
+import { COMMERCE_STORE, PRICE_REPOSITORY } from './application/catalog.constants.js';
+import type { CommerceStore, PriceRepository } from './application/catalog.types.js';
+import { FindPrice } from './application/find-price.js';
 import { AdvanceBillingSubscription } from './application/advance-billing-subscription.js';
 import { ChangeBillingSubscription } from './application/change-billing-subscription.js';
 import { EndBillingSubscription } from './application/end-billing-subscription.js';
 import { RecordBillingPurchase } from './application/record-billing-purchase.js';
 import { StartBillingSubscription } from './application/start-billing-subscription.js';
 import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.js';
+import { PostgresPriceRepository } from './infrastructure/postgres-price.repository.js';
 
 // What the worker needs from the catalog: recording the purchases and subscriptions billing
-// confirmed paid, and moving billing-managed subscriptions.
+// confirmed paid, moving billing-managed subscriptions, and the prices billing's revenue journal
+// measures.
 // Global, so that the apps/worker bridges can use it.
 @Global()
 @Module({
@@ -20,6 +23,16 @@ import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.
       provide: COMMERCE_STORE,
       useFactory: (db: Database) => new PostgresCommerceStore(db),
       inject: [DATABASE],
+    },
+    {
+      provide: PRICE_REPOSITORY,
+      useFactory: (db: Database) => new PostgresPriceRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: FindPrice,
+      useFactory: (prices: PriceRepository) => new FindPrice(prices),
+      inject: [PRICE_REPOSITORY],
     },
     { provide: CommerceEngine, useFactory: () => new CommerceEngine() },
     {
@@ -54,6 +67,7 @@ import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.
     },
   ],
   exports: [
+    FindPrice,
     RecordBillingPurchase,
     StartBillingSubscription,
     AdvanceBillingSubscription,
