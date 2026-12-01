@@ -3,7 +3,40 @@
     "empty": {
       "subscriptionsTitle": "Aucun abonnement pour l’instant",
       "purchasesTitle": "Aucun achat pour l’instant",
-      "openOrganizations": "Ouvrir les organisations"
+      "openOrganizations": "Ouvrir les organisations",
+      "checkoutsTitle": "Aucun checkout pour l’instant"
+    },
+    "checkouts": {
+      "title": "Checkouts",
+      "lead": "Tous les checkouts ouverts chez le prestataire de paiement, payés ou non, toutes organisations confondues.",
+      "statusFilter": "Filtrer par statut",
+      "status": {
+        "all": "Tous",
+        "pending": "En attente",
+        "paid": "Payé",
+        "failed": "Échoué",
+        "expired": "Expiré"
+      },
+      "search": "Rechercher une organisation",
+      "searchInvalid": "Saisissez un id d’organisation, une adresse e-mail ou une partie du nom.",
+      "none": "Aucun checkout pour l’instant. Ils apparaissent ici quand une organisation commence à payer une offre en ligne.",
+      "noMatch": "Aucun checkout ne correspond à ces filtres.",
+      "openPayments": "Ouvrir les paiements",
+      "noSession": "Non ouvert chez le prestataire",
+      "columns": {
+        "organization": "Organisation",
+        "offer": "Offre",
+        "amount": "Montant",
+        "mode": "Type",
+        "status": "Statut",
+        "created": "Création",
+        "updated": "Mise à jour"
+      },
+      "mode": {
+        "payment": "Ponctuel",
+        "subscription": "Abonnement"
+      },
+      "newestFirst": "Les plus récents d’abord."
     }
   }
 }

@@ -53,7 +53,8 @@
       "earlyAccess": "Early access",
       "contact": "Contact",
       "salesSubscriptions": "Subscriptions",
-      "salesPurchases": "Purchases"
+      "salesPurchases": "Purchases",
+      "salesCheckouts": "Checkouts"
     }
   },
   "overview": {

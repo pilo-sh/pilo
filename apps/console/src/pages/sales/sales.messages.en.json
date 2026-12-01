@@ -3,7 +3,40 @@
     "empty": {
       "subscriptionsTitle": "No subscription yet",
       "purchasesTitle": "No purchase yet",
-      "openOrganizations": "Open the organizations"
+      "openOrganizations": "Open the organizations",
+      "checkoutsTitle": "No checkout yet"
+    },
+    "checkouts": {
+      "title": "Checkouts",
+      "lead": "Every checkout opened at the payment provider, paid or not, all organizations together.",
+      "statusFilter": "Filter by status",
+      "status": {
+        "all": "All",
+        "pending": "Pending",
+        "paid": "Paid",
+        "failed": "Failed",
+        "expired": "Expired"
+      },
+      "search": "Search organization",
+      "searchInvalid": "Type an organization id, an email address or part of a name.",
+      "none": "No checkout yet. They appear here when an organization starts paying for an offer through payments.",
+      "noMatch": "No checkout matches these filters.",
+      "openPayments": "Open payments",
+      "noSession": "Not opened at the provider",
+      "columns": {
+        "organization": "Organization",
+        "offer": "Offer",
+        "amount": "Amount",
+        "mode": "Type",
+        "status": "Status",
+        "created": "Created",
+        "updated": "Updated"
+      },
+      "mode": {
+        "payment": "One-time",
+        "subscription": "Subscription"
+      },
+      "newestFirst": "Newest first."
     }
   }
 }

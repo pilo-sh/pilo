@@ -1,10 +1,15 @@
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type { PurchaseStatus } from '@/pages/customers/customers.types';
-import type { SalesSubscriptionStatus } from './sales.types';
+import type {
+  SalesCheckoutCounts,
+  SalesCheckoutStatus,
+  SalesSubscriptionStatus,
+} from './sales.types';
 
 export const SALES_API = {
   subscriptions: '/v1/admin/sales/subscriptions',
   purchases: '/v1/admin/sales/purchases',
+  checkouts: '/v1/admin/sales/checkouts',
 } as const;
 
 // Every sales read starts with this key: a commerce write anywhere refreshes them all.
@@ -12,6 +17,7 @@ export const SALES_KEYS = {
   root: ['sales'] as const,
   subscriptions: ['sales', 'subscriptions'] as const,
   purchases: ['sales', 'purchases'] as const,
+  checkouts: ['sales', 'checkouts'] as const,
 } as const;
 
 // A subscription's status in the Sales list (libs/domains/catalog, SALES_SUBSCRIPTION_STATUSES),
@@ -37,3 +43,26 @@ export const SALES_PURCHASE_TONES: Readonly<Record<PurchaseStatus, StatusTone>> 
   refunded: 'neutral',
 };
 export const SALES_PURCHASE_CARDS = ['purchasedRecently', 'completed', 'refunded'] as const;
+
+// A checkout's status (libs/domains/billing, CHECKOUT_STATUSES), in the order of its chips and
+// figures, with its key in the API's counts.
+export const SALES_CHECKOUT_STATUSES: readonly SalesCheckoutStatus[] = [
+  'PENDING',
+  'PAID',
+  'FAILED',
+  'EXPIRED',
+];
+export const SALES_CHECKOUT_COUNT_KEYS: Readonly<
+  Record<SalesCheckoutStatus, keyof SalesCheckoutCounts>
+> = {
+  PENDING: 'pending',
+  PAID: 'paid',
+  FAILED: 'failed',
+  EXPIRED: 'expired',
+};
+export const SALES_CHECKOUT_TONES: Readonly<Record<SalesCheckoutStatus, StatusTone>> = {
+  PENDING: 'warning',
+  PAID: 'success',
+  FAILED: 'danger',
+  EXPIRED: 'neutral',
+};
