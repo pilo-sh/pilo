@@ -132,8 +132,8 @@ sha256(manifest.json) == release.json digest
 cosign verify-blob --offline --trusted-root <host trusted root> \
   --bundle signature.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/pilo-sh/pilo-platform/.github/workflows/release.yml@refs/tags/v<version> \
-  --certificate-github-workflow-repository pilo-sh/pilo-platform \
+  --certificate-identity https://github.com/pilo-sh/pilo/.github/workflows/release.yml@refs/tags/v<version> \
+  --certificate-github-workflow-repository pilo-sh/pilo \
   --certificate-github-workflow-ref refs/tags/v<version> \
   --certificate-github-workflow-sha <release.json sourceCommit> \
   manifest.json
@@ -141,7 +141,7 @@ cosign verify-blob --offline --trusted-root <host trusted root> \
 
 The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which Control's policy requires. **Control does not verify signatures today**: implementing it belongs to its repository (with the Instance work); a release it cannot verify is not deployed.
 
-**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. Pilo explicitly accepted it for `pilo-platform`, in exchange for having no long-lived signing key and sharing Control's trust model.
+**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. Pilo explicitly accepted it for this repository (`pilo-sh/pilo`, formerly `pilo-platform`), in exchange for having no long-lived signing key and sharing Control's trust model.
 
 **Pinned actions.** Every action of the workflows is pinned to a full commit SHA (an architecture test checks it): the release jobs hold `contents`, `packages` and `id-token` write permissions, and a moved tag must never change the code that builds, pushes and signs.
 
