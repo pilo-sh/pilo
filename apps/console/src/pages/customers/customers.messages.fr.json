@@ -17,18 +17,52 @@
       "kind": {
         "PERSONAL": "Personnelle",
         "TEAM": "Équipe"
+      },
+      "lead": "Toutes les organisations de votre produit, les plus récentes d’abord.",
+      "filterLabel": "Statut commercial",
+      "filters": {
+        "ALL": "Toutes",
+        "SUBSCRIBED": "Abonnées",
+        "FREE": "Gratuites",
+        "AT_RISK": "À risque"
+      },
+      "atRisk": "{offer} · à risque",
+      "noMrr": "Aucun revenu récurrent",
+      "noneWithStatus": "Aucune organisation n’est dans l’état « {status} ».",
+      "listLabel": "Organisations",
+      "selectTitle": "Choisissez une organisation",
+      "selectLead": "Ouvrez-en une dans la liste pour voir ses offres, ses crédits et leur historique.",
+      "status": {
+        "SUBSCRIBED": "Abonnée",
+        "AT_RISK": "À risque",
+        "FREE": "Gratuite"
       }
     },
     "organization": {
       "created": "Créée le {date}",
       "copyId": "Copier l’id",
       "copied": "Copié",
-      "tabs": "Pages de l’organisation"
+      "tabs": "Pages de l’organisation",
+      "overview": "Aperçu",
+      "since": "Cliente depuis le {date}",
+      "facts": {
+        "mrr": "MRR",
+        "credits": "Solde de crédits",
+        "members": "Membres"
+      },
+      "details": {
+        "title": "Détails",
+        "id": "Id",
+        "owner": "Propriétaire",
+        "kind": "Type",
+        "created": "Création"
+      }
     },
     "commerce": {
       "subscriptionsEmpty": "Abonnez l’organisation à une offre, ou laissez-la s’abonner par les paiements.",
       "purchasesEmpty": "Enregistrez un achat unique payé hors de la console.",
-      "allocationsLead": "Crédits donnés par les abonnements et achats en vigueur"
+      "allocationsLead": "Crédits donnés par les abonnements et achats en vigueur",
+      "renews": "Renouvelé le {date}"
     },
     "sheet": {
       "offerRequired": "Choisissez une offre.",

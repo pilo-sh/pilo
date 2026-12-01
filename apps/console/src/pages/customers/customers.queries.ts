@@ -20,6 +20,7 @@ import type {
   CatalogGroup,
   CatalogMarket,
   CatalogOffer,
+  CommerceFilter,
   CommerceSaleInput,
   CreditGrantInput,
   CustomerAccount,
@@ -71,12 +72,16 @@ export function useChangeAccess(email: string) {
 }
 
 // Every organization, newest first, a page at a time. The query is an organization id, an owner's
-// email (both exact) or part of a name.
-export function useOrganizations(q: string) {
+// email (both exact) or part of a name; the filter keeps one commercial status.
+export function useOrganizations(q: string, filter: CommerceFilter = 'ALL') {
   return useInfiniteQuery({
-    queryKey: [...CUSTOMERS_KEYS.organizations, q],
+    queryKey: [...CUSTOMERS_KEYS.organizations, q, filter],
     queryFn: ({ pageParam }) =>
-      get<Page<CustomerOrganization>>(CUSTOMERS_API.organizations, { q, cursor: pageParam }),
+      get<Page<CustomerOrganization>>(CUSTOMERS_API.organizations, {
+        q,
+        commerce: filter === 'ALL' ? undefined : filter,
+        cursor: pageParam,
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
@@ -151,6 +156,7 @@ function useCommerceRefresh() {
   return async (organizationId: string) => {
     await Promise.all([
       client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organization(organizationId) }),
+      client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organizations }),
       client.invalidateQueries({ queryKey: SALES_KEYS.root }),
     ]);
   };

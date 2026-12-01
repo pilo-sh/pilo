@@ -17,18 +17,52 @@
       "kind": {
         "PERSONAL": "Personal",
         "TEAM": "Team"
+      },
+      "lead": "Every organization of your product, newest first.",
+      "filterLabel": "Commercial status",
+      "filters": {
+        "ALL": "All",
+        "SUBSCRIBED": "Subscribed",
+        "FREE": "Free",
+        "AT_RISK": "At risk"
+      },
+      "atRisk": "{offer} · at risk",
+      "noMrr": "No recurring revenue",
+      "noneWithStatus": "No organization is {status}.",
+      "listLabel": "Organizations",
+      "selectTitle": "Choose an organization",
+      "selectLead": "Open one from the list to see its offers, credits and their history.",
+      "status": {
+        "SUBSCRIBED": "Subscribed",
+        "AT_RISK": "At risk",
+        "FREE": "Free"
       }
     },
     "organization": {
       "created": "Created {date}",
       "copyId": "Copy id",
       "copied": "Copied",
-      "tabs": "Organization pages"
+      "tabs": "Organization pages",
+      "overview": "Overview",
+      "since": "Customer since {date}",
+      "facts": {
+        "mrr": "MRR",
+        "credits": "Credits balance",
+        "members": "Members"
+      },
+      "details": {
+        "title": "Details",
+        "id": "Id",
+        "owner": "Owner",
+        "kind": "Kind",
+        "created": "Created"
+      }
     },
     "commerce": {
       "subscriptionsEmpty": "Subscribe the organization to an offer, or let it subscribe through payments.",
       "purchasesEmpty": "Record a one-time purchase paid outside the console.",
-      "allocationsLead": "Credits given by the subscriptions and purchases in force"
+      "allocationsLead": "Credits given by the subscriptions and purchases in force",
+      "renews": "Renews {date}"
     },
     "sheet": {
       "offerRequired": "Choose an offer.",

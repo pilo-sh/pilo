@@ -17,6 +17,28 @@ export interface CustomerAccount {
 
 export type OrganizationKind = 'PERSONAL' | 'TEAM';
 
+// SUBSCRIBED: a paid subscription in good standing. AT_RISK: a paid subscription past due or ending
+// at its period end. FREE: no paid subscription.
+export type CommerceStatus = 'SUBSCRIBED' | 'AT_RISK' | 'FREE';
+
+// The list's status chips: every organization, or one commercial status.
+export type CommerceFilter = 'ALL' | CommerceStatus;
+
+// An amount per currency, in its minor unit.
+export interface MoneyAmount {
+  currency: string;
+  amount: number;
+}
+
+// An organization's commercial state as the list gives it.
+export interface OrganizationCommerceSummary {
+  status: CommerceStatus;
+  // The offer of the catalog's primary group, from a live subscription or an active purchase.
+  primaryOffer: { key: string; name: string } | null;
+  // Monthly recurring revenue now, per currency; empty when none.
+  mrr: MoneyAmount[];
+}
+
 // An organization of the instance (GET /v1/admin/organizations).
 export interface CustomerOrganization {
   id: string;
@@ -26,6 +48,15 @@ export interface CustomerOrganization {
   owner: { accountId: string; email: string } | null;
   memberCount: number;
   createdAt: string;
+  commerce: OrganizationCommerceSummary;
+}
+
+// One key figure of an organization: its label, value and the line under it.
+export interface OrganizationFact {
+  id: string;
+  label: string;
+  value: string;
+  caption?: string;
 }
 
 // What the lists of sales say of an organization, and what titles it anywhere.

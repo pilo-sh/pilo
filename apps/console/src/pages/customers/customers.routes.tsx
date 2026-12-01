@@ -4,13 +4,19 @@ import { AccountsPage } from './AccountsPage';
 import { OrganizationCommercePage } from './OrganizationCommercePage';
 import { OrganizationCreditsPage } from './OrganizationCreditsPage';
 import { OrganizationLedgerPage } from './OrganizationLedgerPage';
-import { OrganizationsPage } from './OrganizationsPage';
+import { NoOrganizationSelected, OrganizationsPage } from './OrganizationsPage';
 
-// The customers pages.
+// The customers pages. The organizations are master-detail: the list stays beside the open
+// organization, whichever tab it shows.
 export const customersRoutes: RouteObject[] = [
   { path: ROUTES.accounts, element: <AccountsPage /> },
-  { path: ROUTES.customerOrganizations, element: <OrganizationsPage /> },
-  { path: ROUTES.customerOrganization, element: <OrganizationCommercePage /> },
-  { path: ROUTES.customerOrganizationCredits, element: <OrganizationCreditsPage /> },
-  { path: ROUTES.customerOrganizationLedger, element: <OrganizationLedgerPage /> },
+  {
+    element: <OrganizationsPage />,
+    children: [
+      { path: ROUTES.customerOrganizations, element: <NoOrganizationSelected /> },
+      { path: ROUTES.customerOrganization, element: <OrganizationCommercePage /> },
+      { path: ROUTES.customerOrganizationCredits, element: <OrganizationCreditsPage /> },
+      { path: ROUTES.customerOrganizationLedger, element: <OrganizationLedgerPage /> },
+    ],
+  },
 ];

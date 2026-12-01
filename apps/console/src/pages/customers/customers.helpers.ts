@@ -10,6 +10,7 @@ import type {
   CustomerSubscription,
   EntitlementValue,
   GroupHolder,
+  MoneyAmount,
   OrganizationCommerce,
   OrganizationRef,
   SubscriptionStateKey,
@@ -194,4 +195,11 @@ export function tomorrow(now = new Date()): string {
 // Whether a read failed because no organization has this id: the page says so instead of its tabs.
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
+}
+
+// Amounts in several currencies, « €23.00 + $10.00 »; null when there is none.
+export function moneyList(locale: ConsoleLocale, amounts: readonly MoneyAmount[]): string | null {
+  const shown = amounts.filter((one) => one.amount !== 0);
+  if (!shown.length) return null;
+  return shown.map((one) => formatMoney(locale, one.amount, one.currency)).join(' + ');
 }

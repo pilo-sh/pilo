@@ -1,19 +1,29 @@
-import { Badge } from '@shadcnstack/react/components/badge';
+import { Avatar, AvatarFallback } from '@shadcnstack/react/components/avatar';
 import { CopyButton } from '@shadcnstack/react/components/copy-button';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { StatTile } from '@shadcnstack/react/components/stat-tile';
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { Page } from '@/components/patterns/Page';
 import { PageTabs } from '@/components/patterns/PageTabs';
+import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
-import { formatDate } from '@/lib/format';
-import { organizationSubtitle, organizationTitle } from './customers.helpers';
-import { useCommerce, useOrganization } from './customers.queries';
+import { formatDate, formatNumber } from '@/lib/format';
+import { COMMERCE_STATUS_TONES } from './customers.constants';
+import {
+  formatCredits,
+  moneyList,
+  organizationInitials,
+  organizationTitle,
+} from './customers.helpers';
+import { useCommerce, useCredits, useOrganization } from './customers.queries';
+import type { OrganizationFact } from './customers.types';
 
-// Every page of an organization: back to the list, its title (the owner for a personal one), its
-// id, kind, members and primary offer, the page's actions, then the tabs. When the tab's own read
-// failed (no organization has this id), its error replaces the tabs.
+// The detail side of the organizations: its tile and title (the owner for a personal one), id,
+// owner and since when, the page's actions, the key figures, then the tabs. When the tab's own
+// read failed (no organization has this id), its error replaces the figures and tabs.
 export function OrganizationFrame({
   id,
   actions,
@@ -27,84 +37,83 @@ export function OrganizationFrame({
 }) {
   const { t, locale } = useI18n();
   const summary = useOrganization(id);
-  const commerce = useCommerce(id);
   const organization = summary.data;
   const ref = organization
     ? { name: organization.name, ownerEmail: organization.owner?.email ?? null }
     : undefined;
-  const primary = commerce.data?.primaryOffer;
 
   return (
-    <Page
-      back={{ to: routePath('customerOrganizations'), label: t('customerOrganizations.title') }}
-      title={
-        summary.isPending ? (
-          <Skeleton className="h-8 w-64" />
-        ) : ref ? (
-          organizationTitle(t, ref)
-        ) : (
-          <span className="font-mono break-all">{id}</span>
-        )
-      }
-      description={
-        ref && (
-          <>
-            {organizationSubtitle(t, ref)}
-            {' · '}
-            {t('customerOrganizations.members', organization?.memberCount ?? 0)}
-            {' · '}
-            {t('customers.organization.created', {
-              date: formatDate(locale, organization?.createdAt),
-            })}
-          </>
-        )
-      }
-      meta={
-        <>
-          {organization && (
-            <Badge variant="outline">
-              {t(`customers.organizations.kind.${organization.kind}`)}
-            </Badge>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-16 lg:px-8">
+      <Link
+        to={routePath('customerOrganizations')}
+        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground lg:hidden"
+      >
+        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        {t('customerOrganizations.title')}
+      </Link>
+
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          {ref && (
+            <Avatar shape="square" className="size-11" aria-hidden="true">
+              <AvatarFallback className="text-sm font-medium">
+                {organizationInitials(ref)}
+              </AvatarFallback>
+            </Avatar>
           )}
-          <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
-            {id}
-            <CopyButton
-              value={id}
-              label={t('customers.organization.copyId')}
-              copiedLabel={t('customers.organization.copied')}
-              variant="ghost"
-              size="xs"
-            />
-          </span>
-          {commerce.data && (
-            <span className="text-xs text-muted-foreground">
-              {t('customerOrganizations.primaryOffer')}{' '}
-              {primary ? (
-                <span className="text-foreground">
-                  {t(`customerOrganizations.primaryOrigin.${primary.origin}`, {
-                    name: primary.name,
-                    revision: primary.revision,
-                  })}
-                </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {summary.isPending ? (
+                <Skeleton className="h-8 w-64" />
+              ) : ref ? (
+                organizationTitle(t, ref)
               ) : (
-                t('customerOrganizations.noPrimaryOffer')
+                <span className="font-mono break-all">{id}</span>
               )}
-            </span>
-          )}
-        </>
-      }
-      actions={error ? undefined : actions}
-    >
+            </h1>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1 font-mono">
+                {id}
+                <CopyButton
+                  value={id}
+                  label={t('customers.organization.copyId')}
+                  copiedLabel={t('customers.organization.copied')}
+                  variant="ghost"
+                  size="xs"
+                />
+              </span>
+              {organization && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{organization.owner?.email ?? t('customerOrganizations.noOwner')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {t('customers.organization.since', {
+                      date: formatDate(locale, organization.createdAt),
+                    })}
+                  </span>
+                  <StatusBadge tone={COMMERCE_STATUS_TONES[organization.commerce.status]}>
+                    {t(`customers.organizations.status.${organization.commerce.status}`)}
+                  </StatusBadge>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+        {!error && actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      </header>
+
       {error ? (
         <ErrorAlert error={error} />
       ) : (
         <>
+          <OrganizationFacts id={id} />
           <PageTabs
             label={t('customers.organization.tabs')}
             tabs={[
               {
                 to: routePath('customerOrganization', { organization: id }),
-                label: t('customerOrganizations.tabs.commerce'),
+                label: t('customers.organization.overview'),
               },
               {
                 to: routePath('customerOrganizationCredits', { organization: id }),
@@ -119,6 +128,61 @@ export function OrganizationFrame({
           {children}
         </>
       )}
-    </Page>
+    </div>
+  );
+}
+
+// The key figures the API gives: MRR (with the primary offer under it), the credits available,
+// the members (with the kind under them).
+function OrganizationFacts({ id }: { id: string }) {
+  const { t, locale } = useI18n();
+  const organization = useOrganization(id).data;
+  const commerce = useCommerce(id).data;
+  const credits = useCredits(id).data;
+  const primary = commerce?.primaryOffer;
+
+  const facts: OrganizationFact[] = [
+    {
+      id: 'mrr',
+      label: t('customers.organization.facts.mrr'),
+      value: organization ? (moneyList(locale, organization.commerce.mrr) ?? '—') : '…',
+      caption: commerce
+        ? primary
+          ? t(`customerOrganizations.primaryOrigin.${primary.origin}`, {
+              name: primary.name,
+              revision: primary.revision,
+            })
+          : t('customerOrganizations.noPrimaryOffer')
+        : undefined,
+    },
+    {
+      id: 'credits',
+      label: t('customers.organization.facts.credits'),
+      value: credits ? formatCredits(locale, credits.available) : '…',
+      caption: credits
+        ? t('organizationCredits.available.lead', { unit: credits.unitName })
+        : undefined,
+    },
+    {
+      id: 'members',
+      label: t('customers.organization.facts.members'),
+      value: organization ? formatNumber(locale, organization.memberCount) : '…',
+      caption: organization ? t(`customers.organizations.kind.${organization.kind}`) : undefined,
+    },
+  ];
+
+  return (
+    <div className="grid overflow-hidden rounded-card border border-border bg-card sm:grid-cols-3">
+      {facts.map((fact) => (
+        <StatTile
+          key={fact.id}
+          size="sm"
+          label={fact.label}
+          value={fact.value}
+          caption={fact.caption}
+          className="-mt-px -ml-px border-t border-l border-border px-4 py-3"
+        />
+      ))}
+    </div>
   );
 }
