@@ -1,0 +1,19 @@
+{
+  "growthLists": {
+    "code": "Code",
+    "added": "Added",
+    "profile": {
+      "add": "Add a profile",
+      "newTitle": "New profile",
+      "removeTitle": "Remove {code}?",
+      "removeDescription": "Visitors can no longer pick this profile, from now on. Requests that already used it keep it."
+    },
+    "topic": {
+      "add": "Add a topic",
+      "newTitle": "New topic",
+      "removeTitle": "Remove {code}?",
+      "removeDescription": "Visitors can no longer write about this topic, from now on. Messages that already used it keep it.",
+      "removeLast": "It is the last topic: the contact form cannot be sent until another is added."
+    }
+  }
+}

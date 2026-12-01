@@ -1,0 +1,128 @@
+import { Button } from '@shadcnstack/react/components/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from '@shadcnstack/react/components/empty';
+import { Pencil } from 'lucide-react';
+import { Link } from 'react-router';
+import { routePath } from '@/app/routes';
+import { DataTable } from '@/components/patterns/DataTable';
+import { Page, Section } from '@/components/patterns/Page';
+import { QueryState } from '@/components/patterns/QueryState';
+import { StatusBadge } from '@/components/patterns/StatusBadge';
+import { useI18n } from '@/i18n/i18n';
+import { formatDateTime } from '@/lib/format';
+import { useCan } from '@/lib/roles';
+import { RulesTable } from './RulesTable';
+import { usePricingVersions } from './usage.queries';
+import type { PricingVersion } from './usage.types';
+
+// How many credits each unit of usage costs: the version in force with its rules, then the
+// earlier ones. A version never changes: editing the rules publishes the next one.
+export function PricingPage() {
+  const { t, locale } = useI18n();
+  const can = useCan('write');
+  const versions = usePricingVersions();
+  const current = versions.data?.[0];
+  return (
+    <Page
+      title={t('pricing.title')}
+      description={t('pricing.lead')}
+      actions={can && current ? <EditRulesLink label={t('pricing.edit')} /> : undefined}
+    >
+      <QueryState query={versions}>
+        {(list) => {
+          const [inForce, ...earlier] = list;
+          if (!inForce) {
+            return (
+              <Empty className="rounded-card border border-dashed border-border py-12">
+                <EmptyHeader>
+                  <EmptyTitle>{t('pricing.empty.title')}</EmptyTitle>
+                  <EmptyDescription>{t('pricing.empty.lead')}</EmptyDescription>
+                </EmptyHeader>
+                {can && (
+                  <EmptyContent>{<EditRulesLink label={t('pricing.empty.add')} />}</EmptyContent>
+                )}
+              </Empty>
+            );
+          }
+          return (
+            <>
+              <Section
+                title={
+                  <span className="flex flex-wrap items-center gap-2.5">
+                    <Link
+                      to={routePath('pricingVersion', { version: inForce.number })}
+                      className="hover:underline"
+                    >
+                      {t('pricing.version', { number: inForce.number })}
+                    </Link>
+                    <StatusBadge tone="success">{t('pricing.inForce')}</StatusBadge>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {t('pricing.since', { date: formatDateTime(locale, inForce.publishedAt) })}
+                    </span>
+                  </span>
+                }
+              >
+                <RulesTable rules={inForce.rules} />
+                <p className="text-xs text-muted-foreground">{t('pricing.foot')}</p>
+              </Section>
+              {earlier.length > 0 && (
+                <Section title={t('pricing.earlier')}>
+                  <DataTable<PricingVersion>
+                    columns={[
+                      {
+                        id: 'version',
+                        header: t('pricing.versionColumn'),
+                        className: 'w-40 font-medium',
+                        cell: (version) => (
+                          <Link
+                            to={routePath('pricingVersion', { version: version.number })}
+                            aria-label={t('pricing.viewNamed', { number: version.number })}
+                          >
+                            {t('pricing.version', { number: version.number })}
+                          </Link>
+                        ),
+                      },
+                      {
+                        id: 'published',
+                        header: t('pricing.published'),
+                        className: 'text-muted-foreground',
+                        cell: (version) => formatDateTime(locale, version.publishedAt),
+                      },
+                      {
+                        id: 'rules',
+                        header: t('pricing.rules'),
+                        numeric: true,
+                        className: 'w-28',
+                        cell: (version) => version.rules.length,
+                      },
+                    ]}
+                    rows={earlier}
+                    rowKey={(version) => String(version.number)}
+                    rowHref={(version) => routePath('pricingVersion', { version: version.number })}
+                    empty={{ title: t('pricing.earlier') }}
+                  />
+                </Section>
+              )}
+            </>
+          );
+        }}
+      </QueryState>
+    </Page>
+  );
+}
+
+function EditRulesLink({ label }: { label: string }) {
+  return (
+    <Button asChild>
+      <Link to={routePath('pricingEdit')}>
+        <Pencil aria-hidden="true" />
+        {label}
+      </Link>
+    </Button>
+  );
+}

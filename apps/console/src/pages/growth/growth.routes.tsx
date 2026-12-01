@@ -1,9 +1,10 @@
 import type { RouteObject } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
-import { NotBuilt } from '@/components/patterns/NotBuilt';
+import { ContactSettingsPage } from './ContactSettingsPage';
+import { EarlyAccessSettingsPage } from './EarlyAccessSettingsPage';
 
-// The growth pages.
+// The growth pages: the settings of the product's public forms.
 export const growthRoutes: RouteObject[] = [
-  { path: ROUTES.earlyAccessSettings, element: <NotBuilt titleKey="nav.items.earlyAccess" /> },
-  { path: ROUTES.contactSettings, element: <NotBuilt titleKey="nav.items.contact" /> },
+  { path: ROUTES.earlyAccessSettings, element: <EarlyAccessSettingsPage /> },
+  { path: ROUTES.contactSettings, element: <ContactSettingsPage /> },
 ];

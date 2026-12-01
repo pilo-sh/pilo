@@ -1,0 +1,77 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { del, get, post, put } from '@/lib/api';
+import { GROWTH_API, GROWTH_QUERY_KEYS } from './growth.constants';
+import type { ContactSettings, EarlyAccessSettings, GrowthCode, ItemList } from './growth.types';
+
+// The public forms' settings (early-access-admin.controller.ts, contact-admin.controller.ts):
+// read by every role; owners and admins change them. A code is added or removed at once.
+
+// A whitelist of codes: its read, its addition and its removal, kept in the API's order (by code).
+function useCodeList(path: string, queryKey: readonly string[]) {
+  const client = useQueryClient();
+  const list = useQuery({
+    queryKey,
+    queryFn: async () => (await get<ItemList<GrowthCode>>(path)).items,
+  });
+  const add = useMutation({
+    mutationFn: (code: string) => post<GrowthCode>(path, { code }),
+    onSuccess: (created) => {
+      client.setQueryData<GrowthCode[]>(queryKey, (codes) =>
+        [...(codes ?? []).filter((one) => one.code !== created.code), created].toSorted((a, b) =>
+          a.code < b.code ? -1 : 1,
+        ),
+      );
+      void client.invalidateQueries({ queryKey });
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (code: string) => del<undefined>(`${path}/${encodeURIComponent(code)}`),
+    onSuccess: (_answer, code) => {
+      client.setQueryData<GrowthCode[]>(queryKey, (codes) =>
+        codes?.filter((one) => one.code !== code),
+      );
+      void client.invalidateQueries({ queryKey });
+    },
+  });
+  return { list, add, remove };
+}
+
+export function useEarlyAccessProfiles() {
+  return useCodeList(GROWTH_API.earlyAccessProfiles, GROWTH_QUERY_KEYS.earlyAccessProfiles);
+}
+
+export function useContactTopics() {
+  return useCodeList(GROWTH_API.contactTopics, GROWTH_QUERY_KEYS.contactTopics);
+}
+
+export function useEarlyAccessSettings() {
+  return useQuery({
+    queryKey: GROWTH_QUERY_KEYS.earlyAccessSettings,
+    queryFn: () => get<EarlyAccessSettings>(GROWTH_API.earlyAccessSettings),
+  });
+}
+
+export function useSaveEarlyAccessSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (referralUrlTemplate: string | null) =>
+      put<EarlyAccessSettings>(GROWTH_API.earlyAccessSettings, { referralUrlTemplate }),
+    onSuccess: (settings) => client.setQueryData(GROWTH_QUERY_KEYS.earlyAccessSettings, settings),
+  });
+}
+
+export function useContactSettings() {
+  return useQuery({
+    queryKey: GROWTH_QUERY_KEYS.contactSettings,
+    queryFn: () => get<ContactSettings>(GROWTH_API.contactSettings),
+  });
+}
+
+export function useSaveContactSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (notificationRecipients: string[]) =>
+      put<ContactSettings>(GROWTH_API.contactSettings, { notificationRecipients }),
+    onSuccess: (settings) => client.setQueryData(GROWTH_QUERY_KEYS.contactSettings, settings),
+  });
+}
