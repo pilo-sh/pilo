@@ -13,7 +13,8 @@
     "menu": "Menu",
     "breadcrumb": "Breadcrumb",
     "leaveSettings": "Leave the settings",
-    "menuDescription": "The console’s pages."
+    "menuDescription": "The console’s pages.",
+    "documentation": "Documentation"
   },
   "nav": {
     "entries": {

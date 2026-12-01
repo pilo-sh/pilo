@@ -21,3 +21,9 @@ export interface NavGroup {
   id: string;
   items: readonly NavItem[];
 }
+
+// Where a page sits in the menu, for the breadcrumb: its section, then its page (message keys).
+export interface NavTrail {
+  section?: string;
+  page?: string;
+}

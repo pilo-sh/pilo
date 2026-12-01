@@ -2,133 +2,130 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from '@shadcnstack/react/components/sidebar';
-import { ArrowLeft, Box, Settings } from 'lucide-react';
+import { ArrowLeft, BookOpen, Settings } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
+import { inSettings, matches, settingsHome } from '@/app/nav';
 import { MAIN_NAV, SETTINGS_NAV } from '@/app/nav.constants';
 import { ROUTES } from '@/app/routes.constants';
-import type { RouteName } from '@/app/routes.types';
 import { useI18n } from '@/i18n/i18n';
 import { AccountMenu } from './AccountMenu';
+import { NavLinkItem, NavSubItem } from './NavLinkItem';
+import { API_DOCS_PATH } from './shell.constants';
 
-// Whether a page is open, or one under it: the overview only on itself.
-function matches(pathname: string, route: RouteName): boolean {
-  const path = ROUTES[route];
-  return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
-}
-
-const SETTINGS_ROUTES: readonly RouteName[] = SETTINGS_NAV.flatMap((group) =>
-  group.items.map((item) => item.route),
-);
-
-// The console's menu: the main one, or the settings one on a settings page. A section shows its
-// pages under it.
+// The console's single menu (Polar-like): the instance on top, one list of entries where only the
+// open section shows its pages, and the documentation and the admin at the foot. On a settings
+// page, the settings menu replaces it.
 export function AppSidebar() {
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const inSettings = SETTINGS_ROUTES.some((route) => matches(pathname, route));
+  const settings = inSettings(pathname);
 
   return (
-    <Sidebar collapsible="offcanvas">
-      <SidebarHeader>
-        <Link to={ROUTES.overview} className="flex items-center gap-2 px-2 py-1.5">
-          <span className="flex size-6 items-center justify-center rounded-control bg-primary text-primary-foreground">
-            <Box className="size-3.5" aria-hidden="true" />
+    <Sidebar variant="inset" collapsible="offcanvas">
+      <SidebarHeader className="p-3 pb-0">
+        <Link
+          to={ROUTES.overview}
+          className="flex items-center gap-2 rounded-[10px] border border-border py-1.5 pr-2 pl-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span
+            className="flex size-6 items-center justify-center rounded-[7px] bg-primary text-xs font-medium text-primary-foreground"
+            aria-hidden="true"
+          >
+            {t('shell.name').charAt(0)}
           </span>
-          <span className="text-sm font-semibold">{t('shell.name')}</span>
+          <span className="text-[13px] font-semibold">{t('shell.name')}</span>
         </Link>
       </SidebarHeader>
 
-      <SidebarContent>
-        {inSettings ? (
-          <>
-            <SidebarGroup>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link to={ROUTES.overview}>
-                      <ArrowLeft aria-hidden="true" />
-                      {t('shell.leaveSettings')}
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroup>
+      <SidebarContent className="px-3 pt-3.5">
+        {settings ? (
+          <nav aria-label={t('nav.entries.settings')} className="flex flex-col gap-4">
+            <NavLinkItem to={ROUTES.overview} icon={ArrowLeft} active={false}>
+              <span className="sr-only">{t('shell.leaveSettings')} · </span>
+              {t('nav.entries.settings')}
+            </NavLinkItem>
             {SETTINGS_NAV.map((group) => (
-              <SidebarGroup key={group.id}>
-                <SidebarGroupLabel>{t(`nav.groups.${group.id}`)}</SidebarGroupLabel>
-                <SidebarMenu>
+              <div key={group.id} className="flex flex-col gap-0.5">
+                <p className="px-2.5 pb-1 text-[11.5px] text-muted-foreground">
+                  {t(`nav.groups.${group.id}`)}
+                </p>
+                <ul className="flex flex-col gap-0.5">
                   {group.items.map((item) => (
-                    <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton asChild isActive={matches(pathname, item.route)}>
-                        <Link to={ROUTES[item.route]}>
-                          {item.icon && <item.icon aria-hidden="true" />}
-                          {t(`nav.items.${item.id}`)}
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
+                    <li key={item.id}>
+                      <NavLinkItem
+                        to={ROUTES[item.route]}
+                        icon={item.icon}
+                        active={matches(pathname, item.route)}
+                      >
+                        {t(`nav.items.${item.id}`)}
+                      </NavLinkItem>
+                    </li>
                   ))}
-                </SidebarMenu>
-              </SidebarGroup>
+                </ul>
+              </div>
             ))}
-          </>
+          </nav>
         ) : (
-          <SidebarGroup>
-            <SidebarMenu>
+          <nav aria-label={t('shell.menu')}>
+            <ul className="flex flex-col gap-0.5">
               {MAIN_NAV.map((entry) => {
                 const first = entry.route ?? entry.items?.[0]?.route ?? 'overview';
-                const active = entry.items
+                const open = entry.items
                   ? entry.items.some((item) => matches(pathname, item.route))
                   : matches(pathname, first);
                 return (
-                  <SidebarMenuItem key={entry.id}>
-                    <SidebarMenuButton asChild isActive={active && !entry.items}>
-                      <Link to={ROUTES[first]}>
-                        <entry.icon aria-hidden="true" />
+                  <li key={entry.id}>
+                    <NavLinkItem
+                      to={ROUTES[first]}
+                      icon={entry.icon}
+                      // A section reads in full ink while open; its page carries the mark.
+                      active={open && !entry.items}
+                    >
+                      <span className={open ? 'text-foreground' : undefined}>
                         {t(`nav.entries.${entry.id}`)}
-                      </Link>
-                    </SidebarMenuButton>
-                    {entry.items && active && (
-                      <SidebarMenuSub>
-                        {entry.items.map((item) => (
-                          <SidebarMenuSubItem key={item.id}>
-                            <SidebarMenuSubButton asChild isActive={matches(pathname, item.route)}>
-                              <Link to={ROUTES[item.route]}>{t(`nav.items.${item.id}`)}</Link>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
+                      </span>
+                    </NavLinkItem>
+                    {entry.items && open && (
+                      <div className="pt-0.5 pb-1 pl-[17px]">
+                        <ul className="flex flex-col border-l border-border pl-2.5">
+                          {entry.items.map((item) => (
+                            <li key={item.id}>
+                              <NavSubItem
+                                to={ROUTES[item.route]}
+                                active={matches(pathname, item.route)}
+                              >
+                                {t(`nav.items.${item.id}`)}
+                              </NavSubItem>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
-                  </SidebarMenuItem>
+                  </li>
                 );
               })}
-            </SidebarMenu>
-          </SidebarGroup>
+              <li>
+                <NavLinkItem to={ROUTES[settingsHome()]} icon={Settings} active={false}>
+                  {t('nav.entries.settings')}
+                </NavLinkItem>
+              </li>
+            </ul>
+          </nav>
         )}
       </SidebarContent>
 
-      <SidebarFooter>
-        {!inSettings && (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild>
-                <Link to={ROUTES[SETTINGS_ROUTES[0] ?? 'signInSettings']}>
-                  <Settings aria-hidden="true" />
-                  {t('nav.entries.settings')}
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        )}
+      <SidebarFooter className="gap-0.5 p-3">
+        <a
+          href={API_DOCS_PATH}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-[30px] items-center gap-2.5 rounded-lg pr-2 pl-2.5 text-[13px] text-foreground-secondary transition-colors outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <BookOpen className="size-[15px]" aria-hidden="true" />
+          {t('shell.documentation')}
+        </a>
         <AccountMenu />
       </SidebarFooter>
     </Sidebar>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   Empty,
   EmptyContent,
@@ -49,14 +50,22 @@ export function DataTable<Row>({
     );
   }
   return (
-    <div className="overflow-hidden rounded-card border border-border bg-card">
+    <div
+      className="overflow-hidden rounded-card border border-border bg-card"
+      // The design's rhythm: 16 px from the edges, 10 px above and below a row.
+      style={{ '--table-cell-px': '1rem', '--table-cell-py': '0.625rem' } as CSSProperties}
+    >
       <Table>
-        <TableHeader>
-          <TableRow>
+        <TableHeader className="bg-muted">
+          <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead
                 key={column.id}
-                className={cn(column.numeric && 'text-right', column.className)}
+                className={cn(
+                  'h-9 text-xs font-normal text-muted-foreground',
+                  column.numeric && 'text-right',
+                  column.className,
+                )}
               >
                 {column.header}
               </TableHead>
