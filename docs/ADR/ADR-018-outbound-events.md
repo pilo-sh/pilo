@@ -28,6 +28,7 @@ Platform may send **events** to HTTPS endpoints an admin registers. It never rea
   - `checkout.expired`.
   Credits running low waits for a threshold to be defined in usage.
 - **Signature: Standard Webhooks** (`webhook-id`, `webhook-timestamp`, `webhook-signature`, HMAC-SHA256), so that existing libraries verify it. Each endpoint has its own signing secret, shown once at creation and at rotation, and kept encrypted with `ENCRYPTION_KEY`, since signing needs it.
+- An endpoint subscribes to a list of event types. There is no wildcard: a type added later is not subscribed until the admin ticks it.
 - Delivery is **at least once and unordered**. `webhook-id` is the event's id: consumers deduplicate on it and rely on the API, not on order, for the current state.
 
 ### 3. Written with the change, delivered by the worker

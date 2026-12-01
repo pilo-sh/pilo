@@ -23,7 +23,8 @@ Two common needs have no answer today:
   - optionally, the offers it applies to (none means every offer);
   - optionally, a redemption limit and an expiry date;
   - active or archived. An archived discount takes no new redemption; subscriptions that already have it keep it until its duration ends.
-- A **promotion code** is what a buyer types: a code unique in the instance, compared without case, pointing to one discount, with its own optional limit and expiry. A discount may have several codes (one per partner, for example).
+- **What can change after creation.** The value (percentage, or amount and currency) and the duration never change: the Stripe coupon is immutable, and subscriptions already carry them. The name, the limit, the expiry and the offers stay editable, because Platform enforces them itself and the offers only decide who may start with the discount. A discount that was redeemed is archived, never deleted.
+- A **promotion code** is what a buyer types: a code unique in the instance, compared without case, pointing to one discount, with its own optional limit and expiry. A discount may have several codes (one per partner, for example). The code's text never changes; its limit and expiry stay editable, and it can be archived.
 - **Platform validates the code** when the checkout is created: active, not expired, under its limits, allowed for the offer, in the price's currency for a fixed amount. A refused code is `422 PROMOTION_CODE_INVALID` with the reason in `details.reason`, and no checkout is created.
 - **The checkout freezes the discount** with the rest of the sale: discount, code, and the discounted amount of the first payment. Fulfilment checks the provider's amount against it, as today.
 - **Limits count payments, with pending checkouts reserved.** A code at its limit refuses new checkouts while its pending ones may still be paid; an expired or failed checkout frees its place. A redemption is recorded when the checkout is paid.
@@ -51,7 +52,7 @@ Two common needs have no answer today:
   - optionally an expiry, and active or archived.
 - It is addressed by a random **token**. The token is not a secret: whoever has the link may see the offer and its price, as on a pricing page.
 - The SaaS's app reads a link with its API key (`GET /v1/checkout-links/{token}`): offer, price, market, discount preview, and whether it is still usable. It shows its own page, signs the visitor in or up, picks the organization, then creates the checkout with the token in place of a price (`POST /v1/organizations/{id}/checkouts { checkoutLink }`). Every rule of a checkout applies: `billing.manage`, payable price, provider, code limits.
-- **Where the link points** is an instance setting, `checkoutLinkUrlTemplate`, for example `https://app.example.com/buy/{token}`. The console uses it to show a copyable link. Without it, the console shows the token only.
+- **Where the link points** is a billing setting, `checkoutLinkUrlTemplate`, next to the other return address templates, for example `https://app.example.com/buy/{token}`. The console uses it to show a copyable link. Without it, the console shows the token only.
 - A market comes from the price, which already belongs to one; routing by market (#58) does not change links.
 
 ## Options considered
