@@ -379,7 +379,7 @@ Privileged use cases may later include:
 3. Platform is generic: no customer-specific concept, value or integration.
 4. Business catalogs are instance data managed through the admin API.
 5. `Project` belongs to Platform; its `externalReference` is a reference, not replicated state.
-6. Platform never calls the customer's other systems.
+6. Platform never integrates with the customer's other systems (no reads, no writes, no credentials of theirs); it only sends signed events to endpoints an admin registers, and a failing endpoint changes nothing in Platform (ADR-018).
 7. Retried operations must be idempotent.
 8. Pilo upgrades every instance: migrations stay backward compatible.
 9. Nothing depends on a fixed hostname.

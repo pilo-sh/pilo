@@ -30,7 +30,7 @@ Before modifying the project, read:
 12. Interfaces and types live in `*.types.ts` files and constants in `*.constants.ts` files, never inline in code files (`docs/DEVELOPMENT.md` → Code conventions).
 13. Platform stays generic: no customer-specific concept, value or integration (no Pilo, no Core).
 14. Business catalogs (profiles, topics, plans, links, email settings…) are instance data managed through the admin API, never hardcoded.
-15. Platform never calls the customer's other systems; the customer's backend synchronizes them.
+15. Platform never integrates with the customer's other systems: it never reads from them, writes into them or holds their credentials, and the customer's backend synchronizes them. It only sends signed events to endpoints an admin registers (ADR-018).
 
 ## Definition of done
 
