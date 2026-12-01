@@ -123,6 +123,7 @@ export function CommerceSheet({
       description={t(`commerceSheet.${mode}.lead`)}
       submitLabel={t(`commerceSheet.${mode}.submit`)}
       pending={mutation.isPending}
+      submitDisabled={Boolean(holder)}
       error={mutation.error}
       onSubmit={submit}
     >

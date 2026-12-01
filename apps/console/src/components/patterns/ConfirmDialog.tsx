@@ -22,6 +22,7 @@ export function ConfirmDialog({
   confirmLabel,
   destructive,
   pending,
+  confirmDisabled,
   error,
   onConfirm,
   children,
@@ -33,6 +34,8 @@ export function ConfirmDialog({
   confirmLabel: string;
   destructive?: boolean;
   pending: boolean;
+  // Until what the dialog asks for is filled in (a typed name, a ticked box).
+  confirmDisabled?: boolean;
   error?: unknown;
   onConfirm: () => void;
   children?: ReactNode;
@@ -51,7 +54,7 @@ export function ConfirmDialog({
           <AlertDialogCancel>{t('patterns.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             className={buttonVariants({ variant: destructive ? 'destructive' : 'default' })}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             onClick={(event) => {
               // The dialog closes once the action went through, not on click.
               event.preventDefault();

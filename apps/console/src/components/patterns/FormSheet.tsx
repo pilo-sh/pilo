@@ -19,6 +19,8 @@ export function FormSheet({
   description,
   submitLabel,
   pending,
+  submitDisabled,
+  secondaryActions,
   error,
   onSubmit,
   children,
@@ -30,6 +32,10 @@ export function FormSheet({
   description?: string;
   submitLabel: string;
   pending: boolean;
+  // The form can't be sent yet (a warning to resolve first).
+  submitDisabled?: boolean;
+  // Actions on the footer's left, apart from saving: remove, back.
+  secondaryActions?: ReactNode;
   error?: unknown;
   onSubmit: () => void;
   children: ReactNode;
@@ -38,7 +44,7 @@ export function FormSheet({
   const { t } = useI18n();
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!pending) onSubmit();
+    if (!pending && !submitDisabled) onSubmit();
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -56,10 +62,11 @@ export function FormSheet({
             {children}
           </div>
           <SheetFooter className="flex-row justify-end border-t border-border">
+            {secondaryActions ? <div className="mr-auto flex gap-2">{secondaryActions}</div> : null}
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t('patterns.cancel')}
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" disabled={pending || submitDisabled}>
               {pending ? t('patterns.saving') : submitLabel}
             </Button>
           </SheetFooter>
