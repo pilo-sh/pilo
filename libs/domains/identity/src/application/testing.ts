@@ -60,6 +60,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       access: input.access,
       emailVerifiedAt: null,
       lastSignedInAt: null,
+      suspendedAt: null,
       createdAt: this.now(),
       updatedAt: this.now(),
     });
@@ -103,6 +104,14 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
 
   async signOut(token: string) {
     this.sessions.delete(token);
+  }
+
+  async revokeSessions(accountId: string) {
+    for (const [token, session] of this.sessions) {
+      if (session.accountId === accountId) {
+        this.sessions.delete(token);
+      }
+    }
   }
 
   async findSession(token: string) {
@@ -171,6 +180,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
         access: 'GRANTED',
         emailVerifiedAt: this.now(),
         lastSignedInAt: null,
+        suspendedAt: null,
         createdAt: this.now(),
         updatedAt: this.now(),
       };
@@ -212,6 +222,8 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
         (state) =>
           (criteria.emailPrefix === undefined || state.email.startsWith(criteria.emailPrefix)) &&
           (criteria.access === undefined || state.access === criteria.access) &&
+          (criteria.status === undefined ||
+            (criteria.status === 'SUSPENDED') === (state.suspendedAt !== null)) &&
           (criteria.before === undefined || state.id < criteria.before),
       )
       .toSorted((a, b) => b.id.localeCompare(a.id))

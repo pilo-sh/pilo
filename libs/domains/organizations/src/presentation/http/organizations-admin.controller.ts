@@ -23,16 +23,22 @@ import {
 import { CreateRole } from '../../application/create-role.js';
 import { DeleteRole } from '../../application/delete-role.js';
 import { GetAdminOrganization } from '../../application/get-admin-organization.js';
+import { ListAccountOrganizations } from '../../application/list-account-organizations.js';
 import { GetOrganizationSettings } from '../../application/get-organization-settings.js';
 import { ListOrganizations } from '../../application/list-organizations.js';
 import { ListPermissions } from '../../application/list-permissions.js';
 import { ListRoles } from '../../application/list-roles.js';
 import { UpdateOrganizationSettings } from '../../application/update-organization-settings.js';
 import { UpdateRole } from '../../application/update-role.js';
-import { ORGANIZATION_ID_EXAMPLE, ROLE_ID_EXAMPLE } from './organizations.constants.js';
+import {
+  ACCOUNT_ID_EXAMPLE,
+  ORGANIZATION_ID_EXAMPLE,
+  ROLE_ID_EXAMPLE,
+} from './organizations.constants.js';
 import { assertOrganizationId, isRoleId } from './organizations.ids.js';
 import {
   roleNotFound,
+  toAccountOrganizationsResponse,
   toAdminOrganizationDetailResponse,
   toAdminOrganizationListResponse,
   toOrganizationSettingsResponse,
@@ -41,6 +47,7 @@ import {
   toRoleResponse,
 } from './organizations.mapper.js';
 import {
+  ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI,
   ADMIN_ORGANIZATION_DETAIL_RESPONSE_OPENAPI,
   ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI,
   adminOrganizationListQuerySchema,
@@ -57,6 +64,7 @@ import {
   updateRoleSchema,
 } from './organizations.schemas.js';
 import type {
+  AccountOrganizationsResponse,
   AdminOrganizationDetailResponse,
   AdminOrganizationListQuery,
   AdminOrganizationListResponse,
@@ -82,6 +90,8 @@ export class OrganizationsAdminController {
     @Inject(ListPermissions) private readonly listPermissions: ListPermissions,
     @Inject(GetOrganizationSettings) private readonly getSettings: GetOrganizationSettings,
     @Inject(GetAdminOrganization) private readonly getOrganization: GetAdminOrganization,
+    @Inject(ListAccountOrganizations)
+    private readonly listAccountOrganizations: ListAccountOrganizations,
     @Inject(UpdateOrganizationSettings)
     private readonly updateSettings: UpdateOrganizationSettings,
     @Inject(ListOrganizations) private readonly listOrganizations: ListOrganizations,
@@ -234,6 +244,20 @@ export class OrganizationsAdminController {
     assertOrganizationId(id);
     try {
       return toAdminOrganizationDetailResponse(await this.getOrganization.execute(id));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Get('accounts/:id/organizations')
+  @AdminScope(ADMIN_AREAS.organizations.read)
+  @ApiOperation({ summary: 'The organizations an account belongs to, with its role in each' })
+  @ApiParam({ name: 'id', type: String, example: ACCOUNT_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 404)
+  async accountOrganizations(@Param('id') id: string): Promise<AccountOrganizationsResponse> {
+    try {
+      return toAccountOrganizationsResponse(await this.listAccountOrganizations.execute(id));
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

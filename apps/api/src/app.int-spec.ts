@@ -1925,6 +1925,53 @@ describe('Platform API', () => {
         .send({ access: 'GRANTED' })
         .expect(404);
     });
+
+    it('lets the admin suspend, reinstate and sign out an account (#216)', async () => {
+      const { session, account } = await signUpAndVerify();
+      await http().get('/v1/me').set(asPerson(session.token)).expect(200);
+
+      const suspended = await http()
+        .post(`/v1/admin/accounts/${account.id}/suspend`)
+        .set(admin)
+        .expect(200);
+      expect(suspended.body).toMatchObject({
+        id: account.id,
+        suspendedAt: expect.any(String),
+        signInMethods: ['password'],
+      });
+      await http().get('/v1/me').set(asPerson(session.token)).expect(401);
+      const refused = await signIn('ada@example.com', password).expect(403);
+      expect(refused.body.code).toBe('ACCOUNT_SUSPENDED');
+      const listed = await http()
+        .get('/v1/admin/accounts')
+        .query({ status: 'SUSPENDED' })
+        .set(admin)
+        .expect(200);
+      expect(listed.body.items.map((item: { id: string }) => item.id)).toEqual([account.id]);
+
+      const reinstated = await http()
+        .post(`/v1/admin/accounts/${account.id}/reinstate`)
+        .set(admin)
+        .expect(200);
+      expect(reinstated.body.suspendedAt).toBeNull();
+      const back = await signIn('ada@example.com', password).expect(200);
+      await http().get('/v1/me').set(asPerson(back.body.session.token)).expect(200);
+
+      await http().delete(`/v1/admin/accounts/${account.id}/sessions`).set(admin).expect(204);
+      await http().get('/v1/me').set(asPerson(back.body.session.token)).expect(401);
+
+      const memberships = await http()
+        .get(`/v1/admin/accounts/${account.id}/organizations`)
+        .set(admin)
+        .expect(200);
+      expect(Array.isArray(memberships.body.items)).toBe(true);
+      await http().post('/v1/admin/accounts/usr_unknown/suspend').set(admin).expect(404);
+      await http().get('/v1/admin/accounts/usr_unknown/organizations').set(admin).expect(404);
+      await http()
+        .post(`/v1/admin/accounts/${account.id}/suspend`)
+        .set(asPerson(back.body.session.token))
+        .expect(401);
+    });
   });
 
   describe('organizations', () => {

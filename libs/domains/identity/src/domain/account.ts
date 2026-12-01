@@ -76,6 +76,23 @@ export class Account {
     this.state = { ...this.state, access, updatedAt: now };
   }
 
+  // Idempotent: a suspended account keeps the date it was first suspended.
+  suspend(now: Date): void {
+    if (this.state.suspendedAt === null) {
+      this.state = { ...this.state, suspendedAt: now, updatedAt: now };
+    }
+  }
+
+  reinstate(now: Date): void {
+    if (this.state.suspendedAt !== null) {
+      this.state = { ...this.state, suspendedAt: null, updatedAt: now };
+    }
+  }
+
+  get isSuspended(): boolean {
+    return this.state.suspendedAt !== null;
+  }
+
   get id(): string {
     return this.state.id;
   }

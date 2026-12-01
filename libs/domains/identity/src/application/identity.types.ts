@@ -1,4 +1,5 @@
 import type { Account } from '../domain/account.js';
+import type { ACCOUNT_STATUSES } from './identity.constants.js';
 import type { AttemptCounter } from '../domain/attempt-counter.js';
 import type { IdentitySettings } from '../domain/identity-settings.js';
 import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
@@ -79,6 +80,8 @@ export interface Authenticator {
   verifyEmailCode(email: string, code: string): Promise<CodeVerificationResult>;
   signInWithPassword(email: string, password: string): Promise<PasswordSignInResult>;
   signOut(token: string): Promise<void>;
+  // Ends every session of the account (an admin's suspension or request).
+  revokeSessions(accountId: string): Promise<void>;
   findSession(token: string): Promise<SessionInfo | null>;
   // Emails a reset link to the account (through the identity email notifier).
   requestPasswordReset(email: string): Promise<void>;
@@ -118,14 +121,18 @@ export interface AccountListCriteria {
   // Start of the (normalized) email address.
   emailPrefix?: string;
   access?: AccessLevel;
+  status?: AccountStatus;
   // Only accounts created before this one (its id), for the next page.
   before?: string;
   limit: number;
 }
 
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
+
 export interface ListAccountsInput {
   query?: string;
   access?: AccessLevel;
+  status?: AccountStatus;
   before?: string;
   limit?: number;
 }

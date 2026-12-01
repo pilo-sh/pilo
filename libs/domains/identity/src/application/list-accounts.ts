@@ -19,6 +19,7 @@ export class ListAccounts {
       // Addresses are stored lowercase (normalizeEmail); a prefix is not a whole address.
       emailPrefix: query ? query.toLowerCase() : undefined,
       access: input.access,
+      status: input.status,
       before: input.before,
       limit: limit + 1,
     };

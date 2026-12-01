@@ -18,6 +18,8 @@ export interface AccountState {
   // When the address became verified; null before, or when it predates this field (#216).
   emailVerifiedAt: Date | null;
   lastSignedInAt: Date | null;
+  // Suspended by an admin: no sign-in, no session, until reinstated.
+  suspendedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

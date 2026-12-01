@@ -31,6 +31,8 @@ export const authUsers = pgTable(
     // Set by the session and user hooks (better-auth.ts), for the admin's accounts list (#216).
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     lastSignedInAt: timestamp('last_signed_in_at', { withTimezone: true }),
+    // Suspended by an admin: no sign-in until reinstated (#216).
+    suspendedAt: timestamp('suspended_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

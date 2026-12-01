@@ -18,6 +18,7 @@ function account() {
     access: 'WAITLIST',
     emailVerifiedAt: now,
     lastSignedInAt: null,
+    suspendedAt: null,
     createdAt: now,
     updatedAt: now,
   });

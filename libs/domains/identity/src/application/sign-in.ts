@@ -6,6 +6,7 @@ import {
   InvalidCredentialsError,
 } from '../domain/errors.js';
 import { ATTEMPT_POLICIES } from '../domain/identity.constants.js';
+import { refuseSuspended } from './suspension.js';
 import { assertNotLocked, recordFailure, recordSuccess } from './attempts.js';
 import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import type {
@@ -51,6 +52,6 @@ export class SignIn {
     if (!account) {
       throw new AccountNotFoundError();
     }
-    return { session: result.session, account };
+    return refuseSuspended(this.authenticator, { session: result.session, account });
   }
 }

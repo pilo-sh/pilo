@@ -1,6 +1,6 @@
 import { toOpenApiSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
-import { ACCOUNT_LIST_LIMITS } from '../../application/identity.constants.js';
+import { ACCOUNT_LIST_LIMITS, ACCOUNT_STATUSES } from '../../application/identity.constants.js';
 import { z } from 'zod';
 import {
   ACCESS_LEVELS,
@@ -280,6 +280,9 @@ export const accountListQuerySchema = z.strictObject({
     description: 'Deprecated: an exact address; use `q`.',
   }),
   access: z.enum(ACCESS_LEVELS).optional(),
+  status: z.enum(ACCOUNT_STATUSES).optional().meta({
+    description: 'ACTIVE: not suspended; SUSPENDED: suspended by an admin.',
+  }),
   cursor: z
     .string()
     .refine(
@@ -302,6 +305,10 @@ export const adminAccountResponseSchema = accountResponseSchema.extend({
     .nullable()
     .meta({ description: 'When the address became verified; null before, or if unknown.' }),
   lastSignedInAt: z.iso.datetime().nullable(),
+  suspendedAt: z.iso
+    .datetime()
+    .nullable()
+    .meta({ description: 'Suspended by an admin: no sign-in until reinstated.' }),
   signInMethods: z
     .array(z.string())
     .meta({ description: '`password` or an OAuth provider id.', example: ['password', 'google'] }),
@@ -339,6 +346,7 @@ export const EMAIL_CHECK_RESPONSE_OPENAPI = toOpenApiSchema(emailCheckResponseSc
 export const CODE_SENT_RESPONSE_OPENAPI = toOpenApiSchema(codeSentResponseSchema);
 export const IDENTITY_SETTINGS_OPENAPI = toOpenApiSchema(identitySettingsSchema, 'input');
 export const IDENTITY_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(identitySettingsResponseSchema);
+export const ADMIN_ACCOUNT_RESPONSE_OPENAPI = toOpenApiSchema(adminAccountResponseSchema);
 export const ACCOUNT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(accountListResponseSchema);
 export const CHANGE_ACCESS_OPENAPI = toOpenApiSchema(changeAccessSchema, 'input');
 export const START_OAUTH_OPENAPI = toOpenApiSchema(startOAuthSchema, 'input');

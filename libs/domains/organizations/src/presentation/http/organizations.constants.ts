@@ -3,6 +3,7 @@ export const ORGANIZATIONS_ERROR_CODES = {
   sessionInvalid: 'SESSION_INVALID',
   accessPending: 'ACCESS_PENDING',
   organizationNotFound: 'ORGANIZATION_NOT_FOUND',
+  accountNotFound: 'ACCOUNT_NOT_FOUND',
   forbidden: 'FORBIDDEN',
   ownerRequired: 'OWNER_REQUIRED',
   lastOwner: 'LAST_OWNER',

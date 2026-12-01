@@ -58,4 +58,19 @@ describe('ListAccounts', () => {
     const bob = (await list.execute({ query: 'bob' })).items[0]?.account.toState();
     expect(bob).toMatchObject({ emailVerifiedAt: null, lastSignedInAt: null });
   });
+
+  it('keeps active or suspended accounts', async () => {
+    const { identity, list } = await setup();
+    const bob = (await list.execute({ query: 'bob' })).items[0]?.account;
+    if (!bob) {
+      throw new Error('expected Bob');
+    }
+    bob.suspend(now);
+    await identity.save(bob);
+    expect(emails(await list.execute({ status: 'SUSPENDED' }))).toEqual(['bob@example.com']);
+    expect(emails(await list.execute({ status: 'ACTIVE' }))).toEqual([
+      'adam@example.com',
+      'ada@example.com',
+    ]);
+  });
 });

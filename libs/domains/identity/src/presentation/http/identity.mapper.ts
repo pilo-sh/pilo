@@ -1,5 +1,6 @@
 import { HttpError } from '@pilo/http';
 import type {
+  AccountListItem,
   AccountPage,
   CodeSentResult,
   ConfigureOAuthProviderInput,
@@ -14,6 +15,7 @@ import type { OAuthProviderSettings } from '../../domain/oauth-provider-settings
 import {
   AccountAlreadyExistsError,
   AccountNotFoundError,
+  AccountSuspendedError,
   AttemptsLockedError,
   CodeExpiredError,
   EmailNotVerifiedError,
@@ -41,6 +43,7 @@ import type {
   PasswordResetInspectionResponse,
   SignedInResponse,
   AdminAccountListResponse,
+  AdminAccountResponse,
 } from './identity.types.js';
 
 export function toAccountResponse(account: Account): AccountResponse {
@@ -48,22 +51,32 @@ export function toAccountResponse(account: Account): AccountResponse {
     updatedAt: _updatedAt,
     emailVerifiedAt: _emailVerifiedAt,
     lastSignedInAt: _lastSignedInAt,
+    suspendedAt: _suspendedAt,
     createdAt,
     ...state
   } = account.toState();
   return { ...state, createdAt: createdAt.toISOString() };
 }
 
-// The admin's accounts list (#216): the account, its activity and sign-in methods.
+// An account for the admin (#216): its activity, suspension and sign-in methods.
+export function toAdminAccountResponse({
+  account,
+  signInMethods,
+}: AccountListItem): AdminAccountResponse {
+  const { emailVerifiedAt, lastSignedInAt, suspendedAt } = account.toState();
+  return Object.assign(toAccountResponse(account), {
+    emailVerifiedAt: emailVerifiedAt?.toISOString() ?? null,
+    lastSignedInAt: lastSignedInAt?.toISOString() ?? null,
+    suspendedAt: suspendedAt?.toISOString() ?? null,
+    signInMethods,
+  });
+}
+
+// The admin's accounts list (#216).
 export function toAdminAccountListResponse(page: AccountPage): AdminAccountListResponse {
   return {
     items: page.items.map(({ account, signInMethods }) => {
-      const { emailVerifiedAt, lastSignedInAt } = account.toState();
-      return Object.assign(toAccountResponse(account), {
-        emailVerifiedAt: emailVerifiedAt?.toISOString() ?? null,
-        lastSignedInAt: lastSignedInAt?.toISOString() ?? null,
-        signInMethods,
-      });
+      return toAdminAccountResponse({ account, signInMethods });
     }),
     pageInfo: { nextCursor: page.next },
   };
@@ -169,6 +182,9 @@ export function toIdentityHttpError(error: unknown): unknown {
   }
   if (error instanceof AccountNotFoundError) {
     return new HttpError(404, IDENTITY_ERROR_CODES.accountNotFound, error.message);
+  }
+  if (error instanceof AccountSuspendedError) {
+    return new HttpError(403, IDENTITY_ERROR_CODES.accountSuspended, error.message);
   }
   if (error instanceof IdentityInvalidError) {
     return new HttpError(400, IDENTITY_ERROR_CODES.invalidRequest, error.message);

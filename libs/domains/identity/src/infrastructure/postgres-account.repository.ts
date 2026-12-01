@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, like, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, like, lt } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { AccountListCriteria, AccountRepository } from '../application/identity.types.js';
 import { Account } from '../domain/account.js';
@@ -23,6 +23,7 @@ export function toAccount(row: AuthUserRow): Account {
     access: toAccess(row.access),
     emailVerifiedAt: row.emailVerifiedAt,
     lastSignedInAt: row.lastSignedInAt,
+    suspendedAt: row.suspendedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -84,6 +85,11 @@ export class PostgresAccountRepository implements AccountRepository {
             ? undefined
             : like(authUsers.email, `${escapeLike(criteria.emailPrefix)}%`),
           criteria.access === undefined ? undefined : eq(authUsers.access, criteria.access),
+          criteria.status === undefined
+            ? undefined
+            : criteria.status === 'SUSPENDED'
+              ? isNotNull(authUsers.suspendedAt)
+              : isNull(authUsers.suspendedAt),
           criteria.before === undefined ? undefined : lt(authUsers.id, criteria.before),
         ),
       )
@@ -101,6 +107,7 @@ export class PostgresAccountRepository implements AccountRepository {
         image: state.avatarUrl,
         locale: state.locale,
         access: state.access,
+        suspendedAt: state.suspendedAt,
         updatedAt: state.updatedAt,
       })
       .where(eq(authUsers.id, state.id));

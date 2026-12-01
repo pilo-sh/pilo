@@ -24,6 +24,7 @@ import { ListMyOrganizations } from './application/list-my-organizations.js';
 import { ListOrganizationRoles } from './application/list-organization-roles.js';
 import { ListOrganizations } from './application/list-organizations.js';
 import { GetAdminOrganization } from './application/get-admin-organization.js';
+import { ListAccountOrganizations } from './application/list-account-organizations.js';
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
@@ -407,6 +408,12 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         ROLE_REPOSITORY,
         ORGANIZATION_COMMERCE_DIRECTORY,
       ],
+    },
+    {
+      provide: ListAccountOrganizations,
+      useFactory: (organizations: OrganizationRepository, accounts: AccountDirectory) =>
+        new ListAccountOrganizations(organizations, accounts),
+      inject: [ORGANIZATION_REPOSITORY, ACCOUNT_DIRECTORY],
     },
     {
       provide: ListMembers,
