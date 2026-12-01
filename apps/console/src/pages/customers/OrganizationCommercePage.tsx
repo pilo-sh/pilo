@@ -226,7 +226,11 @@ function CommerceContent({
       header: <span className="sr-only">{t('organizationCommerce.columns.actions')}</span>,
       className: 'text-right',
       cell: (one) =>
-        canWrite && one.status === 'completed' ? (
+        one.status !== 'completed' ? null : one.management === 'BILLING' ? (
+          <span className="text-xs text-muted-foreground">
+            {t('sales.purchases.paidByProvider')}
+          </span>
+        ) : canWrite ? (
           <Button
             size="sm"
             variant="ghost"

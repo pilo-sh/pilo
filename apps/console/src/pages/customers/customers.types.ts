@@ -99,6 +99,8 @@ export interface CustomerPurchase {
   status: PurchaseStatus;
   purchasedAt: string;
   refundedAt: string | null;
+  // BILLING: paid at the provider, refunded there. AUTONOMOUS: recorded in the console.
+  management: Management;
 }
 
 export type AllocationReason = 'start' | 'renewal' | 'transition' | 'purchase';
