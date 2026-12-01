@@ -1,5 +1,5 @@
-import { generateId } from '@pilo-platform/ids';
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import { generateId } from '@pilo/ids';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { AccessRequest } from '../domain/access-request.js';
 import { AlreadyMemberError, OrganizationNotFoundError } from '../domain/errors.js';
 import { ACCESS_REQUEST_ID_PREFIX } from '../domain/organizations.constants.js';

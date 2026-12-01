@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { UsageSettingsRepository } from '../application/usage.types.js';
 import { UsageSettings } from '../domain/usage-settings.js';
 import { USAGE_SETTINGS_ROW_ID } from './usage.constants.js';

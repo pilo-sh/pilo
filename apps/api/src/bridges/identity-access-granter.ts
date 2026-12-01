@@ -1,5 +1,5 @@
-import type { ChangeAccountAccess } from '@pilo-platform/identity';
-import type { AccessGranter } from '@pilo-platform/organizations';
+import type { ChangeAccountAccess } from '@pilo/identity';
+import type { AccessGranter } from '@pilo/organizations';
 
 // Connects the organizations domain to the identity domain: accepting an invitation can take
 // a person off the waitlist.

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { IdentitySettingsRepository } from '../application/identity.types.js';
 import { IdentitySettings } from '../domain/identity-settings.js';
 import { ACCESS_LEVELS } from '../domain/identity.constants.js';

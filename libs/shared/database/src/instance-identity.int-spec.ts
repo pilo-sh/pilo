@@ -1,5 +1,5 @@
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo-platform/testing';
+import { testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InstanceIdentityMismatchError } from './database.errors.js';
 import {

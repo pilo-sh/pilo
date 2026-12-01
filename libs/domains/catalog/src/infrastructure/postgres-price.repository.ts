@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import type { DatabaseExecutor } from '@pilo-platform/database';
+import type { DatabaseExecutor } from '@pilo/database';
 import type { PriceRepository } from '../application/catalog.types.js';
 import type { Price } from '../domain/price.js';
 import { toPrice } from './catalog.mapping.js';

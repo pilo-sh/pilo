@@ -1,4 +1,4 @@
-import { HttpError } from '@pilo-platform/http';
+import { HttpError } from '@pilo/http';
 import type { AuthenticatedAdmin, OpenedAdminSession } from '../../application/admins.types.js';
 import type { Admin } from '../../domain/admin.js';
 import {

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
+import { DATABASE, type Database } from '@pilo/database';
 import { CreditsEngine } from './application/credits-engine.js';
 import { DefineMeter } from './application/define-meter.js';
 import { GetMyCredits } from './application/get-my-credits.js';

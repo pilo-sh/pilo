@@ -1,5 +1,5 @@
 import { ConsoleLogger, type LogLevel } from '@nestjs/common';
-import { redact } from '@pilo-platform/redaction';
+import { redact } from '@pilo/redaction';
 
 function framesOnly(stack: unknown): string | undefined {
   if (typeof stack !== 'string') {

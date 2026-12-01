@@ -1,4 +1,4 @@
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import { describe, expect, it } from 'vitest';
 import { AuditRecordTimeoutError } from './audit.errors.js';
 import type { AuditEvent } from './audit.types.js';

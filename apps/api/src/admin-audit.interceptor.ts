@@ -12,7 +12,7 @@ import { HTTP_CODE_METADATA } from '@nestjs/common/constants.js';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { catchError, concatMap, from, type Observable, throwError } from 'rxjs';
-import type { AuthenticatedAdmin } from '@pilo-platform/admins';
+import type { AuthenticatedAdmin } from '@pilo/admins';
 import {
   AUDIT_EVENTS,
   AUDIT_LOG,
@@ -21,20 +21,20 @@ import {
   type AuditEventName,
   type AuditLog,
   type AuditResult,
-} from '@pilo-platform/audit';
+} from '@pilo/audit';
 import {
   ADMIN_ACCOUNT_LOCAL,
   AUDIT_DETAILS_LOCAL,
   AUDIT_EVENT_LOCAL,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_SCOPE_METADATA,
-} from '@pilo-platform/http';
-import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+} from '@pilo/http';
+import { RateLimitExceededError } from '@pilo/rate-limit';
 import { adminActorOf, adminSessionActorOf } from './admin-actor.js';
 import { ADMIN_PRINCIPAL_LOCAL } from './api.constants.js';
 import type { AdminPrincipal } from './api.types.js';
 import { requestIdOf } from './request-id.js';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 
 // The status the error envelope filter will answer with.
 function statusOf(error: unknown): number {

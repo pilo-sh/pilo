@@ -12,7 +12,7 @@ import {
   BILLING_CATALOG_FULFILMENT,
   type BillingCatalogFulfilment,
   BillingWorkerModule,
-} from '@pilo-platform/billing';
+} from '@pilo/billing';
 import {
   AdvanceBillingSubscription,
   CatalogWorkerModule,
@@ -20,14 +20,14 @@ import {
   EndBillingSubscription,
   RecordBillingPurchase,
   StartBillingSubscription,
-} from '@pilo-platform/catalog';
-import { DatabaseModule } from '@pilo-platform/database';
-import { EncryptionModule } from '@pilo-platform/encryption';
-import { JobsModule } from '@pilo-platform/jobs';
+} from '@pilo/catalog';
+import { DatabaseModule } from '@pilo/database';
+import { EncryptionModule } from '@pilo/encryption';
+import { JobsModule } from '@pilo/jobs';
 import { Pool } from 'pg';
 import request from 'supertest';
-import { loadApiConfig } from '@pilo-platform/config';
-import { RUNTIME_AREAS } from '@pilo-platform/http';
+import { loadApiConfig } from '@pilo/config';
+import { RUNTIME_AREAS } from '@pilo/http';
 import {
   clearJobs,
   clearReceivedEmails,
@@ -35,7 +35,7 @@ import {
   testMailpit,
   truncateAllTables,
   waitForEmails,
-} from '@pilo-platform/testing';
+} from '@pilo/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';

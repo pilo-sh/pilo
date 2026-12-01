@@ -1,6 +1,6 @@
 import { Inject, Module, type OnApplicationBootstrap } from '@nestjs/common';
-import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
-import { JOB_RUNNER, type JobRunner } from '@pilo-platform/jobs';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
+import { JOB_RUNNER, type JobRunner } from '@pilo/jobs';
 import { DeliverEmail } from './application/deliver-email.js';
 import {
   DELIVER_EMAIL_JOB,

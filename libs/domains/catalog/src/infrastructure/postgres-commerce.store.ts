@@ -14,12 +14,8 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm';
-import {
-  type Database,
-  type DatabaseTransaction,
-  withTenantContext,
-} from '@pilo-platform/database';
-import { generateId } from '@pilo-platform/ids';
+import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
+import { generateId } from '@pilo/ids';
 import type {
   CommerceStore,
   OrganizationCommerce,

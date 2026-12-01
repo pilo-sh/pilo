@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
-import { JOB_QUEUE, type JobQueue } from '@pilo-platform/jobs';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
+import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
 import { GetEmailSettings } from './application/get-email-settings.js';
 import { GetEmailTemplate } from './application/get-email-template.js';
 import { ListEmailTemplates } from './application/list-email-templates.js';

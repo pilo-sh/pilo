@@ -1,5 +1,5 @@
 import { asc, desc } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { PricingVersionRepository } from '../application/usage.types.js';
 import type { PricingVersion } from '../domain/pricing-version.js';
 import { toPricingVersion } from './usage.mapping.js';

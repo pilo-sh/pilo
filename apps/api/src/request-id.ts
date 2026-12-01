@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { ACCEPTED_REQUEST_ID, REQUEST_ID_HEADER, REQUEST_ID_PREFIX } from './api.constants.js';
 
 // Accepts the caller's request ID (the BFF's, for end-to-end correlation) or generates one.

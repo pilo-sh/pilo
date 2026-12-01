@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { BillingNotConfiguredError } from '../domain/errors.js';
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { providerFor } from './provider-for.js';

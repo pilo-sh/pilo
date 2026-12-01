@@ -1,9 +1,4 @@
-import {
-  ADMIN_AREAS,
-  type AdminScopeName,
-  RUNTIME_SCOPES,
-  runtimeGrantScope,
-} from '@pilo-platform/http';
+import { ADMIN_AREAS, type AdminScopeName, RUNTIME_SCOPES, runtimeGrantScope } from '@pilo/http';
 import type { AdminRole } from '../../domain/admins.types.js';
 
 // The console's session cookie: `__Host-` binds it to the console's exact host, over HTTPS, for

@@ -8,7 +8,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { AcceptProjectAccessRequest } from '../../application/accept-project-access-request.js';
 import { CancelProjectAccessRequest } from '../../application/cancel-project-access-request.js';
 import { InviteToProject } from '../../application/invite-to-project.js';

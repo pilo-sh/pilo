@@ -9,7 +9,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { CheckEmail } from '../../application/check-email.js';
 import { CompletePasswordReset } from '../../application/complete-password-reset.js';
 import { InspectPasswordReset } from '../../application/inspect-password-reset.js';

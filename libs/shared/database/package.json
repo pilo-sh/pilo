@@ -1,11 +1,11 @@
 {
-  "name": "@pilo-platform/database",
+  "name": "@pilo/database",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": {
-      "@pilo-platform/source": "./src/index.ts",
+      "@pilo/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -17,8 +17,8 @@
   "dependencies": {
     "@nestjs/common": "^12.3.2",
     "@opentelemetry/api": "^1.9.1",
-    "@pilo-platform/config": "workspace:^",
-    "@pilo-platform/redaction": "workspace:^",
+    "@pilo/config": "workspace:^",
+    "@pilo/redaction": "workspace:^",
     "drizzle-orm": "^0.45.3",
     "kysely": "^0.29.6",
     "pg": "^8.23.1",
@@ -26,7 +26,7 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@pilo-platform/testing": "workspace:^",
+    "@pilo/testing": "workspace:^",
     "@types/pg": "^8.23.1"
   }
 }

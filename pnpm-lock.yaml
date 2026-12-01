@@ -64,75 +64,75 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/admins':
-        specifier: workspace:*
-        version: link:../../libs/domains/admins
-      '@pilo-platform/api-keys':
-        specifier: workspace:*
-        version: link:../../libs/domains/api-keys
-      '@pilo-platform/audit':
-        specifier: workspace:^
-        version: link:../../libs/shared/audit
-      '@pilo-platform/billing':
-        specifier: workspace:*
-        version: link:../../libs/domains/billing
-      '@pilo-platform/catalog':
-        specifier: workspace:*
-        version: link:../../libs/domains/catalog
-      '@pilo-platform/config':
-        specifier: workspace:^
-        version: link:../../libs/shared/config
-      '@pilo-platform/contact':
-        specifier: workspace:^
-        version: link:../../libs/domains/contact
-      '@pilo-platform/data':
-        specifier: workspace:^
-        version: link:../../libs/domains/data
-      '@pilo-platform/database':
-        specifier: workspace:^
-        version: link:../../libs/shared/database
-      '@pilo-platform/early-access':
-        specifier: workspace:^
-        version: link:../../libs/domains/early-access
-      '@pilo-platform/encryption':
-        specifier: workspace:*
-        version: link:../../libs/shared/encryption
-      '@pilo-platform/http':
-        specifier: workspace:^
-        version: link:../../libs/shared/http
-      '@pilo-platform/identity':
-        specifier: workspace:*
-        version: link:../../libs/domains/identity
-      '@pilo-platform/ids':
-        specifier: workspace:^
-        version: link:../../libs/shared/ids
-      '@pilo-platform/jobs':
-        specifier: workspace:*
-        version: link:../../libs/shared/jobs
-      '@pilo-platform/logging':
-        specifier: workspace:^
-        version: link:../../libs/shared/logging
-      '@pilo-platform/notifications':
-        specifier: workspace:*
-        version: link:../../libs/domains/notifications
-      '@pilo-platform/organizations':
-        specifier: workspace:*
-        version: link:../../libs/domains/organizations
-      '@pilo-platform/projects':
-        specifier: workspace:*
-        version: link:../../libs/domains/projects
-      '@pilo-platform/rate-limit':
-        specifier: workspace:^
-        version: link:../../libs/shared/rate-limit
-      '@pilo-platform/redaction':
-        specifier: workspace:^
-        version: link:../../libs/shared/redaction
-      '@pilo-platform/usage':
-        specifier: workspace:*
-        version: link:../../libs/domains/usage
       '@scalar/nestjs-api-reference':
         specifier: ^1.2.26
         version: 1.2.26
+      '@pilo/admins':
+        specifier: workspace:*
+        version: link:../../libs/domains/admins
+      '@pilo/api-keys':
+        specifier: workspace:*
+        version: link:../../libs/domains/api-keys
+      '@pilo/audit':
+        specifier: workspace:^
+        version: link:../../libs/shared/audit
+      '@pilo/billing':
+        specifier: workspace:*
+        version: link:../../libs/domains/billing
+      '@pilo/catalog':
+        specifier: workspace:*
+        version: link:../../libs/domains/catalog
+      '@pilo/config':
+        specifier: workspace:^
+        version: link:../../libs/shared/config
+      '@pilo/contact':
+        specifier: workspace:^
+        version: link:../../libs/domains/contact
+      '@pilo/data':
+        specifier: workspace:^
+        version: link:../../libs/domains/data
+      '@pilo/database':
+        specifier: workspace:^
+        version: link:../../libs/shared/database
+      '@pilo/early-access':
+        specifier: workspace:^
+        version: link:../../libs/domains/early-access
+      '@pilo/encryption':
+        specifier: workspace:*
+        version: link:../../libs/shared/encryption
+      '@pilo/http':
+        specifier: workspace:^
+        version: link:../../libs/shared/http
+      '@pilo/identity':
+        specifier: workspace:*
+        version: link:../../libs/domains/identity
+      '@pilo/ids':
+        specifier: workspace:^
+        version: link:../../libs/shared/ids
+      '@pilo/jobs':
+        specifier: workspace:*
+        version: link:../../libs/shared/jobs
+      '@pilo/logging':
+        specifier: workspace:^
+        version: link:../../libs/shared/logging
+      '@pilo/notifications':
+        specifier: workspace:*
+        version: link:../../libs/domains/notifications
+      '@pilo/organizations':
+        specifier: workspace:*
+        version: link:../../libs/domains/organizations
+      '@pilo/projects':
+        specifier: workspace:*
+        version: link:../../libs/domains/projects
+      '@pilo/rate-limit':
+        specifier: workspace:^
+        version: link:../../libs/shared/rate-limit
+      '@pilo/redaction':
+        specifier: workspace:^
+        version: link:../../libs/shared/redaction
+      '@pilo/usage':
+        specifier: workspace:*
+        version: link:../../libs/domains/usage
       jose:
         specifier: ^6.2.12
         version: 6.2.12
@@ -152,7 +152,7 @@ importers:
       '@nestjs/testing':
         specifier: ^12.3.2
         version: 12.3.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2)(@nestjs/platform-express@12.3.2)
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../libs/shared/testing
       '@types/express':
@@ -237,31 +237,31 @@ importers:
       '@nestjs/core':
         specifier: ^12.3.2
         version: 12.3.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.3.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@pilo-platform/billing':
+      '@pilo/billing':
         specifier: workspace:*
         version: link:../../libs/domains/billing
-      '@pilo-platform/catalog':
+      '@pilo/catalog':
         specifier: workspace:*
         version: link:../../libs/domains/catalog
-      '@pilo-platform/config':
+      '@pilo/config':
         specifier: workspace:^
         version: link:../../libs/shared/config
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../libs/shared/database
-      '@pilo-platform/encryption':
+      '@pilo/encryption':
         specifier: workspace:^
         version: link:../../libs/shared/encryption
-      '@pilo-platform/jobs':
+      '@pilo/jobs':
         specifier: workspace:^
         version: link:../../libs/shared/jobs
-      '@pilo-platform/logging':
+      '@pilo/logging':
         specifier: workspace:^
         version: link:../../libs/shared/logging
-      '@pilo-platform/notifications':
+      '@pilo/notifications':
         specifier: workspace:^
         version: link:../../libs/domains/notifications
-      '@pilo-platform/redaction':
+      '@pilo/redaction':
         specifier: workspace:^
         version: link:../../libs/shared/redaction
       reflect-metadata:
@@ -271,7 +271,7 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../libs/shared/testing
       '@types/pg':
@@ -289,16 +289,16 @@ importers:
       '@nestjs/swagger':
         specifier: ^12.0.2
         version: 12.0.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2)(reflect-metadata@0.2.2)(typescript@6.0.3)
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
       drizzle-orm:
@@ -314,7 +314,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -332,16 +332,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/audit':
+      '@pilo/audit':
         specifier: workspace:^
         version: link:../../shared/audit
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
       drizzle-orm:
@@ -360,7 +360,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
 
@@ -375,25 +375,25 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/encryption':
+      '@pilo/encryption':
         specifier: workspace:*
         version: link:../../shared/encryption
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/jobs':
+      '@pilo/jobs':
         specifier: workspace:*
         version: link:../../shared/jobs
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
-      '@pilo-platform/redaction':
+      '@pilo/redaction':
         specifier: workspace:^
         version: link:../../shared/redaction
       drizzle-orm:
@@ -415,7 +415,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -439,16 +439,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
       drizzle-orm:
@@ -467,7 +467,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -491,16 +491,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
       drizzle-orm:
@@ -519,7 +519,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -534,13 +534,13 @@ importers:
       '@nestjs/swagger':
         specifier: ^12.0.2
         version: 12.0.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2)(reflect-metadata@0.2.2)(typescript@6.0.3)
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
       drizzle-orm:
@@ -559,7 +559,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -583,16 +583,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
       drizzle-orm:
@@ -611,7 +611,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -629,22 +629,22 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/encryption':
+      '@pilo/encryption':
         specifier: workspace:^
         version: link:../../shared/encryption
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
-      '@pilo-platform/redaction':
+      '@pilo/redaction':
         specifier: workspace:^
         version: link:../../shared/redaction
       better-auth:
@@ -669,7 +669,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -690,16 +690,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/encryption':
+      '@pilo/encryption':
         specifier: workspace:^
         version: link:../../shared/encryption
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/jobs':
+      '@pilo/jobs':
         specifier: workspace:^
         version: link:../../shared/jobs
       drizzle-orm:
@@ -721,7 +721,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/nodemailer':
@@ -739,16 +739,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
       drizzle-orm:
@@ -767,7 +767,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -791,16 +791,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
       drizzle-orm:
@@ -819,7 +819,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -843,16 +843,16 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../shared/database
-      '@pilo-platform/http':
+      '@pilo/http':
         specifier: workspace:^
         version: link:../../shared/http
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
-      '@pilo-platform/rate-limit':
+      '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
       drizzle-orm:
@@ -871,7 +871,7 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../../shared/testing
       '@types/express':
@@ -892,13 +892,13 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/config':
+      '@pilo/config':
         specifier: workspace:^
         version: link:../config
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../database
-      '@pilo-platform/ids':
+      '@pilo/ids':
         specifier: workspace:^
         version: link:../ids
       drizzle-orm:
@@ -917,7 +917,7 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../testing
       '@types/pg':
@@ -938,10 +938,10 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/config':
+      '@pilo/config':
         specifier: workspace:^
         version: link:../config
-      '@pilo-platform/redaction':
+      '@pilo/redaction':
         specifier: workspace:^
         version: link:../redaction
       drizzle-orm:
@@ -960,7 +960,7 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../testing
       '@types/pg':
@@ -1011,10 +1011,10 @@ importers:
       '@nestjs/common':
         specifier: ^12.3.2
         version: 12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@pilo-platform/config':
+      '@pilo/config':
         specifier: workspace:^
         version: link:../config
-      '@pilo-platform/redaction':
+      '@pilo/redaction':
         specifier: workspace:^
         version: link:../redaction
       pg-boss:
@@ -1027,7 +1027,7 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../testing
       '@types/pg':
@@ -1042,7 +1042,7 @@ importers:
       '@nestjs/common':
         specifier: ^12.3.2
         version: 12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@pilo-platform/redaction':
+      '@pilo/redaction':
         specifier: workspace:^
         version: link:../redaction
       reflect-metadata:
@@ -1052,10 +1052,10 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../database
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../testing
       drizzle-orm:
@@ -1070,7 +1070,7 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../database
       drizzle-orm:
@@ -1086,7 +1086,7 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
-      '@pilo-platform/testing':
+      '@pilo/testing':
         specifier: workspace:^
         version: link:../testing
 
@@ -1109,16 +1109,16 @@ importers:
 
   tools/migrate:
     dependencies:
-      '@pilo-platform/config':
+      '@pilo/config':
         specifier: workspace:^
         version: link:../../libs/shared/config
-      '@pilo-platform/database':
+      '@pilo/database':
         specifier: workspace:^
         version: link:../../libs/shared/database
-      '@pilo-platform/jobs':
+      '@pilo/jobs':
         specifier: workspace:^
         version: link:../../libs/shared/jobs
-      '@pilo-platform/redaction':
+      '@pilo/redaction':
         specifier: workspace:^
         version: link:../../libs/shared/redaction
 

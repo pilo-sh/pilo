@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { Membership } from '../domain/membership.js';
 import type { OrganizationSettings } from '../domain/organization-settings.js';
 import { Organization } from '../domain/organization.js';

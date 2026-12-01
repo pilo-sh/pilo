@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { EmailNotConfiguredError, EmailSettingsInvalidError } from '../domain/errors.js';
 import { EMAIL_PATTERN } from '../domain/notifications.constants.js';
 import { sendWithSettings } from './email-sender.js';

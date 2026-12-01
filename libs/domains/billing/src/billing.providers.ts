@@ -1,6 +1,6 @@
 import type { Provider } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
-import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
+import { DATABASE, type Database } from '@pilo/database';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import {
   BILLING_PROVIDERS_REGISTRY,
   BILLING_SETTINGS_REPOSITORY,

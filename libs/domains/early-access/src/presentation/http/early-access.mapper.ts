@@ -1,4 +1,4 @@
-import { HttpError } from '@pilo-platform/http';
+import { HttpError } from '@pilo/http';
 import type { EarlyAccessRequestView } from '../../application/early-access.types.js';
 import type { EarlyAccessProfile } from '../../domain/early-access-profile.js';
 import type { EarlyAccessSettings } from '../../domain/early-access-settings.js';

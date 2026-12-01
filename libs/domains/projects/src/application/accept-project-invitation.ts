@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { AccessPendingError } from '../domain/errors.js';
 import { ProjectMember } from '../domain/project-member.js';
 import { PROJECT_MEMBER_ID_PREFIX } from '../domain/projects.constants.js';

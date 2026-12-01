@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import { rateLimitCounters as counters } from './rate-limit.schema.js';
 import { MIN_RETRY_AFTER_SECONDS, SUBJECT_HASH_ALGORITHM } from './rate-limit.constants.js';
 import { RateLimitExceededError } from './rate-limit.errors.js';

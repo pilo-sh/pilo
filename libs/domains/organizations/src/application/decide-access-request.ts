@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import type { AccessRequest } from '../domain/access-request.js';
 import { AccessRequestNotFoundError } from '../domain/errors.js';
 import { Membership } from '../domain/membership.js';

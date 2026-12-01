@@ -1,5 +1,5 @@
-import { HttpError } from '@pilo-platform/http';
-import { ID_PATTERN } from '@pilo-platform/ids';
+import { HttpError } from '@pilo/http';
+import { ID_PATTERN } from '@pilo/ids';
 import type { BillingSubscription } from '../../domain/billing-subscription.js';
 import type { Checkout } from '../../domain/checkout.js';
 import type {

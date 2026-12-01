@@ -4,7 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer } from 'better-auth/plugins/bearer';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import {
   ATTEMPT_POLICIES,
   DEFAULT_LOCALE,

@@ -1,5 +1,5 @@
-import type { GetApiKey } from '@pilo-platform/api-keys';
-import type { UsageCredentialDirectory } from '@pilo-platform/usage';
+import type { GetApiKey } from '@pilo/api-keys';
+import type { UsageCredentialDirectory } from '@pilo/usage';
 
 // Connects the usage domain to the api-keys domain: whether a key may be linked to a source.
 export class ApiKeysCredentialDirectory implements UsageCredentialDirectory {

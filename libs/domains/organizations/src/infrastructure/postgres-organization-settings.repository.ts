@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { OrganizationSettingsRepository } from '../application/organizations.types.js';
 import { OrganizationSettings } from '../domain/organization-settings.js';
 import { ORGANIZATION_SETTINGS_ROW_ID } from './organizations.constants.js';

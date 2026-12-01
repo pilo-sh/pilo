@@ -4,12 +4,8 @@ import {
   type GetOrganizationMembership,
   type ListRoles,
   type Role,
-} from '@pilo-platform/organizations';
-import type {
-  OrganizationDirectory,
-  OrganizationMembership,
-  RoleGrant,
-} from '@pilo-platform/projects';
+} from '@pilo/organizations';
+import type { OrganizationDirectory, OrganizationMembership, RoleGrant } from '@pilo/projects';
 
 function toGrant(role: Role): RoleGrant {
   return { id: role.id, name: role.toState().name, permissions: role.permissions };

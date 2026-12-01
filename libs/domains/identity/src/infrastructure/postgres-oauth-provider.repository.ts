@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { OAuthProviderRepository } from '../application/identity.types.js';
 import { OAUTH_PROVIDER_TYPES } from '../domain/identity.constants.js';
 import type { OAuthProviderId, OAuthProviderType } from '../domain/identity.types.js';

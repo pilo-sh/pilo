@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { type Database, withTenantContext } from '@pilo-platform/database';
+import { type Database, withTenantContext } from '@pilo/database';
 import type { ProjectPinRepository } from '../application/projects.types.js';
 import { projectPins } from './projects.schema.js';
 

@@ -1,11 +1,6 @@
 import { Body, Controller, Get, Inject, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import {
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-  ADMIN_AREAS,
-} from '@pilo-platform/http';
+import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
 import { GetProjectSettings } from '../../application/get-project-settings.js';
 import { UpdateProjectSettings } from '../../application/update-project-settings.js';
 import { toProjectSettingsResponse, toProjectsHttpError } from './projects.mapper.js';

@@ -7,7 +7,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { InspectInvitation } from '../../application/inspect-invitation.js';
 import { ListMyInvitations } from '../../application/list-my-invitations.js';
 import { AcceptInvitation, DeclineInvitation } from '../../application/respond-to-invitation.js';

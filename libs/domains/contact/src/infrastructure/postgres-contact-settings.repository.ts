@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { ContactSettingsRepository } from '../application/contact.types.js';
 import { ContactSettings } from '../domain/contact-settings.js';
 import { CONTACT_SETTINGS_ROW_ID } from './contact.constants.js';

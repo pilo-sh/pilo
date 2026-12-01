@@ -1,4 +1,4 @@
-import type { JobDefinition } from '@pilo-platform/jobs';
+import type { JobDefinition } from '@pilo/jobs';
 import type { OutgoingEmail } from './notifications.types.js';
 
 export const EMAIL_SETTINGS_REPOSITORY = Symbol('EMAIL_SETTINGS_REPOSITORY');

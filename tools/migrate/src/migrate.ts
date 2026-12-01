@@ -1,13 +1,13 @@
-import { loadDatabaseConfig, loadInstanceId } from '@pilo-platform/config';
+import { loadDatabaseConfig, loadInstanceId } from '@pilo/config';
 import {
   recordInstanceIdentity,
   runMigrations,
   verifyInstanceIdentityBeforeMigration,
-} from '@pilo-platform/database';
-import { installJobsSchema } from '@pilo-platform/jobs';
+} from '@pilo/database';
+import { installJobsSchema } from '@pilo/jobs';
 import { MIGRATE_SERVICE_NAME } from './migrate.constants.js';
 import type { MigrateLogLevel } from './migrate.types.js';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 
 // One-shot migration runner (docs/DEPLOY.md → Migration job): executed once per release,
 // before the API and workers are deployed. A non-zero exit code aborts the release.

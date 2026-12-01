@@ -1,5 +1,5 @@
 {
-  "name": "@pilo-platform/migrate",
+  "name": "@pilo/migrate",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,10 +9,10 @@
     "migrate": "node --env-file-if-exists=../../.env --enable-source-maps dist/migrate.js"
   },
   "dependencies": {
-    "@pilo-platform/config": "workspace:^",
-    "@pilo-platform/database": "workspace:^",
-    "@pilo-platform/jobs": "workspace:^",
-    "@pilo-platform/redaction": "workspace:^"
+    "@pilo/config": "workspace:^",
+    "@pilo/database": "workspace:^",
+    "@pilo/jobs": "workspace:^",
+    "@pilo/redaction": "workspace:^"
   },
   "nx": {
     "name": "migrate",

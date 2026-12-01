@@ -1,4 +1,4 @@
-import { toOpenApiSchema } from '@pilo-platform/http';
+import { toOpenApiSchema } from '@pilo/http';
 import { ORGANIZATION_LIST_LIMITS } from '../../application/organizations.constants.js';
 import { z } from 'zod';
 import {

@@ -6,7 +6,7 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import type { Pool } from 'pg';
-import type { DatabaseConfig } from '@pilo-platform/config';
+import type { DatabaseConfig } from '@pilo/config';
 import { DATABASE, DATABASE_POOL } from './database.constants.js';
 import { createDatabaseConnection } from './database.js';
 

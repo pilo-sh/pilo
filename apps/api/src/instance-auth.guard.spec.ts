@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AuthenticateAdminSession, AuthenticatedAdmin } from '@pilo-platform/admins';
-import type { AuthenticateApiKey } from '@pilo-platform/api-keys';
-import type { AuditLog } from '@pilo-platform/audit';
-import type { ApiConfig } from '@pilo-platform/config';
-import { ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo-platform/http';
+import type { AuthenticateAdminSession, AuthenticatedAdmin } from '@pilo/admins';
+import type { AuthenticateApiKey } from '@pilo/api-keys';
+import type { AuditLog } from '@pilo/audit';
+import type { ApiConfig } from '@pilo/config';
+import { ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo/http';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminTokenVerifier } from './admin-token-verifier.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';

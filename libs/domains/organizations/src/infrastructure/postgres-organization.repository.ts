@@ -1,9 +1,5 @@
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, lt, sql } from 'drizzle-orm';
-import {
-  type Database,
-  type DatabaseTransaction,
-  withTenantContext,
-} from '@pilo-platform/database';
+import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
 import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import type {
   MemberAccess,

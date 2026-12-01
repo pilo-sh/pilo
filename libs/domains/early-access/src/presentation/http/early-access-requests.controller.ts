@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Inject, Param, Patch, Post, Res } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { ID_PATTERN } from '@pilo-platform/ids';
+import { ID_PATTERN } from '@pilo/ids';
 import {
   ApiClientIpHeader,
   ApiErrorResponses,
@@ -9,7 +9,7 @@ import {
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { DescribeEarlyAccessProject } from '../../application/describe-early-access-project.js';
 import { RequestEarlyAccess } from '../../application/request-early-access.js';
 import { EARLY_ACCESS_REQUEST_ID_PREFIX } from '../../domain/early-access.constants.js';

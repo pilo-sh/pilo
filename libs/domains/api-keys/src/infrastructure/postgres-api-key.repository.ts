@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull, lt, or } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { ApiKeyRepository } from '../application/api-keys.types.js';
 import { ApiKey } from '../domain/api-key.js';
 import { apiKeys } from './api-keys.schema.js';

@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { Admin, assertAdminPassword } from '../domain/admin.js';
 import { ADMIN_ID_PREFIX } from '../domain/admins.constants.js';
 import { AdminEmailTakenError } from '../domain/errors.js';

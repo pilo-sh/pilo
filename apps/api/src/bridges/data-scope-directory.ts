@@ -1,6 +1,6 @@
-import type { ApiKeyDataScopeDirectory } from '@pilo-platform/api-keys';
-import type { FindUsableCollections } from '@pilo-platform/data';
-import { dataScopeCollection } from '@pilo-platform/http';
+import type { ApiKeyDataScopeDirectory } from '@pilo/api-keys';
+import type { FindUsableCollections } from '@pilo/data';
+import { dataScopeCollection } from '@pilo/http';
 
 // Connects key creation (api-keys) to application data (ADR-014 § 5): which requested scopes are
 // data scopes, by grammar alone, and which of them name no usable collection of this instance.

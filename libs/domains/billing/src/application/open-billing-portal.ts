@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { ORGANIZATION_ID_PLACEHOLDER } from '../domain/billing.constants.js';
 import {
   BillingNotConfiguredError,

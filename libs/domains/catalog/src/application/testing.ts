@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
 import { CatalogSettings } from '../domain/catalog-settings.js';
 import type {

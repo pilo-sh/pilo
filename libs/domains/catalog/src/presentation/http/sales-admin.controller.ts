@@ -1,11 +1,6 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
-import {
-  ADMIN_AREAS,
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-} from '@pilo-platform/http';
+import { ADMIN_AREAS, AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo/http';
 import { ListSalesPurchases } from '../../application/list-sales-purchases.js';
 import { ListSalesSubscriptions } from '../../application/list-sales-subscriptions.js';
 import { toSalesPurchaseListResponse, toSalesSubscriptionListResponse } from './catalog.mapper.js';

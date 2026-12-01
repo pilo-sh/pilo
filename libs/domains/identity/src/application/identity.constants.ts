@@ -1,4 +1,4 @@
-import type { RateLimitRule } from '@pilo-platform/rate-limit';
+import type { RateLimitRule } from '@pilo/rate-limit';
 import { VERIFICATION_CODE_RESEND_SECONDS } from '../domain/identity.constants.js';
 
 export const AUTHENTICATOR = Symbol('AUTHENTICATOR');

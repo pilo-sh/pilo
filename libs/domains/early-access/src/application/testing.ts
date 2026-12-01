@@ -1,8 +1,4 @@
-import {
-  type RateLimiter,
-  type RateLimitRule,
-  RateLimitExceededError,
-} from '@pilo-platform/rate-limit';
+import { type RateLimiter, type RateLimitRule, RateLimitExceededError } from '@pilo/rate-limit';
 import { EarlyAccessProfile } from '../domain/early-access-profile.js';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
 import { EarlyAccessSettings } from '../domain/early-access-settings.js';

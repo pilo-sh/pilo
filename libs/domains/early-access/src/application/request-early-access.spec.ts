@@ -1,4 +1,4 @@
-import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
 import { EarlyAccessProfileNotAllowedError } from '../domain/errors.js';

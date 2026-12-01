@@ -1,5 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { AdminSessionRepository } from '../application/admins.types.js';
 import type { AdminSession } from '../domain/admin-session.js';
 import { toAdminSession } from './admin-rows.js';

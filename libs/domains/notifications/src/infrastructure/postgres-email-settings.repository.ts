@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { EmailSettingsRepository } from '../application/notifications.types.js';
 import { EmailSettings } from '../domain/email-settings.js';
 import { EMAIL_SETTINGS_ROW_ID } from './notifications.constants.js';

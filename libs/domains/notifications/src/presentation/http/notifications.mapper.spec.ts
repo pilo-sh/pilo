@@ -1,4 +1,4 @@
-import { HttpError } from '@pilo-platform/http';
+import { HttpError } from '@pilo/http';
 import { describe, expect, it } from 'vitest';
 import { EmailDeliveryFailedError } from '../../domain/errors.js';
 import { toEmailTemplateResponse, toNotificationsHttpError } from './notifications.mapper.js';

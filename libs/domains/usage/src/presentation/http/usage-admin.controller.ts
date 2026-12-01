@@ -11,12 +11,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import {
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-  ADMIN_AREAS,
-} from '@pilo-platform/http';
+import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
 import { DefineMeter } from '../../application/define-meter.js';
 import { GetUsageSettings } from '../../application/get-usage-settings.js';
 import { LinkSourceCredential } from '../../application/link-source-credential.js';

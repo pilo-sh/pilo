@@ -1,5 +1,5 @@
 import { count, eq, sql } from 'drizzle-orm';
-import type { Database, DatabaseTransaction } from '@pilo-platform/database';
+import type { Database, DatabaseTransaction } from '@pilo/database';
 import type { AdminRoster, LockedAdmins } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
 import { toAdmin, toAdminRow } from './admin-rows.js';

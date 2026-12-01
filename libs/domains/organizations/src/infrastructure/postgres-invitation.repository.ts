@@ -4,7 +4,7 @@ import {
   type DatabaseTransaction,
   uniqueViolationConstraint,
   withTenantContext,
-} from '@pilo-platform/database';
+} from '@pilo/database';
 import type {
   InvitationRepository,
   InvitationWriteResult,

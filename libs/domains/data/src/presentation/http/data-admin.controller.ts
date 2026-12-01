@@ -1,11 +1,6 @@
 import { Body, Controller, Get, Inject, Param, Put, Res } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import {
-  ADMIN_AREAS,
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-} from '@pilo-platform/http';
+import { ADMIN_AREAS, AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo/http';
 import type { Response } from 'express';
 import { DefineCollection } from '../../application/define-collection.js';
 import { GetCollection } from '../../application/get-collection.js';

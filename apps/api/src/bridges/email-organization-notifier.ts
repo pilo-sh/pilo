@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common';
-import type { OutgoingEmail, QueueEmail } from '@pilo-platform/notifications';
+import type { OutgoingEmail, QueueEmail } from '@pilo/notifications';
 import type {
   AccessRequestDecisionEmail,
   AccessRequestEmail,
   InvitationEmail,
   OrganizationNotifier,
-} from '@pilo-platform/organizations';
-import { safeError } from '@pilo-platform/redaction';
+} from '@pilo/organizations';
+import { safeError } from '@pilo/redaction';
 
 // Connects the organizations domain to the notifications domain. Failures are logged here,
 // without links or messages, and rethrown.

@@ -1,4 +1,4 @@
-import { ID_PATTERN } from '@pilo-platform/ids';
+import { ID_PATTERN } from '@pilo/ids';
 import {
   ACCESS_REQUEST_ID_PREFIX,
   INVITATION_ID_PREFIX,

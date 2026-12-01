@@ -1,5 +1,5 @@
 import { desc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { WebhookEventRepository } from '../application/billing.types.js';
 import type { WebhookEventStatus } from '../domain/billing.types.js';
 import { WebhookEvent } from '../domain/webhook-event.js';

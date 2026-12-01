@@ -1,9 +1,6 @@
-import type {
-  CatalogOrganizationDirectory,
-  CatalogOrganizationMembership,
-} from '@pilo-platform/catalog';
-import type { GetOrganizationMembership } from '@pilo-platform/organizations';
-import type { UsageOrganizationDirectory } from '@pilo-platform/usage';
+import type { CatalogOrganizationDirectory, CatalogOrganizationMembership } from '@pilo/catalog';
+import type { GetOrganizationMembership } from '@pilo/organizations';
+import type { UsageOrganizationDirectory } from '@pilo/usage';
 
 // Connects the catalog and usage domains to the organizations domain: whether an organization
 // exists, and the permissions of a person in it.

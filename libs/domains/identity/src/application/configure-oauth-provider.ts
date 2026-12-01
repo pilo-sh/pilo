@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { IdentityInvalidError } from '../domain/errors.js';
 import {
   APPLE_PRIVATE_KEY_MAX_LENGTH,

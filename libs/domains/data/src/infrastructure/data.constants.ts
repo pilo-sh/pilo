@@ -20,7 +20,7 @@ export const DATA_POLICIES = {
   keys: 'app_record_keys_tenant_isolation',
 } as const;
 
-// Same names as TENANT_SETTINGS of @pilo-platform/database (see the organizations domain).
+// Same names as TENANT_SETTINGS of @pilo/database (see the organizations domain).
 export const TENANT_SETTING_NAMES = {
   organizationId: 'app.organization_id',
   crossTenant: 'app.cross_tenant',

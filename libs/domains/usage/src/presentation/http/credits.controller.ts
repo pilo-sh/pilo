@@ -7,7 +7,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { USAGE_GROUPINGS } from '../../application/usage.constants.js';
 import { GetMyCredits } from '../../application/get-my-credits.js';
 import { GetUsageReport } from '../../application/get-usage-report.js';

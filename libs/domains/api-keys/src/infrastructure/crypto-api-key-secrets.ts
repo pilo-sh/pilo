@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { encodeRandom } from '@pilo-platform/ids';
+import { encodeRandom } from '@pilo/ids';
 import type { ApiKeySecrets, GeneratedSecret } from '../application/api-keys.types.js';
 import {
   API_KEY_RANDOM_LENGTH,

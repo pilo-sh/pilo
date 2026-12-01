@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { RoleNameTakenError } from '../domain/errors.js';
 import { ROLE_ID_PREFIX } from '../domain/organizations.constants.js';
 import { Role } from '../domain/role.js';

@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { Logger } from '@nestjs/common';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 import { Pool } from 'pg';
-import type { DatabaseConfig } from '@pilo-platform/config';
+import type { DatabaseConfig } from '@pilo/config';
 import {
   CROSS_TENANT_ON,
   DATABASE_LOGGER_CONTEXT,

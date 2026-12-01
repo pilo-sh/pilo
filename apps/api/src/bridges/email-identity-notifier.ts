@@ -1,11 +1,7 @@
 import { Logger } from '@nestjs/common';
-import type {
-  IdentityEmailNotifier,
-  PasswordResetLink,
-  VerificationCode,
-} from '@pilo-platform/identity';
-import type { OutgoingEmail, QueueEmail } from '@pilo-platform/notifications';
-import { safeError } from '@pilo-platform/redaction';
+import type { IdentityEmailNotifier, PasswordResetLink, VerificationCode } from '@pilo/identity';
+import type { OutgoingEmail, QueueEmail } from '@pilo/notifications';
+import { safeError } from '@pilo/redaction';
 
 // Connects the identity domain to the notifications domain: codes and reset links are emailed
 // by the worker. Failures are logged here, without the code or the link, and rethrown.

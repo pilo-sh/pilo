@@ -6,7 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { GetMyOrganizationCommerce } from '../../application/get-my-organization-commerce.js';
 import { ORGANIZATION_ID_EXAMPLE } from './catalog.constants.js';
 import {

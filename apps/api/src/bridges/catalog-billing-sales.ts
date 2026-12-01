@@ -1,9 +1,9 @@
-import type { PrepareBillingChange, PrepareBillingSale } from '@pilo-platform/catalog';
+import type { PrepareBillingChange, PrepareBillingSale } from '@pilo/catalog';
 import type {
   BillingCatalogChange,
   BillingCatalogSale,
   BillingCatalogSales,
-} from '@pilo-platform/billing';
+} from '@pilo/billing';
 
 // Connects the billing domain to the catalog: what an organization may buy now, and whether a
 // paid subscription may move to another plan.

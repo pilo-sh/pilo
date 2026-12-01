@@ -3,7 +3,7 @@ import {
   type DatabaseExecutor,
   uniqueViolationConstraint,
   setTenantContext,
-} from '@pilo-platform/database';
+} from '@pilo/database';
 import type { OfferRepository } from '../application/catalog.types.js';
 import type { OfferRevision } from '../domain/offer-revision.js';
 import type { Offer } from '../domain/offer.js';

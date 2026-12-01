@@ -1,5 +1,5 @@
-import { createDatabaseConnection } from '@pilo-platform/database';
-import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
+import { createDatabaseConnection } from '@pilo/database';
+import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { PostgresRateLimiter } from './postgres-rate-limiter.js';
 import { RateLimitExceededError } from './rate-limit.errors.js';

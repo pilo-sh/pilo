@@ -18,7 +18,7 @@ import {
   ZodValidationPipe,
   ADMIN_AREAS,
   AdminScope,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { CreateRole } from '../../application/create-role.js';
 import { DeleteRole } from '../../application/delete-role.js';
 import { GetOrganizationSettings } from '../../application/get-organization-settings.js';

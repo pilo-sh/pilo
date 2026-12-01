@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { providerFor } from './provider-for.js';
 import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
 import type {

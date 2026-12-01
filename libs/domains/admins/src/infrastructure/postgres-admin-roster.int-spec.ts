@@ -1,5 +1,5 @@
-import { createDatabaseConnection } from '@pilo-platform/database';
-import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
+import { createDatabaseConnection } from '@pilo/database';
+import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ChangeAdminRole } from '../application/change-admin-role.js';
 import { RemoveAdmin } from '../application/remove-admin.js';

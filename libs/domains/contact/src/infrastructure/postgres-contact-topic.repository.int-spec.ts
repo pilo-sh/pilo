@@ -1,5 +1,5 @@
-import { createDatabaseConnection } from '@pilo-platform/database';
-import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
+import { createDatabaseConnection } from '@pilo/database';
+import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ContactTopic } from '../domain/contact-topic.js';
 import { PostgresContactSettingsRepository } from './postgres-contact-settings.repository.js';

@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { MeterRepository } from '../application/usage.types.js';
 import type { Meter } from '../domain/meter.js';
 import { toMeter } from './usage.mapping.js';

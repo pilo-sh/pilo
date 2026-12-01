@@ -1,4 +1,4 @@
-import type { FindUsableCollections } from '@pilo-platform/data';
+import type { FindUsableCollections } from '@pilo/data';
 import { describe, expect, it, vi } from 'vitest';
 import { DataScopeDirectory } from './data-scope-directory.js';
 

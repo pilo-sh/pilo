@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 import { BETTER_AUTH_LOG_MESSAGES, BETTER_AUTH_LOGGER_CONTEXT } from './identity.constants.js';
 import type { BetterAuthLogLevel } from './identity.types.js';
 

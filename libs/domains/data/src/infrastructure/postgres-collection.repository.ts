@@ -1,5 +1,5 @@
 import { asc, and, count, eq, sql } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { CollectionRepository } from '../application/data.types.js';
 import type { Collection } from '../domain/collection.js';
 import { COLLECTIONS_LOCK_NAME } from './data.constants.js';

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { ProjectSettingsRepository } from '../application/projects.types.js';
 import { ProjectSettings } from '../domain/project-settings.js';
 import type { ProjectVisibility } from '../domain/projects.types.js';

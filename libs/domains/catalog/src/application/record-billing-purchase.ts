@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { oneTimeAllocations } from '../domain/allocations.js';
 import { PURCHASE_ID_PREFIX } from '../domain/catalog.constants.js';
 import { CatalogInvalidError } from '../domain/errors.js';

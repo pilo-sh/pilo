@@ -1,11 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
-import { ADMIN_SESSION_COOKIE } from '@pilo-platform/admins';
+import { ADMIN_SESSION_COOKIE } from '@pilo/admins';
 import {
   ADMIN_SECURITY_SCHEME,
   ADMIN_SESSION_SECURITY_SCHEME,
   API_KEY_SECURITY_SCHEME,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { API_VERSION, OPENAPI_TAG_GROUPS, OPENAPI_VERSION } from './api.constants.js';
 
 function parameterKey(parameter: unknown): string {

@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-import type { AuditLog } from '@pilo-platform/audit';
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { AuditLog } from '@pilo/audit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { describe, expect, it, vi } from 'vitest';
 import { AUTHENTICATION_FAILURES_MAX_IN_FLIGHT } from './api.constants.js';
 import { AuthenticationFailures } from './authentication-failures.js';

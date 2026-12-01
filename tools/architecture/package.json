@@ -1,5 +1,5 @@
 {
-  "name": "@pilo-platform/architecture",
+  "name": "@pilo/architecture",
   "version": "0.0.0",
   "private": true,
   "type": "module",

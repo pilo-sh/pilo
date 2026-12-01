@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { DatabaseConfig } from '@pilo-platform/config';
+import type { DatabaseConfig } from '@pilo/config';
 import { createDatabaseConnection } from './database.js';
 import { InstanceIdentityMismatchError } from './database.errors.js';
 import type { Database } from './database.types.js';

@@ -1,5 +1,5 @@
 import type { Provider } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
+import { DATABASE, type Database } from '@pilo/database';
 import {
   EMAIL_SETTINGS_REPOSITORY,
   EMAIL_TEMPLATE_REPOSITORY,

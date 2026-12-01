@@ -1,9 +1,5 @@
 import { and, count, desc, eq, ne } from 'drizzle-orm';
-import {
-  type Database,
-  uniqueViolationConstraint,
-  withTenantContext,
-} from '@pilo-platform/database';
+import { type Database, uniqueViolationConstraint, withTenantContext } from '@pilo/database';
 import type {
   ProviderConfigurationRepository,
   ProviderConfigurationUsage,

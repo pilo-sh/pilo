@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
-import { IssueSetupToken } from '@pilo-platform/admins';
-import { loadApiConfig } from '@pilo-platform/config';
-import { verifyInstanceIdentity } from '@pilo-platform/database';
+import { IssueSetupToken } from '@pilo/admins';
+import { loadApiConfig } from '@pilo/config';
+import { verifyInstanceIdentity } from '@pilo/database';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { CONSOLE_ROUTE } from './api.constants.js';
 import { createApp } from './app.js';
-import { runProcess } from '@pilo-platform/logging';
+import { runProcess } from '@pilo/logging';
 
 // Migrations are never run from here: the migration runner (tools/migrate) is a separate
 // one-shot process (docs/DEPLOY.md).

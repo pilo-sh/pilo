@@ -17,7 +17,7 @@ import {
   type AuditTrail,
   AuditTrailOf,
   ZodValidationPipe,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { ChangeAdminRole } from '../../application/change-admin-role.js';
 import { CreateAdmin } from '../../application/create-admin.js';
 import { ListAdmins } from '../../application/list-admins.js';

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo-platform/testing';
+import { testDatabaseUrl } from '@pilo/testing';
 import { afterAll, describe, expect, it } from 'vitest';
 import { MIGRATIONS_FOLDER } from './database.constants.js';
 

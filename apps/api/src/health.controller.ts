@@ -1,8 +1,8 @@
 import { type BeforeApplicationShutdown, Controller, Get, Inject } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Pool } from 'pg';
-import { DATABASE_POOL, isDatabaseReachable } from '@pilo-platform/database';
-import { ApiErrorResponses, HttpError, PublicRoute } from '@pilo-platform/http';
+import { DATABASE_POOL, isDatabaseReachable } from '@pilo/database';
+import { ApiErrorResponses, HttpError, PublicRoute } from '@pilo/http';
 import { API_ERROR_CODES, HEALTH_OK_SCHEMA } from './api.constants.js';
 import type { HealthStatus } from './api.types.js';
 

@@ -1,4 +1,4 @@
-import { encodeRandom } from '@pilo-platform/ids';
+import { encodeRandom } from '@pilo/ids';
 import type { ReferralCodeGenerator } from '../application/early-access.types.js';
 import { REFERRAL_CODE_LENGTH } from '../domain/early-access.constants.js';
 

@@ -1,6 +1,6 @@
 import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
-import type { ErrorDetails } from '@pilo-platform/http';
+import type { ErrorDetails } from '@pilo/http';
 import type { ADMIN_PRINCIPAL_SHAPES } from './api.constants.js';
 import type { adminTokenClaimsSchema, adminTrustPolicySchema } from './api.schemas.js';
 

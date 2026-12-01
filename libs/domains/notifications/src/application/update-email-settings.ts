@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { EmailSettings } from '../domain/email-settings.js';
 import { EmailSettingsInvalidError } from '../domain/errors.js';
 import { SMTP_PASSWORD_MAX_LENGTH } from '../domain/notifications.constants.js';

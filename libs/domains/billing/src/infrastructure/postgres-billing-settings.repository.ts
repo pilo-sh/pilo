@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { BillingSettingsRepository } from '../application/billing.types.js';
 import { BillingSettings } from '../domain/billing-settings.js';
 import { BILLING_SETTINGS_ROW_ID } from './billing.constants.js';

@@ -1,8 +1,4 @@
-import {
-  type RateLimiter,
-  type RateLimitRule,
-  RateLimitExceededError,
-} from '@pilo-platform/rate-limit';
+import { type RateLimiter, type RateLimitRule, RateLimitExceededError } from '@pilo/rate-limit';
 import { ProjectAccessRequest } from '../domain/project-access-request.js';
 import { ProjectInvitation } from '../domain/project-invitation.js';
 import { ProjectMember } from '../domain/project-member.js';

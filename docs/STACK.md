@@ -48,7 +48,7 @@ The admin console (`apps/console`) administers its own instance only.
 
 - Nuxt 4, Vue 3, single-page app (`ssr: false`): generated to static files the API serves from the same image; no server rendering, no Node server of its own.
 - Tailwind CSS 4.
-- Trame blocks and components, copied into `app/components/trame` from the `@trame` registry with the shadcn-vue CLI (`pnpm --filter @pilo-platform/console ui:add <item>`, the key in the repository's `.env` as `TRAME_KEY`, never committed). No `@sample-app` npm dependency: the copied code is not edited, formatted or linted here, and is replaced by installing again.
+- Trame blocks and components, copied into `app/components/trame` from the `@trame` registry with the shadcn-vue CLI (`pnpm --filter @pilo/console ui:add <item>`, the key in the repository's `.env` as `TRAME_KEY`, never committed). No `@sample-app` npm dependency: the copied code is not edited, formatted or linted here, and is replaced by installing again.
 - The console theme: a Trame theme intent (`theme/console.intent.json`, neutral, Geist, black and white, compact) and the CSS generated from it by `@sample-app/tokens`; `ui:add` reapplies it.
 - Geist through `@nuxt/fonts`, downloaded at build time: no font request leaves the instance at runtime.
 - `@nuxtjs/i18n`: English and French.

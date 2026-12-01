@@ -1,4 +1,4 @@
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { EarlyAccessRequestNotFoundError } from '../domain/errors.js';
 import { EARLY_ACCESS_RATE_LIMITS } from './early-access.constants.js';
 import type {

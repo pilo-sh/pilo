@@ -4,7 +4,7 @@ import {
   type DatabaseTransaction,
   type TenantContext,
   withTenantContext,
-} from '@pilo-platform/database';
+} from '@pilo/database';
 import type { ProjectEntry, ProjectRepository } from '../application/projects.types.js';
 import type { ProjectMember } from '../domain/project-member.js';
 import type { Project } from '../domain/project.js';

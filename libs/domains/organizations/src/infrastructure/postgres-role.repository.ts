@@ -3,7 +3,7 @@ import {
   type Database,
   foreignKeyViolationConstraint,
   uniqueViolationConstraint,
-} from '@pilo-platform/database';
+} from '@pilo/database';
 import type { RoleRepository, RoleWriteResult } from '../application/organizations.types.js';
 import type { RoleScope } from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';

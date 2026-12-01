@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { OfferTranslationRepository } from '../application/catalog.types.js';
 import type { OfferTranslation } from '../domain/offer-translation.js';
 import { toTranslation } from './catalog.mapping.js';

@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { UsageSourceRepository } from '../application/usage.types.js';
 import type { UsageSource } from '../domain/usage-source.js';
 import type { SourceCredentialState } from '../domain/usage.types.js';

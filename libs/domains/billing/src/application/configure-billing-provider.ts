@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import type { SecretCipher } from '@pilo-platform/encryption';
-import { generateId } from '@pilo-platform/ids';
+import type { SecretCipher } from '@pilo/encryption';
+import { generateId } from '@pilo/ids';
 import {
   GENERATED_KEY_RANDOM_BYTES,
   PROVIDER_CONFIGURATION_ID_PREFIX,

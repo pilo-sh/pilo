@@ -1,11 +1,11 @@
 {
-  "name": "@pilo-platform/config",
+  "name": "@pilo/config",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": {
-      "@pilo-platform/source": "./src/index.ts",
+      "@pilo/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }

@@ -1,4 +1,4 @@
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { assertLocale, normalizeEmail, normalizeFirstName } from '../domain/account.js';
 import { AccountAlreadyExistsError } from '../domain/errors.js';
 import { VERIFICATION_CODE_RESEND_SECONDS } from '../domain/identity.constants.js';

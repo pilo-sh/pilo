@@ -1,5 +1,5 @@
-import type { FindPrice } from '@pilo-platform/catalog';
-import type { BillingCatalogPrices, BillingComparablePrice } from '@pilo-platform/billing';
+import type { FindPrice } from '@pilo/catalog';
+import type { BillingCatalogPrices, BillingComparablePrice } from '@pilo/billing';
 
 // Connects the billing domain to the catalog: the commercial declaration a provider price must
 // match.

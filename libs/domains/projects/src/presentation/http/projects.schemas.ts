@@ -1,4 +1,4 @@
-import { toOpenApiSchema } from '@pilo-platform/http';
+import { toOpenApiSchema } from '@pilo/http';
 import { z } from 'zod';
 import {
   ACCESS_REQUEST_MESSAGE_MAX_LENGTH,

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { DatabaseExecutor } from '@pilo-platform/database';
+import type { DatabaseExecutor } from '@pilo/database';
 import type { CatalogSettingsRepository } from '../application/catalog.types.js';
 import { CatalogSettings } from '../domain/catalog-settings.js';
 import { CATALOG_SETTINGS_ROW_ID } from './catalog.constants.js';

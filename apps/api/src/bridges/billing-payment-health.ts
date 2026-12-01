@@ -1,5 +1,5 @@
-import type { ListPastDueSubscriptions } from '@pilo-platform/billing';
-import type { CatalogPaymentHealth } from '@pilo-platform/catalog';
+import type { ListPastDueSubscriptions } from '@pilo/billing';
+import type { CatalogPaymentHealth } from '@pilo/catalog';
 
 // Connects the catalog's Sales list to billing: subscriptions whose renewal failed.
 export class BillingPaymentHealth implements CatalogPaymentHealth {

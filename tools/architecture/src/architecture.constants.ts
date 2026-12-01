@@ -9,7 +9,7 @@ export const CONSOLE_SOURCES = 'apps/console/app';
 
 export const IMPORT_PATTERN = /(?:import|export)\s(?:[^'"]*?\sfrom\s)?['"]([^'"]+)['"]/g;
 export const TECHNICAL_IMPORT_PATTERN =
-  /^(@nestjs\/|drizzle-orm|pg$|express$|@pilo-platform\/(database|http)$)/;
+  /^(@nestjs\/|drizzle-orm|pg$|express$|@pilo\/(database|http)$)/;
 
 export const TEST_FILE_PATTERN = /\.(spec|int-spec|bench-spec)\.ts$/;
 

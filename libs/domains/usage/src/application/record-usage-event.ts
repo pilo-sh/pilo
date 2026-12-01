@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { UnknownReservationError, UsageEventConflictError } from '../domain/errors.js';
 import { UsageEvent } from '../domain/usage-event.js';
 import { USAGE_EVENT_ID_PREFIX } from '../domain/usage.constants.js';

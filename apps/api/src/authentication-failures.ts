@@ -1,20 +1,20 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { AUDIT_EVENTS, AUDIT_LOG, type AuditLog } from '@pilo-platform/audit';
-import { API_KEY_ID_LOCAL, CLIENT_IP_HEADER } from '@pilo-platform/http';
+import { AUDIT_EVENTS, AUDIT_LOG, type AuditLog } from '@pilo/audit';
+import { API_KEY_ID_LOCAL, CLIENT_IP_HEADER } from '@pilo/http';
 import {
   RATE_LIMITER,
   RateLimitExceededError,
   type RateLimiter,
   type RateLimitRule,
-} from '@pilo-platform/rate-limit';
+} from '@pilo/rate-limit';
 import {
   AUTHENTICATION_FAILURE_RULES,
   AUTHENTICATION_FAILURES_MAX_IN_FLIGHT,
 } from './api.constants.js';
 import type { AuthenticationFailureKind } from './api.types.js';
 import { requestIdOf } from './request-id.js';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 
 // Counts authentication failures and records them in the security audit log once their number
 // passes the threshold, once per window (ADR-013 § 10). Called after the response is sent: it never

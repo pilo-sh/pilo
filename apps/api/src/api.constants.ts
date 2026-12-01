@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import type { RouteAudience } from '@pilo-platform/http';
+import type { RouteAudience } from '@pilo/http';
 
 // Nest injection token of the validated ApiConfig.
 export const API_CONFIG = Symbol('API_CONFIG');

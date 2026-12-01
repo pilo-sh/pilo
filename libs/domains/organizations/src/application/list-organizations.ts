@@ -1,4 +1,4 @@
-import { ID_PATTERN } from '@pilo-platform/ids';
+import { ID_PATTERN } from '@pilo/ids';
 import { ORGANIZATION_ID_PREFIX } from '../domain/organizations.constants.js';
 import { ORGANIZATION_LIST_LIMITS } from './organizations.constants.js';
 import type {

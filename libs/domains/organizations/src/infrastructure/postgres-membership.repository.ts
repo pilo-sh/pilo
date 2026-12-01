@@ -1,9 +1,5 @@
 import { and, asc, count, eq } from 'drizzle-orm';
-import {
-  type Database,
-  type DatabaseTransaction,
-  withTenantContext,
-} from '@pilo-platform/database';
+import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
 import type {
   LockedMemberships,
   MembershipRepository,

@@ -1,4 +1,4 @@
-import type { RateLimitRule } from '@pilo-platform/rate-limit';
+import type { RateLimitRule } from '@pilo/rate-limit';
 
 export const CONTACT_MESSAGE_REPOSITORY = Symbol('CONTACT_MESSAGE_REPOSITORY');
 export const CONTACT_TOPIC_REPOSITORY = Symbol('CONTACT_TOPIC_REPOSITORY');

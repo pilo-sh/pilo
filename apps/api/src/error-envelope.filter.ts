@@ -7,8 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { type ErrorEnvelope, HttpError } from '@pilo-platform/http';
-import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { type ErrorEnvelope, HttpError } from '@pilo/http';
+import { RateLimitExceededError } from '@pilo/rate-limit';
 import {
   API_ERROR_CODES,
   AUTHENTICATION_FAILURE_CODES,
@@ -17,7 +17,7 @@ import {
 import type { MappedError } from './api.types.js';
 import { AuthenticationFailures } from './authentication-failures.js';
 import { requestIdOf } from './request-id.js';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 
 // One stable error envelope for every failure (docs/API.md → Errors): no stack trace, SQL or
 // provider detail ever reaches the response.

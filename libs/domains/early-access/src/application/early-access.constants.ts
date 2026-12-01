@@ -1,4 +1,4 @@
-import type { RateLimitRule } from '@pilo-platform/rate-limit';
+import type { RateLimitRule } from '@pilo/rate-limit';
 
 export const EARLY_ACCESS_REQUEST_REPOSITORY = Symbol('EARLY_ACCESS_REQUEST_REPOSITORY');
 export const REFERRAL_CODE_GENERATOR = Symbol('REFERRAL_CODE_GENERATOR');

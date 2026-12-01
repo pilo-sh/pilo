@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import { type DatabaseExecutor, uniqueViolationConstraint } from '@pilo-platform/database';
+import { type DatabaseExecutor, uniqueViolationConstraint } from '@pilo/database';
 import type { MarketRepository } from '../application/catalog.types.js';
 import type { Market } from '../domain/market.js';
 import { CATALOG_CONSTRAINTS } from './catalog.constants.js';
