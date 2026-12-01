@@ -15,7 +15,8 @@ import type { TrendKind, TrendPoint } from './patterns.types';
 
 // A KPI's trend over its period, in the accent: a line for a stock, bars for a flow. The value
 // axis on the right carries a few ticks, the time axis its first and last dates, and hovering
-// a point names its date and value.
+// a point names its date and value. No drawing animation: a refetch would replay it, and a
+// figure should read at once.
 export function TrendChart({
   points,
   kind,
@@ -37,7 +38,7 @@ export function TrendChart({
   const last = points.at(-1)?.at;
   const ticks = [first, last].filter((at): at is string => at !== undefined);
   const data = points.map((point) => ({ ...point }));
-  const axisStyle = { fontSize: 11, fill: 'var(--muted-foreground)' };
+  const axisStyle = { fontSize: 12, fill: 'var(--foreground-secondary)' };
 
   const common = {
     data,
@@ -93,7 +94,13 @@ export function TrendChart({
             {xAxis}
             {yAxis}
             {tooltip}
-            <Bar dataKey="value" fill="var(--chart-1)" radius={[3, 3, 0, 0]} maxBarSize={18} />
+            <Bar
+              dataKey="value"
+              fill="var(--chart-1)"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
+              isAnimationActive={false}
+            />
           </BarChart>
         ) : (
           <AreaChart {...common}>
@@ -114,6 +121,7 @@ export function TrendChart({
               strokeWidth={1.75}
               fill={`url(#${gradient})`}
               dot={false}
+              isAnimationActive={false}
               activeDot={{ r: 3.5, strokeWidth: 0, fill: 'var(--chart-1)' }}
             />
           </AreaChart>

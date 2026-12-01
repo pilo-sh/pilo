@@ -59,7 +59,7 @@ export function SettingsCard({
       {onSubmit && (
         <CardFooter className="justify-end gap-3 border-t border-border">
           {saved && !dirty && (
-            <span className="text-sm text-muted-foreground" role="status">
+            <span className="text-sm text-foreground-secondary" role="status">
               {t('patterns.saved')}
             </span>
           )}

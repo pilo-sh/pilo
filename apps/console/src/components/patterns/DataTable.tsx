@@ -17,6 +17,7 @@ import {
 } from '@shadcnstack/react/components/table';
 import { cn } from '@shadcnstack/react/lib/utils';
 import { useNavigate } from 'react-router';
+import { EmptyState } from './EmptyState';
 import { SKELETON_ROWS } from './patterns.constants';
 import type { DataColumn, EmptyContent as EmptyText } from './patterns.types';
 
@@ -39,6 +40,16 @@ export function DataTable<Row>({
 }) {
   const navigate = useNavigate();
   if (!loading && rows && rows.length === 0) {
+    if (empty.icon) {
+      return (
+        <EmptyState
+          icon={empty.icon}
+          title={empty.title}
+          description={empty.description}
+          action={empty.action}
+        />
+      );
+    }
     return (
       <Empty className="rounded-card border border-border py-14">
         <EmptyHeader>
@@ -62,7 +73,7 @@ export function DataTable<Row>({
               <TableHead
                 key={column.id}
                 className={cn(
-                  'h-9 text-xs font-medium text-muted-foreground',
+                  'h-9 text-xs font-medium text-foreground-secondary',
                   column.numeric && 'text-right',
                   column.className,
                 )}

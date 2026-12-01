@@ -12,7 +12,7 @@ export function DetailsList({ title, items }: { title: string; items: readonly D
       <dl className="flex flex-col gap-4">
         {items.map((item) => (
           <div key={item.id} className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-xs font-medium text-muted-foreground">{item.label}</dt>
+            <dt className="text-xs font-medium text-foreground-secondary">{item.label}</dt>
             <dd className="flex min-w-0 items-center gap-1 text-sm text-foreground">
               <span className="min-w-0 break-words">{item.value}</span>
               {item.copy && (

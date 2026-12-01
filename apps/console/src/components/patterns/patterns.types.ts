@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 // A tone for a status: what the badge's colour says.
@@ -18,6 +19,8 @@ export interface EmptyContent {
   title: string;
   description?: string;
   action?: ReactNode;
+  // With an icon, the list's empty state is the shared EmptyState (icon tile, title, line, action).
+  icon?: LucideIcon;
 }
 
 // A page's tab, linked to its own route.
@@ -48,3 +51,6 @@ export interface DetailItem {
   // The text the copy button puts on the clipboard (an id), when there is one.
   copy?: string;
 }
+
+// How wide a page runs: wide for lists and dashboards, narrow for settings and forms.
+export type PageWidth = 'wide' | 'narrow';

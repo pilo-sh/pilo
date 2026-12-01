@@ -25,7 +25,9 @@ export function ListToolbar({
           placeholder={placeholder ?? t('patterns.search')}
           clearLabel={t('patterns.clear')}
           aria-label={placeholder ?? t('patterns.search')}
-          className="w-full sm:w-72"
+          // shadcnstack's search field is 48 px tall (a page search); a toolbar's matches its
+          // selects and buttons.
+          className="h-control-md w-full text-sm sm:w-72"
         />
       )}
       {children}
