@@ -9,6 +9,7 @@ export function Page({
   description,
   actions,
   back,
+  badges,
   meta,
   children,
 }: {
@@ -16,6 +17,8 @@ export function Page({
   description?: ReactNode;
   actions?: ReactNode;
   back?: { to: string; label: string };
+  // Beside the title: its kind and status.
+  badges?: ReactNode;
   // Under the title: badges, an id, a date.
   meta?: ReactNode;
   children?: ReactNode;
@@ -34,7 +37,10 @@ export function Page({
         )}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+              {badges}
+            </div>
             {description && (
               <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
             )}
