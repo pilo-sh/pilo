@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Console</title>
+    <script>
+      // The colour scheme is set before the first paint: the admin's choice kept in this browser
+      // (THEME_STORAGE_KEY, src/console.constants.ts), or the system's.
+      (function () {
+        var dark;
+        try {
+          var choice = localStorage.getItem('console_theme');
+          dark =
+            choice === 'dark' ||
+            (choice !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        } catch (e) {
+          dark = false;
+        }
+        document.documentElement.classList.add(dark ? 'dark' : 'light');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

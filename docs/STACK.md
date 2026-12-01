@@ -46,12 +46,13 @@ Business logic does not live in `apps/api`.
 
 The admin console (`apps/console`) administers its own instance only.
 
-- Nuxt 4, Vue 3, single-page app (`ssr: false`): generated to static files the API serves from the same image; no server rendering, no Node server of its own.
+- React 19 and Vite, a single-page app built to static files (`apps/console/.output/public`) that the API serves from the same image under `/console/`; no server rendering, no Node server of its own.
+- React Router for the pages (the router's basename is `/console`), TanStack Query for the API's reads and writes.
 - Tailwind CSS 4.
-- Trame blocks and components, copied into `app/components/trame` from the `@trame` registry with the shadcn-vue CLI (`pnpm --filter @pilo/console ui:add <item>`, the key in the repository's `.env` as `TRAME_KEY`, never committed). No `@sample-app` npm dependency: the copied code is not edited, formatted or linted here, and is replaced by installing again.
-- The console theme: a Trame theme intent (`theme/console.intent.json`, neutral, Geist, black and white, compact) and the CSS generated from it by `@sample-app/tokens`; `ui:add` reapplies it.
-- Geist through `@nuxt/fonts`, downloaded at build time: no font request leaves the instance at runtime.
-- `@nuxtjs/i18n`: English and French.
+- shadcnstack: the components of `@shadcnstack/react` and the `console` theme of `@shadcnstack/themes` (neutral, Geist, black and white, compact), both private npm packages pinned to an exact version. Installing them needs an npm read token for the `@shadcnstack` scope.
+- A few page patterns (`src/components/patterns`: page, list, form in a sheet, settings card, confirmation, tabs) shared by every screen, instead of a component per screen.
+- Geist through `@fontsource`, bundled at build time: no font request leaves the instance at runtime.
+- English and French: the message files in `src/i18n/locales`, read by a small `t()` (`{name}` interpolation, `one | many` plurals); no i18n library.
 
 The console talks to the API over HTTP only, on its own origin; it imports no Platform package (architecture test).
 
@@ -240,8 +241,8 @@ pnpm
 
 NestJS 12
 
-Nuxt 4, Vue 3, Tailwind CSS 4 (console)
-Trame registry blocks
+React 19, Vite, Tailwind CSS 4 (console)
+shadcnstack (`@shadcnstack/react`, `@shadcnstack/themes`)
 
 PostgreSQL
 Drizzle ORM

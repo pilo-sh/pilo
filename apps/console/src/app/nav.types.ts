@@ -1,0 +1,23 @@
+import type { LucideIcon } from 'lucide-react';
+import type { RouteName } from './routes.types';
+
+// A page of the menu: its message key (nav.items.*) and its route.
+export interface NavItem {
+  id: string;
+  route: RouteName;
+  icon?: LucideIcon;
+}
+
+// An entry of the main menu: a page, or a section whose pages open under it.
+export interface NavEntry {
+  id: string;
+  icon: LucideIcon;
+  route?: RouteName;
+  items?: readonly NavItem[];
+}
+
+// A group of the settings menu (nav.groups.*).
+export interface NavGroup {
+  id: string;
+  items: readonly NavItem[];
+}

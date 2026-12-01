@@ -9,9 +9,6 @@
     "libs/shared/database/migrations/meta/**",
     "docs/**",
     "apps/api/openapi.json",
-    "**/.output/**",
-    "**/.nuxt/**",
-    "apps/console/app/components/trame/**",
-    "apps/console/theme/console/**"
+    "**/.output/**"
   ]
 }

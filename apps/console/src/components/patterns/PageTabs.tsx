@@ -1,0 +1,28 @@
+import { cn } from '@shadcnstack/react/lib/utils';
+import { NavLink } from 'react-router';
+import type { PageTab } from './patterns.types';
+
+// A detail page's tabs, each its own route: the address says which one is open.
+export function PageTabs({ tabs, label }: { tabs: readonly PageTab[]; label: string }) {
+  return (
+    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
+      {tabs.map((tab) => (
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          end={tab.end ?? true}
+          className={({ isActive }) =>
+            cn(
+              '-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+              isActive
+                ? 'border-foreground text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
+            )
+          }
+        >
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

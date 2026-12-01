@@ -1,0 +1,82 @@
+import {
+  ChartNoAxesColumn,
+  CreditCard,
+  Folder,
+  KeyRound,
+  Lock,
+  LogIn,
+  Mail,
+  MessageSquare,
+  PanelsTopLeft,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  UserCog,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import type { NavEntry, NavGroup } from './nav.types';
+
+// The main menu, in order (navigation v2: a 240 px sidebar, no collapse). Words come from
+// nav.entries.* and nav.items.*.
+export const MAIN_NAV: readonly NavEntry[] = [
+  { id: 'overview', icon: PanelsTopLeft, route: 'overview' },
+  {
+    id: 'customers',
+    icon: Users,
+    items: [
+      { id: 'customerOrganizations', route: 'customerOrganizations' },
+      { id: 'accounts', route: 'accounts' },
+    ],
+  },
+  {
+    id: 'sales',
+    icon: Wallet,
+    items: [
+      { id: 'salesSubscriptions', route: 'salesSubscriptions' },
+      { id: 'salesPurchases', route: 'salesPurchases' },
+    ],
+  },
+  {
+    id: 'offers',
+    icon: ShoppingBag,
+    items: [
+      { id: 'offers', route: 'offers' },
+      { id: 'groups', route: 'groups' },
+      { id: 'markets', route: 'markets' },
+      { id: 'meters', route: 'meters' },
+      { id: 'sources', route: 'sources' },
+      { id: 'pricing', route: 'pricing' },
+    ],
+  },
+  { id: 'earlyAccess', icon: Sparkles, route: 'earlyAccessSettings' },
+  { id: 'contact', icon: MessageSquare, route: 'contactSettings' },
+];
+
+// The settings menu: it replaces the main one on a settings page.
+export const SETTINGS_NAV: readonly NavGroup[] = [
+  {
+    id: 'instance',
+    items: [
+      { id: 'signIn', route: 'signInSettings', icon: LogIn },
+      { id: 'roles', route: 'roles', icon: Shield },
+      { id: 'organizations', route: 'organizationSettings', icon: Folder },
+      { id: 'emails', route: 'emailSettings', icon: Mail },
+      { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
+    ],
+  },
+  {
+    id: 'commerce',
+    items: [
+      { id: 'catalogSettings', route: 'catalogSettings', icon: ShoppingBag },
+      { id: 'usageSettings', route: 'usageSettings', icon: ChartNoAxesColumn },
+      { id: 'payments', route: 'paymentSettings', icon: CreditCard },
+    ],
+  },
+  { id: 'access', items: [{ id: 'admins', route: 'admins', icon: UserCog }] },
+  { id: 'account', items: [{ id: 'password', route: 'accountPassword', icon: Lock }] },
+];
+
+// The colour scheme the admin chose, kept in this browser (read before the first paint by
+// index.html).
+export const THEME_STORAGE_KEY = 'console_theme';

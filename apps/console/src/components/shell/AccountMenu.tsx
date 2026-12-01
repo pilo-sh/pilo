@@ -1,0 +1,87 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@shadcnstack/react/components/dropdown-menu';
+import { ChevronsUpDown, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { routePath } from '@/app/routes';
+import { useI18n } from '@/i18n/i18n';
+import { signOut, useAdmin } from '@/session/session';
+import { THEME_PREFERENCES } from './shell.constants';
+import type { ThemePreference } from './shell.types';
+import { useTheme } from './useTheme';
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+}
+
+// The signed-in admin, at the sidebar's foot: who, which role, the theme, and signing out.
+export function AccountMenu() {
+  const { t } = useI18n();
+  const admin = useAdmin();
+  const navigate = useNavigate();
+  const { preference, setPreference } = useTheme();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="flex w-full items-center gap-2.5 rounded-card p-1.5 text-left outline-none hover:bg-sidebar-accent focus-ring"
+        aria-label={t('shell.account', { name: admin.name })}
+      >
+        <span
+          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs"
+          aria-hidden="true"
+        >
+          {initials(admin.name)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col text-xs">
+          <span className="truncate font-medium">{admin.email}</span>
+          <span className="truncate text-muted-foreground">{t(`roles.${admin.role}`)}</span>
+        </span>
+        <ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-64">
+        <DropdownMenuLabel className="flex flex-col gap-0.5">
+          <span className="truncate">{admin.name}</span>
+          <span className="truncate text-xs font-normal text-muted-foreground">
+            {admin.email} · {t(`roles.${admin.role}`)}
+          </span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          {t('shell.theme.label')}
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={preference}
+          onValueChange={(value) => setPreference(value as ThemePreference)}
+        >
+          {THEME_PREFERENCES.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value}>
+              {t(`shell.theme.${value}`)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() =>
+            void signOut().finally(() => void navigate(routePath('signIn'), { replace: true }))
+          }
+        >
+          <LogOut aria-hidden="true" />
+          {t('shell.signOut')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
