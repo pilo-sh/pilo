@@ -118,3 +118,11 @@ export interface SalesCheckoutFilters {
   status: SalesCheckoutStatus | '';
   q: string;
 }
+
+// A figure of a sales strip: a count from the API, its label and an optional fixed caption.
+export interface SalesStat {
+  id: string;
+  label: string;
+  value: string;
+  caption?: string | undefined;
+}

@@ -8,7 +8,7 @@
     },
     "checkouts": {
       "title": "Checkouts",
-      "lead": "Tous les checkouts ouverts chez le prestataire de paiement, payés ou non, toutes organisations confondues.",
+      "lead": "Pages de paiement ouvertes par les membres de vos clients, payées ou non, toutes organisations confondues.",
       "statusFilter": "Filtrer par statut",
       "status": {
         "all": "Tous",
@@ -27,16 +27,26 @@
         "organization": "Organisation",
         "offer": "Offre",
         "amount": "Montant",
-        "mode": "Type",
         "status": "Statut",
-        "created": "Création",
-        "updated": "Mise à jour"
+        "started": "Ouvert le",
+        "session": "Session"
       },
       "mode": {
         "payment": "Ponctuel",
         "subscription": "Abonnement"
       },
-      "newestFirst": "Les plus récents d’abord."
+      "newestFirst": "Les plus récents d’abord.",
+      "captions": {
+        "pending": "pas encore payés",
+        "failed": "paiement refusé"
+      },
+      "updatedAt": "Mis à jour le {date}"
+    },
+    "subscriptions": {
+      "captions": {
+        "past_due": "en période de grâce",
+        "ending": "résiliés en fin de période"
+      }
     }
   }
 }

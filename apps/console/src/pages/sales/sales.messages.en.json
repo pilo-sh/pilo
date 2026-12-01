@@ -8,7 +8,7 @@
     },
     "checkouts": {
       "title": "Checkouts",
-      "lead": "Every checkout opened at the payment provider, paid or not, all organizations together.",
+      "lead": "Payment pages opened by your customers’ members, paid or not, all organizations together.",
       "statusFilter": "Filter by status",
       "status": {
         "all": "All",
@@ -27,16 +27,26 @@
         "organization": "Organization",
         "offer": "Offer",
         "amount": "Amount",
-        "mode": "Type",
         "status": "Status",
-        "created": "Created",
-        "updated": "Updated"
+        "started": "Started",
+        "session": "Session"
       },
       "mode": {
         "payment": "One-time",
         "subscription": "Subscription"
       },
-      "newestFirst": "Newest first."
+      "newestFirst": "Newest first.",
+      "captions": {
+        "pending": "not paid yet",
+        "failed": "payment declined"
+      },
+      "updatedAt": "Updated {date}"
+    },
+    "subscriptions": {
+      "captions": {
+        "past_due": "in the grace period",
+        "ending": "cancel at period end"
+      }
     }
   }
 }

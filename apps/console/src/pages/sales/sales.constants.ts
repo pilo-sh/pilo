@@ -36,6 +36,13 @@ export const SALES_SUBSCRIPTION_TONES: Readonly<Record<SalesSubscriptionStatus, 
 };
 // The figures above the subscriptions, from the API's counts.
 export const SALES_SUBSCRIPTION_CARDS = ['active', 'past_due', 'ending', 'endedRecently'] as const;
+// The fixed line under a figure, when it has one (money figures wait for analytics).
+export const SALES_SUBSCRIPTION_CAPTIONS: Readonly<
+  Partial<Record<(typeof SALES_SUBSCRIPTION_CARDS)[number], string>>
+> = {
+  past_due: 'sales.subscriptions.captions.past_due',
+  ending: 'sales.subscriptions.captions.ending',
+};
 
 export const SALES_PURCHASE_STATUSES: readonly PurchaseStatus[] = ['completed', 'refunded'];
 export const SALES_PURCHASE_TONES: Readonly<Record<PurchaseStatus, StatusTone>> = {
@@ -45,13 +52,18 @@ export const SALES_PURCHASE_TONES: Readonly<Record<PurchaseStatus, StatusTone>> 
 export const SALES_PURCHASE_CARDS = ['purchasedRecently', 'completed', 'refunded'] as const;
 
 // A checkout's status (libs/domains/billing, CHECKOUT_STATUSES), in the order of its chips and
-// figures, with its key in the API's counts.
+// figures (the outcome first), with its key in the API's counts.
 export const SALES_CHECKOUT_STATUSES: readonly SalesCheckoutStatus[] = [
-  'PENDING',
   'PAID',
+  'PENDING',
   'FAILED',
   'EXPIRED',
 ];
+// The fixed line under a checkout figure, when it has one (conversion waits for analytics).
+export const SALES_CHECKOUT_CAPTIONS: Readonly<Partial<Record<SalesCheckoutStatus, string>>> = {
+  PENDING: 'sales.checkouts.captions.pending',
+  FAILED: 'sales.checkouts.captions.failed',
+};
 export const SALES_CHECKOUT_COUNT_KEYS: Readonly<
   Record<SalesCheckoutStatus, keyof SalesCheckoutCounts>
 > = {
