@@ -8,7 +8,12 @@ WORKDIR /app
 RUN corepack enable
 COPY . .
 # --ignore-scripts: no git hooks in an image, and no install script is needed to run.
-RUN pnpm install --frozen-lockfile --ignore-scripts \
+# The console's design system is a private npm scope (@shadcnstack): its read token comes as a
+# BuildKit secret, written for the install and removed in the same step, so no layer keeps it.
+RUN --mount=type=secret,id=npm_token \
+  echo "//registry.npmjs.org/:_authToken=$(cat /run/secrets/npm_token)" > /root/.npmrc \
+  && pnpm install --frozen-lockfile --ignore-scripts \
+  && rm /root/.npmrc \
   && pnpm nx run-many -t build -p api worker migrate console \
   # Runtime dependencies of the api, the worker and the migration job only: no provider
   # adapter and no provider SDK (ADR-010), then nothing that does not run.
