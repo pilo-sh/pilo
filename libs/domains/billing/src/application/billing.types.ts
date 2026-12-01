@@ -528,6 +528,11 @@ export interface RevenueReader {
   organizationRevenue(organizationId: string): Promise<OrganizationRevenue[]>;
 }
 
+export interface SubscriptionProvider {
+  catalogSubscriptionId: string;
+  provider: string;
+}
+
 export interface OrganizationRevenue extends Money {
   payments: number;
 }

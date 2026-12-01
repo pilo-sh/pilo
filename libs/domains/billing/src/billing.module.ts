@@ -3,6 +3,7 @@ import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { GetAnalytics } from './application/get-analytics.js';
 import { ListOrganizationMrr } from './application/list-organization-mrr.js';
+import { ListSubscriptionProviders } from './application/list-subscription-providers.js';
 import { PostgresRevenueReader } from './infrastructure/postgres-revenue.reader.js';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
@@ -299,6 +300,12 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
       inject: [SALES_STORE],
     },
     {
+      provide: ListSubscriptionProviders,
+      useFactory: (store: SalesStore, configurations: ProviderConfigurationRepository) =>
+        new ListSubscriptionProviders(store, configurations),
+      inject: [SALES_STORE, PROVIDER_CONFIGURATION_REPOSITORY],
+    },
+    {
       provide: ListSalesCheckouts,
       useFactory: (store: SalesStore, customers: CustomerDirectory) =>
         new ListSalesCheckouts(store, customers),
@@ -320,6 +327,6 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
       inject: [REVENUE_READER],
     },
   ],
-  exports: [ListPastDueSubscriptions, ListOrganizationMrr],
+  exports: [ListPastDueSubscriptions, ListOrganizationMrr, ListSubscriptionProviders],
 })
 export class BillingModule {}

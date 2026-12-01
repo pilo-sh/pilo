@@ -199,6 +199,7 @@ export class CreditsEngine {
       unitName: prepared.settings.unitName,
       reservedMicro: await this.reservedMicro(credits, now),
       availableMicro: account.available(now),
+      nextExpiry: account.nextExpiry(now),
       debtMicro: account.debtMicro,
       period,
       allowanceMicro: current.reduce((sum, allocation) => sum + allocation.amount * MICRO, 0),

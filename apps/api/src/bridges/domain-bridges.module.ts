@@ -9,11 +9,13 @@ import {
   BILLING_PERSON_RESOLVER,
   ListOrganizationMrr,
   ListPastDueSubscriptions,
+  ListSubscriptionProviders,
 } from '@pilo/billing';
 import {
   CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
+  CATALOG_SUBSCRIPTION_PROVIDERS,
   DescribeCustomersCommerce,
   CATALOG_PERSON_RESOLVER,
   FindPrice,
@@ -69,6 +71,7 @@ import { IdentityPersonResolver } from './identity-person-resolver.js';
 import { OrganizationsDirectory } from './organizations-directory.js';
 import { OrganizationsCustomerDirectory } from './organizations-customer-directory.js';
 import { BillingPaymentHealth } from './billing-payment-health.js';
+import { BillingSubscriptionProviders } from './billing-subscription-providers.js';
 import { CommerceOrganizationDirectory } from './commerce-organization-directory.js';
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
 
@@ -173,6 +176,12 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
       inject: [ListPastDueSubscriptions],
     },
     {
+      provide: CATALOG_SUBSCRIPTION_PROVIDERS,
+      useFactory: (listProviders: ListSubscriptionProviders) =>
+        new BillingSubscriptionProviders(listProviders),
+      inject: [ListSubscriptionProviders],
+    },
+    {
       provide: ORGANIZATION_COMMERCE_DIRECTORY,
       useFactory: (customers: DescribeCustomersCommerce, mrr: ListOrganizationMrr) =>
         new CommerceOrganizationDirectory(customers, mrr),
@@ -241,6 +250,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     CATALOG_ORGANIZATION_DIRECTORY,
     CATALOG_CUSTOMER_DIRECTORY,
     CATALOG_PAYMENT_HEALTH,
+    CATALOG_SUBSCRIPTION_PROVIDERS,
     USAGE_PERSON_RESOLVER,
     USAGE_ORGANIZATION_DIRECTORY,
     ALLOCATION_SOURCE,

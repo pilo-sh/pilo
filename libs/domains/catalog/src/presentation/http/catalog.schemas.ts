@@ -456,10 +456,24 @@ export const allocationListResponseSchema = z.object({
   items: z.array(allocationResponseSchema).meta({ description: 'Allocations in force now.' }),
 });
 
+export const adminSubscriptionResponseSchema = subscriptionResponseSchema.extend({
+  mrr: z
+    .object({ currency: z.string().meta({ example: 'EUR' }), amount: z.number().int() })
+    .nullable()
+    .meta({
+      description:
+        'BILLING and not ended: the price × quantity brought to a month (minor units), as in the analytics; null otherwise.',
+    }),
+  provider: z
+    .string()
+    .nullable()
+    .meta({ example: 'stripe', description: 'The payment provider of a BILLING subscription.' }),
+});
+
 export const commerceResponseSchema = z.object({
   entitlements: entitlementsResponseSchema.shape.entitlements,
   primaryOffer: primaryOfferSchema,
-  subscriptions: z.array(subscriptionResponseSchema),
+  subscriptions: z.array(adminSubscriptionResponseSchema),
   purchases: z.array(purchaseResponseSchema),
   allocations: z.array(allocationResponseSchema),
 });

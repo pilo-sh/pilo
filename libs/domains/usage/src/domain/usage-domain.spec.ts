@@ -179,4 +179,25 @@ describe('CreditAccount', () => {
     expect(account.expire(now).map((part) => part.amount)).toEqual([10_000_000]);
     expect(account.available(now)).toBe(0);
   });
+
+  it('gives the next expiry with the credits left in the grants expiring then', () => {
+    const at = new Date('2026-10-20T10:00:00Z');
+    const account = new CreditAccount(
+      [
+        grant('grt_gift', 5, null),
+        grant('grt_later', 10, new Date('2026-11-05T10:00:00Z')),
+        grant('grt_soon', 2, at),
+        grant('grt_soon_too', 3, at),
+        grant('grt_gone', 4, new Date('2026-10-01T00:00:00Z'), new Date('2026-09-01T00:00:00Z')),
+      ],
+      0,
+    );
+    expect(account.nextExpiry(now)).toEqual({ at, amountMicro: 5_000_000 });
+    account.consume(5_000_000, now);
+    expect(account.nextExpiry(now)).toEqual({
+      at: new Date('2026-11-05T10:00:00Z'),
+      amountMicro: 10_000_000,
+    });
+    expect(new CreditAccount([grant('grt_gift', 5, null)], 0).nextExpiry(now)).toBeNull();
+  });
 });

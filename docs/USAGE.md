@@ -262,12 +262,13 @@ Les transitions de plan et migrations de révision sont décidées par le catalo
 
 ```text
 GET /v1/organizations/{id}/credits      (session, tout membre)
-→ { unitName, available, reserved, debt,
+→ { unitName, available, reserved, nextExpiry: { at, amount } | null, debt,
     period: { start, end }, allowance, used,
     included: [ { meter, amount, used, remaining } ] }
 ```
 
 - `reserved` = ce que retiennent les réservations en cours ; `available` ne les déduit pas.
+- `nextExpiry` = la prochaine date où des octrois avec des crédits restants expirent, et ce qu'ils retirent (#215) ; `null` quand rien n'expire.
 - `period`, `allowance` = période et allocation de crédits récurrente en cours ; `used` = crédits consommés sur cette période ; `included` = quantités incluses des compteurs. Le plan et son changement programmé se lisent dans le catalogue.
 - Il n'y a pas de vérification par lecture du solde (sujette aux courses entre requêtes) : l'autorisation d'une opération passe par une **réservation** (§ 9).
 

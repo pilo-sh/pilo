@@ -39,6 +39,7 @@ import type {
   OrganizationLabel,
   OrganizationMembership,
   PaymentHealth,
+  SubscriptionProviders,
   PersonResolver,
   PriceRepository,
   PurchaseSalesCounts,
@@ -465,5 +466,14 @@ export class InMemoryPaymentHealth implements PaymentHealth {
 
   async pastDue() {
     return this.entries;
+  }
+}
+
+// Billing's payment providers of paid subscriptions, by catalog subscription id.
+export class InMemorySubscriptionProviders implements SubscriptionProviders {
+  readonly providers = new Map<string, string>();
+
+  async providersOf() {
+    return [...this.providers].map(([subscriptionId, provider]) => ({ subscriptionId, provider }));
   }
 }

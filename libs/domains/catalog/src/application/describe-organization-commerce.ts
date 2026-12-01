@@ -1,26 +1,29 @@
 import { OrganizationNotFoundError } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
 import type {
+  AdminCommerceView,
   Clock,
   CommerceStore,
-  OrganizationCatalogView,
   OrganizationDirectory,
+  SubscriptionProviders,
 } from './catalog.types.js';
 
-// Admin: an organization's entitlements, subscriptions, purchases and current allocations.
+// Admin: an organization's entitlements, subscriptions (with their MRR and payment provider),
+// purchases and current allocations.
 export class DescribeOrganizationCommerce {
   constructor(
     private readonly store: CommerceStore,
     private readonly engine: CommerceEngine,
     private readonly organizations: OrganizationDirectory,
+    private readonly providers: SubscriptionProviders,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(input: { organizationId: string }): Promise<OrganizationCatalogView> {
+  async execute(input: { organizationId: string }): Promise<AdminCommerceView> {
     if (!(await this.organizations.membership(input.organizationId, ''))) {
       throw new OrganizationNotFoundError();
     }
-    return this.store.forOrganization(input.organizationId, (commerce) =>
+    const view = await this.store.forOrganization(input.organizationId, (commerce) =>
       this.engine.describe(
         commerce,
         this.engine.reader(commerce),
@@ -28,5 +31,26 @@ export class DescribeOrganizationCommerce {
         this.clock(),
       ),
     );
+    // Read once the catalog's transaction is over.
+    const providers = new Map(
+      (await this.providers.providersOf(input.organizationId)).map((line) => [
+        line.subscriptionId,
+        line.provider,
+      ]),
+    );
+    return Object.assign(view, {
+      subscriptions: view.subscriptions.map((subscription) => {
+        const { id, quantity, status } = subscription.subscription.toState();
+        const paid = subscription.subscription.isBillingManaged;
+        const amount = subscription.price.price.monthlyAmount(quantity);
+        return Object.assign(subscription, {
+          mrr:
+            paid && status !== 'ended' && amount !== null
+              ? { currency: subscription.price.price.toState().currency, amount }
+              : null,
+          provider: paid ? (providers.get(id) ?? null) : null,
+        });
+      }),
+    });
   }
 }

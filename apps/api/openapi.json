@@ -34875,6 +34875,41 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "mrr": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "example": "EUR"
+                                  },
+                                  "amount": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "currency",
+                                  "amount"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "BILLING and not ended: the price × quantity brought to a month (minor units), as in the analytics; null otherwise."
+                          },
+                          "provider": {
+                            "example": "stripe",
+                            "description": "The payment provider of a BILLING subscription.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -34890,7 +34925,9 @@
                           "currentPeriod",
                           "pendingChange",
                           "canceledAt",
-                          "endsAt"
+                          "endsAt",
+                          "mrr",
+                          "provider"
                         ],
                         "additionalProperties": false
                       }
@@ -43762,6 +43799,33 @@
                       "type": "number",
                       "description": "Credits held by pending reservations."
                     },
+                    "nextExpiry": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "amount": {
+                              "type": "number",
+                              "description": "Credits left in the grants expiring then."
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The next grants to expire with credits left; null when none expires."
+                    },
                     "debt": {
                       "type": "number",
                       "description": "Consumption not covered by credits, repaid by the next grant."
@@ -43846,6 +43910,7 @@
                     "unitName",
                     "available",
                     "reserved",
+                    "nextExpiry",
                     "debt",
                     "period",
                     "allowance",
@@ -44060,6 +44125,33 @@
                       "type": "number",
                       "description": "Credits held by pending reservations."
                     },
+                    "nextExpiry": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "amount": {
+                              "type": "number",
+                              "description": "Credits left in the grants expiring then."
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The next grants to expire with credits left; null when none expires."
+                    },
                     "debt": {
                       "type": "number",
                       "description": "Consumption not covered by credits, repaid by the next grant."
@@ -44144,6 +44236,7 @@
                     "unitName",
                     "available",
                     "reserved",
+                    "nextExpiry",
                     "debt",
                     "period",
                     "allowance",
@@ -45184,6 +45277,33 @@
                       "type": "number",
                       "description": "Credits held by pending reservations."
                     },
+                    "nextExpiry": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "amount": {
+                              "type": "number",
+                              "description": "Credits left in the grants expiring then."
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The next grants to expire with credits left; null when none expires."
+                    },
                     "debt": {
                       "type": "number",
                       "description": "Consumption not covered by credits, repaid by the next grant."
@@ -45268,6 +45388,7 @@
                     "unitName",
                     "available",
                     "reserved",
+                    "nextExpiry",
                     "debt",
                     "period",
                     "allowance",

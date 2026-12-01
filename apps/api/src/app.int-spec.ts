@@ -3513,6 +3513,18 @@ describe('Platform API', () => {
         .set(admin)
         .expect(200);
       expect(afterBurst.body.available).toBe(57.95);
+      expect(afterBurst.body.nextExpiry).toBeNull();
+      // Credits that expire: the next expiry and what it takes away (#215).
+      const expiresAt = new Date(Date.now() + 30 * DAY_MS).toISOString();
+      const expiring = await http()
+        .post(`/v1/admin/organizations/${y.organizationId}/credit-grants`)
+        .set(admin)
+        .send({ credits: 10, reason: 'Trial', expiresAt })
+        .expect(201);
+      expect(expiring.body).toMatchObject({
+        available: 67.95,
+        nextExpiry: { at: expiresAt, amount: 10 },
+      });
 
       // A deactivated meter is no longer accepted; it stays listed.
       await http()
@@ -4468,6 +4480,8 @@ describe('Platform API', () => {
         (candidate: { offer: { key: string } }) => candidate.offer.key === 'PRO',
       );
       expect(paid).toMatchObject({ status: 'active', management: 'BILLING' });
+      // The admin sees its MRR and payment provider (#215).
+      expect(paid).toMatchObject({ mrr: { currency: 'EUR', amount: 2900 }, provider: 'stripe' });
       expect(await creditGrants(z.organizationId)).toEqual([500, 10_000]);
       // Replays change nothing.
       await deliverEvent('evt_d3_paid', 'checkout.session.completed', {
