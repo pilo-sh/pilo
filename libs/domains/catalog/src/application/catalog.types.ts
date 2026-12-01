@@ -16,7 +16,9 @@ import type {
   Person,
   PriceInterval,
   PriceType,
+  PurchaseStatus,
   SalesSubscriptionStatus,
+  SubscriptionManagement,
   TranslationContent,
 } from '../domain/catalog.types.js';
 import type { OfferRevision } from '../domain/offer-revision.js';
@@ -134,6 +136,8 @@ export interface CommerceStore {
     filter: SubscriptionSalesFilter,
     recentSince: Date,
   ): Promise<SubscriptionSalesCounts>;
+  salesPurchases(criteria: PurchaseSalesCriteria): Promise<Purchase[]>;
+  salesPurchaseCounts(filter: SalesScope, recentSince: Date): Promise<PurchaseSalesCounts>;
   // Organizations holding subscriptions or purchases of these revisions (revision migration).
   organizationsWithRevisions(revisionIds: string[]): Promise<string[]>;
 }
@@ -147,11 +151,15 @@ export interface OrganizationMembership {
   permissions: string[] | null;
 }
 
-// The admin's Sales list of subscriptions, across organizations, newest first.
-export interface SubscriptionSalesFilter {
+// What a Sales list is restricted to: an offer, the organizations a search found.
+export interface SalesScope {
   offerId?: string;
   // Only these organizations (a search); undefined for every organization.
   organizationIds?: string[];
+}
+
+// The admin's Sales list of subscriptions, across organizations, newest first.
+export interface SubscriptionSalesFilter extends SalesScope {
   // Catalog subscriptions billing reports past due.
   pastDueIds: string[];
   now: Date;
@@ -204,6 +212,41 @@ export interface SalesSubscriptionView extends SubscriptionView {
   // The next renewal of an active or past due subscription.
   renewsAt: Date | null;
   graceEndsAt: Date | null;
+}
+
+// The admin's Sales list of purchases, across organizations, newest first.
+export interface PurchaseSalesCriteria extends SalesScope {
+  status?: PurchaseStatus;
+  // Only purchases created before this one (its id), for the next page.
+  before?: string;
+  limit: number;
+}
+
+export type PurchaseSalesCounts = Record<PurchaseStatus, number> & {
+  // Purchased since `recentSince`, refunded or not.
+  purchasedRecently: number;
+};
+
+export interface ListSalesPurchasesInput {
+  status?: PurchaseStatus;
+  offerKey?: string;
+  query?: string;
+  before?: string;
+  limit?: number;
+}
+
+export interface SalesPurchaseView extends PurchaseView {
+  organization: OrganizationLabel;
+  // BILLING: paid through the payment provider, refunded there; AUTONOMOUS: granted by the
+  // console or the API, refunded here.
+  management: SubscriptionManagement;
+}
+
+export interface SalesPurchasePage {
+  items: SalesPurchaseView[];
+  next: string | null;
+  // For the same offer and search, whatever the status.
+  counts: PurchaseSalesCounts;
 }
 
 export interface SalesSubscriptionPage {

@@ -23,11 +23,15 @@ import { generateId } from '@pilo-platform/ids';
 import type {
   CommerceStore,
   OrganizationCommerce,
+  PurchaseSalesCounts,
+  PurchaseSalesCriteria,
+  SalesScope,
   SubscriptionSalesCounts,
   SubscriptionSalesCriteria,
   SubscriptionSalesFilter,
 } from '../application/catalog.types.js';
 import type { SalesSubscriptionStatus } from '../domain/catalog.types.js';
+import type { Purchase } from '../domain/purchase.js';
 import type { Subscription } from '../domain/subscription.js';
 import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
 import { toAllocation, toPurchase, toSubscription, toSubscriptionRow } from './catalog.mapping.js';
@@ -72,7 +76,7 @@ export class PostgresCommerceStore implements CommerceStore {
         .from(subscriptions)
         .where(
           and(
-            salesFilter(criteria),
+            salesScope(subscriptions, criteria),
             criteria.status === undefined ? undefined : salesStatus(criteria)[criteria.status],
             criteria.before === undefined ? undefined : lt(subscriptions.id, criteria.before),
           ),
@@ -103,8 +107,40 @@ export class PostgresCommerceStore implements CommerceStore {
           ),
         })
         .from(subscriptions)
-        .where(salesFilter(filter));
+        .where(salesScope(subscriptions, filter));
       return row ?? { active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 };
+    });
+  }
+
+  salesPurchases(criteria: PurchaseSalesCriteria): Promise<Purchase[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(purchases)
+        .where(
+          and(
+            salesScope(purchases, criteria),
+            criteria.status === undefined ? undefined : eq(purchases.status, criteria.status),
+            criteria.before === undefined ? undefined : lt(purchases.id, criteria.before),
+          ),
+        )
+        .orderBy(desc(purchases.id))
+        .limit(criteria.limit);
+      return rows.map(toPurchase);
+    });
+  }
+
+  salesPurchaseCounts(filter: SalesScope, recentSince: Date): Promise<PurchaseSalesCounts> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const [row] = await tx
+        .select({
+          completed: counted(eq(purchases.status, 'completed')),
+          refunded: counted(eq(purchases.status, 'refunded')),
+          purchasedRecently: counted(gte(purchases.purchasedAt, recentSince)),
+        })
+        .from(purchases)
+        .where(salesScope(purchases, filter));
+      return row ?? { completed: 0, refunded: 0, purchasedRecently: 0 };
     });
   }
 
@@ -221,14 +257,17 @@ function counted(condition: SQL | undefined) {
 }
 
 // The offer and organizations a Sales list is restricted to.
-function salesFilter(filter: SubscriptionSalesFilter): SQL | undefined {
+function salesScope(
+  table: typeof subscriptions | typeof purchases,
+  scope: SalesScope,
+): SQL | undefined {
   return and(
-    filter.offerId === undefined ? undefined : eq(subscriptions.offerId, filter.offerId),
-    filter.organizationIds === undefined
+    scope.offerId === undefined ? undefined : eq(table.offerId, scope.offerId),
+    scope.organizationIds === undefined
       ? undefined
-      : filter.organizationIds.length === 0
+      : scope.organizationIds.length === 0
         ? sql`false`
-        : inArray(subscriptions.organizationId, filter.organizationIds),
+        : inArray(table.organizationId, scope.organizationIds),
   );
 }
 

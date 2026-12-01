@@ -41,6 +41,9 @@ import type {
   PaymentHealth,
   PersonResolver,
   PriceRepository,
+  PurchaseSalesCounts,
+  PurchaseSalesCriteria,
+  SalesScope,
   SubscriptionSalesCounts,
   SubscriptionSalesCriteria,
   SubscriptionSalesFilter,
@@ -350,13 +353,32 @@ export class InMemoryCommerce implements CommerceStore {
     return counts;
   }
 
+  async salesPurchases(criteria: PurchaseSalesCriteria) {
+    return [...this.purchases.values()]
+      .filter(
+        (state) =>
+          inScope(state, criteria) &&
+          (criteria.status === undefined || state.status === criteria.status) &&
+          (criteria.before === undefined || state.id < criteria.before),
+      )
+      .toSorted((a, b) => b.id.localeCompare(a.id))
+      .slice(0, criteria.limit)
+      .map((state) => Purchase.restore(state));
+  }
+
+  async salesPurchaseCounts(filter: SalesScope, recentSince: Date) {
+    const counts: PurchaseSalesCounts = { completed: 0, refunded: 0, purchasedRecently: 0 };
+    for (const state of this.purchases.values()) {
+      if (inScope(state, filter)) {
+        counts[state.status] += 1;
+        counts.purchasedRecently += state.purchasedAt >= recentSince ? 1 : 0;
+      }
+    }
+    return counts;
+  }
+
   private sales(filter: SubscriptionSalesFilter) {
-    return [...this.subscriptions.values()].filter(
-      (state) =>
-        (filter.offerId === undefined || state.offerId === filter.offerId) &&
-        (filter.organizationIds === undefined ||
-          filter.organizationIds.includes(state.organizationId)),
-    );
+    return [...this.subscriptions.values()].filter((state) => inScope(state, filter));
   }
 
   async organizationOfPurchase(purchaseId: string) {
@@ -372,6 +394,14 @@ export class InMemoryCommerce implements CommerceStore {
       ),
     ];
   }
+}
+
+// The offer and organizations a Sales list is restricted to.
+function inScope(state: { offerId: string; organizationId: string }, scope: SalesScope): boolean {
+  return (
+    (scope.offerId === undefined || state.offerId === scope.offerId) &&
+    (scope.organizationIds === undefined || scope.organizationIds.includes(state.organizationId))
+  );
 }
 
 // Same rules as the Postgres store's Sales statuses.

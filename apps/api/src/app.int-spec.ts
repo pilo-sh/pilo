@@ -2620,6 +2620,60 @@ describe('Platform API', () => {
       await http().get('/v1/admin/sales/subscriptions').set(x.owner.as()).expect(401);
     });
 
+    it('lists every purchase in the admin Sales list, with counts per status', async () => {
+      const x = await organizationOf('Ada', '203.0.113.111');
+      const y = await organizationOf('Bob', '203.0.113.112');
+      await createOffer({
+        key: 'PACK',
+        kind: 'add_on',
+        name: 'Credit pack',
+        entitlements: [],
+        allocations: [],
+      });
+      const once = await addPrice('PACK', { type: 'one_time', amount: 2000, currency: 'EUR' });
+      const buy = async (organizationId: string) =>
+        (
+          await http()
+            .post(`/v1/admin/organizations/${organizationId}/purchases`)
+            .set(admin)
+            .send({ offerKey: 'PACK', priceId: once.id })
+            .expect(201)
+        ).body as { id: string };
+      await buy(x.organizationId);
+      const refunded = await buy(y.organizationId);
+      await http().post(`/v1/admin/purchases/${refunded.id}/refund`).set(admin).expect(200);
+      const sales = async (query: Record<string, string> = {}) =>
+        (await http().get('/v1/admin/sales/purchases').query(query).set(admin).expect(200)).body;
+
+      const all = await sales();
+      expect(all.counts).toEqual({ completed: 1, refunded: 1, purchasedRecently: 2 });
+      expect(all.pageInfo).toEqual({ nextCursor: null });
+      const bob = all.items.find(
+        (item: { organization: { id: string } }) => item.organization.id === y.organizationId,
+      );
+      expect(bob).toMatchObject({
+        id: refunded.id,
+        organization: { id: y.organizationId, name: 'Bob', ownerEmail: 'bob@example.com' },
+        offer: { key: 'PACK' },
+        price: { amount: 2000, currency: 'EUR' },
+        status: 'refunded',
+        management: 'AUTONOMOUS',
+        refundedAt: expect.any(String),
+      });
+      expect(bob.organizationId).toBeUndefined();
+      const ada = await sales({ q: 'ada@example.com' });
+      expect(ada.items.map((item: { status: string }) => item.status)).toEqual(['completed']);
+      expect(ada.counts).toEqual({ completed: 1, refunded: 0, purchasedRecently: 1 });
+      expect((await sales({ status: 'refunded' })).items).toHaveLength(1);
+      expect((await sales({ offer: 'NOPE' })).items).toEqual([]);
+      const first = await sales({ limit: '1' });
+      expect(first.pageInfo.nextCursor).toEqual(expect.stringMatching(/^pur_/));
+      expect((await sales({ cursor: first.pageInfo.nextCursor })).items).toHaveLength(1);
+      await http().get('/v1/admin/sales/purchases?status=paid').set(admin).expect(400);
+      await http().get('/v1/admin/sales/purchases?cursor=sub_x').set(admin).expect(400);
+      await http().get('/v1/admin/sales/purchases').set(x.owner.as()).expect(401);
+    });
+
     it('runs the four scenarios of docs/CATALOG.md without payment', async () => {
       const x = await organizationOf('Ada', '203.0.113.90');
       const y = await organizationOf('Bob', '203.0.113.91');

@@ -13,6 +13,7 @@ import { DeleteOfferGroup } from './application/delete-offer-group.js';
 import { DeleteOfferTranslation } from './application/delete-offer-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { FindPrice } from './application/find-price.js';
+import { ListSalesPurchases } from './application/list-sales-purchases.js';
 import { ListSalesSubscriptions } from './application/list-sales-subscriptions.js';
 import { PrepareBillingChange } from './application/prepare-billing-change.js';
 import { PrepareBillingSale } from './application/prepare-billing-sale.js';
@@ -435,6 +436,37 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         CommerceEngine,
         CATALOG_CUSTOMER_DIRECTORY,
         CATALOG_PAYMENT_HEALTH,
+      ],
+    },
+    {
+      provide: ListSalesPurchases,
+      useFactory: (
+        store: CommerceStore,
+        offers: OfferRepository,
+        revisions: OfferRevisionRepository,
+        prices: PriceRepository,
+        groups: OfferGroupRepository,
+        markets: MarketRepository,
+        settings: CatalogSettingsRepository,
+        engine: CommerceEngine,
+        customers: CustomerDirectory,
+      ) =>
+        new ListSalesPurchases(
+          store,
+          { offers, revisions, prices, groups, markets, settings },
+          engine,
+          customers,
+        ),
+      inject: [
+        COMMERCE_STORE,
+        OFFER_REPOSITORY,
+        OFFER_REVISION_REPOSITORY,
+        PRICE_REPOSITORY,
+        OFFER_GROUP_REPOSITORY,
+        MARKET_REPOSITORY,
+        CATALOG_SETTINGS_REPOSITORY,
+        CommerceEngine,
+        CATALOG_CUSTOMER_DIRECTORY,
       ],
     },
     {
