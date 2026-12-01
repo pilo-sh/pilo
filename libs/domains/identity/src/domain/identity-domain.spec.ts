@@ -16,6 +16,8 @@ function account() {
     avatarUrl: null,
     locale: 'fr',
     access: 'WAITLIST',
+    emailVerifiedAt: now,
+    lastSignedInAt: null,
     createdAt: now,
     updatedAt: now,
   });

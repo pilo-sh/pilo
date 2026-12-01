@@ -9,6 +9,7 @@ import { CompleteOAuth } from './application/complete-oauth.js';
 import { CompletePasswordReset } from './application/complete-password-reset.js';
 import { ConfigureOAuthProvider } from './application/configure-oauth-provider.js';
 import { FindAccount } from './application/find-account.js';
+import { ListAccounts } from './application/list-accounts.js';
 import { GetAccounts } from './application/get-accounts.js';
 import { GetCurrentSession } from './application/get-current-session.js';
 import { GetIdentitySettings } from './application/get-identity-settings.js';
@@ -304,6 +305,11 @@ export class IdentityModule {
         {
           provide: FindAccount,
           useFactory: (accounts: AccountRepository) => new FindAccount(accounts),
+          inject: [ACCOUNT_REPOSITORY],
+        },
+        {
+          provide: ListAccounts,
+          useFactory: (accounts: AccountRepository) => new ListAccounts(accounts),
           inject: [ACCOUNT_REPOSITORY],
         },
         {

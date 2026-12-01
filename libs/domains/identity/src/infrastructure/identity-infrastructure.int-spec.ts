@@ -42,6 +42,33 @@ describe('identity repositories', () => {
     });
   });
 
+  it('lists accounts newest first by email prefix and access, with their sign-in methods', async () => {
+    await insertUser('usr_1', 'ada@example.com', true);
+    await insertUser('usr_2', 'adam@example.com', true);
+    await insertUser('usr_3', 'a_b@example.com', true);
+    await pool.query(`update auth_users set access = 'WAITLIST' where id = 'usr_2'`);
+    await pool.query(
+      `insert into auth_accounts (id, account_id, provider_id, user_id, password, created_at, updated_at)
+       values ('cred_1', 'usr_1', 'credential', 'usr_1', 'hash', now(), now()),
+              ('oa_1', '4242', 'google', 'usr_1', null, now() + interval '1 second', now())`,
+    );
+    const ids = async (criteria: Parameters<typeof accounts.list>[0]) =>
+      (await accounts.list(criteria)).map((account) => account.id);
+    expect(await ids({ limit: 10 })).toEqual(['usr_3', 'usr_2', 'usr_1']);
+    expect(await ids({ emailPrefix: 'ada', limit: 10 })).toEqual(['usr_2', 'usr_1']);
+    expect(await ids({ emailPrefix: 'ada', access: 'WAITLIST', limit: 10 })).toEqual(['usr_2']);
+    expect(await ids({ before: 'usr_2', limit: 10 })).toEqual(['usr_1']);
+    // `_` matches itself, not any character.
+    expect(await ids({ emailPrefix: 'a_', limit: 10 })).toEqual(['usr_3']);
+    expect(await accounts.signInMethodsOf(['usr_1', 'usr_2'])).toEqual(
+      new Map([['usr_1', ['password', 'google']]]),
+    );
+    expect((await accounts.findById('usr_1'))?.toState()).toMatchObject({
+      emailVerifiedAt: null,
+      lastSignedInAt: null,
+    });
+  });
+
   it('only deletes unverified accounts, with their credentials', async () => {
     await insertUser('usr_1', 'ada@example.com', false);
     await insertUser('usr_2', 'grace@example.com', true);

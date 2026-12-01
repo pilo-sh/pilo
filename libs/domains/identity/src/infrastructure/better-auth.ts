@@ -1,3 +1,4 @@
+import { and, eq, isNull } from 'drizzle-orm';
 import { betterAuth } from 'better-auth';
 import { getOAuthState } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -32,6 +33,30 @@ async function oauthLocale(): Promise<string> {
   return typeof state?.locale === 'string' && LOCALE_PATTERN.test(state.locale)
     ? state.locale
     : DEFAULT_LOCALE;
+}
+
+// When an account's address became verified: kept from the first time (#216).
+async function recordVerification(
+  db: Database,
+  user: { id: string; emailVerified?: boolean },
+): Promise<void> {
+  if (user.emailVerified === true) {
+    await db
+      .update(authUsers)
+      .set({ emailVerifiedAt: new Date() })
+      .where(and(eq(authUsers.id, user.id), isNull(authUsers.emailVerifiedAt)));
+  }
+}
+
+// The last sign-in of an account: every session is created by a sign-in (#216).
+async function recordSignIn(
+  db: Database,
+  session: { userId: string; createdAt: Date },
+): Promise<void> {
+  await db
+    .update(authUsers)
+    .set({ lastSignedInAt: session.createdAt })
+    .where(eq(authUsers.id, session.userId));
 }
 
 // Better Auth (ADR-003) embedded and called server side only: no HTTP handler, no cookies.
@@ -89,6 +114,15 @@ export function createBetterAuth(
               access: user['access'] ?? (await dependencies.signUpAccess()),
             },
           }),
+          after: (user: { id: string; emailVerified?: boolean }) => recordVerification(db, user),
+        },
+        update: {
+          after: (user: { id: string; emailVerified?: boolean }) => recordVerification(db, user),
+        },
+      },
+      session: {
+        create: {
+          after: (session: { userId: string; createdAt: Date }) => recordSignIn(db, session),
         },
       },
     },

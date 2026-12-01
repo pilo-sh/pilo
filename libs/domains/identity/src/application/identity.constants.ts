@@ -3,6 +3,9 @@ import { VERIFICATION_CODE_RESEND_SECONDS } from '../domain/identity.constants.j
 
 export const AUTHENTICATOR = Symbol('AUTHENTICATOR');
 export const ACCOUNT_REPOSITORY = Symbol('ACCOUNT_REPOSITORY');
+
+// The admin's accounts list (#216).
+export const ACCOUNT_LIST_LIMITS = { default: 50, max: 100 } as const;
 export const ATTEMPT_COUNTER_REPOSITORY = Symbol('ATTEMPT_COUNTER_REPOSITORY');
 export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY');
 export const OAUTH_PROVIDER_REPOSITORY = Symbol('OAUTH_PROVIDER_REPOSITORY');
