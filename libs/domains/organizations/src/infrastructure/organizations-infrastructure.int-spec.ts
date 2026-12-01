@@ -119,16 +119,10 @@ describe('organizations persistence', () => {
       Organization.restore({ ...odd.organization.toState(), name: '100% Done_' }),
       odd.owner,
     );
-    await memberships.change('org_bob', (locked) =>
-      locked.save(
-        Membership.create({
-          id: 'mem_bob_eve',
-          organizationId: 'org_bob',
-          accountId: 'usr_eve',
-          roleId: BUILT_IN_ROLE_IDS.member,
-          now,
-        }),
-      ),
+    await admin.pool.query(
+      `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at)
+       values ('mem_bob_eve', 'org_bob', 'usr_eve', $1, now(), now())`,
+      [BUILT_IN_ROLE_IDS.member],
     );
 
     const all = await organizations.list({ limit: 10 });
