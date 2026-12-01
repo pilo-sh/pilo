@@ -1746,7 +1746,7 @@
     "none": "Aucune organisation pour l’instant. Elles apparaissent ici quand des personnes en créent dans votre produit.",
     "noMatch": "Aucune organisation ne correspond à « {query} ».",
     "personal": "Personnelle",
-    "noOwner": "Sans propriétaire",
+    "noOwner": "Compte du propriétaire supprimé",
     "members": "{count} membre | {count} membres",
     "newestFirst": "Les plus récentes d’abord.",
     "loadMore": "Charger plus"

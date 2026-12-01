@@ -3,6 +3,7 @@ import { ChevronRight } from '@lucide/vue';
 import { Button } from '~/components/trame/ui/button';
 import { Input } from '~/components/trame/ui/input';
 import { NuxtLink } from '#components';
+import type { CustomerOrganization } from '~/console.types';
 
 // Every organization of the instance, newest first: found by id, owner email or name, opened by a
 // click. A page at a time, then « Load more ».
@@ -18,6 +19,12 @@ async function submit() {
   searched.value = query.value.trim();
   await search(searched.value);
 }
+
+// Under the title: the owner's email; « Personal » when the title is already that email.
+const subtitle = (one: CustomerOrganization) =>
+  one.name === null
+    ? t('customerOrganizations.personal')
+    : (one.owner?.email ?? t('customerOrganizations.noOwner'));
 
 const created = (at: string) =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(new Date(at));
@@ -84,10 +91,10 @@ const created = (at: string) =>
           </span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="truncate text-[13px] font-semibold">
-              {{ one.name ?? t('customerOrganizations.personal') }}
+              {{ one.name ?? one.owner?.email ?? t('customerOrganizations.personal') }}
             </span>
             <span class="truncate text-xs text-muted-foreground">
-              {{ one.owner?.email ?? t('customerOrganizations.noOwner') }}
+              {{ subtitle(one) }}
             </span>
           </span>
           <span class="hidden shrink-0 flex-col items-end gap-0.5 text-xs sm:flex">

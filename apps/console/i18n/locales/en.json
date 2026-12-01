@@ -1746,7 +1746,7 @@
     "none": "No organization yet. They appear here when people create them in your product.",
     "noMatch": "No organization matches « {query} ».",
     "personal": "Personal",
-    "noOwner": "No owner",
+    "noOwner": "Owner account deleted",
     "members": "{count} member | {count} members",
     "newestFirst": "Newest first.",
     "loadMore": "Load more"
