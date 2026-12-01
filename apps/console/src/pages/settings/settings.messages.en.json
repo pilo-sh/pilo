@@ -1,0 +1,80 @@
+{
+  "admins": {
+    "roleLeads": {
+      "owner": "Everything, managing admins included.",
+      "admin": "Everything but managing admins.",
+      "read-only": "Reads only."
+    }
+  },
+  "admin": {
+    "lastOwnerHint": "The only owner: the instance keeps at least one. Make someone else owner first.",
+    "lastOwnerRemove": "The only owner cannot be removed: make someone else owner first.",
+    "removeDialog": "{name} is removed from this console. This cannot be undone.",
+    "removeMismatch": "Type the email exactly as shown."
+  },
+  "organizations": {
+    "organization": {
+      "lead": "The pages of your product that invitations and access requests lead to."
+    },
+    "project": {
+      "lead": "New projects, and the pages of your product that their invitations and access requests lead to."
+    }
+  },
+  "identity": {
+    "provider": {
+      "removeTitle": "Remove {name}"
+    }
+  },
+  "memberRoles": {
+    "empty": "No role of this kind yet.",
+    "deleteTitle": "Delete {name}",
+    "deleteConfirm": "Delete the role {name}? It can no longer be given. This cannot be undone."
+  },
+  "emails": {
+    "summary": {
+      "updated": "Updated {date}",
+      "labels": {
+        "server": "Server",
+        "signIn": "Sign-in"
+      }
+    }
+  },
+  "emailTemplates": {
+    "columns": {
+      "email": "Email"
+    },
+    "emptyTitle": "No email template",
+    "emptyLead": "The API lists no email this instance sends."
+  },
+  "emailTemplate": {
+    "resetConfirm": {
+      "title": "Reset to the built-in text?",
+      "lead": "Your text in {language} is deleted and cannot be recovered. The built-in text is sent again; in a language without one, this email is no longer written in it."
+    }
+  },
+  "apiKeys": {
+    "columns": {
+      "created": "Created"
+    },
+    "emptyTitle": "No API key yet",
+    "emptyLead": "Create one for your backend to call this instance."
+  },
+  "payments": {
+    "prices": {
+      "openCatalog": "Open the offers",
+      "market": "Market",
+      "linkTitle": "Link a {provider} price",
+      "changeTitle": "Change the {provider} price",
+      "unlinkTitle": "Unlink this price?",
+      "unlinkLead": "{offer} · {price} can no longer be paid with {provider}. Admins can still assign it, and you can link it again."
+    },
+    "webhooks": {
+      "emptyLead": "Events your payment provider sends show here, with what the instance did with them."
+    },
+    "settings": {
+      "renewals": {
+        "graceInvalid": "Enter a whole number of days from 0 to {max}."
+      }
+    }
+  }
+}

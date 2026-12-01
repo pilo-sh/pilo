@@ -1,29 +1,42 @@
 import type { RouteObject } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
-import { NotBuilt } from '@/components/patterns/NotBuilt';
+import { PasswordPage } from './account/PasswordPage';
+import { AdminPage } from './admins/AdminPage';
+import { AdminsPage } from './admins/AdminsPage';
+import { ApiKeysPage } from './api-keys/ApiKeysPage';
+import { EmailSettingsPage } from './emails/EmailSettingsPage';
+import { EmailTemplatePage } from './emails/EmailTemplatePage';
+import { EmailTemplatesPage } from './emails/EmailTemplatesPage';
+import { SignInSettingsPage } from './identity/SignInSettingsPage';
+import { OrganizationSettingsPage } from './organizations/OrganizationSettingsPage';
+import { BillingSettingsPage } from './payments/BillingSettingsPage';
+import { PaymentPricesPage } from './payments/PaymentPricesPage';
+import { PaymentProviderPage } from './payments/PaymentProviderPage';
+import { WebhookEventsPage } from './payments/WebhookEventsPage';
+import { RolesPage } from './roles/RolesPage';
 
-// The settings pages.
+// The settings pages. A "new" or "edit" route opens its sheet over the list it belongs to.
 export const settingsRoutes: RouteObject[] = [
-  { path: ROUTES.signInSettings, element: <NotBuilt titleKey="nav.items.signIn" /> },
-  { path: ROUTES.signInProviderNew, element: <NotBuilt titleKey="nav.items.signIn" /> },
-  { path: ROUTES.signInProvider, element: <NotBuilt titleKey="nav.items.signIn" /> },
-  { path: ROUTES.roles, element: <NotBuilt titleKey="nav.items.roles" /> },
-  { path: ROUTES.projectRoles, element: <NotBuilt titleKey="nav.items.roles" /> },
-  { path: ROUTES.roleNew, element: <NotBuilt titleKey="nav.items.roles" /> },
-  { path: ROUTES.role, element: <NotBuilt titleKey="nav.items.roles" /> },
-  { path: ROUTES.organizationSettings, element: <NotBuilt titleKey="nav.items.organizations" /> },
-  { path: ROUTES.emailSettings, element: <NotBuilt titleKey="nav.items.emails" /> },
-  { path: ROUTES.emailTemplates, element: <NotBuilt titleKey="nav.items.emails" /> },
-  { path: ROUTES.emailTemplate, element: <NotBuilt titleKey="nav.items.emails" /> },
-  { path: ROUTES.apiKeys, element: <NotBuilt titleKey="nav.items.apiKeys" /> },
-  { path: ROUTES.apiKeyNew, element: <NotBuilt titleKey="nav.items.apiKeys" /> },
-  { path: ROUTES.paymentSettings, element: <NotBuilt titleKey="nav.items.payments" /> },
-  { path: ROUTES.paymentConnect, element: <NotBuilt titleKey="nav.items.payments" /> },
-  { path: ROUTES.paymentPrices, element: <NotBuilt titleKey="nav.items.payments" /> },
-  { path: ROUTES.webhookEvents, element: <NotBuilt titleKey="nav.items.payments" /> },
-  { path: ROUTES.billingSettings, element: <NotBuilt titleKey="nav.items.payments" /> },
-  { path: ROUTES.admins, element: <NotBuilt titleKey="nav.items.admins" /> },
-  { path: ROUTES.adminNew, element: <NotBuilt titleKey="nav.items.admins" /> },
-  { path: ROUTES.admin, element: <NotBuilt titleKey="nav.items.admins" /> },
-  { path: ROUTES.accountPassword, element: <NotBuilt titleKey="nav.items.password" /> },
+  { path: ROUTES.signInSettings, element: <SignInSettingsPage /> },
+  { path: ROUTES.signInProviderNew, element: <SignInSettingsPage sheet="new" /> },
+  { path: ROUTES.signInProvider, element: <SignInSettingsPage sheet="edit" /> },
+  { path: ROUTES.roles, element: <RolesPage scope="organization" /> },
+  { path: ROUTES.projectRoles, element: <RolesPage scope="project" /> },
+  { path: ROUTES.roleNew, element: <RolesPage sheet="new" /> },
+  { path: ROUTES.role, element: <RolesPage sheet="edit" /> },
+  { path: ROUTES.organizationSettings, element: <OrganizationSettingsPage /> },
+  { path: ROUTES.emailSettings, element: <EmailSettingsPage /> },
+  { path: ROUTES.emailTemplates, element: <EmailTemplatesPage /> },
+  { path: ROUTES.emailTemplate, element: <EmailTemplatePage /> },
+  { path: ROUTES.apiKeys, element: <ApiKeysPage /> },
+  { path: ROUTES.apiKeyNew, element: <ApiKeysPage sheet="new" /> },
+  { path: ROUTES.paymentSettings, element: <PaymentProviderPage /> },
+  { path: ROUTES.paymentConnect, element: <PaymentProviderPage sheet="connect" /> },
+  { path: ROUTES.paymentPrices, element: <PaymentPricesPage /> },
+  { path: ROUTES.webhookEvents, element: <WebhookEventsPage /> },
+  { path: ROUTES.billingSettings, element: <BillingSettingsPage /> },
+  { path: ROUTES.admins, element: <AdminsPage /> },
+  { path: ROUTES.adminNew, element: <AdminsPage sheet="new" /> },
+  { path: ROUTES.admin, element: <AdminPage /> },
+  { path: ROUTES.accountPassword, element: <PasswordPage /> },
 ];
