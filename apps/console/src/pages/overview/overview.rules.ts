@@ -1,4 +1,5 @@
 import { routePath } from '@/app/routes';
+import type { TrendKind } from '@/components/patterns/patterns.types';
 import type { ConsoleLocale, Translate } from '@/i18n/i18n.types';
 import { formatMoney, formatNumber } from '@/lib/format';
 import {
@@ -310,15 +311,19 @@ function rateLine(
   ];
 }
 
-// A sparkline over the series, money in the instance's first currency (named when there are
-// several). None for one point, or for a figure the series does not carry.
+// The trend over the series, money in the instance's first currency. None for one point, or for a figure the series does not carry.
 function sparkOf(
   series: AnalyticsPoint[],
+  kind: TrendKind,
   values: (point: AnalyticsPoint) => number,
   currency?: string,
 ): MetricView['spark'] {
   if (series.length < SPARK_MIN_POINTS) return undefined;
-  return { values: series.map(values), ...(currency === undefined ? {} : { currency }) };
+  return {
+    points: series.map((point) => ({ at: point.start, value: values(point) })),
+    kind,
+    ...(currency === undefined ? {} : { currency }),
+  };
 }
 
 // The KPI tiles of a period, in METRIC_IDS order.
@@ -329,29 +334,28 @@ export function metricViews(
 ): MetricView[] {
   const { currencies, series } = analytics;
   const first = currencies[0];
-  const named = currencies.length > 1 ? first : undefined;
   const views: Record<MetricId, Omit<MetricView, 'id' | 'route'>> = {
     mrr: {
       lines: moneyLines(locale, analytics.mrr, currencies),
       caption: t('analytics.captions.mrr'),
-      spark: sparkOf(series, (point) => amountIn(point.mrr, first), named),
+      spark: sparkOf(series, 'line', (point) => amountIn(point.mrr, first), first),
     },
     revenue: {
       lines: moneyLines(locale, analytics.revenue, currencies),
       caption: t('analytics.captions.revenue'),
-      spark: sparkOf(series, (point) => amountIn(point.revenue, first), named),
+      spark: sparkOf(series, 'bar', (point) => amountIn(point.revenue, first), first),
     },
     activeSubscriptions: {
       lines: countLine(locale, analytics.activeSubscriptions),
       caption: t('analytics.captions.activeSubscriptions'),
-      spark: sparkOf(series, (point) => point.activeSubscriptions),
+      spark: sparkOf(series, 'line', (point) => point.activeSubscriptions),
     },
     newSubscriptions: {
       lines: countLine(locale, analytics.newSubscriptions),
       caption: t('analytics.captions.newSubscriptions', analytics.canceledSubscriptions.current, {
         count: formatNumber(locale, analytics.canceledSubscriptions.current),
       }),
-      spark: sparkOf(series, (point) => point.newSubscriptions),
+      spark: sparkOf(series, 'bar', (point) => point.newSubscriptions),
     },
     churnRate: {
       lines: rateLine(locale, analytics.churnRate, 'lowerIsBetter'),

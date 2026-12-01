@@ -92,7 +92,7 @@ function AnalyticsBody({ analytics }: { analytics: Analytics }) {
   return (
     <>
       <Card size="none" className="overflow-hidden">
-        <ul className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-px bg-border md:grid-cols-2 xl:grid-cols-3">
           {metricViews(analytics, locale, t).map((view) => (
             <li key={view.id} className="bg-card">
               <MetricTile view={view} previous={previous} />

@@ -30,3 +30,21 @@ export interface PageTab {
   // Names the tab for PageTabs' `active`, when the address alone can't say which one is open.
   id?: string;
 }
+
+// One point of a trend chart: when its bucket starts, and its value.
+export interface TrendPoint {
+  at: string;
+  value: number;
+}
+
+// A stock reads as a line (MRR, active subscriptions); a flow as bars (revenue, new ones).
+export type TrendKind = 'line' | 'bar';
+
+// One line of a details column: a label over its value, optionally copyable.
+export interface DetailItem {
+  id: string;
+  label: string;
+  value: ReactNode;
+  // The text the copy button puts on the clipboard (an id), when there is one.
+  copy?: string;
+}

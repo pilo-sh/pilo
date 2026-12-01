@@ -40,7 +40,7 @@ export function DataTable<Row>({
   const navigate = useNavigate();
   if (!loading && rows && rows.length === 0) {
     return (
-      <Empty className="rounded-card border border-dashed border-border py-12">
+      <Empty className="rounded-card border border-border py-14">
         <EmptyHeader>
           <EmptyTitle>{empty.title}</EmptyTitle>
           {empty.description && <EmptyDescription>{empty.description}</EmptyDescription>}
@@ -52,17 +52,17 @@ export function DataTable<Row>({
   return (
     <div
       className="overflow-hidden rounded-card border border-border bg-card"
-      // The design's rhythm: 16 px from the edges, 10 px above and below a row.
-      style={{ '--table-cell-px': '1rem', '--table-cell-py': '0.625rem' } as CSSProperties}
+      // 16 px from the edges, 12 px above and below a row: rows about 44 px tall.
+      style={{ '--table-cell-px': '1rem', '--table-cell-py': '0.75rem' } as CSSProperties}
     >
       <Table>
-        <TableHeader className="bg-muted">
+        <TableHeader>
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead
                 key={column.id}
                 className={cn(
-                  'h-9 text-xs font-normal text-muted-foreground',
+                  'h-9 text-xs font-medium text-muted-foreground',
                   column.numeric && 'text-right',
                   column.className,
                 )}
@@ -88,7 +88,7 @@ export function DataTable<Row>({
                 return (
                   <TableRow
                     key={rowKey(row)}
-                    className={cn(href && 'cursor-pointer')}
+                    className={cn('text-sm', href && 'cursor-pointer')}
                     onClick={
                       href
                         ? (event) => {

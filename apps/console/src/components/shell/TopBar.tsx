@@ -13,10 +13,10 @@ export function TopBar() {
   const section = trail.section && t(trail.section) !== page ? t(trail.section) : undefined;
 
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-border-soft px-4 md:px-6">
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border-soft px-4 md:px-8">
       <SidebarTrigger label={t('shell.openMenu')} className="md:hidden" />
       <nav aria-label={t('shell.breadcrumb')} className="min-w-0">
-        <ol className="flex items-center text-[13px]">
+        <ol className="flex items-center text-sm">
           {section && (
             <li className="flex items-center text-muted-foreground">
               {section}
@@ -26,7 +26,7 @@ export function TopBar() {
             </li>
           )}
           {page && (
-            <li className="truncate font-semibold text-foreground" aria-current="page">
+            <li className="truncate font-medium text-foreground" aria-current="page">
               {page}
             </li>
           )}

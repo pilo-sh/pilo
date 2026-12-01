@@ -24,12 +24,12 @@ export function Page({
   children?: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-16 lg:px-8 lg:pt-8">
+    <div className="flex w-full max-w-[1120px] flex-col gap-7 px-4 pt-6 pb-16 md:px-8 lg:pt-8">
       <header className="flex flex-col gap-3">
         {back && (
           <Link
             to={back.to}
-            className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             {back.label}
@@ -38,11 +38,15 @@ export function Page({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+              <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-balance">
+                {title}
+              </h1>
               {badges}
             </div>
             {description && (
-              <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
+              <p className="max-w-2xl text-sm text-pretty text-foreground-secondary">
+                {description}
+              </p>
             )}
             {meta && <div className="mt-1 flex flex-wrap items-center gap-2">{meta}</div>}
           </div>
@@ -68,10 +72,10 @@ export function Section({
 }) {
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-2.5">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-base font-semibold">{title}</h2>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+          {description && <p className="text-sm text-foreground-secondary">{description}</p>}
         </div>
         {actions}
       </div>

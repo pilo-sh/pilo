@@ -16,7 +16,7 @@ export function PageTabs({
   return (
     <nav
       aria-label={label}
-      className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none]"
+      className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none]"
     >
       {tabs.map((tab) => (
         <NavLink
@@ -25,9 +25,9 @@ export function PageTabs({
           end={tab.end ?? true}
           className={({ isActive }) =>
             cn(
-              'border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+              'border-b-2 px-0.5 pt-1 pb-2.5 text-sm font-medium whitespace-nowrap transition-colors',
               (active === undefined ? isActive : tab.id === active)
-                ? 'border-foreground text-foreground'
+                ? 'border-brand text-brand-text'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )
           }

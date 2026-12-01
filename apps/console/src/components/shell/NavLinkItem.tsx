@@ -22,13 +22,13 @@ export function NavLinkItem({
       to={to}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex h-[30px] items-center gap-2.5 rounded-lg pr-2 pl-2.5 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex h-8 items-center gap-2.5 rounded-md pr-2 pl-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active
-          ? 'bg-sidebar-accent font-medium text-foreground'
+          ? 'bg-sidebar-accent font-medium text-brand-text'
           : 'text-foreground-secondary hover:bg-sidebar-accent hover:text-foreground',
       )}
     >
-      {Icon && <Icon className="size-[15px] shrink-0" aria-hidden="true" />}
+      {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {end}
     </Link>
@@ -50,13 +50,13 @@ export function NavSubItem({
       to={to}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex h-7 items-center rounded-lg px-2 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        active ? 'text-foreground' : 'text-foreground-secondary hover:text-foreground',
+        'relative flex h-7 items-center rounded-md px-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        active ? 'font-medium text-brand-text' : 'text-foreground-secondary hover:text-foreground',
       )}
     >
       <span
         className={cn(
-          'absolute top-1.5 -left-2.5 h-4 w-px bg-foreground',
+          'absolute top-1 -left-2.5 h-5 w-0.5 rounded-full bg-brand',
           active ? 'opacity-100' : 'opacity-0',
         )}
         aria-hidden="true"
