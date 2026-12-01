@@ -48,6 +48,12 @@ export const BILLING_CATALOG_SALES = Symbol('BILLING_CATALOG_SALES');
 export const BILLING_CATALOG_FULFILMENT = Symbol('BILLING_CATALOG_FULFILMENT');
 export const BILLING_PERSON_RESOLVER = Symbol('BILLING_PERSON_RESOLVER');
 export const BILLING_ORGANIZATION_DIRECTORY = Symbol('BILLING_ORGANIZATION_DIRECTORY');
+export const BILLING_CUSTOMER_DIRECTORY = Symbol('BILLING_CUSTOMER_DIRECTORY');
+
+// The admin's Sales list of checkouts: page size, and how many organizations a search names at
+// most (a broader one is refined by the admin), like the catalog's Sales lists.
+export const SALES_CHECKOUT_LIST_LIMITS = { default: 50, max: 100 } as const;
+export const SALES_ORGANIZATION_SEARCH_LIMIT = 100;
 export const SALES_STORE = Symbol('SALES_STORE');
 
 export const BILLING_PERMISSION = 'billing.manage';

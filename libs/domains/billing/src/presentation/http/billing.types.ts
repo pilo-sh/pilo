@@ -14,6 +14,8 @@ import type {
   providerResponseSchema,
   retiredConfigurationResponseSchema,
   putPriceMappingSchema,
+  salesCheckoutListResponseSchema,
+  salesCheckoutQuerySchema,
   webhookEventResponseSchema,
   webhookEventsQuerySchema,
 } from './billing.schemas.js';
@@ -34,3 +36,5 @@ export type CancelSubscriptionBody = z.output<typeof cancelSubscriptionSchema>;
 export type BillingSubscriptionResponse = z.infer<typeof billingSubscriptionResponseSchema>;
 export type ChangeSubscriptionBody = z.output<typeof changeSubscriptionSchema>;
 export type BillingPortalResponse = z.infer<typeof billingPortalResponseSchema>;
+export type SalesCheckoutQuery = z.infer<typeof salesCheckoutQuerySchema>;
+export type SalesCheckoutListResponse = z.infer<typeof salesCheckoutListResponseSchema>;

@@ -213,6 +213,7 @@ POST   /v1/admin/subscriptions/{id}/cancel          { effective: "IMMEDIATE" | "
 GET    /v1/admin/organizations/{id}/commerce        droits, abonnements, achats, allocations en cours
 GET    /v1/admin/sales/subscriptions                tous les abonnements de l'instance (liste Ventes)
 GET    /v1/admin/sales/purchases                    tous les achats de l'instance (liste Ventes)
+GET    /v1/admin/sales/checkouts                    tous les checkouts de l'instance (liste Ventes, billing : docs/BILLING.md)
 GET    /v1/organizations/{id}/subscriptions         (session, billing.manage)
 GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 ```

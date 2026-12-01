@@ -5,6 +5,7 @@ import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
 import {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_SALES,
+  BILLING_CUSTOMER_DIRECTORY,
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
   BILLING_PROVIDERS_REGISTRY,
@@ -19,6 +20,7 @@ import type {
   BillingSettingsRepository,
   CatalogPrices,
   CatalogSales,
+  CustomerDirectory,
   OrganizationDirectory,
   PersonResolver,
   SalesStore,
@@ -52,6 +54,8 @@ import { BillingWebhooksController } from './presentation/http/billing-webhooks.
 import { BillingPortalController } from './presentation/http/billing-portal.controller.js';
 import { BillingSubscriptionsController } from './presentation/http/billing-subscriptions.controller.js';
 import { CheckoutsController } from './presentation/http/checkouts.controller.js';
+import { SalesCheckoutsAdminController } from './presentation/http/sales-checkouts-admin.controller.js';
+import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
 
 // Billing is a capability of each instance (ADR-009). Use cases stay framework-free: they are
 // wired here with factories. BILLING_CATALOG_PRICES and BILLING_CATALOG_SALES (catalog),
@@ -64,6 +68,7 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
     BillingAdminController,
     BillingWebhooksController,
     CheckoutsController,
+    SalesCheckoutsAdminController,
     BillingSubscriptionsController,
     BillingPortalController,
   ],
@@ -284,6 +289,12 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
       provide: ListPastDueSubscriptions,
       useFactory: (store: SalesStore) => new ListPastDueSubscriptions(store),
       inject: [SALES_STORE],
+    },
+    {
+      provide: ListSalesCheckouts,
+      useFactory: (store: SalesStore, customers: CustomerDirectory) =>
+        new ListSalesCheckouts(store, customers),
+      inject: [SALES_STORE, BILLING_CUSTOMER_DIRECTORY],
     },
   ],
   exports: [ListPastDueSubscriptions],

@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import type { CheckoutState, CheckoutStatus } from '../domain/billing.types.js';
+import { ListSalesCheckouts } from './list-sales-checkouts.js';
+import { FakeCustomerDirectory, InMemorySales } from './testing.js';
+
+const now = new Date('2026-12-01T10:00:00.000Z');
+
+function checkout(id: string, organizationId: string, status: CheckoutStatus): CheckoutState {
+  return {
+    id,
+    organizationId,
+    providerConfigurationId: 'bpc_1',
+    accountId: 'acc_1',
+    mode: 'payment',
+    catalogPriceId: 'price_1',
+    offerRevisionId: 'rev_1',
+    offerName: 'Credits',
+    externalPriceId: 'price_ext',
+    amount: 900,
+    currency: 'EUR',
+    quantity: 1,
+    status,
+    externalSessionId: status === 'FAILED' ? null : `cs_${id}`,
+    url: status === 'FAILED' ? null : `https://pay.example.com/${id}`,
+    externalPaymentId: status === 'PAID' ? `pi_${id}` : null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+// Four checkouts of two organizations, chk_4 the newest.
+function setup() {
+  const sales = new InMemorySales();
+  for (const state of [
+    checkout('chk_1', 'org_acme', 'PAID'),
+    checkout('chk_2', 'org_solo', 'EXPIRED'),
+    checkout('chk_3', 'org_acme', 'FAILED'),
+    checkout('chk_4', 'org_acme', 'PENDING'),
+  ]) {
+    sales.checkouts.set(state.id, state);
+  }
+  const customers = new FakeCustomerDirectory([
+    { id: 'org_acme', name: 'Acme', ownerEmail: 'ada@acme.test' },
+    { id: 'org_solo', name: null, ownerEmail: 'bob@example.com' },
+  ]);
+  return new ListSalesCheckouts(sales, customers);
+}
+
+describe('ListSalesCheckouts', () => {
+  it('lists every organization’s checkouts, newest first, with counts and names', async () => {
+    const page = await setup().execute({});
+    expect(page.items.map((item) => item.checkout.toState().id)).toEqual([
+      'chk_4',
+      'chk_3',
+      'chk_2',
+      'chk_1',
+    ]);
+    expect(page.items[2]?.organization).toEqual({
+      id: 'org_solo',
+      name: null,
+      ownerEmail: 'bob@example.com',
+    });
+    expect(page.counts).toEqual({ pending: 1, paid: 1, failed: 1, expired: 1 });
+    expect(page.next).toBeNull();
+  });
+
+  it('pages with a cursor', async () => {
+    const list = setup();
+    const first = await list.execute({ limit: 3 });
+    expect(first.items).toHaveLength(3);
+    expect(first.next).toBe('chk_2');
+    const second = await list.execute({ limit: 3, before: first.next ?? undefined });
+    expect(second.items.map((item) => item.checkout.toState().id)).toEqual(['chk_1']);
+    expect(second.next).toBeNull();
+  });
+
+  it('filters by status, keeping the counts of the whole search', async () => {
+    const page = await setup().execute({ status: 'PAID', query: 'acme' });
+    expect(page.items.map((item) => item.checkout.toState().id)).toEqual(['chk_1']);
+    expect(page.counts).toEqual({ pending: 1, paid: 1, failed: 1, expired: 0 });
+  });
+
+  it('finds nothing when the search names no organization', async () => {
+    const page = await setup().execute({ query: 'nobody' });
+    expect(page.items).toEqual([]);
+    expect(page.counts).toEqual({ pending: 0, paid: 0, failed: 0, expired: 0 });
+  });
+
+  it('keeps a checkout whose organization is gone', async () => {
+    const sales = new InMemorySales();
+    sales.checkouts.set('chk_9', checkout('chk_9', 'org_gone', 'PAID'));
+    const page = await new ListSalesCheckouts(sales, new FakeCustomerDirectory()).execute({});
+    expect(page.items[0]?.organization).toEqual({ id: 'org_gone', name: null, ownerEmail: null });
+  });
+});

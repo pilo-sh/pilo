@@ -1,4 +1,5 @@
 import { toOpenApiSchema } from '@pilo/http';
+import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
   BILLING_PROVIDERS,
@@ -17,6 +18,7 @@ import {
   PLAN_CHANGE_TIMINGS,
   SUBSCRIPTION_END_REASONS,
   WEBHOOK_EVENT_STATUSES,
+  CHECKOUT_ID_PREFIX,
   CHECKOUT_MODES,
   CHECKOUT_STATUSES,
   MAX_CHECKOUT_QUANTITY,
@@ -26,8 +28,10 @@ import {
   CHECKOUT_ID_EXAMPLE,
   CONFIGURATION_KEY_EXAMPLE,
   EXTERNAL_PRICE_ID_EXAMPLE,
+  ORGANIZATION_ID_EXAMPLE,
   PROVIDER_EXAMPLE,
 } from './billing.constants.js';
+import { SALES_CHECKOUT_LIST_LIMITS } from '../../application/billing.constants.js';
 
 export const configureProviderSchema = z.strictObject({
   key: z.string().regex(CONFIGURATION_KEY_PATTERN).optional().meta({
@@ -261,6 +265,69 @@ export const BILLING_SUBSCRIPTION_OPENAPI = toOpenApiSchema(billingSubscriptionR
 export const BILLING_SUBSCRIPTION_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(billingSubscriptionResponseSchema) }),
 );
+export const salesCheckoutQuerySchema = z.strictObject({
+  status: z.enum(CHECKOUT_STATUSES).optional(),
+  q: z.string().trim().min(1).max(254).optional().meta({
+    description:
+      'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
+    example: 'acme',
+  }),
+  cursor: z
+    .string()
+    .refine(
+      (value) => value.startsWith(`${CHECKOUT_ID_PREFIX}_`) && ID_PATTERN.test(value),
+      'Expected a checkout id.',
+    )
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(SALES_CHECKOUT_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${SALES_CHECKOUT_LIST_LIMITS.default}.` }),
+});
+
+export const salesCheckoutResponseSchema = checkoutResponseSchema
+  .omit({ organizationId: true, url: true })
+  .extend({
+    organization: z.object({
+      id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+      name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
+      ownerEmail: z
+        .string()
+        .nullable()
+        .meta({ description: 'null when the owner’s account is gone.' }),
+    }),
+    externalSessionId: z
+      .string()
+      .nullable()
+      .meta({ description: "The provider's session; null when it could not be opened." }),
+    externalPaymentId: z
+      .string()
+      .nullable()
+      .meta({ description: "The provider's payment, once a one-time price is paid." }),
+  });
+
+export const salesCheckoutListResponseSchema = z.object({
+  items: z.array(salesCheckoutResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+  counts: z
+    .object({
+      pending: z.number().int(),
+      paid: z.number().int(),
+      failed: z.number().int(),
+      expired: z.number().int(),
+    })
+    .meta({ description: 'For the same search, whatever the status filter.' }),
+});
+
 export const CREATE_CHECKOUT_OPENAPI = toOpenApiSchema(createCheckoutSchema, 'input');
 export const CHECKOUT_RESPONSE_OPENAPI = toOpenApiSchema(checkoutResponseSchema);
 export const CONFIGURE_PROVIDER_OPENAPI = toOpenApiSchema(configureProviderSchema, 'input');
@@ -279,4 +346,7 @@ export const PRICE_MAPPING_LIST_OPENAPI = toOpenApiSchema(
 );
 export const WEBHOOK_EVENT_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(webhookEventResponseSchema) }),
+);
+export const SALES_CHECKOUT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  salesCheckoutListResponseSchema,
 );

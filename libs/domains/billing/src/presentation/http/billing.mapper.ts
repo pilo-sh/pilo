@@ -6,6 +6,7 @@ import type {
   ProviderConfigurationView,
   ProviderView,
   RetiredProviderConfiguration,
+  SalesCheckoutPage,
 } from '../../application/billing.types.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
 import {
@@ -48,6 +49,7 @@ import type {
   ProviderConfigurationResponse,
   ProviderResponse,
   RetiredConfigurationResponse,
+  SalesCheckoutListResponse,
   WebhookEventResponse,
 } from './billing.types.js';
 
@@ -109,6 +111,27 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
     currency: state.currency,
     createdAt: state.createdAt.toISOString(),
     updatedAt: state.updatedAt.toISOString(),
+  };
+}
+
+export function toSalesCheckoutListResponse(page: SalesCheckoutPage): SalesCheckoutListResponse {
+  return {
+    items: page.items.map(({ checkout, organization }) => {
+      const {
+        organizationId: _organizationId,
+        url: _url,
+        ...response
+      } = toCheckoutResponse(checkout);
+      const state = checkout.toState();
+      return {
+        ...response,
+        organization,
+        externalSessionId: state.externalSessionId,
+        externalPaymentId: state.externalPaymentId,
+      };
+    }),
+    pageInfo: { nextCursor: page.next },
+    counts: page.counts,
   };
 }
 
