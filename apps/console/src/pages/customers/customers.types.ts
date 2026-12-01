@@ -51,6 +51,13 @@ export interface CustomerOrganization {
   commerce: OrganizationCommerceSummary;
 }
 
+// One organization read by its id: the list's fields, its members per role (only roles someone
+// holds, built-in first) and what it paid since the start, per currency.
+export interface OrganizationDetail extends CustomerOrganization {
+  membersByRole: { roleId: string; name: string; count: number }[];
+  revenue: { currency: string; amount: number; payments: number }[];
+}
+
 // One key figure of an organization: its label, value and the line under it.
 export interface OrganizationFact {
   id: string;

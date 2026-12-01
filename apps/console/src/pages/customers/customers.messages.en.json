@@ -48,7 +48,9 @@
       "facts": {
         "mrr": "MRR",
         "credits": "Credits balance",
-        "members": "Members"
+        "members": "Members",
+        "revenue": "Revenue to date",
+        "payments": "{count} payment | {count} payments"
       },
       "details": {
         "title": "Details",

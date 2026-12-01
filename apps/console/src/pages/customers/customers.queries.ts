@@ -14,6 +14,7 @@ import {
   SEARCH_DELAY_MS,
 } from './customers.constants';
 import { SALES_KEYS } from '@/pages/sales/sales.constants';
+import { isNotFound } from './customers.helpers';
 import type {
   AccountAccess,
   CancelTiming,
@@ -30,6 +31,7 @@ import type {
   LedgerEntry,
   OrganizationCommerce,
   OrganizationCredits,
+  OrganizationDetail,
   Page,
   SubscriptionChangeInput,
 } from './customers.types';
@@ -88,15 +90,19 @@ export function useOrganizations(q: string, filter: CommerceFilter = 'ALL') {
   });
 }
 
-// One organization, found by its exact id through the list: what titles its pages. Undefined when
-// the list does not have it.
+// One organization by its id: what titles its pages and gives its figures. Null when no
+// organization has this id.
 export function useOrganization(id: string) {
   return useQuery({
     queryKey: [...CUSTOMERS_KEYS.organization(id), 'summary'],
-    queryFn: async () =>
-      (await get<Page<CustomerOrganization>>(CUSTOMERS_API.organizations, { q: id })).items.find(
-        (one) => one.id === id,
-      ) ?? null,
+    queryFn: async () => {
+      try {
+        return await get<OrganizationDetail>(organizationPath(id));
+      } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+      }
+    },
   });
 }
 

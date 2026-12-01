@@ -132,8 +132,8 @@ export function OrganizationFrame({
   );
 }
 
-// The key figures the API gives: MRR (with the primary offer under it), the credits available,
-// the members (with the kind under them).
+// The key figures the API gives: MRR (with the primary offer under it), what it paid since the
+// start, the credits available, the members (with their roles under them).
 function OrganizationFacts({ id }: { id: string }) {
   const { t, locale } = useI18n();
   const organization = useOrganization(id).data;
@@ -156,6 +156,17 @@ function OrganizationFacts({ id }: { id: string }) {
         : undefined,
     },
     {
+      id: 'revenue',
+      label: t('customers.organization.facts.revenue'),
+      value: organization ? (moneyList(locale, organization.revenue) ?? '—') : '…',
+      caption: organization
+        ? t(
+            'customers.organization.facts.payments',
+            organization.revenue.reduce((sum, one) => sum + one.payments, 0),
+          )
+        : undefined,
+    },
+    {
       id: 'credits',
       label: t('customers.organization.facts.credits'),
       value: credits ? formatCredits(locale, credits.available) : '…',
@@ -167,12 +178,16 @@ function OrganizationFacts({ id }: { id: string }) {
       id: 'members',
       label: t('customers.organization.facts.members'),
       value: organization ? formatNumber(locale, organization.memberCount) : '…',
-      caption: organization ? t(`customers.organizations.kind.${organization.kind}`) : undefined,
+      caption: organization
+        ? organization.membersByRole
+            .map((role) => `${formatNumber(locale, role.count)} ${role.name}`)
+            .join(' · ') || t(`customers.organizations.kind.${organization.kind}`)
+        : undefined,
     },
   ];
 
   return (
-    <div className="grid overflow-hidden rounded-card border border-border bg-card sm:grid-cols-3">
+    <div className="grid overflow-hidden rounded-card border border-border bg-card sm:grid-cols-2 xl:grid-cols-4">
       {facts.map((fact) => (
         <StatTile
           key={fact.id}
