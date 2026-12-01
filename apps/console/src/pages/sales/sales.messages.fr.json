@@ -1,0 +1,9 @@
+{
+  "sales": {
+    "empty": {
+      "subscriptionsTitle": "Aucun abonnement pour l’instant",
+      "purchasesTitle": "Aucun achat pour l’instant",
+      "openOrganizations": "Ouvrir les organisations"
+    }
+  }
+}

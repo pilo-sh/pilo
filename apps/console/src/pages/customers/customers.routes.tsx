@@ -1,24 +1,16 @@
 import type { RouteObject } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
-import { NotBuilt } from '@/components/patterns/NotBuilt';
+import { AccountsPage } from './AccountsPage';
+import { OrganizationCommercePage } from './OrganizationCommercePage';
+import { OrganizationCreditsPage } from './OrganizationCreditsPage';
+import { OrganizationLedgerPage } from './OrganizationLedgerPage';
+import { OrganizationsPage } from './OrganizationsPage';
 
 // The customers pages.
 export const customersRoutes: RouteObject[] = [
-  { path: ROUTES.accounts, element: <NotBuilt titleKey="nav.items.accounts" /> },
-  {
-    path: ROUTES.customerOrganizations,
-    element: <NotBuilt titleKey="nav.items.customerOrganizations" />,
-  },
-  {
-    path: ROUTES.customerOrganization,
-    element: <NotBuilt titleKey="nav.items.customerOrganizations" />,
-  },
-  {
-    path: ROUTES.customerOrganizationCredits,
-    element: <NotBuilt titleKey="nav.items.customerOrganizations" />,
-  },
-  {
-    path: ROUTES.customerOrganizationLedger,
-    element: <NotBuilt titleKey="nav.items.customerOrganizations" />,
-  },
+  { path: ROUTES.accounts, element: <AccountsPage /> },
+  { path: ROUTES.customerOrganizations, element: <OrganizationsPage /> },
+  { path: ROUTES.customerOrganization, element: <OrganizationCommercePage /> },
+  { path: ROUTES.customerOrganizationCredits, element: <OrganizationCreditsPage /> },
+  { path: ROUTES.customerOrganizationLedger, element: <OrganizationLedgerPage /> },
 ];

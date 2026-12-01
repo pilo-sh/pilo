@@ -1,0 +1,45 @@
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { get } from '@/lib/api';
+import type { PurchaseStatus } from '@/pages/customers/customers.types';
+import { SALES_API, SALES_KEYS } from './sales.constants';
+import type {
+  SalesFilters,
+  SalesPage,
+  SalesPurchase,
+  SalesPurchaseCounts,
+  SalesSubscription,
+  SalesSubscriptionCounts,
+  SalesSubscriptionStatus,
+} from './sales.types';
+
+// Every subscription of the instance, newest first, a page at a time, with counts per status for
+// the same offer and search. The filters stay in the page, never in the URL.
+export function useSalesSubscriptions(filters: SalesFilters<SalesSubscriptionStatus>) {
+  return useInfiniteQuery({
+    queryKey: [...SALES_KEYS.subscriptions, filters],
+    queryFn: ({ pageParam }) =>
+      get<SalesPage<SalesSubscription, SalesSubscriptionCounts>>(SALES_API.subscriptions, {
+        ...filters,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// Every purchase of the instance, newest first, a page at a time, with counts per status. A
+// refund reads it again (the commerce writes refresh every sales key).
+export function useSalesPurchases(filters: SalesFilters<PurchaseStatus>) {
+  return useInfiniteQuery({
+    queryKey: [...SALES_KEYS.purchases, filters],
+    queryFn: ({ pageParam }) =>
+      get<SalesPage<SalesPurchase, SalesPurchaseCounts>>(SALES_API.purchases, {
+        ...filters,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}

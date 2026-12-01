@@ -1,0 +1,48 @@
+{
+  "customers": {
+    "accounts": {
+      "placeholder": "name@example.com",
+      "promptTitle": "Find an account",
+      "prompt": "Type the exact email address an account signed up with.",
+      "noneHint": "Check the spelling: the search takes the whole address only."
+    },
+    "organizations": {
+      "emptyTitle": "No organization yet",
+      "columns": {
+        "organization": "Organization",
+        "kind": "Kind",
+        "members": "Members",
+        "created": "Created"
+      },
+      "kind": {
+        "PERSONAL": "Personal",
+        "TEAM": "Team"
+      }
+    },
+    "organization": {
+      "created": "Created {date}",
+      "copyId": "Copy id",
+      "copied": "Copied",
+      "tabs": "Organization pages"
+    },
+    "commerce": {
+      "subscriptionsEmpty": "Subscribe the organization to an offer, or let it subscribe through payments.",
+      "purchasesEmpty": "Record a one-time purchase paid outside the console.",
+      "allocationsLead": "Credits given by the subscriptions and purchases in force"
+    },
+    "sheet": {
+      "offerRequired": "Choose an offer.",
+      "priceRequired": "Choose a price.",
+      "quantityInvalid": "A whole number from 1 to {max}.",
+      "noOffer": "No active offer has an active price of this kind: add one in the catalog first."
+    },
+    "credits": {
+      "amountInvalid": "A positive amount, up to 6 decimals.",
+      "reasonRequired": "Say why, in up to {max} characters.",
+      "expiresInvalid": "Choose a day after today, or none."
+    },
+    "ledger": {
+      "emptyHint": "Movements appear here when credits are given, used or expire."
+    }
+  }
+}
