@@ -1,3 +1,4 @@
+import { generateId } from '@pilo-platform/ids';
 import { describe, expect, it } from 'vitest';
 import {
   AccessPendingError,
@@ -17,7 +18,7 @@ import {
 } from '../domain/errors.js';
 import { Membership } from '../domain/membership.js';
 import { Organization } from '../domain/organization.js';
-import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
+import { BUILT_IN_ROLE_IDS, ORGANIZATION_ID_PREFIX } from '../domain/organizations.constants.js';
 import { ChangeMemberRole } from './change-member-role.js';
 import { ConvertOrganizationToTeam } from './convert-organization-to-team.js';
 import { CreateOrganization } from './create-organization.js';
@@ -26,6 +27,7 @@ import { DeleteOrganization } from './delete-organization.js';
 import { DeleteRole } from './delete-role.js';
 import { ListMembers } from './list-members.js';
 import { ListMyOrganizations } from './list-my-organizations.js';
+import { ListOrganizations } from './list-organizations.js';
 import { OrganizationAccess } from './organization-access.js';
 import { RemoveMember } from './remove-member.js';
 import { RenameOrganization } from './rename-organization.js';
@@ -65,6 +67,7 @@ function setup() {
     members: new ListMembers(access, memberships, roles, people),
     changeRole: new ChangeMemberRole(access, memberships, roles, people, clock),
     removeMember: new RemoveMember(access, memberships),
+    listAll: new ListOrganizations(organizations, people),
   };
 }
 
@@ -388,5 +391,73 @@ describe('admin roles', () => {
     });
     await withTeam(context, custom.id);
     await expect(deleteRole.execute({ roleId: custom.id })).rejects.toThrow(RoleInUseError);
+  });
+});
+
+// Ada owns Acme and Lumen Books, Bob owns Northwind, created a second apart in that order.
+async function threeOrganizations(context: ReturnType<typeof setup>) {
+  const ids: string[] = [];
+  for (const [index, [accountId, name]] of (
+    [
+      ['usr_ada', 'Acme'],
+      ['usr_bob', 'Northwind'],
+      ['usr_ada', 'Lumen Books'],
+    ] as const
+  ).entries()) {
+    const id = generateId(ORGANIZATION_ID_PREFIX, now.getTime() + index * 1000);
+    await context.organizations.create(
+      Organization.create({ id, name, createdBy: accountId, now }),
+      Membership.create({
+        id: `mem_${index}`,
+        organizationId: id,
+        accountId,
+        roleId: BUILT_IN_ROLE_IDS.owner,
+        now,
+      }),
+    );
+    ids.push(id);
+  }
+  return ids;
+}
+
+describe('ListOrganizations', () => {
+  it('lists every organization newest first, with its owner and member count', async () => {
+    const context = setup();
+    const [acme, northwind, lumen] = await threeOrganizations(context);
+    const page = await context.listAll.execute({});
+    expect(page.items.map((item) => item.organization.id)).toEqual([lumen, northwind, acme]);
+    expect(page.items[1]?.owner).toEqual({ accountId: 'usr_bob', email: 'usr_bob@example.com' });
+    expect(page.items[1]?.memberCount).toBe(1);
+    expect(page.next).toBeNull();
+  });
+
+  it('pages with the last id of the previous page', async () => {
+    const context = setup();
+    const [acme, northwind, lumen] = await threeOrganizations(context);
+    const first = await context.listAll.execute({ limit: 2 });
+    expect(first.items.map((item) => item.organization.id)).toEqual([lumen, northwind]);
+    expect(first.next).toBe(northwind);
+    const second = await context.listAll.execute({ limit: 2, before: first.next ?? undefined });
+    expect(second.items.map((item) => item.organization.id)).toEqual([acme]);
+    expect(second.next).toBeNull();
+  });
+
+  it('finds organizations by id, owner email or part of the name', async () => {
+    const context = setup();
+    const [acme, northwind, lumen] = await threeOrganizations(context);
+    const ids = async (query: string) =>
+      (await context.listAll.execute({ query })).items.map((item) => item.organization.id);
+    expect(await ids(northwind ?? '')).toEqual([northwind]);
+    expect(await ids('usr_ada@example.com')).toEqual([lumen, acme]);
+    expect(await ids('  books ')).toEqual([lumen]);
+    expect(await ids('nobody@example.com')).toEqual([]);
+  });
+
+  it('leaves deleted organizations out', async () => {
+    const context = setup();
+    const [acme] = await threeOrganizations(context);
+    await context.remove.execute({ sessionToken: 'ada', organizationId: acme ?? '' });
+    const page = await context.listAll.execute({});
+    expect(page.items.map((item) => item.organization.id)).not.toContain(acme);
   });
 });

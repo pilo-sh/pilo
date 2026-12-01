@@ -14,6 +14,9 @@ export const ACCOUNT_DIRECTORY = Symbol('ACCOUNT_DIRECTORY');
 export const ACCESS_GRANTER = Symbol('ACCESS_GRANTER');
 export const ORGANIZATION_NOTIFIER = Symbol('ORGANIZATION_NOTIFIER');
 
+// The admin's list of organizations.
+export const ORGANIZATION_LIST_LIMITS = { default: 50, max: 100 } as const;
+
 const ONE_HOUR_IN_SECONDS = 3600;
 
 // Initial values, to be tuned with real traffic.

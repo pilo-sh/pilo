@@ -109,6 +109,50 @@ describe('organizations persistence', () => {
     ]);
   });
 
+  it('lists every organization across tenants for the admin, newest first', async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    const bob = organizationOf('usr_bob', 'bob');
+    const odd = organizationOf('usr_ada', 'odd');
+    await organizations.create(ada.organization, ada.owner);
+    await organizations.create(bob.organization, bob.owner);
+    await organizations.create(
+      Organization.restore({ ...odd.organization.toState(), name: '100% Done_' }),
+      odd.owner,
+    );
+    await admin.pool.query(
+      `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at)
+       values ('mem_bob_eve', 'org_bob', 'usr_eve', $1, now(), now())`,
+      [BUILT_IN_ROLE_IDS.member],
+    );
+
+    const all = await organizations.list({ limit: 10 });
+    expect(
+      all.map(({ organization, ownerAccountId, memberCount }) => [
+        organization.id,
+        ownerAccountId,
+        memberCount,
+      ]),
+    ).toEqual([
+      ['org_odd', 'usr_ada', 1],
+      ['org_bob', 'usr_bob', 2],
+      ['org_ada', 'usr_ada', 1],
+    ]);
+    const ids = async (criteria: Parameters<typeof organizations.list>[0]) =>
+      (await organizations.list(criteria)).map((listing) => listing.organization.id);
+    expect(await ids({ limit: 1, before: 'org_odd' })).toEqual(['org_bob']);
+    expect(await ids({ limit: 10, ownerAccountId: 'usr_ada' })).toEqual(['org_odd', 'org_ada']);
+    expect(await ids({ limit: 10, ownerAccountId: 'usr_eve' })).toEqual([]);
+    expect(await ids({ limit: 10, organizationId: 'org_bob' })).toEqual(['org_bob']);
+    expect(await ids({ limit: 10, nameContains: 'ORG B' })).toEqual(['org_bob']);
+    // `%` and `_` are searched as themselves.
+    expect(await ids({ limit: 10, nameContains: '0% done_' })).toEqual(['org_odd']);
+    expect(await ids({ limit: 10, nameContains: '%' })).toEqual(['org_odd']);
+
+    // The cross-tenant read is the admin's only: without it, nothing is visible.
+    const { rows } = await restrictedPool.query('select id from organizations');
+    expect(rows).toEqual([]);
+  });
+
   it('creates the automatic organization once per account', async () => {
     const attempts = ['one', 'two', 'three'].map((suffix) => organizationOf('usr_ada', suffix));
     const results = await Promise.all(

@@ -23,6 +23,7 @@ import {
   ORGANIZATION_SETTINGS_ROW_ID,
   ORGANIZATIONS_CONSTRAINTS,
   ORGANIZATIONS_POLICIES,
+  CROSS_TENANT_VALUE,
   TENANT_SETTING_NAMES,
 } from './organizations.constants.js';
 
@@ -34,6 +35,10 @@ const currentOrganization = sql.raw(
 const currentAccount = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountId}', true)`);
 const currentEmail = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountEmail}', true)`);
 const currentTokenHash = sql.raw(`current_setting('${TENANT_SETTING_NAMES.tokenHash}', true)`);
+// Admin reads across organizations (the customers list).
+const crossTenant = sql.raw(
+  `current_setting('${TENANT_SETTING_NAMES.crossTenant}', true) = '${CROSS_TENANT_VALUE}'`,
+);
 
 function inList(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
@@ -71,7 +76,7 @@ export const organizations = pgTable(
       .where(sql`${table.kind} = 'PERSONAL' and ${table.deletedAt} is null`),
     pgPolicy(ORGANIZATIONS_POLICIES.organizations, {
       for: 'all',
-      using: sql`${table.id} = ${currentOrganization} or ${table.id} in (select organization_id from organization_memberships where account_id = ${currentAccount}) or ${table.id} in (select organization_id from organization_invitations where token_hash = ${currentTokenHash} or email = ${currentEmail})`,
+      using: sql`${table.id} = ${currentOrganization} or ${table.id} in (select organization_id from organization_memberships where account_id = ${currentAccount}) or ${table.id} in (select organization_id from organization_invitations where token_hash = ${currentTokenHash} or email = ${currentEmail}) or ${crossTenant}`,
     }),
   ],
 );
@@ -126,7 +131,7 @@ export const organizationMemberships = pgTable(
     }).onDelete('restrict'),
     pgPolicy(ORGANIZATIONS_POLICIES.memberships, {
       for: 'all',
-      using: sql`${table.organizationId} = ${currentOrganization} or ${table.accountId} = ${currentAccount}`,
+      using: sql`${table.organizationId} = ${currentOrganization} or ${table.accountId} = ${currentAccount} or ${crossTenant}`,
     }),
   ],
 );

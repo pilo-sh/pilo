@@ -1,6 +1,8 @@
 import type { z } from 'zod';
 import type {
   acceptAccessRequestSchema,
+  adminOrganizationListQuerySchema,
+  adminOrganizationListResponseSchema,
   accessRequestListResponseSchema,
   accessRequestResponseSchema,
   changeMemberRoleSchema,
@@ -48,3 +50,5 @@ export type RequestAccessBody = z.output<typeof requestAccessSchema>;
 export type AccessRequestResponse = z.infer<typeof accessRequestResponseSchema>;
 export type AccessRequestListResponse = z.infer<typeof accessRequestListResponseSchema>;
 export type AcceptAccessRequestBody = z.output<typeof acceptAccessRequestSchema>;
+export type AdminOrganizationListQuery = z.output<typeof adminOrganizationListQuerySchema>;
+export type AdminOrganizationListResponse = z.infer<typeof adminOrganizationListResponseSchema>;

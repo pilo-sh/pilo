@@ -4,25 +4,14 @@ import { CONSOLE_ROUTES, ORGANIZATION_TABS } from '~/console.constants';
 import type { PrimaryOffer } from '~/console.types';
 
 // The top of an organization's pages: back to the organizations, its id, its primary offer, the
-// page's actions (slot), the tabs, and the message when no organization has this id. Opening it
-// keeps it among the recently opened ones.
-const props = defineProps<{
+// page's actions (slot), the tabs, and the message when no organization has this id.
+defineProps<{
   id: string;
   // Undefined while read; null when it has none.
   primaryOffer: PrimaryOffer | null | undefined;
   failure?: { status: number; code: string | undefined };
 }>();
 const { t } = useI18n();
-const { remember } = useRecentOrganizations();
-watch(
-  () => props.primaryOffer,
-  (offer) => {
-    if (offer !== undefined) {
-      remember(props.id, offer);
-    }
-  },
-  { immediate: true },
-);
 </script>
 
 <template>

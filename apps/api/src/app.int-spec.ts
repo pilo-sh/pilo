@@ -1893,6 +1893,36 @@ describe('Platform API', () => {
       expect(second.body.items).toEqual(first.body.items);
     });
 
+    it('lists every organization for the admin, with its owner', async () => {
+      const ada = await organizationOf('Ada', '203.0.113.11');
+      const bob = await organizationOf('Bob', '203.0.113.12');
+      const list = async (query: Record<string, string>) =>
+        (await http().get('/v1/admin/organizations').query(query).set(admin).expect(200)).body;
+
+      const all = await list({});
+      expect(all.items.map((item: { id: string }) => item.id)).toEqual([
+        bob.organizationId,
+        ada.organizationId,
+      ]);
+      expect(all.items[0]).toEqual({
+        id: bob.organizationId,
+        kind: 'TEAM',
+        name: 'Bob',
+        owner: { accountId: bob.owner.accountId, email: expect.stringContaining('@') },
+        memberCount: 1,
+        createdAt: expect.any(String),
+      });
+      expect(all.pageInfo).toEqual({ nextCursor: null });
+
+      const first = await list({ limit: '1' });
+      expect(first.pageInfo.nextCursor).toBe(bob.organizationId);
+      expect((await list({ cursor: first.pageInfo.nextCursor })).items).toHaveLength(1);
+      expect((await list({ q: all.items[1].owner.email })).items[0].id).toBe(ada.organizationId);
+      expect((await list({ q: 'bo' })).items[0].id).toBe(bob.organizationId);
+      await http().get('/v1/admin/organizations?cursor=nope').set(admin).expect(400);
+      await http().get('/v1/admin/organizations').set(ada.owner.as()).expect(401);
+    });
+
     it('requires a valid session and granted access', async () => {
       const missing = await http().get('/v1/organizations').set(runtime()).expect(401);
       expect(missing.body.code).toBe('SESSION_REQUIRED');

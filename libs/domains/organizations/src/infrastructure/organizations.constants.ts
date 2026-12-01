@@ -42,7 +42,9 @@ export const TENANT_SETTING_NAMES = {
   accountId: 'app.account_id',
   accountEmail: 'app.account_email',
   tokenHash: 'app.token_hash',
+  crossTenant: 'app.cross_tenant',
 } as const;
+export const CROSS_TENANT_VALUE = 'on';
 
 export const TOKEN_HASH_ALGORITHM = 'sha256';
 // 32 random bytes, base64url: 256 bits, a fast hash is enough.

@@ -34,6 +34,7 @@ import type {
   LockedMemberships,
   MemberAccess,
   MembershipRepository,
+  OrganizationListCriteria,
   OrganizationRepository,
   OrganizationSettingsRepository,
   PersonResolver,
@@ -233,6 +234,39 @@ export class InMemoryOrganizations implements OrganizationRepository {
 
   async save(organization: Organization) {
     this.rows.set(organization.id, organization.toState());
+  }
+
+  async list(criteria: OrganizationListCriteria) {
+    const memberships = [...this.memberships.rows.values()];
+    const membersOf = (organizationId: string) =>
+      memberships
+        .filter((row) => row.organizationId === organizationId)
+        .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    const ownerOf = (organizationId: string) =>
+      membersOf(organizationId).find((row) => row.roleId === BUILT_IN_ROLE_IDS.owner)?.accountId ??
+      null;
+    return [...this.rows.values()]
+      .filter(
+        (row) =>
+          row.deletedAt === null &&
+          (criteria.before === undefined || row.id < criteria.before) &&
+          (criteria.organizationId === undefined || row.id === criteria.organizationId) &&
+          (criteria.nameContains === undefined ||
+            (row.name ?? '').toLowerCase().includes(criteria.nameContains.toLowerCase())) &&
+          (criteria.ownerAccountId === undefined ||
+            membersOf(row.id).some(
+              (member) =>
+                member.accountId === criteria.ownerAccountId &&
+                member.roleId === BUILT_IN_ROLE_IDS.owner,
+            )),
+      )
+      .toSorted((a, b) => b.id.localeCompare(a.id))
+      .slice(0, criteria.limit)
+      .map((row) => ({
+        organization: Organization.restore(row),
+        ownerAccountId: ownerOf(row.id),
+        memberCount: membersOf(row.id).length,
+      }));
   }
 }
 

@@ -22,6 +22,7 @@ import { GetOrganizationSettings } from './application/get-organization-settings
 import { ListMembers } from './application/list-members.js';
 import { ListMyOrganizations } from './application/list-my-organizations.js';
 import { ListOrganizationRoles } from './application/list-organization-roles.js';
+import { ListOrganizations } from './application/list-organizations.js';
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
@@ -379,6 +380,14 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         organizationRepository: OrganizationRepository,
       ) => new DeleteOrganization(organizationAccess, organizationRepository),
       inject: [OrganizationAccess, ORGANIZATION_REPOSITORY],
+    },
+    {
+      provide: ListOrganizations,
+      useFactory: (
+        organizationRepository: OrganizationRepository,
+        accountDirectory: AccountDirectory,
+      ) => new ListOrganizations(organizationRepository, accountDirectory),
+      inject: [ORGANIZATION_REPOSITORY, ACCOUNT_DIRECTORY],
     },
     {
       provide: ListMembers,

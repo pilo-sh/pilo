@@ -1,4 +1,5 @@
 import { toOpenApiSchema } from '@pilo-platform/http';
+import { ORGANIZATION_LIST_LIMITS } from '../../application/organizations.constants.js';
 import { z } from 'zod';
 import {
   ACCESS_REQUEST_MESSAGE_MAX_LENGTH,
@@ -27,6 +28,7 @@ import {
   PERMISSION_PATTERN,
   ROLE_ID_EXAMPLE,
 } from './organizations.constants.js';
+import { isOrganizationId } from './organizations.ids.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
@@ -86,6 +88,50 @@ export const organizationResponseSchema = z.object({
 
 export const organizationListResponseSchema = z.object({
   items: z.array(organizationResponseSchema),
+});
+
+export const adminOrganizationListQuerySchema = z.strictObject({
+  q: z.string().trim().min(1).max(EMAIL_MAX_LENGTH).optional().meta({
+    description: 'An organization id (exact), an owner’s email address (exact), or part of a name.',
+    example: 'acme',
+  }),
+  cursor: z
+    .string()
+    .refine(isOrganizationId, 'Expected an organization id.')
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(ORGANIZATION_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${ORGANIZATION_LIST_LIMITS.default}.` }),
+});
+
+export const adminOrganizationResponseSchema = z.object({
+  id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+  kind: z.enum(ORGANIZATION_KINDS),
+  name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
+  owner: z
+    .object({
+      accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+      email: z.string().meta({ example: 'ada@example.com' }),
+    })
+    .nullable()
+    .meta({ description: 'The oldest owner; null when their account no longer exists.' }),
+  memberCount: z.number().int(),
+  createdAt: z.iso.datetime(),
+});
+
+export const adminOrganizationListResponseSchema = z.object({
+  items: z.array(adminOrganizationResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
 });
 
 export const memberResponseSchema = z.object({
@@ -278,6 +324,9 @@ export const ORGANIZATION_NAME_OPENAPI = toOpenApiSchema(organizationNameBodySch
 export const CREATE_ORGANIZATION_OPENAPI = toOpenApiSchema(createOrganizationSchema, 'input');
 export const ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(organizationResponseSchema);
 export const ORGANIZATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(organizationListResponseSchema);
+export const ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  adminOrganizationListResponseSchema,
+);
 export const MEMBER_RESPONSE_OPENAPI = toOpenApiSchema(memberResponseSchema);
 export const MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(memberListResponseSchema);
 export const CHANGE_MEMBER_ROLE_OPENAPI = toOpenApiSchema(changeMemberRoleSchema, 'input');

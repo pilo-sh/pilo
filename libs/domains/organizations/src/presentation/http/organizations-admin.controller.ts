@@ -22,6 +22,7 @@ import {
 import { CreateRole } from '../../application/create-role.js';
 import { DeleteRole } from '../../application/delete-role.js';
 import { GetOrganizationSettings } from '../../application/get-organization-settings.js';
+import { ListOrganizations } from '../../application/list-organizations.js';
 import { ListPermissions } from '../../application/list-permissions.js';
 import { ListRoles } from '../../application/list-roles.js';
 import { UpdateOrganizationSettings } from '../../application/update-organization-settings.js';
@@ -31,12 +32,15 @@ import { ROLE_ID_EXAMPLE } from './organizations.constants.js';
 import { isRoleId } from './organizations.ids.js';
 import {
   roleNotFound,
+  toAdminOrganizationListResponse,
   toOrganizationSettingsResponse,
   toOrganizationsHttpError,
   toPermissionCatalogResponse,
   toRoleResponse,
 } from './organizations.mapper.js';
 import {
+  ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI,
+  adminOrganizationListQuerySchema,
   CREATE_ROLE_OPENAPI,
   createRoleSchema,
   ORGANIZATION_SETTINGS_OPENAPI,
@@ -50,6 +54,8 @@ import {
   updateRoleSchema,
 } from './organizations.schemas.js';
 import type {
+  AdminOrganizationListQuery,
+  AdminOrganizationListResponse,
   CreateRoleBody,
   OrganizationSettingsBody,
   OrganizationSettingsResponse,
@@ -73,7 +79,30 @@ export class OrganizationsAdminController {
     @Inject(GetOrganizationSettings) private readonly getSettings: GetOrganizationSettings,
     @Inject(UpdateOrganizationSettings)
     private readonly updateSettings: UpdateOrganizationSettings,
+    @Inject(ListOrganizations) private readonly listOrganizations: ListOrganizations,
   ) {}
+
+  @Get('organizations')
+  @AdminScope(ADMIN_AREAS.organizations.read)
+  @ApiOperation({
+    summary: 'List every organization of the instance, newest first',
+    description:
+      '`q` is an organization id, an owner’s email address (both exact), or part of a name. Deleted organizations are left out.',
+  })
+  @ApiResponse({ status: 200, schema: ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401)
+  async organizations(
+    @Query(new ZodValidationPipe(adminOrganizationListQuerySchema))
+    query: AdminOrganizationListQuery,
+  ): Promise<AdminOrganizationListResponse> {
+    return toAdminOrganizationListResponse(
+      await this.listOrganizations.execute({
+        query: query.q,
+        before: query.cursor,
+        limit: query.limit,
+      }),
+    );
+  }
 
   @Get('permissions')
   @ApiOperation({

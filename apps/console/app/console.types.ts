@@ -1059,10 +1059,15 @@ export interface OrganizationCommerce {
 }
 export type CancelTiming = 'END_OF_PERIOD' | 'IMMEDIATE';
 // An organization opened lately in this browser, with what it showed then.
-export interface RecentOrganization {
+// An organization as GET /v1/admin/organizations lists it (libs/domains/organizations,
+// organizations-admin.controller.ts). The owner is the oldest one; name is null for PERSONAL.
+export interface CustomerOrganization {
   id: string;
-  primaryOffer: { name: string; revision: number } | null;
-  openedAt: string;
+  kind: 'TEAM' | 'PERSONAL';
+  name: string | null;
+  owner: { accountId: string; email: string } | null;
+  memberCount: number;
+  createdAt: string;
 }
 
 // What the commerce sheet does: subscribe at a recurring price, record a one-time purchase, or
