@@ -1,14 +1,29 @@
-import { useIsFetching, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useIsFetching,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { get } from '@/lib/api';
 import { HEALTH_API } from '@/lib/api.constants';
 import {
+  ANALYTICS_PATH,
+  ANALYTICS_QUERY_KEY,
   HEALTH_QUERY_KEY,
   OVERVIEW_QUERY_KEY,
   OVERVIEW_READS,
   OVERVIEW_SOURCE_NAMES,
 } from './overview.constants';
-import type { CheckState, InstanceHealth, OverviewSources } from './overview.types';
+import type {
+  Analytics,
+  AnalyticsPeriod,
+  CheckState,
+  InstanceHealth,
+  OverviewSources,
+} from './overview.types';
 
 async function readSource(name: keyof OverviewSources): Promise<unknown> {
   const { path, pick } = OVERVIEW_READS[name];
@@ -62,7 +77,17 @@ export function useOverviewRefresh(): { refresh: () => void; refreshing: boolean
   const queryClient = useQueryClient();
   const refreshing = useIsFetching({ queryKey: OVERVIEW_QUERY_KEY }) > 0;
   const refresh = useCallback(() => {
-    void queryClient.refetchQueries({ queryKey: OVERVIEW_QUERY_KEY });
+    void queryClient.refetchQueries({ queryKey: OVERVIEW_QUERY_KEY, type: 'active' });
   }, [queryClient]);
   return { refresh, refreshing };
+}
+
+// The sales figures over a period, against the previous period of the same length.
+export function useAnalytics(period: AnalyticsPeriod): UseQueryResult<Analytics> {
+  return useQuery({
+    queryKey: [...ANALYTICS_QUERY_KEY, period],
+    queryFn: () => get<Analytics>(ANALYTICS_PATH, { period }),
+    // A new period keeps the last figures on screen until its own arrive.
+    placeholderData: keepPreviousData,
+  });
 }

@@ -1,7 +1,10 @@
 import type { RouteName } from '@/app/routes.types';
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
+  AnalyticsPeriod,
   CheckState,
+  MetricId,
+  MrrMovement,
   OverviewAction,
   OverviewRead,
   OverviewSourceName,
@@ -9,8 +12,9 @@ import type {
   SetupPlace,
 } from './overview.types';
 
-// The overview's sources, read in parallel from the admin API (it has no summary endpoint). The
-// sales lists are read for their counts only: one row is enough.
+// The overview's sources, read in parallel from the admin API. The subscriptions list is read for
+// its counts only (the past-due ones): one row is enough. The sales figures come from the analytics
+// read (ANALYTICS_PATH), made apart since it follows the chosen period.
 export const OVERVIEW_READS: Readonly<Record<OverviewSourceName, OverviewRead>> = {
   email: { path: '/v1/admin/email/settings', pick: 'body' },
   identity: { path: '/v1/admin/identity/settings', pick: 'body' },
@@ -25,7 +29,6 @@ export const OVERVIEW_READS: Readonly<Record<OverviewSourceName, OverviewRead>> 
   organizations: { path: '/v1/admin/organizations/settings', pick: 'body' },
   projects: { path: '/v1/admin/projects/settings', pick: 'body' },
   subscriptions: { path: '/v1/admin/sales/subscriptions?limit=1', pick: 'counts' },
-  purchases: { path: '/v1/admin/sales/purchases?limit=1', pick: 'counts' },
 };
 
 export const OVERVIEW_SOURCE_NAMES = Object.keys(OVERVIEW_READS) as OverviewSourceName[];
@@ -66,3 +69,43 @@ export const SETUP_PLACE_ROUTES = {
   organizations: 'organizationSettings',
   offers: 'offers',
 } as const satisfies Readonly<Record<SetupPlace, RouteName>>;
+
+export const ANALYTICS_PATH = '/v1/admin/analytics';
+export const ANALYTICS_QUERY_KEY = [...OVERVIEW_QUERY_KEY, 'analytics'] as const;
+
+// The periods the analytics read takes, in the selector's order; the address keeps the choice.
+export const ANALYTICS_PERIODS: readonly AnalyticsPeriod[] = ['today', '7d', '30d', '3m', '12m'];
+export const DEFAULT_PERIOD: AnalyticsPeriod = '30d';
+export const PERIOD_PARAM = 'period';
+
+// The KPI tiles, in order.
+export const METRIC_IDS: readonly MetricId[] = [
+  'mrr',
+  'revenue',
+  'activeSubscriptions',
+  'newSubscriptions',
+  'churnRate',
+  'checkoutConversion',
+];
+
+// The list behind a tile's « View all », when it has one.
+export const METRIC_ROUTES: Partial<Readonly<Record<MetricId, RouteName>>> = {
+  revenue: 'salesPurchases',
+  activeSubscriptions: 'salesSubscriptions',
+  checkoutConversion: 'salesCheckouts',
+};
+
+// Rates as percentages: one decimal at most.
+export const PERCENT_DIGITS = 1;
+
+// A sparkline needs two points to draw a line.
+export const SPARK_MIN_POINTS = 2;
+
+// The MRR movement's parts, in the order they add up to the net.
+export const MOVEMENT_IDS: readonly (keyof MrrMovement)[] = [
+  'new',
+  'expansion',
+  'contraction',
+  'churned',
+  'net',
+];

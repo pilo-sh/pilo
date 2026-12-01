@@ -3,6 +3,7 @@ import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { RefreshCw } from 'lucide-react';
 import { Page } from '@/components/patterns/Page';
 import { useI18n } from '@/i18n/i18n';
+import { AnalyticsSection } from './AnalyticsSection';
 import { AttentionCard } from './AttentionCard';
 import { FigureGrid } from './FigureGrid';
 import { HealthLine } from './HealthLine';
@@ -12,16 +13,15 @@ import {
   catalogFigures,
   instanceReady,
   readySteps,
-  salesFigures,
   setupItems,
 } from './overview.rules';
 import type { OverviewSources } from './overview.types';
 import { ReadyCard } from './ReadyCard';
 import { SetupCard } from './SetupCard';
 
-// The instance at a glance, from the admin API's own reads (no summary endpoint). A new instance
-// sees its steps until it has an offer and an API key; a running one sees what needs attention,
-// its figures and its setup. A block whose reads the admin's role cannot make is not shown.
+// The instance at a glance, from the admin API's own reads. A new instance sees its steps until it
+// has an offer and an API key; a running one sees what needs attention, its sales over a period,
+// its catalog and its setup. A block whose reads the admin's role cannot make is not shown.
 export function OverviewPage() {
   const { t, locale } = useI18n();
   const sources = useOverviewSources();
@@ -62,13 +62,12 @@ function OverviewBody({ sources }: { sources: OverviewSources }) {
   if (!instanceReady(steps)) return <ReadyCard steps={steps} />;
 
   const attention = attentionItems(sources);
-  const sales = salesFigures(sources);
   const catalog = catalogFigures(sources);
   const setup = setupItems(sources);
   return (
     <>
       {attention.length > 0 && <AttentionCard items={attention} />}
-      {sales.length > 0 && <FigureGrid title={t('overview.sales')} figures={sales} />}
+      <AnalyticsSection />
       {catalog.length > 0 && <FigureGrid title={t('overview.catalog')} figures={catalog} />}
       {setup.length > 0 && <SetupCard items={setup} sources={sources} />}
       <p className="text-xs text-muted-foreground">{t('overview.note')}</p>
