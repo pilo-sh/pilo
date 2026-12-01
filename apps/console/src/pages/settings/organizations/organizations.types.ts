@@ -44,3 +44,24 @@ export interface UrlField<Key extends string> {
 
 // The two addresses an organization or a project has.
 export type UrlKey = 'invitationUrlTemplate' | 'accessRequestUrlTemplate';
+
+// The addresses and the waitlist rule of an organization's or a project's invitations, as typed.
+export interface InvitationForm {
+  urls: Record<UrlKey, string>;
+  grants: boolean;
+}
+
+// The organization settings as typed on the page, saved with one PUT.
+export interface OrganizationForm extends InvitationForm {
+  team: boolean;
+  personal: boolean;
+  visit: FirstVisit;
+  name: string;
+}
+
+// The project settings as typed on the page, saved with the other PUT.
+export interface ProjectForm extends InvitationForm {
+  visibility: ProjectVisibility;
+}
+
+export type SettingsScope = 'organization' | 'project';

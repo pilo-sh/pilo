@@ -2,13 +2,12 @@ import { Page } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
-import { InvitationSettingsCard } from './InvitationSettingsCard';
-import { OrganizationKindsCard } from './OrganizationKindsCard';
+import { OrganizationSettingsForm } from './OrganizationSettingsForm';
 import { useOrganizationSettings, useProjectSettings } from './organizations.queries';
 
-// How the customer's customers group their work and invite others: the kinds of organization and
-// the first visit, then invitations and access requests of organizations and of projects. Each
-// card saves its own settings; a read-only admin sees them.
+// How the customer's customers group their work and invite others: the kinds of organization,
+// the first visit, then invitations and access requests of organizations and of projects. One
+// Save for the page; a read-only admin sees the settings without it.
 export function OrganizationSettingsPage() {
   const { t } = useI18n();
   const editable = useCan('write');
@@ -17,25 +16,19 @@ export function OrganizationSettingsPage() {
 
   return (
     <Page title={t('organizations.title')} description={t('organizations.lead')}>
-      <div className="flex max-w-3xl flex-col gap-6">
-        <QueryState query={organization}>
-          {(settings) => (
-            <>
-              <OrganizationKindsCard settings={settings} editable={editable} />
-              <InvitationSettingsCard
-                scope="organization"
-                settings={settings}
+      <QueryState query={organization}>
+        {(organizationSettings) => (
+          <QueryState query={project}>
+            {(projectSettings) => (
+              <OrganizationSettingsForm
+                organization={organizationSettings}
+                project={projectSettings}
                 editable={editable}
               />
-            </>
-          )}
-        </QueryState>
-        <QueryState query={project}>
-          {(settings) => (
-            <InvitationSettingsCard scope="project" settings={settings} editable={editable} />
-          )}
-        </QueryState>
-      </div>
+            )}
+          </QueryState>
+        )}
+      </QueryState>
     </Page>
   );
 }

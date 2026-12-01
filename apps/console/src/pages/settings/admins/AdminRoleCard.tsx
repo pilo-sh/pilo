@@ -1,33 +1,39 @@
-import { useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
+import { Button } from '@shadcnstack/react/components/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@shadcnstack/react/components/card';
+import { CircleAlert } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
-import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';
+import { errorKey } from '@/lib/errors';
 import { queryClient } from '@/lib/query-client.constants';
 import type { AdminRole, ConsoleSession } from '@/session/session.types';
 import { SESSION_QUERY_KEY } from '@/session/session.constants';
 import { useChangeAdminRole } from './admins.queries';
 import type { InstanceAdmin } from './admins.types';
-import { RoleChoices } from './RoleChoices';
+import { RoleSelect } from './RoleSelect';
 
-// An admin's role. It applies to their open sessions at once: changing one's own reloads this
-// session, and an owner who is one no more leaves for the list (this page is the owners').
-export function AdminRoleCard({
-  admin,
-  self,
-  lastOwner,
-}: {
-  admin: InstanceAdmin;
-  self: boolean;
-  lastOwner: boolean;
-}) {
+// An admin's role, changed in place. It applies to their open sessions at once: changing one's
+// own reloads this session, and an owner who is one no more leaves for the list (this page is the
+// owners'). Nothing is held back beforehand: the API says when the last owner would be lost.
+export function AdminRoleCard({ admin, self }: { admin: InstanceAdmin; self: boolean }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const change = useChangeAdminRole();
   const [role, setRole] = useState<AdminRole>(admin.role);
   const [saved, setSaved] = useState(false);
+  const dirty = role !== admin.role;
 
-  const submit = () => {
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!dirty || change.isPending) return;
     setSaved(false);
     change.mutate(
       { id: admin.id, role },
@@ -44,27 +50,42 @@ export function AdminRoleCard({
   };
 
   return (
-    <SettingsCard
-      title={<span id="admin-role-title">{t('admin.roleTitle')}</span>}
-      description={
-        lastOwner ? t('admin.lastOwnerHint') : self ? t('admin.roleSelfHint') : t('admin.roleHint')
-      }
-      onSubmit={submit}
-      dirty={role !== admin.role}
-      pending={change.isPending}
-      error={change.error}
-      saved={saved}
-      submitLabel={t('admin.roleSubmit')}
-    >
-      <RoleChoices
-        value={role}
-        onChange={(next) => {
-          setRole(next);
-          setSaved(false);
-        }}
-        labelledby="admin-role-title"
-        locked={(choice) => lastOwner && choice !== 'owner'}
-      />
-    </SettingsCard>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <label htmlFor="admin-role">{t('admin.roleTitle')}</label>
+        </CardTitle>
+        <CardDescription>{self ? t('admin.roleSelfHint') : t('admin.roleHint')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+          <RoleSelect
+            id="admin-role"
+            className="w-full sm:w-80"
+            value={role}
+            onChange={(next) => {
+              setRole(next);
+              setSaved(false);
+              change.reset();
+            }}
+          />
+          <Button type="submit" variant="outline" disabled={!dirty || change.isPending}>
+            {change.isPending ? t('patterns.saving') : t('admin.roleSubmit')}
+          </Button>
+          {saved && !dirty && (
+            <span role="status" className="text-sm text-muted-foreground">
+              {t('admin.roleDone')}
+            </span>
+          )}
+        </form>
+        {change.isError && (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden="true" />
+            <AlertTitle>{t('admin.roleFailed')}</AlertTitle>
+            <AlertDescription>{t(errorKey(change.error))}</AlertDescription>
+          </Alert>
+        )}
+      </CardContent>
+    </Card>
   );
 }

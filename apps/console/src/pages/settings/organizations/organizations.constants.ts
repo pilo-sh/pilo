@@ -2,6 +2,9 @@ import type {
   FirstVisit,
   OrganizationKind,
   ProjectVisibility,
+  SettingsScope,
+  UrlField,
+  UrlKey,
   UrlTemplateRule,
 } from './organizations.types';
 
@@ -39,4 +42,20 @@ export const ACCESS_REQUEST_RULE: UrlTemplateRule = {
 export const PROJECT_ACCESS_REQUEST_RULE: UrlTemplateRule = {
   required: [],
   allowed: [PLACEHOLDERS.projectId, PLACEHOLDERS.requestId],
+};
+
+// The address fields of each scope's invitations.
+export const URL_FIELDS: Readonly<Record<SettingsScope, readonly UrlField<UrlKey>[]>> = {
+  organization: [
+    { key: 'invitationUrlTemplate', words: 'invitation', rule: INVITATION_RULE },
+    { key: 'accessRequestUrlTemplate', words: 'accessRequest', rule: ACCESS_REQUEST_RULE },
+  ],
+  project: [
+    { key: 'invitationUrlTemplate', words: 'invitation', rule: INVITATION_RULE },
+    {
+      key: 'accessRequestUrlTemplate',
+      words: 'projectAccessRequest',
+      rule: PROJECT_ACCESS_REQUEST_RULE,
+    },
+  ],
 };

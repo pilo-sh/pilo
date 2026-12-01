@@ -1,5 +1,5 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { FormSheet } from '@/components/patterns/FormSheet';
@@ -97,6 +97,18 @@ export function ProviderSheet({
         pending={configure.isPending}
         error={error}
         onSubmit={submit}
+        secondaryActions={
+          stored && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              onClick={() => setRemoving(true)}
+            >
+              {t('identity.provider.remove')}
+            </Button>
+          )
+        }
       >
         {type ? (
           <>
@@ -113,20 +125,6 @@ export function ProviderSheet({
               onChange={setForm}
               refused={refused}
             />
-            {stored && (
-              <div className="border-t border-border pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="text-destructive"
-                  onClick={() => setRemoving(true)}
-                >
-                  <Trash2 aria-hidden="true" />
-                  {t('identity.provider.remove')}
-                </Button>
-              </div>
-            )}
           </>
         ) : (
           <ProviderPicker providers={providers} value={picked} onChange={setPicked} />

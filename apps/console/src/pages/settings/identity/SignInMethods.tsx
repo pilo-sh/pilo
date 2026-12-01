@@ -1,6 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
 import { cn } from '@shadcnstack/react/lib/utils';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Section } from '@/components/patterns/Page';
@@ -48,7 +47,8 @@ function MethodBody({
 }
 
 // The ways people sign in: email and password, always on, then each built-in service, set up
-// (offered or not) or not yet. For owners and admins, a service opens its sheet.
+// (offered or not) or not yet. For owners and admins, a service opens its sheet: the list is the
+// way to add one, with « Set up » on each service the instance does not have.
 export function SignInMethods({
   providers,
   editable,
@@ -67,17 +67,7 @@ export function SignInMethods({
   return (
     <Section
       title={t('identity.methods.title')}
-      description={t('identity.methods.lead')}
-      actions={
-        editable && (
-          <Button asChild variant="outline" size="sm">
-            <Link to={add}>
-              <Plus aria-hidden="true" />
-              {t('identity.methods.add')}
-            </Link>
-          </Button>
-        )
-      }
+      description={t(editable ? 'identity.methods.leadEditable' : 'identity.methods.lead')}
     >
       <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
         <li className="flex items-center gap-3 px-4 py-3">
@@ -97,7 +87,7 @@ export function SignInMethods({
               mono={Boolean(row.provider)}
               linked={editable}
               status={
-                row.provider && (
+                row.provider ? (
                   <StatusBadge tone={row.provider.enabled ? 'success' : 'neutral'}>
                     {t(
                       row.provider.enabled
@@ -105,6 +95,12 @@ export function SignInMethods({
                         : 'identity.methods.disabled',
                     )}
                   </StatusBadge>
+                ) : (
+                  editable && (
+                    <span className="text-xs text-muted-foreground">
+                      {t('identity.methods.setUp')}
+                    </span>
+                  )
                 )
               }
             />

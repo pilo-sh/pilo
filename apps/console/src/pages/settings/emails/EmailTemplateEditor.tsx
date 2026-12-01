@@ -98,7 +98,7 @@ export function EmailTemplateEditor({
       id={id}
       noValidate
       onSubmit={submit}
-      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start"
+      className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start"
     >
       <div className="flex min-w-0 flex-col gap-5">
         <FormRow id="email-template-subject" label={t('emailTemplate.subject')}>
@@ -123,7 +123,7 @@ export function EmailTemplateEditor({
                 {...bind(part)}
                 aria-label={t(`emailTemplate.views.${part}`)}
                 spellCheck={false}
-                className="min-h-96 resize-y font-mono text-xs leading-relaxed"
+                className="min-h-75 resize-y font-mono text-xs leading-relaxed"
                 onChange={(event) => onChange({ ...form, [part]: event.target.value })}
               />
             </TabsContent>
@@ -134,7 +134,7 @@ export function EmailTemplateEditor({
                 title={t('emailTemplate.views.preview')}
                 srcDoc={previewDocument(form.html)}
                 sandbox=""
-                className="h-96 w-full rounded-md border border-border"
+                className="mx-auto block h-75 w-full max-w-130 rounded-md border border-border"
               />
             </div>
           </TabsContent>

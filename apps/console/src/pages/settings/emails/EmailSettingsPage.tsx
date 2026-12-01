@@ -24,7 +24,7 @@ export function EmailSettingsPage() {
       <EmailTabs />
       <QueryState query={query}>
         {(settings) => (
-          <div className="flex max-w-3xl flex-col gap-6">
+          <div className="flex max-w-205 flex-col gap-5">
             {!settings.configured && (
               <Alert variant="warning" role="status">
                 <TriangleAlert aria-hidden="true" />

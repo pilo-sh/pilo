@@ -1,16 +1,13 @@
 {
   "admins": {
-    "roleLeads": {
-      "owner": "Tout, gestion des admins comprise.",
-      "admin": "Tout sauf gérer les admins.",
-      "read-only": "Consulte uniquement."
-    }
+    "manageNamed": "Gérer {name}"
   },
   "admin": {
-    "lastOwnerHint": "Seul propriétaire : l’instance en garde au moins un. Nommez d’abord quelqu’un d’autre propriétaire.",
     "lastOwnerRemove": "Le seul propriétaire ne peut pas être retiré : nommez d’abord quelqu’un d’autre propriétaire.",
     "removeDialog": "{name} est retiré de cette console. C’est définitif.",
-    "removeMismatch": "Tapez l’e-mail exactement comme indiqué."
+    "removeMismatch": "Tapez l’e-mail exactement comme indiqué.",
+    "roleFailed": "Le rôle n’a pas été changé",
+    "removing": "Retrait…"
   },
   "organizations": {
     "organization": {
@@ -18,17 +15,50 @@
     },
     "project": {
       "lead": "Les nouveaux projets, et les pages de votre produit vers lesquelles mènent leurs invitations et demandes d’accès."
+    },
+    "firstVisit": {
+      "nameLabel": "Nom de l’organisation d’équipe"
+    },
+    "saveFailed": {
+      "organization": "Les réglages des organisations n’ont pas été enregistrés.",
+      "project": "Les réglages des projets n’ont pas été enregistrés."
     }
   },
   "identity": {
     "provider": {
       "removeTitle": "Retirer {name}"
+    },
+    "access": {
+      "options": {
+        "WAITLIST": {
+          "lead": "Elle attend que vous lui donniez accès, depuis Clients › Comptes."
+        }
+      }
+    },
+    "methods": {
+      "leadEditable": "Cliquez sur une méthode pour la configurer. Chaque fournisseur renvoie les personnes vers une page de votre produit.",
+      "setUp": "Configurer"
+    },
+    "oidc": {
+      "new": "Nouveau fournisseur"
     }
   },
   "memberRoles": {
     "empty": "Aucun rôle de ce type pour l’instant.",
     "deleteTitle": "Supprimer {name}",
-    "deleteConfirm": "Supprimer le rôle {name} ? Il ne pourra plus être attribué. C’est définitif."
+    "deleteConfirm": "Supprimer le rôle {name} ? Il ne pourra plus être attribué. C’est définitif.",
+    "sheet": {
+      "leads": {
+        "new": "Pour les organisations ou les projets de vos clients."
+      },
+      "nameHint": "Unique dans son type.",
+      "kind": "Type",
+      "kinds": {
+        "organization": "Rôle d’organisation",
+        "project": "Rôle de projet"
+      },
+      "kindHint": "Il ne change plus ensuite. Un rôle de projet n’a que des permissions de projet."
+    }
   },
   "emails": {
     "summary": {
@@ -37,6 +67,9 @@
         "server": "Serveur",
         "signIn": "Connexion"
       }
+    },
+    "test": {
+      "sending": "Envoi…"
     }
   },
   "emailTemplates": {
@@ -62,9 +95,6 @@
   "payments": {
     "prices": {
       "openCatalog": "Ouvrir les offres",
-      "market": "Marché",
-      "linkTitle": "Lier un prix {provider}",
-      "changeTitle": "Changer le prix {provider}",
       "unlinkTitle": "Délier ce prix ?",
       "unlinkLead": "{offer} · {price} ne peut plus être payé avec {provider}. Les admins peuvent toujours l’attribuer, et vous pourrez le lier à nouveau."
     },
@@ -74,6 +104,14 @@
     "settings": {
       "renewals": {
         "graceInvalid": "Saisissez un nombre entier de jours, de 0 à {max}."
+      }
+    },
+    "providers": {
+      "stripe": {
+        "connectLead": "Collez une clé Stripe restreinte. Cette instance vérifie le compte et les permissions de la clé, puis crée son endpoint de webhook dans Stripe."
+      },
+      "default": {
+        "connectLead": "Collez votre clé secrète {provider}. Cette instance la vérifie, puis enregistre son endpoint de webhook chez {provider}."
       }
     }
   }

@@ -22,7 +22,7 @@ import type { PlatformRole, RoleScope } from './roles.types';
 // The roles screen, one tab per scope: what members can do in the customer's organizations or
 // projects. Built-in roles come first; the owner holds every permission and is never changed; a
 // custom role may be deleted once nobody holds it. `sheet` opens a role's sheet over its tab: a
-// new one (`?scope=project` makes a project role) or the role of the address.
+// new one (`?scope=project` picks a project role first) or the role of the address.
 export function RolesPage({
   scope: tabScope,
   sheet,
@@ -48,14 +48,14 @@ export function RolesPage({
       : search.get('scope') === 'project'
         ? 'project'
         : 'organization');
-  const home = routePath(scope === 'project' ? 'projectRoles' : 'roles');
 
   if (sheet && !editable) return <Navigate to={routePath('roles')} replace />;
   if (sheet === 'edit' && roles.data && (!stored || isOwnerRole(stored))) {
     return <Navigate to={routePath('roles')} replace />;
   }
 
-  const close = () => void navigate(home);
+  const close = (kind: RoleScope = scope) =>
+    void navigate(routePath(kind === 'project' ? 'projectRoles' : 'roles'));
   const editHref = (role: PlatformRole) =>
     editable && !isOwnerRole(role) ? routePath('role', { role: role.id }) : undefined;
   const add = `${routePath('roleNew')}${scope === 'project' ? '?scope=project' : ''}`;

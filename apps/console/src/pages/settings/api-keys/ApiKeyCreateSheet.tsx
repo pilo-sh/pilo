@@ -105,7 +105,7 @@ export function ApiKeyCreateSheet({
             aria-labelledby={`api-key-area-${group.id}`}
             className="flex flex-col gap-2.5"
           >
-            <p id={`api-key-area-${group.id}`} className="text-xs text-muted-foreground">
+            <p id={`api-key-area-${group.id}`} className="text-xs font-medium">
               {t(`apiKeyNew.areas.${group.id}`)}
             </p>
             {group.scopes.map((scope) => {

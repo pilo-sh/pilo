@@ -122,20 +122,20 @@ function TemplateScreen({ template }: { template: EmailTemplate }) {
   return (
     <Page
       back={backLink(t)}
-      title={name}
-      meta={
-        <>
+      title={
+        <span className="flex flex-wrap items-center gap-2.5">
+          {name}
           <StatusBadge tone={template.customized ? 'info' : 'neutral'}>
             {t(template.customized ? 'emailTemplates.customized' : 'emailTemplates.builtIn')}
           </StatusBadge>
-          <span className="font-mono text-xs text-muted-foreground">{template.type}</span>
-        </>
+        </span>
       }
+      meta={<span className="font-mono text-xs text-muted-foreground">{template.type}</span>}
       actions={
         <>
           <NativeSelect
             aria-label={t('emailTemplate.language')}
-            className="w-44"
+            className="w-40"
             value={template.locale}
             onChange={(event) =>
               void navigate(
