@@ -229,6 +229,10 @@ GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 - **Filtre** : `commerce=SUBSCRIBED|AT_RISK|FREE` garde un statut et se combine avec `q`. Les trois statuts sont exclusifs.
 - **Lectures** : catalog et billing lisent entre organisations ; organizations les reçoit par un bridge de `apps/api`.
 
+**Fiche client** (#215) : `GET /v1/admin/organizations/{id}` renvoie l'élément de la liste, plus :
+- `membersByRole` : les rôles tenus par au moins un membre, rôles intégrés d'abord ;
+- `revenue` : l'encaissé depuis le début par devise, avec le nombre de paiements, tiré du journal des revenus. Les remboursements au prestataire n'y sont pas déduits.
+
 - La liste Ventes (`GET /v1/admin/sales/subscriptions`) montre chaque abonnement de l'instance, du plus récent au plus ancien, avec un statut exclusif : `ended` (y compris un abonnement résilié dont la fin est passée, avant que son renouvellement paresseux ne l'enregistre), `past_due` (renouvellement payé en échec, en période de grâce : lu dans billing), `ending` (résilié à la fin de sa période), `active`. Elle donne les comptes par statut pour la même offre et la même recherche, et la prochaine échéance d'un abonnement actif telle que son renouvellement paresseux la verrait. Les montants (MRR, attrition) viennent avec les analytics (#181).
 - La liste Ventes des achats (`GET /v1/admin/sales/purchases`) montre chaque achat, du plus récent au plus ancien, `completed` ou `refunded`, avec les comptes par statut et les achats des 30 derniers jours pour la même offre et la même recherche. Chaque achat dit sa gestion : `BILLING` quand il a été payé chez le prestataire (il porte son checkout en référence, son argent se rembourse chez le prestataire), `AUTONOMOUS` quand la console ou l'API l'a attribué (remboursé par `POST /v1/admin/purchases/{id}/refund`).
 - Le prix d'un abonnement est récurrent ; souscrire une offre d'un groupe `SINGLE` où l'organisation a déjà une offre active est refusé (`GROUP_ALREADY_ACTIVE`) : on change l'offre existante.

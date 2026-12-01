@@ -4,6 +4,8 @@ import type {
   InvitationView,
   MemberAccess,
   MemberView,
+  AdminOrganizationDetail,
+  AdminOrganizationItem,
   OrganizationPage,
   PermissionCatalog,
 } from '../../application/organizations.types.js';
@@ -38,6 +40,7 @@ import type { Role } from '../../domain/role.js';
 import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
   AccessRequestResponse,
+  AdminOrganizationDetailResponse,
   AdminOrganizationListResponse,
   InvitationResponse,
   MemberResponse,
@@ -63,16 +66,32 @@ export function toOrganizationResponse(access: MemberAccess): OrganizationRespon
   };
 }
 
+function toAdminOrganizationResponse({
+  organization,
+  owner,
+  memberCount,
+  commerce,
+}: AdminOrganizationItem): AdminOrganizationListResponse['items'][number] {
+  const { id, kind, name, createdAt } = organization.toState();
+  return { id, kind, name, owner, memberCount, createdAt: createdAt.toISOString(), commerce };
+}
+
 export function toAdminOrganizationListResponse(
   page: OrganizationPage,
 ): AdminOrganizationListResponse {
   return {
-    items: page.items.map(({ organization, owner, memberCount, commerce }) => {
-      const { id, kind, name, createdAt } = organization.toState();
-      return { id, kind, name, owner, memberCount, createdAt: createdAt.toISOString(), commerce };
-    }),
+    items: page.items.map((item) => toAdminOrganizationResponse(item)),
     pageInfo: { nextCursor: page.next },
   };
+}
+
+export function toAdminOrganizationDetailResponse(
+  detail: AdminOrganizationDetail,
+): AdminOrganizationDetailResponse {
+  return Object.assign(toAdminOrganizationResponse(detail), {
+    membersByRole: detail.membersByRole,
+    revenue: detail.revenue,
+  });
 }
 
 export function toMemberResponse(view: MemberView): MemberResponse {

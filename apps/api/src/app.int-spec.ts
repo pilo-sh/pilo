@@ -4566,6 +4566,23 @@ describe('Platform API', () => {
         status: 'FREE',
         mrr: [],
       });
+      // The customer detail (#215): members by role and the revenue collected.
+      const detail = await http()
+        .get(`/v1/admin/organizations/${z.organizationId}`)
+        .set(admin)
+        .expect(200);
+      expect(detail.body).toMatchObject({
+        id: z.organizationId,
+        memberCount: 1,
+        commerce: { status: 'FREE', mrr: [] },
+        membersByRole: [{ roleId: expect.any(String), name: 'Owner', count: 1 }],
+        revenue: [{ currency: 'EUR', amount: 5800, payments: 2 }],
+      });
+      await http().get('/v1/admin/organizations/org_unknown').set(admin).expect(404);
+      // The settings route stays reachable next to /:id.
+      const settings = await http().get('/v1/admin/organizations/settings').set(admin).expect(200);
+      expect(settings.body).not.toHaveProperty('membersByRole');
+      await http().get(`/v1/admin/organizations/${z.organizationId}`).set(z.owner.as()).expect(401);
       // The admin analytics read it (#181).
       const analytics = (
         await http().get('/v1/admin/analytics').query({ period: '30d' }).set(admin).expect(200)

@@ -538,6 +538,15 @@ describe('billing persistence', () => {
       { organizationId: 'org_b', currency: 'EUR', amount: 9900 },
     ]);
     await expect(reader.organizationMrr([])).resolves.toEqual([]);
+    // Collected since the start, with the payments counted (#215).
+    await expect(reader.organizationRevenue('org_b')).resolves.toEqual([
+      { currency: 'EUR', amount: 9900, payments: 1 },
+      { currency: 'USD', amount: 1000, payments: 1 },
+    ]);
+    await expect(reader.organizationRevenue('org_a')).resolves.toEqual([
+      { currency: 'EUR', amount: 2900, payments: 1 },
+    ]);
+    await expect(reader.organizationRevenue('org_c')).resolves.toEqual([]);
 
     await insertCheckout('chk_1', 'PAID', day(-1), 2000);
     await insertCheckout('chk_2', 'EXPIRED', day(-1), 9900);

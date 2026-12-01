@@ -16,6 +16,7 @@ export type {
   CommerceDirectory as OrganizationCommerceDirectory,
   CommerceStatus as OrganizationCommerceStatus,
   OrganizationCommerce,
+  LifetimeRevenue as OrganizationLifetimeRevenue,
   InvitationEmail,
   OrganizationNotifier,
   PersonResolver,

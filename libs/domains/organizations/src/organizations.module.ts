@@ -23,6 +23,7 @@ import { ListMembers } from './application/list-members.js';
 import { ListMyOrganizations } from './application/list-my-organizations.js';
 import { ListOrganizationRoles } from './application/list-organization-roles.js';
 import { ListOrganizations } from './application/list-organizations.js';
+import { GetAdminOrganization } from './application/get-admin-organization.js';
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
@@ -391,6 +392,21 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         commerceDirectory: CommerceDirectory,
       ) => new ListOrganizations(organizationRepository, accountDirectory, commerceDirectory),
       inject: [ORGANIZATION_REPOSITORY, ACCOUNT_DIRECTORY, ORGANIZATION_COMMERCE_DIRECTORY],
+    },
+    {
+      provide: GetAdminOrganization,
+      useFactory: (
+        organizations: ListOrganizations,
+        memberships: MembershipRepository,
+        roles: RoleRepository,
+        commerce: CommerceDirectory,
+      ) => new GetAdminOrganization(organizations, memberships, roles, commerce),
+      inject: [
+        ListOrganizations,
+        MEMBERSHIP_REPOSITORY,
+        ROLE_REPOSITORY,
+        ORGANIZATION_COMMERCE_DIRECTORY,
+      ],
     },
     {
       provide: ListMembers,

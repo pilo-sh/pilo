@@ -4,9 +4,11 @@ import type {
   OrganizationCommerce,
   OrganizationCommerceDirectory,
   OrganizationCommerceStatus,
+  OrganizationLifetimeRevenue,
 } from '@pilo/organizations';
 
-// Connects the admin organizations list to catalog (status, primary offer) and billing (MRR).
+// Connects the admin organizations list and customer detail to catalog (status, primary offer)
+// and billing (MRR, revenue collected).
 export class CommerceOrganizationDirectory implements OrganizationCommerceDirectory {
   constructor(
     private readonly customers: DescribeCustomersCommerce,
@@ -35,5 +37,9 @@ export class CommerceOrganizationDirectory implements OrganizationCommerceDirect
     status: OrganizationCommerceStatus,
   ): Promise<{ organizationIds: string[]; exclude: boolean }> {
     return this.customers.scope(status);
+  }
+
+  revenueOf(organizationId: string): Promise<OrganizationLifetimeRevenue[]> {
+    return this.mrr.revenue(organizationId);
   }
 }

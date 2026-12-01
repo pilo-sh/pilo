@@ -27,6 +27,7 @@ import type {
   CommerceDirectory,
   CommerceStatus,
   InvitationWriteResult,
+  LifetimeRevenue,
   OrganizationNotifier,
   TokenGenerator,
   LockedMemberships,
@@ -497,6 +498,12 @@ export class InMemoryCommerce implements CommerceDirectory {
         return row ? [[id, row] as const] : [];
       }),
     );
+  }
+
+  readonly revenue = new Map<string, LifetimeRevenue[]>();
+
+  async revenueOf(organizationId: string) {
+    return this.revenue.get(organizationId) ?? [];
   }
 
   async scope(status: CommerceStatus) {

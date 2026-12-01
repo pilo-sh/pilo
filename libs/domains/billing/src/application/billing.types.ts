@@ -524,6 +524,12 @@ export interface RevenueReader {
   checkoutTotals(previousFrom: Date, from: Date, to: Date): Promise<CheckoutTotal[]>;
   // MRR now of these organizations, per currency (zero amounts left out).
   organizationMrr(organizationIds: string[]): Promise<OrganizationMrr[]>;
+  // Collected since the start by an organization, per currency, with the payments counted.
+  organizationRevenue(organizationId: string): Promise<OrganizationRevenue[]>;
+}
+
+export interface OrganizationRevenue extends Money {
+  payments: number;
 }
 
 export interface OrganizationMrr extends Money {
