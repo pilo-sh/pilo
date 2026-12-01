@@ -50,6 +50,8 @@ export type ApiOutcome<T> =
       fields: string[];
       // The SMTP error code of a failed email (EMAIL_DELIVERY_FAILED).
       reason?: string;
+      // What a restricted provider key lacks (PROVIDER_CREDENTIALS_INSUFFICIENT).
+      permissions?: string[];
     };
 
 // A failed call as a form shows it: the message's key and the fields to mark invalid.
@@ -439,14 +441,46 @@ export interface BillingProvider {
   provider: string | null;
   mode: 'PAYMENT_PROCESSOR' | 'MERCHANT_OF_RECORD' | null;
   externalAccountId: string | null;
+  accountName: string | null;
+  livemode: boolean | null;
+  // CREATED: the instance registered the webhook endpoint itself. MANUAL: the admin gave its
+  // signing secret.
+  webhookSource: 'CREATED' | 'MANUAL' | null;
 }
 
-// The body of PUT /v1/admin/billing/provider: the connection's key and its write-only secrets.
-export interface BillingProviderInput {
+// The body of PUT /v1/admin/billing/provider (ADR-016): one key, and either the public base URL
+// the instance registers its webhook endpoint under, or the signing secret of one made by hand.
+// The API names the connection itself.
+export type BillingProviderInput = { provider: string; apiSecret: string } & (
+  | { publicBaseUrl: string }
+  | { webhookSecret: string }
+);
+
+export type PaymentPermissionAccess = 'read' | 'write';
+
+// One provider configuration, as GET /v1/admin/billing/provider-configurations lists it: the
+// active one, disconnected ones still serving their customers, and retired ones.
+export interface PaymentConnection {
+  id: string;
   key: string;
+  status: 'ACTIVE' | 'DISCONNECTED' | 'RETIRED';
+  webhookPath: string;
   provider: string;
-  apiSecret: string;
-  webhookSecret: string;
+  externalAccountId: string;
+  accountName: string | null;
+  livemode: boolean;
+  webhookSource: 'CREATED' | 'MANUAL';
+  // The relations still using it: it retires at zero.
+  usage: { subscriptions: number; checkouts: number };
+  createdAt: string;
+  deactivatedAt: string | null;
+  retiredAt: string | null;
+}
+
+// A retirement's answer: whether the endpoint the instance created is left at the provider,
+// because the key was already revoked there.
+export interface RetiredPaymentConnection extends PaymentConnection {
+  webhookEndpointLeft: boolean;
 }
 
 // A catalog price, as the admin catalog answers it (libs/domains/catalog, catalog.schemas.ts):

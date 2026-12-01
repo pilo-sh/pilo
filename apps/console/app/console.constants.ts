@@ -24,6 +24,7 @@ import type {
   ApiKeyState,
   CheckState,
   BillingUrlField,
+  PaymentPermissionAccess,
   BuiltInProviderType,
   CancellationTiming,
   OAuthProviderField,
@@ -144,6 +145,7 @@ export const ADMIN_API = {
   identitySettings: '/v1/admin/identity/settings',
   oauthProviders: '/v1/admin/identity/oauth-providers',
   billingProvider: '/v1/admin/billing/provider',
+  paymentConnections: '/v1/admin/billing/provider-configurations',
   billingPrices: '/v1/admin/billing/prices',
   webhookEvents: '/v1/admin/billing/webhook-events',
   billingSettings: '/v1/admin/billing/settings',
@@ -278,6 +280,8 @@ const MANAGE_CUSTOMERS: readonly string[] = ['accountAccessEdit', 'commerceEdit'
 const MANAGE_GROWTH: readonly string[] = ['earlyAccessEdit', 'contactEdit'];
 const MANAGE_PAYMENTS: readonly string[] = [
   'paymentConnect',
+  'paymentDisconnect',
+  'paymentRetire',
   'paymentPriceLink',
   'billingSettingsEdit',
 ];
@@ -327,6 +331,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PROVIDER_CREDENTIALS_REJECTED: 'errors.paymentCredentialsRejected',
   PROVIDER_UNAVAILABLE: 'errors.paymentProviderUnavailable',
   CONFIGURATION_KEY_TAKEN: 'errors.paymentKeyTaken',
+  CONFIGURATION_ACTIVE: 'errors.paymentConfigurationActive',
+  CONFIGURATION_IN_USE: 'errors.paymentConfigurationInUse',
   BILLING_NOT_CONFIGURED: 'errors.billingNotConfigured',
   OFFER_KEY_TAKEN: 'errors.offerKeyTaken',
   OFFER_GROUP_NOT_FOUND: 'errors.offerGroupNotFound',
@@ -626,10 +632,21 @@ export const PAYMENT_TABS: readonly PageTab[] = [
 // shows by its id.
 export const BILLING_PROVIDER_NAMES: Readonly<Record<string, string>> = { stripe: 'Stripe' };
 
-// The API's rule for a connection's key (libs/domains/billing, CONFIGURATION_KEY_PATTERN): it
-// names the connection in its webhook address.
-export const PAYMENT_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,49}$/;
 export const PAYMENT_SECRET_MAX_LENGTH = 500;
+export const PAYMENT_BASE_URL_MAX_LENGTH = 500;
+
+// The access each permission a restricted Stripe key needs (docs/BILLING.md § 7): the API names
+// the missing ones in details.permissions, the level depends on the name only.
+export const PAYMENT_PERMISSION_ACCESS: Readonly<Record<string, PaymentPermissionAccess>> = {
+  account: 'read',
+  prices: 'read',
+  customers: 'write',
+  checkout_sessions: 'write',
+  subscriptions: 'write',
+  subscription_schedules: 'write',
+  customer_portal: 'write',
+  webhook_endpoints: 'write',
+};
 // Where a connection receives its provider's events, on the instance's own host.
 export const PAYMENT_WEBHOOK_PREFIX = '/v1/billing/webhooks';
 

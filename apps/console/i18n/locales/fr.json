@@ -238,7 +238,9 @@
     "profileTaken": "Ce profil est déjà dans la liste.",
     "profileNotFound": "Ce profil n’est plus dans la liste.",
     "topicTaken": "Ce sujet est déjà dans la liste.",
-    "topicNotFound": "Ce sujet n’est plus dans la liste."
+    "topicNotFound": "Ce sujet n’est plus dans la liste.",
+    "paymentConfigurationActive": "Déconnectez ce compte avant de le retirer.",
+    "paymentConfigurationInUse": "Des clients utilisent encore ce compte : retirez-le quand leurs abonnements et checkouts seront terminés."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -719,50 +721,48 @@
     "connected": "Connecté",
     "notConnected": "Non connecté",
     "connect": "Connecter {provider}",
-    "switch": "Changer de compte",
     "modes": {
       "PAYMENT_PROCESSOR": "Prestataire de paiement : vous êtes le vendeur, {provider} encaisse les paiements.",
       "MERCHANT_OF_RECORD": "Marchand officiel : {provider} vend en votre nom et gère les taxes."
     },
-    "connection": "Nom de la connexion",
     "account": "Compte {provider}",
     "webhook": "Adresse du webhook",
     "copy": "Copier",
     "copied": "Copié",
-    "secrets": "Secrets",
-    "secretsStored": "Enregistrés, jamais affichés",
-    "switchNote": "Changer de compte crée une nouvelle connexion pour les nouveaux paiements. Les clients qui paient déjà gardent la leur. Pour changer un secret, passez à une nouvelle connexion avec les nouveaux secrets.",
+    "secrets": "Clé {provider}",
+    "secretsStored": "Enregistrée, jamais affichée",
     "sheet": {
       "title": "Connecter {provider}",
-      "switchTitle": "Changer de compte {provider}",
-      "lead": "Trois étapes. Les secrets sont envoyés une fois et plus jamais affichés.",
+      "lead": "Envoyée une fois, plus jamais affichée.",
       "close": "Fermer",
-      "nameStep": "Nommez cette connexion",
-      "key": "Nom de la connexion",
-      "keyHint": "En minuscules, dans l'adresse du webhook. Il ne change plus.",
-      "keyHolder": "nom",
-      "webhookStep": "Ajoutez un endpoint de webhook dans {provider}",
-      "webhookHint": "L'adresse de cette instance telle que vous l'atteignez : prenez celle de vos applications si elle diffère.",
-      "secretsStep": "Collez les secrets",
       "apiSecret": "Clé secrète",
       "webhookSecret": "Secret de signature du webhook",
-      "rejected": "{provider} a refusé cette clé secrète",
+      "rejected": "{provider} a refusé cette clé",
       "rejectedLead": "Vérifiez qu'elle a été copiée en entier et qu'elle appartient au bon compte.",
       "cancel": "Annuler",
-      "submit": "Vérifier et connecter"
+      "submit": "Vérifier et connecter",
+      "replaceTitle": "Remplacer la clé {provider}",
+      "advanced": "Avancé",
+      "baseUrl": "Adresse de base du webhook",
+      "baseUrlHint": "{provider} envoie ici les événements de paiement. Préremplie avec l'adresse de cette console : changez-la si vos applications joignent l'API par un autre hôte.",
+      "manual": "Saisir moi-même le secret de signature du webhook",
+      "manualHint": "Pour une instance que {provider} ne peut pas joindre, comme localhost. L'instance ne crée alors aucun endpoint dans {provider}.",
+      "insufficient": "Il manque des permissions à cette clé",
+      "insufficientLead": "Ajoutez-les à la clé restreinte dans {provider}, puis vérifiez à nouveau :",
+      "urlRejected": "{provider} ne peut pas envoyer d’événements à cette adresse",
+      "urlRejectedLead": "{provider} a refusé l'adresse de base du webhook, en général parce qu'elle n'est pas joignable depuis internet. Utilisez une adresse publique, ou activez « Saisir moi-même le secret de signature du webhook » ci-dessus."
     },
     "providers": {
       "stripe": {
-        "webhookWhere": "Dans Stripe › Developers › Webhooks, ajoutez un endpoint avec cette adresse :",
-        "apiSecretHint": "Stripe › Developers › API keys. Une clé restreinte convient.",
-        "apiSecretHolder": "sk_live_…",
-        "webhookSecretHint": "Affiché par Stripe une fois l'endpoint de l'étape 2 créé.",
-        "webhookSecretHolder": "whsec_…"
+        "apiSecretHint": "Dans Stripe › Developers › API keys, créez une clé restreinte avec les permissions listées dans la documentation.",
+        "apiSecretHolder": "rk_live_…",
+        "webhookSecretHint": "Affiché par stripe listen, ou par Stripe sur l'endpoint que vous avez créé.",
+        "webhookSecretHolder": "whsec_…",
+        "apiSecret": "Clé restreinte"
       },
       "default": {
-        "webhookWhere": "Dans votre compte {provider}, ajoutez un endpoint de webhook avec cette adresse :",
         "apiSecretHint": "Votre clé d'API secrète chez {provider}.",
-        "webhookSecretHint": "Affiché par {provider} une fois l'endpoint de l'étape 2 créé."
+        "webhookSecretHint": "Affiché par {provider} sur l'endpoint que vous avez créé."
       }
     },
     "prices": {
@@ -861,6 +861,71 @@
       },
       "save": "Enregistrer",
       "saved": "Enregistré."
+    },
+    "replace": "Remplacer la clé",
+    "replaceNote": "Remplacer la clé par celle d'un autre compte {provider} change le compte des nouveaux paiements. Les clients qui paient déjà gardent leur compte actuel.",
+    "mode": "Mode",
+    "live": "Live",
+    "test": "Test",
+    "webhookEndpoint": "Endpoint du webhook",
+    "webhookSources": {
+      "CREATED": "Créé dans {provider} par cette instance",
+      "MANUAL": "Secret de signature saisi à la main"
+    },
+    "permissions": {
+      "account": "Compte",
+      "prices": "Prix",
+      "customers": "Clients",
+      "checkout_sessions": "Sessions de paiement",
+      "subscriptions": "Abonnements",
+      "subscription_schedules": "Planifications d'abonnement",
+      "customer_portal": "Portail client",
+      "webhook_endpoints": "Endpoints de webhook"
+    },
+    "access": {
+      "read": "{permission} (lecture)",
+      "write": "{permission} (écriture)"
+    },
+    "disconnect": {
+      "action": "Déconnecter",
+      "title": "Déconnecter {provider} ?",
+      "stops": "Les nouveaux paiements s'arrêtent : les checkouts sont refusés jusqu'à ce que {provider} soit reconnecté.",
+      "keeps": "Les clients qui paient déjà gardent leur abonnement sur ce compte {provider}. Renouvellements, changements d'offre, annulations et portail client continuent de fonctionner : la clé et l'endpoint du webhook restent.",
+      "cancel": "Annuler",
+      "submit": "Déconnecter"
+    },
+    "previous": {
+      "title": "Connexions précédentes",
+      "lead": "Les comptes {provider} que cette instance a utilisés. Une connexion peut être retirée quand plus aucun abonnement ni checkout ne l'utilise : l'instance supprime alors son endpoint de webhook et oublie la clé.",
+      "account": "Compte",
+      "mode": "Mode",
+      "status": "Statut",
+      "usedBy": "Encore utilisé par",
+      "disconnected": "Déconnecté",
+      "actions": "Actions",
+      "state": {
+        "DISCONNECTED": "Déconnecté",
+        "RETIRED": "Retiré"
+      },
+      "subscriptions": "{count} abonnement | {count} abonnements",
+      "checkouts": "{count} checkout | {count} checkouts",
+      "retireLater": "À retirer quand ils seront terminés",
+      "nothing": "Rien",
+      "retiredOn": "{date} · retiré le {retired}"
+    },
+    "retire": {
+      "action": "Retirer",
+      "title": "Retirer {account} ?",
+      "whatCreated": "Cette instance supprime son endpoint de webhook dans {provider} et oublie la clé de {id}. Plus rien n'utilise cette connexion.",
+      "whatManual": "Cette instance oublie la clé de {id}. Plus rien n'utilise cette connexion.",
+      "undone": "Irréversible. Pour réutiliser ce compte {provider}, connectez-le avec une nouvelle clé.",
+      "inUse": "Encore utilisé par {usage} : retirez-le quand ils seront terminés.",
+      "cancel": "Annuler",
+      "submit": "Retirer",
+      "done": "Connexion retirée",
+      "leftTitle": "{account} est retiré. Il reste une étape dans {provider}.",
+      "leftLead": "La clé était déjà révoquée dans {provider} : cette instance n'a pas pu supprimer son endpoint de webhook. Supprimez-le vous-même dans {provider} › Developers › Webhooks :",
+      "dismiss": "Fermer"
     }
   },
   "memberRoles": {
