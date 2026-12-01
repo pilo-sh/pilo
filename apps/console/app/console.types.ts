@@ -1038,9 +1038,17 @@ export interface SalesSubscription extends Omit<CustomerSubscription, 'organizat
   renewsAt: string | null;
   graceEndsAt: string | null;
 }
+// A purchase as GET /v1/admin/sales/purchases lists it: BILLING ones were paid through the payment
+// provider and are refunded there; AUTONOMOUS ones are refunded in the console.
+export interface SalesPurchase extends Omit<CustomerPurchase, 'organizationId'> {
+  organization: SalesSubscription['organization'];
+  management: 'AUTONOMOUS' | 'BILLING';
+}
+export type SalesPurchaseCounts = Record<PurchaseStatus, number> & { purchasedRecently: number };
 export type SalesSubscriptionCounts = Record<SalesSubscriptionStatus, number> & {
   endedRecently: number;
 };
+export type PurchaseStatus = 'completed' | 'refunded';
 export interface CustomerPurchase {
   id: string;
   organizationId: string;
@@ -1048,7 +1056,7 @@ export interface CustomerPurchase {
   revision: number;
   price: CatalogPrice;
   quantity: number;
-  status: 'completed' | 'refunded';
+  status: PurchaseStatus;
   purchasedAt: string;
   refundedAt: string | null;
 }

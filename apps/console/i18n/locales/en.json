@@ -52,7 +52,8 @@
       "customerOrganizations": "Organizations",
       "earlyAccess": "Early access",
       "contact": "Contact",
-      "salesSubscriptions": "Subscriptions"
+      "salesSubscriptions": "Subscriptions",
+      "salesPurchases": "Purchases"
     }
   },
   "overview": {
@@ -2039,6 +2040,38 @@
       "graceEnds": "Grace ends {date}",
       "ends": "Ends {date}",
       "ended": "Ended {date}",
+      "newestFirst": "Newest first."
+    },
+    "purchases": {
+      "title": "Purchases",
+      "lead": "Every one-time purchase on this instance, all organizations together.",
+      "cards": {
+        "purchasedRecently": "Purchases · 30 days",
+        "completed": "Completed",
+        "refunded": "Refunded"
+      },
+      "statusFilter": "Filter by status",
+      "status": {
+        "all": "All",
+        "completed": "Completed",
+        "refunded": "Refunded"
+      },
+      "offer": "Offer",
+      "allOffers": "All offers",
+      "search": "Search organization",
+      "find": "Search",
+      "searchInvalid": "Type an organization id, an email address or part of a name.",
+      "none": "No purchase yet. They appear here when an organization buys a one-time offer, from the console or through payments.",
+      "noMatch": "No purchase matches these filters.",
+      "columns": {
+        "organization": "Organization",
+        "item": "Item",
+        "amount": "Amount",
+        "status": "Status",
+        "date": "Date",
+        "action": "Action"
+      },
+      "paidByProvider": "Refund at the payment provider",
       "newestFirst": "Newest first."
     }
   }

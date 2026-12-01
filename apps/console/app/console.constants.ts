@@ -18,6 +18,7 @@ import {
 } from '@lucide/vue';
 import type {
   LedgerKind,
+  PurchaseStatus,
   SalesSubscriptionStatus,
   AccountAccess,
   AdminRole,
@@ -79,6 +80,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   customerOrganizationCredits: '/customers/organizations/:organization/credits',
   customerOrganizationLedger: '/customers/organizations/:organization/ledger',
   salesSubscriptions: '/sales/subscriptions',
+  salesPurchases: '/sales/purchases',
   offers: '/offers',
   offerNew: '/offers/new',
   offer: '/offers/:offer',
@@ -168,6 +170,7 @@ export const ADMIN_API = {
   organizations: '/v1/admin/organizations',
   subscriptions: '/v1/admin/subscriptions',
   salesSubscriptions: '/v1/admin/sales/subscriptions',
+  salesPurchases: '/v1/admin/sales/purchases',
   purchases: '/v1/admin/purchases',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
@@ -393,7 +396,10 @@ export const CONSOLE_NAV: readonly NavEntryDefinition[] = [
   {
     id: 'sales',
     icon: Wallet,
-    items: [{ id: 'salesSubscriptions', route: 'salesSubscriptions' }],
+    items: [
+      { id: 'salesSubscriptions', route: 'salesSubscriptions' },
+      { id: 'salesPurchases', route: 'salesPurchases' },
+    ],
   },
   {
     id: 'offers',
@@ -855,6 +861,13 @@ export const SALES_SUBSCRIPTION_STATUSES: readonly SalesSubscriptionStatus[] = [
   'ending',
   'ended',
 ];
+// A purchase's status (libs/domains/catalog, PURCHASE_STATUSES), in the order of its chips, and
+// its pill.
+export const SALES_PURCHASE_STATUSES: readonly PurchaseStatus[] = ['completed', 'refunded'];
+export const SALES_PURCHASE_TONES: Readonly<Record<PurchaseStatus, StatusTone>> = {
+  completed: 'success',
+  refunded: 'neutral',
+};
 export const SALES_SUBSCRIPTION_TONES: Readonly<Record<SalesSubscriptionStatus, StatusTone>> = {
   active: 'success',
   past_due: 'danger',

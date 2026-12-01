@@ -10,7 +10,7 @@ import type { ApiOutcome, CustomerPurchase } from '~/console.types';
 
 // Refunds a purchase: what it gives stops; no money moves.
 const props = defineProps<{
-  purchase: CustomerPurchase;
+  purchase: Pick<CustomerPurchase, 'id' | 'offer'>;
   refund: (id: string) => Promise<ApiOutcome<CustomerPurchase>>;
 }>();
 const emit = defineEmits<{ close: [] }>();
