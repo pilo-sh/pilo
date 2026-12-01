@@ -30,6 +30,8 @@ const configuration = (id: string) =>
     now,
   });
 
+const ids = (checkouts: Checkout[]) => checkouts.map((checkout) => checkout.toState().id);
+
 describe('billing persistence', () => {
   const admin = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
   const restrictedPool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
@@ -312,6 +314,59 @@ describe('billing persistence', () => {
     await expect(
       sales.forOrganization('org_b', (organization) => organization.findAction('bsa_1')),
     ).resolves.toBeNull();
+  });
+
+  it('reads checkouts across organizations for the admin’s Sales list', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const sales = new PostgresSalesStore(db);
+    const open = (id: string, organizationId: string) =>
+      Checkout.open({
+        id,
+        organizationId,
+        providerConfigurationId: 'bpc_a',
+        accountId: 'usr_ada',
+        mode: 'payment',
+        sale: {
+          catalogPriceId: 'prc_pack',
+          offerRevisionId: 'orv_pack_1',
+          offerName: 'Pack',
+          externalPriceId: 'price_pack',
+          amount: 2000,
+          currency: 'EUR',
+          quantity: 1,
+        },
+        now,
+      });
+    const failed = open('chk_2', 'org_b');
+    failed.abandoned(now);
+    for (const checkout of [open('chk_1', 'org_a'), failed, open('chk_3', 'org_a')]) {
+      await sales.forOrganization(checkout.toState().organizationId, (organization) =>
+        organization.insertCheckout(checkout),
+      );
+    }
+    expect(ids(await sales.salesCheckouts({ limit: 10 }))).toEqual(['chk_3', 'chk_2', 'chk_1']);
+    expect(ids(await sales.salesCheckouts({ limit: 10, before: 'chk_3' }))).toEqual([
+      'chk_2',
+      'chk_1',
+    ]);
+    expect(ids(await sales.salesCheckouts({ limit: 10, status: 'FAILED' }))).toEqual(['chk_2']);
+    expect(ids(await sales.salesCheckouts({ limit: 10, organizationIds: ['org_a'] }))).toEqual([
+      'chk_3',
+      'chk_1',
+    ]);
+    expect(await sales.salesCheckouts({ limit: 10, organizationIds: [] })).toEqual([]);
+    await expect(sales.salesCheckoutCounts({})).resolves.toEqual({
+      pending: 2,
+      paid: 0,
+      failed: 1,
+      expired: 0,
+    });
+    await expect(sales.salesCheckoutCounts({ organizationIds: ['org_b'] })).resolves.toEqual({
+      pending: 0,
+      paid: 0,
+      failed: 1,
+      expired: 0,
+    });
   });
 
   it('isolates billing customers per organization', async () => {

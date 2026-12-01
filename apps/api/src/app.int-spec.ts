@@ -4301,6 +4301,38 @@ describe('Platform API', () => {
         'CHECKOUT_UPDATED',
         'CHECKOUT_UPDATED',
       ]);
+
+      // The admin's Sales list of checkouts, across organizations.
+      const sales = await http()
+        .get('/v1/admin/sales/checkouts')
+        .query({ q: z.organizationId })
+        .set(admin)
+        .expect(200);
+      expect(sales.body.counts).toEqual({ pending: 0, paid: 1, failed: 0, expired: 0 });
+      expect(sales.body.pageInfo).toEqual({ nextCursor: null });
+      expect(sales.body.items).toEqual([
+        expect.objectContaining({
+          id: created.body.id,
+          status: 'PAID',
+          offerName: '5 000 credits',
+          amount: 2000,
+          currency: 'EUR',
+          externalSessionId: 'cs_test_1',
+          externalPaymentId: 'pi_test_1',
+          organization: expect.objectContaining({ id: z.organizationId, name: 'Ines' }),
+        }),
+      ]);
+      expect(sales.body.items[0].url).toBeUndefined();
+      expect(sales.body.items[0].organizationId).toBeUndefined();
+      const pending = await http()
+        .get('/v1/admin/sales/checkouts?status=PENDING')
+        .query({ q: z.organizationId })
+        .set(admin)
+        .expect(200);
+      expect(pending.body.items).toEqual([]);
+      await http().get('/v1/admin/sales/checkouts?status=OPEN').set(admin).expect(400);
+      await http().get('/v1/admin/sales/checkouts?cursor=pur_x').set(admin).expect(400);
+      await http().get('/v1/admin/sales/checkouts').set(z.owner.as()).expect(401);
     });
 
     // Stripe renews, on the plan its schedule planned for the new period if any; `invoice` is the

@@ -1,6 +1,8 @@
-import { and, asc, eq, isNotNull, min, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, lt, min, type SQL, sql } from 'drizzle-orm';
 import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
 import type {
+  CheckoutSalesCounts,
+  CheckoutSalesCriteria,
   OrganizationSales,
   PastDueSubscription,
   SalesStore,
@@ -94,6 +96,43 @@ export class PostgresSalesStore implements SalesStore {
           ]
         : [],
     );
+  }
+
+  salesCheckouts(criteria: CheckoutSalesCriteria): Promise<Checkout[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(billingCheckouts)
+        .where(
+          and(
+            checkoutScope(criteria),
+            criteria.status === undefined
+              ? undefined
+              : eq(billingCheckouts.status, criteria.status),
+            criteria.before === undefined ? undefined : lt(billingCheckouts.id, criteria.before),
+          ),
+        )
+        .orderBy(desc(billingCheckouts.id))
+        .limit(criteria.limit);
+      return rows.map((row) => Checkout.restore(row));
+    });
+  }
+
+  salesCheckoutCounts(
+    scope: Pick<CheckoutSalesCriteria, 'organizationIds'>,
+  ): Promise<CheckoutSalesCounts> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const [row] = await tx
+        .select({
+          pending: counted(eq(billingCheckouts.status, 'PENDING')),
+          paid: counted(eq(billingCheckouts.status, 'PAID')),
+          failed: counted(eq(billingCheckouts.status, 'FAILED')),
+          expired: counted(eq(billingCheckouts.status, 'EXPIRED')),
+        })
+        .from(billingCheckouts)
+        .where(checkoutScope(scope));
+      return row ?? { pending: 0, paid: 0, failed: 0, expired: 0 };
+    });
   }
 
   async organizationOfSession(
@@ -272,6 +311,20 @@ export class PostgresSalesStore implements SalesStore {
       },
     };
   }
+}
+
+function counted(condition: SQL) {
+  return sql<number>`(count(*) filter (where ${condition}))::int`;
+}
+
+// The organizations a Sales list of checkouts is restricted to: none for an empty search.
+function checkoutScope(scope: Pick<CheckoutSalesCriteria, 'organizationIds'>): SQL | undefined {
+  if (scope.organizationIds === undefined) {
+    return undefined;
+  }
+  return scope.organizationIds.length === 0
+    ? sql`false`
+    : inArray(billingCheckouts.organizationId, scope.organizationIds);
 }
 
 // The pending change is stored as jsonb: its date as an ISO string.

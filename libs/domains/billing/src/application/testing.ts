@@ -36,6 +36,9 @@ import { WebhookEvent } from '../domain/webhook-event.js';
 import type {
   BillingProvider,
   BillingProvidersRegistry,
+  CheckoutSalesCriteria,
+  CustomerDirectory,
+  CustomerLabel,
   BillingSettingsRepository,
   CatalogPrices,
   CatalogFulfilment,
@@ -637,6 +640,33 @@ export class InMemorySales implements SalesStore {
     });
   }
 
+  async salesCheckouts(criteria: CheckoutSalesCriteria) {
+    return [...this.checkouts.values()]
+      .filter(
+        (checkout) =>
+          inCheckoutScope(checkout, criteria) &&
+          (criteria.status === undefined || checkout.status === criteria.status) &&
+          (criteria.before === undefined || checkout.id < criteria.before),
+      )
+      .toSorted((a, b) => (a.id < b.id ? 1 : -1))
+      .slice(0, criteria.limit)
+      .map((checkout) => Checkout.restore(checkout));
+  }
+
+  async salesCheckoutCounts(scope: Pick<CheckoutSalesCriteria, 'organizationIds'>) {
+    const scoped = [...this.checkouts.values()].filter((checkout) =>
+      inCheckoutScope(checkout, scope),
+    );
+    const count = (status: CheckoutState['status']) =>
+      scoped.filter((checkout) => checkout.status === status).length;
+    return {
+      pending: count('PENDING'),
+      paid: count('PAID'),
+      failed: count('FAILED'),
+      expired: count('EXPIRED'),
+    };
+  }
+
   async organizationOfSession(configurationId: string, sessionId: string) {
     return (
       [...this.checkouts.values()].find(
@@ -645,6 +675,37 @@ export class InMemorySales implements SalesStore {
           checkout.externalSessionId === sessionId,
       )?.organizationId ?? null
     );
+  }
+}
+
+function inCheckoutScope(
+  checkout: CheckoutState,
+  scope: Pick<CheckoutSalesCriteria, 'organizationIds'>,
+): boolean {
+  return (
+    scope.organizationIds === undefined || scope.organizationIds.includes(checkout.organizationId)
+  );
+}
+
+// Organizations by id: a search finds an id, an owner's email or part of a name.
+export class FakeCustomerDirectory implements CustomerDirectory {
+  constructor(readonly organizations: CustomerLabel[] = []) {}
+
+  async search(query: string, limit: number) {
+    const needle = query.toLowerCase();
+    return this.organizations
+      .filter(
+        (organization) =>
+          organization.id === query ||
+          organization.ownerEmail === needle ||
+          (organization.name ?? '').toLowerCase().includes(needle),
+      )
+      .slice(0, limit)
+      .map((organization) => organization.id);
+  }
+
+  async labels(organizationIds: string[]) {
+    return this.organizations.filter((organization) => organizationIds.includes(organization.id));
   }
 }
 

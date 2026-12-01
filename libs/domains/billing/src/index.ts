@@ -4,6 +4,7 @@ export {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_FULFILMENT,
   BILLING_CATALOG_SALES,
+  BILLING_CUSTOMER_DIRECTORY,
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
 } from './application/billing.constants.js';
@@ -14,6 +15,8 @@ export type {
   CatalogChange as BillingCatalogChange,
   CatalogSale as BillingCatalogSale,
   CatalogSales as BillingCatalogSales,
+  CustomerDirectory as BillingCustomerDirectory,
+  CustomerLabel as BillingCustomerLabel,
   OrganizationDirectory as BillingOrganizationDirectory,
   PastDueSubscription as BillingPastDueSubscription,
   PersonResolver as BillingPersonResolver,

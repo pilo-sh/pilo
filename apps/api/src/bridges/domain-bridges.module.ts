@@ -4,6 +4,7 @@ import { DataModule, FindUsableCollections } from '@pilo/data';
 import {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_SALES,
+  BILLING_CUSTOMER_DIRECTORY,
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
   ListPastDueSubscriptions,
@@ -159,6 +160,10 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
       inject: [ListOrganizations],
     },
     {
+      provide: BILLING_CUSTOMER_DIRECTORY,
+      useExisting: CATALOG_CUSTOMER_DIRECTORY,
+    },
+    {
       provide: CATALOG_PAYMENT_HEALTH,
       useFactory: (listPastDue: ListPastDueSubscriptions) => new BillingPaymentHealth(listPastDue),
       inject: [ListPastDueSubscriptions],
@@ -233,6 +238,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     BILLING_CATALOG_SALES,
     BILLING_PERSON_RESOLVER,
     BILLING_ORGANIZATION_DIRECTORY,
+    BILLING_CUSTOMER_DIRECTORY,
   ],
 })
 export class DomainBridgesModule {}

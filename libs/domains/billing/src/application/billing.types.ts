@@ -7,6 +7,7 @@ import type {
   BillingCustomerState,
   BillingProviderName,
   CheckoutMode,
+  CheckoutStatus,
   ProviderSubscription,
   ComparablePrice,
   ProviderCheckout,
@@ -119,6 +120,43 @@ export interface PastDueSubscription {
   graceEndsAt: Date | null;
 }
 
+// The admin's Sales list of checkouts: across organizations, newest first.
+export interface CheckoutSalesCriteria {
+  status?: CheckoutStatus;
+  // Restricted to these organizations (a search); none matches an empty list.
+  organizationIds?: string[];
+  // Older than this checkout id (the cursor).
+  before?: string;
+  limit: number;
+}
+
+export interface CheckoutSalesCounts {
+  pending: number;
+  paid: number;
+  failed: number;
+  expired: number;
+}
+
+export interface ListSalesCheckoutsInput {
+  status?: CheckoutStatus;
+  // Finds organizations like the admin organizations list.
+  query?: string;
+  before?: string;
+  limit?: number;
+}
+
+export interface SalesCheckoutView {
+  checkout: Checkout;
+  organization: CustomerLabel;
+}
+
+export interface SalesCheckoutPage {
+  items: SalesCheckoutView[];
+  next: string | null;
+  // For the same search, whatever the status filter.
+  counts: CheckoutSalesCounts;
+}
+
 export interface SalesStore {
   forOrganization<T>(
     organizationId: string,
@@ -131,6 +169,11 @@ export interface SalesStore {
   ): Promise<string | null>;
   // Cross-organization read for the admin: every past due subscription known to the catalog.
   pastDueSubscriptions(): Promise<PastDueSubscription[]>;
+  // Cross-organization reads for the admin's Sales list of checkouts.
+  salesCheckouts(criteria: CheckoutSalesCriteria): Promise<Checkout[]>;
+  salesCheckoutCounts(
+    scope: Pick<CheckoutSalesCriteria, 'organizationIds'>,
+  ): Promise<CheckoutSalesCounts>;
   // Cross-organization read for the worker, which only knows the provider's session.
   organizationOfSession(
     providerConfigurationId: string,
@@ -301,6 +344,22 @@ export interface Person {
 
 export interface PersonResolver {
   resolve(sessionToken: string): Promise<Person | null>;
+}
+
+// How the admin's Sales list names an organization.
+export interface CustomerLabel {
+  id: string;
+  // null for a PERSONAL organization.
+  name: string | null;
+  ownerEmail: string | null;
+}
+
+// The organizations domain, for the admin's Sales list of checkouts (apps/api bridge).
+export interface CustomerDirectory {
+  // Ids of the organizations a query finds (an id, an owner's email or part of a name), at most
+  // `limit`.
+  search(query: string, limit: number): Promise<string[]>;
+  labels(organizationIds: string[]): Promise<CustomerLabel[]>;
 }
 
 export interface OrganizationDirectory {
