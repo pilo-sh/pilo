@@ -218,7 +218,7 @@ export function ProviderFields({
         </FormRow>
         <div className="flex flex-col gap-0.5 rounded-md bg-muted px-3 py-2.5">
           <p className="text-sm font-medium">{t(`identity.provider.register.${type}.title`)}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-foreground-secondary">
             {t(`identity.provider.register.${type}.where`)} {t('identity.provider.registerExact')}
           </p>
         </div>
@@ -246,7 +246,7 @@ export function ProviderFields({
           <span id="provider-offer" className="text-sm font-medium">
             {t('identity.provider.offer')}
           </span>
-          <span id="provider-offer-hint" className="text-xs text-muted-foreground">
+          <span id="provider-offer-hint" className="text-xs text-foreground-secondary">
             {t('identity.provider.offerHint')}
           </span>
         </div>

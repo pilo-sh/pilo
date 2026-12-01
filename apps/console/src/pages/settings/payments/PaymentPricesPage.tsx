@@ -67,7 +67,7 @@ export function PaymentPricesPage() {
       cell: (row) => (
         <div className="flex flex-col gap-0.5">
           <span className="font-medium">{row.offerName}</span>
-          <span className="font-mono text-xs text-muted-foreground">{row.offerKey}</span>
+          <span className="font-mono text-xs text-foreground-secondary">{row.offerKey}</span>
         </div>
       ),
     },
@@ -77,7 +77,7 @@ export function PaymentPricesPage() {
       cell: (row) => (
         <div className="flex flex-col gap-0.5">
           <span className="font-medium">{priceLabel(t, locale, row.price)}</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-foreground-secondary">
             {row.marketName ?? t('payments.prices.defaultMarket')}
           </span>
         </div>
@@ -138,6 +138,7 @@ export function PaymentPricesPage() {
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="text-destructive hover:text-destructive"
                       onClick={() => {
                         unlink.reset();
                         setUnlinking(row);
@@ -166,7 +167,7 @@ export function PaymentPricesPage() {
         <>
           {provider.data &&
             (connected ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-foreground-secondary">
                 {t('payments.prices.lead', { provider: name })}
               </p>
             ) : (
@@ -190,7 +191,7 @@ export function PaymentPricesPage() {
             }}
           />
           {connected && (
-            <p className="text-sm text-muted-foreground">
+            <p className="-mt-3 text-[13px] text-foreground-secondary">
               {t('payments.prices.note', { provider: name })}
             </p>
           )}

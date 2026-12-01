@@ -122,7 +122,7 @@ export function ApiKeyCreateSheet({
                   />
                   <label htmlFor={id} className="flex min-w-0 cursor-pointer flex-col gap-0.5">
                     <span className="font-mono text-xs">{scope}</span>
-                    <span id={`${id}-hint`} className="text-xs text-muted-foreground">
+                    <span id={`${id}-hint`} className="text-xs text-foreground-secondary">
                       {t(`apiKeyNew.scopeHints.${scope.replace('.', '_')}`)}
                     </span>
                   </label>

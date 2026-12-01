@@ -26,7 +26,7 @@ export function OrganizationSettingsForm({
   };
 
   return (
-    <form onSubmit={submit} className="flex max-w-3xl flex-col gap-5">
+    <form onSubmit={submit} className="flex flex-col gap-5">
       <OrganizationKindsCard
         form={form.organization}
         onToggle={form.toggleKind}
@@ -64,9 +64,15 @@ export function OrganizationSettingsForm({
                 </div>
               ),
           )}
-          <div className="flex items-center justify-end gap-3">
+          {/* The page's one Save stays in reach under the four cards. */}
+          <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-border bg-background/95 px-1 py-3 backdrop-blur-sm">
+            {form.dirty && (
+              <span className="mr-auto text-[13px] text-foreground-secondary" role="status">
+                {t('organizations.unsaved')}
+              </span>
+            )}
             {form.saved && !form.dirty && (
-              <span className="text-sm text-muted-foreground" role="status">
+              <span className="text-sm text-foreground-secondary" role="status">
                 {t('patterns.saved')}
               </span>
             )}

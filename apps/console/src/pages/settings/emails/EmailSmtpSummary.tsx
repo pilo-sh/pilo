@@ -3,6 +3,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@shadcnstack/react/components/card';
@@ -42,12 +43,20 @@ export function EmailSmtpSummary({
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <CardTitle>{t('emails.smtp.title')}</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>{t('emails.smtp.title')}</CardTitle>
+            <StatusBadge tone="success">{t('emails.configured')}</StatusBadge>
+          </div>
           <CardDescription className="break-all">{server}</CardDescription>
         </div>
-        <StatusBadge tone="success">{t('emails.configured')}</StatusBadge>
+        {onEdit && (
+          <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+            <Pencil aria-hidden="true" />
+            {t('emails.edit')}
+          </Button>
+        )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent>
         <FactList
           items={[
             { label: t('emails.sender.title'), value: from },
@@ -57,24 +66,16 @@ export function EmailSmtpSummary({
             },
           ]}
         />
-        {(onEdit || settings.updatedAt) && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {onEdit && (
-              <Button type="button" variant="outline" size="sm" onClick={onEdit}>
-                <Pencil aria-hidden="true" />
-                {t('emails.edit')}
-              </Button>
-            )}
-            {settings.updatedAt && (
-              <span className="text-xs text-muted-foreground">
-                {t('emails.summary.updated', {
-                  date: formatDateTime(locale, settings.updatedAt),
-                })}
-              </span>
-            )}
-          </div>
-        )}
       </CardContent>
+      {settings.updatedAt && (
+        <CardFooter className="border-t border-border">
+          <span className="text-[13px] text-foreground-secondary">
+            {t('emails.summary.updated', {
+              date: formatDateTime(locale, settings.updatedAt),
+            })}
+          </span>
+        </CardFooter>
+      )}
     </Card>
   );
 }

@@ -49,7 +49,7 @@ export function PaymentConnections({
       cell: (connection) => (
         <div className="flex flex-col gap-0.5">
           {connection.accountName && <span className="font-medium">{connection.accountName}</span>}
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="font-mono text-xs text-foreground-secondary">
             {connection.externalAccountId}
           </span>
         </div>
@@ -74,22 +74,22 @@ export function PaymentConnections({
       header: t('payments.previous.usedBy'),
       cell: (connection) =>
         connection.status === 'RETIRED' ? (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-foreground-secondary">—</span>
         ) : inUse(connection.usage) ? (
           <div className="flex flex-col gap-0.5">
             <span>{usageLabel(t, connection.usage)}</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-foreground-secondary">
               {t('payments.previous.retireLater')}
             </span>
           </div>
         ) : (
-          <span className="text-muted-foreground">{t('payments.previous.nothing')}</span>
+          <span className="text-foreground-secondary">{t('payments.previous.nothing')}</span>
         ),
     },
     {
       id: 'ended',
       header: t('payments.previous.disconnected'),
-      cell: (connection) => <span className="text-muted-foreground">{ended(connection)}</span>,
+      cell: (connection) => <span className="text-foreground-secondary">{ended(connection)}</span>,
     },
     {
       id: 'actions',
@@ -100,6 +100,7 @@ export function PaymentConnections({
           <Button
             variant="outline"
             size="sm"
+            className="text-destructive hover:text-destructive"
             disabled={inUse(connection.usage)}
             onClick={() => {
               retire.reset();

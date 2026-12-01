@@ -15,7 +15,7 @@ export function OrganizationSettingsPage() {
   const project = useProjectSettings();
 
   return (
-    <Page title={t('organizations.title')} description={t('organizations.lead')}>
+    <Page width="narrow" title={t('organizations.title')} description={t('organizations.lead')}>
       <QueryState query={organization}>
         {(organizationSettings) => (
           <QueryState query={project}>

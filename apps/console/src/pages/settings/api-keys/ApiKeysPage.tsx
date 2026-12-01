@@ -52,7 +52,9 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
       cell: (key) => (
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate font-medium">{key.name}</span>
-          <span className="truncate font-mono text-xs text-muted-foreground">{key.prefix}…</span>
+          <span className="truncate font-mono text-xs text-foreground-secondary">
+            {key.prefix}…
+          </span>
         </div>
       ),
     },
@@ -69,7 +71,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
             </li>
           ))}
           {key.scopes.length > API_KEY_SCOPES_SHOWN && (
-            <li className="text-xs text-muted-foreground" title={key.scopes.join(', ')}>
+            <li className="text-xs text-foreground-secondary" title={key.scopes.join(', ')}>
               {t('apiKeys.more', { count: key.scopes.length - API_KEY_SCOPES_SHOWN })}
             </li>
           )}
@@ -90,7 +92,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
         key.lastUsedAt ? (
           usedAgo(key.lastUsedAt, locale, now)
         ) : (
-          <span className="text-muted-foreground">{t('apiKeys.never')}</span>
+          <span className="text-foreground-secondary">{t('apiKeys.never')}</span>
         ),
     },
     {
@@ -111,7 +113,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
             <StatusBadge tone={API_KEY_STATE_TONES[state]}>
               {t(`apiKeys.states.${state}`)}
             </StatusBadge>
-            {since && <span className="text-xs text-muted-foreground">{since}</span>}
+            {since && <span className="text-xs text-foreground-secondary">{since}</span>}
           </div>
         );
       },
@@ -126,8 +128,9 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
               apiKeyState(key, now) === 'active' ? (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
+                  className="text-destructive hover:text-destructive"
                   onClick={() => {
                     revoke.reset();
                     setRevoking(key);
@@ -159,7 +162,9 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
           }}
         />
       )}
-      {query.data && <p className="text-xs text-muted-foreground">{t('apiKeys.note')}</p>}
+      {query.data && (
+        <p className="-mt-3 text-[13px] text-foreground-secondary">{t('apiKeys.note')}</p>
+      )}
 
       {writable && (
         <ApiKeyCreateSheet

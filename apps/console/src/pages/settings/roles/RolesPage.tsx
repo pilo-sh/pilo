@@ -8,6 +8,7 @@ import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { PageTabs } from '@/components/patterns/PageTabs';
+import { StatusBadge } from '@/components/patterns/StatusBadge';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
@@ -77,9 +78,11 @@ export function RolesPage({
               <span className="font-medium break-words">{role.name}</span>
             )}
             {role.key ? (
-              <span className="font-mono text-xs text-muted-foreground">{role.key}</span>
+              <span className="font-mono text-xs text-foreground-secondary">{role.key}</span>
             ) : (
-              <span className="text-xs text-muted-foreground">{t('memberRoles.customRole')}</span>
+              <span className="text-xs text-foreground-secondary">
+                {t('memberRoles.customRole')}
+              </span>
             )}
           </div>
         );
@@ -91,7 +94,7 @@ export function RolesPage({
       cell: (role) => {
         if (isOwnerRole(role)) {
           return (
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-xs text-foreground-secondary">
               <Lock className="size-3.5" aria-hidden="true" />
               {t('memberRoles.everyPermission')}
             </span>
@@ -99,7 +102,9 @@ export function RolesPage({
         }
         if (!role.permissions.length) {
           return (
-            <span className="text-xs text-muted-foreground">{t('memberRoles.noPermission')}</span>
+            <span className="text-xs text-foreground-secondary">
+              {t('memberRoles.noPermission')}
+            </span>
           );
         }
         const hidden = role.permissions.length - ROLE_PERMISSIONS_SHOWN;
@@ -113,7 +118,7 @@ export function RolesPage({
               </li>
             ))}
             {hidden > 0 && (
-              <li className="text-xs text-muted-foreground">
+              <li className="text-xs text-foreground-secondary">
                 {t('memberRoles.more', { count: hidden })}
               </li>
             )}
@@ -124,8 +129,12 @@ export function RolesPage({
     {
       id: 'type',
       header: t('memberRoles.type'),
-      className: 'w-24 text-muted-foreground',
-      cell: (role) => t(role.key ? 'memberRoles.builtIn' : 'memberRoles.custom'),
+      className: 'w-28',
+      cell: (role) => (
+        <StatusBadge tone={role.key ? 'neutral' : 'info'}>
+          {t(role.key ? 'memberRoles.builtIn' : 'memberRoles.custom')}
+        </StatusBadge>
+      ),
     },
   ];
   if (editable) {
@@ -149,6 +158,7 @@ export function RolesPage({
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="text-destructive hover:text-destructive"
                 aria-label={t('memberRoles.deleteNamed', { name: role.name })}
                 onClick={() => {
                   remove.reset();
@@ -210,7 +220,7 @@ export function RolesPage({
               ),
             }}
           />
-          <p className="text-xs text-muted-foreground">{t('memberRoles.note')}</p>
+          <p className="text-[13px] text-foreground-secondary">{t('memberRoles.note')}</p>
         </div>
       )}
 

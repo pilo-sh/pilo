@@ -54,7 +54,7 @@ export function OidcProvidersTable({
       header: t('identity.oidc.discovery'),
       className: 'max-w-80',
       cell: (provider) => (
-        <span className="block truncate font-mono text-xs text-muted-foreground">
+        <span className="block truncate font-mono text-xs text-foreground-secondary">
           {provider.options.discoveryUrl}
         </span>
       ),

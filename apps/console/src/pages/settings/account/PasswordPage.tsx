@@ -1,6 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
 import { Button } from '@shadcnstack/react/components/button';
-import { Card, CardContent } from '@shadcnstack/react/components/card';
+import { Card, CardContent, CardFooter } from '@shadcnstack/react/components/card';
 import { PasswordInput } from '@shadcnstack/react/components/password-input';
 import { Info } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -50,10 +50,10 @@ export function PasswordPage() {
   };
 
   return (
-    <Page title={t('password.title')} description={t('password.lead')}>
-      <Card className="max-w-xl">
-        <CardContent>
-          <form onSubmit={submit} className="flex flex-col gap-5">
+    <Page width="narrow" title={t('password.title')} description={t('password.lead')}>
+      <form onSubmit={submit} noValidate>
+        <Card>
+          <CardContent className="flex flex-col gap-5">
             {change.isError && <ErrorAlert error={change.error} />}
             <FormRow id="password-current" label={t('password.current')}>
               <PasswordInput
@@ -92,19 +92,19 @@ export function PasswordPage() {
               <AlertTitle>{t('password.noteTitle')}</AlertTitle>
               <AlertDescription>{t('password.note')}</AlertDescription>
             </Alert>
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              {saved && (
-                <span role="status" className="text-sm text-muted-foreground">
-                  {t('password.done')}
-                </span>
-              )}
-              <Button type="submit" disabled={change.isPending || !(current || next)}>
-                {change.isPending ? t('patterns.saving') : t('password.submit')}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          </CardContent>
+          <CardFooter className="justify-end gap-3 border-t border-border">
+            {saved && (
+              <span role="status" className="text-sm text-foreground-secondary">
+                {t('password.done')}
+              </span>
+            )}
+            <Button type="submit" size="sm" disabled={change.isPending || !(current || next)}>
+              {change.isPending ? t('patterns.saving') : t('password.submit')}
+            </Button>
+          </CardFooter>
+        </Card>
+      </form>
     </Page>
   );
 }

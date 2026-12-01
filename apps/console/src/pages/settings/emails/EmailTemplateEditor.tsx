@@ -139,7 +139,7 @@ export function EmailTemplateEditor({
             </div>
           </TabsContent>
         </Tabs>
-        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-1 text-xs text-foreground-secondary">
           <p>{t('emailTemplate.both')}</p>
           {view === 'preview' && <p>{t('emailTemplate.previewNote')}</p>}
         </div>
@@ -169,13 +169,13 @@ export function EmailTemplateEditor({
                     {placeholder(variable)}
                   </code>
                 )}
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-foreground-secondary">
                   {t(`emailTemplate.variableHints.${variable}`)}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+          <p className="border-t border-border pt-3 text-xs text-foreground-secondary">
             {t('emailTemplate.fallback', { language: languageName(template.locale, locale) })}
           </p>
         </CardContent>

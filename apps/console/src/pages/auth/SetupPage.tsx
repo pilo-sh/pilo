@@ -81,12 +81,12 @@ export function SetupPage() {
               onChange={(event) => setForm({ ...form, password: event.target.value })}
             />
           </FormRow>
-          <Button type="submit" disabled={setup.isPending}>
+          <Button type="submit" className="mt-1 w-full" disabled={setup.isPending}>
             {t('setup.submit')}
           </Button>
         </form>
       ) : (
-        <Alert>
+        <Alert variant="info">
           <Info aria-hidden="true" />
           <AlertTitle>{t('setup.noTokenTitle')}</AlertTitle>
           <AlertDescription>{t('setup.noToken')}</AlertDescription>

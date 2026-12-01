@@ -4,6 +4,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@shadcnstack/react/components/card';
@@ -50,15 +51,15 @@ export function AdminRoleCard({ admin, self }: { admin: InstanceAdmin; self: boo
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <label htmlFor="admin-role">{t('admin.roleTitle')}</label>
-        </CardTitle>
-        <CardDescription>{self ? t('admin.roleSelfHint') : t('admin.roleHint')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+    <form onSubmit={submit}>
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <label htmlFor="admin-role">{t('admin.roleTitle')}</label>
+          </CardTitle>
+          <CardDescription>{self ? t('admin.roleSelfHint') : t('admin.roleHint')}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
           <RoleSelect
             id="admin-role"
             className="w-full sm:w-80"
@@ -69,23 +70,25 @@ export function AdminRoleCard({ admin, self }: { admin: InstanceAdmin; self: boo
               change.reset();
             }}
           />
-          <Button type="submit" variant="outline" disabled={!dirty || change.isPending}>
-            {change.isPending ? t('patterns.saving') : t('admin.roleSubmit')}
-          </Button>
+          {change.isError && (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle>{t('admin.roleFailed')}</AlertTitle>
+              <AlertDescription>{t(errorKey(change.error))}</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+        <CardFooter className="justify-end gap-3 border-t border-border">
           {saved && !dirty && (
-            <span role="status" className="text-sm text-muted-foreground">
+            <span role="status" className="text-sm text-foreground-secondary">
               {t('admin.roleDone')}
             </span>
           )}
-        </form>
-        {change.isError && (
-          <Alert variant="destructive">
-            <CircleAlert aria-hidden="true" />
-            <AlertTitle>{t('admin.roleFailed')}</AlertTitle>
-            <AlertDescription>{t(errorKey(change.error))}</AlertDescription>
-          </Alert>
-        )}
-      </CardContent>
-    </Card>
+          <Button type="submit" size="sm" disabled={!dirty || change.isPending}>
+            {change.isPending ? t('patterns.saving') : t('admin.roleSubmit')}
+          </Button>
+        </CardFooter>
+      </Card>
+    </form>
   );
 }

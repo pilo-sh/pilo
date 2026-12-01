@@ -130,7 +130,7 @@ function TemplateScreen({ template }: { template: EmailTemplate }) {
           </StatusBadge>
         </span>
       }
-      meta={<span className="font-mono text-xs text-muted-foreground">{template.type}</span>}
+      meta={<span className="font-mono text-xs text-foreground-secondary">{template.type}</span>}
       actions={
         <>
           <NativeSelect

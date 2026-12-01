@@ -167,7 +167,7 @@ export function ConnectSheet({
               <span id="payment-manual-label" className="text-sm font-medium">
                 {t('payments.sheet.manual')}
               </span>
-              <span id="payment-manual-hint" className="text-sm text-muted-foreground">
+              <span id="payment-manual-hint" className="text-sm text-foreground-secondary">
                 {t('payments.sheet.manualHint', { provider: name })}
               </span>
             </div>

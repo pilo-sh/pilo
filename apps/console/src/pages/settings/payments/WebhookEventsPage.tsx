@@ -38,7 +38,7 @@ export function WebhookEventsPage() {
     {
       id: 'received',
       header: t('payments.webhooks.received'),
-      className: 'whitespace-nowrap text-muted-foreground',
+      className: 'whitespace-nowrap text-foreground-secondary',
       cell: (event) => (
         <time dateTime={event.receivedAt}>{formatDateTime(locale, event.receivedAt)}</time>
       ),
@@ -49,7 +49,7 @@ export function WebhookEventsPage() {
       cell: (event) => (
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate font-medium">{event.type}</span>
-          <span className="truncate font-mono text-xs text-muted-foreground">
+          <span className="truncate font-mono text-xs text-foreground-secondary">
             {event.externalEventId}
           </span>
         </div>
@@ -75,7 +75,10 @@ export function WebhookEventsPage() {
       header: t('payments.webhooks.lastError'),
       className: 'max-w-72',
       cell: (event) => (
-        <span className="block truncate text-muted-foreground" title={event.lastError ?? undefined}>
+        <span
+          className="block truncate text-foreground-secondary"
+          title={event.lastError ?? undefined}
+        >
           {event.lastError ?? '—'}
         </span>
       ),
@@ -121,7 +124,7 @@ export function WebhookEventsPage() {
           }}
         />
       )}
-      <p className="text-sm text-muted-foreground">{t('payments.webhooks.note')}</p>
+      <p className="-mt-3 text-[13px] text-foreground-secondary">{t('payments.webhooks.note')}</p>
     </PaymentsLayout>
   );
 }

@@ -27,20 +27,25 @@ function MethodBody({
   return (
     <>
       <span
-        className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-semibold"
+        className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-[13px] font-semibold text-foreground"
         aria-hidden="true"
       >
         {initial}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium">{name}</span>
-        <span className={cn('truncate text-xs text-muted-foreground', mono && 'font-mono')}>
+        <span
+          className={cn(
+            'truncate text-[13px] text-foreground-secondary',
+            mono && 'font-mono text-xs',
+          )}
+        >
           {detail}
         </span>
       </span>
       {status}
       {linked && (
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <ChevronRight className="size-4 shrink-0 text-foreground-secondary" aria-hidden="true" />
       )}
     </>
   );
@@ -97,7 +102,7 @@ export function SignInMethods({
                   </StatusBadge>
                 ) : (
                   editable && (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm font-medium text-brand-text group-hover:underline">
                       {t('identity.methods.setUp')}
                     </span>
                   )
@@ -114,7 +119,7 @@ export function SignInMethods({
                       ? routePath('signInProvider', { provider: row.type })
                       : `${add}?type=${row.type}`
                   }
-                  className="focus-ring flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
+                  className="group focus-ring flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
                 >
                   {body}
                 </Link>

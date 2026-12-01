@@ -22,14 +22,20 @@ export function OrganizationKindsCard({
       title={t('organizations.kinds.title')}
       description={t('organizations.kinds.lead')}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col divide-y divide-border">
         {ORGANIZATION_KINDS.map((kind) => (
-          <div key={kind} className="flex items-center justify-between gap-4">
+          <div
+            key={kind}
+            className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+          >
             <div className="flex min-w-0 flex-col gap-0.5">
               <span id={`organization-kind-${kind}`} className="text-sm font-medium">
                 {t(`organizations.kinds.${kind}.label`)}
               </span>
-              <span id={`organization-kind-${kind}-hint`} className="text-xs text-muted-foreground">
+              <span
+                id={`organization-kind-${kind}-hint`}
+                className="text-[13px] text-foreground-secondary"
+              >
                 {t(`organizations.kinds.${kind}.lead`)}
               </span>
             </div>

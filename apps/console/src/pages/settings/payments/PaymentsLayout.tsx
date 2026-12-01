@@ -25,7 +25,12 @@ export function PaymentsLayout({
         : t(`payments.tabs.${tab.id}`),
   }));
   return (
-    <Page title={t('payments.title')} description={t('payments.lead')} actions={actions}>
+    <Page
+      width="narrow"
+      title={t('payments.title')}
+      description={t('payments.lead')}
+      actions={actions}
+    >
       <PageTabs tabs={tabs} label={t('payments.title')} />
       {children}
     </Page>
