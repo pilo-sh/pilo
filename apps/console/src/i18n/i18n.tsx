@@ -14,10 +14,10 @@ import fr from './locales/fr.json';
 // interpolates, "one | many" (or "zero | one | many") picks a form by count. Each section adds
 // its own words beside its pages (pages/<section>/<section>.messages.<locale>.json), merged over
 // the shared files.
-const SECTION_MESSAGES = import.meta.glob<Record<string, unknown>>(
-  '../pages/*/*.messages.*.json',
-  { eager: true, import: 'default' },
-);
+const SECTION_MESSAGES = import.meta.glob<Record<string, unknown>>('../pages/*/*.messages.*.json', {
+  eager: true,
+  import: 'default',
+});
 
 function merge(base: unknown, extra: unknown): unknown {
   if (!isObject(base) || !isObject(extra)) return extra;
