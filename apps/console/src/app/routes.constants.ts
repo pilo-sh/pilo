@@ -24,6 +24,7 @@ export const ROUTES = {
   customerOrganizationLedger: '/customers/organizations/:organization/ledger',
   salesSubscriptions: '/sales/subscriptions',
   salesPurchases: '/sales/purchases',
+  salesCheckouts: '/sales/checkouts',
   offers: '/offers',
   offerNew: '/offers/new',
   offer: '/offers/:offer',

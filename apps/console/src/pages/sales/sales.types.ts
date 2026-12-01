@@ -78,3 +78,43 @@ export interface SalesFilters<Status extends string> {
   offer: string;
   q: string;
 }
+
+// A checkout opened at the payment provider (/v1/admin/sales/checkouts). PENDING: still payable;
+// PAID: confirmed by the provider, which granted the sale.
+export type SalesCheckoutStatus = 'PENDING' | 'PAID' | 'FAILED' | 'EXPIRED';
+export type SalesCheckoutFilter = SalesCheckoutStatus | 'all';
+// payment: a one-time price; subscription: a recurring one.
+export type SalesCheckoutMode = 'payment' | 'subscription';
+
+export interface SalesCheckout {
+  id: string;
+  mode: SalesCheckoutMode;
+  status: SalesCheckoutStatus;
+  offerName: string;
+  catalogPriceId: string;
+  quantity: number;
+  // Minor units, for the whole quantity.
+  amount: number;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+  organization: SalesOrganization;
+  // null when the provider's session could not be opened.
+  externalSessionId: string | null;
+  // Set once a one-time price is paid.
+  externalPaymentId: string | null;
+}
+
+// For the same search, whatever the status filter.
+export interface SalesCheckoutCounts {
+  pending: number;
+  paid: number;
+  failed: number;
+  expired: number;
+}
+
+// No offer filter on checkouts: a status and an organization search.
+export interface SalesCheckoutFilters {
+  status: SalesCheckoutStatus | '';
+  q: string;
+}

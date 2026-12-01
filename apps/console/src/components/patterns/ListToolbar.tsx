@@ -38,17 +38,19 @@ export function LoadMore({
   hasMore,
   loading,
   onLoad,
+  label,
 }: {
   hasMore: boolean;
   loading: boolean;
   onLoad: () => void;
+  label?: string;
 }) {
   const { t } = useI18n();
   if (!hasMore) return null;
   return (
     <div className="flex justify-center">
       <Button variant="outline" size="sm" disabled={loading} onClick={onLoad}>
-        {loading ? t('patterns.loading') : t('patterns.loadMore')}
+        {loading ? t('patterns.loading') : (label ?? t('patterns.loadMore'))}
       </Button>
     </div>
   );

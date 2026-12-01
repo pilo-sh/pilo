@@ -1,8 +1,8 @@
-import { Button } from '@shadcnstack/react/components/button';
 import { cn } from '@shadcnstack/react/lib/utils';
 import { useParams } from 'react-router';
 import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
+import { LoadMore } from '@/components/patterns/ListToolbar';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
@@ -89,18 +89,12 @@ export function OrganizationLedgerPage() {
             }}
           />
           {ledger.isFetchNextPageError && <ErrorAlert error={ledger.error} />}
-          {ledger.hasNextPage && (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={ledger.isFetchingNextPage}
-                onClick={() => void ledger.fetchNextPage()}
-              >
-                {ledger.isFetchingNextPage ? t('patterns.loading') : t('organizationLedger.older')}
-              </Button>
-            </div>
-          )}
+          <LoadMore
+            hasMore={ledger.hasNextPage}
+            loading={ledger.isFetchingNextPage}
+            onLoad={() => void ledger.fetchNextPage()}
+            label={t('organizationLedger.older')}
+          />
         </>
       )}
     </OrganizationFrame>

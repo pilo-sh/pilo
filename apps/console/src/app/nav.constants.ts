@@ -35,6 +35,7 @@ export const MAIN_NAV: readonly NavEntry[] = [
     items: [
       { id: 'salesSubscriptions', route: 'salesSubscriptions' },
       { id: 'salesPurchases', route: 'salesPurchases' },
+      { id: 'salesCheckouts', route: 'salesCheckouts' },
     ],
   },
   {
