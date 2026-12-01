@@ -10,6 +10,7 @@ export {
 } from './application/billing.constants.js';
 export { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
 export { ListOrganizationMrr } from './application/list-organization-mrr.js';
+export { ListSubscriptionProviders } from './application/list-subscription-providers.js';
 export type {
   CatalogPrices as BillingCatalogPrices,
   CatalogFulfilment as BillingCatalogFulfilment,

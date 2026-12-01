@@ -1,4 +1,9 @@
-import { CURRENCY_PATTERN, INTERVAL_COUNT_MAX, PRICE_AMOUNT_MAX } from './catalog.constants.js';
+import {
+  CURRENCY_PATTERN,
+  INTERVAL_COUNT_MAX,
+  MONTHS_PER_YEAR,
+  PRICE_AMOUNT_MAX,
+} from './catalog.constants.js';
 import type { PriceInterval, PriceState, PriceType } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 
@@ -97,6 +102,18 @@ export class Price {
 
   get active(): boolean {
     return this.state.active;
+  }
+
+  // The amount brought to a month for this quantity, like billing's revenue journal; null for a
+  // one-time price.
+  monthlyAmount(quantity: number): number | null {
+    if (this.state.type === 'one_time' || this.state.interval === null) {
+      return null;
+    }
+    const months =
+      (this.state.interval === 'year' ? MONTHS_PER_YEAR : 1) *
+      Math.max(this.state.intervalCount, 1);
+    return Math.round((this.state.amount * quantity) / months);
   }
 
   toState(): PriceState {

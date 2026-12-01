@@ -121,6 +121,9 @@ export function toCreditsResponse(view: CreditsView): CreditsResponse {
     unitName: view.unitName,
     available: fromMicro(view.availableMicro),
     reserved: fromMicro(view.reservedMicro),
+    nextExpiry: view.nextExpiry
+      ? { at: view.nextExpiry.at.toISOString(), amount: fromMicro(view.nextExpiry.amountMicro) }
+      : null,
     debt: fromMicro(view.debtMicro),
     period: view.period
       ? { start: view.period.start.toISOString(), end: view.period.end.toISOString() }

@@ -257,6 +257,13 @@ export const creditsResponseSchema = z.object({
   unitName: z.string().meta({ example: 'Acme Token' }),
   available: credits('Remaining credits of grants not expired, minus debt.'),
   reserved: credits('Credits held by pending reservations.'),
+  nextExpiry: z
+    .object({
+      at: z.iso.datetime(),
+      amount: credits('Credits left in the grants expiring then.'),
+    })
+    .nullable()
+    .meta({ description: 'The next grants to expire with credits left; null when none expires.' }),
   debt: credits('Consumption not covered by credits, repaid by the next grant.'),
   period: z
     .object({ start: z.iso.datetime(), end: z.iso.datetime() })

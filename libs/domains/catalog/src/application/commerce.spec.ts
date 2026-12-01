@@ -47,6 +47,7 @@ import {
   InMemoryPrices,
   InMemoryRevisions,
   InMemoryTranslations,
+  InMemorySubscriptionProviders,
 } from './testing.js';
 import { UpdateCatalogSettings } from './update-catalog-settings.js';
 import { UpdateOfferGroup } from './update-offer-group.js';
@@ -99,7 +100,14 @@ function setup() {
   const customers = new InMemoryCustomers();
   const payments = new InMemoryPaymentHealth();
   const deps = { offers, revisions, prices, store, engine, organizations, settings, clock };
-  const describeCommerce = new DescribeOrganizationCommerce(store, engine, organizations, clock);
+  const providers = new InMemorySubscriptionProviders();
+  const describeCommerce = new DescribeOrganizationCommerce(
+    store,
+    engine,
+    organizations,
+    providers,
+    clock,
+  );
   return {
     offers,
     store,
@@ -137,6 +145,7 @@ function setup() {
     changeBilling: new ChangeBillingSubscription(store, engine, clock),
     refund: new RefundPurchase(store, engine, clock),
     migrate: new MigrateRevision(offers, revisions, store, engine, clock),
+    providers,
     describe: describeCommerce,
     mine: new GetMyOrganizationCommerce(organizations, organizations, describeCommerce),
     organizations,
@@ -764,9 +773,15 @@ describe('subscriptions managed by billing', () => {
       });
     const first = await start();
     expect((await start()).subscriptionId).toBe(first.subscriptionId);
+    context.providers.providers.set(first.subscriptionId, 'stripe');
     let view = await context.describe.execute({ organizationId: 'org_x' });
     expect(view.primaryOffer?.offer.key).toBe('PRO');
     expect(view.subscriptions).toHaveLength(1);
+    // The admin sees its MRR and payment provider (#215).
+    expect(view.subscriptions[0]).toMatchObject({
+      mrr: { currency: 'EUR', amount: 2900 },
+      provider: 'stripe',
+    });
     expect(credits(view)).toBe(10_000);
 
     // Months pass without payment: no new period, no new allocation, PRO stays (grace).
@@ -1097,5 +1112,21 @@ describe('ListSalesPurchases', () => {
       [...first.items, ...second.items].map((item) => item.organization.id).toSorted(),
     ).toEqual(['org_a', 'org_b', 'org_c']);
     expect(second.next).toBeNull();
+  });
+});
+
+describe('Price.monthlyAmount', () => {
+  it('brings a recurring price to a month for a quantity, nothing for a one-time price', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    expect(prices.monthly.monthlyAmount(2)).toBe(5800);
+    expect(prices.yearly.monthlyAmount(1)).toBe(2417);
+    const pack = await context.addPrice.execute({
+      offerKey: 'PRO',
+      type: 'one_time',
+      amount: 900,
+      currency: 'EUR',
+    });
+    expect(pack.price.monthlyAmount(1)).toBeNull();
   });
 });

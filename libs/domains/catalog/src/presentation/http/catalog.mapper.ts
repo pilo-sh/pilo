@@ -7,6 +7,7 @@ import type {
   CatalogSettingsView,
   MigrationResult,
   OfferView,
+  AdminCommerceView,
   OrganizationCatalogView,
   PriceView,
   PurchaseView,
@@ -311,10 +312,15 @@ export function toEntitlementsResponse(view: OrganizationCatalogView): Entitleme
   };
 }
 
-export function toCommerceResponse(view: OrganizationCatalogView): CommerceResponse {
+export function toCommerceResponse(view: AdminCommerceView): CommerceResponse {
   return {
     ...toEntitlementsResponse(view),
-    subscriptions: view.subscriptions.map(toSubscriptionResponse),
+    subscriptions: view.subscriptions.map((subscription) =>
+      Object.assign(toSubscriptionResponse(subscription), {
+        mrr: subscription.mrr,
+        provider: subscription.provider,
+      }),
+    ),
     purchases: view.purchases.map(toPurchaseResponse),
     allocations: view.allocations.map(toAllocationResponse),
   };

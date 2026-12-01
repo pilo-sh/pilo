@@ -44,6 +44,7 @@ import {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
   CUSTOMER_COMMERCE_READER,
+  CATALOG_SUBSCRIPTION_PROVIDERS,
   CATALOG_PERSON_RESOLVER,
   CATALOG_SETTINGS_REPOSITORY,
   COMMERCE_STORE,
@@ -66,6 +67,7 @@ import type {
   OrganizationDirectory,
   PaymentHealth,
   CustomerCommerceReader,
+  SubscriptionProviders,
   PersonResolver,
   PriceRepository,
 } from './application/catalog.types.js';
@@ -490,8 +492,14 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         store: CommerceStore,
         engine: CommerceEngine,
         organizations: OrganizationDirectory,
-      ) => new DescribeOrganizationCommerce(store, engine, organizations),
-      inject: [COMMERCE_STORE, CommerceEngine, CATALOG_ORGANIZATION_DIRECTORY],
+        providers: SubscriptionProviders,
+      ) => new DescribeOrganizationCommerce(store, engine, organizations, providers),
+      inject: [
+        COMMERCE_STORE,
+        CommerceEngine,
+        CATALOG_ORGANIZATION_DIRECTORY,
+        CATALOG_SUBSCRIPTION_PROVIDERS,
+      ],
     },
     {
       provide: GetMyOrganizationCommerce,

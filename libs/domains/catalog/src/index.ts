@@ -5,6 +5,7 @@ export {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
   CATALOG_PERSON_RESOLVER,
+  CATALOG_SUBSCRIPTION_PROVIDERS,
 } from './application/catalog.constants.js';
 export type {
   CustomerDirectory as CatalogCustomerDirectory,
@@ -13,6 +14,7 @@ export type {
   OrganizationDirectory as CatalogOrganizationDirectory,
   OrganizationMembership as CatalogOrganizationMembership,
   PersonResolver as CatalogPersonResolver,
+  SubscriptionProviders as CatalogSubscriptionProviders,
 } from './application/catalog.types.js';
 export { CatalogModule } from './catalog.module.js';
 export { CatalogWorkerModule } from './catalog-worker.module.js';

@@ -531,3 +531,20 @@ export interface CustomerCommerceReader {
   // Live subscriptions and active purchases of the primary group's offers.
   primaryOffers(organizationIds: string[], now: Date): Promise<PrimaryOfferLine[]>;
 }
+
+// Billing's payment provider of an organization's paid subscriptions (apps/api bridge).
+export interface SubscriptionProviders {
+  providersOf(organizationId: string): Promise<{ subscriptionId: string; provider: string }[]>;
+}
+
+// The admin's view of a subscription (#215): its MRR and payment provider.
+export interface AdminSubscriptionView extends SubscriptionView {
+  // Paid (BILLING) and not ended: the price brought to a month; null otherwise.
+  mrr: { currency: string; amount: number } | null;
+  // The payment provider of a BILLING subscription; null otherwise.
+  provider: string | null;
+}
+
+export interface AdminCommerceView extends Omit<OrganizationCatalogView, 'subscriptions'> {
+  subscriptions: AdminSubscriptionView[];
+}

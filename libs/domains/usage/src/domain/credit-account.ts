@@ -71,6 +71,23 @@ export class CreditAccount {
     return spendable - this.debt;
   }
 
+  // The next grants to expire with credits left: when, and how many credits they still hold.
+  nextExpiry(now: Date): { at: Date; amountMicro: number } | null {
+    const expiring = this.grants.filter(
+      (grant) => grant.isSpendable(now) && grant.expiresAt !== null,
+    );
+    const first = Math.min(...expiring.map((grant) => grant.expiresAt!.getTime()));
+    if (!Number.isFinite(first)) {
+      return null;
+    }
+    return {
+      at: new Date(first),
+      amountMicro: expiring
+        .filter((grant) => grant.expiresAt!.getTime() === first)
+        .reduce((sum, grant) => addMicro(sum, grant.remainingMicro, 'The expiring credits'), 0),
+    };
+  }
+
   get debtMicro(): number {
     return this.debt;
   }

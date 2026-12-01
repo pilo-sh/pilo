@@ -195,6 +195,8 @@ export interface RecordUsageResult {
 export interface CreditsView {
   unitName: string;
   availableMicro: number;
+  // The next grants to expire with credits left.
+  nextExpiry: { at: Date; amountMicro: number } | null;
   // Held by pending reservations.
   reservedMicro: number;
   debtMicro: number;

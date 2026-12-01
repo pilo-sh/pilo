@@ -210,7 +210,7 @@ Subscription
 POST   /v1/admin/organizations/{id}/subscriptions   { offerKey, priceId, quantity? }
 PATCH  /v1/admin/subscriptions/{id}                 { offerKey?, priceId?, quantity?, effective? }
 POST   /v1/admin/subscriptions/{id}/cancel          { effective: "IMMEDIATE" | "END_OF_PERIOD" }
-GET    /v1/admin/organizations/{id}/commerce        droits, abonnements, achats, allocations en cours
+GET    /v1/admin/organizations/{id}/commerce        droits, abonnements (avec MRR et prestataire), achats, allocations en cours
 GET    /v1/admin/sales/subscriptions                tous les abonnements de l'instance (liste Ventes)
 GET    /v1/admin/sales/purchases                    tous les achats de l'instance (liste Ventes)
 GET    /v1/admin/sales/checkouts                    tous les checkouts de l'instance (liste Ventes, billing : docs/BILLING.md)
@@ -228,6 +228,10 @@ GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 - **`mrr`** : le MRR actuel par devise, tiré du journal des revenus de billing (docs/BILLING.md § 5.8).
 - **Filtre** : `commerce=SUBSCRIBED|AT_RISK|FREE` garde un statut et se combine avec `q`. Les trois statuts sont exclusifs.
 - **Lectures** : catalog et billing lisent entre organisations ; organizations les reçoit par un bridge de `apps/api`.
+
+Dans `GET /v1/admin/organizations/{id}/commerce` (#215), chaque abonnement porte aussi :
+- `mrr` : pour un abonnement payant (`BILLING`) non terminé, le prix × quantité ramené au mois, comme dans les analytics ; `null` sinon ;
+- `provider` : le prestataire de paiement d'un abonnement `BILLING`, lu dans billing par un bridge de `apps/api` ; `null` sinon.
 
 **Fiche client** (#215) : `GET /v1/admin/organizations/{id}` renvoie l'élément de la liste, plus :
 - `membersByRole` : les rôles tenus par au moins un membre, rôles intégrés d'abord ;
