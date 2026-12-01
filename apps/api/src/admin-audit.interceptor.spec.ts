@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AuditLog } from '@pilo-platform/audit';
-import { HttpError, ROUTE_AUDIENCE_METADATA, ROUTE_SCOPE_METADATA } from '@pilo-platform/http';
+import type { AuditLog } from '@pilo/audit';
+import { HttpError, ROUTE_AUDIENCE_METADATA, ROUTE_SCOPE_METADATA } from '@pilo/http';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminAuditInterceptor } from './admin-audit.interceptor.js';

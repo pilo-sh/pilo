@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import {
   BILLING_CUSTOMER_ID_PREFIX,
   CHECKOUT_ID_PLACEHOLDER,

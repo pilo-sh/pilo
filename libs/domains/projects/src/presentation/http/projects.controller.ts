@@ -18,7 +18,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { AddProjectMember } from '../../application/add-project-member.js';
 import { ChangeProjectMemberRole } from '../../application/change-project-member-role.js';
 import { CreateProject } from '../../application/create-project.js';

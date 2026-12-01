@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import type { DatabaseExecutor } from '@pilo-platform/database';
+import type { DatabaseExecutor } from '@pilo/database';
 import type { OfferRevisionRepository } from '../application/catalog.types.js';
 import type { EntitlementType } from '../domain/catalog.types.js';
 import type { OfferRevision } from '../domain/offer-revision.js';

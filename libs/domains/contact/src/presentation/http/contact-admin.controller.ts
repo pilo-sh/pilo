@@ -1,11 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import {
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-  ADMIN_AREAS,
-} from '@pilo-platform/http';
+import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
 import { AddContactTopic } from '../../application/add-contact-topic.js';
 import { GetContactSettings } from '../../application/get-contact-settings.js';
 import { ListContactTopics } from '../../application/list-contact-topics.js';

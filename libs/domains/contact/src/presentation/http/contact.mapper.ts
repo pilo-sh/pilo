@@ -1,4 +1,4 @@
-import { HttpError } from '@pilo-platform/http';
+import { HttpError } from '@pilo/http';
 import type { ContactMessage } from '../../domain/contact-message.js';
 import type { ContactSettings } from '../../domain/contact-settings.js';
 import type { ContactTopic } from '../../domain/contact-topic.js';

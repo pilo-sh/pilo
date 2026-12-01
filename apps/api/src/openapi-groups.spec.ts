@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import type { OpenAPIObject } from '@nestjs/swagger';
-import { loadApiConfig } from '@pilo-platform/config';
+import { loadApiConfig } from '@pilo/config';
 import {
   ADMIN_SECURITY_SCHEME,
   ADMIN_SESSION_SECURITY_SCHEME,
   API_KEY_SECURITY_SCHEME,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV, OPENAPI_TAG_GROUPS } from './api.constants.js';

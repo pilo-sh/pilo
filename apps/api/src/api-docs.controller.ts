@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { HttpError, PublicRoute } from '@pilo-platform/http';
+import { HttpError, PublicRoute } from '@pilo/http';
 import { ApiDocs } from './api-docs.js';
 import { API_DOCS_ROUTE, API_ERROR_CODES, OPENAPI_JSON_ROUTE } from './api.constants.js';
 

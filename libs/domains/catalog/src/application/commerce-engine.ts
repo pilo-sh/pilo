@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import {
   differentialAllocations,
   oneTimeAllocations,

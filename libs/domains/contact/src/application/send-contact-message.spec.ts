@@ -1,4 +1,4 @@
-import { type RateLimiter, RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { type RateLimiter, RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import type { ContactMessage } from '../domain/contact-message.js';
 import { ContactTopicNotAllowedError } from '../domain/errors.js';

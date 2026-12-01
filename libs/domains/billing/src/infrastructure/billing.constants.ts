@@ -30,7 +30,7 @@ export const BILLING_POLICIES = {
 
 export const BILLING_SETTINGS_ROW_ID = 1;
 
-// Same names as TENANT_SETTINGS of @pilo-platform/database (see the organizations domain).
+// Same names as TENANT_SETTINGS of @pilo/database (see the organizations domain).
 export const TENANT_SETTING_NAMES = {
   organizationId: 'app.organization_id',
   crossTenant: 'app.cross_tenant',

@@ -1,4 +1,4 @@
-import { safeErrorMessage } from '@pilo-platform/redaction';
+import { safeErrorMessage } from '@pilo/redaction';
 import type { WebhookEventKind } from '../domain/billing.types.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import { BILLING_TRUSTED_ERRORS } from './billing.constants.js';

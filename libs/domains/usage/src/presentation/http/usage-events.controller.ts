@@ -7,7 +7,7 @@ import {
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { RecordUsageEvent } from '../../application/record-usage-event.js';
 import { toUsageEventResponse, toUsageHttpError } from './usage.mapper.js';
 import {

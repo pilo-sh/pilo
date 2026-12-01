@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
-import { RATE_LIMITER, type RateLimiter } from '@pilo-platform/rate-limit';
+import { DATABASE, type Database } from '@pilo/database';
+import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { AcceptProjectAccessRequest } from './application/accept-project-access-request.js';
 import { AcceptProjectInvitation } from './application/accept-project-invitation.js';
 import { CancelProjectAccessRequest } from './application/cancel-project-access-request.js';

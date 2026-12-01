@@ -8,7 +8,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { CancelAccessRequest } from '../../application/cancel-access-request.js';
 import { DecideAccessRequest } from '../../application/decide-access-request.js';
 import { InviteMember } from '../../application/invite-member.js';

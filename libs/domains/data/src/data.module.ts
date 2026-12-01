@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
+import { DATABASE, type Database } from '@pilo/database';
 import { COLLECTION_REPOSITORY } from './application/data.constants.js';
 import type { CollectionRepository } from './application/data.types.js';
 import { DefineCollection } from './application/define-collection.js';

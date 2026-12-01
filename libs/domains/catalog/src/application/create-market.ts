@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { MARKET_ID_PREFIX } from '../domain/catalog.constants.js';
 import { MarketKeyTakenError } from '../domain/errors.js';
 import { Market } from '../domain/market.js';

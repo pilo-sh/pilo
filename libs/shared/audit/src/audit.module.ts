@@ -6,8 +6,8 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import type { Pool } from 'pg';
-import type { DatabaseConfig } from '@pilo-platform/config';
-import { createDatabaseConnection } from '@pilo-platform/database';
+import type { DatabaseConfig } from '@pilo/config';
+import { createDatabaseConnection } from '@pilo/database';
 import {
   AUDIT_LOG,
   AUDIT_POOL,

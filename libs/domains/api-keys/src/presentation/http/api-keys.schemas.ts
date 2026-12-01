@@ -1,4 +1,4 @@
-import { DATA_SCOPE_PATTERN, RUNTIME_SCOPES, toOpenApiSchema } from '@pilo-platform/http';
+import { DATA_SCOPE_PATTERN, RUNTIME_SCOPES, toOpenApiSchema } from '@pilo/http';
 import { z } from 'zod';
 import { API_KEY_NAME_MAX_LENGTH } from '../../domain/api-keys.constants.js';
 import { API_KEY_ID_EXAMPLE, API_KEY_PREFIX_EXAMPLE } from './api-keys.constants.js';

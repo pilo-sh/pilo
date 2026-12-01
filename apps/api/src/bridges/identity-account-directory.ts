@@ -1,5 +1,5 @@
-import type { Account, FindAccount, GetAccounts } from '@pilo-platform/identity';
-import type { AccountDirectory, AccountProfile } from '@pilo-platform/organizations';
+import type { Account, FindAccount, GetAccounts } from '@pilo/identity';
+import type { AccountDirectory, AccountProfile } from '@pilo/organizations';
 
 function toProfile(account: Account): AccountProfile {
   const { id, email, firstName, avatarUrl, locale } = account.toState();

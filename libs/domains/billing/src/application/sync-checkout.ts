@@ -1,5 +1,5 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
-import { generateId } from '@pilo-platform/ids';
+import type { SecretCipher } from '@pilo/encryption';
+import { generateId } from '@pilo/ids';
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
 import {

@@ -1,4 +1,4 @@
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { normalizeAdminEmail } from '../domain/admin.js';
 import { ADMIN_PASSWORD_MAX_LENGTH } from '../domain/admins.constants.js';
 import { AdminCredentialsInvalidError } from '../domain/errors.js';

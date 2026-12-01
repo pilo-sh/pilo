@@ -1,5 +1,5 @@
-import type { CatalogCustomerDirectory, CatalogOrganizationLabel } from '@pilo-platform/catalog';
-import type { ListOrganizations } from '@pilo-platform/organizations';
+import type { CatalogCustomerDirectory, CatalogOrganizationLabel } from '@pilo/catalog';
+import type { ListOrganizations } from '@pilo/organizations';
 
 // Connects the catalog's admin lists to the organizations domain: which organizations a search
 // finds, and how each one is named.

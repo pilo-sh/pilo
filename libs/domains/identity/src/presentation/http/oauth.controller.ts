@@ -7,7 +7,7 @@ import {
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { CompleteOAuth } from '../../application/complete-oauth.js';
 import { ListSignInProviders } from '../../application/list-sign-in-providers.js';
 import { StartOAuth } from '../../application/start-oauth.js';

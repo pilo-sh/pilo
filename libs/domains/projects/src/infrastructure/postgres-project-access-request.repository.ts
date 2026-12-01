@@ -4,7 +4,7 @@ import {
   type DatabaseTransaction,
   uniqueViolationConstraint,
   withTenantContext,
-} from '@pilo-platform/database';
+} from '@pilo/database';
 import type { ProjectAccessRequestRepository, WriteResult } from '../application/projects.types.js';
 import type { ProjectAccessRequest } from '../domain/project-access-request.js';
 import type { ProjectMember } from '../domain/project-member.js';

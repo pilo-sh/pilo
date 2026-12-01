@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo-platform/database';
+import { createDatabaseConnection } from '@pilo/database';
 import {
   clearReceivedEmails,
   receivedEmailText,
@@ -6,7 +6,7 @@ import {
   testMailpit,
   truncateAllTables,
   waitForEmails,
-} from '@pilo-platform/testing';
+} from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { EmailSettings } from '../domain/email-settings.js';
 import { EmailTemplate } from '../domain/email-template.js';

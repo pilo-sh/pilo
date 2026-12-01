@@ -7,7 +7,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { CreateCheckout } from '../../application/create-checkout.js';
 import { GetCheckout } from '../../application/get-checkout.js';
 import { CHECKOUT_ID_EXAMPLE, ORGANIZATION_ID_EXAMPLE } from './billing.constants.js';

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copies Trame registry items into the console, where Nuxt 4 expects them, then reapplies the
 # console theme (every install of `base` rewrites Trame's theme files).
-#   pnpm --filter @pilo-platform/console ui:add page-heading-with-actions
+#   pnpm --filter @pilo/console ui:add page-heading-with-actions
 # Blocks need TRAME_KEY (the repository's .env, never committed); components and base do not.
 set -euo pipefail
 cd "$(dirname "$0")/.."

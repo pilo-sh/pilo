@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
+import { DATABASE, type Database } from '@pilo/database';
 import { AddPrice } from './application/add-price.js';
 import { BrowseCatalog } from './application/browse-catalog.js';
 import { CancelSubscription } from './application/cancel-subscription.js';

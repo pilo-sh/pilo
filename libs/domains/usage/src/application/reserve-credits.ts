@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { CreditReservation } from '../domain/credit-reservation.js';
 import { ReservationConflictError } from '../domain/errors.js';
 import { toMicro } from '../domain/micro.js';

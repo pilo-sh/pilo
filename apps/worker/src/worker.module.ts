@@ -1,11 +1,11 @@
 import { type DynamicModule, Module } from '@nestjs/common';
-import type { WorkerConfig } from '@pilo-platform/config';
-import { DatabaseModule } from '@pilo-platform/database';
-import { EncryptionModule } from '@pilo-platform/encryption';
-import { JobsModule } from '@pilo-platform/jobs';
-import { NotificationsWorkerModule } from '@pilo-platform/notifications';
-import { BillingWorkerModule } from '@pilo-platform/billing';
-import { CatalogWorkerModule } from '@pilo-platform/catalog';
+import type { WorkerConfig } from '@pilo/config';
+import { DatabaseModule } from '@pilo/database';
+import { EncryptionModule } from '@pilo/encryption';
+import { JobsModule } from '@pilo/jobs';
+import { NotificationsWorkerModule } from '@pilo/notifications';
+import { BillingWorkerModule } from '@pilo/billing';
+import { CatalogWorkerModule } from '@pilo/catalog';
 import { WorkerBridgesModule } from './bridges/worker-bridges.module.js';
 
 // Composition root of the worker process: infrastructure plus each domain's worker module,

@@ -1,4 +1,4 @@
-import { HttpError } from '@pilo-platform/http';
+import { HttpError } from '@pilo/http';
 import type { Collection } from '../../domain/collection.js';
 import {
   CollectionChangeRefusedError,

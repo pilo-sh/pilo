@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadApiConfig } from '@pilo-platform/config';
+import { loadApiConfig } from '@pilo/config';
 import { OPENAPI_GENERATION_ENV } from './api.constants.js';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';

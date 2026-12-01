@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { EarlyAccessProfileRepository } from '../application/early-access.types.js';
 import { EarlyAccessProfile } from '../domain/early-access-profile.js';
 import { earlyAccessProfiles } from './early-access.schema.js';

@@ -14,8 +14,8 @@ RUN pnpm install --frozen-lockfile --ignore-scripts \
   # adapter and no provider SDK (ADR-010), then nothing that does not run.
   && find . -name node_modules -type d -prune -exec rm -rf {} + \
   && pnpm install --frozen-lockfile --ignore-scripts --prod --offline \
-    --filter-prod @pilo-platform/api... --filter-prod @pilo-platform/worker... \
-    --filter-prod @pilo-platform/migrate... \
+    --filter-prod @pilo/api... --filter-prod @pilo/worker... \
+    --filter-prod @pilo/migrate... \
   && rm -rf libs/shared/testing \
   # The console is only its static output: no source, no server bundle, no dependency.
   && find apps/console -mindepth 1 -maxdepth 1 ! -name .output -exec rm -rf {} + \

@@ -1,5 +1,5 @@
-import type { AuthenticatedAdmin } from '@pilo-platform/admins';
-import type { AuditActor } from '@pilo-platform/audit';
+import type { AuthenticatedAdmin } from '@pilo/admins';
+import type { AuditActor } from '@pilo/audit';
 import type { AdminPrincipal } from './api.types.js';
 
 // Who acted on the admin API, for the security audit log: the admin token's principal, or the

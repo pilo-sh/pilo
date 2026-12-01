@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { PRICE_ID_PREFIX } from '../domain/catalog.constants.js';
 import { MarketNotFoundError, OfferNotFoundError } from '../domain/errors.js';
 import { Price } from '../domain/price.js';

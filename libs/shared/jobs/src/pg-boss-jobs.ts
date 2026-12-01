@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { PgBoss } from 'pg-boss';
-import { safeErrorMessage, safeError } from '@pilo-platform/redaction';
+import { safeErrorMessage, safeError } from '@pilo/redaction';
 import { JobFailedError } from './jobs.errors.js';
 import { JOBS_APPLICATION_NAME, JOBS_LOGGER_CONTEXT, JOBS_SCHEMA } from './jobs.constants.js';
 import type {

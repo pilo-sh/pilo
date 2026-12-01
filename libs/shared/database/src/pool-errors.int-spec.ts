@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo-platform/testing';
+import { testDatabaseUrl } from '@pilo/testing';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseConnection, isDatabaseReachable } from './database.js';
 

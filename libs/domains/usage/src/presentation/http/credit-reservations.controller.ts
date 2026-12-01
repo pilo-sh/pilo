@@ -7,7 +7,7 @@ import {
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { GetReservation } from '../../application/get-reservation.js';
 import { ReleaseReservation } from '../../application/release-reservation.js';
 import { ReserveCredits } from '../../application/reserve-credits.js';

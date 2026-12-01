@@ -1,4 +1,4 @@
-import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import { RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import { AttemptCounter } from '../domain/attempt-counter.js';
 import { PasswordResetNotConfiguredError, ResetTokenInvalidError } from '../domain/errors.js';

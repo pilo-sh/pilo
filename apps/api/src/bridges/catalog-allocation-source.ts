@@ -1,13 +1,5 @@
-import {
-  CREDITS_UNIT,
-  type ListOrganizationAllocations,
-  METER_UNIT_PREFIX,
-} from '@pilo-platform/catalog';
-import type {
-  CreditAllocation,
-  UsageAllocationSource,
-  UsageMeterInclusion,
-} from '@pilo-platform/usage';
+import { CREDITS_UNIT, type ListOrganizationAllocations, METER_UNIT_PREFIX } from '@pilo/catalog';
+import type { CreditAllocation, UsageAllocationSource, UsageMeterInclusion } from '@pilo/usage';
 
 // Connects the usage domain to the catalog: credits allocations become credit grants, meter
 // allocations included quantities (ADR-008 §10).

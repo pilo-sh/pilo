@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
-import { generateId } from '@pilo-platform/ids';
+import type { Database } from '@pilo/database';
+import { generateId } from '@pilo/ids';
 import {
   AUDIT_EVENT_ID_PREFIX,
   AUDIT_LOCK_TIMEOUT_MS,

@@ -17,7 +17,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { ChangeMemberRole } from '../../application/change-member-role.js';
 import { CreateOrganization } from '../../application/create-organization.js';
 import { DeleteOrganization } from '../../application/delete-organization.js';

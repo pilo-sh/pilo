@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
+import { DATABASE, type Database } from '@pilo/database';
 import { CommerceEngine } from './application/commerce-engine.js';
 import { COMMERCE_STORE } from './application/catalog.constants.js';
 import type { CommerceStore } from './application/catalog.types.js';

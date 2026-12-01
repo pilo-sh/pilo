@@ -1,5 +1,5 @@
-import { generateId } from '@pilo-platform/ids';
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import { generateId } from '@pilo/ids';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { Admin, assertAdminPassword } from '../domain/admin.js';
 import { ADMIN_ID_PREFIX } from '../domain/admins.constants.js';
 import { AdminSetupClosedError, AdminSetupTokenInvalidError } from '../domain/errors.js';

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
+import { DATABASE, type Database } from '@pilo/database';
 import {
   API_KEY_DATA_SCOPES,
   API_KEY_REPOSITORY,

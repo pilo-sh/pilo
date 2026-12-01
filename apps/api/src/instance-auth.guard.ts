@@ -14,10 +14,10 @@ import {
   AuthenticateAdminSession,
   adminSessionTokenOf,
   type AuthenticatedAdmin,
-} from '@pilo-platform/admins';
-import { AuthenticateApiKey } from '@pilo-platform/api-keys';
-import { AUDIT_EVENTS, AUDIT_LOG, type AuditActor, type AuditLog } from '@pilo-platform/audit';
-import type { ApiConfig } from '@pilo-platform/config';
+} from '@pilo/admins';
+import { AuthenticateApiKey } from '@pilo/api-keys';
+import { AUDIT_EVENTS, AUDIT_LOG, type AuditActor, type AuditLog } from '@pilo/audit';
+import type { ApiConfig } from '@pilo/config';
 import {
   ADMIN_ACCOUNT_LOCAL,
   ROUTE_SCOPE_METADATA,
@@ -30,7 +30,7 @@ import {
   RUNTIME_SCOPES,
   type RouteAudience,
   type RuntimeGrants,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { adminActorOf, adminSessionActorOf } from './admin-actor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import {
@@ -43,7 +43,7 @@ import {
   SAFE_METHODS,
 } from './api.constants.js';
 import { requestIdOf } from './request-id.js';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();

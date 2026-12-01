@@ -6,7 +6,7 @@ Accepted.
 
 ## Decision
 
-`pilo-platform` starts as a modular monolith.
+Pilo (formerly `pilo-platform`) starts as a modular monolith.
 
 Business domains live in isolated Nx packages, while one NestJS application composes and deploys them.
 

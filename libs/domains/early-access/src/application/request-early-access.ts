@@ -1,5 +1,5 @@
-import { generateId } from '@pilo-platform/ids';
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import { generateId } from '@pilo/ids';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { EarlyAccessRequest, normalizeEmail } from '../domain/early-access-request.js';
 import { EARLY_ACCESS_REQUEST_ID_PREFIX } from '../domain/early-access.constants.js';
 import { EarlyAccessProfileNotAllowedError } from '../domain/errors.js';

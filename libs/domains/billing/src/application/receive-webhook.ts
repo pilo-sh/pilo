@@ -1,6 +1,6 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
-import { generateId } from '@pilo-platform/ids';
-import type { JobQueue } from '@pilo-platform/jobs';
+import type { SecretCipher } from '@pilo/encryption';
+import { generateId } from '@pilo/ids';
+import type { JobQueue } from '@pilo/jobs';
 import { WEBHOOK_EVENT_ID_PREFIX } from '../domain/billing.constants.js';
 import { ConfigurationNotFoundError, UnknownProviderError } from '../domain/errors.js';
 import { WebhookEvent } from '../domain/webhook-event.js';

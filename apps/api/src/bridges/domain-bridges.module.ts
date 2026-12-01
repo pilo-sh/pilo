@@ -1,13 +1,13 @@
 import { Global, Module } from '@nestjs/common';
-import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo-platform/api-keys';
-import { DataModule, FindUsableCollections } from '@pilo-platform/data';
+import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo/api-keys';
+import { DataModule, FindUsableCollections } from '@pilo/data';
 import {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_SALES,
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
   ListPastDueSubscriptions,
-} from '@pilo-platform/billing';
+} from '@pilo/billing';
 import {
   CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
@@ -17,16 +17,16 @@ import {
   ListOrganizationAllocations,
   PrepareBillingChange,
   PrepareBillingSale,
-} from '@pilo-platform/catalog';
-import { CONTACT_TEAM_NOTIFIER } from '@pilo-platform/contact';
+} from '@pilo/catalog';
+import { CONTACT_TEAM_NOTIFIER } from '@pilo/contact';
 import {
   ChangeAccountAccess,
   FindAccount,
   GetAccounts,
   GetCurrentSession,
   IDENTITY_EMAIL_NOTIFIER,
-} from '@pilo-platform/identity';
-import { NotificationsModule, QueueEmail } from '@pilo-platform/notifications';
+} from '@pilo/identity';
+import { NotificationsModule, QueueEmail } from '@pilo/notifications';
 import {
   ACCESS_GRANTER,
   ACCOUNT_DIRECTORY,
@@ -36,20 +36,20 @@ import {
   ListRoles,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
-} from '@pilo-platform/organizations';
+} from '@pilo/organizations';
 import {
   ORGANIZATION_DIRECTORY,
   PROJECT_ACCESS_GRANTER,
   PROJECT_ACCOUNT_DIRECTORY,
   PROJECT_NOTIFIER,
   PROJECT_PERSON_RESOLVER,
-} from '@pilo-platform/projects';
+} from '@pilo/projects';
 import {
   ALLOCATION_SOURCE,
   USAGE_CREDENTIAL_DIRECTORY,
   USAGE_ORGANIZATION_DIRECTORY,
   USAGE_PERSON_RESOLVER,
-} from '@pilo-platform/usage';
+} from '@pilo/usage';
 import { ApiKeysCredentialDirectory } from './api-keys-credential-directory.js';
 import { DataScopeDirectory } from './data-scope-directory.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';

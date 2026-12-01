@@ -1,4 +1,4 @@
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { ContactMessageRepository } from '../application/contact.types.js';
 import type { ContactMessage } from '../domain/contact-message.js';
 import { contactMessages } from './contact.schema.js';

@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 import type { INestApplicationContext } from '@nestjs/common';
-import { loadWorkerConfig } from '@pilo-platform/config';
-import { AesGcmSecretCipher } from '@pilo-platform/encryption';
-import { createPgBoss, PgBossJobQueue } from '@pilo-platform/jobs';
-import { QueueEmail } from '@pilo-platform/notifications';
+import { loadWorkerConfig } from '@pilo/config';
+import { AesGcmSecretCipher } from '@pilo/encryption';
+import { createPgBoss, PgBossJobQueue } from '@pilo/jobs';
+import { QueueEmail } from '@pilo/notifications';
 import {
   clearJobs,
   clearReceivedEmails,
@@ -12,7 +12,7 @@ import {
   testMailpit,
   truncateAllTables,
   waitForEmails,
-} from '@pilo-platform/testing';
+} from '@pilo/testing';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createWorker } from './worker.js';

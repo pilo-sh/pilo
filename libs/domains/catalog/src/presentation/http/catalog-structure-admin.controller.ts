@@ -12,12 +12,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import {
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-  ADMIN_AREAS,
-} from '@pilo-platform/http';
+import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
 import { CreateMarket } from '../../application/create-market.js';
 import { CreateOfferGroup } from '../../application/create-offer-group.js';
 import { DeleteOfferGroup } from '../../application/delete-offer-group.js';

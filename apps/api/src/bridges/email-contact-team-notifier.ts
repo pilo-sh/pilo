@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
-import type { ContactTeamNotifier, NewContactMessageNotification } from '@pilo-platform/contact';
-import type { QueueEmail } from '@pilo-platform/notifications';
-import { safeError } from '@pilo-platform/redaction';
+import type { ContactTeamNotifier, NewContactMessageNotification } from '@pilo/contact';
+import type { QueueEmail } from '@pilo/notifications';
+import { safeError } from '@pilo/redaction';
 
 // Connects the contact domain to the notifications domain: one email per team recipient.
 // Failures are logged here (without the message content) and rethrown for the use case,

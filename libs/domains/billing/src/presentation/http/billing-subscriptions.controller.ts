@@ -7,7 +7,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { CancelBillingSubscription } from '../../application/cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from '../../application/change-subscription-plan.js';
 import { ListBillingSubscriptions } from '../../application/list-billing-subscriptions.js';

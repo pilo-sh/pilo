@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { ContactTopicRepository } from '../application/contact.types.js';
 import { ContactTopic } from '../domain/contact-topic.js';
 import { contactTopics } from './contact.schema.js';

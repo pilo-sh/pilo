@@ -1,5 +1,5 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
-import type { Database } from '@pilo-platform/database';
+import type { SecretCipher } from '@pilo/encryption';
+import type { Database } from '@pilo/database';
 import type { OAuthProviderRepository } from '../application/identity.types.js';
 import { DEFAULT_OIDC_SCOPES, OIDC_PROVIDER_TYPE } from '../domain/identity.constants.js';
 import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';

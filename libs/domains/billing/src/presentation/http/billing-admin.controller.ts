@@ -17,7 +17,7 @@ import {
   ZodValidationPipe,
   ADMIN_AREAS,
   AdminScope,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { ConfigureBillingProvider } from '../../application/configure-billing-provider.js';
 import { DeletePriceMapping } from '../../application/delete-price-mapping.js';
 import { DisconnectBillingProvider } from '../../application/disconnect-billing-provider.js';

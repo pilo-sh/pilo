@@ -68,8 +68,8 @@ describe('architecture boundaries', () => {
         domains.some(
           (other) =>
             other !== file.domain &&
-            (specifier === `@pilo-platform/${other}` ||
-              specifier.startsWith(`@pilo-platform/${other}/`) ||
+            (specifier === `@pilo/${other}` ||
+              specifier.startsWith(`@pilo/${other}/`) ||
               specifier.includes(`/${other}/`)),
         ),
       ),
@@ -84,7 +84,7 @@ describe('architecture boundaries', () => {
           .flatMap((app) => sources(join('apps', app, 'src'))),
         (specifier) =>
           specifier.startsWith('drizzle-orm') ||
-          /^@pilo-platform\/[^/]+\/.+/.test(specifier) ||
+          /^@pilo\/[^/]+\/.+/.test(specifier) ||
           specifier.includes('libs/'),
       ),
     ).toEqual([]);
@@ -99,7 +99,7 @@ describe('architecture boundaries', () => {
       violations(
         files,
         (specifier) =>
-          specifier.startsWith('@pilo-platform/') ||
+          specifier.startsWith('@pilo/') ||
           specifier.includes('libs/') ||
           specifier.includes('apps/'),
       ),

@@ -1,5 +1,5 @@
-import { type GetCurrentSession, SessionInvalidError } from '@pilo-platform/identity';
-import type { Person, PersonResolver } from '@pilo-platform/organizations';
+import { type GetCurrentSession, SessionInvalidError } from '@pilo/identity';
+import type { Person, PersonResolver } from '@pilo/organizations';
 
 // Connects the organizations domain to the identity domain: the person behind a session token.
 export class IdentityPersonResolver implements PersonResolver {

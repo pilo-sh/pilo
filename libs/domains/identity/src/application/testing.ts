@@ -1,5 +1,5 @@
-import type { RateLimiter, RateLimitRule } from '@pilo-platform/rate-limit';
-import { RateLimitExceededError } from '@pilo-platform/rate-limit';
+import type { RateLimiter, RateLimitRule } from '@pilo/rate-limit';
+import { RateLimitExceededError } from '@pilo/rate-limit';
 import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
 import { IdentitySettings } from '../domain/identity-settings.js';

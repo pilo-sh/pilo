@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { EmailTemplateRepository } from '../application/notifications.types.js';
 import { EmailTemplate } from '../domain/email-template.js';
 import { assertEmailType } from '../domain/email-type.js';

@@ -1,11 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import {
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-  ADMIN_AREAS,
-} from '@pilo-platform/http';
+import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
 import { GetEmailSettings } from '../../application/get-email-settings.js';
 import { GetEmailTemplate } from '../../application/get-email-template.js';
 import { ListEmailTemplates } from '../../application/list-email-templates.js';

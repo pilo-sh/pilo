@@ -7,7 +7,7 @@ import {
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { SendContactMessage } from '../../application/send-contact-message.js';
 import { toContactHttpError, toContactMessageResponse } from './contact.mapper.js';
 import {

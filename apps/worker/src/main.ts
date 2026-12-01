@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
-import { loadWorkerConfig } from '@pilo-platform/config';
-import { verifyInstanceIdentity } from '@pilo-platform/database';
+import { loadWorkerConfig } from '@pilo/config';
+import { verifyInstanceIdentity } from '@pilo/database';
 import { WORKER_LOGGER_CONTEXT } from './worker.constants.js';
 import { createWorker } from './worker.js';
-import { runProcess } from '@pilo-platform/logging';
+import { runProcess } from '@pilo/logging';
 
 async function bootstrap(): Promise<void> {
   const config = loadWorkerConfig();

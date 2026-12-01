@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { CreditGrant } from '../domain/credit-grant.js';
 import { CREDIT_GRANT_ID_PREFIX, MAX_CREDITS } from '../domain/usage.constants.js';
 import { UsageInvalidError } from '../domain/errors.js';

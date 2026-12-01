@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { OrganizationsInvalidError, PersonalOrganizationExistsError } from '../domain/errors.js';
 import { Membership } from '../domain/membership.js';
 import { Organization } from '../domain/organization.js';

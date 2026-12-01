@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { PriceMappingRepository } from '../application/billing.types.js';
 import { PriceMapping } from '../domain/price-mapping.js';
 import { billingPriceMappings } from './billing.schema.js';

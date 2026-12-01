@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common';
-import type { OutgoingEmail, QueueEmail } from '@pilo-platform/notifications';
+import type { OutgoingEmail, QueueEmail } from '@pilo/notifications';
 import type {
   ProjectAccessRequestDecisionEmail,
   ProjectAccessRequestEmail,
   ProjectInvitationEmail,
   ProjectNotifier,
-} from '@pilo-platform/projects';
-import { safeError } from '@pilo-platform/redaction';
+} from '@pilo/projects';
+import { safeError } from '@pilo/redaction';
 
 // Connects the projects domain to the notifications domain. Failures are logged here, without
 // links or messages, and rethrown.

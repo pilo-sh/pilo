@@ -1,4 +1,4 @@
-import type { JobQueue } from '@pilo-platform/jobs';
+import type { JobQueue } from '@pilo/jobs';
 import { assertEmailType } from '../domain/email-type.js';
 import { EmailSettingsInvalidError } from '../domain/errors.js';
 import { EMAIL_PATTERN } from '../domain/notifications.constants.js';

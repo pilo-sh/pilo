@@ -1,11 +1,11 @@
-import type { BillingCatalogFulfilment, BillingCatalogPlan } from '@pilo-platform/billing';
+import type { BillingCatalogFulfilment, BillingCatalogPlan } from '@pilo/billing';
 import type {
   AdvanceBillingSubscription,
   ChangeBillingSubscription,
   EndBillingSubscription,
   RecordBillingPurchase,
   StartBillingSubscription,
-} from '@pilo-platform/catalog';
+} from '@pilo/catalog';
 
 // Connects the billing worker to the catalog: a paid sale becomes a catalog purchase, once per
 // billing purchase; a paid subscription becomes a billing-managed catalog subscription, which

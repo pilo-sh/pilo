@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
-import { RATE_LIMITER, type RateLimiter } from '@pilo-platform/rate-limit';
+import { DATABASE, type Database } from '@pilo/database';
+import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import {
   ADMIN_REPOSITORY,
   ADMIN_ROSTER,

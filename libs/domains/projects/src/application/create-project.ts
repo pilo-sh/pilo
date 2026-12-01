@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { OrganizationNotFoundError, PermissionDeniedError } from '../domain/errors.js';
 import { ProjectMember } from '../domain/project-member.js';
 import { Project } from '../domain/project.js';

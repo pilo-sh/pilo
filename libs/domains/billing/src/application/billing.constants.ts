@@ -1,5 +1,5 @@
-import type { JobDefinition } from '@pilo-platform/jobs';
-import type { TrustedErrorClass } from '@pilo-platform/redaction';
+import type { JobDefinition } from '@pilo/jobs';
+import type { TrustedErrorClass } from '@pilo/redaction';
 import {
   BillingNotConfiguredError,
   ProviderCredentialsRejectedError,

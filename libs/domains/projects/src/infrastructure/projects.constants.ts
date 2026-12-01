@@ -31,7 +31,7 @@ export const PROJECTS_POLICIES = {
 
 export const PROJECT_SETTINGS_ROW_ID = 1;
 
-// Same names as TENANT_SETTINGS of @pilo-platform/database (see the organizations domain).
+// Same names as TENANT_SETTINGS of @pilo/database (see the organizations domain).
 export const TENANT_SETTING_NAMES = {
   organizationId: 'app.organization_id',
   accountId: 'app.account_id',

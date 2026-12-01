@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
-import { loadApiConfig } from '@pilo-platform/config';
+import { loadApiConfig } from '@pilo/config';
 import { describe, expect, it } from 'vitest';
 import { OPENAPI_GENERATION_ENV } from './api.constants.js';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';

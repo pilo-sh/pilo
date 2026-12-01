@@ -1,7 +1,7 @@
 import { Controller, Get, Inject, Param, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { HttpError, PublicRoute } from '@pilo-platform/http';
+import { HttpError, PublicRoute } from '@pilo/http';
 import { API_ERROR_CODES, CONSOLE_ROUTE, CONSOLE_SECURITY_HEADERS } from './api.constants.js';
 import type { ConsoleFile } from './api.types.js';
 import { ConsoleFiles } from './console-files.js';

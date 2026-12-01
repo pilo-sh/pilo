@@ -25,5 +25,5 @@ export const PAYLOAD_HASH_ALGORITHM = 'sha256';
 // Aggregates key events without a project with an empty project.
 export const NO_PROJECT = '';
 
-// Same names as TENANT_SETTINGS of @pilo-platform/database (see the organizations domain).
+// Same names as TENANT_SETTINGS of @pilo/database (see the organizations domain).
 export const TENANT_SETTING_NAMES = { organizationId: 'app.organization_id' } as const;

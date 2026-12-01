@@ -1,5 +1,5 @@
-import { generateId } from '@pilo-platform/ids';
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import { generateId } from '@pilo/ids';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { AlreadyMemberError } from '../domain/errors.js';
 import { Invitation, normalizeInvitationEmail } from '../domain/invitation.js';
 import { INVITATION_ID_PREFIX, INVITATION_TTL_DAYS } from '../domain/organizations.constants.js';

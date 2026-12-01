@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { ApiErrorResponses, HttpError, PublicRoute } from '@pilo-platform/http';
+import { ApiErrorResponses, HttpError, PublicRoute } from '@pilo/http';
 import { ReceiveWebhook } from '../../application/receive-webhook.js';
 import {
   BILLING_ERROR_CODES,

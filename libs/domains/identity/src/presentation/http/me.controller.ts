@@ -7,7 +7,7 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { GetCurrentSession } from '../../application/get-current-session.js';
 import { UpdateMyProfile } from '../../application/update-my-profile.js';
 import {

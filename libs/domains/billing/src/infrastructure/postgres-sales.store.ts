@@ -1,9 +1,5 @@
 import { and, asc, eq, isNotNull, min, sql } from 'drizzle-orm';
-import {
-  type Database,
-  type DatabaseTransaction,
-  withTenantContext,
-} from '@pilo-platform/database';
+import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
 import type {
   OrganizationSales,
   PastDueSubscription,

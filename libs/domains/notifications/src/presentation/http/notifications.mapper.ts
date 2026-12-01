@@ -1,4 +1,4 @@
-import { HttpError } from '@pilo-platform/http';
+import { HttpError } from '@pilo/http';
 import type { EffectiveEmailTemplate } from '../../application/notifications.types.js';
 import type { EmailSettings } from '../../domain/email-settings.js';
 import { EMAIL_TYPE_VARIABLES } from '../../domain/notifications.constants.js';

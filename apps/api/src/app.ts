@@ -1,8 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { type ApiConfig, LOG_LEVELS } from '@pilo-platform/config';
-import { RedactingLogger } from '@pilo-platform/logging';
+import { type ApiConfig, LOG_LEVELS } from '@pilo/config';
+import { RedactingLogger } from '@pilo/logging';
 import { ApiDocs } from './api-docs.js';
 import { API_GLOBAL_PREFIX, UNVERSIONED_ROUTES } from './api.constants.js';
 import { AppModule } from './app.module.js';

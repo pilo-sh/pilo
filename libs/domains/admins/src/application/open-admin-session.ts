@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import type { Admin } from '../domain/admin.js';
 import { AdminSession } from '../domain/admin-session.js';
 import { ADMIN_SESSION_ID_PREFIX } from '../domain/admins.constants.js';

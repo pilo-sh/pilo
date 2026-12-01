@@ -1,11 +1,6 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import {
-  ApiErrorResponses,
-  RuntimeRoute,
-  ZodValidationPipe,
-  RUNTIME_AREAS,
-} from '@pilo-platform/http';
+import { ApiErrorResponses, RuntimeRoute, ZodValidationPipe, RUNTIME_AREAS } from '@pilo/http';
 import { BrowseCatalog } from '../../application/browse-catalog.js';
 import { LOCALE_EXAMPLE, MARKET_KEY_EXAMPLE, OFFER_KEY_EXAMPLE } from './catalog.constants.js';
 import { toCatalogEntryResponse, toCatalogHttpError } from './catalog.mapper.js';

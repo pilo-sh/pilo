@@ -3,7 +3,7 @@ import { METHODS } from 'node:http';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { ModulesContainer } from '@nestjs/core';
-import { loadApiConfig } from '@pilo-platform/config';
+import { loadApiConfig } from '@pilo/config';
 import {
   ADMIN_AREAS,
   DATA_SCOPE_TEMPLATES,
@@ -11,7 +11,7 @@ import {
   ROUTE_SCOPE_METADATA,
   RUNTIME_AREAS,
   RUNTIME_GRANT_SCOPE_PREFIX,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV, UNVERSIONED_ROUTES } from './api.constants.js';

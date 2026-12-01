@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { type Database, uniqueViolationConstraint } from '@pilo-platform/database';
+import { type Database, uniqueViolationConstraint } from '@pilo/database';
 import type {
   EarlyAccessRequestRepository,
   InsertResult,

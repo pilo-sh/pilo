@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { OFFER_ID_PREFIX, OFFER_REVISION_ID_PREFIX } from '../domain/catalog.constants.js';
 import { OfferGroupNotFoundError, OfferKeyTakenError } from '../domain/errors.js';
 import { OfferRevision } from '../domain/offer-revision.js';

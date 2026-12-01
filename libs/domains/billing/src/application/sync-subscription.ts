@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 import { providerFor } from './provider-for.js';
 import { providerPlan } from './provider-plan.js';

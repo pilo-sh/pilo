@@ -1,5 +1,5 @@
-import { generateId } from '@pilo-platform/ids';
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import { generateId } from '@pilo/ids';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { AlreadyHasAccessError, ProjectNotFoundError } from '../domain/errors.js';
 import { effectiveProjectPermissions } from '../domain/project-access.js';
 import { ProjectAccessRequest } from '../domain/project-access-request.js';

@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { describe, expect, it } from 'vitest';
 import {
   IdentityInvalidError,

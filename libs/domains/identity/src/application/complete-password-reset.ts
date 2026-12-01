@@ -1,4 +1,4 @@
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { AccountNotFoundError, ResetTokenInvalidError } from '../domain/errors.js';
 import { ATTEMPT_POLICIES } from '../domain/identity.constants.js';
 import { recordSuccess } from './attempts.js';

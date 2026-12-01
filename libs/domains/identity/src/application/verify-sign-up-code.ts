@@ -1,4 +1,4 @@
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { normalizeEmail } from '../domain/account.js';
 import { AccountNotFoundError, CodeExpiredError, InvalidCodeError } from '../domain/errors.js';
 import { ATTEMPT_POLICIES } from '../domain/identity.constants.js';

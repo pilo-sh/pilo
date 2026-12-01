@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { AccountRepository } from '../application/identity.types.js';
 import { Account } from '../domain/account.js';
 import { ACCESS_LEVELS, PASSWORD_SIGN_IN_METHOD } from '../domain/identity.constants.js';

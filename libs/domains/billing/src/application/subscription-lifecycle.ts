@@ -1,5 +1,5 @@
-import { generateId } from '@pilo-platform/ids';
-import type { JobQueue } from '@pilo-platform/jobs';
+import { generateId } from '@pilo/ids';
+import type { JobQueue } from '@pilo/jobs';
 import type { BillingSubscription } from '../domain/billing-subscription.js';
 import { DAY_IN_MS, SCHEDULED_ACTION_ID_PREFIX } from '../domain/billing.constants.js';
 import type { SubscriptionEffects } from '../domain/billing.types.js';

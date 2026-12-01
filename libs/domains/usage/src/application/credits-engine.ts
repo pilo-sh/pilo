@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { CreditAccount } from '../domain/credit-account.js';
 import { CreditGrant } from '../domain/credit-grant.js';
 import { addMicro } from '../domain/micro.js';

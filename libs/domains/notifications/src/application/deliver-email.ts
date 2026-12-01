@@ -1,4 +1,4 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
+import type { SecretCipher } from '@pilo/encryption';
 import { assertEmailType } from '../domain/email-type.js';
 import { EmailNotConfiguredError } from '../domain/errors.js';
 import { sendWithSettings } from './email-sender.js';

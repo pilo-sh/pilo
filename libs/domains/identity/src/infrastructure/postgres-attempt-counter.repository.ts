@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { AttemptCounterRepository } from '../application/identity.types.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
 import { ATTEMPT_SUBJECT_HASH_ALGORITHM } from './identity.constants.js';

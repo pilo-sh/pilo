@@ -1,5 +1,5 @@
-import { createDatabaseConnection } from '@pilo-platform/database';
-import { testDatabaseUrl } from '@pilo-platform/testing';
+import { createDatabaseConnection } from '@pilo/database';
+import { testDatabaseUrl } from '@pilo/testing';
 import { Pool, type PoolClient } from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AuditOverloadedError, AuditRecordTimeoutError } from './audit.errors.js';

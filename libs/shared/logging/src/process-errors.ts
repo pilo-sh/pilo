@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { safeError } from '@pilo-platform/redaction';
+import { safeError } from '@pilo/redaction';
 import { RedactingLogger } from './redacting-logger.js';
 
 // Runs a process's bootstrap so that nothing raw ever reaches the output (#70): the process logger

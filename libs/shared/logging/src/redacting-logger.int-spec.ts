@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { createDatabaseConnection } from '@pilo-platform/database';
-import { safeError } from '@pilo-platform/redaction';
-import { testDatabaseUrl } from '@pilo-platform/testing';
+import { createDatabaseConnection } from '@pilo/database';
+import { safeError } from '@pilo/redaction';
+import { testDatabaseUrl } from '@pilo/testing';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { RedactingLogger } from './redacting-logger.js';
 

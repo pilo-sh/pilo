@@ -34,7 +34,7 @@ export const ORGANIZATIONS_POLICIES = {
   accessRequests: 'organization_access_requests_tenant_isolation',
 } as const;
 
-// Same names as TENANT_SETTINGS of @pilo-platform/database (set by withTenantContext):
+// Same names as TENANT_SETTINGS of @pilo/database (set by withTenantContext):
 // drizzle-kit loads schemas without the workspace's source condition, so they cannot be
 // imported here. The row level security integration test covers the pairing.
 export const TENANT_SETTING_NAMES = {

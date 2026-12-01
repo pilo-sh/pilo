@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { AUDIT_EVENTS } from '@pilo-platform/audit';
+import { AUDIT_EVENTS } from '@pilo/audit';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -11,7 +11,7 @@ import {
   AuditTrailOf,
   type AuditTrail,
   type RuntimeGrants,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { CreateApiKey } from '../../application/create-api-key.js';
 import { ListApiKeys } from '../../application/list-api-keys.js';
 import { RevokeApiKey } from '../../application/revoke-api-key.js';

@@ -1,7 +1,7 @@
 import { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
 import { Global, Module } from '@nestjs/common';
-import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
-import { JOB_QUEUE, type JobQueue } from '@pilo-platform/jobs';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
+import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
 import {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_SALES,

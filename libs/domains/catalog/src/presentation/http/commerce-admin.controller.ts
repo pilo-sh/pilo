@@ -1,11 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import {
-  AdminRoute,
-  ApiErrorResponses,
-  ZodValidationPipe,
-  ADMIN_AREAS,
-} from '@pilo-platform/http';
+import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
 import { CancelSubscription } from '../../application/cancel-subscription.js';
 import { ChangeSubscription } from '../../application/change-subscription.js';
 import { DescribeOrganizationCommerce } from '../../application/describe-organization-commerce.js';

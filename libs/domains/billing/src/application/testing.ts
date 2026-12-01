@@ -1,5 +1,5 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
-import type { EnqueueOptions, JobDefinition, JobQueue } from '@pilo-platform/jobs';
+import type { SecretCipher } from '@pilo/encryption';
+import type { EnqueueOptions, JobDefinition, JobQueue } from '@pilo/jobs';
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSettings } from '../domain/billing-settings.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';

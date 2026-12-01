@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Database } from '@pilo-platform/database';
+import type { Database } from '@pilo/database';
 import type { EarlyAccessSettingsRepository } from '../application/early-access.types.js';
 import { EarlyAccessSettings } from '../domain/early-access-settings.js';
 import { EARLY_ACCESS_SETTINGS_ROW_ID } from './early-access.constants.js';

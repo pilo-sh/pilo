@@ -1,11 +1,11 @@
 {
-  "name": "@pilo-platform/api-keys",
+  "name": "@pilo/api-keys",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": {
-      "@pilo-platform/source": "./src/index.ts",
+      "@pilo/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -18,10 +18,10 @@
     "@nestjs/common": "^12.3.2",
     "@nestjs/swagger": "^12.0.2",
     "@opentelemetry/api": "^1.9.1",
-    "@pilo-platform/audit": "workspace:^",
-    "@pilo-platform/database": "workspace:^",
-    "@pilo-platform/http": "workspace:^",
-    "@pilo-platform/ids": "workspace:^",
+    "@pilo/audit": "workspace:^",
+    "@pilo/database": "workspace:^",
+    "@pilo/http": "workspace:^",
+    "@pilo/ids": "workspace:^",
     "drizzle-orm": "^0.45.3",
     "kysely": "^0.29.6",
     "reflect-metadata": "^0.2.2",
@@ -29,6 +29,6 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@pilo-platform/testing": "workspace:^"
+    "@pilo/testing": "workspace:^"
   }
 }

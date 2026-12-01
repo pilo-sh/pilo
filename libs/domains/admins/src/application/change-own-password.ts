@@ -1,4 +1,4 @@
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { assertAdminPassword } from '../domain/admin.js';
 import { AdminNotFoundError, AdminPasswordInvalidError } from '../domain/errors.js';
 import { ADMIN_RATE_LIMITS } from './admins.constants.js';

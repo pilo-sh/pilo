@@ -1,4 +1,4 @@
-import type { RateLimiter } from '@pilo-platform/rate-limit';
+import type { RateLimiter } from '@pilo/rate-limit';
 import { ResetTokenInvalidError } from '../domain/errors.js';
 import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import type {

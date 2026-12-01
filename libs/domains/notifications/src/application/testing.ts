@@ -1,5 +1,5 @@
-import type { SecretCipher } from '@pilo-platform/encryption';
-import type { JobDefinition, JobQueue } from '@pilo-platform/jobs';
+import type { SecretCipher } from '@pilo/encryption';
+import type { JobDefinition, JobQueue } from '@pilo/jobs';
 import { EmailSettings } from '../domain/email-settings.js';
 import { EmailTemplate } from '../domain/email-template.js';
 import type { EmailType } from '../domain/notifications.types.js';

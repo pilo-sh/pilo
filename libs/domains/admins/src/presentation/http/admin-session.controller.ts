@@ -20,7 +20,7 @@ import {
   type AuditTrail,
   AuditTrailOf,
   ZodValidationPipe,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import type { AuthenticatedAdmin, OpenedAdminSession } from '../../application/admins.types.js';
 import { ChangeOwnPassword } from '../../application/change-own-password.js';
 import { CompleteSetup } from '../../application/complete-setup.js';

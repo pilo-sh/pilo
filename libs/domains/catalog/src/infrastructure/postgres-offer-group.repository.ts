@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import { type DatabaseExecutor, uniqueViolationConstraint } from '@pilo-platform/database';
+import { type DatabaseExecutor, uniqueViolationConstraint } from '@pilo/database';
 import type { OfferGroupRepository } from '../application/catalog.types.js';
 import type { OfferGroup } from '../domain/offer-group.js';
 import { CATALOG_CONSTRAINTS } from './catalog.constants.js';

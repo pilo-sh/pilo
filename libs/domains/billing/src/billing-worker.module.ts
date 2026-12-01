@@ -1,6 +1,6 @@
 import { Inject, Module, type OnApplicationBootstrap } from '@nestjs/common';
-import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
-import { JOB_QUEUE, JOB_RUNNER, type JobQueue, type JobRunner } from '@pilo-platform/jobs';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
+import { JOB_QUEUE, JOB_RUNNER, type JobQueue, type JobRunner } from '@pilo/jobs';
 import {
   BILLING_CATALOG_FULFILMENT,
   BILLING_PROVIDERS_REGISTRY,

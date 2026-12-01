@@ -1,7 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { LOG_LEVELS, type WorkerConfig } from '@pilo-platform/config';
-import { RedactingLogger } from '@pilo-platform/logging';
+import { LOG_LEVELS, type WorkerConfig } from '@pilo/config';
+import { RedactingLogger } from '@pilo/logging';
 import { WorkerModule } from './worker.module.js';
 
 export async function createWorker(config: WorkerConfig): Promise<INestApplicationContext> {

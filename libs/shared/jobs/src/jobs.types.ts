@@ -1,4 +1,4 @@
-import type { TrustedErrorClass } from '@pilo-platform/redaction';
+import type { TrustedErrorClass } from '@pilo/redaction';
 
 // A kind of background job and its retry policy, declared by the domain that owns it.
 export interface JobDefinition<TData extends object> {

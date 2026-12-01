@@ -1,5 +1,5 @@
 {
-  "name": "@pilo-platform/worker",
+  "name": "@pilo/worker",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,20 +11,20 @@
   "dependencies": {
     "@nestjs/common": "^12.3.2",
     "@nestjs/core": "^12.3.2",
-    "@pilo-platform/billing": "workspace:*",
-    "@pilo-platform/catalog": "workspace:*",
-    "@pilo-platform/config": "workspace:^",
-    "@pilo-platform/database": "workspace:^",
-    "@pilo-platform/encryption": "workspace:^",
-    "@pilo-platform/jobs": "workspace:^",
-    "@pilo-platform/logging": "workspace:^",
-    "@pilo-platform/notifications": "workspace:^",
-    "@pilo-platform/redaction": "workspace:^",
+    "@pilo/billing": "workspace:*",
+    "@pilo/catalog": "workspace:*",
+    "@pilo/config": "workspace:^",
+    "@pilo/database": "workspace:^",
+    "@pilo/encryption": "workspace:^",
+    "@pilo/jobs": "workspace:^",
+    "@pilo/logging": "workspace:^",
+    "@pilo/notifications": "workspace:^",
+    "@pilo/redaction": "workspace:^",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@pilo-platform/testing": "workspace:^",
+    "@pilo/testing": "workspace:^",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1"
   },

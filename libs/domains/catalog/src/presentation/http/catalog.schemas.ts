@@ -1,5 +1,5 @@
-import { ID_PATTERN } from '@pilo-platform/ids';
-import { toOpenApiSchema } from '@pilo-platform/http';
+import { ID_PATTERN } from '@pilo/ids';
+import { toOpenApiSchema } from '@pilo/http';
 import { SALES_LIST_LIMITS } from '../../application/catalog.constants.js';
 import { z } from 'zod';
 import {

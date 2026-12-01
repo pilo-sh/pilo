@@ -1,4 +1,4 @@
-import type { RateLimitRule } from '@pilo-platform/rate-limit';
+import type { RateLimitRule } from '@pilo/rate-limit';
 
 export const ORGANIZATION_REPOSITORY = Symbol('ORGANIZATION_REPOSITORY');
 export const MEMBERSHIP_REPOSITORY = Symbol('MEMBERSHIP_REPOSITORY');

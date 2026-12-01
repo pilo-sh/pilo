@@ -1,8 +1,8 @@
 import { type DynamicModule, Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo-platform/database';
-import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
-import { generateId } from '@pilo-platform/ids';
-import { RATE_LIMITER, type RateLimiter } from '@pilo-platform/rate-limit';
+import { DATABASE, type Database } from '@pilo/database';
+import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
+import { generateId } from '@pilo/ids';
+import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { ChangeAccountAccess } from './application/change-account-access.js';
 import { CheckEmail } from './application/check-email.js';
 import { CompleteOAuth } from './application/complete-oauth.js';

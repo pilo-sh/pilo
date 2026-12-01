@@ -1,4 +1,4 @@
-import { generateId } from '@pilo-platform/ids';
+import { generateId } from '@pilo/ids';
 import { ApiKey } from '../domain/api-key.js';
 import { API_KEY_ID_PREFIX } from '../domain/api-keys.constants.js';
 import { ApiKeyScopeNotGrantableError, ApiKeyScopeUnknownError } from '../domain/errors.js';

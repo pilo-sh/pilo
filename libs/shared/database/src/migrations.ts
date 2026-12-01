@@ -1,5 +1,5 @@
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import type { DatabaseConfig } from '@pilo-platform/config';
+import type { DatabaseConfig } from '@pilo/config';
 import { MIGRATIONS_FOLDER } from './database.constants.js';
 import { createDatabaseConnection } from './database.js';
 

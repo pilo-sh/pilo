@@ -6,7 +6,7 @@ import {
   RuntimeRoute,
   SessionToken,
   RUNTIME_AREAS,
-} from '@pilo-platform/http';
+} from '@pilo/http';
 import { OpenBillingPortal } from '../../application/open-billing-portal.js';
 import { ORGANIZATION_ID_EXAMPLE } from './billing.constants.js';
 import { assertOrganizationId, toBillingHttpError } from './billing.mapper.js';
