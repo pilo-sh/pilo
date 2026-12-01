@@ -1,9 +1,10 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { Card } from '@shadcnstack/react/components/card';
 import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { ChartNoAxesColumn } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { routePath } from '@/app/routes';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Section } from '@/components/patterns/Page';
 import { useI18n } from '@/i18n/i18n';
@@ -74,24 +75,23 @@ function AnalyticsBody({ analytics }: { analytics: Analytics }) {
   const { t, locale } = useI18n();
   if (withoutSales(analytics)) {
     return (
-      <Card size="none">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <p className="text-sm font-medium">{t('analytics.empty.title')}</p>
-            <p className="text-xs text-muted-foreground">{t('analytics.empty.description')}</p>
-          </div>
+      <EmptyState
+        icon={ChartNoAxesColumn}
+        title={t('analytics.empty.title')}
+        description={t('analytics.empty.description')}
+        action={
           <Button asChild size="sm" variant="outline">
             <Link to={routePath('paymentSettings')}>{t('analytics.empty.action')}</Link>
           </Button>
-        </div>
-      </Card>
+        }
+      />
     );
   }
   const range = formatRange(locale, analytics.from, analytics.to);
   const previous = previousRange(locale, analytics);
   return (
     <>
-      <Card size="none" className="overflow-hidden">
+      <div className="overflow-hidden rounded-card border border-border">
         <ul className="grid grid-cols-1 gap-px bg-border md:grid-cols-2 xl:grid-cols-3">
           {metricViews(analytics, locale, t).map((view) => (
             <li key={view.id} className="bg-card">
@@ -99,7 +99,7 @@ function AnalyticsBody({ analytics }: { analytics: Analytics }) {
             </li>
           ))}
         </ul>
-      </Card>
+      </div>
       <MrrMovementCard analytics={analytics} range={range} />
       <CheckoutsLine analytics={analytics} />
     </>
@@ -110,13 +110,13 @@ function AnalyticsBody({ analytics }: { analytics: Analytics }) {
 function AnalyticsLoading({ label }: { label: string }) {
   return (
     <div className="flex flex-col gap-3" role="status" aria-label={label}>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {METRIC_IDS.map((id) => (
-          <Skeleton key={id} className="h-40" />
+          <Skeleton key={id} className="h-56 rounded-card" />
         ))}
       </div>
-      <Skeleton className="h-36 w-full" />
-      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-40 w-full rounded-card" />
+      <Skeleton className="h-24 w-full rounded-card" />
     </div>
   );
 }

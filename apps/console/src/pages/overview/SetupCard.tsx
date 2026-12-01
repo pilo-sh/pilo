@@ -1,6 +1,6 @@
-import { Card } from '@shadcnstack/react/components/card';
 import { Progress } from '@shadcnstack/react/components/progress';
-import { Check } from 'lucide-react';
+import { cn } from '@shadcnstack/react/lib/utils';
+import { Check, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
@@ -8,6 +8,7 @@ import { SETUP_PLACE_ROUTES } from './overview.constants';
 import type { OverviewSources, SetupItem } from './overview.types';
 
 // A running instance's setup: what is done, what is left (in bold), and the page that sets it.
+// Each row opens that page.
 export function SetupCard({ items, sources }: { items: SetupItem[]; sources: OverviewSources }) {
   const { t, te } = useI18n();
   const done = items.filter((item) => item.done).length;
@@ -29,55 +30,74 @@ export function SetupCard({ items, sources }: { items: SetupItem[]; sources: Ove
   }
 
   return (
-    <Card asChild size="none">
-      <section aria-labelledby="setup-title">
-        <header className="flex flex-col gap-3 px-4 pt-3">
-          <div className="flex items-center gap-2">
-            <h2 id="setup-title" className="flex-1 text-sm font-semibold">
-              {t('checklist.title')}
-            </h2>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {t('checklist.progress', { done, total: items.length })}
-            </p>
-          </div>
-          <Progress
-            value={done}
-            max={items.length}
-            tone="success"
-            size="sm"
-            aria-label={t('checklist.title')}
-          />
-        </header>
-        <ul className="flex flex-col gap-3 p-4">
-          {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-2.5">
+    <section
+      aria-labelledby="setup-title"
+      className="overflow-hidden rounded-card border border-border"
+    >
+      <header className="flex flex-col gap-2.5 border-b border-border px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h2 id="setup-title" className="flex-1 text-sm font-semibold">
+            {t('checklist.title')}
+          </h2>
+          <p className="text-[13px] font-medium text-foreground-secondary tabular-nums">
+            {t('checklist.progress', { done, total: items.length })}
+          </p>
+        </div>
+        <Progress
+          value={done}
+          max={items.length}
+          tone="success"
+          size="sm"
+          aria-label={t('checklist.title')}
+        />
+      </header>
+      <ul className="divide-y divide-border">
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link
+              to={routePath(SETUP_PLACE_ROUTES[item.place])}
+              className="group flex items-center gap-3 px-4 py-2.5 transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
               <span
-                className={`flex size-4 shrink-0 items-center justify-center rounded-full ${
-                  item.done ? 'bg-success text-background' : 'border border-border'
-                }`}
+                className={cn(
+                  'flex size-[18px] shrink-0 items-center justify-center rounded-full',
+                  item.done
+                    ? 'bg-success text-background'
+                    : 'border-[1.5px] border-dashed border-border-strong',
+                )}
               >
-                {item.done && <Check className="size-3" aria-hidden="true" />}
+                {item.done && <Check className="size-3" strokeWidth={3} aria-hidden="true" />}
               </span>
-              <p
-                className={`min-w-0 flex-1 text-sm ${item.done ? 'text-muted-foreground' : 'font-medium'}`}
+              <span
+                className={cn(
+                  'min-w-0 flex-1 text-sm',
+                  item.done ? 'text-foreground-secondary' : 'font-medium text-foreground',
+                )}
               >
                 {t(`checklist.items.${item.id}`)}
                 <span className="sr-only">
                   {' '}
                   {item.done ? t('checklist.isDone') : t('checklist.isLeft')}
                 </span>
-              </p>
-              <Link
-                to={routePath(SETUP_PLACE_ROUTES[item.place])}
-                className="shrink-0 text-right text-xs text-muted-foreground hover:text-foreground hover:underline"
-                aria-label={t('checklist.open', { place: t(`checklist.places.${item.place}`) })}
+              </span>
+              <span
+                className={cn(
+                  'shrink-0 text-right text-[13px]',
+                  item.done
+                    ? 'text-foreground-secondary'
+                    : 'text-foreground-secondary group-hover:text-brand-text',
+                )}
               >
                 {detail(item)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </Card>
+              </span>
+              <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+                aria-hidden="true"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

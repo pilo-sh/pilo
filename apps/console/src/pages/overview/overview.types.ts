@@ -232,3 +232,6 @@ export interface MetricView {
   spark?: { points: TrendPoint[]; kind: TrendKind; currency?: string };
   route?: RouteName;
 }
+
+// How a part of the MRR movement moves the MRR: it adds, it takes away, or it is the sum.
+export type MovementEffect = 'gain' | 'loss' | 'net';

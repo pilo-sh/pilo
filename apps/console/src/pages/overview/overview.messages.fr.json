@@ -79,8 +79,5 @@
       "description": "Leur dernier paiement a échoué chez le fournisseur de paiement.",
       "action": "Voir les abonnements"
     }
-  },
-  "checklist": {
-    "open": "Ouvrir {place}"
   }
 }

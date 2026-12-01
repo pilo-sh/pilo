@@ -1,9 +1,8 @@
 import { Button } from '@shadcnstack/react/components/button';
+import { CreditCard } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
-import { DataTable } from '@/components/patterns/DataTable';
-import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -13,8 +12,8 @@ import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { offerName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
-import { SalesListFooter } from './SalesListFooter';
 import { SalesStats } from './SalesStats';
+import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
 import {
   SALES_CHECKOUT_CAPTIONS,
@@ -55,7 +54,7 @@ export function SalesCheckoutsPage() {
       cell: (one) => (
         <div className="flex flex-col gap-0.5">
           <span>{offerName(t, { name: one.offerName }, one.quantity)}</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-foreground-secondary">
             {t(`sales.checkouts.mode.${one.mode}`)}
           </span>
         </div>
@@ -80,7 +79,7 @@ export function SalesCheckoutsPage() {
       header: t('sales.checkouts.columns.started'),
       // Its last change under it, once it moved at the provider.
       cell: (one) => (
-        <div className="flex flex-col gap-0.5 text-muted-foreground">
+        <div className="flex flex-col gap-0.5 text-foreground-secondary">
           <span>{formatDateTime(locale, one.createdAt)}</span>
           {one.updatedAt !== one.createdAt && (
             <span className="text-xs">
@@ -99,13 +98,15 @@ export function SalesCheckoutsPage() {
         const reference = one.externalPaymentId ?? one.externalSessionId;
         return reference ? (
           <span
-            className="block max-w-36 truncate font-mono text-xs text-muted-foreground"
+            className="block max-w-36 truncate font-mono text-xs text-foreground-secondary"
             title={reference}
           >
             {reference}
           </span>
         ) : (
-          <span className="text-xs text-muted-foreground">{t('sales.checkouts.noSession')}</span>
+          <span className="text-xs text-foreground-secondary">
+            {t('sales.checkouts.noSession')}
+          </span>
         );
       },
     },
@@ -125,6 +126,7 @@ export function SalesCheckoutsPage() {
               label: label(one),
               value: formatNumber(locale, counts[SALES_CHECKOUT_COUNT_KEYS[one]]),
               caption: caption ? t(caption) : undefined,
+              tone: SALES_CHECKOUT_TONES[one],
             };
           })}
         />
@@ -146,50 +148,36 @@ export function SalesCheckoutsPage() {
         onSearch={setSearch}
       />
 
-      {query.isError ? (
-        invalidSearch ? (
-          <p className="text-sm text-destructive" role="alert">
-            {t('sales.checkouts.searchInvalid')}
-          </p>
-        ) : (
-          <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
-        )
-      ) : (
-        <>
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(one) => one.id}
-            rowHref={(one) =>
-              routePath('customerOrganization', { organization: one.organization.id })
-            }
-            loading={query.isPending}
-            empty={
-              filtered
-                ? { title: t('sales.checkouts.noMatch') }
-                : {
-                    title: t('sales.empty.checkoutsTitle'),
-                    description: t('sales.checkouts.none'),
-                    action: (
-                      <Button variant="outline" asChild>
-                        <Link to={routePath('paymentSettings')}>
-                          {t('sales.checkouts.openPayments')}
-                        </Link>
-                      </Button>
-                    ),
-                  }
-            }
-          />
-          {rows && rows.length > 0 && (
-            <SalesListFooter
-              hasMore={query.hasNextPage}
-              loading={query.isFetchingNextPage}
-              onLoad={() => void query.fetchNextPage()}
-              note={t('sales.checkouts.newestFirst')}
-            />
-          )}
-        </>
-      )}
+      <SalesTable
+        columns={columns}
+        rows={rows}
+        rowKey={(one) => one.id}
+        rowHref={(one) => routePath('customerOrganization', { organization: one.organization.id })}
+        loading={query.isPending}
+        error={query.isError ? query.error : undefined}
+        invalidSearch={invalidSearch ? t('sales.checkouts.searchInvalid') : undefined}
+        onRetry={() => void query.refetch()}
+        filtered={filtered}
+        onClearFilters={() => {
+          setStatus('all');
+          setSearch('');
+        }}
+        empty={{
+          icon: CreditCard,
+          title: t('sales.empty.checkoutsTitle'),
+          description: t('sales.empty.checkoutsHint'),
+          action: (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={routePath('paymentSettings')}>{t('sales.checkouts.openPayments')}</Link>
+            </Button>
+          ),
+        }}
+        noMatch={t('sales.checkouts.noMatch')}
+        hasMore={query.hasNextPage}
+        loadingMore={query.isFetchingNextPage}
+        onLoadMore={() => void query.fetchNextPage()}
+        note={t('sales.checkouts.newestFirst')}
+      />
     </Page>
   );
 }

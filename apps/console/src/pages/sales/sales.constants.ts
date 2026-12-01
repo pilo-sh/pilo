@@ -37,6 +37,24 @@ export const SALES_SUBSCRIPTION_TONES: Readonly<Record<SalesSubscriptionStatus, 
 // The figures above the subscriptions, from the API's counts.
 export const SALES_SUBSCRIPTION_CARDS = ['active', 'past_due', 'ending', 'endedRecently'] as const;
 // The fixed line under a figure, when it has one (money figures wait for analytics).
+// The status dot before a figure's label, by its tone.
+export const SALES_TONE_DOTS: Readonly<Record<StatusTone, string>> = {
+  success: 'bg-success',
+  warning: 'bg-warning',
+  danger: 'bg-destructive',
+  info: 'bg-info',
+  neutral: 'bg-muted-foreground/50',
+  brand: 'bg-brand',
+};
+// The tone of each figure above the subscriptions.
+export const SALES_SUBSCRIPTION_CARD_TONES: Readonly<
+  Record<(typeof SALES_SUBSCRIPTION_CARDS)[number], StatusTone>
+> = {
+  active: 'success',
+  past_due: 'danger',
+  ending: 'warning',
+  endedRecently: 'neutral',
+};
 export const SALES_SUBSCRIPTION_CAPTIONS: Readonly<
   Partial<Record<(typeof SALES_SUBSCRIPTION_CARDS)[number], string>>
 > = {
@@ -50,6 +68,13 @@ export const SALES_PURCHASE_TONES: Readonly<Record<PurchaseStatus, StatusTone>> 
   refunded: 'neutral',
 };
 export const SALES_PURCHASE_CARDS = ['purchasedRecently', 'completed', 'refunded'] as const;
+// The tone of each figure above the purchases (the recent count is not a status).
+export const SALES_PURCHASE_CARD_TONES: Readonly<
+  Partial<Record<(typeof SALES_PURCHASE_CARDS)[number], StatusTone>>
+> = {
+  completed: 'success',
+  refunded: 'neutral',
+};
 
 // A checkout's status (libs/domains/billing, CHECKOUT_STATUSES), in the order of its chips and
 // figures (the outcome first), with its key in the API's counts.
