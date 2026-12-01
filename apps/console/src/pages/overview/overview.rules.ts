@@ -1,9 +1,31 @@
 import { routePath } from '@/app/routes';
-import { OVERVIEW_ACTIONS, READY_WHEN, WEBHOOK_EVENTS_PAGE } from './overview.constants';
+import type { ConsoleLocale, Translate } from '@/i18n/i18n.types';
+import { formatMoney, formatNumber } from '@/lib/format';
+import {
+  ANALYTICS_PERIODS,
+  DEFAULT_PERIOD,
+  METRIC_IDS,
+  METRIC_ROUTES,
+  OVERVIEW_ACTIONS,
+  PERCENT_DIGITS,
+  READY_WHEN,
+  SPARK_MIN_POINTS,
+  WEBHOOK_EVENTS_PAGE,
+} from './overview.constants';
 import type {
+  Analytics,
+  AnalyticsPeriod,
+  AnalyticsPoint,
   ApiKey,
   AttentionItem,
+  Change,
+  Comparison,
+  Direction,
   Figure,
+  MetricId,
+  MetricLine,
+  MetricView,
+  Money,
   OverviewAction,
   OverviewSources,
   ReadyStep,
@@ -132,42 +154,7 @@ export function setupItems(sources: OverviewSources): SetupItem[] {
   ]);
 }
 
-// The sales figures the API counts, then the catalog's and the keys still accepted. Counts only:
-// the API serves no revenue figure yet.
-export function salesFigures(sources: OverviewSources): Figure[] {
-  const { subscriptions, purchases } = sources;
-  return defined<Figure>([
-    subscriptions && {
-      id: 'subscriptions',
-      value: subscriptions.active,
-      caption: { key: 'figures.subscriptionsCaption', count: subscriptions.ending },
-      route: 'salesSubscriptions',
-    },
-    subscriptions && {
-      id: 'pastDue',
-      value: subscriptions.past_due,
-      caption: { key: 'figures.pastDueCaption' },
-      route: 'salesSubscriptions',
-    },
-    subscriptions && {
-      id: 'ended',
-      value: subscriptions.endedRecently,
-      caption: { key: 'figures.endedCaption', count: subscriptions.ended },
-      route: 'salesSubscriptions',
-    },
-    purchases && {
-      id: 'purchases',
-      value: purchases.purchasedRecently,
-      caption: {
-        key: 'figures.purchasesCaption',
-        count: purchases.completed,
-        params: { refunded: purchases.refunded },
-      },
-      route: 'salesPurchases',
-    },
-  ]);
-}
-
+// The catalog's figures and the keys still accepted.
 export function catalogFigures(sources: OverviewSources, now = new Date()): Figure[] {
   const { offers, groups, markets, meters, apiKeys } = sources;
   return defined<Figure>([
@@ -209,4 +196,200 @@ export function actionHref(action: OverviewAction, canWrite: boolean): string | 
 export function shownCount(item: AttentionItem): string | number {
   const count = item.count ?? 1;
   return item.id === 'webhooks' && count >= WEBHOOK_EVENTS_PAGE ? `${WEBHOOK_EVENTS_PAGE}+` : count;
+}
+
+// The analytics' rules: periods, changes and the tiles. Amounts are never summed across currencies.
+
+// The period the address asks for, or the default one.
+export function periodOf(asked: string | null): AnalyticsPeriod {
+  return ANALYTICS_PERIODS.find((period) => period === asked) ?? DEFAULT_PERIOD;
+}
+
+// The relative change against the previous period, none when the previous value is zero or
+// unknown. The tone says whether the move is good news for this figure.
+export function changeOf(
+  current: number | null,
+  previous: number | null,
+  direction: Direction = 'higherIsBetter',
+): Change {
+  if (current === null || previous === null || previous === 0) {
+    return { ratio: null, tone: 'neutral' };
+  }
+  const ratio = (current - previous) / Math.abs(previous);
+  if (ratio === 0) return { ratio, trend: 'flat', tone: 'neutral' };
+  const up = ratio > 0;
+  const good = direction === 'higherIsBetter' ? up : !up;
+  return { ratio, trend: up ? 'up' : 'down', tone: good ? 'positive' : 'negative' };
+}
+
+export function amountIn(list: readonly Money[], currency: string | undefined): number {
+  return list.find((money) => money.currency === currency)?.amount ?? 0;
+}
+
+// The currencies a money figure has, in the instance's order. With none, the instance's first
+// currency at zero, or no currency at all when the instance never sold.
+export function currenciesOf(lists: readonly (readonly Money[])[], currencies: string[]): string[] {
+  const used = new Set(lists.flatMap((list) => list.map((money) => money.currency)));
+  const ordered = [
+    ...currencies.filter((currency) => used.has(currency)),
+    ...[...used].filter((currency) => !currencies.includes(currency)),
+  ];
+  if (ordered.length > 0) return ordered;
+  return currencies[0] === undefined ? [] : [currencies[0]];
+}
+
+// A period that holds nothing to show: no currency ever sold, no subscription, no checkout.
+export function withoutSales(analytics: Analytics): boolean {
+  const { currencies, activeSubscriptions, newSubscriptions, checkoutsStarted } = analytics;
+  return (
+    currencies.length === 0 &&
+    activeSubscriptions.current === 0 &&
+    activeSubscriptions.previous === 0 &&
+    newSubscriptions.current === 0 &&
+    checkoutsStarted.current === 0 &&
+    checkoutsStarted.previous === 0
+  );
+}
+
+export function formatPercent(locale: ConsoleLocale, ratio: number, signed = false): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: PERCENT_DIGITS,
+    ...(signed ? { signDisplay: 'exceptZero' as const } : {}),
+  }).format(ratio);
+}
+
+// An amount in its currency, or a dash when the instance has no currency yet.
+export function formatAmount(
+  locale: ConsoleLocale,
+  amount: number,
+  currency: string | undefined,
+): string {
+  return currency === undefined ? '—' : formatMoney(locale, amount, currency);
+}
+
+// Each currency of a money figure: its amount and its change.
+function moneyLines(
+  locale: ConsoleLocale,
+  figure: Comparison<Money[]>,
+  currencies: string[],
+): MetricLine[] {
+  const shown = currenciesOf([figure.current, figure.previous], currencies);
+  if (shown.length === 0) return [{ key: 'none', value: '—', change: changeOf(null, null) }];
+  return shown.map((currency) => {
+    const current = amountIn(figure.current, currency);
+    return {
+      key: currency,
+      value: formatMoney(locale, current, currency),
+      change: changeOf(current, amountIn(figure.previous, currency)),
+    };
+  });
+}
+
+function countLine(locale: ConsoleLocale, figure: Comparison<number>): MetricLine[] {
+  return [
+    {
+      key: 'count',
+      value: formatNumber(locale, figure.current),
+      change: changeOf(figure.current, figure.previous),
+    },
+  ];
+}
+
+function rateLine(
+  locale: ConsoleLocale,
+  figure: Comparison<number | null>,
+  direction: Direction,
+): MetricLine[] {
+  return [
+    {
+      key: 'rate',
+      value: figure.current === null ? '—' : formatPercent(locale, figure.current),
+      change: changeOf(figure.current, figure.previous, direction),
+    },
+  ];
+}
+
+// A sparkline over the series, money in the instance's first currency (named when there are
+// several). None for one point, or for a figure the series does not carry.
+function sparkOf(
+  series: AnalyticsPoint[],
+  values: (point: AnalyticsPoint) => number,
+  currency?: string,
+): MetricView['spark'] {
+  if (series.length < SPARK_MIN_POINTS) return undefined;
+  return { values: series.map(values), ...(currency === undefined ? {} : { currency }) };
+}
+
+// The KPI tiles of a period, in METRIC_IDS order.
+export function metricViews(
+  analytics: Analytics,
+  locale: ConsoleLocale,
+  t: Translate,
+): MetricView[] {
+  const { currencies, series } = analytics;
+  const first = currencies[0];
+  const named = currencies.length > 1 ? first : undefined;
+  const views: Record<MetricId, Omit<MetricView, 'id' | 'route'>> = {
+    mrr: {
+      lines: moneyLines(locale, analytics.mrr, currencies),
+      caption: t('analytics.captions.mrr'),
+      spark: sparkOf(series, (point) => amountIn(point.mrr, first), named),
+    },
+    revenue: {
+      lines: moneyLines(locale, analytics.revenue, currencies),
+      caption: t('analytics.captions.revenue'),
+      spark: sparkOf(series, (point) => amountIn(point.revenue, first), named),
+    },
+    activeSubscriptions: {
+      lines: countLine(locale, analytics.activeSubscriptions),
+      caption: t('analytics.captions.activeSubscriptions'),
+      spark: sparkOf(series, (point) => point.activeSubscriptions),
+    },
+    newSubscriptions: {
+      lines: countLine(locale, analytics.newSubscriptions),
+      caption: t('analytics.captions.newSubscriptions', analytics.canceledSubscriptions.current, {
+        count: formatNumber(locale, analytics.canceledSubscriptions.current),
+      }),
+      spark: sparkOf(series, (point) => point.newSubscriptions),
+    },
+    churnRate: {
+      lines: rateLine(locale, analytics.churnRate, 'lowerIsBetter'),
+      caption: t('analytics.captions.churnRate', analytics.churnedSubscriptions.current, {
+        count: formatNumber(locale, analytics.churnedSubscriptions.current),
+      }),
+    },
+    checkoutConversion: {
+      lines: rateLine(locale, analytics.checkoutConversion, 'higherIsBetter'),
+      caption: t('analytics.captions.checkoutConversion'),
+    },
+  };
+  return METRIC_IDS.map((id) => {
+    const view: MetricView = Object.assign({ id }, views[id]);
+    const route = METRIC_ROUTES[id];
+    if (route) view.route = route;
+    return view;
+  });
+}
+
+// The period's days in UTC, the year shown only when the range crosses one (« 2 nov. – 1 déc. »).
+export function formatRange(locale: ConsoleLocale, from: string, to: string): string {
+  const start = new Date(from);
+  const end = new Date(to);
+  const format = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(start.getUTCFullYear() === end.getUTCFullYear() ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  });
+  return format.formatRange(start, end);
+}
+
+// The previous period ends where the current one starts.
+export function previousRange(locale: ConsoleLocale, analytics: Analytics): string {
+  return formatRange(
+    locale,
+    analytics.previousFrom,
+    new Date(new Date(analytics.from).getTime() - 1).toISOString(),
+  );
 }

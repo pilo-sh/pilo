@@ -58,16 +58,7 @@ export interface InvitationSettings {
   invitationUrlTemplate: string | null;
 }
 export interface SubscriptionCounts {
-  active: number;
   past_due: number;
-  ending: number;
-  ended: number;
-  endedRecently: number;
-}
-export interface PurchaseCounts {
-  completed: number;
-  refunded: number;
-  purchasedRecently: number;
 }
 
 // Each source the overview reads; one the admin's role cannot read (or that fails) is absent.
@@ -85,7 +76,6 @@ export interface OverviewSources {
   organizations?: InvitationSettings;
   projects?: InvitationSettings;
   subscriptions?: SubscriptionCounts;
-  purchases?: PurchaseCounts;
 }
 
 export type OverviewSourceName = keyof OverviewSources;
@@ -139,16 +129,7 @@ export interface SetupItem {
   place: SetupPlace;
 }
 
-export type FigureId =
-  | 'subscriptions'
-  | 'pastDue'
-  | 'ended'
-  | 'purchases'
-  | 'offers'
-  | 'groups'
-  | 'markets'
-  | 'meters'
-  | 'apiKeys';
+export type FigureId = 'offers' | 'groups' | 'markets' | 'meters' | 'apiKeys';
 
 // A figure card: its value, an optional caption (key and params) and the list it opens.
 export interface Figure {
@@ -156,4 +137,97 @@ export interface Figure {
   value: number;
   caption?: { key: string; count?: number; params?: Readonly<Record<string, string | number>> };
   route: RouteName;
+}
+
+// GET /v1/admin/analytics (apps/api/openapi.json).
+export type AnalyticsPeriod = 'today' | '7d' | '30d' | '3m' | '12m';
+
+// An amount in a currency's minor unit; a list holds one per currency, never converted. An empty
+// list means zero.
+export interface Money {
+  currency: string;
+  amount: number;
+}
+
+// A figure over the period, and over the previous period of the same length.
+export interface Comparison<T> {
+  current: T;
+  previous: T;
+}
+
+export interface MrrMovement {
+  new: Money[];
+  expansion: Money[];
+  // Contraction and churned are positive amounts that lower the MRR.
+  contraction: Money[];
+  churned: Money[];
+  net: Money[];
+}
+
+export interface AnalyticsPoint {
+  start: string;
+  mrr: Money[];
+  activeSubscriptions: number;
+  revenue: Money[];
+  newSubscriptions: number;
+  churnedSubscriptions: number;
+}
+
+export interface Analytics {
+  period: AnalyticsPeriod;
+  from: string;
+  to: string;
+  previousFrom: string;
+  bucket: 'day' | 'month';
+  currencies: string[];
+  mrr: Comparison<Money[]>;
+  committedMrr: Money[];
+  arpu: Money[];
+  revenue: Comparison<Money[]>;
+  mrrMovement: MrrMovement;
+  activeSubscriptions: Comparison<number>;
+  newSubscriptions: Comparison<number>;
+  canceledSubscriptions: Comparison<number>;
+  churnedSubscriptions: Comparison<number>;
+  churnRate: Comparison<number | null>;
+  checkoutsStarted: Comparison<number>;
+  checkoutsPaid: Comparison<number>;
+  checkoutConversion: Comparison<number | null>;
+  notCollected: Comparison<Money[]>;
+  series: AnalyticsPoint[];
+}
+
+// A figure's move against the previous period: its relative change (null when the previous value
+// is zero or unknown), the arrow and what the move means.
+export interface Change {
+  ratio: number | null;
+  trend?: 'up' | 'down' | 'flat';
+  tone: 'positive' | 'negative' | 'neutral';
+}
+
+// Whether a figure going up is good news (revenue) or bad news (churn).
+export type Direction = 'higherIsBetter' | 'lowerIsBetter';
+
+export type MetricId =
+  | 'mrr'
+  | 'revenue'
+  | 'activeSubscriptions'
+  | 'newSubscriptions'
+  | 'churnRate'
+  | 'checkoutConversion';
+
+// One line of a tile: a currency's amount (or a count, or a rate) and its change.
+export interface MetricLine {
+  key: string;
+  value: string;
+  change: Change;
+}
+
+// A tile as shown: its lines (one per currency for money), a caption, a sparkline and its list.
+export interface MetricView {
+  id: MetricId;
+  lines: MetricLine[];
+  caption?: string;
+  spark?: { values: number[]; currency?: string };
+  route?: RouteName;
 }

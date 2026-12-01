@@ -3,25 +3,75 @@
     "sales": "Ventes",
     "catalog": "Catalogue et clés",
     "viewAll": "Tout voir",
-    "loading": "Lecture de cette instance…"
+    "loading": "Lecture de cette instance…",
+    "note": "Chaque bloc ne montre que ce que votre rôle peut lire : un bloc que vous ne pouvez pas lire n’est pas affiché. Les montants sont donnés par devise, jamais convertis."
   },
   "figures": {
     "labels": {
-      "subscriptions": "Abonnements actifs",
-      "pastDue": "Impayés",
-      "ended": "Terminés, 30 derniers jours",
-      "purchases": "Achats, 30 derniers jours",
       "offers": "Offres",
       "groups": "Groupes",
       "markets": "Marchés",
       "meters": "Compteurs",
       "apiKeys": "Clés API"
     },
-    "subscriptionsCaption": "{count} prend fin à l’échéance | {count} prennent fin à l’échéance",
-    "pastDueCaption": "Abonnements dont le dernier paiement a échoué",
-    "endedCaption": "{count} terminé au total | {count} terminés au total",
-    "purchasesCaption": "{count} réalisé au total · remboursés : {refunded} | {count} réalisés au total · remboursés : {refunded}",
     "apiKeysCaption": "Ni révoquées ni expirées"
+  },
+  "analytics": {
+    "period": "Période",
+    "periods": {
+      "today": "Aujourd’hui",
+      "7d": "7 jours",
+      "30d": "30 jours",
+      "3m": "3 mois",
+      "12m": "12 mois"
+    },
+    "loading": "Lecture des ventes…",
+    "vsPrevious": "par rapport à {range}",
+    "metrics": {
+      "mrr": "MRR",
+      "revenue": "Chiffre d’affaires",
+      "activeSubscriptions": "Abonnements actifs",
+      "newSubscriptions": "Nouveaux abonnements",
+      "churnRate": "Taux d’attrition",
+      "checkoutConversion": "Conversion des checkouts"
+    },
+    "captions": {
+      "mrr": "Revenu mensuel récurrent en fin de période",
+      "revenue": "Encaissé pendant la période",
+      "activeSubscriptions": "Abonnements payants en fin de période",
+      "newSubscriptions": "{count} résiliation demandée | {count} résiliations demandées",
+      "churnRate": "{count} abonnement terminé | {count} abonnements terminés",
+      "checkoutConversion": "Checkouts commencés dans la période et payés"
+    },
+    "movement": {
+      "title": "Évolution du MRR",
+      "new": "Nouveau",
+      "expansion": "Hausse",
+      "contraction": "Baisse",
+      "churned": "Perdu",
+      "net": "Net"
+    },
+    "now": {
+      "committedMrr": {
+        "label": "MRR engagé",
+        "description": "Aujourd’hui, sans les abonnements qui prennent fin à l’échéance"
+      },
+      "arpu": {
+        "label": "ARPU",
+        "description": "Aujourd’hui, MRR par organisation ayant un abonnement payant"
+      }
+    },
+    "checkouts": {
+      "title": "Checkouts",
+      "started": "Commencés",
+      "paid": "Payés",
+      "notCollected": "Non encaissé"
+    },
+    "empty": {
+      "title": "Aucune vente pour l’instant",
+      "description": "Le chiffre d’affaires, les abonnements et les checkouts s’affichent ici dès que des clients achètent.",
+      "action": "Ouvrir les paiements"
+    }
   },
   "attention": {
     "pastDue": {
