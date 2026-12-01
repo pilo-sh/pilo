@@ -1,5 +1,8 @@
 import { toOpenApiSchema } from '@pilo/http';
-import { ORGANIZATION_LIST_LIMITS } from '../../application/organizations.constants.js';
+import {
+  COMMERCE_STATUSES,
+  ORGANIZATION_LIST_LIMITS,
+} from '../../application/organizations.constants.js';
 import { z } from 'zod';
 import {
   ACCESS_REQUEST_MESSAGE_MAX_LENGTH,
@@ -107,6 +110,10 @@ export const adminOrganizationListQuerySchema = z.strictObject({
     .max(ORGANIZATION_LIST_LIMITS.max)
     .optional()
     .meta({ description: `Default ${ORGANIZATION_LIST_LIMITS.default}.` }),
+  commerce: z.enum(COMMERCE_STATUSES).optional().meta({
+    description:
+      'SUBSCRIBED: a paid subscription in good standing. AT_RISK: a paid subscription past due or ending at its period end. FREE: no paid subscription.',
+  }),
 });
 
 export const adminOrganizationResponseSchema = z.object({
@@ -122,6 +129,19 @@ export const adminOrganizationResponseSchema = z.object({
     .meta({ description: 'The oldest owner; null when their account no longer exists.' }),
   memberCount: z.number().int(),
   createdAt: z.iso.datetime(),
+  commerce: z.object({
+    status: z.enum(COMMERCE_STATUSES),
+    primaryOffer: z
+      .object({ key: z.string().meta({ example: 'PRO' }), name: z.string() })
+      .nullable()
+      .meta({
+        description:
+          'The offer of the catalog’s primary group, from a live subscription or an active purchase.',
+      }),
+    mrr: z
+      .array(z.object({ currency: z.string().meta({ example: 'EUR' }), amount: z.number().int() }))
+      .meta({ description: 'Monthly recurring revenue now, per currency (minor units).' }),
+  }),
 });
 
 export const adminOrganizationListResponseSchema = z.object({

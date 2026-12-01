@@ -1,9 +1,10 @@
-import { and, eq, gte, lt, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import { type Database, withTenantContext } from '@pilo/database';
 import type {
   AnalyticsBucket,
   CheckoutTotal,
   Money,
+  OrganizationMrr,
   RevenueBucketTotal,
   RevenueReader,
   RevenueTotal,
@@ -119,5 +120,25 @@ export class PostgresRevenueReader implements RevenueReader {
         )
         .groupBy(sql.raw('1'), sql.raw('2'), sql.raw('3'));
     });
+  }
+
+  organizationMrr(organizationIds: string[]): Promise<OrganizationMrr[]> {
+    if (organizationIds.length === 0) {
+      return Promise.resolve([]);
+    }
+    const amount = sql<number>`coalesce(sum(${billingRevenueEntries.mrrChange}), 0)::int`;
+    return withTenantContext(this.db, { crossTenant: true }, (tx) =>
+      tx
+        .select({
+          organizationId: billingRevenueEntries.organizationId,
+          currency: billingRevenueEntries.currency,
+          amount,
+        })
+        .from(billingRevenueEntries)
+        .where(inArray(billingRevenueEntries.organizationId, organizationIds))
+        .groupBy(billingRevenueEntries.organizationId, billingRevenueEntries.currency)
+        .having(sql`sum(${billingRevenueEntries.mrrChange}) <> 0`)
+        .orderBy(billingRevenueEntries.organizationId, billingRevenueEntries.currency),
+    );
   }
 }

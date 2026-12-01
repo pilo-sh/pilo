@@ -532,6 +532,12 @@ describe('billing persistence', () => {
     await expect(reader.payingOrganizations()).resolves.toEqual([{ currency: 'EUR', count: 2 }]);
     // bsb_b ends at its period end: its MRR is at risk.
     await expect(reader.mrrAtRisk()).resolves.toEqual([{ currency: 'EUR', amount: 9900 }]);
+    // MRR per organization now; org_b's USD subscription ended (zero left out).
+    await expect(reader.organizationMrr(['org_a', 'org_b', 'org_c'])).resolves.toEqual([
+      { organizationId: 'org_a', currency: 'EUR', amount: 2000 },
+      { organizationId: 'org_b', currency: 'EUR', amount: 9900 },
+    ]);
+    await expect(reader.organizationMrr([])).resolves.toEqual([]);
 
     await insertCheckout('chk_1', 'PAID', day(-1), 2000);
     await insertCheckout('chk_2', 'EXPIRED', day(-1), 9900);

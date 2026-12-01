@@ -17,6 +17,7 @@ export type {
 export { CatalogModule } from './catalog.module.js';
 export { CatalogWorkerModule } from './catalog-worker.module.js';
 export { FindPrice } from './application/find-price.js';
+export { DescribeCustomersCommerce } from './application/describe-customers-commerce.js';
 export { PrepareBillingChange } from './application/prepare-billing-change.js';
 export { PrepareBillingSale } from './application/prepare-billing-sale.js';
 export { ChangeBillingSubscription } from './application/change-billing-subscription.js';
@@ -27,6 +28,9 @@ export { StartBillingSubscription } from './application/start-billing-subscripti
 export type {
   BillingChange as CatalogBillingChange,
   BillingSale as CatalogBillingSale,
+  CustomerCommerce as CatalogCustomerCommerce,
+  CustomerCommerceScope as CatalogCustomerCommerceScope,
+  CustomerCommerceStatus as CatalogCustomerCommerceStatus,
 } from './application/catalog.types.js';
 export { ListOrganizationAllocations } from './application/list-organization-allocations.js';
 export { CREDITS_UNIT, METER_UNIT_PREFIX } from './domain/catalog.constants.js';

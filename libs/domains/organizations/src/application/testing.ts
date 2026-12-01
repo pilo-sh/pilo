@@ -24,12 +24,15 @@ import type {
   AccountProfile,
   InvitationEmail,
   InvitationRepository,
+  CommerceDirectory,
+  CommerceStatus,
   InvitationWriteResult,
   OrganizationNotifier,
   TokenGenerator,
   LockedMemberships,
   MemberAccess,
   MembershipRepository,
+  OrganizationCommerce,
   OrganizationListCriteria,
   OrganizationRepository,
   OrganizationSettingsRepository,
@@ -248,6 +251,7 @@ export class InMemoryOrganizations implements OrganizationRepository {
           (criteria.before === undefined || row.id < criteria.before) &&
           (criteria.organizationId === undefined || row.id === criteria.organizationId) &&
           (criteria.organizationIds === undefined || criteria.organizationIds.includes(row.id)) &&
+          !(criteria.excludeOrganizationIds ?? []).includes(row.id) &&
           (criteria.nameContains === undefined ||
             (row.name ?? '').toLowerCase().includes(criteria.nameContains.toLowerCase())) &&
           (criteria.ownerAccountId === undefined ||
@@ -479,5 +483,30 @@ export class CountingRateLimiter implements RateLimiter {
     if (hits > rule.limit) {
       throw new RateLimitExceededError(rule.name, rule.windowSeconds);
     }
+  }
+}
+
+// Billing and catalog's view of organizations: set by the tests.
+export class InMemoryCommerce implements CommerceDirectory {
+  readonly rows = new Map<string, OrganizationCommerce>();
+
+  async commerceOf(organizationIds: string[]) {
+    return new Map(
+      organizationIds.flatMap((id) => {
+        const row = this.rows.get(id);
+        return row ? [[id, row] as const] : [];
+      }),
+    );
+  }
+
+  async scope(status: CommerceStatus) {
+    const paying = [...this.rows].filter(([, row]) => row.status !== 'FREE');
+    if (status === 'FREE') {
+      return { organizationIds: paying.map(([id]) => id), exclude: true };
+    }
+    return {
+      organizationIds: paying.flatMap(([id, row]) => (row.status === status ? [id] : [])),
+      exclude: false,
+    };
   }
 }

@@ -1,4 +1,17 @@
-import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  notInArray,
+  sql,
+} from 'drizzle-orm';
 import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
 import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import type {
@@ -127,6 +140,10 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
             criteria.organizationIds === undefined
               ? undefined
               : inArray(organizations.id, criteria.organizationIds),
+            criteria.excludeOrganizationIds === undefined ||
+              criteria.excludeOrganizationIds.length === 0
+              ? undefined
+              : notInArray(organizations.id, criteria.excludeOrganizationIds),
             criteria.nameContains === undefined
               ? undefined
               : ilike(organizations.name, `%${escapeLike(criteria.nameContains)}%`),

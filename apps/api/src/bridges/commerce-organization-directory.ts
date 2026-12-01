@@ -1,0 +1,39 @@
+import type { ListOrganizationMrr } from '@pilo/billing';
+import type { DescribeCustomersCommerce } from '@pilo/catalog';
+import type {
+  OrganizationCommerce,
+  OrganizationCommerceDirectory,
+  OrganizationCommerceStatus,
+} from '@pilo/organizations';
+
+// Connects the admin organizations list to catalog (status, primary offer) and billing (MRR).
+export class CommerceOrganizationDirectory implements OrganizationCommerceDirectory {
+  constructor(
+    private readonly customers: DescribeCustomersCommerce,
+    private readonly mrr: ListOrganizationMrr,
+  ) {}
+
+  async commerceOf(organizationIds: string[]): Promise<Map<string, OrganizationCommerce>> {
+    const [customers, amounts] = await Promise.all([
+      this.customers.describe(organizationIds),
+      this.mrr.execute(organizationIds),
+    ]);
+    const commerce = new Map<string, OrganizationCommerce>();
+    for (const customer of customers) {
+      commerce.set(customer.organizationId, {
+        status: customer.status,
+        primaryOffer: customer.primaryOffer,
+        mrr: amounts
+          .filter((amount) => amount.organizationId === customer.organizationId)
+          .map(({ currency, amount }) => ({ currency, amount })),
+      });
+    }
+    return commerce;
+  }
+
+  scope(
+    status: OrganizationCommerceStatus,
+  ): Promise<{ organizationIds: string[]; exclude: boolean }> {
+    return this.customers.scope(status);
+  }
+}
