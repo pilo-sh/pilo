@@ -420,6 +420,17 @@ describe('Platform API', () => {
       ])
       .toSorted();
   const http = () => request(app.getHttpServer());
+  // The commercial state the admin organizations list gives an organization (#189); null when a
+  // status filter leaves it out.
+  const commerceInAdminList = async (organizationId: string, status?: string) => {
+    const query = status ? { q: organizationId, commerce: status } : { q: organizationId };
+    const { body } = await http()
+      .get('/v1/admin/organizations')
+      .query(query)
+      .set(admin)
+      .expect(200);
+    return body.items[0]?.commerce ?? null;
+  };
   const configureOAuthProvider = (provider: string, overrides: object = {}) =>
     http()
       .put(`/v1/admin/identity/oauth-providers/${provider}`)
@@ -1932,6 +1943,7 @@ describe('Platform API', () => {
         owner: { accountId: bob.owner.accountId, email: expect.stringContaining('@') },
         memberCount: 1,
         createdAt: expect.any(String),
+        commerce: { status: 'FREE', primaryOffer: null, mrr: [] },
       });
       expect(all.pageInfo).toEqual({ nextCursor: null });
 
@@ -4444,6 +4456,13 @@ describe('Platform API', () => {
         cancelAtPeriodEnd: false,
       });
       expect(await primaryOffer(z)).toBe('PRO');
+      // The admin organizations list shows it (#189).
+      expect(await commerceInAdminList(z.organizationId)).toEqual({
+        status: 'SUBSCRIBED',
+        primaryOffer: { key: 'PRO', name: expect.any(String) },
+        mrr: [{ currency: 'EUR', amount: 2900 }],
+      });
+      expect(await commerceInAdminList(z.organizationId, 'FREE')).toBeNull();
       const owned = await commerce(z.organizationId);
       const paid = owned.subscriptions.find(
         (candidate: { offer: { key: string } }) => candidate.offer.key === 'PRO',
@@ -4476,6 +4495,10 @@ describe('Platform API', () => {
       await processed();
       expect((await billingSubscriptions(z))[0].status).toBe('PAST_DUE');
       expect(await primaryOffer(z)).toBe('PRO');
+      expect(await commerceInAdminList(z.organizationId, 'AT_RISK')).toMatchObject({
+        status: 'AT_RISK',
+      });
+      expect(await commerceInAdminList(z.organizationId, 'SUBSCRIBED')).toBeNull();
       expect(await scheduledActions()).toEqual([
         { status: 'PENDING', execute_at: new Date(unix(first.end) * 1000 + 3 * DAY_MS) },
       ]);
@@ -4539,6 +4562,10 @@ describe('Platform API', () => {
           ['SUBSCRIPTION_ENDED', 'EUR', 0, -2900],
         ].toSorted(),
       );
+      expect(await commerceInAdminList(z.organizationId, 'FREE')).toMatchObject({
+        status: 'FREE',
+        mrr: [],
+      });
       // The admin analytics read it (#181).
       const analytics = (
         await http().get('/v1/admin/analytics').query({ period: '30d' }).set(admin).expect(200)

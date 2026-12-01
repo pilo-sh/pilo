@@ -522,6 +522,12 @@ export interface RevenueReader {
   // MRR of the subscriptions set to end at their period end, not ended yet.
   mrrAtRisk(): Promise<Money[]>;
   checkoutTotals(previousFrom: Date, from: Date, to: Date): Promise<CheckoutTotal[]>;
+  // MRR now of these organizations, per currency (zero amounts left out).
+  organizationMrr(organizationIds: string[]): Promise<OrganizationMrr[]>;
+}
+
+export interface OrganizationMrr extends Money {
+  organizationId: string;
 }
 
 export interface Comparison<T> {

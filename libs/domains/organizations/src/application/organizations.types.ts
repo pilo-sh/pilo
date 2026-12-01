@@ -12,6 +12,7 @@ import type {
   OrganizationKind,
 } from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';
+import type { COMMERCE_STATUSES } from './organizations.constants.js';
 
 // Ports implemented by the infrastructure layer.
 
@@ -40,6 +41,8 @@ export interface OrganizationListCriteria {
   ownerAccountId?: string;
   // Part of the name, without case.
   nameContains?: string;
+  // Not these organizations.
+  excludeOrganizationIds?: string[];
 }
 
 export interface OrganizationListing {
@@ -53,8 +56,28 @@ export interface OrganizationOverview extends Omit<OrganizationListing, 'ownerAc
   owner: { accountId: string; email: string } | null;
 }
 
+export type CommerceStatus = (typeof COMMERCE_STATUSES)[number];
+
+export interface OrganizationCommerce {
+  status: CommerceStatus;
+  primaryOffer: { key: string; name: string } | null;
+  // Now, per currency, never converted.
+  mrr: { currency: string; amount: number }[];
+}
+
+export interface AdminOrganizationItem extends OrganizationOverview {
+  commerce: OrganizationCommerce;
+}
+
+// Billing and catalog, through an apps/api bridge.
+export interface CommerceDirectory {
+  commerceOf(organizationIds: string[]): Promise<Map<string, OrganizationCommerce>>;
+  // The organizations of a status: these ones, or every organization but these ones.
+  scope(status: CommerceStatus): Promise<{ organizationIds: string[]; exclude: boolean }>;
+}
+
 export interface OrganizationPage {
-  items: OrganizationOverview[];
+  items: AdminOrganizationItem[];
   // Id to pass as `before` for the next page; null on the last one.
   next: string | null;
 }
@@ -62,6 +85,7 @@ export interface OrganizationPage {
 export interface ListOrganizationsInput {
   // An organization id, an owner's email address, or part of a name.
   query?: string;
+  commerce?: CommerceStatus;
   before?: string;
   limit?: number;
 }

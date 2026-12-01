@@ -87,7 +87,7 @@ export class OrganizationsAdminController {
   @ApiOperation({
     summary: 'List every organization of the instance, newest first',
     description:
-      '`q` is an organization id, an owner’s email address (both exact), or part of a name. Deleted organizations are left out.',
+      '`q` is an organization id, an owner’s email address (both exact), or part of a name; `commerce` keeps one commercial status. Each item has its commercial state: status, primary offer and MRR per currency. Deleted organizations are left out.',
   })
   @ApiQueryParams(adminOrganizationListQuerySchema)
   @ApiResponse({ status: 200, schema: ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI })
@@ -99,6 +99,7 @@ export class OrganizationsAdminController {
     return toAdminOrganizationListResponse(
       await this.listOrganizations.execute({
         query: query.q,
+        commerce: query.commerce,
         before: query.cursor,
         limit: query.limit,
       }),

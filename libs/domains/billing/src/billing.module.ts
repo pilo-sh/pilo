@@ -2,6 +2,7 @@ import { ListPastDueSubscriptions } from './application/list-past-due-subscripti
 import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { GetAnalytics } from './application/get-analytics.js';
+import { ListOrganizationMrr } from './application/list-organization-mrr.js';
 import { PostgresRevenueReader } from './infrastructure/postgres-revenue.reader.js';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
@@ -313,7 +314,12 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
       useFactory: (reader: RevenueReader) => new GetAnalytics(reader),
       inject: [REVENUE_READER],
     },
+    {
+      provide: ListOrganizationMrr,
+      useFactory: (reader: RevenueReader) => new ListOrganizationMrr(reader),
+      inject: [REVENUE_READER],
+    },
   ],
-  exports: [ListPastDueSubscriptions],
+  exports: [ListPastDueSubscriptions, ListOrganizationMrr],
 })
 export class BillingModule {}

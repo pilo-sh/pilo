@@ -37,6 +37,7 @@ import {
   InMemoryOrganizationSettings,
   InMemoryPeople,
   InMemoryRoles,
+  InMemoryCommerce,
 } from './testing.js';
 
 const now = new Date('2026-10-05T10:00:00Z');
@@ -53,6 +54,7 @@ function setup() {
   const organizations = new InMemoryOrganizations(memberships, roles);
   const settings = new InMemoryOrganizationSettings();
   const access = new OrganizationAccess(people, organizations);
+  const commerce = new InMemoryCommerce();
   return {
     people,
     memberships,
@@ -67,7 +69,8 @@ function setup() {
     members: new ListMembers(access, memberships, roles, people),
     changeRole: new ChangeMemberRole(access, memberships, roles, people, clock),
     removeMember: new RemoveMember(access, memberships),
-    listAll: new ListOrganizations(organizations, people),
+    commerce,
+    listAll: new ListOrganizations(organizations, people, commerce),
   };
 }
 
@@ -459,5 +462,40 @@ describe('ListOrganizations', () => {
     await context.remove.execute({ sessionToken: 'ada', organizationId: acme ?? '' });
     const page = await context.listAll.execute({});
     expect(page.items.map((item) => item.organization.id)).not.toContain(acme);
+  });
+
+  it('gives each organization its commercial state, free when billing knows nothing of it', async () => {
+    const context = setup();
+    const [acme, northwind] = await threeOrganizations(context);
+    const pro = {
+      status: 'SUBSCRIBED' as const,
+      primaryOffer: { key: 'PRO', name: 'Pro' },
+      mrr: [{ currency: 'EUR', amount: 2900 }],
+    };
+    context.commerce.rows.set(acme ?? '', pro);
+    const page = await context.listAll.execute({});
+    expect(page.items.find((item) => item.organization.id === acme)?.commerce).toEqual(pro);
+    expect(page.items.find((item) => item.organization.id === northwind)?.commerce).toEqual({
+      status: 'FREE',
+      primaryOffer: null,
+      mrr: [],
+    });
+  });
+
+  it('keeps the organizations of one commercial status', async () => {
+    const context = setup();
+    const [acme, northwind, lumen] = await threeOrganizations(context);
+    context.commerce.rows.set(acme ?? '', { status: 'SUBSCRIBED', primaryOffer: null, mrr: [] });
+    context.commerce.rows.set(northwind ?? '', { status: 'AT_RISK', primaryOffer: null, mrr: [] });
+    const ids = async (commerce: 'SUBSCRIBED' | 'AT_RISK' | 'FREE') =>
+      (await context.listAll.execute({ commerce })).items.map((item) => item.organization.id);
+    expect(await ids('SUBSCRIBED')).toEqual([acme]);
+    expect(await ids('AT_RISK')).toEqual([northwind]);
+    expect(await ids('FREE')).toEqual([lumen]);
+    expect(
+      (await context.listAll.execute({ commerce: 'FREE', query: 'usr_ada@example.com' })).items.map(
+        (item) => item.organization.id,
+      ),
+    ).toEqual([lumen]);
   });
 });

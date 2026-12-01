@@ -7,12 +7,14 @@ import {
   BILLING_CUSTOMER_DIRECTORY,
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
+  ListOrganizationMrr,
   ListPastDueSubscriptions,
 } from '@pilo/billing';
 import {
   CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
+  DescribeCustomersCommerce,
   CATALOG_PERSON_RESOLVER,
   FindPrice,
   ListOrganizationAllocations,
@@ -35,6 +37,7 @@ import {
   GetOrganizationMembership,
   ListOrganizations,
   ListRoles,
+  ORGANIZATION_COMMERCE_DIRECTORY,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
 } from '@pilo/organizations';
@@ -66,6 +69,7 @@ import { IdentityPersonResolver } from './identity-person-resolver.js';
 import { OrganizationsDirectory } from './organizations-directory.js';
 import { OrganizationsCustomerDirectory } from './organizations-customer-directory.js';
 import { BillingPaymentHealth } from './billing-payment-health.js';
+import { CommerceOrganizationDirectory } from './commerce-organization-directory.js';
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
@@ -169,6 +173,12 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
       inject: [ListPastDueSubscriptions],
     },
     {
+      provide: ORGANIZATION_COMMERCE_DIRECTORY,
+      useFactory: (customers: DescribeCustomersCommerce, mrr: ListOrganizationMrr) =>
+        new CommerceOrganizationDirectory(customers, mrr),
+      inject: [DescribeCustomersCommerce, ListOrganizationMrr],
+    },
+    {
       provide: USAGE_PERSON_RESOLVER,
       useFactory: (currentSession: GetCurrentSession) => new IdentityPersonResolver(currentSession),
       inject: [GetCurrentSession],
@@ -221,6 +231,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     ACCOUNT_DIRECTORY,
     ACCESS_GRANTER,
     ORGANIZATION_NOTIFIER,
+    ORGANIZATION_COMMERCE_DIRECTORY,
     PROJECT_PERSON_RESOLVER,
     PROJECT_ACCOUNT_DIRECTORY,
     ORGANIZATION_DIRECTORY,

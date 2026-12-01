@@ -9,6 +9,7 @@ export {
   BILLING_PERSON_RESOLVER,
 } from './application/billing.constants.js';
 export { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
+export { ListOrganizationMrr } from './application/list-organization-mrr.js';
 export type {
   CatalogPrices as BillingCatalogPrices,
   CatalogFulfilment as BillingCatalogFulfilment,
@@ -18,6 +19,7 @@ export type {
   CustomerDirectory as BillingCustomerDirectory,
   CustomerLabel as BillingCustomerLabel,
   OrganizationDirectory as BillingOrganizationDirectory,
+  OrganizationMrr as BillingOrganizationMrr,
   PastDueSubscription as BillingPastDueSubscription,
   PersonResolver as BillingPersonResolver,
 } from './application/billing.types.js';

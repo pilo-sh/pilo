@@ -1,8 +1,9 @@
 import { ID_PATTERN } from '@pilo/ids';
 import { ORGANIZATION_ID_PREFIX } from '../domain/organizations.constants.js';
-import { ORGANIZATION_LIST_LIMITS } from './organizations.constants.js';
+import { FREE_WITHOUT_OFFER, ORGANIZATION_LIST_LIMITS } from './organizations.constants.js';
 import type {
   AccountDirectory,
+  CommerceDirectory,
   ListOrganizationsInput,
   OrganizationListCriteria,
   OrganizationListing,
@@ -11,12 +12,14 @@ import type {
   OrganizationRepository,
 } from './organizations.types.js';
 
-// Every organization of the instance, newest first, for the admin (customers list). The query
-// is an organization id, an owner's email address, or part of a name.
+// Every organization of the instance, newest first, for the admin (customers list), with its
+// commercial state (#189). The query is an organization id, an owner's email address, or part of
+// a name; `commerce` keeps one commercial status.
 export class ListOrganizations {
   constructor(
     private readonly organizations: OrganizationRepository,
     private readonly accounts: AccountDirectory,
+    private readonly commerce: CommerceDirectory,
   ) {}
 
   async execute(input: ListOrganizationsInput): Promise<OrganizationPage> {
@@ -39,9 +42,23 @@ export class ListOrganizations {
         criteria.nameContains = query;
       }
     }
+    if (input.commerce) {
+      const scope = await this.commerce.scope(input.commerce);
+      if (scope.exclude) {
+        criteria.excludeOrganizationIds = scope.organizationIds;
+      } else {
+        criteria.organizationIds = scope.organizationIds;
+      }
+    }
     const listings = await this.organizations.list(criteria);
+    const items = await this.withOwners(listings.slice(0, limit));
+    const commerce = await this.commerce.commerceOf(items.map((item) => item.organization.id));
     return {
-      items: await this.withOwners(listings.slice(0, limit)),
+      items: items.map((item) =>
+        Object.assign(item, {
+          commerce: commerce.get(item.organization.id) ?? FREE_WITHOUT_OFFER,
+        }),
+      ),
       next: listings.length > limit ? (listings[limit - 1]?.organization.id ?? null) : null,
     };
   }

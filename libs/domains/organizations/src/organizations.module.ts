@@ -37,6 +37,7 @@ import {
   ACCESS_GRANTER,
   ACCESS_REQUEST_REPOSITORY,
   ACCOUNT_DIRECTORY,
+  ORGANIZATION_COMMERCE_DIRECTORY,
   INVITATION_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_NOTIFIER,
@@ -50,6 +51,7 @@ import type {
   AccessGranter,
   AccessRequestRepository,
   AccountDirectory,
+  CommerceDirectory,
   InvitationRepository,
   MembershipRepository,
   OrganizationNotifier,
@@ -386,8 +388,9 @@ import { OrganizationsController } from './presentation/http/organizations.contr
       useFactory: (
         organizationRepository: OrganizationRepository,
         accountDirectory: AccountDirectory,
-      ) => new ListOrganizations(organizationRepository, accountDirectory),
-      inject: [ORGANIZATION_REPOSITORY, ACCOUNT_DIRECTORY],
+        commerceDirectory: CommerceDirectory,
+      ) => new ListOrganizations(organizationRepository, accountDirectory, commerceDirectory),
+      inject: [ORGANIZATION_REPOSITORY, ACCOUNT_DIRECTORY, ORGANIZATION_COMMERCE_DIRECTORY],
     },
     {
       provide: ListMembers,

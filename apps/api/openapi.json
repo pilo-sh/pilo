@@ -18567,9 +18567,23 @@
     },
     "/v1/admin/organizations": {
       "get": {
-        "description": "`q` is an organization id, an owner’s email address (both exact), or part of a name. Deleted organizations are left out.",
+        "description": "`q` is an organization id, an owner’s email address (both exact), or part of a name; `commerce` keeps one commercial status. Each item has its commercial state: status, primary offer and MRR per currency. Deleted organizations are left out.",
         "operationId": "OrganizationsAdminController_organizations",
         "parameters": [
+          {
+            "name": "commerce",
+            "required": false,
+            "in": "query",
+            "description": "SUBSCRIBED: a paid subscription in good standing. AT_RISK: a paid subscription past due or ending at its period end. FREE: no paid subscription.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUBSCRIBED",
+                "AT_RISK",
+                "FREE"
+              ]
+            }
+          },
           {
             "name": "cursor",
             "required": false,
@@ -18669,6 +18683,73 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "commerce": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "SUBSCRIBED",
+                                  "AT_RISK",
+                                  "FREE"
+                                ]
+                              },
+                              "primaryOffer": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "example": "PRO"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "name"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The offer of the catalog’s primary group, from a live subscription or an active purchase."
+                              },
+                              "mrr": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "currency": {
+                                      "type": "string",
+                                      "example": "EUR"
+                                    },
+                                    "amount": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "currency",
+                                    "amount"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "Monthly recurring revenue now, per currency (minor units)."
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "primaryOffer",
+                              "mrr"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -18677,7 +18758,8 @@
                           "name",
                           "owner",
                           "memberCount",
-                          "createdAt"
+                          "createdAt",
+                          "commerce"
                         ],
                         "additionalProperties": false
                       }
