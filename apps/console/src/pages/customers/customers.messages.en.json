@@ -50,14 +50,16 @@
         "credits": "Credits balance",
         "members": "Members",
         "revenue": "Revenue to date",
-        "payments": "{count} payment | {count} payments"
+        "payments": "{count} payment | {count} payments",
+        "expiry": "{amount} expire on {date}"
       },
       "details": {
         "title": "Details",
         "id": "Id",
         "owner": "Owner",
         "kind": "Kind",
-        "created": "Created"
+        "created": "Created",
+        "provider": "Payment provider"
       }
     },
     "commerce": {

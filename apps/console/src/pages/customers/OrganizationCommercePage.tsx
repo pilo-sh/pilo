@@ -9,6 +9,7 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { QueryState } from '@/components/patterns/QueryState';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
+import type { Translate } from '@/i18n/i18n.types';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { CancelSubscriptionDialog } from './CancelSubscriptionDialog';
@@ -316,7 +317,7 @@ function SubscriptionItem({
             title={t('organizationCommerce.managedByBilling')}
           >
             <Lock className="size-3" aria-hidden="true" />
-            {t('organizationCommerce.billing')}
+            <span className="capitalize">{one.provider ?? t('organizationCommerce.billing')}</span>
             <span className="sr-only">{t('organizationCommerce.managedByBilling')}</span>
           </span>
         ) : (
@@ -421,6 +422,7 @@ function OrganizationDetails({
           },
         ]
       : []),
+    ...providerRow(t, commerce),
     {
       label: t('customerOrganizations.primaryOffer'),
       value: primary
@@ -452,4 +454,19 @@ function OrganizationDetails({
       </dl>
     </section>
   );
+}
+
+// The payment provider in the details, when a subscription is paid through one.
+function providerRow(t: Translate, commerce: OrganizationCommerce) {
+  const providers = [
+    ...new Set(commerce.subscriptions.flatMap((one) => (one.provider ? [one.provider] : []))),
+  ];
+  return providers.length
+    ? [
+        {
+          label: t('customers.organization.details.provider'),
+          value: <span className="capitalize">{providers.join(', ')}</span>,
+        },
+      ]
+    : [];
 }

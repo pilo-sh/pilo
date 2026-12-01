@@ -10,6 +10,7 @@ import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { PageTabs } from '@/components/patterns/PageTabs';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
+import type { ConsoleLocale, Translate } from '@/i18n/i18n.types';
 import { formatDate, formatNumber } from '@/lib/format';
 import { COMMERCE_STATUS_TONES } from './customers.constants';
 import {
@@ -19,7 +20,7 @@ import {
   organizationTitle,
 } from './customers.helpers';
 import { useCommerce, useCredits, useOrganization } from './customers.queries';
-import type { OrganizationFact } from './customers.types';
+import type { OrganizationCommerce, OrganizationFact } from './customers.types';
 
 // The detail side of the organizations: its tile and title (the owner for a personal one), id,
 // owner and since when, the page's actions, the key figures, then the tabs. When the tab's own
@@ -139,21 +140,13 @@ function OrganizationFacts({ id }: { id: string }) {
   const organization = useOrganization(id).data;
   const commerce = useCommerce(id).data;
   const credits = useCredits(id).data;
-  const primary = commerce?.primaryOffer;
 
   const facts: OrganizationFact[] = [
     {
       id: 'mrr',
       label: t('customers.organization.facts.mrr'),
       value: organization ? (moneyList(locale, organization.commerce.mrr) ?? '—') : '…',
-      caption: commerce
-        ? primary
-          ? t(`customerOrganizations.primaryOrigin.${primary.origin}`, {
-              name: primary.name,
-              revision: primary.revision,
-            })
-          : t('customerOrganizations.noPrimaryOffer')
-        : undefined,
+      caption: commerce ? mrrCaption(t, locale, commerce) : undefined,
     },
     {
       id: 'revenue',
@@ -171,7 +164,12 @@ function OrganizationFacts({ id }: { id: string }) {
       label: t('customers.organization.facts.credits'),
       value: credits ? formatCredits(locale, credits.available) : '…',
       caption: credits
-        ? t('organizationCredits.available.lead', { unit: credits.unitName })
+        ? credits.nextExpiry
+          ? t('customers.organization.facts.expiry', {
+              amount: formatCredits(locale, credits.nextExpiry.amount),
+              date: formatDate(locale, credits.nextExpiry.at),
+            })
+          : t('organizationCredits.available.lead', { unit: credits.unitName })
         : undefined,
     },
     {
@@ -200,4 +198,22 @@ function OrganizationFacts({ id }: { id: string }) {
       ))}
     </div>
   );
+}
+
+// Under the MRR: what each paying subscription brings (Pro 19,00 € + Storage 4,00 €) when there
+// are several, else the primary offer.
+function mrrCaption(t: Translate, locale: ConsoleLocale, commerce: OrganizationCommerce): string {
+  const paying = commerce.subscriptions.filter((one) => one.mrr);
+  if (paying.length > 1) {
+    return paying
+      .map((one) => `${one.offer.name} ${moneyList(locale, one.mrr ? [one.mrr] : []) ?? ''}`)
+      .join(' + ');
+  }
+  const primary = commerce.primaryOffer;
+  return primary
+    ? t(`customerOrganizations.primaryOrigin.${primary.origin}`, {
+        name: primary.name,
+        revision: primary.revision,
+      })
+    : t('customerOrganizations.noPrimaryOffer');
 }

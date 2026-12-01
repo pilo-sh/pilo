@@ -50,14 +50,16 @@
         "credits": "Solde de crédits",
         "members": "Membres",
         "revenue": "Revenu cumulé",
-        "payments": "{count} paiement | {count} paiements"
+        "payments": "{count} paiement | {count} paiements",
+        "expiry": "{amount} expirent le {date}"
       },
       "details": {
         "title": "Détails",
         "id": "Id",
         "owner": "Propriétaire",
         "kind": "Type",
-        "created": "Création"
+        "created": "Création",
+        "provider": "Prestataire de paiement"
       }
     },
     "commerce": {
