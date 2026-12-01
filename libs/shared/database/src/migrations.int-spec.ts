@@ -43,6 +43,7 @@ describe('runMigrations', () => {
       'billing_price_mappings',
       'billing_provider_configurations',
       'billing_purchases',
+      'billing_revenue_entries',
       'billing_scheduled_actions',
       'billing_settings',
       'billing_subscriptions',
