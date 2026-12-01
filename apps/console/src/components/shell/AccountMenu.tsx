@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shadcnstack/react/components/dropdown-menu';
-import { ChevronsUpDown, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
@@ -36,7 +36,7 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex w-full items-center gap-2.5 rounded-card p-1.5 text-left outline-none hover:bg-sidebar-accent focus-ring"
+        className="flex w-full items-center gap-2.5 rounded-lg py-1 pr-2 pl-1.5 text-left outline-none hover:bg-sidebar-accent focus-ring"
         aria-label={t('shell.account', { name: admin.name })}
       >
         <span
@@ -49,7 +49,6 @@ export function AccountMenu() {
           <span className="truncate font-medium">{admin.email}</span>
           <span className="truncate text-muted-foreground">{t(`roles.${admin.role}`)}</span>
         </span>
-        <ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-64">
         <DropdownMenuLabel className="flex flex-col gap-0.5">

@@ -6,12 +6,13 @@ import { OfferPage } from './offers/OfferPage';
 import { OffersPage } from './offers/OffersPage';
 import { CatalogSettingsPage } from './settings/CatalogSettingsPage';
 
-// The catalog pages. A "new" or "edit" route opens its sheet over the page it belongs to.
+// The catalog pages. A "new" or "edit" route opens its sheet over the page it belongs to; an
+// offer's own address shows its revisions.
 export const catalogRoutes: RouteObject[] = [
   { path: ROUTES.offers, element: <OffersPage /> },
   { path: ROUTES.offerNew, element: <OffersPage creating /> },
-  { path: ROUTES.offer, element: <OfferPage tab="overview" /> },
-  { path: ROUTES.offerEdit, element: <OfferPage tab="overview" sheet="edit" /> },
+  { path: ROUTES.offer, element: <OfferPage tab="revisions" /> },
+  { path: ROUTES.offerEdit, element: <OfferPage tab="revisions" sheet="edit" /> },
   { path: ROUTES.offerRevisions, element: <OfferPage tab="revisions" /> },
   { path: ROUTES.offerRevisionNew, element: <OfferPage tab="revisions" sheet="revision" /> },
   { path: ROUTES.offerPrices, element: <OfferPage tab="prices" /> },

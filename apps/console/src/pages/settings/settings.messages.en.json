@@ -1,16 +1,13 @@
 {
   "admins": {
-    "roleLeads": {
-      "owner": "Everything, managing admins included.",
-      "admin": "Everything but managing admins.",
-      "read-only": "Reads only."
-    }
+    "manageNamed": "Manage {name}"
   },
   "admin": {
-    "lastOwnerHint": "The only owner: the instance keeps at least one. Make someone else owner first.",
     "lastOwnerRemove": "The only owner cannot be removed: make someone else owner first.",
     "removeDialog": "{name} is removed from this console. This cannot be undone.",
-    "removeMismatch": "Type the email exactly as shown."
+    "removeMismatch": "Type the email exactly as shown.",
+    "roleFailed": "The role was not changed",
+    "removing": "Removing…"
   },
   "organizations": {
     "organization": {
@@ -18,17 +15,50 @@
     },
     "project": {
       "lead": "New projects, and the pages of your product that their invitations and access requests lead to."
+    },
+    "firstVisit": {
+      "nameLabel": "Name of the team organization"
+    },
+    "saveFailed": {
+      "organization": "The organization settings were not saved.",
+      "project": "The project settings were not saved."
     }
   },
   "identity": {
     "provider": {
       "removeTitle": "Remove {name}"
+    },
+    "access": {
+      "options": {
+        "WAITLIST": {
+          "lead": "They wait until you give them access, from Customers › Accounts."
+        }
+      }
+    },
+    "methods": {
+      "leadEditable": "Click a method to set it up. Each provider sends people back to a page of your product.",
+      "setUp": "Set up"
+    },
+    "oidc": {
+      "new": "New provider"
     }
   },
   "memberRoles": {
     "empty": "No role of this kind yet.",
     "deleteTitle": "Delete {name}",
-    "deleteConfirm": "Delete the role {name}? It can no longer be given. This cannot be undone."
+    "deleteConfirm": "Delete the role {name}? It can no longer be given. This cannot be undone.",
+    "sheet": {
+      "leads": {
+        "new": "For your customers’ organizations or projects."
+      },
+      "nameHint": "Unique within its kind.",
+      "kind": "Kind",
+      "kinds": {
+        "organization": "Organization role",
+        "project": "Project role"
+      },
+      "kindHint": "It cannot change later. A project role holds project permissions only."
+    }
   },
   "emails": {
     "summary": {
@@ -37,6 +67,9 @@
         "server": "Server",
         "signIn": "Sign-in"
       }
+    },
+    "test": {
+      "sending": "Sending…"
     }
   },
   "emailTemplates": {
@@ -62,9 +95,6 @@
   "payments": {
     "prices": {
       "openCatalog": "Open the offers",
-      "market": "Market",
-      "linkTitle": "Link a {provider} price",
-      "changeTitle": "Change the {provider} price",
       "unlinkTitle": "Unlink this price?",
       "unlinkLead": "{offer} · {price} can no longer be paid with {provider}. Admins can still assign it, and you can link it again."
     },
@@ -74,6 +104,14 @@
     "settings": {
       "renewals": {
         "graceInvalid": "Enter a whole number of days from 0 to {max}."
+      }
+    },
+    "providers": {
+      "stripe": {
+        "connectLead": "Paste a restricted Stripe key. This instance checks the account and the key's permissions, then creates its webhook endpoint in Stripe."
+      },
+      "default": {
+        "connectLead": "Paste your {provider} secret key. This instance checks it, then registers its webhook endpoint at {provider}."
       }
     }
   }

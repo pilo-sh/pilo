@@ -1,11 +1,9 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { StatTile } from '@shadcnstack/react/components/stat-tile';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { LoadMore } from '@/components/patterns/ListToolbar';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -17,6 +15,8 @@ import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { RefundPurchaseDialog } from '@/pages/customers/RefundPurchaseDialog';
 import { offerName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
+import { SalesListFooter } from './SalesListFooter';
+import { SalesStats } from './SalesStats';
 import { SalesToolbar } from './SalesToolbar';
 import {
   SALES_PURCHASE_CARDS,
@@ -118,17 +118,14 @@ export function SalesPurchasesPage() {
   return (
     <Page title={t('sales.purchases.title')} description={t('sales.purchases.lead')}>
       {counts && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {SALES_PURCHASE_CARDS.map((card) => (
-            <StatTile
-              key={card}
-              variant="card"
-              size="sm"
-              label={t(`sales.purchases.cards.${card}`)}
-              value={formatNumber(locale, counts[card])}
-            />
-          ))}
-        </div>
+        <SalesStats
+          className="grid-cols-1 sm:grid-cols-3"
+          stats={SALES_PURCHASE_CARDS.map((card) => ({
+            id: card,
+            label: t(`sales.purchases.cards.${card}`),
+            value: formatNumber(locale, counts[card]),
+          }))}
+        />
       )}
 
       <SalesToolbar
@@ -184,14 +181,12 @@ export function SalesPurchasesPage() {
             }
           />
           {rows && rows.length > 0 && (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">{t('sales.purchases.newestFirst')}</p>
-              <LoadMore
-                hasMore={query.hasNextPage}
-                loading={query.isFetchingNextPage}
-                onLoad={() => void query.fetchNextPage()}
-              />
-            </div>
+            <SalesListFooter
+              hasMore={query.hasNextPage}
+              loading={query.isFetchingNextPage}
+              onLoad={() => void query.fetchNextPage()}
+              note={t('sales.purchases.newestFirst')}
+            />
           )}
         </>
       )}

@@ -40,7 +40,7 @@ function connectHref(provider: string): string {
 // « Disconnect » and « Replace key ». Otherwise each provider Platform ships with « Connect ». The
 // connect route opens its sheet over the tab (`?provider=` names it).
 export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
-  const { t } = useI18n();
+  const { t, te } = useI18n();
   const canWrite = useCan('write');
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -62,6 +62,14 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
     return <Navigate to={routePath('paymentSettings')} replace />;
   }
 
+  // What connecting does, in the provider's own words when the console has them.
+  const connectLead = (name: string) => {
+    const own = `payments.providers.${name}.connectLead`;
+    return t(te(own) ? own : 'payments.providers.default.connectLead', {
+      provider: billingProviderName(name),
+    });
+  };
+
   const retired = (connection: RetiredPaymentConnection) => {
     setLeft(connection.webhookEndpointLeft ? connection : undefined);
     setAnnounced(t('payments.retire.done'));
@@ -75,20 +83,36 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
       {left && (
         <Alert variant="warning">
           <TriangleAlert aria-hidden="true" />
-          <AlertTitle>
-            {t('payments.retire.leftTitle', {
-              account: left.accountName ?? left.externalAccountId,
-              provider: billingProviderName(left.provider),
-            })}
+          <AlertTitle className="flex items-start justify-between gap-4">
+            <span>
+              {t('payments.retire.leftTitle', {
+                account: left.accountName ?? left.externalAccountId,
+                provider: billingProviderName(left.provider),
+              })}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-my-1.5 shrink-0"
+              onClick={() => setLeft(undefined)}
+            >
+              {t('payments.retire.dismiss')}
+            </Button>
           </AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-2">
             <p>{t('payments.retire.leftLead', { provider: billingProviderName(left.provider) })}</p>
-            <code className="rounded-control border border-border bg-card px-2 py-1 font-mono text-xs break-all text-foreground">
-              {paymentWebhookUrl(left.webhookPath)}
-            </code>
-            <Button variant="ghost" size="sm" onClick={() => setLeft(undefined)}>
-              {t('payments.retire.dismiss')}
-            </Button>
+            <span className="flex max-w-full items-center gap-1 rounded-control border border-border bg-card py-0.5 pr-0.5 pl-2">
+              <code className="min-w-0 font-mono text-xs break-all text-foreground">
+                {paymentWebhookUrl(left.webhookPath)}
+              </code>
+              <CopyButton
+                value={paymentWebhookUrl(left.webhookPath)}
+                label={t('payments.copy')}
+                copiedLabel={t('payments.copied')}
+                variant="ghost"
+                size="sm"
+              />
+            </span>
           </AlertDescription>
         </Alert>
       )}
@@ -118,6 +142,9 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
                       </CardAction>
                     )}
                   </CardHeader>
+                  <CardContent className="border-t border-border pt-4 text-sm text-muted-foreground">
+                    {connectLead(name)}
+                  </CardContent>
                 </Card>
               ))
             )}

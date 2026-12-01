@@ -30,6 +30,11 @@ export function PageTabs({
           }
         >
           {tab.label}
+          {tab.count !== undefined && (
+            <span className="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+              {tab.count}
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>

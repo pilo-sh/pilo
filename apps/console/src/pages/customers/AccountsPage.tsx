@@ -43,53 +43,57 @@ export function AccountsPage() {
 
   return (
     <Page title={t('accounts.title')} description={t('accounts.lead')}>
-      <form onSubmit={submit} noValidate role="search" className="flex flex-col gap-2">
-        <label htmlFor="account-email" className="sr-only">
-          {t('accounts.email')}
-        </label>
-        <div className="flex gap-2 sm:max-w-md">
-          <Input
-            id="account-email"
-            type="email"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            placeholder={t('customers.accounts.placeholder')}
-            autoComplete="off"
-            spellCheck={false}
-            className="min-w-0 flex-1"
-            aria-describedby="account-email-hint"
-            aria-invalid={invalid || undefined}
-          />
-          <Button type="submit" variant="outline" disabled={query.isFetching}>
-            {t('accounts.find')}
-          </Button>
-        </div>
-        {invalid ? (
-          <p id="account-email-hint" className="text-sm text-destructive" role="alert">
-            {t(missing ? 'accounts.emailRequired' : 'accounts.emailInvalid')}
-          </p>
-        ) : (
-          <p id="account-email-hint" className="text-xs text-muted-foreground">
-            {t('accounts.hint')}
-          </p>
-        )}
-      </form>
+      <Card className="max-w-3xl">
+        <CardContent>
+          <form onSubmit={submit} noValidate role="search" className="flex flex-col gap-2">
+            <label htmlFor="account-email" className="text-sm font-medium">
+              {t('accounts.email')}
+            </label>
+            <div className="flex gap-2">
+              <Input
+                id="account-email"
+                type="email"
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+                placeholder={t('customers.accounts.placeholder')}
+                autoComplete="off"
+                spellCheck={false}
+                className="min-w-0 flex-1"
+                aria-describedby="account-email-hint"
+                aria-invalid={invalid || undefined}
+              />
+              <Button type="submit" disabled={query.isFetching}>
+                {t('accounts.find')}
+              </Button>
+            </div>
+            {invalid ? (
+              <p id="account-email-hint" className="text-sm text-destructive" role="alert">
+                {t(missing ? 'accounts.emailRequired' : 'accounts.emailInvalid')}
+              </p>
+            ) : (
+              <p id="account-email-hint" className="text-xs text-muted-foreground">
+                {t('accounts.hint')}
+              </p>
+            )}
+          </form>
+        </CardContent>
+      </Card>
 
       {!email || missing ? (
-        <Empty className="rounded-card border border-dashed border-border py-12">
+        <Empty className="max-w-3xl rounded-card border border-dashed border-border py-12">
           <EmptyHeader>
             <EmptyTitle>{t('customers.accounts.promptTitle')}</EmptyTitle>
             <EmptyDescription>{t('customers.accounts.prompt')}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : query.isPending ? (
-        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-48 w-full max-w-3xl" />
       ) : query.isError ? (
         invalid ? null : (
           <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
         )
       ) : query.data === null ? (
-        <Empty className="rounded-card border border-dashed border-border py-12">
+        <Empty className="max-w-3xl rounded-card border border-dashed border-border py-12">
           <EmptyHeader>
             <EmptyTitle role="status">{t('accounts.none', { email })}</EmptyTitle>
             <EmptyDescription>{t('customers.accounts.noneHint')}</EmptyDescription>
@@ -108,7 +112,7 @@ function AccountCard({ account, email }: { account: CustomerAccount; email: stri
   const change = useChangeAccess(email);
   const shown = account.firstName || account.email;
   return (
-    <Card aria-label={shown}>
+    <Card aria-label={shown} className="max-w-3xl">
       <CardHeader className="flex flex-row items-start gap-3">
         <Avatar className="size-10">
           {account.avatarUrl && <AvatarImage src={account.avatarUrl} alt="" />}

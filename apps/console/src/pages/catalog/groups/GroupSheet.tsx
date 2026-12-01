@@ -92,31 +92,33 @@ export function GroupSheet({
       onSubmit={submit}
     >
       <FormProblem message={problems.length ? t('errors.invalid') : undefined} />
-      {!stored && (
-        <FormRow id="group-key" label={t('groupSheet.key')} description={t('groupSheet.keyHint')}>
+      <div className={stored ? 'contents' : 'grid gap-4 sm:grid-cols-2'}>
+        {!stored && (
+          <FormRow id="group-key" label={t('groupSheet.key')} description={t('groupSheet.keyHint')}>
+            <Input
+              id="group-key"
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+              className="font-mono"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="plans"
+              aria-invalid={invalid('key')}
+            />
+          </FormRow>
+        )}
+        <FormRow id="group-name" label={t('groupSheet.name')}>
           <Input
-            id="group-key"
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-            className="font-mono"
+            id="group-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={OFFER_NAME_MAX_LENGTH}
             autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="plans"
-            aria-invalid={invalid('key')}
+            aria-invalid={invalid('name')}
           />
         </FormRow>
-      )}
-      <FormRow id="group-name" label={t('groupSheet.name')}>
-        <Input
-          id="group-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={OFFER_NAME_MAX_LENGTH}
-          autoComplete="off"
-          aria-invalid={invalid('name')}
-        />
-      </FormRow>
+      </div>
       {!stored && (
         <div className="flex flex-col gap-2">
           <p id="group-selection" className="text-sm font-medium">

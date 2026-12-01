@@ -126,7 +126,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
               apiKeyState(key, now) === 'active' ? (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   onClick={() => {
                     revoke.reset();

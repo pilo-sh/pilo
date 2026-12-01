@@ -23,6 +23,14 @@ export function OidcProvidersTable({
 }) {
   const { t } = useI18n();
   const rows = providers.filter((one) => one.type === 'oidc');
+  const add = editable && (
+    <Button asChild variant="outline" size="sm">
+      <Link to={`${routePath('signInProviderNew')}?type=oidc`}>
+        <Plus aria-hidden="true" />
+        {t('identity.oidc.new')}
+      </Link>
+    </Button>
+  );
   const columns: DataColumn<OAuthProvider>[] = [
     {
       id: 'name',
@@ -63,7 +71,11 @@ export function OidcProvidersTable({
   ];
 
   return (
-    <Section title={t('identity.oidc.title')} description={t('identity.oidc.lead')}>
+    <Section
+      title={t('identity.oidc.title')}
+      description={t('identity.oidc.lead')}
+      actions={rows.length > 0 && add}
+    >
       <DataTable
         columns={columns}
         rows={rows}
@@ -71,14 +83,7 @@ export function OidcProvidersTable({
         rowHref={editable ? href : undefined}
         empty={{
           title: t('identity.oidc.empty'),
-          action: editable && (
-            <Button asChild variant="outline" size="sm">
-              <Link to={`${routePath('signInProviderNew')}?type=oidc`}>
-                <Plus aria-hidden="true" />
-                {t('identity.methods.add')}
-              </Link>
-            </Button>
-          ),
+          action: add,
         }}
       />
     </Section>

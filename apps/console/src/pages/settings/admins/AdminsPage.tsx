@@ -41,23 +41,19 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
       cell: (admin) => (
         <div className="flex min-w-0 items-center gap-2">
           <div className="min-w-0">
-            {canManage ? (
-              <Link
-                to={routePath('admin', { id: admin.id })}
-                className="block truncate font-medium hover:underline"
-              >
-                {admin.name}
-              </Link>
-            ) : (
-              <p className="truncate font-medium">{admin.name}</p>
-            )}
+            <p className="truncate font-medium">{admin.name}</p>
             <p className="truncate text-xs text-muted-foreground">{admin.email}</p>
           </div>
           {admin.id === me.id && <StatusBadge tone="neutral">{t('admins.you')}</StatusBadge>}
         </div>
       ),
     },
-    { id: 'role', header: t('admins.columns.role'), cell: (admin) => t(`roles.${admin.role}`) },
+    {
+      id: 'role',
+      header: t('admins.columns.role'),
+      className: 'w-44',
+      cell: (admin) => t(`roles.${admin.role}`),
+    },
     {
       id: 'signedIn',
       header: t('admins.columns.signedIn'),
@@ -65,9 +61,27 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
         admin.lastSignedInAt
           ? signedIn(locale, admin.lastSignedInAt, (time) => t('admins.today', { time }))
           : t('admins.neverSignedIn'),
-      className: 'text-muted-foreground',
+      className: 'w-52',
     },
   ];
+  // Owners manage each admin; the others see no action at all.
+  if (canManage) {
+    columns.push({
+      id: 'manage',
+      header: <span className="sr-only">{t('admins.manage')}</span>,
+      className: 'w-24 text-right',
+      cell: (admin) => (
+        <Button asChild variant="ghost" size="sm">
+          <Link
+            to={routePath('admin', { id: admin.id })}
+            aria-label={t('admins.manageNamed', { name: admin.name })}
+          >
+            {t('admins.manage')}
+          </Link>
+        </Button>
+      ),
+    });
+  }
 
   return (
     <Page
@@ -75,7 +89,7 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
       description={t('admins.lead')}
       actions={
         canManage && (
-          <Button asChild size="sm">
+          <Button asChild>
             <Link to={routePath('adminNew')}>
               <Plus aria-hidden="true" />
               {t('admins.add')}

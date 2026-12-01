@@ -100,6 +100,21 @@ export function PricingPage() {
                         className: 'w-28',
                         cell: (version) => version.rules.length,
                       },
+                      {
+                        id: 'view',
+                        header: <span className="sr-only">{t('pricing.view')}</span>,
+                        className: 'w-20 text-right',
+                        cell: (version) => (
+                          <Link
+                            to={routePath('pricingVersion', { version: version.number })}
+                            className="text-sm font-medium hover:underline"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                          >
+                            {t('pricing.view')}
+                          </Link>
+                        ),
+                      },
                     ]}
                     rows={earlier}
                     rowKey={(version) => String(version.number)}

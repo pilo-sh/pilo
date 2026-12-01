@@ -1,8 +1,4 @@
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from '@shadcnstack/react/components/sidebar';
+import { SidebarInset, SidebarProvider } from '@shadcnstack/react/components/sidebar';
 import { Spinner } from '@shadcnstack/react/components/spinner';
 import type { CSSProperties } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
@@ -12,6 +8,7 @@ import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useSession, useSetupRequired } from '@/session/session';
 import { AppSidebar } from './AppSidebar';
 import { SIDEBAR_WIDTH } from './shell.constants';
+import { TopBar } from './TopBar';
 
 // The signed-in console: the sidebar and the page. Without a session, the first run while the
 // instance has no admin, the sign-in otherwise. The API decides anyway: this only spares a
@@ -43,12 +40,13 @@ export function AppShell() {
   }
 
   return (
-    <SidebarProvider style={{ '--sidebar-width': SIDEBAR_WIDTH } as CSSProperties}>
+    <SidebarProvider
+      // The menu sits on the canvas; the page is a sheet inset beside it.
+      style={{ '--sidebar-width': SIDEBAR_WIDTH, '--sidebar': 'var(--canvas)' } as CSSProperties}
+    >
       <AppSidebar />
-      <SidebarInset className="min-w-0">
-        <div className="flex h-12 items-center border-b border-border px-3 md:hidden">
-          <SidebarTrigger label={t('shell.openMenu')} />
-        </div>
+      <SidebarInset className="min-w-0 md:border md:border-border md:shadow-none">
+        <TopBar />
         <Outlet />
       </SidebarInset>
     </SidebarProvider>

@@ -1,5 +1,6 @@
 import { Checkbox } from '@shadcnstack/react/components/checkbox';
 import { Input } from '@shadcnstack/react/components/input';
+import { ToggleGroup, ToggleGroupItem } from '@shadcnstack/react/components/toggle-group';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { FormSheet } from '@/components/patterns/FormSheet';
@@ -7,7 +8,7 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
 import { CustomPermissionsInput } from './CustomPermissionsInput';
-import { ROLE_NAME_MAX_LENGTH } from './roles.constants';
+import { ROLE_NAME_MAX_LENGTH, ROLE_SCOPES } from './roles.constants';
 import {
   commitPermission,
   permissionGroups,
@@ -15,13 +16,15 @@ import {
   roleForm,
   roleInput,
   roleProblems,
+  scopePermissions,
 } from './roles.form';
 import { useCreateRole, useUpdateRole } from './roles.queries';
 import type { PermissionCatalog, PlatformRole, RoleForm, RoleScope } from './roles.types';
 
-// The sheet of a role, over its tab: its name, the Platform permissions of its scope (an
-// organization role also holds project permissions, in every project) and the customer's own.
-// A change applies at once to everyone holding the role.
+// The sheet of a role, over its tab: its name, its kind (chosen once, when created), the Platform
+// permissions of its kind (an organization role also holds project permissions, in every project)
+// and the customer's own. A change applies at once to everyone holding the role. Closing tells
+// which kind's tab to go back to.
 export function RoleSheet({
   scope,
   catalog,
@@ -31,13 +34,21 @@ export function RoleSheet({
   scope: RoleScope;
   catalog: PermissionCatalog;
   stored?: PlatformRole;
-  onClose: () => void;
+  onClose: (scope: RoleScope) => void;
 }) {
   const { t, te } = useI18n();
   const create = useCreateRole();
   const update = useUpdateRole();
   const save = stored ? update : create;
+  const [kind, setKind] = useState<RoleScope>(scope);
   const [form, setForm] = useState<RoleForm>(() => roleForm(scope, catalog, stored));
+  const close = () => onClose(kind);
+  // A project role holds project permissions only: switching keeps what the new kind allows.
+  const changeKind = (next: RoleScope) => {
+    const allowed = scopePermissions(next, catalog);
+    setKind(next);
+    setForm({ ...form, checked: form.checked.filter((one) => allowed.includes(one)) });
+  };
   const [draft, setDraft] = useState('');
   const [wrong, setWrong] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
@@ -69,8 +80,8 @@ export function RoleSheet({
     const found = [...roleProblems(next), ...(typed.ok ? [] : ['permissions'])];
     setProblems(found);
     if (found.length) return;
-    const input = roleInput(scope, next);
-    const done = { onSuccess: onClose };
+    const input = roleInput(kind, next);
+    const done = { onSuccess: close };
     if (stored) {
       update.mutate(
         { id: stored.id, input: { name: input.name, permissions: input.permissions } },
@@ -84,15 +95,19 @@ export function RoleSheet({
   return (
     <FormSheet
       open
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && close()}
       title={t(stored ? 'memberRoles.sheet.editTitle' : 'memberRoles.sheet.newTitle')}
-      description={t(`memberRoles.sheet.leads.${scope}`)}
+      description={t(stored ? `memberRoles.sheet.leads.${kind}` : 'memberRoles.sheet.leads.new')}
       submitLabel={t(stored ? 'memberRoles.sheet.save' : 'memberRoles.sheet.create')}
       pending={save.isPending}
       error={error}
       onSubmit={submit}
     >
-      <FormRow id="role-name" label={t('memberRoles.sheet.name')}>
+      <FormRow
+        id="role-name"
+        label={t('memberRoles.sheet.name')}
+        description={t('memberRoles.sheet.nameHint')}
+      >
         <Input
           id="role-name"
           value={form.name}
@@ -103,7 +118,36 @@ export function RoleSheet({
         />
       </FormRow>
 
-      {permissionGroups(scope, catalog).map((group) => (
+      {!stored && (
+        <div className="flex flex-col gap-2">
+          <span id="role-kind" className="text-sm font-medium">
+            {t('memberRoles.sheet.kind')}
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={0}
+            value={kind}
+            aria-labelledby="role-kind"
+            aria-describedby="role-kind-hint"
+            className="w-full"
+            onValueChange={(next) => {
+              if (next) changeKind(next as RoleScope);
+            }}
+          >
+            {ROLE_SCOPES.map((one) => (
+              <ToggleGroupItem key={one} value={one} className="flex-1">
+                {t(`memberRoles.sheet.kinds.${one}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p id="role-kind-hint" className="text-xs text-muted-foreground">
+            {t('memberRoles.sheet.kindHint')}
+          </p>
+        </div>
+      )}
+
+      {permissionGroups(kind, catalog).map((group) => (
         <fieldset key={group.id} className="flex flex-col gap-1">
           <legend className="mb-1 text-xs text-muted-foreground">
             {t(`memberRoles.sheet.groups.${group.id}`)}

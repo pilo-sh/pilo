@@ -67,7 +67,7 @@ function PrimaryGroupCard({
       saved={save.isSuccess}
     >
       <NativeSelect
-        className="w-full sm:w-80"
+        className="w-full"
         value={group}
         disabled={!can}
         aria-label={t('catalogSettings.primary.title')}
@@ -206,7 +206,7 @@ function LanguagesCard({ settings }: { settings: CatalogSettings }) {
         {supported.length ? (
           <NativeSelect
             id="catalog-default-locale"
-            className="w-full sm:w-80"
+            className="w-full"
             value={defaultLocale}
             disabled={!can}
             aria-invalid={defaultOutside || undefined}
@@ -226,7 +226,7 @@ function LanguagesCard({ settings }: { settings: CatalogSettings }) {
         ) : (
           <Input
             id="catalog-default-locale"
-            className="w-full font-mono sm:w-80"
+            className="w-full font-mono"
             value={defaultLocale}
             disabled={!can}
             autoComplete="off"

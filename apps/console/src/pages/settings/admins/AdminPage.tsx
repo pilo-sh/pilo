@@ -2,7 +2,6 @@ import { Navigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { Page } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
-import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
@@ -11,8 +10,8 @@ import { AdminRemoveCard } from './AdminRemoveCard';
 import { AdminRoleCard } from './AdminRoleCard';
 import { useAdmins } from './admins.queries';
 
-// One admin, an owner's page (the others go back to the list): their role, then the danger zone.
-// The instance keeps at least one owner: the last one can neither stop being one nor be removed.
+// One admin, an owner's page (the others go back to the list): who they are in one line, their
+// role, then the danger zone. The instance keeps at least one owner: the last one is not removed.
 export function AdminPage() {
   const { t, locale } = useI18n();
   const { id = '' } = useParams();
@@ -35,22 +34,15 @@ export function AdminPage() {
         const self = admin.id === me.id;
         const lastOwner =
           admin.role === 'owner' && list.filter((one) => one.role === 'owner').length === 1;
+        const facts = [
+          admin.email,
+          ...(self ? [t('admins.you')] : []),
+          t('admin.since', { date: formatDate(locale, admin.createdAt) }),
+        ];
         return (
-          <Page
-            title={admin.name}
-            description={`${admin.email} · ${t('admin.since', { date: formatDate(locale, admin.createdAt) })}`}
-            back={back}
-            meta={
-              <>
-                <StatusBadge tone={admin.role === 'owner' ? 'brand' : 'neutral'}>
-                  {t(`roles.${admin.role}`)}
-                </StatusBadge>
-                {self && <StatusBadge tone="neutral">{t('admins.you')}</StatusBadge>}
-              </>
-            }
-          >
-            <div className="flex max-w-3xl flex-col gap-6">
-              <AdminRoleCard admin={admin} self={self} lastOwner={lastOwner} />
+          <Page title={admin.name} description={facts.join(' · ')} back={back}>
+            <div className="flex flex-col gap-6">
+              <AdminRoleCard admin={admin} self={self} />
               <AdminRemoveCard admin={admin} self={self} lastOwner={lastOwner} />
             </div>
           </Page>

@@ -25,6 +25,8 @@ export interface PageTab {
   to: string;
   label: string;
   end?: boolean;
+  // A figure after the label, muted: how many things the tab holds.
+  count?: number;
   // Names the tab for PageTabs' `active`, when the address alone can't say which one is open.
   id?: string;
 }

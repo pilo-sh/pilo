@@ -1,10 +1,12 @@
 import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
+import { Button } from '@shadcnstack/react/components/button';
+import { Card, CardContent } from '@shadcnstack/react/components/card';
 import { PasswordInput } from '@shadcnstack/react/components/password-input';
 import { Info } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { FormRow } from '@/components/patterns/FormRow';
 import { Page } from '@/components/patterns/Page';
-import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
@@ -28,7 +30,9 @@ export function PasswordPage() {
   );
   const shortNext = tried && next.length < PASSWORD_MIN_LENGTH;
 
-  const submit = () => {
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (change.isPending) return;
     setTried(true);
     setSaved(false);
     if (!current || next.length < PASSWORD_MIN_LENGTH) return;
@@ -47,56 +51,60 @@ export function PasswordPage() {
 
   return (
     <Page title={t('password.title')} description={t('password.lead')}>
-      <div className="flex max-w-xl flex-col gap-4">
-        <SettingsCard
-          title={t('password.crumb')}
-          onSubmit={submit}
-          dirty={Boolean(current || next)}
-          pending={change.isPending}
-          error={change.error}
-          submitLabel={t('password.submit')}
-        >
-          <FormRow id="password-current" label={t('password.current')}>
-            <PasswordInput
-              id="password-current"
-              value={current}
-              onChange={(event) => setCurrent(event.target.value)}
-              autoComplete="current-password"
-              required
-              invalid={refused.has('currentPassword') || (tried && !current)}
-              showLabel={t('form.show')}
-              hideLabel={t('form.hide')}
-            />
-          </FormRow>
-          <FormRow
-            id="password-new"
-            label={t('password.new')}
-            description={t('auth.rule')}
-            error={shortNext ? t('auth.rule') : undefined}
-          >
-            <PasswordInput
+      <Card className="max-w-xl">
+        <CardContent>
+          <form onSubmit={submit} className="flex flex-col gap-5">
+            {change.isError && <ErrorAlert error={change.error} />}
+            <FormRow id="password-current" label={t('password.current')}>
+              <PasswordInput
+                id="password-current"
+                value={current}
+                onChange={(event) => setCurrent(event.target.value)}
+                autoComplete="current-password"
+                required
+                invalid={refused.has('currentPassword') || (tried && !current)}
+                showLabel={t('form.show')}
+                hideLabel={t('form.hide')}
+              />
+            </FormRow>
+            <FormRow
               id="password-new"
-              value={next}
-              onChange={(event) => setNext(event.target.value)}
-              autoComplete="new-password"
-              required
-              invalid={refused.has('newPassword') || shortNext}
-              showLabel={t('form.show')}
-              hideLabel={t('form.hide')}
-            />
-          </FormRow>
-          <Alert>
-            <Info aria-hidden="true" />
-            <AlertTitle>{t('password.noteTitle')}</AlertTitle>
-            <AlertDescription>{t('password.note')}</AlertDescription>
-          </Alert>
-        </SettingsCard>
-        {saved && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t('password.done')}
-          </p>
-        )}
-      </div>
+              label={t('password.new')}
+              description={t('auth.rule')}
+              error={shortNext ? t('auth.rule') : undefined}
+            >
+              <PasswordInput
+                id="password-new"
+                value={next}
+                onChange={(event) => {
+                  setNext(event.target.value);
+                  setSaved(false);
+                }}
+                autoComplete="new-password"
+                required
+                invalid={refused.has('newPassword') || shortNext}
+                showLabel={t('form.show')}
+                hideLabel={t('form.hide')}
+              />
+            </FormRow>
+            <Alert variant="info">
+              <Info aria-hidden="true" />
+              <AlertTitle>{t('password.noteTitle')}</AlertTitle>
+              <AlertDescription>{t('password.note')}</AlertDescription>
+            </Alert>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {saved && (
+                <span role="status" className="text-sm text-muted-foreground">
+                  {t('password.done')}
+                </span>
+              )}
+              <Button type="submit" disabled={change.isPending || !(current || next)}>
+                {change.isPending ? t('patterns.saving') : t('password.submit')}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </Page>
   );
 }

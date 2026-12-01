@@ -7,3 +7,6 @@ export const SIDEBAR_WIDTH = '15rem';
 
 // The system's dark scheme, followed while the admin keeps « System ».
 export const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+// The API's reference (Scalar), served by the same instance.
+export const API_DOCS_PATH = '/docs';

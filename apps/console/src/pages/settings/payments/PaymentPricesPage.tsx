@@ -2,26 +2,23 @@ import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
 import { Button } from '@shadcnstack/react/components/button';
 import { Input } from '@shadcnstack/react/components/input';
 import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { FactList, FormRow } from '@/components/patterns/FormRow';
-import { FormSheet } from '@/components/patterns/FormSheet';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
-import { ApiError } from '@/lib/api';
 import { useCan } from '@/lib/roles';
 import { PaymentsLayout } from './PaymentsLayout';
-import { PRICE_MATCH_FIELDS, PRICE_MISMATCH } from './payments.constants';
-import { billingProviderName, isExternalPriceId, priceLabel, priceRows } from './payments.helpers';
+import { usePriceLinkEditor } from './payments.editor';
+import { billingProviderName, priceLabel, priceRows } from './payments.helpers';
 import {
   useBillingProvider,
   useCatalogMarkets,
   useCatalogOffers,
-  useLinkPrice,
   usePriceMappings,
   useUnlinkPrice,
 } from './payments.queries';
@@ -30,7 +27,8 @@ import { ProviderErrorAlert } from './ProviderErrorAlert';
 
 // The payments prices tab: each catalog price and the provider's price it is paid with. A price
 // without a link cannot be paid, though admins can still assign it. Listed: the active prices of
-// active offers, and any price still linked. Linking needs a connected provider.
+// active offers, and any price still linked. Linking needs a connected provider, and happens in
+// the price's own row.
 export function PaymentPricesPage() {
   const { t, locale } = useI18n();
   const canWrite = useCan('write');
@@ -38,7 +36,7 @@ export function PaymentPricesPage() {
   const offers = useCatalogOffers();
   const markets = useCatalogMarkets();
   const mappings = usePriceMappings();
-  const [linking, setLinking] = useState<PriceRow>();
+  const editor = usePriceLinkEditor();
   const [unlinking, setUnlinking] = useState<PriceRow>();
   const unlink = useUnlinkPrice();
 
@@ -50,6 +48,17 @@ export function PaymentPricesPage() {
     offers.data && markets.data && mappings.data
       ? priceRows(offers.data, markets.data, mappings.data)
       : undefined;
+
+  // Enter links, Escape gives up: the row is the form.
+  const keys = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      editor.submit();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      editor.cancel();
+    }
+  };
 
   const columns: DataColumn<PriceRow>[] = [
     {
@@ -78,7 +87,27 @@ export function PaymentPricesPage() {
       id: 'external',
       header: t('payments.prices.providerPrice', { provider: connected ? name : '' }),
       cell: (row) =>
-        row.mapping ? (
+        editor.editing(row) ? (
+          <div className="flex min-w-56 flex-col gap-1.5">
+            <Input
+              aria-label={t('payments.prices.externalId', { provider: name })}
+              className="h-8 font-mono"
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+              value={editor.value}
+              onChange={(event) => editor.setValue(event.target.value)}
+              onKeyDown={keys}
+              aria-invalid={editor.problem ? true : undefined}
+              aria-describedby={editor.problem ? 'price-link-problem' : undefined}
+            />
+            {editor.problem && (
+              <p id="price-link-problem" className="text-xs text-destructive">
+                {editor.problem}
+              </p>
+            )}
+          </div>
+        ) : row.mapping ? (
           <span className="font-mono text-xs break-all">{row.mapping.externalPriceId}</span>
         ) : (
           <StatusBadge tone="warning">{t('payments.prices.notPayable')}</StatusBadge>
@@ -92,9 +121,18 @@ export function PaymentPricesPage() {
             className: 'text-right',
             cell: (row: PriceRow) => (
               <div className="flex justify-end gap-1">
-                {row.mapping ? (
+                {editor.editing(row) ? (
                   <>
-                    <Button variant="ghost" size="sm" onClick={() => setLinking(row)}>
+                    <Button variant="ghost" size="sm" onClick={editor.cancel}>
+                      {t('payments.prices.cancel')}
+                    </Button>
+                    <Button size="sm" disabled={editor.pending} onClick={editor.submit}>
+                      {editor.pending ? t('patterns.saving') : t('payments.prices.link')}
+                    </Button>
+                  </>
+                ) : row.mapping ? (
+                  <>
+                    <Button variant="ghost" size="sm" onClick={() => editor.start(row)}>
                       {t('payments.prices.change')}
                     </Button>
                     <Button
@@ -109,7 +147,7 @@ export function PaymentPricesPage() {
                     </Button>
                   </>
                 ) : (
-                  <Button variant="outline" size="sm" onClick={() => setLinking(row)}>
+                  <Button variant="outline" size="sm" onClick={() => editor.start(row)}>
                     {t('payments.prices.link')}
                   </Button>
                 )}
@@ -136,6 +174,7 @@ export function PaymentPricesPage() {
                 <AlertTitle>{t('payments.prices.notConnected')}</AlertTitle>
               </Alert>
             ))}
+          {editor.failure ? <ProviderErrorAlert error={editor.failure} provider={name} /> : null}
           <DataTable
             columns={columns}
             rows={rows}
@@ -156,9 +195,6 @@ export function PaymentPricesPage() {
             </p>
           )}
         </>
-      )}
-      {linking && (
-        <LinkPriceSheet row={linking} provider={name} onClose={() => setLinking(undefined)} />
       )}
       {unlinking && (
         <ConfirmDialog
@@ -181,91 +217,5 @@ export function PaymentPricesPage() {
         </ConfirmDialog>
       )}
     </PaymentsLayout>
-  );
-}
-
-// Linking a catalog price to the provider's price, by its id: the API refuses a provider price
-// that says something else than the catalog price, and the sheet says on what.
-function LinkPriceSheet({
-  row,
-  provider,
-  onClose,
-}: {
-  row: PriceRow;
-  provider: string;
-  onClose: () => void;
-}) {
-  const { t, locale } = useI18n();
-  const link = useLinkPrice();
-  const [value, setValue] = useState(row.mapping?.externalPriceId ?? '');
-  const [problem, setProblem] = useState<string>();
-
-  const submit = () => {
-    setProblem(undefined);
-    const externalPriceId = value.trim();
-    if (!isExternalPriceId(externalPriceId)) {
-      setProblem(t('payments.prices.required'));
-      return;
-    }
-    link.mutate(
-      { priceId: row.price.id, externalPriceId },
-      {
-        onSuccess: onClose,
-        onError: (error) => {
-          if (error instanceof ApiError && error.code === PRICE_MISMATCH) {
-            const fields = PRICE_MATCH_FIELDS.filter((field) => error.fields.includes(field)).map(
-              (field) => t(`payments.prices.fields.${field}`),
-            );
-            setProblem(t('payments.prices.mismatch', { fields: fields.join(', ') }));
-          }
-        },
-      },
-    );
-  };
-  const failure =
-    link.error && !(link.error instanceof ApiError && link.error.code === PRICE_MISMATCH)
-      ? link.error
-      : undefined;
-
-  return (
-    <FormSheet
-      open
-      onOpenChange={(open) => !open && onClose()}
-      title={t(row.mapping ? 'payments.prices.changeTitle' : 'payments.prices.linkTitle', {
-        provider,
-      })}
-      description={t('payments.prices.note', { provider })}
-      submitLabel={t('payments.prices.link')}
-      pending={link.isPending}
-      onSubmit={submit}
-    >
-      {failure ? <ProviderErrorAlert error={failure} provider={provider} /> : null}
-      <FactList
-        items={[
-          { label: t('payments.prices.offer'), value: row.offerName },
-          { label: t('payments.prices.price'), value: priceLabel(t, locale, row.price) },
-          {
-            label: t('payments.prices.market'),
-            value: row.marketName ?? t('payments.prices.defaultMarket'),
-          },
-        ]}
-      />
-      <FormRow
-        id="price-external-id"
-        label={t('payments.prices.externalId', { provider })}
-        error={problem}
-      >
-        <Input
-          id="price-external-id"
-          className="font-mono"
-          autoComplete="off"
-          spellCheck={false}
-          autoFocus
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          aria-invalid={problem ? true : undefined}
-        />
-      </FormRow>
-    </FormSheet>
   );
 }

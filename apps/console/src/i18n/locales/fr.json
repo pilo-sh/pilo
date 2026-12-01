@@ -13,7 +13,8 @@
     "menu": "Menu",
     "breadcrumb": "Fil d'Ariane",
     "leaveSettings": "Quitter les paramètres",
-    "menuDescription": "Les pages de la console."
+    "menuDescription": "Les pages de la console.",
+    "documentation": "Documentation"
   },
   "nav": {
     "entries": {

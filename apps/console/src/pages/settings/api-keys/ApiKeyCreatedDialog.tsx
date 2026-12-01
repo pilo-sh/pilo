@@ -1,4 +1,3 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
 import { Button } from '@shadcnstack/react/components/button';
 import { Checkbox } from '@shadcnstack/react/components/checkbox';
 import { CopyButton } from '@shadcnstack/react/components/copy-button';
@@ -10,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@shadcnstack/react/components/dialog';
-import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useI18n } from '@/i18n/i18n';
 import type { CreatedApiKey } from './api-keys.types';
@@ -68,10 +66,9 @@ export function ApiKeyCreatedDialog({
                 {t('apiKeyCreated.copyFailed')}
               </p>
             )}
-            <Alert variant="warning">
-              <TriangleAlert aria-hidden="true" />
-              <AlertDescription>{t('apiKeyCreated.warning')}</AlertDescription>
-            </Alert>
+            <p className="rounded-md border border-border bg-muted px-3 py-2.5 text-xs text-muted-foreground">
+              {t('apiKeyCreated.warning')}
+            </p>
             <div className="flex items-center gap-2.5">
               <Checkbox id="api-key-stored" checked={stored} onCheckedChange={setStored} />
               <label htmlFor="api-key-stored" className="cursor-pointer text-sm">

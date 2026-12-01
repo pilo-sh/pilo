@@ -1,11 +1,9 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { StatTile } from '@shadcnstack/react/components/stat-tile';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { LoadMore } from '@/components/patterns/ListToolbar';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -15,8 +13,11 @@ import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { offerName, priceLabel, shortDay } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
+import { SalesListFooter } from './SalesListFooter';
+import { SalesStats } from './SalesStats';
 import { SalesToolbar } from './SalesToolbar';
 import {
+  SALES_SUBSCRIPTION_CAPTIONS,
   SALES_SUBSCRIPTION_CARDS,
   SALES_SUBSCRIPTION_STATUSES,
   SALES_SUBSCRIPTION_TONES,
@@ -112,17 +113,18 @@ export function SalesSubscriptionsPage() {
   return (
     <Page title={t('sales.subscriptions.title')} description={t('sales.subscriptions.lead')}>
       {counts && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {SALES_SUBSCRIPTION_CARDS.map((card) => (
-            <StatTile
-              key={card}
-              variant="card"
-              size="sm"
-              label={t(`sales.subscriptions.cards.${card}`)}
-              value={formatNumber(locale, counts[card])}
-            />
-          ))}
-        </div>
+        <SalesStats
+          className="grid-cols-2 lg:grid-cols-4"
+          stats={SALES_SUBSCRIPTION_CARDS.map((card) => {
+            const caption = SALES_SUBSCRIPTION_CAPTIONS[card];
+            return {
+              id: card,
+              label: t(`sales.subscriptions.cards.${card}`),
+              value: formatNumber(locale, counts[card]),
+              caption: caption ? t(caption) : undefined,
+            };
+          })}
+        />
       )}
 
       <SalesToolbar
@@ -178,16 +180,12 @@ export function SalesSubscriptionsPage() {
             }
           />
           {rows && rows.length > 0 && (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                {t('sales.subscriptions.newestFirst')}
-              </p>
-              <LoadMore
-                hasMore={query.hasNextPage}
-                loading={query.isFetchingNextPage}
-                onLoad={() => void query.fetchNextPage()}
-              />
-            </div>
+            <SalesListFooter
+              hasMore={query.hasNextPage}
+              loading={query.isFetchingNextPage}
+              onLoad={() => void query.fetchNextPage()}
+              note={t('sales.subscriptions.newestFirst')}
+            />
           )}
         </>
       )}

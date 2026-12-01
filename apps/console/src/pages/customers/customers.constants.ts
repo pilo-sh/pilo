@@ -3,6 +3,8 @@ import type {
   AccountAccess,
   CancelTiming,
   ChangeTiming,
+  CommerceFilter,
+  CommerceStatus,
   LedgerKind,
   PurchaseStatus,
   SubscriptionStateKey,
@@ -29,6 +31,15 @@ export const CUSTOMERS_KEYS = {
 export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> = {
   GRANTED: 'success',
   WAITLIST: 'warning',
+};
+
+// The organizations list's chips, in the design's order.
+export const COMMERCE_FILTERS: readonly CommerceFilter[] = ['ALL', 'SUBSCRIBED', 'FREE', 'AT_RISK'];
+
+export const COMMERCE_STATUS_TONES: Readonly<Record<CommerceStatus, StatusTone>> = {
+  SUBSCRIBED: 'success',
+  AT_RISK: 'warning',
+  FREE: 'neutral',
 };
 
 export const SUBSCRIPTION_STATE_TONES: Readonly<Record<SubscriptionStateKey, StatusTone>> = {

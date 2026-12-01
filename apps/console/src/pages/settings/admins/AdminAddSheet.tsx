@@ -9,7 +9,7 @@ import { invalidFields } from '@/lib/errors';
 import type { AdminRole } from '@/session/session.types';
 import { ADMIN_PASSWORD_MIN_LENGTH, NEW_ADMIN_ROLE } from './admins.constants';
 import { useCreateAdmin } from './admins.queries';
-import { RoleChoices } from './RoleChoices';
+import { RoleSelect } from './RoleSelect';
 
 // Adding an admin: name, email, role and the initial password the owner gives them (the console
 // sends nothing). Read-only is chosen first, the least able role.
@@ -72,12 +72,9 @@ export function AdminAddSheet({ onClose }: { onClose: () => void }) {
           aria-invalid={invalid('email', tried && !email.trim())}
         />
       </FormRow>
-      <div className="flex flex-col gap-2">
-        <span id="admin-role-label" className="text-sm font-medium">
-          {t('adminNew.role')}
-        </span>
-        <RoleChoices value={role} onChange={setRole} labelledby="admin-role-label" />
-      </div>
+      <FormRow id="admin-role" label={t('adminNew.role')} description={t('adminNew.roleHint')}>
+        <RoleSelect id="admin-role" className="w-full" value={role} onChange={setRole} />
+      </FormRow>
       <FormRow
         id="admin-password"
         label={t('adminNew.password')}

@@ -1,24 +1,27 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { Input } from '@shadcnstack/react/components/input';
+import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
-import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { FormRow } from '@/components/patterns/FormRow';
-import { FormSheet } from '@/components/patterns/FormSheet';
-import { Section } from '@/components/patterns/Page';
+import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';
+import { errorKey } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
-import { GROWTH_CODE_MAX_LENGTH, GROWTH_CODE_PATTERN } from './growth.constants';
+import {
+  CODE_LIST_SKELETON_ROWS,
+  GROWTH_CODE_MAX_LENGTH,
+  GROWTH_CODE_PATTERN,
+} from './growth.constants';
 import { growthCode } from './growth.rules';
 import type { CodeListText, GrowthCode } from './growth.types';
 
-// A whitelist of codes a public form offers (early access profiles, contact topics): added in a
-// sheet, removed after a confirmation; both apply at once. Removing one keeps it on what already
-// used it.
+// A whitelist of codes a public form offers (early access profiles, contact topics), in a card:
+// the codes, then a field that adds one; removing one asks first. Both apply at once, and
+// removing one keeps it on what already used it.
 export function CodeList({
   id,
   text,
@@ -34,72 +37,52 @@ export function CodeList({
 }) {
   const { t, locale } = useI18n();
   const can = useCan('write');
-  const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<string>();
-  const open = () => {
-    add.reset();
-    setAdding(true);
-  };
-  const addButton = (
-    <Button type="button" variant="outline" size="sm" onClick={open}>
-      <Plus aria-hidden="true" />
-      {text.add}
-    </Button>
-  );
 
   return (
-    <Section
-      title={text.title}
-      description={text.description}
-      actions={can && list.data?.length ? addButton : undefined}
-    >
+    <SettingsCard title={text.title} description={text.description}>
       {list.isError ? (
         <ErrorAlert error={list.error} onRetry={() => void list.refetch()} />
+      ) : !list.data ? (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {Array.from({ length: CODE_LIST_SKELETON_ROWS }, (_, index) => (
+            <li key={index} className="px-3 py-3">
+              <Skeleton className="h-4 w-40" />
+            </li>
+          ))}
+        </ul>
+      ) : list.data.length === 0 ? (
+        <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+          {text.empty}
+        </p>
       ) : (
-        <DataTable<GrowthCode>
-          columns={[
-            {
-              id: 'code',
-              header: t('growthLists.code'),
-              cell: (row) => <span className="font-mono text-sm">{row.code}</span>,
-            },
-            {
-              id: 'added',
-              header: t('growthLists.added'),
-              className: 'w-40 text-muted-foreground',
-              cell: (row) => formatDate(locale, row.createdAt),
-            },
-            ...(can
-              ? [
-                  {
-                    id: 'remove',
-                    header: <span className="sr-only">{t('codeWhitelist.remove')}</span>,
-                    className: 'w-24 text-right',
-                    cell: (row: GrowthCode) => (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t('codeWhitelist.removeLabel', { code: row.code })}
-                        onClick={() => {
-                          remove.reset();
-                          setRemoving(row.code);
-                        }}
-                      >
-                        {t('codeWhitelist.remove')}
-                      </Button>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-          rows={list.data}
-          rowKey={(row) => row.code}
-          empty={{ title: text.empty, ...(can ? { action: addButton } : {}) }}
-        />
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {list.data.map((row) => (
+            <li key={row.code} className="flex min-h-11 items-center gap-3 px-3 py-1.5">
+              <span className="min-w-0 flex-1 font-mono text-xs break-all">{row.code}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {t('growthLists.addedOn', { date: formatDate(locale, row.createdAt) })}
+              </span>
+              {can && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('codeWhitelist.removeLabel', { code: row.code })}
+                  onClick={() => {
+                    remove.reset();
+                    setRemoving(row.code);
+                  }}
+                >
+                  {t('codeWhitelist.remove')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
+      {can && list.data && <AddCode id={id} text={text} add={add} />}
       <p className="text-xs text-muted-foreground">{text.hint}</p>
-      {adding && <AddCodeSheet id={id} text={text} add={add} onClose={() => setAdding(false)} />}
       <ConfirmDialog
         open={removing !== undefined}
         onOpenChange={(value) => !value && setRemoving(undefined)}
@@ -115,61 +98,69 @@ export function CodeList({
           removing && remove.mutate(removing, { onSuccess: () => setRemoving(undefined) })
         }
       />
-    </Section>
+    </SettingsCard>
   );
 }
 
-// A new code, typed in any case and sent in capitals.
-function AddCodeSheet({
+// A new code, typed in any case and sent in capitals; the field empties once it is added.
+function AddCode({
   id,
   text,
   add,
-  onClose,
 }: {
   id: string;
   text: CodeListText;
   add: UseMutationResult<GrowthCode, Error, string>;
-  onClose: () => void;
 }) {
   const { t } = useI18n();
   const [typed, setTyped] = useState('');
   const [invalid, setInvalid] = useState(false);
-  const submit = () => {
+  const field = `${id}-new`;
+  const message = invalid
+    ? t('codeWhitelist.invalid')
+    : add.isError
+      ? t(errorKey(add.error))
+      : undefined;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (add.isPending) return;
     const code = growthCode(typed);
     const refused = !GROWTH_CODE_PATTERN.test(code);
     setInvalid(refused);
-    if (!refused) add.mutate(code, { onSuccess: onClose });
+    if (refused) return;
+    add.mutate(code, { onSuccess: () => setTyped('') });
   };
-  const field = `${id}-new`;
+
   return (
-    <FormSheet
-      open
-      onOpenChange={(value) => !value && onClose()}
-      title={text.newTitle}
-      description={text.description}
-      submitLabel={text.add}
-      pending={add.isPending}
-      error={add.error}
-      onSubmit={submit}
-    >
-      <FormRow
-        id={field}
-        label={t('growthLists.code')}
-        description={text.hint}
-        error={invalid ? t('codeWhitelist.invalid') : undefined}
-      >
+    <form onSubmit={submit} className="flex flex-col gap-1.5">
+      <div className="flex gap-2">
         <Input
           id={field}
           value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-          className="font-mono uppercase placeholder:normal-case"
+          onChange={(event) => {
+            setTyped(event.target.value);
+            setInvalid(false);
+            add.reset();
+          }}
+          className="min-w-0 flex-1 font-mono text-xs uppercase placeholder:normal-case"
           placeholder={text.placeholder}
           maxLength={GROWTH_CODE_MAX_LENGTH}
           autoComplete="off"
           spellCheck={false}
-          aria-invalid={invalid || add.isError || undefined}
+          aria-label={text.add}
+          aria-describedby={message ? `${field}-error` : undefined}
+          aria-invalid={message ? true : undefined}
         />
-      </FormRow>
-    </FormSheet>
+        <Button type="submit" variant="outline" disabled={add.isPending || !typed.trim()}>
+          {add.isPending ? t('patterns.saving') : t('codeWhitelist.add')}
+        </Button>
+      </div>
+      {message && (
+        <p id={`${field}-error`} className="text-xs text-destructive" role="alert">
+          {message}
+        </p>
+      )}
+    </form>
   );
 }

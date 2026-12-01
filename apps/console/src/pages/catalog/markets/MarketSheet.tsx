@@ -114,34 +114,36 @@ export function MarketSheet({
       onSubmit={submit}
     >
       <FormProblem message={problem} />
-      {!stored && (
-        <FormRow
-          id="market-key"
-          label={t('marketSheet.key')}
-          description={t('marketSheet.keyHint')}
-        >
-          <Input
+      <div className={stored ? 'contents' : 'grid gap-4 sm:grid-cols-2'}>
+        {!stored && (
+          <FormRow
             id="market-key"
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-            className="font-mono"
+            label={t('marketSheet.key')}
+            description={t('marketSheet.keyHint')}
+          >
+            <Input
+              id="market-key"
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+              className="font-mono"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="UK"
+              aria-invalid={invalid('key')}
+            />
+          </FormRow>
+        )}
+        <FormRow id="market-name" label={t('marketSheet.name')}>
+          <Input
+            id="market-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={OFFER_NAME_MAX_LENGTH}
             autoComplete="off"
-            spellCheck={false}
-            placeholder="UK"
-            aria-invalid={invalid('key')}
+            aria-invalid={invalid('name')}
           />
         </FormRow>
-      )}
-      <FormRow id="market-name" label={t('marketSheet.name')}>
-        <Input
-          id="market-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={OFFER_NAME_MAX_LENGTH}
-          autoComplete="off"
-          aria-invalid={invalid('name')}
-        />
-      </FormRow>
+      </div>
       <FormRow
         id="market-countries"
         label={t('marketSheet.countries')}

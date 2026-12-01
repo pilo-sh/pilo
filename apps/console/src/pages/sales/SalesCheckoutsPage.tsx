@@ -1,11 +1,9 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { StatTile } from '@shadcnstack/react/components/stat-tile';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { LoadMore } from '@/components/patterns/ListToolbar';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -15,8 +13,11 @@ import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { offerName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
+import { SalesListFooter } from './SalesListFooter';
+import { SalesStats } from './SalesStats';
 import { SalesToolbar } from './SalesToolbar';
 import {
+  SALES_CHECKOUT_CAPTIONS,
   SALES_CHECKOUT_COUNT_KEYS,
   SALES_CHECKOUT_STATUSES,
   SALES_CHECKOUT_TONES,
@@ -51,41 +52,20 @@ export function SalesCheckoutsPage() {
     {
       id: 'offer',
       header: t('sales.checkouts.columns.offer'),
-      // The provider's reference under the offer: the payment once paid, else the session.
-      cell: (one) => {
-        const reference = one.externalPaymentId ?? one.externalSessionId;
-        return (
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span>{offerName(t, { name: one.offerName }, one.quantity)}</span>
-            {reference ? (
-              <span
-                className="max-w-56 truncate font-mono text-xs text-muted-foreground"
-                title={reference}
-              >
-                {reference}
-              </span>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                {t('sales.checkouts.noSession')}
-              </span>
-            )}
-          </div>
-        );
-      },
+      cell: (one) => (
+        <div className="flex flex-col gap-0.5">
+          <span>{offerName(t, { name: one.offerName }, one.quantity)}</span>
+          <span className="text-xs text-muted-foreground">
+            {t(`sales.checkouts.mode.${one.mode}`)}
+          </span>
+        </div>
+      ),
     },
     {
       id: 'amount',
       header: t('sales.checkouts.columns.amount'),
       cell: (one) => formatMoney(locale, one.amount, one.currency),
       numeric: true,
-      className: 'whitespace-nowrap',
-    },
-    {
-      id: 'mode',
-      header: t('sales.checkouts.columns.mode'),
-      cell: (one) => (
-        <span className="text-muted-foreground">{t(`sales.checkouts.mode.${one.mode}`)}</span>
-      ),
       className: 'whitespace-nowrap',
     },
     {
@@ -96,20 +76,38 @@ export function SalesCheckoutsPage() {
       ),
     },
     {
-      id: 'created',
-      header: t('sales.checkouts.columns.created'),
+      id: 'started',
+      header: t('sales.checkouts.columns.started'),
+      // Its last change under it, once it moved at the provider.
       cell: (one) => (
-        <span className="text-muted-foreground">{formatDateTime(locale, one.createdAt)}</span>
+        <div className="flex flex-col gap-0.5 text-muted-foreground">
+          <span>{formatDateTime(locale, one.createdAt)}</span>
+          {one.updatedAt !== one.createdAt && (
+            <span className="text-xs">
+              {t('sales.checkouts.updatedAt', { date: formatDateTime(locale, one.updatedAt) })}
+            </span>
+          )}
+        </div>
       ),
       className: 'whitespace-nowrap',
     },
     {
-      id: 'updated',
-      header: t('sales.checkouts.columns.updated'),
-      cell: (one) => (
-        <span className="text-muted-foreground">{formatDateTime(locale, one.updatedAt)}</span>
-      ),
-      className: 'whitespace-nowrap',
+      id: 'session',
+      header: t('sales.checkouts.columns.session'),
+      // The provider's reference: the payment once paid, else the session.
+      cell: (one) => {
+        const reference = one.externalPaymentId ?? one.externalSessionId;
+        return reference ? (
+          <span
+            className="block max-w-36 truncate font-mono text-xs text-muted-foreground"
+            title={reference}
+          >
+            {reference}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">{t('sales.checkouts.noSession')}</span>
+        );
+      },
     },
   ];
 
@@ -118,17 +116,18 @@ export function SalesCheckoutsPage() {
   return (
     <Page title={t('sales.checkouts.title')} description={t('sales.checkouts.lead')}>
       {counts && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {SALES_CHECKOUT_STATUSES.map((one) => (
-            <StatTile
-              key={one}
-              variant="card"
-              size="sm"
-              label={label(one)}
-              value={formatNumber(locale, counts[SALES_CHECKOUT_COUNT_KEYS[one]])}
-            />
-          ))}
-        </div>
+        <SalesStats
+          className="grid-cols-2 lg:grid-cols-4"
+          stats={SALES_CHECKOUT_STATUSES.map((one) => {
+            const caption = SALES_CHECKOUT_CAPTIONS[one];
+            return {
+              id: one,
+              label: label(one),
+              value: formatNumber(locale, counts[SALES_CHECKOUT_COUNT_KEYS[one]]),
+              caption: caption ? t(caption) : undefined,
+            };
+          })}
+        />
       )}
 
       <SalesToolbar
@@ -182,14 +181,12 @@ export function SalesCheckoutsPage() {
             }
           />
           {rows && rows.length > 0 && (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">{t('sales.checkouts.newestFirst')}</p>
-              <LoadMore
-                hasMore={query.hasNextPage}
-                loading={query.isFetchingNextPage}
-                onLoad={() => void query.fetchNextPage()}
-              />
-            </div>
+            <SalesListFooter
+              hasMore={query.hasNextPage}
+              loading={query.isFetchingNextPage}
+              onLoad={() => void query.fetchNextPage()}
+              note={t('sales.checkouts.newestFirst')}
+            />
           )}
         </>
       )}

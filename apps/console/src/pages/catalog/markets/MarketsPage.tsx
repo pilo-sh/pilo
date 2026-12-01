@@ -67,7 +67,7 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
               <li
                 key={code}
                 title={format.country(code)}
-                className="rounded-sm border border-border px-1.5 py-0.5"
+                className="rounded-sm bg-muted px-1.5 py-0.5"
               >
                 {code}
               </li>

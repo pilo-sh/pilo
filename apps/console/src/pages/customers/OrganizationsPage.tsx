@@ -1,111 +1,211 @@
+import { Avatar, AvatarFallback } from '@shadcnstack/react/components/avatar';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from '@shadcnstack/react/components/empty';
+import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
+import { SearchField } from '@shadcnstack/react/components/search-field';
+import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { cn } from '@shadcnstack/react/lib/utils';
 import { useState } from 'react';
+import { NavLink, Outlet, useMatch } from 'react-router';
 import { routePath } from '@/app/routes';
-import { DataTable } from '@/components/patterns/DataTable';
+import { ROUTES } from '@/app/routes.constants';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
-import { ListToolbar, LoadMore } from '@/components/patterns/ListToolbar';
-import { Page } from '@/components/patterns/Page';
-import type { DataColumn } from '@/components/patterns/patterns.types';
+import { LoadMore } from '@/components/patterns/ListToolbar';
+import { SKELETON_ROWS } from '@/components/patterns/patterns.constants';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
-import { formatDate, formatNumber } from '@/lib/format';
-import { OrganizationCell } from './OrganizationCell';
+import { COMMERCE_FILTERS } from './customers.constants';
+import {
+  moneyList,
+  organizationInitials,
+  organizationSubtitle,
+  organizationTitle,
+} from './customers.helpers';
 import { useDebouncedValue, useOrganizations } from './customers.queries';
-import type { CustomerOrganization } from './customers.types';
+import type { CommerceFilter, CustomerOrganization } from './customers.types';
 
-// Every organization of the instance, newest first: found by id, owner email or name, opened by a
-// click. A page at a time, then « Load more ».
+// The organizations, master-detail: the list on the left (search, commercial status, MRR per row),
+// the open organization on the right. The list stays mounted while organizations open, so its
+// search, filter and loaded pages hold. On a phone, one side at a time.
 export function OrganizationsPage() {
-  const { t, locale } = useI18n();
+  const atList = useMatch(ROUTES.customerOrganizations) !== null;
+  return (
+    <div className="grid min-h-full lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <aside
+        className={cn(
+          'flex-col border-border lg:sticky lg:top-0 lg:flex lg:max-h-dvh lg:overflow-y-auto lg:border-r',
+          atList ? 'flex' : 'hidden',
+        )}
+      >
+        <OrganizationList />
+      </aside>
+      <div className={cn('min-w-0', atList && 'hidden lg:block')}>
+        <Outlet />
+      </div>
+    </div>
+  );
+}
+
+// The detail side before an organization is chosen.
+export function NoOrganizationSelected() {
+  const { t } = useI18n();
+  return (
+    <div className="flex h-full items-center justify-center p-8">
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>{t('customers.organizations.selectTitle')}</EmptyTitle>
+          <EmptyDescription>{t('customers.organizations.selectLead')}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    </div>
+  );
+}
+
+function OrganizationList() {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<CommerceFilter>('ALL');
   const q = useDebouncedValue(search.trim());
-  const query = useOrganizations(q);
+  const query = useOrganizations(q, filter);
   const rows = query.data?.pages.flatMap((page) => page.items);
-
-  const columns: DataColumn<CustomerOrganization>[] = [
-    {
-      id: 'organization',
-      header: t('customers.organizations.columns.organization'),
-      cell: (one) => (
-        <OrganizationCell
-          id={one.id}
-          organization={{ name: one.name, ownerEmail: one.owner?.email ?? null }}
-        />
-      ),
-    },
-    {
-      id: 'kind',
-      header: t('customers.organizations.columns.kind'),
-      cell: (one) => (
-        <span className="text-muted-foreground">
-          {t(`customers.organizations.kind.${one.kind}`)}
-        </span>
-      ),
-      className: 'hidden sm:table-cell',
-    },
-    {
-      id: 'members',
-      header: t('customers.organizations.columns.members'),
-      cell: (one) => formatNumber(locale, one.memberCount),
-      numeric: true,
-    },
-    {
-      id: 'created',
-      header: t('customers.organizations.columns.created'),
-      cell: (one) => (
-        <span className="text-muted-foreground">{formatDate(locale, one.createdAt)}</span>
-      ),
-      className: 'whitespace-nowrap',
-    },
-  ];
-
   const invalidSearch = query.error instanceof ApiError && query.error.status === 400;
 
   return (
-    <Page title={t('customerOrganizations.title')} description={t('customerOrganizations.lead')}>
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        placeholder={t('customerOrganizations.search')}
-      />
-      {query.isError ? (
+    <div className="flex flex-col gap-3 px-4 pt-6 pb-8">
+      <div className="flex flex-col gap-0.5 px-2">
+        <h1 className="text-base font-semibold">{t('customerOrganizations.title')}</h1>
+        <p className="text-xs text-muted-foreground">{t('customers.organizations.lead')}</p>
+      </div>
+      <div className="flex flex-col gap-2 px-2">
+        <SearchField
+          className="max-w-none flex-none"
+          value={search}
+          onValueChange={setSearch}
+          placeholder={t('customerOrganizations.search')}
+          clearLabel={t('patterns.clear')}
+          aria-label={t('customerOrganizations.search')}
+          aria-invalid={invalidSearch || undefined}
+        />
+        <FilterTabs
+          label={t('customers.organizations.filterLabel')}
+          options={COMMERCE_FILTERS.map((id) => ({
+            id,
+            label: t(`customers.organizations.filters.${id}`),
+          }))}
+          value={filter}
+          onValueChange={setFilter}
+        />
+      </div>
+
+      {query.isError && !rows ? (
         invalidSearch ? (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="px-2 text-sm text-destructive" role="alert">
             {t('customerOrganizations.searchInvalid')}
           </p>
         ) : (
-          <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
+          <div className="px-2">
+            <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
+          </div>
         )
-      ) : (
+      ) : query.isPending ? (
+        <div className="flex flex-col gap-1">
+          {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+            <Skeleton key={index} className="h-13 w-full" />
+          ))}
+        </div>
+      ) : rows && rows.length > 0 ? (
         <>
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(one) => one.id}
-            rowHref={(one) => routePath('customerOrganization', { organization: one.id })}
-            loading={query.isPending}
-            empty={
-              q
-                ? { title: t('customerOrganizations.noMatch', { query: q }) }
-                : {
-                    title: t('customers.organizations.emptyTitle'),
-                    description: t('customerOrganizations.none'),
-                  }
-            }
-          />
-          {rows && rows.length > 0 && (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                {t('customerOrganizations.newestFirst')}
-              </p>
-              <LoadMore
-                hasMore={query.hasNextPage}
-                loading={query.isFetchingNextPage}
-                onLoad={() => void query.fetchNextPage()}
-              />
-            </div>
-          )}
+          <nav aria-label={t('customers.organizations.listLabel')}>
+            <ul className="flex flex-col gap-0.5">
+              {rows.map((one) => (
+                <li key={one.id}>
+                  <OrganizationRow organization={one} />
+                </li>
+              ))}
+            </ul>
+          </nav>
+          {query.isFetchNextPageError && <ErrorAlert error={query.error} />}
+          <div className="flex items-center justify-between gap-3 px-2">
+            <p className="text-xs text-muted-foreground">
+              {t('customerOrganizations.newestFirst')}
+            </p>
+            <LoadMore
+              hasMore={query.hasNextPage}
+              loading={query.isFetchingNextPage}
+              onLoad={() => void query.fetchNextPage()}
+            />
+          </div>
         </>
+      ) : (
+        <Empty className="py-10">
+          <EmptyHeader>
+            <EmptyTitle>
+              {q
+                ? t('customerOrganizations.noMatch', { query: q })
+                : filter !== 'ALL'
+                  ? t('customers.organizations.noneWithStatus', {
+                      status: t(`customers.organizations.filters.${filter}`),
+                    })
+                  : t('customers.organizations.emptyTitle')}
+            </EmptyTitle>
+            {!q && filter === 'ALL' && (
+              <EmptyDescription>{t('customerOrganizations.none')}</EmptyDescription>
+            )}
+          </EmptyHeader>
+        </Empty>
       )}
-    </Page>
+    </div>
+  );
+}
+
+// A row: tile, title and owner on the left; MRR and primary offer (or Free / At risk) on the right.
+function OrganizationRow({ organization }: { organization: CustomerOrganization }) {
+  const { t, locale } = useI18n();
+  const ref = { name: organization.name, ownerEmail: organization.owner?.email ?? null };
+  const { status, primaryOffer, mrr } = organization.commerce;
+  const revenue = moneyList(locale, mrr);
+  return (
+    <NavLink
+      to={routePath('customerOrganization', { organization: organization.id })}
+      end={false}
+      className={({ isActive }) =>
+        cn(
+          'focus-ring flex items-center gap-3 rounded-control px-2 py-2 transition-colors hover:bg-muted',
+          isActive && 'bg-muted',
+        )
+      }
+    >
+      <Avatar shape="square" className="size-8" aria-hidden="true">
+        <AvatarFallback className="text-xs font-medium">{organizationInitials(ref)}</AvatarFallback>
+      </Avatar>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium">{organizationTitle(t, ref)}</span>
+        <span className="truncate text-xs text-muted-foreground">
+          {organizationSubtitle(t, ref)}
+        </span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end">
+        <span className="text-sm font-medium tabular-nums">
+          {revenue ?? <span className="text-muted-foreground">—</span>}
+          {!revenue && <span className="sr-only">{t('customers.organizations.noMrr')}</span>}
+        </span>
+        <span
+          className={cn(
+            'max-w-32 truncate text-xs',
+            status === 'AT_RISK' ? 'text-warning-foreground' : 'text-muted-foreground',
+          )}
+        >
+          {status === 'AT_RISK'
+            ? primaryOffer
+              ? t('customers.organizations.atRisk', { offer: primaryOffer.name })
+              : t('customers.organizations.status.AT_RISK')
+            : (primaryOffer?.name ?? t('customers.organizations.status.FREE'))}
+        </span>
+      </span>
+    </NavLink>
   );
 }

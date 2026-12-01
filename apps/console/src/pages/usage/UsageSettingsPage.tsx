@@ -36,19 +36,22 @@ export function UsageSettingsPage() {
   const { t } = useI18n();
   const settings = useUsageSettings();
   return (
-    <Page title={t('usageSettings.title')} description={t('usageSettings.lead')}>
-      <div className="flex max-w-3xl flex-col gap-6">
-        <QueryState query={settings}>
-          {(stored) => (
-            <>
-              <CreditsCard stored={stored} />
-              <PolicyCard stored={stored} />
-              <ReservationsCard stored={stored} />
-            </>
-          )}
-        </QueryState>
-      </div>
-    </Page>
+    // A settings form reads best in a narrow column, centred like the design.
+    <div className="mx-auto w-full max-w-3xl">
+      <Page title={t('usageSettings.title')} description={t('usageSettings.lead')}>
+        <div className="flex flex-col gap-5">
+          <QueryState query={settings}>
+            {(stored) => (
+              <>
+                <CreditsCard stored={stored} />
+                <PolicyCard stored={stored} />
+                <ReservationsCard stored={stored} />
+              </>
+            )}
+          </QueryState>
+        </div>
+      </Page>
+    </div>
   );
 }
 
@@ -144,33 +147,41 @@ function PolicyCard({ stored }: { stored: UsageSettings }) {
             key={one}
             value={one}
             indicator
-            description={t(`usageSettings.policy.${one}.lead`)}
+            description={
+              one === 'ALLOW_DEBT' && policy === 'ALLOW_DEBT' ? (
+                <span className="flex flex-col gap-2.5">
+                  <span>{t(`usageSettings.policy.${one}.lead`)}</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span id="usage-debt-label">{t('usageSettings.policy.debtLimit')}</span>
+                    <Input
+                      id="usage-debt"
+                      value={debtLimit}
+                      onChange={(event) => setDebtLimit(event.target.value)}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      className="w-28 text-foreground tabular-nums"
+                      disabled={!can}
+                      aria-labelledby="usage-debt-label"
+                      aria-describedby={invalid ? 'usage-debt-error' : undefined}
+                      aria-invalid={invalid || undefined}
+                    />
+                    <span>{stored.unitName}</span>
+                  </span>
+                  {invalid && (
+                    <span id="usage-debt-error" className="text-destructive" role="alert">
+                      {t('usageForms.debtLimit')}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                t(`usageSettings.policy.${one}.lead`)
+              )
+            }
           >
             {t(`usageSettings.policy.${one}.title`)}
           </Choicebox>
         ))}
       </ChoiceboxGroup>
-      {policy === 'ALLOW_DEBT' && (
-        <FormRow
-          id="usage-debt"
-          label={t('usageSettings.policy.debtLimit')}
-          error={invalid ? t('usageForms.debtLimit') : undefined}
-        >
-          <div className="flex items-center gap-2">
-            <Input
-              id="usage-debt"
-              value={debtLimit}
-              onChange={(event) => setDebtLimit(event.target.value)}
-              inputMode="decimal"
-              autoComplete="off"
-              className="w-36 tabular-nums"
-              disabled={!can}
-              aria-invalid={invalid || undefined}
-            />
-            <span className="text-sm text-muted-foreground">{stored.unitName}</span>
-          </div>
-        </FormRow>
-      )}
       <p className="text-xs text-muted-foreground">{t('usageSettings.policy.after')}</p>
     </SettingsCard>
   );
