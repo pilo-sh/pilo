@@ -11,6 +11,7 @@ import type {
   PRICE_INTERVALS,
   PRICE_TYPES,
   PURCHASE_STATUSES,
+  SALES_SUBSCRIPTION_STATUSES,
   SUBSCRIPTION_MANAGEMENTS,
   SUBSCRIPTION_STATUSES,
   UNLIMITED,
@@ -27,6 +28,7 @@ export type AllocationExpiration = (typeof ALLOCATION_EXPIRATIONS)[number];
 export type AllocationReason = (typeof ALLOCATION_REASONS)[number];
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 export type SubscriptionManagement = (typeof SUBSCRIPTION_MANAGEMENTS)[number];
+export type SalesSubscriptionStatus = (typeof SALES_SUBSCRIPTION_STATUSES)[number];
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 export type ChangeTiming = (typeof CHANGE_TIMINGS)[number];
 export type CancelTiming = (typeof CANCEL_TIMINGS)[number];

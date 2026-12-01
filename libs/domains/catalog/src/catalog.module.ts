@@ -13,6 +13,7 @@ import { DeleteOfferGroup } from './application/delete-offer-group.js';
 import { DeleteOfferTranslation } from './application/delete-offer-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { FindPrice } from './application/find-price.js';
+import { ListSalesSubscriptions } from './application/list-sales-subscriptions.js';
 import { PrepareBillingChange } from './application/prepare-billing-change.js';
 import { PrepareBillingSale } from './application/prepare-billing-sale.js';
 import { RecordBillingPurchase } from './application/record-billing-purchase.js';
@@ -36,7 +37,9 @@ import { UpdateMarket } from './application/update-market.js';
 import { UpdateOffer } from './application/update-offer.js';
 import { UpdateOfferGroup } from './application/update-offer-group.js';
 import {
+  CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
+  CATALOG_PAYMENT_HEALTH,
   CATALOG_PERSON_RESOLVER,
   CATALOG_SETTINGS_REPOSITORY,
   COMMERCE_STORE,
@@ -55,7 +58,9 @@ import type {
   OfferRepository,
   OfferRevisionRepository,
   OfferTranslationRepository,
+  CustomerDirectory,
   OrganizationDirectory,
+  PaymentHealth,
   PersonResolver,
   PriceRepository,
 } from './application/catalog.types.js';
@@ -70,6 +75,7 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
 import { CatalogAdminController } from './presentation/http/catalog-admin.controller.js';
 import { CatalogStructureAdminController } from './presentation/http/catalog-structure-admin.controller.js';
 import { CatalogController } from './presentation/http/catalog.controller.js';
+import { SalesAdminController } from './presentation/http/sales-admin.controller.js';
 import { CommerceAdminController } from './presentation/http/commerce-admin.controller.js';
 import { CommerceController } from './presentation/http/commerce.controller.js';
 
@@ -83,6 +89,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     CatalogAdminController,
     CatalogStructureAdminController,
     CommerceAdminController,
+    SalesAdminController,
     CatalogController,
     CommerceController,
   ],
@@ -395,6 +402,40 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       useFactory: (store: CommerceStore, engine: CommerceEngine) =>
         new ListOrganizationAllocations(store, engine),
       inject: [COMMERCE_STORE, CommerceEngine],
+    },
+    {
+      provide: ListSalesSubscriptions,
+      useFactory: (
+        store: CommerceStore,
+        offers: OfferRepository,
+        revisions: OfferRevisionRepository,
+        prices: PriceRepository,
+        groups: OfferGroupRepository,
+        markets: MarketRepository,
+        settings: CatalogSettingsRepository,
+        engine: CommerceEngine,
+        customers: CustomerDirectory,
+        payments: PaymentHealth,
+      ) =>
+        new ListSalesSubscriptions(
+          store,
+          { offers, revisions, prices, groups, markets, settings },
+          engine,
+          customers,
+          payments,
+        ),
+      inject: [
+        COMMERCE_STORE,
+        OFFER_REPOSITORY,
+        OFFER_REVISION_REPOSITORY,
+        PRICE_REPOSITORY,
+        OFFER_GROUP_REPOSITORY,
+        MARKET_REPOSITORY,
+        CATALOG_SETTINGS_REPOSITORY,
+        CommerceEngine,
+        CATALOG_CUSTOMER_DIRECTORY,
+        CATALOG_PAYMENT_HEALTH,
+      ],
     },
     {
       provide: DescribeOrganizationCommerce,

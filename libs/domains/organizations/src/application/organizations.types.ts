@@ -34,6 +34,8 @@ export interface OrganizationListCriteria {
   before?: string;
   limit: number;
   organizationId?: string;
+  // Only these organizations (labels for other domains' lists).
+  organizationIds?: string[];
   // Organizations this account owns.
   ownerAccountId?: string;
   // Part of the name, without case.

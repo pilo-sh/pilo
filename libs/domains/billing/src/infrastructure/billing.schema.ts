@@ -315,7 +315,7 @@ export const billingScheduledActions = pgTable(
     index(BILLING_CONSTRAINTS.actionSubscriptionIndex).on(table.billingSubscriptionId),
     pgPolicy(BILLING_POLICIES.actions, {
       for: 'all',
-      using: sql`${sql.identifier('organization_id')} = ${currentOrganization}`,
+      using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
     }),
   ],
 );

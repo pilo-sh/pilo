@@ -18,6 +18,7 @@ export type {
 } from './application/organizations.types.js';
 export { GetOrganizationMembers } from './application/get-organization-members.js';
 export { GetOrganizationMembership } from './application/get-organization-membership.js';
+export { ListOrganizations } from './application/list-organizations.js';
 export { ListRoles } from './application/list-roles.js';
 export type {
   OrganizationMemberGrant,

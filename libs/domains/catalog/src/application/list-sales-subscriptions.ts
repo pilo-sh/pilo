@@ -1,0 +1,112 @@
+import { DAY_IN_MS } from '../domain/catalog.constants.js';
+import { CatalogReader } from './catalog-reader.js';
+import {
+  SALES_LIST_LIMITS,
+  SALES_ORGANIZATION_SEARCH_LIMIT,
+  SALES_RECENT_DAYS,
+} from './catalog.constants.js';
+import type {
+  CatalogLookups,
+  Clock,
+  CommerceStore,
+  CustomerDirectory,
+  ListSalesSubscriptionsInput,
+  PaymentHealth,
+  SalesSubscriptionPage,
+  SubscriptionSalesFilter,
+} from './catalog.types.js';
+import type { CommerceEngine } from './commerce-engine.js';
+
+// Admin: every subscription of the instance, newest first, a page at a time, with counts per
+// status for the same offer and search. Past due comes from billing, organization names from
+// the organizations domain (apps/api bridges).
+export class ListSalesSubscriptions {
+  constructor(
+    private readonly store: CommerceStore,
+    private readonly lookups: CatalogLookups,
+    private readonly engine: CommerceEngine,
+    private readonly customers: CustomerDirectory,
+    private readonly payments: PaymentHealth,
+    private readonly clock: Clock = () => new Date(),
+  ) {}
+
+  async execute(input: ListSalesSubscriptionsInput): Promise<SalesSubscriptionPage> {
+    const now = this.clock();
+    const limit = Math.min(input.limit ?? SALES_LIST_LIMITS.default, SALES_LIST_LIMITS.max);
+    const pastDue = new Map(
+      (await this.payments.pastDue()).map((entry) => [entry.subscriptionId, entry.graceEndsAt]),
+    );
+    const filter: SubscriptionSalesFilter = { pastDueIds: [...pastDue.keys()], now };
+    if (input.offerKey) {
+      const offer = await this.lookups.offers.findByKey(input.offerKey);
+      if (!offer) {
+        return this.empty();
+      }
+      filter.offerId = offer.id;
+    }
+    const query = input.query?.trim();
+    if (query) {
+      filter.organizationIds = await this.customers.search(query, SALES_ORGANIZATION_SEARCH_LIMIT);
+    }
+    const [subscriptions, counts] = await Promise.all([
+      this.store.salesSubscriptions({
+        ...filter,
+        status: input.status,
+        before: input.before,
+        limit: limit + 1,
+      }),
+      this.store.salesSubscriptionCounts(
+        filter,
+        new Date(now.getTime() - SALES_RECENT_DAYS * DAY_IN_MS),
+      ),
+    ]);
+    const page = subscriptions.slice(0, limit);
+    const labels = new Map(
+      (await this.customers.labels(page.map((one) => one.organizationId))).map((label) => [
+        label.id,
+        label,
+      ]),
+    );
+    const reader = new CatalogReader(this.lookups);
+    const items = await Promise.all(
+      page.map(async (subscription) => {
+        const ended =
+          !subscription.isLive || (subscription.endsAt !== null && subscription.endsAt <= now);
+        const status = ended
+          ? 'ended'
+          : pastDue.has(subscription.id)
+            ? 'past_due'
+            : subscription.endsAt
+              ? 'ending'
+              : 'active';
+        return {
+          ...(await this.engine.subscriptionView(reader, subscription)),
+          status,
+          organization: labels.get(subscription.organizationId) ?? {
+            id: subscription.organizationId,
+            name: null,
+            ownerEmail: null,
+          },
+          renewsAt:
+            status === 'active' || status === 'past_due'
+              ? await this.engine.nextRenewal(reader, subscription, now)
+              : null,
+          graceEndsAt: pastDue.get(subscription.id) ?? null,
+        } as const;
+      }),
+    );
+    return {
+      items,
+      next: subscriptions.length > limit ? (page.at(-1)?.id ?? null) : null,
+      counts,
+    };
+  }
+
+  private empty(): SalesSubscriptionPage {
+    return {
+      items: [],
+      next: null,
+      counts: { active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 },
+    };
+  }
+}

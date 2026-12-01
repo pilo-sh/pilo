@@ -292,6 +292,10 @@ describe('billing persistence', () => {
       await organization.insertAction(action('bsa_2')),
     ]);
     expect(planned).toEqual([true, false]);
+    // Read across organizations for the admin's Sales list, with the grace still pending.
+    await expect(sales.pastDueSubscriptions()).resolves.toEqual([
+      { organizationId: 'org_a', catalogSubscriptionId: 'sub_catalog', graceEndsAt: periodEnd },
+    ]);
     await sales.forOrganization('org_a', async (organization) => {
       const found = (await organization.findAction('bsa_1'))!;
       expect(await organization.pendingActions('bsb_1')).toHaveLength(1);
@@ -299,6 +303,9 @@ describe('billing persistence', () => {
       await organization.saveAction(found);
       expect(await organization.pendingActions('bsb_1')).toEqual([]);
     });
+    await expect(sales.pastDueSubscriptions()).resolves.toEqual([
+      { organizationId: 'org_a', catalogSubscriptionId: 'sub_catalog', graceEndsAt: null },
+    ]);
     expect((await restrictedPool.query('select id from billing_scheduled_actions')).rows).toEqual(
       [],
     );

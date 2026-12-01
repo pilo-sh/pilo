@@ -13,6 +13,7 @@ import type {
   Person,
   PriceState,
   PurchaseState,
+  SalesSubscriptionStatus,
   SubscriptionState,
 } from '../domain/catalog.types.js';
 import { Market } from '../domain/market.js';
@@ -33,10 +34,16 @@ import type {
   OfferRepository,
   OfferRevisionRepository,
   OrganizationCommerce,
+  CustomerDirectory,
   OrganizationDirectory,
+  OrganizationLabel,
   OrganizationMembership,
+  PaymentHealth,
   PersonResolver,
   PriceRepository,
+  SubscriptionSalesCounts,
+  SubscriptionSalesCriteria,
+  SubscriptionSalesFilter,
 } from './catalog.types.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
@@ -313,6 +320,45 @@ export class InMemoryCommerce implements CommerceStore {
     return this.subscriptions.get(subscriptionId)?.organizationId ?? null;
   }
 
+  async salesSubscriptions(criteria: SubscriptionSalesCriteria) {
+    return this.sales(criteria)
+      .filter(
+        (state) =>
+          (criteria.status === undefined || salesStatusOf(state, criteria) === criteria.status) &&
+          (criteria.before === undefined || state.id < criteria.before),
+      )
+      .toSorted((a, b) => b.id.localeCompare(a.id))
+      .slice(0, criteria.limit)
+      .map((state) => Subscription.restore(state));
+  }
+
+  async salesSubscriptionCounts(filter: SubscriptionSalesFilter, recentSince: Date) {
+    const counts: SubscriptionSalesCounts = {
+      active: 0,
+      past_due: 0,
+      ending: 0,
+      ended: 0,
+      endedRecently: 0,
+    };
+    for (const state of this.sales(filter)) {
+      const status = salesStatusOf(state, filter);
+      counts[status] += 1;
+      if (status === 'ended' && (state.endsAt ?? state.updatedAt) >= recentSince) {
+        counts.endedRecently += 1;
+      }
+    }
+    return counts;
+  }
+
+  private sales(filter: SubscriptionSalesFilter) {
+    return [...this.subscriptions.values()].filter(
+      (state) =>
+        (filter.offerId === undefined || state.offerId === filter.offerId) &&
+        (filter.organizationIds === undefined ||
+          filter.organizationIds.includes(state.organizationId)),
+    );
+  }
+
   async organizationOfPurchase(purchaseId: string) {
     return this.purchases.get(purchaseId)?.organizationId ?? null;
   }
@@ -326,6 +372,20 @@ export class InMemoryCommerce implements CommerceStore {
       ),
     ];
   }
+}
+
+// Same rules as the Postgres store's Sales statuses.
+function salesStatusOf(
+  state: SubscriptionState,
+  filter: SubscriptionSalesFilter,
+): SalesSubscriptionStatus {
+  if (state.status === 'ended' || (state.endsAt !== null && state.endsAt <= filter.now)) {
+    return 'ended';
+  }
+  if (filter.pastDueIds.includes(state.id)) {
+    return 'past_due';
+  }
+  return state.endsAt ? 'ending' : 'active';
 }
 
 export class InMemoryOrganizations implements OrganizationDirectory, PersonResolver {
@@ -345,5 +405,35 @@ export class InMemoryOrganizations implements OrganizationDirectory, PersonResol
 
   async resolve(sessionToken: string) {
     return this.people.get(sessionToken) ?? null;
+  }
+}
+
+// The organizations domain's labels, and their search by exact id or part of a name.
+export class InMemoryCustomers implements CustomerDirectory {
+  readonly labelsById = new Map<string, OrganizationLabel>();
+
+  async search(query: string, limit: number) {
+    return [...this.labelsById.values()]
+      .filter(
+        (label) =>
+          label.id === query ||
+          label.ownerEmail === query ||
+          (label.name ?? '').toLowerCase().includes(query.toLowerCase()),
+      )
+      .slice(0, limit)
+      .map((label) => label.id);
+  }
+
+  async labels(organizationIds: string[]) {
+    return organizationIds.flatMap((id) => this.labelsById.get(id) ?? []);
+  }
+}
+
+// Billing's past due subscriptions.
+export class InMemoryPaymentHealth implements PaymentHealth {
+  readonly entries: { subscriptionId: string; graceEndsAt: Date | null }[] = [];
+
+  async pastDue() {
+    return this.entries;
   }
 }

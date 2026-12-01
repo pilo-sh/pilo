@@ -176,6 +176,72 @@ describe('catalog persistence', () => {
     expect(view.allocations.map((allocation) => allocation.amount)).toEqual([10_000]);
   });
 
+  it('lists subscriptions across organizations for the Sales list, with exclusive statuses', async () => {
+    const { offer, revision, price } = await proPlan();
+    const subscribe = (organizationId: string) =>
+      store.forOrganization(organizationId, (commerce) =>
+        engine.start(commerce, engine.reader(commerce), {
+          organizationId,
+          revision,
+          price,
+          quantity: 1,
+          now,
+        }),
+      );
+    const ids: Record<string, string> = {};
+    for (const organizationId of ['org_a', 'org_b', 'org_c', 'org_d', 'org_e']) {
+      ids[organizationId] = (await subscribe(organizationId)).id;
+    }
+    const later = new Date(now.getTime() + 86_400_000);
+    // org_b ends at a future date, org_c ended, org_d is past its end before its lazy renewal.
+    await admin.pool.query(
+      `update subscriptions set status = 'canceled', ends_at = $1 where id = $2`,
+      [new Date(now.getTime() + 10 * 86_400_000), ids.org_b],
+    );
+    await admin.pool.query(
+      `update subscriptions set status = 'ended', ends_at = $1 where id = $2`,
+      [now, ids.org_c],
+    );
+    await admin.pool.query(
+      `update subscriptions set status = 'canceled', ends_at = $1 where id = $2`,
+      [now, ids.org_d],
+    );
+    const filter = { pastDueIds: [ids.org_e ?? ''], now: later };
+
+    await expect(store.salesSubscriptionCounts(filter, now)).resolves.toEqual({
+      active: 1,
+      past_due: 1,
+      ending: 1,
+      ended: 2,
+      endedRecently: 2,
+    });
+    await expect(store.salesSubscriptionCounts(filter, later)).resolves.toMatchObject({
+      endedRecently: 0,
+    });
+    const organizationsOf = async (
+      criteria: Partial<Parameters<typeof store.salesSubscriptions>[0]>,
+    ) =>
+      (await store.salesSubscriptions({ ...filter, limit: 10, ...criteria })).map(
+        (subscription) => subscription.organizationId,
+      );
+    expect((await organizationsOf({ status: 'ended' })).toSorted()).toEqual(['org_c', 'org_d']);
+    expect(await organizationsOf({ status: 'past_due' })).toEqual(['org_e']);
+    expect(
+      await organizationsOf({ status: 'active', organizationIds: ['org_a', 'org_b'] }),
+    ).toEqual(['org_a']);
+    expect(await organizationsOf({ organizationIds: [] })).toEqual([]);
+    expect(await organizationsOf({ offerId: 'off_other' })).toEqual([]);
+    expect(await organizationsOf({ offerId: offer.id })).toHaveLength(5);
+    // Newest first, then the next page before the last id.
+    const [first, second] = await store.salesSubscriptions({ ...filter, limit: 2 });
+    const rest = await store.salesSubscriptions({ ...filter, limit: 10, before: second?.id });
+    expect(rest).toHaveLength(3);
+    expect(rest.every((subscription) => subscription.id < (second?.id ?? ''))).toBe(true);
+    expect((first?.id ?? '') > (second?.id ?? '')).toBe(true);
+    // Only the cross-tenant read reaches them.
+    expect((await restrictedPool.query('select id from subscriptions')).rows).toEqual([]);
+  });
+
   it('renews allocations once, even under concurrent reads', async () => {
     const { revision, price } = await proPlan();
     await store.forOrganization('org_a', (commerce) =>

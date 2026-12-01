@@ -1,10 +1,14 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, min, sql } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
   withTenantContext,
 } from '@pilo-platform/database';
-import type { OrganizationSales, SalesStore } from '../application/billing.types.js';
+import type {
+  OrganizationSales,
+  PastDueSubscription,
+  SalesStore,
+} from '../application/billing.types.js';
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
@@ -52,6 +56,48 @@ export class PostgresSalesStore implements SalesStore {
         ),
     );
     return row?.organizationId ?? null;
+  }
+
+  async pastDueSubscriptions(): Promise<PastDueSubscription[]> {
+    const rows = await withTenantContext(this.db, { crossTenant: true }, (tx) =>
+      tx
+        .select({
+          organizationId: billingSubscriptions.organizationId,
+          catalogSubscriptionId: billingSubscriptions.catalogSubscriptionId,
+          graceEndsAt: min(billingScheduledActions.executeAt),
+        })
+        .from(billingSubscriptions)
+        .leftJoin(
+          billingScheduledActions,
+          and(
+            eq(billingScheduledActions.billingSubscriptionId, billingSubscriptions.id),
+            eq(billingScheduledActions.type, 'PAYMENT_GRACE_EXPIRED'),
+            eq(billingScheduledActions.status, 'PENDING'),
+          ),
+        )
+        .where(
+          and(
+            eq(billingSubscriptions.status, 'PAST_DUE'),
+            isNotNull(billingSubscriptions.catalogSubscriptionId),
+          ),
+        )
+        .groupBy(
+          billingSubscriptions.id,
+          billingSubscriptions.organizationId,
+          billingSubscriptions.catalogSubscriptionId,
+        ),
+    );
+    return rows.flatMap((row) =>
+      row.catalogSubscriptionId
+        ? [
+            {
+              organizationId: row.organizationId,
+              catalogSubscriptionId: row.catalogSubscriptionId,
+              graceEndsAt: row.graceEndsAt,
+            },
+          ]
+        : [],
+    );
   }
 
   async organizationOfSession(

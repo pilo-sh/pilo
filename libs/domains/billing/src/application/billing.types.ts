@@ -111,6 +111,14 @@ export interface OrganizationSales {
   saveAction(action: ScheduledAction): Promise<void>;
 }
 
+// A paid subscription whose renewal failed, while its grace runs (admin's Sales list).
+export interface PastDueSubscription {
+  organizationId: string;
+  catalogSubscriptionId: string;
+  // When the grace planned after the failure ends; null when none is pending.
+  graceEndsAt: Date | null;
+}
+
 export interface SalesStore {
   forOrganization<T>(
     organizationId: string,
@@ -121,6 +129,8 @@ export interface SalesStore {
     providerConfigurationId: string,
     externalSubscriptionId: string,
   ): Promise<string | null>;
+  // Cross-organization read for the admin: every past due subscription known to the catalog.
+  pastDueSubscriptions(): Promise<PastDueSubscription[]>;
   // Cross-organization read for the worker, which only knows the provider's session.
   organizationOfSession(
     providerConfigurationId: string,

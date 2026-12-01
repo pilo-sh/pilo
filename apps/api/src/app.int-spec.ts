@@ -2556,6 +2556,70 @@ describe('Platform API', () => {
   });
 
   describe('catalog (step A)', () => {
+    it('lists every subscription in the admin Sales list, with counts per status', async () => {
+      const x = await organizationOf('Ada', '203.0.113.95');
+      const y = await organizationOf('Bob', '203.0.113.96');
+      await setUpMainGroup();
+      await createOffer({
+        key: 'PRO',
+        kind: 'plan',
+        name: 'Pro',
+        groupKey: 'main',
+        entitlements: [],
+        allocations: [],
+      });
+      const monthly = await addPrice('PRO', {
+        type: 'recurring',
+        amount: 2900,
+        currency: 'EUR',
+        interval: 'month',
+      });
+      const subscribe = async (organizationId: string) =>
+        (
+          await http()
+            .post(`/v1/admin/organizations/${organizationId}/subscriptions`)
+            .set(admin)
+            .send({ offerKey: 'PRO', priceId: monthly.id })
+            .expect(201)
+        ).body as { id: string };
+      await subscribe(x.organizationId);
+      const ending = await subscribe(y.organizationId);
+      await http()
+        .post(`/v1/admin/subscriptions/${ending.id}/cancel`)
+        .set(admin)
+        .send({ effective: 'END_OF_PERIOD' })
+        .expect(200);
+      const sales = async (query: Record<string, string> = {}) =>
+        (await http().get('/v1/admin/sales/subscriptions').query(query).set(admin).expect(200))
+          .body;
+
+      const all = await sales();
+      expect(all.counts).toEqual({ active: 1, past_due: 0, ending: 1, ended: 0, endedRecently: 0 });
+      expect(all.pageInfo).toEqual({ nextCursor: null });
+      const bob = all.items.find(
+        (item: { organization: { id: string } }) => item.organization.id === y.organizationId,
+      );
+      expect(bob).toMatchObject({
+        id: ending.id,
+        organization: { id: y.organizationId, name: 'Bob', ownerEmail: 'bob@example.com' },
+        offer: { key: 'PRO' },
+        price: { amount: 2900, currency: 'EUR', interval: 'month' },
+        status: 'ending',
+        renewsAt: null,
+        graceEndsAt: null,
+        endsAt: expect.any(String),
+      });
+      expect(bob.organizationId).toBeUndefined();
+      const ada = await sales({ q: 'ada@example.com' });
+      expect(ada.items.map((item: { status: string }) => item.status)).toEqual(['active']);
+      expect(ada.items[0].renewsAt).toEqual(expect.any(String));
+      expect(ada.counts.ending).toBe(0);
+      expect((await sales({ status: 'ending' })).items).toHaveLength(1);
+      expect((await sales({ offer: 'NOPE' })).items).toEqual([]);
+      await http().get('/v1/admin/sales/subscriptions?status=late').set(admin).expect(400);
+      await http().get('/v1/admin/sales/subscriptions').set(x.owner.as()).expect(401);
+    });
+
     it('runs the four scenarios of docs/CATALOG.md without payment', async () => {
       const x = await organizationOf('Ada', '203.0.113.90');
       const y = await organizationOf('Bob', '203.0.113.91');

@@ -1,0 +1,1 @@
+ALTER POLICY "billing_scheduled_actions_tenant_isolation" ON "billing_scheduled_actions" TO public USING ("organization_id" = current_setting('app.organization_id', true) or current_setting('app.cross_tenant', true) = 'on');

@@ -16,6 +16,7 @@ import type {
   Person,
   PriceInterval,
   PriceType,
+  SalesSubscriptionStatus,
   TranslationContent,
 } from '../domain/catalog.types.js';
 import type { OfferRevision } from '../domain/offer-revision.js';
@@ -127,6 +128,12 @@ export interface CommerceStore {
   // Cross-organization reads (admin): where a subscription or purchase lives.
   organizationOfSubscription(subscriptionId: string): Promise<string | null>;
   organizationOfPurchase(purchaseId: string): Promise<string | null>;
+  // The admin's Sales list (cross-organization read).
+  salesSubscriptions(criteria: SubscriptionSalesCriteria): Promise<Subscription[]>;
+  salesSubscriptionCounts(
+    filter: SubscriptionSalesFilter,
+    recentSince: Date,
+  ): Promise<SubscriptionSalesCounts>;
   // Organizations holding subscriptions or purchases of these revisions (revision migration).
   organizationsWithRevisions(revisionIds: string[]): Promise<string[]>;
 }
@@ -138,6 +145,72 @@ export interface PersonResolver {
 export interface OrganizationMembership {
   // null when the account is not a member.
   permissions: string[] | null;
+}
+
+// The admin's Sales list of subscriptions, across organizations, newest first.
+export interface SubscriptionSalesFilter {
+  offerId?: string;
+  // Only these organizations (a search); undefined for every organization.
+  organizationIds?: string[];
+  // Catalog subscriptions billing reports past due.
+  pastDueIds: string[];
+  now: Date;
+}
+
+export interface SubscriptionSalesCriteria extends SubscriptionSalesFilter {
+  status?: SalesSubscriptionStatus;
+  // Only subscriptions created before this one (its id), for the next page.
+  before?: string;
+  limit: number;
+}
+
+export type SubscriptionSalesCounts = Record<SalesSubscriptionStatus, number> & {
+  // Ended since `recentSince`.
+  endedRecently: number;
+};
+
+// How the admin's lists name an organization (organizations domain).
+export interface OrganizationLabel {
+  id: string;
+  // null for a PERSONAL organization.
+  name: string | null;
+  ownerEmail: string | null;
+}
+
+// The organizations domain, for the admin's lists.
+export interface CustomerDirectory {
+  // Ids of the organizations a query finds (an id, an owner's email or part of a name), at most
+  // `limit`.
+  search(query: string, limit: number): Promise<string[]>;
+  labels(organizationIds: string[]): Promise<OrganizationLabel[]>;
+}
+
+// The billing domain: subscriptions whose renewal failed, in their grace.
+export interface PaymentHealth {
+  pastDue(): Promise<{ subscriptionId: string; graceEndsAt: Date | null }[]>;
+}
+
+export interface ListSalesSubscriptionsInput {
+  status?: SalesSubscriptionStatus;
+  offerKey?: string;
+  query?: string;
+  before?: string;
+  limit?: number;
+}
+
+export interface SalesSubscriptionView extends SubscriptionView {
+  status: SalesSubscriptionStatus;
+  organization: OrganizationLabel;
+  // The next renewal of an active or past due subscription.
+  renewsAt: Date | null;
+  graceEndsAt: Date | null;
+}
+
+export interface SalesSubscriptionPage {
+  items: SalesSubscriptionView[];
+  next: string | null;
+  // For the same offer and search, whatever the status.
+  counts: SubscriptionSalesCounts;
 }
 
 // The organizations domain.

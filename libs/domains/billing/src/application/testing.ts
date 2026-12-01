@@ -614,6 +614,29 @@ export class InMemorySales implements SalesStore {
     );
   }
 
+  async pastDueSubscriptions() {
+    return [...this.subscriptions.values()].flatMap((subscription) => {
+      if (subscription.status !== 'PAST_DUE' || subscription.catalogSubscriptionId === null) {
+        return [];
+      }
+      const grace = [...this.actions.values()]
+        .filter(
+          (action) =>
+            action.billingSubscriptionId === subscription.id &&
+            action.type === 'PAYMENT_GRACE_EXPIRED' &&
+            action.status === 'PENDING',
+        )
+        .map((action) => action.executeAt.getTime());
+      return [
+        {
+          organizationId: subscription.organizationId,
+          catalogSubscriptionId: subscription.catalogSubscriptionId,
+          graceEndsAt: grace.length ? new Date(Math.min(...grace)) : null,
+        },
+      ];
+    });
+  }
+
   async organizationOfSession(configurationId: string, sessionId: string) {
     return (
       [...this.checkouts.values()].find(

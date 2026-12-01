@@ -6,9 +6,12 @@ import {
   BILLING_CATALOG_SALES,
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
+  ListPastDueSubscriptions,
 } from '@pilo-platform/billing';
 import {
+  CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
+  CATALOG_PAYMENT_HEALTH,
   CATALOG_PERSON_RESOLVER,
   FindPrice,
   ListOrganizationAllocations,
@@ -29,6 +32,7 @@ import {
   ACCOUNT_DIRECTORY,
   GetOrganizationMembers,
   GetOrganizationMembership,
+  ListOrganizations,
   ListRoles,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
@@ -59,6 +63,8 @@ import { IdentityAccessGranter } from './identity-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
 import { IdentityPersonResolver } from './identity-person-resolver.js';
 import { OrganizationsDirectory } from './organizations-directory.js';
+import { OrganizationsCustomerDirectory } from './organizations-customer-directory.js';
+import { BillingPaymentHealth } from './billing-payment-health.js';
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
@@ -147,6 +153,17 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
       inject: [GetOrganizationMembership],
     },
     {
+      provide: CATALOG_CUSTOMER_DIRECTORY,
+      useFactory: (organizations: ListOrganizations) =>
+        new OrganizationsCustomerDirectory(organizations),
+      inject: [ListOrganizations],
+    },
+    {
+      provide: CATALOG_PAYMENT_HEALTH,
+      useFactory: (listPastDue: ListPastDueSubscriptions) => new BillingPaymentHealth(listPastDue),
+      inject: [ListPastDueSubscriptions],
+    },
+    {
       provide: USAGE_PERSON_RESOLVER,
       useFactory: (currentSession: GetCurrentSession) => new IdentityPersonResolver(currentSession),
       inject: [GetCurrentSession],
@@ -206,6 +223,8 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     PROJECT_NOTIFIER,
     CATALOG_PERSON_RESOLVER,
     CATALOG_ORGANIZATION_DIRECTORY,
+    CATALOG_CUSTOMER_DIRECTORY,
+    CATALOG_PAYMENT_HEALTH,
     USAGE_PERSON_RESOLVER,
     USAGE_ORGANIZATION_DIRECTORY,
     ALLOCATION_SOURCE,

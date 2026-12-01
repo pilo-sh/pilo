@@ -7,6 +7,7 @@ export {
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
 } from './application/billing.constants.js';
+export { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
 export type {
   CatalogPrices as BillingCatalogPrices,
   CatalogFulfilment as BillingCatalogFulfilment,
@@ -14,6 +15,7 @@ export type {
   CatalogSale as BillingCatalogSale,
   CatalogSales as BillingCatalogSales,
   OrganizationDirectory as BillingOrganizationDirectory,
+  PastDueSubscription as BillingPastDueSubscription,
   PersonResolver as BillingPersonResolver,
 } from './application/billing.types.js';
 export type {
