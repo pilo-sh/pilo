@@ -1,4 +1,5 @@
 import { createDatabaseConnection } from '@pilo-platform/database';
+import { generateId } from '@pilo-platform/ids';
 import { testDatabaseUrl, truncateAllTables } from '@pilo-platform/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -10,6 +11,7 @@ import { OfferTranslation } from '../domain/offer-translation.js';
 import { Market } from '../domain/market.js';
 import { Offer } from '../domain/offer.js';
 import { Price } from '../domain/price.js';
+import { Purchase } from '../domain/purchase.js';
 import { PostgresCommerceStore } from './postgres-commerce.store.js';
 import { PostgresMarketRepository } from './postgres-market.repository.js';
 import { PostgresOfferGroupRepository } from './postgres-offer-group.repository.js';
@@ -240,6 +242,58 @@ describe('catalog persistence', () => {
     expect((first?.id ?? '') > (second?.id ?? '')).toBe(true);
     // Only the cross-tenant read reaches them.
     expect((await restrictedPool.query('select id from subscriptions')).rows).toEqual([]);
+  });
+
+  it('lists purchases across organizations for the Sales list, with counts per status', async () => {
+    const { offer, revision, price } = await proPlan();
+    const day = 86_400_000;
+    // org_a 40 days ago, refunded; org_b through billing; org_c today. Ids follow creation.
+    const bought = [
+      { organizationId: 'org_a', at: new Date(now.getTime() - 40 * day), reference: null },
+      { organizationId: 'org_b', at: new Date(now.getTime() - 2 * day), reference: 'bck_1' },
+      { organizationId: 'org_c', at: now, reference: null },
+    ].map(({ organizationId, at, reference }) =>
+      Purchase.complete({
+        id: generateId('pur', at.getTime()),
+        organizationId,
+        offerId: offer.id,
+        revisionId: revision.id,
+        priceId: price.id,
+        quantity: 1,
+        reference,
+        now: at,
+      }),
+    );
+    bought[0]?.refund(now);
+    for (const purchase of bought) {
+      await store.forOrganization(purchase.organizationId, (commerce) =>
+        commerce.insertPurchase(purchase),
+      );
+    }
+    const recentSince = new Date(now.getTime() - 30 * day);
+
+    await expect(store.salesPurchaseCounts({}, recentSince)).resolves.toEqual({
+      completed: 2,
+      refunded: 1,
+      purchasedRecently: 2,
+    });
+    await expect(
+      store.salesPurchaseCounts({ organizationIds: ['org_a'] }, recentSince),
+    ).resolves.toEqual({ completed: 0, refunded: 1, purchasedRecently: 0 });
+    const organizationsOf = async (criteria: Partial<Parameters<typeof store.salesPurchases>[0]>) =>
+      (await store.salesPurchases({ limit: 10, ...criteria })).map(
+        (purchase) => purchase.organizationId,
+      );
+    expect(await organizationsOf({})).toEqual(['org_c', 'org_b', 'org_a']);
+    expect(await organizationsOf({ status: 'refunded' })).toEqual(['org_a']);
+    expect(await organizationsOf({ organizationIds: [] })).toEqual([]);
+    expect(await organizationsOf({ offerId: 'off_other' })).toEqual([]);
+    const [, second] = await store.salesPurchases({ limit: 2 });
+    expect(await organizationsOf({ before: second?.id })).toEqual(['org_a']);
+    const [billing] = await store.salesPurchases({ limit: 1, before: bought[2]?.id });
+    expect(billing?.reference).toBe('bck_1');
+    // Only the cross-tenant read reaches them.
+    expect((await restrictedPool.query('select id from purchases')).rows).toEqual([]);
   });
 
   it('renews allocations once, even under concurrent reads', async () => {

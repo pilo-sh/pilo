@@ -18,6 +18,7 @@ import {
   OFFER_NAME_MAX_LENGTH,
   PRICE_INTERVALS,
   PRICE_TYPES,
+  PURCHASE_ID_PREFIX,
   PURCHASE_STATUSES,
   SALES_SUBSCRIPTION_STATUSES,
   SUBSCRIPTION_ID_PREFIX,
@@ -484,6 +485,18 @@ export const salesSubscriptionQuerySchema = z.strictObject({
     .meta({ description: `Default ${SALES_LIST_LIMITS.default}.` }),
 });
 
+export const salesPurchaseQuerySchema = salesSubscriptionQuerySchema.extend({
+  status: z.enum(PURCHASE_STATUSES).optional(),
+  cursor: z
+    .string()
+    .refine(
+      (value) => value.startsWith(`${PURCHASE_ID_PREFIX}_`) && ID_PATTERN.test(value),
+      'Expected a purchase id.',
+    )
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+});
+
 export const salesOrganizationSchema = z.object({
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
   name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
@@ -524,6 +537,36 @@ export const salesSubscriptionListResponseSchema = z.object({
     .meta({ description: 'For the same offer and search, whatever the status filter.' }),
 });
 
+export const salesPurchaseResponseSchema = purchaseResponseSchema
+  .omit({ organizationId: true })
+  .extend({
+    organization: salesOrganizationSchema,
+    management: z.enum(SUBSCRIPTION_MANAGEMENTS).meta({
+      description:
+        'BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund.',
+    }),
+  });
+
+export const salesPurchaseListResponseSchema = z.object({
+  items: z.array(salesPurchaseResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+  counts: z
+    .object({
+      completed: z.number().int(),
+      refunded: z.number().int(),
+      purchasedRecently: z
+        .number()
+        .int()
+        .meta({ description: 'Purchased in the last 30 days, refunded or not.' }),
+    })
+    .meta({ description: 'For the same offer and search, whatever the status filter.' }),
+});
+
 export const CREATE_OFFER_OPENAPI = toOpenApiSchema(createOfferSchema, 'input');
 export const UPDATE_OFFER_OPENAPI = toOpenApiSchema(updateOfferSchema, 'input');
 export const PUBLISH_REVISION_OPENAPI = toOpenApiSchema(publishRevisionSchema, 'input');
@@ -543,6 +586,9 @@ export const CATALOG_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(catalogSettings
 export const SUBSCRIPTION_RESPONSE_OPENAPI = toOpenApiSchema(subscriptionResponseSchema);
 export const SALES_SUBSCRIPTION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   salesSubscriptionListResponseSchema,
+);
+export const SALES_PURCHASE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  salesPurchaseListResponseSchema,
 );
 export const PURCHASE_RESPONSE_OPENAPI = toOpenApiSchema(purchaseResponseSchema);
 export const ENTITLEMENTS_RESPONSE_OPENAPI = toOpenApiSchema(entitlementsResponseSchema);

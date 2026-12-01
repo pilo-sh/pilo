@@ -52,7 +52,8 @@
       "customerOrganizations": "Organisations",
       "earlyAccess": "Accès anticipé",
       "contact": "Contact",
-      "salesSubscriptions": "Abonnements"
+      "salesSubscriptions": "Abonnements",
+      "salesPurchases": "Achats"
     }
   },
   "overview": {
@@ -2040,6 +2041,42 @@
       "ends": "Se termine le {date}",
       "ended": "Terminé le {date}",
       "newestFirst": "Les plus récents d’abord."
+    },
+    "purchases": {
+      "title": "Achats",
+      "lead": "Tous les achats ponctuels de cette instance, toutes organisations confondues.",
+      "cards": {
+        "purchasedRecently": "Achetés · 30 jours",
+        "completed": "Effectués",
+        "refunded": "Remboursés"
+      },
+      "statusFilter": "Filtrer par statut",
+      "status": {
+        "all": "Tous",
+        "completed": "Effectué",
+        "refunded": "Remboursé"
+      },
+      "offer": "Offre",
+      "allOffers": "Toutes les offres",
+      "search": "Rechercher une organisation",
+      "find": "Rechercher",
+      "searchInvalid": "Saisissez un id d’organisation, une adresse e-mail ou une partie du nom.",
+      "none": "Aucun achat pour l’instant. Ils apparaissent ici quand une organisation achète une offre ponctuelle, depuis la console ou par un paiement.",
+      "noMatch": "Aucun achat ne correspond à ces filtres.",
+      "columns": {
+        "organization": "Organisation",
+        "item": "Article",
+        "amount": "Montant",
+        "status": "Statut",
+        "date": "Date",
+        "action": "Action"
+      },
+      "paidByProvider": "Remboursement chez le prestataire de paiement",
+      "newestFirst": "Les plus récents d’abord.",
+      "origin": {
+        "AUTONOMOUS": "Enregistré dans la console",
+        "BILLING": "Payé en ligne"
+      }
     }
   }
 }

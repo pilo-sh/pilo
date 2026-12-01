@@ -32,6 +32,7 @@ import { AdvanceBillingSubscription } from './advance-billing-subscription.js';
 import { EndBillingSubscription } from './end-billing-subscription.js';
 import { PutOfferTranslation } from './put-offer-translation.js';
 import { RefundPurchase } from './refund-purchase.js';
+import { ListSalesPurchases } from './list-sales-purchases.js';
 import { ListSalesSubscriptions } from './list-sales-subscriptions.js';
 import { Subscribe } from './subscribe.js';
 import {
@@ -147,6 +148,13 @@ function setup() {
       engine,
       customers,
       payments,
+      clock,
+    ),
+    salesPurchases: new ListSalesPurchases(
+      store,
+      { offers, revisions, prices, groups, markets, settings },
+      engine,
+      customers,
       clock,
     ),
   };
@@ -995,6 +1003,99 @@ describe('ListSalesSubscriptions', () => {
     expect(first.items).toHaveLength(3);
     const second = await context.sales.execute({ limit: 3, before: first.next ?? undefined });
     expect(second.items).toHaveLength(1);
+    expect(second.next).toBeNull();
+  });
+});
+
+// org_a bought in the console then was refunded, org_b paid through billing, and org_c bought
+// 45 days later.
+async function threePurchases(context: Context) {
+  await context.createOffer.execute({
+    key: 'PACK',
+    kind: 'add_on',
+    name: 'Credit pack',
+    entitlements: [],
+    allocations: [],
+  });
+  const price = (
+    await context.addPrice.execute({
+      offerKey: 'PACK',
+      type: 'one_time',
+      amount: 2000,
+      currency: 'EUR',
+    })
+  ).price;
+  for (const organizationId of ['org_a', 'org_b', 'org_c']) {
+    context.organizations.organizations.add(organizationId);
+    context.customers.labelsById.set(organizationId, {
+      id: organizationId,
+      name: organizationId === 'org_a' ? 'Acme Studio' : organizationId,
+      ownerEmail: `${organizationId}@example.com`,
+    });
+  }
+  const bought = await context.purchase.execute({
+    organizationId: 'org_a',
+    offerKey: 'PACK',
+    priceId: price.id,
+  });
+  await context.refund.execute({ purchaseId: bought.purchase.id });
+  await context.recordBillingPurchase.execute({
+    organizationId: 'org_b',
+    revisionId: bought.purchase.revisionId,
+    priceId: price.id,
+    quantity: 1,
+    reference: 'bpu_1',
+  });
+  context.travel(45);
+  await context.purchase.execute({
+    organizationId: 'org_c',
+    offerKey: 'PACK',
+    priceId: price.id,
+  });
+}
+
+describe('ListSalesPurchases', () => {
+  it('lists every purchase with its organization, management and counts', async () => {
+    const context = setup();
+    await threePurchases(context);
+    const page = await context.salesPurchases.execute({});
+    // Same-millisecond ids: compare by organization.
+    expect(
+      Object.fromEntries(
+        page.items.map((item) => [
+          item.organization.id,
+          [item.purchase.toState().status, item.management],
+        ]),
+      ),
+    ).toEqual({
+      org_a: ['refunded', 'AUTONOMOUS'],
+      org_b: ['completed', 'BILLING'],
+      org_c: ['completed', 'AUTONOMOUS'],
+    });
+    expect(page.counts).toEqual({ completed: 2, refunded: 1, purchasedRecently: 1 });
+    const refunded = await context.salesPurchases.execute({ status: 'refunded' });
+    expect(refunded.items.map((item) => item.organization.name)).toEqual(['Acme Studio']);
+    // The counts ignore the status filter.
+    expect(refunded.counts).toEqual(page.counts);
+  });
+
+  it('filters by organization search and offer, and pages', async () => {
+    const context = setup();
+    await threePurchases(context);
+    const found = await context.salesPurchases.execute({ query: 'acme' });
+    expect(found.items.map((item) => item.organization.id)).toEqual(['org_a']);
+    expect(found.counts).toEqual({ completed: 0, refunded: 1, purchasedRecently: 0 });
+    expect((await context.salesPurchases.execute({ offerKey: 'UNKNOWN' })).items).toEqual([]);
+    const first = await context.salesPurchases.execute({ limit: 2 });
+    expect(first.items).toHaveLength(2);
+    const second = await context.salesPurchases.execute({
+      limit: 2,
+      before: first.next ?? undefined,
+    });
+    expect(second.items).toHaveLength(1);
+    expect(
+      [...first.items, ...second.items].map((item) => item.organization.id).toSorted(),
+    ).toEqual(['org_a', 'org_b', 'org_c']);
     expect(second.next).toBeNull();
   });
 });

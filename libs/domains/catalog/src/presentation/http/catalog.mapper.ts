@@ -2,6 +2,7 @@ import { HttpError } from '@pilo-platform/http';
 import { ID_PATTERN } from '@pilo-platform/ids';
 import type {
   CatalogEntry,
+  SalesPurchasePage,
   SalesSubscriptionPage,
   CatalogSettingsView,
   MigrationResult,
@@ -49,6 +50,7 @@ import type { Offer } from '../../domain/offer.js';
 import { CATALOG_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './catalog.constants.js';
 import type {
   AllocationResponse,
+  SalesPurchaseListResponse,
   SalesSubscriptionListResponse,
   CatalogEntryResponse,
   CatalogSettingsResponse,
@@ -246,6 +248,17 @@ export function toSalesSubscriptionListResponse(
         renewsAt: view.renewsAt?.toISOString() ?? null,
         graceEndsAt: view.graceEndsAt?.toISOString() ?? null,
       };
+    }),
+    pageInfo: { nextCursor: page.next },
+    counts: page.counts,
+  };
+}
+
+export function toSalesPurchaseListResponse(page: SalesPurchasePage): SalesPurchaseListResponse {
+  return {
+    items: page.items.map((view) => {
+      const { organizationId: _organizationId, ...purchase } = toPurchaseResponse(view);
+      return { ...purchase, organization: view.organization, management: view.management };
     }),
     pageInfo: { nextCursor: page.next },
     counts: page.counts,
