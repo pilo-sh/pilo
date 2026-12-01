@@ -11,13 +11,14 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
   ZodValidationPipe,
   ADMIN_AREAS,
   AdminScope,
+  ApiQueryParams,
 } from '@pilo/http';
 import { CreateRole } from '../../application/create-role.js';
 import { DeleteRole } from '../../application/delete-role.js';
@@ -27,7 +28,6 @@ import { ListPermissions } from '../../application/list-permissions.js';
 import { ListRoles } from '../../application/list-roles.js';
 import { UpdateOrganizationSettings } from '../../application/update-organization-settings.js';
 import { UpdateRole } from '../../application/update-role.js';
-import { ROLE_SCOPES } from '../../domain/organizations.constants.js';
 import { ROLE_ID_EXAMPLE } from './organizations.constants.js';
 import { isRoleId } from './organizations.ids.js';
 import {
@@ -89,6 +89,7 @@ export class OrganizationsAdminController {
     description:
       '`q` is an organization id, an owner’s email address (both exact), or part of a name. Deleted organizations are left out.',
   })
+  @ApiQueryParams(adminOrganizationListQuerySchema)
   @ApiResponse({ status: 200, schema: ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async organizations(
@@ -117,7 +118,7 @@ export class OrganizationsAdminController {
 
   @Get('roles')
   @ApiOperation({ summary: 'List roles (built-in and custom)' })
-  @ApiQuery({ name: 'scope', required: false, enum: ROLE_SCOPES })
+  @ApiQueryParams(roleListQuerySchema)
   @ApiResponse({ status: 200, schema: ROLE_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async list(

@@ -10,13 +10,14 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import {
   AdminRoute,
   ApiErrorResponses,
   ZodValidationPipe,
   ADMIN_AREAS,
   AdminScope,
+  ApiQueryParams,
 } from '@pilo/http';
 import { ConfigureBillingProvider } from '../../application/configure-billing-provider.js';
 import { DeletePriceMapping } from '../../application/delete-price-mapping.js';
@@ -29,7 +30,6 @@ import { ListPriceMappings } from '../../application/list-price-mappings.js';
 import { ListWebhookEvents } from '../../application/list-webhook-events.js';
 import { PutPriceMapping } from '../../application/put-price-mapping.js';
 import { UpdateBillingSettings } from '../../application/update-billing-settings.js';
-import { WEBHOOK_EVENT_STATUSES } from '../../domain/billing.constants.js';
 import { CATALOG_PRICE_ID_EXAMPLE, CONFIGURATION_ID_EXAMPLE } from './billing.constants.js';
 import {
   toBillingHttpError,
@@ -231,7 +231,7 @@ export class BillingAdminController {
   @Get('webhook-events')
   @AdminScope(ADMIN_AREAS.subscriptions.read)
   @ApiOperation({ summary: 'The webhook inbox, most recent first (100)' })
-  @ApiQuery({ name: 'status', required: false, enum: WEBHOOK_EVENT_STATUSES })
+  @ApiQueryParams(webhookEventsQuerySchema)
   @ApiResponse({ status: 200, schema: WEBHOOK_EVENT_LIST_OPENAPI })
   @ApiErrorResponses(400, 401)
   async webhookEvents(

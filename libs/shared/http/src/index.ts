@@ -40,7 +40,7 @@ export type {
   RouteAudience,
   SchemaDirection,
 } from './http.types.js';
-export { ApiErrorResponses } from './openapi.js';
+export { ApiErrorResponses, ApiQueryParams } from './openapi.js';
 export {
   AdminPublicRoute,
   AdminRoute,

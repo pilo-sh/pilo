@@ -1,6 +1,12 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { ADMIN_AREAS, AdminRoute, ApiErrorResponses, ZodValidationPipe } from '@pilo/http';
+import {
+  ADMIN_AREAS,
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ApiQueryParams,
+} from '@pilo/http';
 import { ListSalesPurchases } from '../../application/list-sales-purchases.js';
 import { ListSalesSubscriptions } from '../../application/list-sales-subscriptions.js';
 import { toSalesPurchaseListResponse, toSalesSubscriptionListResponse } from './catalog.mapper.js';
@@ -32,6 +38,7 @@ export class SalesAdminController {
     description:
       '`q` finds organizations like the admin organizations list (at most 100 organizations). Past due comes from billing.',
   })
+  @ApiQueryParams(salesSubscriptionQuerySchema)
   @ApiResponse({ status: 200, schema: SALES_SUBSCRIPTION_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async subscriptions(
@@ -54,6 +61,7 @@ export class SalesAdminController {
     description:
       '`q` finds organizations like the admin organizations list (at most 100 organizations). A BILLING purchase is refunded at the payment provider.',
   })
+  @ApiQueryParams(salesPurchaseQuerySchema)
   @ApiResponse({ status: 200, schema: SALES_PURCHASE_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async purchases(

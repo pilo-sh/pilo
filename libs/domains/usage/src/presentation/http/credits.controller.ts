@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiErrorResponses,
   ApiSessionTokenHeader,
@@ -7,8 +7,8 @@ import {
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiQueryParams,
 } from '@pilo/http';
-import { USAGE_GROUPINGS } from '../../application/usage.constants.js';
 import { GetMyCredits } from '../../application/get-my-credits.js';
 import { GetUsageReport } from '../../application/get-usage-report.js';
 import { ORGANIZATION_ID_EXAMPLE } from './usage.constants.js';
@@ -62,9 +62,7 @@ export class CreditsController {
     summary: 'Consumption aggregated by day (UTC), meter or project (billing.manage)',
   })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
-  @ApiQuery({ name: 'from', required: true })
-  @ApiQuery({ name: 'to', required: true })
-  @ApiQuery({ name: 'groupBy', required: false, enum: USAGE_GROUPINGS })
+  @ApiQueryParams(usageReportQuerySchema)
   @ApiResponse({ status: 200, schema: USAGE_REPORT_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 403, 404)
   async usage(

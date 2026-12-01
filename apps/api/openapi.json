@@ -6648,6 +6648,10 @@
             "required": true,
             "in": "query",
             "schema": {
+              "type": "string",
+              "maxLength": 254,
+              "format": "email",
+              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
               "example": "ada@example.com"
             }
           }
@@ -18565,7 +18569,40 @@
       "get": {
         "description": "`q` is an organization id, an owner’s email address (both exact), or part of a name. Deleted organizations are left out.",
         "operationId": "OrganizationsAdminController_organizations",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`pageInfo.nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "An organization id (exact), an owner’s email address (exact), or part of a name.",
+            "schema": {
+              "example": "acme",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -18935,11 +18972,11 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "string",
               "enum": [
                 "organization",
                 "project"
-              ],
-              "type": "string"
+              ]
             }
           }
         ],
@@ -34555,6 +34592,14 @@
                               "refunded"
                             ]
                           },
+                          "management": {
+                            "type": "string",
+                            "enum": [
+                              "AUTONOMOUS",
+                              "BILLING"
+                            ],
+                            "description": "BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund."
+                          },
                           "purchasedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -34581,6 +34626,7 @@
                           "price",
                           "quantity",
                           "status",
+                          "management",
                           "purchasedAt",
                           "refundedAt"
                         ],
@@ -36741,6 +36787,14 @@
                         "refunded"
                       ]
                     },
+                    "management": {
+                      "type": "string",
+                      "enum": [
+                        "AUTONOMOUS",
+                        "BILLING"
+                      ],
+                      "description": "BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund."
+                    },
                     "purchasedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -36767,6 +36821,7 @@
                     "price",
                     "quantity",
                     "status",
+                    "management",
                     "purchasedAt",
                     "refundedAt"
                   ],
@@ -37082,6 +37137,14 @@
                         "refunded"
                       ]
                     },
+                    "management": {
+                      "type": "string",
+                      "enum": [
+                        "AUTONOMOUS",
+                        "BILLING"
+                      ],
+                      "description": "BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund."
+                    },
                     "purchasedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37108,6 +37171,7 @@
                     "price",
                     "quantity",
                     "status",
+                    "management",
                     "purchasedAt",
                     "refundedAt"
                   ],
@@ -37286,7 +37350,65 @@
       "get": {
         "description": "`q` finds organizations like the admin organizations list (at most 100 organizations). Past due comes from billing.",
         "operationId": "SalesAdminController_subscriptions",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`pageInfo.nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offer",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "PRO",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Organizations: an organization id or an owner’s email address (both exact), or part of a name.",
+            "schema": {
+              "example": "acme",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "past_due",
+                "ending",
+                "ended"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -37881,7 +38003,63 @@
       "get": {
         "description": "`q` finds organizations like the admin organizations list (at most 100 organizations). A BILLING purchase is refunded at the payment provider.",
         "operationId": "SalesAdminController_purchases",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`pageInfo.nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offer",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "PRO",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Organizations: an organization id or an owner’s email address (both exact), or part of a name.",
+            "schema": {
+              "example": "acme",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "completed",
+                "refunded"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -38011,6 +38189,14 @@
                               "refunded"
                             ]
                           },
+                          "management": {
+                            "type": "string",
+                            "enum": [
+                              "AUTONOMOUS",
+                              "BILLING"
+                            ],
+                            "description": "BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund."
+                          },
                           "purchasedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -38056,14 +38242,6 @@
                               "ownerEmail"
                             ],
                             "additionalProperties": false
-                          },
-                          "management": {
-                            "type": "string",
-                            "enum": [
-                              "AUTONOMOUS",
-                              "BILLING"
-                            ],
-                            "description": "BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund."
                           }
                         },
                         "required": [
@@ -38073,10 +38251,10 @@
                           "price",
                           "quantity",
                           "status",
+                          "management",
                           "purchasedAt",
                           "refundedAt",
-                          "organization",
-                          "management"
+                          "organization"
                         ],
                         "additionalProperties": false
                       }
@@ -38274,7 +38452,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": "fr-FR"
+              "example": "fr-FR",
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 10
             }
           },
           {
@@ -38282,7 +38463,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": "FR"
+              "example": "FR",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
             }
           }
         ],
@@ -38764,7 +38948,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": "fr-FR"
+              "example": "fr-FR",
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 10
             }
           },
           {
@@ -38772,7 +38959,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": "FR"
+              "example": "FR",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
             }
           }
         ],
@@ -40114,6 +40304,14 @@
                               "refunded"
                             ]
                           },
+                          "management": {
+                            "type": "string",
+                            "enum": [
+                              "AUTONOMOUS",
+                              "BILLING"
+                            ],
+                            "description": "BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund."
+                          },
                           "purchasedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -40140,6 +40338,7 @@
                           "price",
                           "quantity",
                           "status",
+                          "management",
                           "purchasedAt",
                           "refundedAt"
                         ],
@@ -43712,7 +43911,12 @@
             "name": "before",
             "required": false,
             "in": "query",
-            "schema": {}
+            "description": "Page of entries created before this instant.",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
           }
         ],
         "responses": {
@@ -44802,26 +45006,35 @@
             "name": "from",
             "required": true,
             "in": "query",
-            "schema": {}
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
           },
           {
             "name": "groupBy",
             "required": false,
             "in": "query",
             "schema": {
+              "default": "day",
+              "type": "string",
               "enum": [
                 "day",
                 "meter",
                 "project"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "to",
             "required": true,
             "in": "query",
-            "schema": {}
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
           }
         ],
         "responses": {
@@ -49938,13 +50151,13 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "string",
               "enum": [
                 "RECEIVED",
                 "PROCESSED",
                 "IGNORED",
                 "FAILED"
-              ],
-              "type": "string"
+              ]
             }
           }
         ],
@@ -50973,7 +51186,54 @@
       "get": {
         "description": "`q` finds organizations like the admin organizations list (at most 100 organizations). PENDING: still payable at the provider; PAID: confirmed by the provider, which granted the sale.",
         "operationId": "SalesCheckoutsAdminController_checkouts",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`pageInfo.nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Organizations: an organization id or an owner’s email address (both exact), or part of a name.",
+            "schema": {
+              "example": "acme",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "PAID",
+                "FAILED",
+                "EXPIRED"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",

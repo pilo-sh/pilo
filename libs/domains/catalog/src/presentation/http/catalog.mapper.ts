@@ -258,7 +258,7 @@ export function toSalesPurchaseListResponse(page: SalesPurchasePage): SalesPurch
   return {
     items: page.items.map((view) => {
       const { organizationId: _organizationId, ...purchase } = toPurchaseResponse(view);
-      return { ...purchase, organization: view.organization, management: view.management };
+      return { ...purchase, organization: view.organization };
     }),
     pageInfo: { nextCursor: page.next },
     counts: page.counts,
@@ -275,6 +275,8 @@ export function toPurchaseResponse(view: PurchaseView): PurchaseResponse {
     price: toPriceResponse(view.price),
     quantity: state.quantity,
     status: state.status,
+    // A purchase billing recorded carries its checkout as reference.
+    management: state.reference === null ? 'AUTONOMOUS' : 'BILLING',
     purchasedAt: state.purchasedAt.toISOString(),
     refundedAt: state.refundedAt?.toISOString() ?? null,
   };
