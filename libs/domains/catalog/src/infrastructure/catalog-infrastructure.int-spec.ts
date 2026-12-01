@@ -267,7 +267,7 @@ describe('catalog persistence', () => {
     bought[0]?.refund(now);
     for (const purchase of bought) {
       await store.forOrganization(purchase.organizationId, (commerce) =>
-        commerce.savePurchase(purchase),
+        commerce.insertPurchase(purchase),
       );
     }
     const recentSince = new Date(now.getTime() - 30 * day);
