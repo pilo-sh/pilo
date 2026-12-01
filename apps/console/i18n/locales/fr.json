@@ -176,9 +176,24 @@
   },
   "signIn": {
     "title": "Connexion à la console",
-    "lead": "Avec votre compte admin de cette instance.",
+    "lead": "Utilisez votre compte admin de cette instance.",
     "submit": "Se connecter",
-    "lost": "Mot de passe perdu ? Un autre propriétaire retire votre compte puis l’ajoute à nouveau."
+    "lost": "Mot de passe oublié ? Demandez à un autre propriétaire de vous ajouter à nouveau.",
+    "wrong": {
+      "title": "E-mail ou mot de passe incorrect.",
+      "hint": "Vérifiez les deux et réessayez."
+    },
+    "limited": {
+      "title": "Trop de tentatives.",
+      "hint": {
+        "seconds": "Patientez {count} seconde, puis réessayez. | Patientez {count} secondes, puis réessayez.",
+        "minutes": "Patientez {count} minute, puis réessayez. | Patientez {count} minutes, puis réessayez."
+      },
+      "button": {
+        "seconds": "Réessayer dans {count} s",
+        "minutes": "Réessayer dans {count} min"
+      }
+    }
   },
   "setup": {
     "title": "Créer le compte propriétaire",
