@@ -25,8 +25,9 @@
 
 /* The console's direction (Stripe-precise, chosen 2026-12-02): a white page beside a flat grey
    menu, one blue accent for actions, selection and data, darker secondary text so captions read.
-   Set after the theme, so these win; the components read the same roles. */
-:root,
+   Set after the theme, so these win; the components read the same roles. The light values stay
+   out of dark mode, whose own block follows. */
+:root:not(.dark),
 .light {
   --radius: 7px;
   --background: oklch(1 0 0);
