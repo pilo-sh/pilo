@@ -90,6 +90,7 @@ function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
         fields?: ({ path?: unknown } | string)[];
         reason?: unknown;
         permissions?: unknown;
+        retryAfter?: unknown;
       };
     };
   };
@@ -103,6 +104,9 @@ function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
     code: typeof data?.code === 'string' ? data.code : undefined,
     fields,
     ...(typeof data?.details?.reason === 'string' ? { reason: data.details.reason } : {}),
+    ...(typeof data?.details?.retryAfter === 'number' && data.details.retryAfter > 0
+      ? { retryAfter: Math.ceil(data.details.retryAfter) }
+      : {}),
     ...(Array.isArray(data?.details?.permissions)
       ? {
           permissions: data.details.permissions.filter(

@@ -52,6 +52,8 @@ export type ApiOutcome<T> =
       reason?: string;
       // What a restricted provider key lacks (PROVIDER_CREDENTIALS_INSUFFICIENT).
       permissions?: string[];
+      // Seconds to wait before trying again (RATE_LIMITED).
+      retryAfter?: number;
     };
 
 // A failed call as a form shows it: the message's key and the fields to mark invalid.

@@ -175,10 +175,25 @@
     "read-only": "Read-only"
   },
   "signIn": {
-    "title": "Sign in to the console",
-    "lead": "With your admin account on this instance.",
+    "title": "Sign in to Console",
+    "lead": "Use your admin account on this instance.",
     "submit": "Sign in",
-    "lost": "Lost your password? Another owner removes your account and adds it again."
+    "lost": "Forgot your password? Ask another owner to add you again.",
+    "wrong": {
+      "title": "Email or password is incorrect.",
+      "hint": "Check both and try again."
+    },
+    "limited": {
+      "title": "Too many attempts.",
+      "hint": {
+        "seconds": "Wait {count} second, then try again. | Wait {count} seconds, then try again.",
+        "minutes": "Wait {count} minute, then try again. | Wait {count} minutes, then try again."
+      },
+      "button": {
+        "seconds": "Try again in {count} s",
+        "minutes": "Try again in {count} min"
+      }
+    }
   },
   "setup": {
     "title": "Create the owner account",
