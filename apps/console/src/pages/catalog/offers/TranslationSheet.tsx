@@ -100,6 +100,18 @@ function TranslationEditor({
         pending={save.isPending}
         error={save.error}
         onSubmit={submit}
+        secondaryActions={
+          stored && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setRemoving(true)}
+            >
+              {t('translationEdit.remove')}
+            </Button>
+          )
+        }
       >
         <FormProblem
           message={
@@ -165,18 +177,6 @@ function TranslationEditor({
             aria-invalid={invalid('highlights')}
           />
         </FormRow>
-        {stored && (
-          <div className="border-t border-border pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={() => setRemoving(true)}
-            >
-              {t('translationEdit.remove')}
-            </Button>
-          </div>
-        )}
       </FormSheet>
       <ConfirmDialog
         open={removing}

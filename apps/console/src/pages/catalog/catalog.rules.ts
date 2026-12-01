@@ -4,7 +4,6 @@ import {
   COUNTRY_PATTERN,
   LOCALE_PATTERN,
   MAX_SUPPORTED_LOCALES,
-  OFFER_REVISIONS_PATH,
   UNKNOWN_REGION,
 } from './catalog.constants';
 import type {
@@ -272,9 +271,4 @@ export function languageProblems(defaultLocale: string, supported: readonly stri
       ? ['defaultOutside']
       : []),
   ];
-}
-
-// The offer page's revisions tab (OFFER_REVISIONS_PATH, outside ROUTES).
-export function offerRevisionsPath(offer: string): string {
-  return OFFER_REVISIONS_PATH.replace(':offer', encodeURIComponent(offer));
 }

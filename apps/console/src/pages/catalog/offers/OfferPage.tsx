@@ -22,7 +22,7 @@ import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { ActiveBadge } from '../CatalogParts';
 import { useDeleteOffer, useGroups, useOffer, useUpdateOffer } from '../catalog.queries';
-import { activePriceCount, offerRevisionsPath } from '../catalog.rules';
+import { activePriceCount } from '../catalog.rules';
 import type { CatalogOffer, OfferSheetName, OfferTab } from '../catalog.types';
 import { OfferEditSheet } from './OfferEditSheet';
 import { OfferOverviewTab } from './OfferOverviewTab';
@@ -78,7 +78,7 @@ function OfferView({
 
   const tabPath: Record<OfferTab, string> = {
     overview: routePath('offer', params),
-    revisions: offerRevisionsPath(offer.key),
+    revisions: routePath('offerRevisions', params),
     prices: routePath('offerPrices', params),
     translations: routePath('offerTranslations', params),
   };
@@ -151,21 +151,12 @@ function OfferView({
 
       <PageTabs
         label={offer.name}
+        active={tab}
         tabs={[
-          {
-            to: tabPath.overview,
-            label: t('offer.tabs.overview'),
-            // Under the edit sheet (its own address), the overview stays the open tab.
-            end: sheet !== 'edit',
-          },
-          {
-            to: tabPath.revisions,
-            label: t('offer.tabs.revisions'),
-            // A translation's address is under a revision's: that tab is not the revisions one.
-            end: sheet === 'translation',
-          },
-          { to: tabPath.prices, label: t('offer.tabs.prices'), end: false },
-          { to: tabPath.translations, label: t('offer.tabs.translations') },
+          { id: 'overview', to: tabPath.overview, label: t('offer.tabs.overview') },
+          { id: 'revisions', to: tabPath.revisions, label: t('offer.tabs.revisions') },
+          { id: 'prices', to: tabPath.prices, label: t('offer.tabs.prices') },
+          { id: 'translations', to: tabPath.translations, label: t('offer.tabs.translations') },
         ]}
       />
 
