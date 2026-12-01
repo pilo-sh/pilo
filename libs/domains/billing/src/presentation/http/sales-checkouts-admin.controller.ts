@@ -1,6 +1,12 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { AdminRoute, ADMIN_AREAS, ApiErrorResponses, ZodValidationPipe } from '@pilo/http';
+import {
+  AdminRoute,
+  ADMIN_AREAS,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ApiQueryParams,
+} from '@pilo/http';
 import { ListSalesCheckouts } from '../../application/list-sales-checkouts.js';
 import { toSalesCheckoutListResponse } from './billing.mapper.js';
 import {
@@ -22,6 +28,7 @@ export class SalesCheckoutsAdminController {
     description:
       '`q` finds organizations like the admin organizations list (at most 100 organizations). PENDING: still payable at the provider; PAID: confirmed by the provider, which granted the sale.',
   })
+  @ApiQueryParams(salesCheckoutQuerySchema)
   @ApiResponse({ status: 200, schema: SALES_CHECKOUT_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async checkouts(

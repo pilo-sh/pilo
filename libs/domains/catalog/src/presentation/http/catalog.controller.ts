@@ -1,8 +1,14 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ApiErrorResponses, RuntimeRoute, ZodValidationPipe, RUNTIME_AREAS } from '@pilo/http';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiErrorResponses,
+  RuntimeRoute,
+  ZodValidationPipe,
+  RUNTIME_AREAS,
+  ApiQueryParams,
+} from '@pilo/http';
 import { BrowseCatalog } from '../../application/browse-catalog.js';
-import { LOCALE_EXAMPLE, MARKET_KEY_EXAMPLE, OFFER_KEY_EXAMPLE } from './catalog.constants.js';
+import { OFFER_KEY_EXAMPLE } from './catalog.constants.js';
 import { toCatalogEntryResponse, toCatalogHttpError } from './catalog.mapper.js';
 import {
   browseCatalogQuerySchema,
@@ -25,8 +31,7 @@ export class CatalogController {
     description:
       'Prices resolve per cadence: the market price, else the default price in the market currency. Offers without any resolved price are left out.',
   })
-  @ApiQuery({ name: 'locale', required: false, example: LOCALE_EXAMPLE })
-  @ApiQuery({ name: 'market', required: false, example: MARKET_KEY_EXAMPLE })
+  @ApiQueryParams(browseCatalogQuerySchema)
   @ApiResponse({ status: 200, schema: CATALOG_LIST_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async list(
@@ -43,8 +48,7 @@ export class CatalogController {
   @Get(':key')
   @ApiOperation({ summary: 'One offer as available on a market, described in a locale' })
   @ApiParam({ name: 'key', type: String, example: OFFER_KEY_EXAMPLE })
-  @ApiQuery({ name: 'locale', required: false, example: LOCALE_EXAMPLE })
-  @ApiQuery({ name: 'market', required: false, example: MARKET_KEY_EXAMPLE })
+  @ApiQueryParams(browseCatalogQuerySchema)
   @ApiResponse({ status: 200, schema: CATALOG_ENTRY_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async get(

@@ -1,6 +1,12 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+  ApiQueryParams,
+} from '@pilo/http';
 import { GetOrganizationCredits } from '../../application/get-organization-credits.js';
 import { GrantCredits } from '../../application/grant-credits.js';
 import { ListLedger } from '../../application/list-ledger.js';
@@ -82,7 +88,7 @@ export class CreditsAdminController {
   @Get('ledger')
   @ApiOperation({ summary: "An organization's credit ledger, most recent first (100 per page)" })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
-  @ApiQuery({ name: 'before', required: false })
+  @ApiQueryParams(ledgerQuerySchema)
   @ApiResponse({ status: 200, schema: LEDGER_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async ledger(

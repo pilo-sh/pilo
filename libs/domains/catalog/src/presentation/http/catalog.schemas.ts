@@ -411,6 +411,10 @@ export const purchaseResponseSchema = z.object({
   price: priceResponseSchema,
   quantity: z.number().int(),
   status: z.enum(PURCHASE_STATUSES),
+  management: z.enum(SUBSCRIPTION_MANAGEMENTS).meta({
+    description:
+      'BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund.',
+  }),
   purchasedAt: z.iso.datetime(),
   refundedAt: z.iso.datetime().nullable(),
 });
@@ -539,13 +543,7 @@ export const salesSubscriptionListResponseSchema = z.object({
 
 export const salesPurchaseResponseSchema = purchaseResponseSchema
   .omit({ organizationId: true })
-  .extend({
-    organization: salesOrganizationSchema,
-    management: z.enum(SUBSCRIPTION_MANAGEMENTS).meta({
-      description:
-        'BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by the console or the API, refunded with POST /v1/admin/purchases/{id}/refund.',
-    }),
-  });
+  .extend({ organization: salesOrganizationSchema });
 
 export const salesPurchaseListResponseSchema = z.object({
   items: z.array(salesPurchaseResponseSchema),

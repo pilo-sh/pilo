@@ -10,8 +10,14 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+  ApiQueryParams,
+} from '@pilo/http';
 import { ChangeAccountAccess } from '../../application/change-account-access.js';
 import { ConfigureOAuthProvider } from '../../application/configure-oauth-provider.js';
 import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
@@ -97,7 +103,7 @@ export class IdentityAdminController {
 
   @Get('accounts')
   @ApiOperation({ summary: 'Find an account by email' })
-  @ApiQuery({ name: 'email', required: true, example: 'ada@example.com' })
+  @ApiQueryParams(accountSearchSchema)
   @ApiResponse({ status: 200, schema: ACCOUNT_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async search(

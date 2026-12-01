@@ -22,3 +22,8 @@ export const TOP_LEVEL_CONST_PATTERN = /^(export )?const (?!\w+ = createParamDec
 // Every package (app, tool, shared library, domain) is a commit scope (commitlint.config.mjs).
 export const PACKAGE_DIRECTORIES = ['apps', 'tools', 'libs/shared', 'libs/domains'];
 export const COMMITLINT_CONFIG = 'commitlint.config.mjs';
+
+// A query validated by a Zod schema, and its OpenAPI declaration from the same schema.
+export const VALIDATED_QUERY_PATTERN = /@Query\(new ZodValidationPipe\((\w+)\)\)/g;
+export const DECLARED_QUERY_PATTERN = /@ApiQueryParams\((\w+)\)/g;
+export const CONTROLLER_FILE_PATTERN = /\.controller\.ts$/;

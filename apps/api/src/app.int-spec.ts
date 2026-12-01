@@ -2641,7 +2641,7 @@ describe('Platform API', () => {
             .send({ offerKey: 'PACK', priceId: once.id })
             .expect(201)
         ).body as { id: string };
-      await buy(x.organizationId);
+      expect(await buy(x.organizationId)).toMatchObject({ management: 'AUTONOMOUS' });
       const refunded = await buy(y.organizationId);
       await http().post(`/v1/admin/purchases/${refunded.id}/refund`).set(admin).expect(200);
       const sales = async (query: Record<string, string> = {}) =>
@@ -4287,7 +4287,8 @@ describe('Platform API', () => {
         .get(`/v1/admin/organizations/${z.organizationId}/commerce`)
         .set(admin)
         .expect(200);
-      expect(owned.body.purchases).toHaveLength(1);
+      // Paid through the provider: refunded there, never with the admin's refund route.
+      expect(owned.body.purchases).toEqual([expect.objectContaining({ management: 'BILLING' })]);
       const ledger = await http()
         .get(`/v1/admin/organizations/${z.organizationId}/ledger`)
         .set(admin)
