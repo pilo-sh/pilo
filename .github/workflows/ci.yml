@@ -27,7 +27,9 @@ jobs:
           cache: pnpm
       # The console's design system is a private npm scope (@shadcnstack): a read-only token.
       - name: npm read token
-        run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+        run: |
+          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
+          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
@@ -49,7 +51,9 @@ jobs:
           cache: pnpm
       # The console's design system is a private npm scope (@shadcnstack): a read-only token.
       - name: npm read token
-        run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+        run: |
+          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
+          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
@@ -76,7 +80,9 @@ jobs:
           cache: pnpm
       # The console's design system is a private npm scope (@shadcnstack): a read-only token.
       - name: npm read token
-        run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+        run: |
+          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
+          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
