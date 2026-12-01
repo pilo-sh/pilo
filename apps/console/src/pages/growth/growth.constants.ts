@@ -16,6 +16,8 @@ export const GROWTH_QUERY_KEYS = {
 // A whitelist code: a capital first, then capitals, digits and _; up to 50.
 export const GROWTH_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,49}$/;
 export const GROWTH_CODE_MAX_LENGTH = 50;
+// Placeholder rows while a whitelist loads.
+export const CODE_LIST_SKELETON_ROWS = 3;
 
 // The referral link template: an absolute http(s) address holding {code} once, up to 500.
 export const REFERRAL_CODE_PLACEHOLDER = '{code}';

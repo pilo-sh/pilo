@@ -185,13 +185,15 @@ function PricingEditor({
             header: t('pricing.when'),
             className: 'whitespace-normal align-top',
             cell: (row) => (
-              <div className="flex flex-col gap-1.5">
-                <RuleConditions
-                  conditions={row.dimensions}
-                  row={rowNumber(row)}
-                  onChange={(dimensions) => change(row.uid, { dimensions })}
-                />
-                <div className="flex">{rowMark(row)}</div>
+              <div className="flex flex-wrap items-start gap-2">
+                <div className="min-w-56 flex-1">
+                  <RuleConditions
+                    conditions={row.dimensions}
+                    row={rowNumber(row)}
+                    onChange={(dimensions) => change(row.uid, { dimensions })}
+                  />
+                </div>
+                <div className="flex min-h-9 items-center">{rowMark(row)}</div>
               </div>
             ),
           },
@@ -273,7 +275,7 @@ function PricingEditor({
         </div>
       )}
 
-      <div className="flex flex-wrap items-start justify-end gap-3 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex min-w-60 flex-1 flex-col gap-1 text-xs">
           <p className="text-muted-foreground" role="status">
             {current

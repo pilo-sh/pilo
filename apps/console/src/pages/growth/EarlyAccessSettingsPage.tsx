@@ -20,36 +20,38 @@ import {
 import { referralTemplateValid } from './growth.rules';
 import type { EarlyAccessSettings } from './growth.types';
 
-// The early access form's settings, read by every role: the referral link each person on the
-// waitlist shares (saved with Save), then the profiles a visitor picks from (added and removed
-// at once).
+// The early access form's settings, read by every role: the profiles a visitor picks from (added
+// and removed at once), then the referral link each person on the waitlist shares (saved with
+// Save).
 export function EarlyAccessSettingsPage() {
   const { t } = useI18n();
   const settings = useEarlyAccessSettings();
   const { list, add, remove } = useEarlyAccessProfiles();
   return (
-    <Page title={t('earlyAccess.title')} description={t('earlyAccess.lead')}>
-      <div className="flex max-w-3xl flex-col gap-8">
-        <QueryState query={settings}>{(stored) => <ReferralCard stored={stored} />}</QueryState>
-        <CodeList
-          id="early-access-profiles"
-          list={list}
-          add={add}
-          remove={remove}
-          text={{
-            title: t('earlyAccess.profiles.title'),
-            description: t('earlyAccess.profiles.lead'),
-            empty: t('earlyAccess.profiles.empty'),
-            hint: t('earlyAccess.profiles.hint'),
-            placeholder: 'NEW_PROFILE',
-            add: t('growthLists.profile.add'),
-            newTitle: t('growthLists.profile.newTitle'),
-            removeTitle: (code) => t('growthLists.profile.removeTitle', { code }),
-            removeDescription: () => t('growthLists.profile.removeDescription'),
-          }}
-        />
-      </div>
-    </Page>
+    // A settings form reads best in a narrow column, centred like the design.
+    <div className="mx-auto w-full max-w-4xl">
+      <Page title={t('earlyAccess.title')} description={t('earlyAccess.lead')}>
+        <div className="flex flex-col gap-5">
+          <CodeList
+            id="early-access-profiles"
+            list={list}
+            add={add}
+            remove={remove}
+            text={{
+              title: t('earlyAccess.profiles.title'),
+              description: t('earlyAccess.profiles.lead'),
+              empty: t('earlyAccess.profiles.empty'),
+              hint: t('earlyAccess.profiles.hint'),
+              placeholder: 'NEW_PROFILE',
+              add: t('growthLists.profile.add'),
+              removeTitle: (code) => t('growthLists.profile.removeTitle', { code }),
+              removeDescription: () => t('growthLists.profile.removeDescription'),
+            }}
+          />
+          <QueryState query={settings}>{(stored) => <ReferralCard stored={stored} />}</QueryState>
+        </div>
+      </Page>
+    </div>
   );
 }
 

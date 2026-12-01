@@ -32,7 +32,6 @@ export interface CodeListText {
   hint: string;
   placeholder: string;
   add: string;
-  newTitle: string;
   removeTitle: (code: string) => string;
   removeDescription: (code: string, last: boolean) => string;
 }
