@@ -76,10 +76,10 @@ export const API_DOCS_ROUTE = 'docs';
 // The console's static output, built by apps/console next to the API in the repository and in
 // the image.
 export const CONSOLE_FILES_DIRECTORY = new URL('../../console/.output/public/', import.meta.url);
-// Nuxt's SPA fallback page, then its index (ssr: false generates both).
+// The SPA's fallback page when the build writes one, else its index (Vite writes index.html).
 export const CONSOLE_FALLBACK_PAGES = ['200.html', 'index.html'];
 // Build assets carry a content hash in their name: cached for good. Everything else is revalidated.
-export const CONSOLE_IMMUTABLE_PREFIX = '_nuxt/';
+export const CONSOLE_IMMUTABLE_PREFIX = 'assets/';
 export const CONSOLE_IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 export const CONSOLE_REVALIDATED_CACHE = 'no-cache';
 export const CONSOLE_SECURITY_HEADERS: Readonly<Record<string, string>> = {

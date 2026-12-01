@@ -111,8 +111,8 @@ echo "3d. the api serves the admin console, and nothing else under the API's pat
 root="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/")"
 [ "$root" = "302 http://127.0.0.1:$PORT/console/" ] || fail "root answered $root"
 page="$(curl -sf "http://127.0.0.1:$PORT/console/customers")" || fail "console page not served"
-echo "$page" | grep -q '<div id="__nuxt"' || fail "console page is not the console"
-asset="$(echo "$page" | grep -oE '/console/_nuxt/[A-Za-z0-9._-]+\.js' | head -1)"
+echo "$page" | grep -q '<div id="root"' || fail "console page is not the console"
+asset="$(echo "$page" | grep -oE '/console/assets/[A-Za-z0-9._-]+\.js' | head -1)"
 [ -n "$asset" ] || fail "console page names no asset"
 curl -sf -D - -o /dev/null "http://127.0.0.1:$PORT$asset" | grep -qi '^cache-control: public, max-age=31536000, immutable' \
   || fail "console asset $asset not served immutable"
