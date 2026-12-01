@@ -1,5 +1,6 @@
 import { HttpError } from '@pilo/http';
 import type {
+  AccountPage,
   CodeSentResult,
   ConfigureOAuthProviderInput,
   CurrentSession,
@@ -39,11 +40,33 @@ import type {
   OAuthProviderResponse,
   PasswordResetInspectionResponse,
   SignedInResponse,
+  AdminAccountListResponse,
 } from './identity.types.js';
 
 export function toAccountResponse(account: Account): AccountResponse {
-  const { updatedAt: _updatedAt, createdAt, ...state } = account.toState();
+  const {
+    updatedAt: _updatedAt,
+    emailVerifiedAt: _emailVerifiedAt,
+    lastSignedInAt: _lastSignedInAt,
+    createdAt,
+    ...state
+  } = account.toState();
   return { ...state, createdAt: createdAt.toISOString() };
+}
+
+// The admin's accounts list (#216): the account, its activity and sign-in methods.
+export function toAdminAccountListResponse(page: AccountPage): AdminAccountListResponse {
+  return {
+    items: page.items.map(({ account, signInMethods }) => {
+      const { emailVerifiedAt, lastSignedInAt } = account.toState();
+      return Object.assign(toAccountResponse(account), {
+        emailVerifiedAt: emailVerifiedAt?.toISOString() ?? null,
+        lastSignedInAt: lastSignedInAt?.toISOString() ?? null,
+        signInMethods,
+      });
+    }),
+    pageInfo: { nextCursor: page.next },
+  };
 }
 
 export function toSignedInResponse({ session, account }: SignedIn): SignedInResponse {

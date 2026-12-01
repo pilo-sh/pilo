@@ -1,6 +1,6 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, like, lt } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
-import type { AccountRepository } from '../application/identity.types.js';
+import type { AccountListCriteria, AccountRepository } from '../application/identity.types.js';
 import { Account } from '../domain/account.js';
 import { ACCESS_LEVELS, PASSWORD_SIGN_IN_METHOD } from '../domain/identity.constants.js';
 import type { AccessLevel, SignInMethod } from '../domain/identity.types.js';
@@ -21,6 +21,8 @@ export function toAccount(row: AuthUserRow): Account {
     avatarUrl: row.image,
     locale: row.locale,
     access: toAccess(row.access),
+    emailVerifiedAt: row.emailVerifiedAt,
+    lastSignedInAt: row.lastSignedInAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -48,17 +50,46 @@ export class PostgresAccountRepository implements AccountRepository {
   }
 
   async signInMethods(accountId: string): Promise<SignInMethod[]> {
+    return (await this.signInMethodsOf([accountId])).get(accountId) ?? [];
+  }
+
+  async signInMethodsOf(accountIds: string[]): Promise<Map<string, SignInMethod[]>> {
+    const methods = new Map<string, SignInMethod[]>();
+    if (accountIds.length === 0) {
+      return methods;
+    }
     const rows = await this.db
-      .select({ providerId: authAccounts.providerId })
+      .select({ userId: authAccounts.userId, providerId: authAccounts.providerId })
       .from(authAccounts)
-      .where(eq(authAccounts.userId, accountId));
-    return [
-      ...new Set(
-        rows.map((row) =>
-          row.providerId === CREDENTIAL_PROVIDER_ID ? PASSWORD_SIGN_IN_METHOD : row.providerId,
+      .where(inArray(authAccounts.userId, accountIds))
+      .orderBy(authAccounts.createdAt);
+    for (const row of rows) {
+      const method =
+        row.providerId === CREDENTIAL_PROVIDER_ID ? PASSWORD_SIGN_IN_METHOD : row.providerId;
+      const known = methods.get(row.userId) ?? [];
+      if (!known.includes(method)) {
+        methods.set(row.userId, [...known, method]);
+      }
+    }
+    return methods;
+  }
+
+  async list(criteria: AccountListCriteria): Promise<Account[]> {
+    const rows = await this.db
+      .select()
+      .from(authUsers)
+      .where(
+        and(
+          criteria.emailPrefix === undefined
+            ? undefined
+            : like(authUsers.email, `${escapeLike(criteria.emailPrefix)}%`),
+          criteria.access === undefined ? undefined : eq(authUsers.access, criteria.access),
+          criteria.before === undefined ? undefined : lt(authUsers.id, criteria.before),
         ),
-      ),
-    ];
+      )
+      .orderBy(desc(authUsers.id))
+      .limit(criteria.limit);
+    return rows.map(toAccount);
   }
 
   async save(account: Account): Promise<void> {
@@ -81,4 +112,9 @@ export class PostgresAccountRepository implements AccountRepository {
       .delete(authUsers)
       .where(and(eq(authUsers.id, accountId), eq(authUsers.emailVerified, false)));
   }
+}
+
+// `%`, `_` and backslashes in a searched address match themselves.
+function escapeLike(value: string): string {
+  return value.replaceAll(/[\\%_]/g, (character) => `\\${character}`);
 }

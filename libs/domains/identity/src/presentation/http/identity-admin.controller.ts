@@ -23,11 +23,13 @@ import { ConfigureOAuthProvider } from '../../application/configure-oauth-provid
 import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
 import { RemoveOAuthProvider } from '../../application/remove-oauth-provider.js';
 import { FindAccount } from '../../application/find-account.js';
+import { ListAccounts } from '../../application/list-accounts.js';
 import { GetIdentitySettings } from '../../application/get-identity-settings.js';
 import { UpdateIdentitySettings } from '../../application/update-identity-settings.js';
 import { ACCOUNT_ID_EXAMPLE } from './identity.constants.js';
 import {
   toAccountResponse,
+  toAdminAccountListResponse,
   toIdentityHttpError,
   toIdentitySettingsResponse,
   toConfigureOAuthProviderInput,
@@ -36,7 +38,7 @@ import {
 import {
   ACCOUNT_LIST_RESPONSE_OPENAPI,
   ACCOUNT_RESPONSE_OPENAPI,
-  accountSearchSchema,
+  accountListQuerySchema,
   CHANGE_ACCESS_OPENAPI,
   changeAccessSchema,
   CONFIGURE_OAUTH_PROVIDER_OPENAPI,
@@ -49,9 +51,9 @@ import {
   oauthProviderParamSchema,
 } from './identity.schemas.js';
 import type {
-  AccountListResponse,
+  AdminAccountListResponse,
   AccountResponse,
-  AccountSearchQuery,
+  AccountListQuery,
   ChangeAccessBody,
   ConfigureOAuthProviderBody,
   IdentitySettingsBody,
@@ -68,6 +70,7 @@ export class IdentityAdminController {
     @Inject(GetIdentitySettings) private readonly getSettings: GetIdentitySettings,
     @Inject(UpdateIdentitySettings) private readonly updateSettings: UpdateIdentitySettings,
     @Inject(FindAccount) private readonly findAccount: FindAccount,
+    @Inject(ListAccounts) private readonly listAccounts: ListAccounts,
     @Inject(ChangeAccountAccess) private readonly changeAccess: ChangeAccountAccess,
     @Inject(ListOAuthProviders) private readonly listProviders: ListOAuthProviders,
     @Inject(ConfigureOAuthProvider) private readonly configureProvider: ConfigureOAuthProvider,
@@ -102,15 +105,34 @@ export class IdentityAdminController {
   }
 
   @Get('accounts')
-  @ApiOperation({ summary: 'Find an account by email' })
-  @ApiQueryParams(accountSearchSchema)
+  @ApiOperation({
+    summary: 'List the accounts of the instance, newest first',
+    description:
+      '`q` is the start of an email address; `access` keeps one access level. Each account has its verification and last sign-in dates and its sign-in methods.',
+  })
+  @ApiQueryParams(accountListQuerySchema)
   @ApiResponse({ status: 200, schema: ACCOUNT_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
-  async search(
-    @Query(new ZodValidationPipe(accountSearchSchema)) query: AccountSearchQuery,
-  ): Promise<AccountListResponse> {
-    const account = await this.findAccount.execute(query);
-    return { items: account ? [toAccountResponse(account)] : [] };
+  async list(
+    @Query(new ZodValidationPipe(accountListQuerySchema)) query: AccountListQuery,
+  ): Promise<AdminAccountListResponse> {
+    if (query.email !== undefined) {
+      const account = await this.findAccount.execute({ email: query.email });
+      return toAdminAccountListResponse({
+        items: account
+          ? [{ account, signInMethods: await this.listAccounts.signInMethodsOf(account.id) }]
+          : [],
+        next: null,
+      });
+    }
+    return toAdminAccountListResponse(
+      await this.listAccounts.execute({
+        query: query.q,
+        access: query.access,
+        before: query.cursor,
+        limit: query.limit,
+      }),
+    );
   }
 
   @Patch('accounts/:id')

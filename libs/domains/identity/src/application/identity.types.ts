@@ -105,9 +105,40 @@ export interface AccountRepository {
   findByEmail(email: string): Promise<Account | null>;
   findByIds(ids: string[]): Promise<Account[]>;
   signInMethods(accountId: string): Promise<SignInMethod[]>;
+  // The sign-in methods of several accounts (admin's accounts list).
+  signInMethodsOf(accountIds: string[]): Promise<Map<string, SignInMethod[]>>;
+  // Accounts newest first, for the admin (#216).
+  list(criteria: AccountListCriteria): Promise<Account[]>;
   save(account: Account): Promise<void>;
   // Removes an account whose email was never verified (an abandoned sign-up).
   deleteUnverified(accountId: string): Promise<void>;
+}
+
+export interface AccountListCriteria {
+  // Start of the (normalized) email address.
+  emailPrefix?: string;
+  access?: AccessLevel;
+  // Only accounts created before this one (its id), for the next page.
+  before?: string;
+  limit: number;
+}
+
+export interface ListAccountsInput {
+  query?: string;
+  access?: AccessLevel;
+  before?: string;
+  limit?: number;
+}
+
+export interface AccountListItem {
+  account: Account;
+  signInMethods: SignInMethod[];
+}
+
+export interface AccountPage {
+  items: AccountListItem[];
+  // Id to pass as `before` for the next page; null on the last one.
+  next: string | null;
 }
 
 export interface AttemptCounterRepository {

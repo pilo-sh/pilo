@@ -1,7 +1,10 @@
 import { toOpenApiSchema } from '@pilo/http';
+import { ID_PATTERN } from '@pilo/ids';
+import { ACCOUNT_LIST_LIMITS } from '../../application/identity.constants.js';
 import { z } from 'zod';
 import {
   ACCESS_LEVELS,
+  ID_PREFIXES,
   AVATAR_URL_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
   FIRST_NAME_MAX_LENGTH,
@@ -267,8 +270,51 @@ export const oauthProviderListResponseSchema = z.object({
   items: z.array(oauthProviderResponseSchema),
 });
 
-export const accountSearchSchema = z.strictObject({ email: emailSchema });
-export const accountListResponseSchema = z.object({ items: z.array(accountResponseSchema) });
+export const accountListQuerySchema = z.strictObject({
+  q: z.string().trim().min(1).max(EMAIL_MAX_LENGTH).optional().meta({
+    description: 'The start of an email address.',
+    example: 'ada@',
+  }),
+  email: emailSchema.optional().meta({
+    deprecated: true,
+    description: 'Deprecated: an exact address; use `q`.',
+  }),
+  access: z.enum(ACCESS_LEVELS).optional(),
+  cursor: z
+    .string()
+    .refine(
+      (id) => id.startsWith(`${ID_PREFIXES.user}_`) && ID_PATTERN.test(id),
+      'Expected an account id.',
+    )
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(ACCOUNT_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${ACCOUNT_LIST_LIMITS.default}.` }),
+});
+export const adminAccountResponseSchema = accountResponseSchema.extend({
+  emailVerifiedAt: z.iso
+    .datetime()
+    .nullable()
+    .meta({ description: 'When the address became verified; null before, or if unknown.' }),
+  lastSignedInAt: z.iso.datetime().nullable(),
+  signInMethods: z
+    .array(z.string())
+    .meta({ description: '`password` or an OAuth provider id.', example: ['password', 'google'] }),
+});
+export const accountListResponseSchema = z.object({
+  items: z.array(adminAccountResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+});
 export const changeAccessSchema = z.strictObject({ access: z.enum(ACCESS_LEVELS) });
 
 export const EMAIL_CHECK_OPENAPI = toOpenApiSchema(emailCheckSchema, 'input');

@@ -1893,6 +1893,32 @@ describe('Platform API', () => {
         .send({ access: 'GRANTED' })
         .expect(200);
       expect(granted.body.access).toBe('GRANTED');
+      expect(granted.body).not.toHaveProperty('lastSignedInAt');
+      // The accounts list (#216): by email prefix and access, with activity and methods.
+      const listed = await http()
+        .get('/v1/admin/accounts')
+        .query({ q: 'ADA@', access: 'GRANTED' })
+        .set(admin)
+        .expect(200);
+      expect(listed.body).toEqual({
+        items: [
+          expect.objectContaining({
+            id: account.id,
+            emailVerified: true,
+            emailVerifiedAt: expect.any(String),
+            lastSignedInAt: expect.any(String),
+            signInMethods: ['password'],
+          }),
+        ],
+        pageInfo: { nextCursor: null },
+      });
+      const waiting = await http()
+        .get('/v1/admin/accounts')
+        .query({ access: 'WAITLIST' })
+        .set(admin)
+        .expect(200);
+      expect(waiting.body.items).toEqual([]);
+      await http().get('/v1/admin/accounts').query({ cursor: 'org_x' }).set(admin).expect(400);
       await http()
         .patch('/v1/admin/accounts/usr_unknown')
         .set(admin)

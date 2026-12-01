@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type {
   accountListResponseSchema,
   accountResponseSchema,
-  accountSearchSchema,
+  accountListQuerySchema,
   changeAccessSchema,
   codeSentResponseSchema,
   completeOAuthSchema,
@@ -43,8 +43,8 @@ export type EmailCheckResponse = z.infer<typeof emailCheckResponseSchema>;
 export type CodeSentResponse = z.infer<typeof codeSentResponseSchema>;
 export type IdentitySettingsBody = z.output<typeof identitySettingsSchema>;
 export type IdentitySettingsResponse = z.infer<typeof identitySettingsResponseSchema>;
-export type AccountSearchQuery = z.output<typeof accountSearchSchema>;
-export type AccountListResponse = z.infer<typeof accountListResponseSchema>;
+export type AccountListQuery = z.output<typeof accountListQuerySchema>;
+export type AdminAccountListResponse = z.infer<typeof accountListResponseSchema>;
 export type ChangeAccessBody = z.output<typeof changeAccessSchema>;
 export type RequestPasswordResetBody = z.output<typeof requestPasswordResetSchema>;
 export type InspectPasswordResetBody = z.output<typeof inspectPasswordResetSchema>;

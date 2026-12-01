@@ -15,6 +15,9 @@ export interface AccountState {
   avatarUrl: string | null;
   locale: string;
   access: AccessLevel;
+  // When the address became verified; null before, or when it predates this field (#216).
+  emailVerifiedAt: Date | null;
+  lastSignedInAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

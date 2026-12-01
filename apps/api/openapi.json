@@ -6641,18 +6641,65 @@
     },
     "/v1/admin/accounts": {
       "get": {
-        "operationId": "IdentityAdminController_search",
+        "description": "`q` is the start of an email address; `access` keeps one access level. Each account has its verification and last sign-in dates and its sign-in methods.",
+        "operationId": "IdentityAdminController_list",
         "parameters": [
           {
-            "name": "email",
-            "required": true,
+            "name": "access",
+            "required": false,
             "in": "query",
             "schema": {
+              "type": "string",
+              "enum": [
+                "GRANTED",
+                "WAITLIST"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`pageInfo.nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "required": false,
+            "in": "query",
+            "description": "Deprecated: an exact address; use `q`.",
+            "schema": {
+              "deprecated": true,
               "type": "string",
               "maxLength": 254,
               "format": "email",
               "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
               "example": "ada@example.com"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "The start of an email address.",
+            "schema": {
+              "example": "ada@",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
             }
           }
         ],
@@ -6702,6 +6749,42 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "emailVerifiedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the address became verified; null before, or if unknown."
+                          },
+                          "lastSignedInAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "signInMethods": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "`password` or an OAuth provider id.",
+                            "example": [
+                              "password",
+                              "google"
+                            ]
                           }
                         },
                         "required": [
@@ -6712,14 +6795,34 @@
                           "avatarUrl",
                           "locale",
                           "access",
-                          "createdAt"
+                          "createdAt",
+                          "emailVerifiedAt",
+                          "lastSignedInAt",
+                          "signInMethods"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "pageInfo": {
+                      "type": "object",
+                      "properties": {
+                        "nextCursor": {
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "nextCursor"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "pageInfo"
                   ],
                   "additionalProperties": false
                 }
@@ -6848,7 +6951,7 @@
             ]
           }
         ],
-        "summary": "Find an account by email",
+        "summary": "List the accounts of the instance, newest first",
         "tags": [
           "Admin · Identity"
         ]

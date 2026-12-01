@@ -18,6 +18,7 @@ import type {
   IssuedSession,
   PasswordSignInResult,
   SessionInfo,
+  AccountListCriteria,
 } from './identity.types.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
@@ -57,6 +58,8 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       avatarUrl: null,
       locale: input.locale,
       access: input.access,
+      emailVerifiedAt: null,
+      lastSignedInAt: null,
       createdAt: this.now(),
       updatedAt: this.now(),
     });
@@ -79,7 +82,11 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     if (!account || this.codes.get(email) !== code) {
       return { status: 'invalid' };
     }
-    this.accounts.set(account.id, { ...account, emailVerified: true });
+    this.accounts.set(account.id, {
+      ...account,
+      emailVerified: true,
+      emailVerifiedAt: account.emailVerifiedAt ?? this.now(),
+    });
     return { status: 'verified', session: this.issue(account.id) };
   }
 
@@ -162,6 +169,8 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
         avatarUrl: null,
         locale,
         access: 'GRANTED',
+        emailVerifiedAt: this.now(),
+        lastSignedInAt: null,
         createdAt: this.now(),
         updatedAt: this.now(),
       };
@@ -193,6 +202,23 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return ['password'];
   }
 
+  async signInMethodsOf(accountIds: string[]) {
+    return new Map(accountIds.map((id) => [id, ['password'] as SignInMethod[]]));
+  }
+
+  async list(criteria: AccountListCriteria) {
+    return [...this.accounts.values()]
+      .filter(
+        (state) =>
+          (criteria.emailPrefix === undefined || state.email.startsWith(criteria.emailPrefix)) &&
+          (criteria.access === undefined || state.access === criteria.access) &&
+          (criteria.before === undefined || state.id < criteria.before),
+      )
+      .toSorted((a, b) => b.id.localeCompare(a.id))
+      .slice(0, criteria.limit)
+      .map((state) => Account.restore(state));
+  }
+
   async save(account: Account) {
     this.accounts.set(account.id, account.toState());
   }
@@ -206,6 +232,10 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     const token = `token_${this.sequence}`;
     const expiresAt = new Date(this.now().getTime() + 86_400_000);
     this.sessions.set(token, { sessionId: `ses_${this.sequence}`, accountId, expiresAt });
+    const account = this.accounts.get(accountId);
+    if (account) {
+      this.accounts.set(accountId, { ...account, lastSignedInAt: this.now() });
+    }
     return { token, expiresAt, accountId };
   }
 }
