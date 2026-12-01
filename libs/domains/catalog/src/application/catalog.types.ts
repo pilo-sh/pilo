@@ -492,3 +492,42 @@ export interface StartBillingSubscriptionInput {
   periodStart: Date;
   periodEnd: Date;
 }
+
+// A customer's commercial state for the admin organizations list (#189): subscribed to a paid
+// (billing-managed) offer, at risk (past due, or ending at its period end), or free.
+export type CustomerCommerceStatus = 'SUBSCRIBED' | 'AT_RISK' | 'FREE';
+
+export interface CustomerCommerce {
+  organizationId: string;
+  status: CustomerCommerceStatus;
+  // The offer of the primary group, from a live subscription, else an active purchase.
+  primaryOffer: { key: string; name: string } | null;
+}
+
+// The organizations of a status: these ones, or every organization but these ones (FREE).
+export interface CustomerCommerceScope {
+  organizationIds: string[];
+  exclude: boolean;
+}
+
+export interface PaidSubscriptionLine {
+  id: string;
+  organizationId: string;
+  endsAt: Date | null;
+}
+
+export interface PrimaryOfferLine {
+  organizationId: string;
+  key: string;
+  name: string;
+  origin: 'subscription' | 'purchase';
+  since: Date;
+}
+
+// Cross-organization reads for the admin organizations list, never row by row.
+export interface CustomerCommerceReader {
+  // Billing-managed subscriptions not ended at `now`, of these organizations (all if undefined).
+  paidSubscriptions(now: Date, organizationIds?: string[]): Promise<PaidSubscriptionLine[]>;
+  // Live subscriptions and active purchases of the primary group's offers.
+  primaryOffers(organizationIds: string[], now: Date): Promise<PrimaryOfferLine[]>;
+}

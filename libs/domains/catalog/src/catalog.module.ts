@@ -1,5 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
+import { DescribeCustomersCommerce } from './application/describe-customers-commerce.js';
+import { PostgresCustomerCommerceReader } from './infrastructure/postgres-customer-commerce.reader.js';
 import { AddPrice } from './application/add-price.js';
 import { BrowseCatalog } from './application/browse-catalog.js';
 import { CancelSubscription } from './application/cancel-subscription.js';
@@ -41,6 +43,7 @@ import {
   CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
+  CUSTOMER_COMMERCE_READER,
   CATALOG_PERSON_RESOLVER,
   CATALOG_SETTINGS_REPOSITORY,
   COMMERCE_STORE,
@@ -62,6 +65,7 @@ import type {
   CustomerDirectory,
   OrganizationDirectory,
   PaymentHealth,
+  CustomerCommerceReader,
   PersonResolver,
   PriceRepository,
 } from './application/catalog.types.js';
@@ -405,6 +409,17 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [COMMERCE_STORE, CommerceEngine],
     },
     {
+      provide: CUSTOMER_COMMERCE_READER,
+      useFactory: (db: Database) => new PostgresCustomerCommerceReader(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: DescribeCustomersCommerce,
+      useFactory: (reader: CustomerCommerceReader, payments: PaymentHealth) =>
+        new DescribeCustomersCommerce(reader, payments),
+      inject: [CUSTOMER_COMMERCE_READER, CATALOG_PAYMENT_HEALTH],
+    },
+    {
       provide: ListSalesSubscriptions,
       useFactory: (
         store: CommerceStore,
@@ -493,6 +508,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
   ],
   exports: [
+    DescribeCustomersCommerce,
     ListOrganizationAllocations,
     FindPrice,
     PrepareBillingChange,

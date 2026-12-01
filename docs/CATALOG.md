@@ -214,9 +214,20 @@ GET    /v1/admin/organizations/{id}/commerce        droits, abonnements, achats,
 GET    /v1/admin/sales/subscriptions                tous les abonnements de l'instance (liste Ventes)
 GET    /v1/admin/sales/purchases                    tous les achats de l'instance (liste Ventes)
 GET    /v1/admin/sales/checkouts                    tous les checkouts de l'instance (liste Ventes, billing : docs/BILLING.md)
+GET    /v1/admin/organizations?commerce=…           liste des clients avec leur état commercial (ci-dessous)
 GET    /v1/organizations/{id}/subscriptions         (session, billing.manage)
 GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 ```
+
+**État commercial de la liste des clients** (#189) : chaque organisation de `GET /v1/admin/organizations` porte `commerce`.
+- **`status`** :
+  - `SUBSCRIBED` : un abonnement payant (`management = BILLING`) non terminé ;
+  - `AT_RISK` : un abonnement payant en retard de paiement (billing) ou résilié en fin de période ; il l'emporte sur un autre abonnement sain ;
+  - `FREE` : aucun abonnement payant (offres gratuites et achats seuls compris).
+- **`primaryOffer`** : l'offre du groupe principal, d'un abonnement vivant, sinon de l'achat actif le plus récent. Calculée en lecture seule, sans le renouvellement paresseux de `GET …/commerce`.
+- **`mrr`** : le MRR actuel par devise, tiré du journal des revenus de billing (docs/BILLING.md § 5.8).
+- **Filtre** : `commerce=SUBSCRIBED|AT_RISK|FREE` garde un statut et se combine avec `q`. Les trois statuts sont exclusifs.
+- **Lectures** : catalog et billing lisent entre organisations ; organizations les reçoit par un bridge de `apps/api`.
 
 - La liste Ventes (`GET /v1/admin/sales/subscriptions`) montre chaque abonnement de l'instance, du plus récent au plus ancien, avec un statut exclusif : `ended` (y compris un abonnement résilié dont la fin est passée, avant que son renouvellement paresseux ne l'enregistre), `past_due` (renouvellement payé en échec, en période de grâce : lu dans billing), `ending` (résilié à la fin de sa période), `active`. Elle donne les comptes par statut pour la même offre et la même recherche, et la prochaine échéance d'un abonnement actif telle que son renouvellement paresseux la verrait. Les montants (MRR, attrition) viennent avec les analytics (#181).
 - La liste Ventes des achats (`GET /v1/admin/sales/purchases`) montre chaque achat, du plus récent au plus ancien, `completed` ou `refunded`, avec les comptes par statut et les achats des 30 derniers jours pour la même offre et la même recherche. Chaque achat dit sa gestion : `BILLING` quand il a été payé chez le prestataire (il porte son checkout en référence, son argent se rembourse chez le prestataire), `AUTONOMOUS` quand la console ou l'API l'a attribué (remboursé par `POST /v1/admin/purchases/{id}/refund`).

@@ -38,6 +38,10 @@ class FakeReader implements RevenueReader {
   async checkoutTotals() {
     return this.checkouts;
   }
+
+  async organizationMrr() {
+    return [];
+  }
 }
 
 const row = (

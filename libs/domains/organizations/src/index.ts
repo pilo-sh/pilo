@@ -3,6 +3,7 @@
 export {
   ACCESS_GRANTER,
   ACCOUNT_DIRECTORY,
+  ORGANIZATION_COMMERCE_DIRECTORY,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
 } from './application/organizations.constants.js';
@@ -12,6 +13,9 @@ export type {
   AccessRequestEmail,
   AccountDirectory,
   AccountProfile,
+  CommerceDirectory as OrganizationCommerceDirectory,
+  CommerceStatus as OrganizationCommerceStatus,
+  OrganizationCommerce,
   InvitationEmail,
   OrganizationNotifier,
   PersonResolver,

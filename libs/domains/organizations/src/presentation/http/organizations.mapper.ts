@@ -67,9 +67,9 @@ export function toAdminOrganizationListResponse(
   page: OrganizationPage,
 ): AdminOrganizationListResponse {
   return {
-    items: page.items.map(({ organization, owner, memberCount }) => {
+    items: page.items.map(({ organization, owner, memberCount, commerce }) => {
       const { id, kind, name, createdAt } = organization.toState();
-      return { id, kind, name, owner, memberCount, createdAt: createdAt.toISOString() };
+      return { id, kind, name, owner, memberCount, createdAt: createdAt.toISOString(), commerce };
     }),
     pageInfo: { nextCursor: page.next },
   };
