@@ -5,11 +5,13 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
+import type { RevenueEntryState } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { PostgresProviderConfigurationRepository } from './postgres-provider-configuration.repository.js';
+import { PostgresRevenueReader } from './postgres-revenue.reader.js';
 import { PostgresSalesStore } from './postgres-sales.store.js';
 import { PostgresWebhookEventRepository } from './postgres-webhook-event.repository.js';
 
@@ -40,6 +42,22 @@ describe('billing persistence', () => {
   });
   const db = drizzle({ client: restrictedPool });
   const configurations = new PostgresProviderConfigurationRepository(db);
+  // A checkout row of bpc_a (the analytics read their status, amount and date).
+  const insertCheckout = (
+    id: string,
+    status: string,
+    createdAt: Date,
+    amount: number,
+    organizationId = 'org_a',
+  ) =>
+    admin.pool.query(
+      `insert into billing_checkouts (id, organization_id, provider_configuration_id, account_id,
+         mode, catalog_price_id, offer_revision_id, offer_name, external_price_id, amount,
+         currency, quantity, status, created_at, updated_at)
+       values ($1, $5, 'bpc_a', 'usr_ada', 'payment', 'prc_pack', 'orv_pack_1', 'Pack',
+         'price_pack', $4, 'EUR', 1, $2, $3, $3)`,
+      [id, status, createdAt, amount, organizationId],
+    );
   const events = new PostgresWebhookEventRepository(db);
 
   beforeAll(async () => {
@@ -404,6 +422,130 @@ describe('billing persistence', () => {
     ]);
     // Tenant-owned: the restricted role sees nothing outside an organization's context.
     expect((await restrictedPool.query('select id from billing_revenue_entries')).rows).toEqual([]);
+  });
+
+  it('aggregates the revenue journal and the checkouts for the admin analytics', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const sales = new PostgresSalesStore(db);
+    const reader = new PostgresRevenueReader(db);
+    const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000);
+    const entry = (
+      id: string,
+      organizationId: string,
+      kind: RevenueEntryState['kind'],
+      fields: Partial<RevenueEntryState>,
+    ): RevenueEntryState => ({
+      id,
+      organizationId,
+      providerConfigurationId: 'bpc_a',
+      kind,
+      billingSubscriptionId: null,
+      billingPurchaseId: null,
+      currency: 'EUR',
+      collected: 0,
+      mrrChange: 0,
+      externalInvoiceId: null,
+      deduplicationKey: id,
+      occurredAt: now,
+      ...fields,
+    });
+    // A subscription and its paid checkout, long before the periods read.
+    const subscription = async (id: string, organizationId: string, cancelAtPeriodEnd: boolean) => {
+      await insertCheckout(`chk_${id}`, 'PAID', day(-100), 2900, organizationId);
+      await admin.pool.query(
+        `insert into billing_subscriptions (id, organization_id, checkout_id, provider_configuration_id,
+           external_subscription_id, status, current_period_start, current_period_end,
+           cancel_at_period_end, created_at, updated_at)
+         values ($1, $2, $3, 'bpc_a', $1, 'ACTIVE', now(), now(), $4, now(), now())`,
+        [id, organizationId, `chk_${id}`, cancelAtPeriodEnd],
+      );
+    };
+    await subscription('bsb_a', 'org_a', false);
+    await subscription('bsb_b', 'org_b', true);
+    await subscription('bsb_c', 'org_b', false);
+    await sales.forOrganization('org_a', (organization) =>
+      organization.recordRevenue([
+        entry('bre_1', 'org_a', 'SUBSCRIPTION_STARTED', {
+          billingSubscriptionId: 'bsb_a',
+          collected: 2900,
+          mrrChange: 2900,
+          occurredAt: day(-10),
+        }),
+        entry('bre_2', 'org_a', 'SUBSCRIPTION_CHANGED', {
+          billingSubscriptionId: 'bsb_a',
+          mrrChange: -900,
+          occurredAt: day(-1),
+        }),
+      ]),
+    );
+    await sales.forOrganization('org_b', (organization) =>
+      organization.recordRevenue([
+        entry('bre_3', 'org_b', 'SUBSCRIPTION_STARTED', {
+          billingSubscriptionId: 'bsb_b',
+          collected: 9900,
+          mrrChange: 9900,
+          occurredAt: day(-1),
+        }),
+        entry('bre_4', 'org_b', 'SUBSCRIPTION_STARTED', {
+          billingSubscriptionId: 'bsb_c',
+          currency: 'USD',
+          collected: 1000,
+          mrrChange: 1000,
+          occurredAt: day(-1),
+        }),
+        entry('bre_5', 'org_b', 'SUBSCRIPTION_ENDED', {
+          billingSubscriptionId: 'bsb_c',
+          currency: 'USD',
+          mrrChange: -1000,
+          occurredAt: day(0),
+        }),
+      ]),
+    );
+
+    await expect(reader.revenueBefore(day(-5))).resolves.toEqual([
+      { kind: 'SUBSCRIPTION_STARTED', currency: 'EUR', count: 1, mrrChange: 2900 },
+    ]);
+    const buckets = await reader.revenueBuckets(day(-5), day(1), 'day');
+    expect(buckets).toHaveLength(4);
+    expect(buckets).toContainEqual({
+      bucket: new Date('2026-10-04T00:00:00.000Z'),
+      kind: 'SUBSCRIPTION_CHANGED',
+      currency: 'EUR',
+      count: 1,
+      collected: 0,
+      mrrChange: -900,
+      mrrUp: 0,
+      mrrDown: 900,
+    });
+    expect(buckets).toContainEqual(
+      expect.objectContaining({
+        bucket: new Date('2026-10-05T00:00:00.000Z'),
+        kind: 'SUBSCRIPTION_ENDED',
+        currency: 'USD',
+        mrrDown: 1000,
+      }),
+    );
+    expect(
+      (await reader.revenueBuckets(day(-30), day(1), 'month')).map((row) => row.bucket),
+    ).toContainEqual(new Date('2026-10-01T00:00:00.000Z'));
+    // Paying now: org_a and org_b in EUR; org_b's USD subscription ended.
+    await expect(reader.payingOrganizations()).resolves.toEqual([{ currency: 'EUR', count: 2 }]);
+    // bsb_b ends at its period end: its MRR is at risk.
+    await expect(reader.mrrAtRisk()).resolves.toEqual([{ currency: 'EUR', amount: 9900 }]);
+
+    await insertCheckout('chk_1', 'PAID', day(-1), 2000);
+    await insertCheckout('chk_2', 'EXPIRED', day(-1), 9900);
+    await insertCheckout('chk_3', 'PAID', day(-8), 2000);
+    await insertCheckout('chk_4', 'PAID', day(-30), 2000);
+    const totals = await reader.checkoutTotals(day(-14), day(-7), day(1));
+    expect(totals).toHaveLength(3);
+    expect(totals).toEqual(
+      expect.arrayContaining([
+        { current: true, status: 'PAID', currency: 'EUR', count: 1, amount: 2000 },
+        { current: true, status: 'EXPIRED', currency: 'EUR', count: 1, amount: 9900 },
+        { current: false, status: 'PAID', currency: 'EUR', count: 1, amount: 2000 },
+      ]),
+    );
   });
 
   it('isolates billing customers per organization', async () => {

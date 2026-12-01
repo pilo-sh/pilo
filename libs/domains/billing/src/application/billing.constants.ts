@@ -55,6 +55,13 @@ export const BILLING_CUSTOMER_DIRECTORY = Symbol('BILLING_CUSTOMER_DIRECTORY');
 export const SALES_CHECKOUT_LIST_LIMITS = { default: 50, max: 100 } as const;
 export const SALES_ORGANIZATION_SEARCH_LIMIT = 100;
 export const SALES_STORE = Symbol('SALES_STORE');
+export const REVENUE_READER = Symbol('REVENUE_READER');
+
+// The admin analytics (#181): the periods it reads, compared with the previous period of the same
+// length; day buckets, month buckets over 12 months. Dates are UTC.
+export const ANALYTICS_PERIODS = ['today', '7d', '30d', '3m', '12m'] as const;
+export const ANALYTICS_PERIOD_DAYS = { today: 1, '7d': 7, '30d': 30, '3m': 90 } as const;
+export const ANALYTICS_MONTHS = 12;
 
 export const BILLING_PERMISSION = 'billing.manage';
 

@@ -19,8 +19,10 @@ import type {
   CatalogPlan,
   PlanChangeTiming,
   CancellationTiming,
+  RevenueEntryKind,
   RevenueEntryState,
 } from '../domain/billing.types.js';
+import type { ANALYTICS_PERIODS } from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
@@ -474,4 +476,101 @@ export interface SubscriptionInput {
 export interface SyncSubscriptionJob {
   providerConfigurationId: string;
   externalSubscriptionId: string;
+}
+
+export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];
+export type AnalyticsBucket = 'day' | 'month';
+
+// An amount in its own currency (minor units): amounts are never converted.
+export interface Money {
+  currency: string;
+  amount: number;
+}
+
+// The journal before a date, per kind and currency: what the analytics start from.
+export interface RevenueTotal {
+  kind: RevenueEntryKind;
+  currency: string;
+  count: number;
+  mrrChange: number;
+}
+
+// The journal of a bucket (a UTC day or month), per kind and currency.
+export interface RevenueBucketTotal extends RevenueTotal {
+  bucket: Date;
+  collected: number;
+  // MRR moves up and down, apart: expansion and contraction.
+  mrrUp: number;
+  mrrDown: number;
+}
+
+// Checkouts started within a range, per status and currency.
+export interface CheckoutTotal {
+  // Started in the current period (else in the previous one).
+  current: boolean;
+  status: CheckoutStatus;
+  currency: string;
+  count: number;
+  amount: number;
+}
+
+export interface RevenueReader {
+  revenueBefore(date: Date): Promise<RevenueTotal[]>;
+  revenueBuckets(from: Date, to: Date, bucket: AnalyticsBucket): Promise<RevenueBucketTotal[]>;
+  // Organizations with a paid subscription running now, per currency.
+  payingOrganizations(): Promise<{ currency: string; count: number }[]>;
+  // MRR of the subscriptions set to end at their period end, not ended yet.
+  mrrAtRisk(): Promise<Money[]>;
+  checkoutTotals(previousFrom: Date, from: Date, to: Date): Promise<CheckoutTotal[]>;
+}
+
+export interface Comparison<T> {
+  current: T;
+  previous: T;
+}
+
+export interface AnalyticsPoint {
+  start: Date;
+  // At the bucket's end.
+  mrr: Money[];
+  activeSubscriptions: number;
+  // Within the bucket.
+  revenue: Money[];
+  newSubscriptions: number;
+  churnedSubscriptions: number;
+}
+
+export interface Analytics {
+  period: AnalyticsPeriod;
+  from: Date;
+  to: Date;
+  previousFrom: Date;
+  bucket: AnalyticsBucket;
+  currencies: string[];
+  // At the end of the period (current) and at its start (previous).
+  mrr: Comparison<Money[]>;
+  // Now: MRR without the subscriptions set to end at their period end.
+  committedMrr: Money[];
+  // Now: MRR per organization with a paid subscription, per currency.
+  arpu: Money[];
+  revenue: Comparison<Money[]>;
+  mrrMovement: {
+    new: Money[];
+    expansion: Money[];
+    contraction: Money[];
+    churned: Money[];
+    net: Money[];
+  };
+  activeSubscriptions: Comparison<number>;
+  newSubscriptions: Comparison<number>;
+  canceledSubscriptions: Comparison<number>;
+  churnedSubscriptions: Comparison<number>;
+  // Churned during the period ÷ active at its start; null without any active.
+  churnRate: Comparison<number | null>;
+  checkoutsStarted: Comparison<number>;
+  checkoutsPaid: Comparison<number>;
+  checkoutConversion: Comparison<number | null>;
+  // The frozen amounts of expired checkouts.
+  notCollected: Comparison<Money[]>;
+  series: AnalyticsPoint[];
 }

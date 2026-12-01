@@ -31,7 +31,10 @@ import {
   ORGANIZATION_ID_EXAMPLE,
   PROVIDER_EXAMPLE,
 } from './billing.constants.js';
-import { SALES_CHECKOUT_LIST_LIMITS } from '../../application/billing.constants.js';
+import {
+  ANALYTICS_PERIODS,
+  SALES_CHECKOUT_LIST_LIMITS,
+} from '../../application/billing.constants.js';
 
 export const configureProviderSchema = z.strictObject({
   key: z.string().regex(CONFIGURATION_KEY_PATTERN).optional().meta({
@@ -328,6 +331,88 @@ export const salesCheckoutListResponseSchema = z.object({
     .meta({ description: 'For the same search, whatever the status filter.' }),
 });
 
+export const analyticsQuerySchema = z.strictObject({
+  period: z.enum(ANALYTICS_PERIODS).optional().meta({
+    description:
+      'Up to now, in whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months; default 30d.',
+  }),
+});
+
+const moneyListSchema = z
+  .array(
+    z.object({
+      currency: z.string().meta({ example: 'EUR' }),
+      amount: z.number().int().meta({ description: 'Minor units.' }),
+    }),
+  )
+  .meta({ description: 'One amount per currency, never converted.' });
+
+const comparison = <T extends z.ZodType>(schema: T) =>
+  z.object({ current: schema, previous: schema });
+
+export const analyticsResponseSchema = z.object({
+  period: z.enum(ANALYTICS_PERIODS),
+  from: z.iso.datetime(),
+  to: z.iso.datetime(),
+  previousFrom: z.iso
+    .datetime()
+    .meta({ description: 'Start of the previous period, which ends at `from`.' }),
+  bucket: z.enum(['day', 'month']),
+  currencies: z.array(z.string()).meta({ description: 'Every currency the instance sold in.' }),
+  mrr: comparison(moneyListSchema).meta({
+    description: 'Monthly recurring revenue at the end of the period, and at its start.',
+  }),
+  committedMrr: moneyListSchema.meta({
+    description: 'Now: MRR without the subscriptions set to end at their period end.',
+  }),
+  arpu: moneyListSchema.meta({
+    description: 'Now: MRR per organization with a paid subscription, per currency.',
+  }),
+  revenue: comparison(moneyListSchema).meta({
+    description: 'Collected: paid purchases, first periods and paid subscription invoices.',
+  }),
+  mrrMovement: z
+    .object({
+      new: moneyListSchema,
+      expansion: moneyListSchema,
+      contraction: moneyListSchema,
+      churned: moneyListSchema,
+      net: moneyListSchema,
+    })
+    .meta({ description: 'During the period: net = new + expansion − contraction − churned.' }),
+  activeSubscriptions: comparison(z.number().int()).meta({
+    description: 'Paid subscriptions started and not ended, at the end of each period.',
+  }),
+  newSubscriptions: comparison(z.number().int()),
+  canceledSubscriptions: comparison(z.number().int()).meta({
+    description: 'Cancellations asked: the subscription may run until its period ends.',
+  }),
+  churnedSubscriptions: comparison(z.number().int()).meta({
+    description: 'Ended during the period, whatever the reason.',
+  }),
+  churnRate: comparison(z.number().nullable()).meta({
+    description: 'Churned ÷ active at the start of the period; null without any.',
+  }),
+  checkoutsStarted: comparison(z.number().int()),
+  checkoutsPaid: comparison(z.number().int()),
+  checkoutConversion: comparison(z.number().nullable()).meta({
+    description: 'Paid ÷ started, for checkouts started in the period; null without any.',
+  }),
+  notCollected: comparison(moneyListSchema).meta({
+    description: 'The frozen amounts of the period’s expired checkouts.',
+  }),
+  series: z.array(
+    z.object({
+      start: z.iso.datetime().meta({ description: 'The UTC day or month.' }),
+      mrr: moneyListSchema.meta({ description: 'At the end of the bucket.' }),
+      activeSubscriptions: z.number().int(),
+      revenue: moneyListSchema,
+      newSubscriptions: z.number().int(),
+      churnedSubscriptions: z.number().int(),
+    }),
+  ),
+});
+
 export const CREATE_CHECKOUT_OPENAPI = toOpenApiSchema(createCheckoutSchema, 'input');
 export const CHECKOUT_RESPONSE_OPENAPI = toOpenApiSchema(checkoutResponseSchema);
 export const CONFIGURE_PROVIDER_OPENAPI = toOpenApiSchema(configureProviderSchema, 'input');
@@ -350,3 +435,4 @@ export const WEBHOOK_EVENT_LIST_OPENAPI = toOpenApiSchema(
 export const SALES_CHECKOUT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   salesCheckoutListResponseSchema,
 );
+export const ANALYTICS_RESPONSE_OPENAPI = toOpenApiSchema(analyticsResponseSchema);

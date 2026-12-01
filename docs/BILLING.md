@@ -269,7 +269,16 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - **MRR d'un plan** : le prix du catalogue × la quantité, ramené au mois : un prix mensuel compte tel quel, un prix annuel est divisé par 12, un prix tous les N mois par N. Le résultat est en unités mineures par mois, arrondi. Un abonnement en retard de paiement garde son MRR pendant sa grâce, jusqu'à sa fin.
 - **Devises** : chaque ligne porte sa devise ISO 4217 et aucun montant n'est converti.
 - **Hors journal** : les achats et abonnements attribués par l'admin sans paiement. Les remboursements chez le prestataire n'y sont pas encore, puisque billing ne les observe pas encore (§ 5.6) ; ils y entreront avec cette observation.
-- **Lecture** : la route de lecture des analytics vient dans une étape suivante.
+- **Lecture** : `GET /v1/admin/analytics?period=today|7d|30d|3m|12m` (domaine `billing`, `30d` par défaut) calcule les métriques de #181 à partir du journal et des checkouts.
+  - **Périodes** : en jours UTC entiers jusqu'à maintenant (aujourd'hui, 7, 30 ou 90 jours), ou en 12 mois UTC entiers. Chaque période est comparée à la précédente de même longueur.
+  - **MRR** : à la fin de la période et à son début. Le MRR engagé (sans les abonnements résiliés en fin de période) et l'ARPU (MRR ÷ organisations qui paient, par devise) sont donnés pour maintenant.
+  - **Mouvements de MRR** : nouveau, expansion, contraction, churné et net.
+  - **Abonnements** : actifs, nouveaux, résiliés et churnés, avec le taux de churn.
+  - **Encaissements**.
+  - **Checkouts** : démarrés, payés, conversion, et montant non encaissé des checkouts expirés.
+  - **Série** : par jour, ou par mois sur 12 mois.
+  - **Devises** : chaque montant est une liste `{ currency, amount }` sans conversion. `currencies` liste les devises de l'instance.
+  - **Agrégation** en base, jamais ligne par ligne.
 
 ## 6. Webhooks
 
