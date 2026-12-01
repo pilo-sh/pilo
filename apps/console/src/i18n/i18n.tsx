@@ -11,8 +11,35 @@ import en from './locales/en.json';
 import fr from './locales/fr.json';
 
 // The console's words, in English and French. Messages keep the Nuxt console's syntax: `{name}`
-// interpolates, "one | many" (or "zero | one | many") picks a form by count.
-const MESSAGES: Readonly<Record<ConsoleLocale, unknown>> = { en, fr };
+// interpolates, "one | many" (or "zero | one | many") picks a form by count. Each section adds
+// its own words beside its pages (pages/<section>/<section>.messages.<locale>.json), merged over
+// the shared files.
+const SECTION_MESSAGES = import.meta.glob<Record<string, unknown>>(
+  '../pages/*/*.messages.*.json',
+  { eager: true, import: 'default' },
+);
+
+function merge(base: unknown, extra: unknown): unknown {
+  if (!isObject(base) || !isObject(extra)) return extra;
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(extra)) merged[key] = merge(base[key], value);
+  return merged;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function withSections(locale: ConsoleLocale, base: unknown): unknown {
+  return Object.entries(SECTION_MESSAGES)
+    .filter(([path]) => path.endsWith(`.messages.${locale}.json`))
+    .reduce((messages, [, extra]) => merge(messages, extra), base);
+}
+
+const MESSAGES: Readonly<Record<ConsoleLocale, unknown>> = {
+  en: withSections('en', en),
+  fr: withSections('fr', fr),
+};
 
 function lookup(messages: unknown, key: string): string | undefined {
   let node: unknown = messages;
