@@ -216,7 +216,7 @@ const offerName = (one: SalesPurchase) =>
               </div>
             </td>
             <td class="px-3.5 py-3 text-right whitespace-nowrap">
-              {{ formatAmount(one.price, locale) }}
+              {{ formatAmount({ ...one.price, amount: one.price.amount * one.quantity }, locale) }}
             </td>
             <td class="px-3.5 py-3">
               <StatusPill
@@ -225,7 +225,8 @@ const offerName = (one: SalesPurchase) =>
               />
             </td>
             <td class="px-3.5 py-3 whitespace-nowrap text-muted-foreground">
-              {{ dateTime(one.purchasedAt) }}
+              <div>{{ dateTime(one.purchasedAt) }}</div>
+              <div class="text-xs">{{ t(`sales.purchases.origin.${one.management}`) }}</div>
             </td>
             <td class="px-3.5 py-3 text-right whitespace-nowrap">
               <button

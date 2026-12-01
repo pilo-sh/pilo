@@ -2046,7 +2046,7 @@
       "title": "Purchases",
       "lead": "Every one-time purchase on this instance, all organizations together.",
       "cards": {
-        "purchasedRecently": "Purchases · 30 days",
+        "purchasedRecently": "Purchased · 30 days",
         "completed": "Completed",
         "refunded": "Refunded"
       },
@@ -2072,7 +2072,11 @@
         "action": "Action"
       },
       "paidByProvider": "Refund at the payment provider",
-      "newestFirst": "Newest first."
+      "newestFirst": "Newest first.",
+      "origin": {
+        "AUTONOMOUS": "Recorded in the console",
+        "BILLING": "Paid at checkout"
+      }
     }
   }
 }

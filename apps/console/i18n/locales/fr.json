@@ -2046,7 +2046,7 @@
       "title": "Achats",
       "lead": "Tous les achats ponctuels de cette instance, toutes organisations confondues.",
       "cards": {
-        "purchasedRecently": "Achats · 30 jours",
+        "purchasedRecently": "Achetés · 30 jours",
         "completed": "Effectués",
         "refunded": "Remboursés"
       },
@@ -2072,7 +2072,11 @@
         "action": "Action"
       },
       "paidByProvider": "Remboursement chez le prestataire de paiement",
-      "newestFirst": "Les plus récents d’abord."
+      "newestFirst": "Les plus récents d’abord.",
+      "origin": {
+        "AUTONOMOUS": "Enregistré dans la console",
+        "BILLING": "Payé en ligne"
+      }
     }
   }
 }
