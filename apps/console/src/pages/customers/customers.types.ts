@@ -123,6 +123,10 @@ export interface CustomerSubscription {
   pendingChange: PendingChange | null;
   canceledAt: string | null;
   endsAt: string | null;
+  // What it brings each month (BILLING and not ended), else null.
+  mrr: { currency: string; amount: number } | null;
+  // The payment provider of a BILLING subscription ('stripe'), else null.
+  provider: string | null;
 }
 
 export type PurchaseStatus = 'completed' | 'refunded';
@@ -176,6 +180,8 @@ export interface OrganizationCommerce {
 // GET /v1/admin/organizations/{id}/credits.
 export interface OrganizationCredits {
   unitName: string;
+  // The next date grants still holding credits expire, and how many they hold then.
+  nextExpiry: { at: string; amount: number } | null;
   available: number;
   reserved: number;
   debt: number;
