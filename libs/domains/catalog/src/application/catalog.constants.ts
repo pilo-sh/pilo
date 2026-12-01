@@ -10,6 +10,15 @@ export const COMMERCE_STORE = Symbol('COMMERCE_STORE');
 // Ports implemented by apps/api with the identity and organizations domains.
 export const CATALOG_PERSON_RESOLVER = Symbol('CATALOG_PERSON_RESOLVER');
 export const CATALOG_ORGANIZATION_DIRECTORY = Symbol('CATALOG_ORGANIZATION_DIRECTORY');
+export const CATALOG_CUSTOMER_DIRECTORY = Symbol('CATALOG_CUSTOMER_DIRECTORY');
+export const CATALOG_PAYMENT_HEALTH = Symbol('CATALOG_PAYMENT_HEALTH');
+
+// The admin's Sales lists.
+export const SALES_LIST_LIMITS = { default: 50, max: 100 } as const;
+// A search names at most this many organizations; a broader one is refined by the admin.
+export const SALES_ORGANIZATION_SEARCH_LIMIT = 100;
+// « Ended » stat of the Sales list: ended within these last days.
+export const SALES_RECENT_DAYS = 30;
 
 // Permission of the organizations catalog needed to see subscriptions, purchases and
 // allocations.

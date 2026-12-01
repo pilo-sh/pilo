@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, exists, ilike, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, lt, sql } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
@@ -128,6 +128,9 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
             criteria.organizationId === undefined
               ? undefined
               : eq(organizations.id, criteria.organizationId),
+            criteria.organizationIds === undefined
+              ? undefined
+              : inArray(organizations.id, criteria.organizationIds),
             criteria.nameContains === undefined
               ? undefined
               : ilike(organizations.name, `%${escapeLike(criteria.nameContains)}%`),

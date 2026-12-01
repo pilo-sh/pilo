@@ -464,6 +464,6 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     },
   ],
   // Other domains reach memberships and roles through apps/api bridges.
-  exports: [GetOrganizationMembership, GetOrganizationMembers, ListRoles],
+  exports: [GetOrganizationMembership, GetOrganizationMembers, ListOrganizations, ListRoles],
 })
 export class OrganizationsModule {}

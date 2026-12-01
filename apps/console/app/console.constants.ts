@@ -14,9 +14,11 @@ import {
   Sparkles,
   UserCog,
   Users,
+  Wallet,
 } from '@lucide/vue';
 import type {
   LedgerKind,
+  SalesSubscriptionStatus,
   AccountAccess,
   AdminRole,
   ApiKeyExpiry,
@@ -76,6 +78,7 @@ export const CONSOLE_ROUTES: Readonly<Record<string, string>> = {
   customerOrganization: '/customers/organizations/:organization',
   customerOrganizationCredits: '/customers/organizations/:organization/credits',
   customerOrganizationLedger: '/customers/organizations/:organization/ledger',
+  salesSubscriptions: '/sales/subscriptions',
   offers: '/offers',
   offerNew: '/offers/new',
   offer: '/offers/:offer',
@@ -164,6 +167,7 @@ export const ADMIN_API = {
   accounts: '/v1/admin/accounts',
   organizations: '/v1/admin/organizations',
   subscriptions: '/v1/admin/subscriptions',
+  salesSubscriptions: '/v1/admin/sales/subscriptions',
   purchases: '/v1/admin/purchases',
   catalogPrices: '/v1/admin/catalog/prices',
   roles: '/v1/admin/roles',
@@ -385,6 +389,11 @@ export const CONSOLE_NAV: readonly NavEntryDefinition[] = [
       { id: 'customerOrganizations', route: 'customerOrganizations' },
       { id: 'accounts', route: 'accounts' },
     ],
+  },
+  {
+    id: 'sales',
+    icon: Wallet,
+    items: [{ id: 'salesSubscriptions', route: 'salesSubscriptions' }],
   },
   {
     id: 'offers',
@@ -837,6 +846,21 @@ export const RESERVATION_TTL_MAX_SECONDS = 7 * 86_400;
 export const DEBT_LIMIT_MAX = 1_000_000_000;
 // The units a reservation's duration is typed in, in seconds.
 export const DURATION_UNITS = { minutes: 60, hours: 3600, days: 86_400 } as const;
+
+// A subscription's status in the Sales list (libs/domains/catalog, SALES_SUBSCRIPTION_STATUSES), in
+// the order of its chips, and its pill.
+export const SALES_SUBSCRIPTION_STATUSES: readonly SalesSubscriptionStatus[] = [
+  'active',
+  'past_due',
+  'ending',
+  'ended',
+];
+export const SALES_SUBSCRIPTION_TONES: Readonly<Record<SalesSubscriptionStatus, StatusTone>> = {
+  active: 'success',
+  past_due: 'danger',
+  ending: 'warning',
+  ended: 'neutral',
+};
 
 // An account's access to the product (libs/domains/identity, ACCESS_LEVELS), and its pill.
 export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> = {

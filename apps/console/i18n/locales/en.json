@@ -22,7 +22,8 @@
       "offers": "Offers",
       "earlyAccess": "Early access",
       "contact": "Contact",
-      "settings": "Settings"
+      "settings": "Settings",
+      "sales": "Sales"
     },
     "groups": {
       "instance": "Instance",
@@ -50,7 +51,8 @@
       "accounts": "Accounts",
       "customerOrganizations": "Organizations",
       "earlyAccess": "Early access",
-      "contact": "Contact"
+      "contact": "Contact",
+      "salesSubscriptions": "Subscriptions"
     }
   },
   "overview": {
@@ -1984,5 +1986,45 @@
     "save": "Save",
     "saved": "Saved.",
     "unchanged": "Nothing changed."
+  },
+  "sales": {
+    "subscriptions": {
+      "title": "Subscriptions",
+      "lead": "Every subscription on this instance, all organizations together.",
+      "cards": {
+        "active": "Active",
+        "past_due": "Past due",
+        "ending": "Ending",
+        "endedRecently": "Ended · 30 days"
+      },
+      "statusFilter": "Filter by status",
+      "status": {
+        "all": "All",
+        "active": "Active",
+        "past_due": "Past due",
+        "ending": "Ending",
+        "ended": "Ended"
+      },
+      "offer": "Offer",
+      "allOffers": "All offers",
+      "search": "Search organization",
+      "find": "Search",
+      "searchInvalid": "Type an organization id, an email address or part of a name.",
+      "none": "No subscription yet. They appear here when an organization subscribes, from the console or through payments.",
+      "noMatch": "No subscription matches these filters.",
+      "columns": {
+        "organization": "Organization",
+        "offer": "Offer",
+        "price": "Price",
+        "status": "Status",
+        "started": "Started",
+        "horizon": "Renews or ends"
+      },
+      "renews": "Renews {date}",
+      "graceEnds": "Grace ends {date}",
+      "ends": "Ends {date}",
+      "ended": "Ended {date}",
+      "newestFirst": "Newest first."
+    }
   }
 }

@@ -32,8 +32,11 @@ import { AdvanceBillingSubscription } from './advance-billing-subscription.js';
 import { EndBillingSubscription } from './end-billing-subscription.js';
 import { PutOfferTranslation } from './put-offer-translation.js';
 import { RefundPurchase } from './refund-purchase.js';
+import { ListSalesSubscriptions } from './list-sales-subscriptions.js';
 import { Subscribe } from './subscribe.js';
 import {
+  InMemoryCustomers,
+  InMemoryPaymentHealth,
   InMemoryCatalogSettings,
   InMemoryCommerce,
   InMemoryGroups,
@@ -92,6 +95,8 @@ function setup() {
     hasAccess: false,
   });
   const engine = new CommerceEngine();
+  const customers = new InMemoryCustomers();
+  const payments = new InMemoryPaymentHealth();
   const deps = { offers, revisions, prices, store, engine, organizations, settings, clock };
   const describeCommerce = new DescribeOrganizationCommerce(store, engine, organizations, clock);
   return {
@@ -133,6 +138,17 @@ function setup() {
     migrate: new MigrateRevision(offers, revisions, store, engine, clock),
     describe: describeCommerce,
     mine: new GetMyOrganizationCommerce(organizations, organizations, describeCommerce),
+    organizations,
+    customers,
+    payments,
+    sales: new ListSalesSubscriptions(
+      store,
+      { offers, revisions, prices, groups, markets, settings },
+      engine,
+      customers,
+      payments,
+      clock,
+    ),
   };
 }
 
@@ -896,5 +912,89 @@ describe('access for the signed-in person', () => {
     await pro(context);
     context.offers.sold.add([...context.offers.rows.values()][0]!.id);
     await expect(context.deleteOffer.execute({ offerKey: 'PRO' })).rejects.toThrow(OfferInUseError);
+  });
+});
+
+// org_x active, org_y ending at its period end, org_z past due, org_w cancelled now.
+async function fourSubscriptions(context: Context) {
+  const prices = await pro(context);
+  const ids: Record<string, string> = {};
+  for (const organizationId of ['org_x', 'org_y', 'org_z', 'org_w']) {
+    context.organizations.organizations.add(organizationId);
+    context.customers.labelsById.set(organizationId, {
+      id: organizationId,
+      name: organizationId === 'org_x' ? 'Acme Studio' : organizationId,
+      ownerEmail: `${organizationId}@example.com`,
+    });
+    const { subscription } = await context.subscribe.execute({
+      organizationId,
+      offerKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    ids[organizationId] = subscription.id;
+  }
+  await context.cancel.execute({ subscriptionId: ids.org_y ?? '', effective: 'END_OF_PERIOD' });
+  await context.cancel.execute({ subscriptionId: ids.org_w ?? '', effective: 'IMMEDIATE' });
+  context.payments.entries.push({
+    subscriptionId: ids.org_z ?? '',
+    graceEndsAt: new Date('2026-02-15T00:00:00Z'),
+  });
+  return ids;
+}
+
+const statuses = (page: Awaited<ReturnType<ListSalesSubscriptions['execute']>>) =>
+  Object.fromEntries(page.items.map((item) => [item.organization.id, item.status]));
+
+describe('ListSalesSubscriptions', () => {
+  it('gives each subscription its Sales status, with counts per status', async () => {
+    const context = setup();
+    await fourSubscriptions(context);
+    const page = await context.sales.execute({});
+    expect(statuses(page)).toEqual({
+      org_x: 'active',
+      org_y: 'ending',
+      org_z: 'past_due',
+      org_w: 'ended',
+    });
+    expect(page.counts).toEqual({
+      active: 1,
+      past_due: 1,
+      ending: 1,
+      ended: 1,
+      endedRecently: 1,
+    });
+    const pastDue = await context.sales.execute({ status: 'past_due' });
+    expect(pastDue.items).toHaveLength(1);
+    expect(pastDue.items[0]).toMatchObject({
+      organization: { id: 'org_z', ownerEmail: 'org_z@example.com' },
+      graceEndsAt: new Date('2026-02-15T00:00:00Z'),
+      renewsAt: new Date('2026-02-12T00:00:00Z'),
+    });
+    // The counts ignore the status filter.
+    expect(pastDue.counts).toEqual(page.counts);
+  });
+
+  it('projects lazy renewals and ends', async () => {
+    const context = setup();
+    await fourSubscriptions(context);
+    context.travel(45);
+    const page = await context.sales.execute({});
+    expect(statuses(page)).toMatchObject({ org_x: 'active', org_y: 'ended' });
+    const active = page.items.find((item) => item.organization.id === 'org_x');
+    expect(active?.renewsAt).toEqual(new Date('2026-03-12T00:00:00Z'));
+    expect(page.counts).toMatchObject({ ended: 2, endedRecently: 1 });
+  });
+
+  it('filters by organization search and offer, and pages', async () => {
+    const context = setup();
+    await fourSubscriptions(context);
+    expect(statuses(await context.sales.execute({ query: 'acme' }))).toEqual({ org_x: 'active' });
+    expect((await context.sales.execute({ query: 'nobody' })).items).toEqual([]);
+    expect((await context.sales.execute({ offerKey: 'UNKNOWN' })).counts.active).toBe(0);
+    const first = await context.sales.execute({ limit: 3 });
+    expect(first.items).toHaveLength(3);
+    const second = await context.sales.execute({ limit: 3, before: first.next ?? undefined });
+    expect(second.items).toHaveLength(1);
+    expect(second.next).toBeNull();
   });
 });

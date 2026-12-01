@@ -365,6 +365,28 @@ export class CommerceEngine {
     };
   }
 
+  // When a live subscription renews next, as its lazy renewal would see it now (read only).
+  async nextRenewal(reader: CatalogReader, subscription: Subscription, now: Date): Promise<Date> {
+    const projected = Subscription.restore(subscription.toState());
+    if (projected.isBillingManaged) {
+      return projected.currentPeriodEnd;
+    }
+    const cadences = new Map<string, BillingCadence>();
+    // oxlint-disable no-await-in-loop
+    while (projected.currentPeriodEnd <= now) {
+      for (const priceId of [projected.priceId, projected.pendingChange?.priceId]) {
+        if (priceId && !cadences.has(priceId)) {
+          cadences.set(priceId, cadenceOf(await reader.price(priceId)));
+        }
+      }
+      if (!projected.advance((priceId) => cadences.get(priceId)!)) {
+        break;
+      }
+    }
+    // oxlint-enable no-await-in-loop
+    return projected.currentPeriodEnd;
+  }
+
   async purchaseView(reader: CatalogReader, purchase: Purchase): Promise<PurchaseView> {
     return {
       purchase,

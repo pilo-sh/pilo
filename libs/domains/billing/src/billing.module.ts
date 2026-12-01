@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
+import { Global, Module } from '@nestjs/common';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo-platform/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo-platform/jobs';
 import {
@@ -56,6 +57,8 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
 // wired here with factories. BILLING_CATALOG_PRICES and BILLING_CATALOG_SALES (catalog),
 // BILLING_PERSON_RESOLVER (identity) and BILLING_ORGANIZATION_DIRECTORY (organizations) are
 // provided by apps/api bridges.
+// Global: apps/api bridges read past due subscriptions for the catalog's Sales list.
+@Global()
 @Module({
   controllers: [
     BillingAdminController,
@@ -277,6 +280,12 @@ import { CheckoutsController } from './presentation/http/checkouts.controller.js
         JOB_QUEUE,
       ],
     },
+    {
+      provide: ListPastDueSubscriptions,
+      useFactory: (store: SalesStore) => new ListPastDueSubscriptions(store),
+      inject: [SALES_STORE],
+    },
   ],
+  exports: [ListPastDueSubscriptions],
 })
 export class BillingModule {}

@@ -5,6 +5,8 @@ import type {
   AccountDirectory,
   ListOrganizationsInput,
   OrganizationListCriteria,
+  OrganizationListing,
+  OrganizationOverview,
   OrganizationPage,
   OrganizationRepository,
 } from './organizations.types.js';
@@ -38,20 +40,34 @@ export class ListOrganizations {
       }
     }
     const listings = await this.organizations.list(criteria);
-    const page = listings.slice(0, limit);
+    return {
+      items: await this.withOwners(listings.slice(0, limit)),
+      next: listings.length > limit ? (listings[limit - 1]?.organization.id ?? null) : null,
+    };
+  }
+
+  // The organizations with these ids (not deleted), for other domains' admin lists.
+  async describe(organizationIds: string[]): Promise<OrganizationOverview[]> {
+    const ids = [...new Set(organizationIds)];
+    if (ids.length === 0) {
+      return [];
+    }
+    return this.withOwners(
+      await this.organizations.list({ organizationIds: ids, limit: ids.length }),
+    );
+  }
+
+  private async withOwners(page: OrganizationListing[]): Promise<OrganizationOverview[]> {
     const ownerIds = page.flatMap((listing) => listing.ownerAccountId ?? []);
     const emails = new Map(
       (await this.accounts.profiles(ownerIds)).map((profile) => [profile.accountId, profile.email]),
     );
-    return {
-      items: page.map(({ ownerAccountId, ...listing }) => {
-        const email = ownerAccountId ? emails.get(ownerAccountId) : undefined;
-        return {
-          ...listing,
-          owner: ownerAccountId && email ? { accountId: ownerAccountId, email } : null,
-        };
-      }),
-      next: listings.length > limit ? (page.at(-1)?.organization.id ?? null) : null,
-    };
+    return page.map(({ ownerAccountId, ...listing }) => {
+      const email = ownerAccountId ? emails.get(ownerAccountId) : undefined;
+      return {
+        ...listing,
+        owner: ownerAccountId && email ? { accountId: ownerAccountId, email } : null,
+      };
+    });
   }
 }

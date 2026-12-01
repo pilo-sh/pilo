@@ -1,10 +1,15 @@
 // Public API of the catalog domain: the module, the ports apps/api provides with the identity
 // and organizations domains, and the allocations and prices other domains read.
 export {
+  CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
+  CATALOG_PAYMENT_HEALTH,
   CATALOG_PERSON_RESOLVER,
 } from './application/catalog.constants.js';
 export type {
+  CustomerDirectory as CatalogCustomerDirectory,
+  OrganizationLabel as CatalogOrganizationLabel,
+  PaymentHealth as CatalogPaymentHealth,
   OrganizationDirectory as CatalogOrganizationDirectory,
   OrganizationMembership as CatalogOrganizationMembership,
   PersonResolver as CatalogPersonResolver,

@@ -251,6 +251,7 @@ export class InMemoryOrganizations implements OrganizationRepository {
           row.deletedAt === null &&
           (criteria.before === undefined || row.id < criteria.before) &&
           (criteria.organizationId === undefined || row.id === criteria.organizationId) &&
+          (criteria.organizationIds === undefined || criteria.organizationIds.includes(row.id)) &&
           (criteria.nameContains === undefined ||
             (row.name ?? '').toLowerCase().includes(criteria.nameContains.toLowerCase())) &&
           (criteria.ownerAccountId === undefined ||

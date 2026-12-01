@@ -1,4 +1,6 @@
+import { ID_PATTERN } from '@pilo-platform/ids';
 import { toOpenApiSchema } from '@pilo-platform/http';
+import { SALES_LIST_LIMITS } from '../../application/catalog.constants.js';
 import { z } from 'zod';
 import {
   ALLOCATION_CADENCES,
@@ -17,6 +19,8 @@ import {
   PRICE_INTERVALS,
   PRICE_TYPES,
   PURCHASE_STATUSES,
+  SALES_SUBSCRIPTION_STATUSES,
+  SUBSCRIPTION_ID_PREFIX,
   SUBSCRIPTION_MANAGEMENTS,
   SUBSCRIPTION_STATUSES,
   UNLIMITED,
@@ -455,6 +459,71 @@ export const commerceResponseSchema = z.object({
   allocations: z.array(allocationResponseSchema),
 });
 
+export const salesSubscriptionQuerySchema = z.strictObject({
+  status: z.enum(SALES_SUBSCRIPTION_STATUSES).optional(),
+  offer: z.string().min(1).max(64).optional().meta({ example: OFFER_KEY_EXAMPLE }),
+  q: z.string().trim().min(1).max(254).optional().meta({
+    description:
+      'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
+    example: 'acme',
+  }),
+  cursor: z
+    .string()
+    .refine(
+      (value) => value.startsWith(`${SUBSCRIPTION_ID_PREFIX}_`) && ID_PATTERN.test(value),
+      'Expected a subscription id.',
+    )
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(SALES_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${SALES_LIST_LIMITS.default}.` }),
+});
+
+export const salesOrganizationSchema = z.object({
+  id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+  name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
+  ownerEmail: z.string().nullable().meta({ description: 'null when the owner’s account is gone.' }),
+});
+
+export const salesSubscriptionResponseSchema = subscriptionResponseSchema
+  .omit({ organizationId: true, status: true })
+  .extend({
+    organization: salesOrganizationSchema,
+    status: z.enum(SALES_SUBSCRIPTION_STATUSES).meta({
+      description:
+        'ending: cancelled at the end of its period; past_due: a renewal payment failed, in its grace.',
+    }),
+    renewsAt: z.iso.datetime().nullable().meta({ description: 'Active or past due only.' }),
+    graceEndsAt: z.iso
+      .datetime()
+      .nullable()
+      .meta({ description: 'Past due only: when the grace after the failed payment ends.' }),
+  });
+
+export const salesSubscriptionListResponseSchema = z.object({
+  items: z.array(salesSubscriptionResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+  counts: z
+    .object({
+      active: z.number().int(),
+      past_due: z.number().int(),
+      ending: z.number().int(),
+      ended: z.number().int(),
+      endedRecently: z.number().int().meta({ description: 'Ended in the last 30 days.' }),
+    })
+    .meta({ description: 'For the same offer and search, whatever the status filter.' }),
+});
+
 export const CREATE_OFFER_OPENAPI = toOpenApiSchema(createOfferSchema, 'input');
 export const UPDATE_OFFER_OPENAPI = toOpenApiSchema(updateOfferSchema, 'input');
 export const PUBLISH_REVISION_OPENAPI = toOpenApiSchema(publishRevisionSchema, 'input');
@@ -472,6 +541,9 @@ export const PRICE_RESPONSE_OPENAPI = toOpenApiSchema(priceResultSchema);
 export const MIGRATION_RESPONSE_OPENAPI = toOpenApiSchema(migrationResultSchema);
 export const CATALOG_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(catalogSettingsResponseSchema);
 export const SUBSCRIPTION_RESPONSE_OPENAPI = toOpenApiSchema(subscriptionResponseSchema);
+export const SALES_SUBSCRIPTION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  salesSubscriptionListResponseSchema,
+);
 export const PURCHASE_RESPONSE_OPENAPI = toOpenApiSchema(purchaseResponseSchema);
 export const ENTITLEMENTS_RESPONSE_OPENAPI = toOpenApiSchema(entitlementsResponseSchema);
 export const SUBSCRIPTION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(subscriptionListResponseSchema);

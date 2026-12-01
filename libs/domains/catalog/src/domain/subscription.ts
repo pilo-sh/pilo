@@ -284,6 +284,11 @@ export class Subscription {
     return this.state.organizationId;
   }
 
+  // When a cancelled subscription ends (or ended); null while it renews.
+  get endsAt(): Date | null {
+    return this.state.endsAt;
+  }
+
   get offerId(): string {
     return this.state.offerId;
   }

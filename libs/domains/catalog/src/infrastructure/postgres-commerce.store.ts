@@ -1,11 +1,34 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  not,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
   withTenantContext,
 } from '@pilo-platform/database';
 import { generateId } from '@pilo-platform/ids';
-import type { CommerceStore, OrganizationCommerce } from '../application/catalog.types.js';
+import type {
+  CommerceStore,
+  OrganizationCommerce,
+  SubscriptionSalesCounts,
+  SubscriptionSalesCriteria,
+  SubscriptionSalesFilter,
+} from '../application/catalog.types.js';
+import type { SalesSubscriptionStatus } from '../domain/catalog.types.js';
+import type { Subscription } from '../domain/subscription.js';
 import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
 import { toAllocation, toPurchase, toSubscription, toSubscriptionRow } from './catalog.mapping.js';
 import { catalogAllocations, purchases, subscriptions } from './catalog.schema.js';
@@ -40,6 +63,49 @@ export class PostgresCommerceStore implements CommerceStore {
         .where(eq(subscriptions.id, subscriptionId)),
     );
     return row?.organizationId ?? null;
+  }
+
+  salesSubscriptions(criteria: SubscriptionSalesCriteria): Promise<Subscription[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(subscriptions)
+        .where(
+          and(
+            salesFilter(criteria),
+            criteria.status === undefined ? undefined : salesStatus(criteria)[criteria.status],
+            criteria.before === undefined ? undefined : lt(subscriptions.id, criteria.before),
+          ),
+        )
+        .orderBy(desc(subscriptions.id))
+        .limit(criteria.limit);
+      return rows.map(toSubscription);
+    });
+  }
+
+  salesSubscriptionCounts(
+    filter: SubscriptionSalesFilter,
+    recentSince: Date,
+  ): Promise<SubscriptionSalesCounts> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const status = salesStatus(filter);
+      const [row] = await tx
+        .select({
+          active: counted(status.active),
+          past_due: counted(status.past_due),
+          ending: counted(status.ending),
+          ended: counted(status.ended),
+          endedRecently: counted(
+            and(
+              status.ended,
+              gte(sql`coalesce(${subscriptions.endsAt}, ${subscriptions.updatedAt})`, recentSince),
+            ),
+          ),
+        })
+        .from(subscriptions)
+        .where(salesFilter(filter));
+      return row ?? { active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 };
+    });
   }
 
   async organizationOfPurchase(purchaseId: string): Promise<string | null> {
@@ -147,4 +213,42 @@ export class PostgresCommerceStore implements CommerceStore {
       },
     };
   }
+}
+
+// Rows matching a condition, counted in the same scan.
+function counted(condition: SQL | undefined) {
+  return sql<number>`(count(*) filter (where ${condition}))::int`;
+}
+
+// The offer and organizations a Sales list is restricted to.
+function salesFilter(filter: SubscriptionSalesFilter): SQL | undefined {
+  return and(
+    filter.offerId === undefined ? undefined : eq(subscriptions.offerId, filter.offerId),
+    filter.organizationIds === undefined
+      ? undefined
+      : filter.organizationIds.length === 0
+        ? sql`false`
+        : inArray(subscriptions.organizationId, filter.organizationIds),
+  );
+}
+
+// The Sales statuses, exclusive: ended (also a cancelled subscription past its end, before its
+// lazy renewal records it), then past due, ending, active.
+function salesStatus(
+  filter: SubscriptionSalesFilter,
+): Record<SalesSubscriptionStatus, SQL | undefined> {
+  const ended = or(
+    eq(subscriptions.status, 'ended'),
+    and(isNotNull(subscriptions.endsAt), lte(subscriptions.endsAt, filter.now)),
+  );
+  const pastDue =
+    filter.pastDueIds.length === 0 ? sql`false` : inArray(subscriptions.id, filter.pastDueIds);
+  const notEnded = not(ended ?? sql`false`);
+  const live = and(notEnded, not(pastDue));
+  return {
+    ended,
+    past_due: and(notEnded, pastDue),
+    ending: and(live, isNotNull(subscriptions.endsAt)),
+    active: and(live, isNull(subscriptions.endsAt)),
+  };
 }

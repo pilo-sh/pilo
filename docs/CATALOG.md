@@ -211,10 +211,12 @@ POST   /v1/admin/organizations/{id}/subscriptions   { offerKey, priceId, quantit
 PATCH  /v1/admin/subscriptions/{id}                 { offerKey?, priceId?, quantity?, effective? }
 POST   /v1/admin/subscriptions/{id}/cancel          { effective: "IMMEDIATE" | "END_OF_PERIOD" }
 GET    /v1/admin/organizations/{id}/commerce        droits, abonnements, achats, allocations en cours
+GET    /v1/admin/sales/subscriptions                tous les abonnements de l'instance (liste Ventes)
 GET    /v1/organizations/{id}/subscriptions         (session, billing.manage)
 GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 ```
 
+- La liste Ventes (`GET /v1/admin/sales/subscriptions`) montre chaque abonnement de l'instance, du plus récent au plus ancien, avec un statut exclusif : `ended` (y compris un abonnement résilié dont la fin est passée, avant que son renouvellement paresseux ne l'enregistre), `past_due` (renouvellement payé en échec, en période de grâce : lu dans billing), `ending` (résilié à la fin de sa période), `active`. Elle donne les comptes par statut pour la même offre et la même recherche, et la prochaine échéance d'un abonnement actif telle que son renouvellement paresseux la verrait. Les montants (MRR, attrition) viennent avec les analytics (#181).
 - Le prix d'un abonnement est récurrent ; souscrire une offre d'un groupe `SINGLE` où l'organisation a déjà une offre active est refusé (`GROUP_ALREADY_ACTIVE`) : on change l'offre existante.
 - `quantity` (1 par défaut) multiplie les `INCREMENT` et les allocations : un pack de 5 places souscrit 2 fois donne +10.
 - La période de l'abonnement suit l'**intervalle du prix** ; les allocations suivent leur propre cadence.
