@@ -73,6 +73,8 @@ class QueueRegistry {
           retryDelay: definition.retryDelaySeconds,
           retryBackoff: definition.retryBackoff,
           expireInSeconds: definition.expireInSeconds,
+          retentionSeconds: definition.retentionSeconds,
+          deleteAfterSeconds: definition.deleteAfterSeconds,
         })
         .catch((error: unknown) => {
           this.ensured.delete(definition.name);

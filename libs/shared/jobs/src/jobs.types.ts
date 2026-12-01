@@ -8,6 +8,11 @@ export interface JobDefinition<TData extends object> {
   retryDelaySeconds: number;
   retryBackoff: boolean;
   expireInSeconds: number;
+  // How long a job may wait (created or retrying) before pg-boss deletes it; pg-boss's default
+  // when absent (14 days).
+  retentionSeconds?: number;
+  // How long a finished job stays in the table; pg-boss's default when absent (7 days).
+  deleteAfterSeconds?: number;
   // Error classes whose messages are fixed by the code: a failed job keeps them in its stored
   // error; any other message is withheld (#70).
   trustedErrors?: readonly TrustedErrorClass[];

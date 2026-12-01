@@ -6,12 +6,14 @@ import { resolveTemplate } from './email-templates.js';
 import type {
   EmailSettingsRepository,
   EmailTemplateRepository,
+  EmailDeliveryJob,
   EmailTransport,
   OutgoingEmail,
 } from './notifications.types.js';
 
-// Worker side: renders with the current templates and settings, then sends. Throwing makes the
-// job retry (missing settings included: the admin may configure them meanwhile).
+// Worker side: opens the sealed email, renders it with the current templates and settings, then
+// sends. Throwing makes the job retry (missing settings included: the admin may configure them
+// meanwhile).
 export class DeliverEmail {
   constructor(
     private readonly settings: EmailSettingsRepository,
@@ -20,8 +22,9 @@ export class DeliverEmail {
     private readonly cipher: SecretCipher,
   ) {}
 
-  async execute(email: OutgoingEmail): Promise<void> {
-    const type = assertEmailType(email.type);
+  async execute(job: EmailDeliveryJob): Promise<void> {
+    const type = assertEmailType(job.type);
+    const email = JSON.parse(this.cipher.decrypt(job.sealed)) as Omit<OutgoingEmail, 'type'>;
     const settings = await this.settings.get();
     if (!settings) {
       throw new EmailNotConfiguredError();

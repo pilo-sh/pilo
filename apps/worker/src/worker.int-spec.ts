@@ -27,7 +27,10 @@ describe('worker', () => {
     poolMax: 1,
     role: 'producer',
   });
-  const queueEmail = new QueueEmail(new PgBossJobQueue(producerBoss));
+  const queueEmail = new QueueEmail(
+    new PgBossJobQueue(producerBoss),
+    new AesGcmSecretCipher(ENCRYPTION_KEY),
+  );
   let worker: INestApplicationContext;
 
   beforeAll(async () => {

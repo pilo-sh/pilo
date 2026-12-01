@@ -70,8 +70,8 @@ import { EmailAdminController } from './presentation/http/email-admin.controller
     },
     {
       provide: QueueEmail,
-      useFactory: (jobs: JobQueue) => new QueueEmail(jobs),
-      inject: [JOB_QUEUE],
+      useFactory: (jobs: JobQueue, cipher: SecretCipher) => new QueueEmail(jobs, cipher),
+      inject: [JOB_QUEUE, SECRET_CIPHER],
     },
   ],
   exports: [QueueEmail],
