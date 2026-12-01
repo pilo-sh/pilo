@@ -86,7 +86,11 @@ function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
     status?: number;
     data?: {
       code?: unknown;
-      details?: { fields?: ({ path?: unknown } | string)[]; reason?: unknown };
+      details?: {
+        fields?: ({ path?: unknown } | string)[];
+        reason?: unknown;
+        permissions?: unknown;
+      };
     };
   };
   // A validation error names its fields as `{ path }`; PRICE_MISMATCH names them as strings.
@@ -99,5 +103,12 @@ function failureOf(error: unknown): ApiOutcome<never> & { ok: false } {
     code: typeof data?.code === 'string' ? data.code : undefined,
     fields,
     ...(typeof data?.details?.reason === 'string' ? { reason: data.details.reason } : {}),
+    ...(Array.isArray(data?.details?.permissions)
+      ? {
+          permissions: data.details.permissions.filter(
+            (permission): permission is string => typeof permission === 'string',
+          ),
+        }
+      : {}),
   };
 }

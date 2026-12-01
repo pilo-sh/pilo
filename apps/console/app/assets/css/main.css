@@ -13,3 +13,12 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/* Charts in the dark theme: the brand scale's dark steps vanish on the dark card, so the console
+   uses the lighter greys of the Figma « Console » overrides (contrast 10.7 and 4.8 on the card).
+   Kept here, not in the generated theme, so that regenerating it keeps them. */
+[data-theme='dark'],
+.theme-dark {
+  --chart-1: #e6e6e4;
+  --chart-2: #9a9a9a;
+}

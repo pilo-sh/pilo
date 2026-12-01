@@ -238,7 +238,9 @@
     "profileTaken": "This profile is already in the list.",
     "profileNotFound": "This profile is no longer in the list.",
     "topicTaken": "This topic is already in the list.",
-    "topicNotFound": "This topic is no longer in the list."
+    "topicNotFound": "This topic is no longer in the list.",
+    "paymentConfigurationActive": "Disconnect this account before retiring it.",
+    "paymentConfigurationInUse": "Customers still use this account: retire it once their subscriptions and checkouts end."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -719,50 +721,48 @@
     "connected": "Connected",
     "notConnected": "Not connected",
     "connect": "Connect {provider}",
-    "switch": "Switch account",
     "modes": {
       "PAYMENT_PROCESSOR": "Payment processor: you are the seller, {provider} takes the payments.",
       "MERCHANT_OF_RECORD": "Merchant of record: {provider} sells on your behalf and handles the taxes."
     },
-    "connection": "Connection",
     "account": "{provider} account",
     "webhook": "Webhook address",
     "copy": "Copy",
     "copied": "Copied",
-    "secrets": "Secrets",
+    "secrets": "{provider} key",
     "secretsStored": "Stored, never shown",
-    "switchNote": "Switching account creates a new connection for new payments. Customers who already pay keep their current one. To change a secret, switch to a new connection with the new secrets.",
     "sheet": {
       "title": "Connect {provider}",
-      "switchTitle": "Switch {provider} account",
-      "lead": "Three steps. Secrets are sent once and never shown again.",
+      "lead": "Sent once, never shown again.",
       "close": "Close",
-      "nameStep": "Name this connection",
-      "key": "Connection name",
-      "keyHint": "Lower case, part of the webhook address. It cannot change.",
-      "keyHolder": "name",
-      "webhookStep": "Add a webhook endpoint in {provider}",
-      "webhookHint": "The address of this instance as you reach it: use the one your apps use if it differs.",
-      "secretsStep": "Paste the secrets",
       "apiSecret": "Secret key",
       "webhookSecret": "Webhook signing secret",
-      "rejected": "{provider} refused this secret key",
+      "rejected": "{provider} refused this key",
       "rejectedLead": "Check it was copied whole and belongs to the right account.",
       "cancel": "Cancel",
-      "submit": "Check and connect"
+      "submit": "Check and connect",
+      "replaceTitle": "Replace the {provider} key",
+      "advanced": "Advanced",
+      "baseUrl": "Webhook base URL",
+      "baseUrlHint": "{provider} sends payment events here. Prefilled with this console's address: change it if your apps reach the API on another host.",
+      "manual": "Enter the webhook signing secret myself",
+      "manualHint": "For an instance {provider} cannot reach, such as localhost. The instance then creates no endpoint in {provider}.",
+      "insufficient": "This key is missing permissions",
+      "insufficientLead": "Add these to the restricted key in {provider}, then check again:",
+      "urlRejected": "{provider} can't send events to this address",
+      "urlRejectedLead": "{provider} refused the webhook base URL, usually because it is not reachable from the internet. Use a public address, or turn on « Enter the webhook signing secret myself » above."
     },
     "providers": {
       "stripe": {
-        "webhookWhere": "In Stripe › Developers › Webhooks, add an endpoint with this address:",
-        "apiSecretHint": "Stripe › Developers › API keys. A restricted key works.",
-        "apiSecretHolder": "sk_live_…",
-        "webhookSecretHint": "Shown by Stripe once the endpoint of step 2 exists.",
-        "webhookSecretHolder": "whsec_…"
+        "apiSecretHint": "In Stripe › Developers › API keys, create a restricted key with the permissions listed in the documentation.",
+        "apiSecretHolder": "rk_live_…",
+        "webhookSecretHint": "Shown by stripe listen, or by Stripe on the endpoint you created.",
+        "webhookSecretHolder": "whsec_…",
+        "apiSecret": "Restricted key"
       },
       "default": {
-        "webhookWhere": "In your {provider} account, add a webhook endpoint with this address:",
         "apiSecretHint": "Your secret API key at {provider}.",
-        "webhookSecretHint": "Shown by {provider} once the endpoint of step 2 exists."
+        "webhookSecretHint": "Shown by {provider} on the endpoint you created."
       }
     },
     "prices": {
@@ -861,6 +861,71 @@
       },
       "save": "Save",
       "saved": "Saved."
+    },
+    "replace": "Replace key",
+    "replaceNote": "Replacing the key with one from another {provider} account changes where new payments go. Customers who already pay keep their current account.",
+    "mode": "Mode",
+    "live": "Live",
+    "test": "Test",
+    "webhookEndpoint": "Webhook endpoint",
+    "webhookSources": {
+      "CREATED": "Created in {provider} by this instance",
+      "MANUAL": "Signing secret entered by hand"
+    },
+    "permissions": {
+      "account": "Account",
+      "prices": "Prices",
+      "customers": "Customers",
+      "checkout_sessions": "Checkout sessions",
+      "subscriptions": "Subscriptions",
+      "subscription_schedules": "Subscription schedules",
+      "customer_portal": "Customer portal",
+      "webhook_endpoints": "Webhook endpoints"
+    },
+    "access": {
+      "read": "{permission} (read)",
+      "write": "{permission} (write)"
+    },
+    "disconnect": {
+      "action": "Disconnect",
+      "title": "Disconnect {provider}?",
+      "stops": "New payments stop: checkouts are refused until {provider} is connected again.",
+      "keeps": "Customers who already pay keep their subscription on this {provider} account. Renewals, plan changes, cancellations and the customer portal keep working, so the key and the webhook endpoint stay.",
+      "cancel": "Cancel",
+      "submit": "Disconnect"
+    },
+    "previous": {
+      "title": "Previous connections",
+      "lead": "{provider} accounts this instance used before. A connection can be retired once no subscription or checkout uses it any more: the instance then deletes its webhook endpoint and forgets the key.",
+      "account": "Account",
+      "mode": "Mode",
+      "status": "Status",
+      "usedBy": "Still used by",
+      "disconnected": "Disconnected",
+      "actions": "Actions",
+      "state": {
+        "DISCONNECTED": "Disconnected",
+        "RETIRED": "Retired"
+      },
+      "subscriptions": "{count} subscription | {count} subscriptions",
+      "checkouts": "{count} checkout | {count} checkouts",
+      "retireLater": "Retire once they end",
+      "nothing": "Nothing",
+      "retiredOn": "{date} · retired {retired}"
+    },
+    "retire": {
+      "action": "Retire",
+      "title": "Retire {account}?",
+      "whatCreated": "This instance deletes its webhook endpoint in {provider} and forgets the key of {id}. Nothing uses this connection any more.",
+      "whatManual": "This instance forgets the key of {id}. Nothing uses this connection any more.",
+      "undone": "This cannot be undone. To use this {provider} account again, connect it with a new key.",
+      "inUse": "Still used by {usage}: retire it once they end.",
+      "cancel": "Cancel",
+      "submit": "Retire",
+      "done": "Connection retired",
+      "leftTitle": "{account} is retired. One step is left in {provider}.",
+      "leftLead": "The key had already been revoked in {provider}, so this instance could not delete its webhook endpoint. Delete it yourself in {provider} › Developers › Webhooks:",
+      "dismiss": "Dismiss"
     }
   },
   "memberRoles": {
