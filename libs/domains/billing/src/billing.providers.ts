@@ -1,3 +1,5 @@
+import { BILLING_EVENT_WRITER } from './infrastructure/billing.constants.js';
+import type { BillingEventWriter } from './infrastructure/billing.types.js';
 import type { Provider } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
@@ -46,8 +48,8 @@ export function billingInfrastructureProviders(): Provider[] {
     },
     {
       provide: SALES_STORE,
-      useFactory: (db: Database) => new PostgresSalesStore(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: BillingEventWriter) => new PostgresSalesStore(db, events),
+      inject: [DATABASE, BILLING_EVENT_WRITER],
     },
     {
       provide: BILLING_PROVIDERS_REGISTRY,

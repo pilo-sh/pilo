@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
+  BILLING_EVENT_WRITER,
   BILLING_CATALOG_FULFILMENT,
   BILLING_CATALOG_PRICES,
   type BillingCatalogFulfilment,
@@ -44,7 +45,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 import { CatalogBillingPrices } from './bridges/catalog-billing-prices.js';
-import { WebhooksCatalogEvents } from './bridges/webhooks-catalog-events.js';
+import { WebhooksDomainEvents } from './bridges/webhooks-domain-events.js';
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
 // The tests' main key holds every runtime scope; the negative suite narrows it.
@@ -4568,12 +4569,21 @@ describe('Platform API', () => {
             useFactory: (findPrice: FindPrice) => new CatalogBillingPrices(findPrice),
             inject: [FindPrice],
           },
+          { provide: PostgresWebhookOutbox, useFactory: () => new PostgresWebhookOutbox() },
           {
-            provide: CATALOG_EVENT_WRITER,
-            useFactory: () => new WebhooksCatalogEvents(new PostgresWebhookOutbox()),
+            provide: WebhooksDomainEvents,
+            useFactory: (outbox: PostgresWebhookOutbox) => new WebhooksDomainEvents(outbox),
+            inject: [PostgresWebhookOutbox],
           },
+          { provide: CATALOG_EVENT_WRITER, useExisting: WebhooksDomainEvents },
+          { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },
         ],
-        exports: [BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES, CATALOG_EVENT_WRITER],
+        exports: [
+          BILLING_CATALOG_FULFILMENT,
+          BILLING_CATALOG_PRICES,
+          CATALOG_EVENT_WRITER,
+          BILLING_EVENT_WRITER,
+        ],
       })
       // oxlint-disable-next-line typescript/no-extraneous-class
       class TestWorkerBridges {}
@@ -4965,6 +4975,32 @@ describe('Platform API', () => {
           ['SUBSCRIPTION_ENDED', 'EUR', 0, -2900],
         ].toSorted(),
       );
+      // Billing reports what only it sees, once each whatever the replays (ADR-018): the failed
+      // renewal and the cancellation asked at the provider.
+      const { rows: billingEvents } = await pool.query(
+        `select type, data from webhook_events
+         where data->>'organizationId' = $1 and type in ('subscription.past_due', 'subscription.canceled')
+         order by type desc`,
+        [z.organizationId],
+      );
+      expect(billingEvents).toEqual([
+        {
+          type: 'subscription.past_due',
+          data: expect.objectContaining({
+            subscriptionId: expect.any(String),
+            management: 'BILLING',
+            status: 'past_due',
+          }),
+        },
+        {
+          type: 'subscription.canceled',
+          data: expect.objectContaining({
+            management: 'BILLING',
+            status: 'canceled',
+            endsAt: new Date(unix(second.end) * 1000).toISOString(),
+          }),
+        },
+      ]);
       expect(await commerceInAdminList(z.organizationId, 'FREE')).toMatchObject({
         status: 'FREE',
         mrr: [],

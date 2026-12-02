@@ -95,3 +95,12 @@ export const NO_SUBSCRIPTION_EFFECTS: Readonly<SubscriptionEffects> = {
   pastDue: false,
   recovered: false,
 };
+
+// What billing tells the customer's systems, because only billing sees it (ADR-018 § 2): a failed
+// renewal, a cancellation asked at the provider, and a checkout that expired. The catalog reports
+// everything else about subscriptions and purchases.
+export const BILLING_OUTBOUND_EVENT_TYPES = [
+  'subscription.past_due',
+  'subscription.canceled',
+  'checkout.expired',
+] as const;

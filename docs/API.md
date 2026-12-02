@@ -273,11 +273,14 @@ Platform sends events to the HTTPS endpoints an admin registers (`/v1/admin/webh
   - `subscription.started`: a subscription was created.
   - `subscription.renewed`: it entered a new period (one event even when several periods passed).
   - `subscription.changed`: its product, revision, price or quantity changed; `data.previous` holds the former `productId`, `revisionId`, `priceId` and `quantity`. A change applied at a renewal sends both events.
-  - `subscription.canceled`: it was canceled and runs until `endsAt`.
+  - `subscription.canceled`: it was canceled and runs until `endsAt` (a subscription paid through a provider: from billing, below).
   - `subscription.ended`: it ended (at once, at the end of a canceled period, or replaced by another plan).
 - **Purchases**. `data`: `purchaseId`, `organizationId`, `productId`, `revisionId`, `priceId`, `quantity`, `status` (`completed`, `refunded`), `purchasedAt`, `refundedAt`.
   - `purchase.completed`, `purchase.refunded`.
-- `subscription.past_due` and `checkout.expired` come from billing (#186).
+- **From billing**, for subscriptions paid through a provider (`management: BILLING`). `data`: `subscriptionId` (the catalog's), `organizationId`, `priceId`, `quantity`, `management`, `status`, `currentPeriodStart`, `currentPeriodEnd`; no `productId` or `revisionId`, read the subscription from the API.
+  - `subscription.past_due`: a renewal failed; the provider retries during the grace period (`status: past_due`).
+  - `subscription.canceled`: the cancellation was asked at the provider; it runs until `endsAt` (also `canceledAt`). The end itself is `subscription.ended`, from the catalog.
+- **Checkouts**. `checkout.expired`: a checkout was not paid in time. `data`: `checkoutId`, `organizationId`, `accountId` (who opened it), `mode` (`payment`, `subscription`), `revisionId`, `priceId`, `quantity`, `amount` (minor units, whole quantity), `currency`, `createdAt`.
 - **Delivery log** (admin, kept 30 days): `GET /v1/admin/webhooks/endpoints/{id}/deliveries` lists an endpoint's deliveries, newest first (`status`, `cursor`, `limit`), each with its latest attempt; `GET /v1/admin/webhooks/deliveries/{id}` adds the body sent and every attempt (time, HTTP status or error class, duration; never the response body).
 - **Resend**: `POST /v1/admin/webhooks/deliveries/{id}/resend` sends one delivery again once it has succeeded or failed (`409 WEBHOOK_DELIVERY_PENDING` while it is being tried); `POST /v1/admin/webhooks/endpoints/{id}/resend-failed` with `{ "from", "to" }` sends again the endpoint's failed deliveries created in that period. Both need the endpoint on (`409 WEBHOOK_ENDPOINT_DISABLED`), keep the event id (`webhook-id`) and restart the retry schedule.
 

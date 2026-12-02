@@ -1,7 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { CATALOG_EVENT_WRITER } from '@pilo/catalog';
 import { PostgresWebhookOutbox } from '@pilo/webhooks';
-import { BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES } from '@pilo/billing';
+import {
+  BILLING_CATALOG_FULFILMENT,
+  BILLING_CATALOG_PRICES,
+  BILLING_EVENT_WRITER,
+} from '@pilo/billing';
 import {
   AdvanceBillingSubscription,
   ChangeBillingSubscription,
@@ -12,17 +16,21 @@ import {
 } from '@pilo/catalog';
 import { CatalogBillingFulfilment } from './catalog-billing-fulfilment.js';
 import { CatalogBillingPrices } from './catalog-billing-prices.js';
-import { WebhooksCatalogEvents } from './webhooks-catalog-events.js';
+import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 
 // Cross-domain ports of the worker's domains (docs/ARCHITECTURE.md → Dependency rules), like the
 // API's bridges: domains never import each other.
 @Global()
 @Module({
   providers: [
+    { provide: PostgresWebhookOutbox, useFactory: () => new PostgresWebhookOutbox() },
     {
-      provide: CATALOG_EVENT_WRITER,
-      useFactory: () => new WebhooksCatalogEvents(new PostgresWebhookOutbox()),
+      provide: WebhooksDomainEvents,
+      useFactory: (outbox: PostgresWebhookOutbox) => new WebhooksDomainEvents(outbox),
+      inject: [PostgresWebhookOutbox],
     },
+    { provide: CATALOG_EVENT_WRITER, useExisting: WebhooksDomainEvents },
+    { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },
     {
       provide: BILLING_CATALOG_FULFILMENT,
       useFactory: (

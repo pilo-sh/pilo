@@ -12,8 +12,9 @@ import { BillingSubscription } from '../domain/billing-subscription.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import type { BillingCustomerState } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
+import { billingSubscriptionEvents, checkoutEvents } from '../domain/outbound-events.js';
 import { SALES_LOCK_NAMESPACE } from './billing.constants.js';
-import type { BillingSubscriptionRow } from './billing.types.js';
+import type { BillingEventWriter, BillingSubscriptionRow } from './billing.types.js';
 import {
   billingCheckouts,
   billingCustomers,
@@ -23,8 +24,14 @@ import {
   billingSubscriptions,
 } from './billing.schema.js';
 
+// Saving a checkout or a subscription also writes the events its transition reports, in the
+// same transaction (ADR-018 § 3).
 export class PostgresSalesStore implements SalesStore {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly events: BillingEventWriter,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
 
   // Organization context, and a transaction-scoped advisory lock on the organization's sales.
   forOrganization<T>(
@@ -186,7 +193,14 @@ export class PostgresSalesStore implements SalesStore {
       },
       saveCheckout: async (checkout) => {
         const { id, ...state } = checkout.toState();
+        const [before] = await tx
+          .select()
+          .from(billingCheckouts)
+          .where(eq(billingCheckouts.id, id));
         await tx.update(billingCheckouts).set(state).where(eq(billingCheckouts.id, id));
+        if (before) {
+          await this.events.record(tx, checkoutEvents(before, checkout.toState(), this.clock()));
+        }
       },
       findCheckout: async (id) => {
         const [row] = await tx
@@ -269,7 +283,21 @@ export class PostgresSalesStore implements SalesStore {
       },
       saveSubscription: async (subscription) => {
         const { id, ...row } = toSubscriptionRow(subscription);
+        const [before] = await tx
+          .select()
+          .from(billingSubscriptions)
+          .where(eq(billingSubscriptions.id, id));
         await tx.update(billingSubscriptions).set(row).where(eq(billingSubscriptions.id, id));
+        if (before) {
+          await this.events.record(
+            tx,
+            billingSubscriptionEvents(
+              toBillingSubscription(before).toState(),
+              subscription.toState(),
+              this.clock(),
+            ),
+          );
+        }
       },
       insertAction: async (action) => {
         const inserted = await tx

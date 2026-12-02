@@ -41,3 +41,5 @@ export const TENANT_SETTING_NAMES = {
 export const CROSS_TENANT_VALUE = 'on';
 // Serializes one organization's sales (checkout, payment, purchase).
 export const SALES_LOCK_NAMESPACE = 'billing:';
+
+export const BILLING_EVENT_WRITER = Symbol('BILLING_EVENT_WRITER');
