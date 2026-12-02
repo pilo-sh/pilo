@@ -205,24 +205,24 @@ curl -s -X PUT localhost:3000/v1/admin/projects/settings -H "$ADMIN" -H 'content
   -d '{"defaultVisibility":"organization","invitationUrlTemplate":"http://localhost:3001/project-invitations?token={token}","accessRequestUrlTemplate":"http://localhost:3001/p/{projectId}/access-requests/{requestId}"}'
 ```
 
-The catalog starts empty: create a group, offers, prices and descriptions, then attribute them (no payment):
+The catalog starts empty: create a group, products, prices and descriptions, then attribute them (no payment):
 
 ```bash
 curl -s -X POST localhost:3000/v1/admin/catalog/groups -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"key":"main","name":"Main plan","selection":"SINGLE"}'
 curl -s -X PUT localhost:3000/v1/admin/catalog/settings -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"primaryGroupKey":"main","defaultLocale":"fr-FR","supportedLocales":["fr-FR","en-US"]}'
-curl -s -X POST localhost:3000/v1/admin/catalog/offers -H "$ADMIN" -H 'content-type: application/json' \
+curl -s -X POST localhost:3000/v1/admin/catalog/products -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"key":"FREE","kind":"plan","name":"Free","groupKey":"main","entitlements":[{"key":"projects.max","type":"limit","value":3}],"allocations":[{"unit":"credits","amount":500,"cadence":"month","expiration":"end_of_period"}]}'
-curl -s -X POST localhost:3000/v1/admin/catalog/offers/FREE/prices -H "$ADMIN" -H 'content-type: application/json' \
+curl -s -X POST localhost:3000/v1/admin/catalog/products/FREE/prices -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"type":"recurring","amount":0,"currency":"EUR","interval":"month"}'
-curl -s -X PUT localhost:3000/v1/admin/catalog/offers/FREE/revisions/1/translations/fr-FR -H "$ADMIN" -H 'content-type: application/json' \
+curl -s -X PUT localhost:3000/v1/admin/catalog/products/FREE/revisions/1/translations/fr-FR -H "$ADMIN" -H 'content-type: application/json' \
   -d '{"name":"Gratuit","shortDescription":"Pour démarrer","highlights":["3 projets"]}'
 curl -s -X PATCH localhost:3000/v1/admin/catalog/groups/main -H "$ADMIN" -H 'content-type: application/json' \
-  -d '{"defaultOffer":{"offerKey":"FREE","priceId":"prc_…"}}'
+  -d '{"defaultProduct":{"productKey":"FREE","priceId":"prc_…"}}'
 
 # Pricing page (API key)
-curl -s 'localhost:3000/v1/catalog/offers?locale=fr-FR' -H "Authorization: Bearer $KEY"
+curl -s 'localhost:3000/v1/catalog/products?locale=fr-FR' -H "Authorization: Bearer $KEY"
 ```
 
 Usage is optional: declare meters, a usage source linked to the reporting API key and a pricing version, then report consumption with that key (it determines the source). Credits come from the catalog's allocations or from a manual grant:

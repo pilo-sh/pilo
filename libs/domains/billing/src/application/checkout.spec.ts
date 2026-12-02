@@ -54,8 +54,8 @@ const PACK = {
 };
 const SALE = {
   sellable: true as const,
-  offerName: '5000 credits',
-  revisionId: 'orv_pack_1',
+  productName: '5000 credits',
+  revisionId: 'prv_pack_1',
   priceId: 'prc_pack',
   type: 'one_time' as const,
   amount: 2000,
@@ -71,8 +71,8 @@ const PRO_MONTHLY = {
 };
 const PRO_SALE = {
   sellable: true as const,
-  offerName: 'Pro',
-  revisionId: 'orv_pro_1',
+  productName: 'Pro',
+  revisionId: 'prv_pro_1',
   priceId: 'prc_pro',
   type: 'recurring' as const,
   amount: 2900,
@@ -243,7 +243,7 @@ describe('one-time checkout (D2)', () => {
       status: 'PENDING',
       externalSessionId: 'cs_1',
       url: 'https://pay.example.test/cs_1',
-      offerRevisionId: 'orv_pack_1',
+      productRevisionId: 'prv_pack_1',
       externalPriceId: 'price_pack',
       amount: 2000,
       currency: 'EUR',
@@ -278,7 +278,7 @@ describe('one-time checkout (D2)', () => {
       }),
     ]);
     expect([...context.catalog.recorded.values()]).toEqual([
-      expect.objectContaining({ revisionId: 'orv_pack_1', priceId: 'prc_pack', quantity: 1 }),
+      expect.objectContaining({ revisionId: 'prv_pack_1', priceId: 'prc_pack', quantity: 1 }),
     ]);
   });
 
@@ -302,15 +302,15 @@ describe('one-time checkout (D2)', () => {
     const context = await setup();
     await context.create.execute(buy);
     // The catalog changes after the first checkout: the first keeps what it sold.
-    context.catalog.sales.set('prc_pack', { ...SALE, revisionId: 'orv_pack_2' });
+    context.catalog.sales.set('prc_pack', { ...SALE, revisionId: 'prv_pack_2' });
     await context.create.execute(buy);
     context.world.pay('cs_1');
     context.world.pay('cs_2');
     await context.event('cs_1');
     await context.event('cs_2');
     expect([...context.catalog.recorded.values()].map((record) => record.revisionId)).toEqual([
-      'orv_pack_1',
-      'orv_pack_2',
+      'prv_pack_1',
+      'prv_pack_2',
     ]);
     // One customer at the provider for the organization.
     expect(context.world.customers).toHaveLength(1);
@@ -580,8 +580,8 @@ describe('paid subscriptions (D3)', () => {
 
 const UPGRADE = {
   allowed: true as const,
-  offerName: 'Team',
-  revisionId: 'orv_team_1',
+  productName: 'Team',
+  revisionId: 'prv_team_1',
   priceId: 'prc_team',
   quantity: 1,
   isUpgrade: true,
@@ -597,7 +597,7 @@ describe('plan changes (D4)', () => {
     const requested = await context.change.execute(input);
     expect(requested.toState().pendingChange).toMatchObject({
       catalogPriceId: 'prc_team',
-      revisionId: 'orv_team_1',
+      revisionId: 'prv_team_1',
       timing: 'IMMEDIATE',
     });
     expect(context.world.changes).toEqual([
@@ -616,7 +616,7 @@ describe('plan changes (D4)', () => {
     expect(context.catalog.subscriptions.get(subscription.id)).toMatchObject({
       priceId: 'prc_team',
       periods: [FIRST],
-      changes: [{ at: 'NOW', priceId: 'prc_team', revisionId: 'orv_team_1', quantity: 1 }],
+      changes: [{ at: 'NOW', priceId: 'prc_team', revisionId: 'prv_team_1', quantity: 1 }],
     });
     expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
       catalogPriceId: 'prc_team',
@@ -662,7 +662,7 @@ describe('plan changes (D4)', () => {
     await context.subscriptionEvent('sub_cs_1');
     expect(context.catalog.subscriptions.get(subscription.id)).toMatchObject({
       periods: [FIRST, SECOND],
-      changes: [{ at: 'RENEWAL', priceId: 'prc_team', revisionId: 'orv_team_1', quantity: 1 }],
+      changes: [{ at: 'RENEWAL', priceId: 'prc_team', revisionId: 'prv_team_1', quantity: 1 }],
     });
     // Three seats of the same price, now.
     context.catalog.changeAnswers.set('prc_team', { ...UPGRADE, quantity: 3 });
@@ -676,7 +676,7 @@ describe('plan changes (D4)', () => {
     expect(context.catalog.subscriptions.get(subscription.id)?.changes.at(-1)).toEqual({
       at: 'NOW',
       priceId: 'prc_team',
-      revisionId: 'orv_team_1',
+      revisionId: 'prv_team_1',
       quantity: 3,
     });
   });
@@ -712,7 +712,7 @@ describe('plan changes (D4)', () => {
   it('follows a change made at the provider, and fails visibly on an unmapped price', async () => {
     const context = await setup();
     const subscription = await subscribed(context);
-    // Changed from the provider's dashboard: the current revision of the price's offer applies.
+    // Changed from the provider's dashboard: the current revision of the price's product applies.
     context.world.subscriptions.get('sub_cs_1')!.externalPriceId = 'price_team';
     await context.subscriptionEvent('sub_cs_1');
     expect(context.catalog.subscriptions.get(subscription.id)?.changes).toEqual([

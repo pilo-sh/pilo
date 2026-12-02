@@ -10,7 +10,7 @@ export class Purchase {
   static complete(input: {
     id: string;
     organizationId: string;
-    offerId: string;
+    productId: string;
     revisionId: string;
     priceId: string;
     quantity: number;
@@ -20,7 +20,7 @@ export class Purchase {
     return new Purchase({
       id: input.id,
       organizationId: input.organizationId,
-      offerId: input.offerId,
+      productId: input.productId,
       revisionId: input.revisionId,
       priceId: input.priceId,
       quantity: assertQuantity(input.quantity),
@@ -61,8 +61,8 @@ export class Purchase {
     return this.state.reference;
   }
 
-  get offerId(): string {
-    return this.state.offerId;
+  get productId(): string {
+    return this.state.productId;
   }
 
   get revisionId(): string {

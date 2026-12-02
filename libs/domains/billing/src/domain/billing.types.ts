@@ -124,8 +124,8 @@ export interface WebhookEventState {
 // alters it.
 export interface SaleSnapshot {
   catalogPriceId: string;
-  offerRevisionId: string;
-  offerName: string;
+  productRevisionId: string;
+  productName: string;
   externalPriceId: string;
   // Minor units, for the whole quantity.
   amount: number;

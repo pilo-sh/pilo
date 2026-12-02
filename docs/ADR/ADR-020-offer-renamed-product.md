@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed with Issue #237. Renames the vocabulary of ADR-008 (commercial model) before ADR-017 (discounts and checkout links) is implemented.
+Accepted with Issue #237. Renames the vocabulary of ADR-008 (commercial model) before ADR-017 (discounts and checkout links) is implemented.
 
 ## Context
 

@@ -8,11 +8,11 @@ import { CancelSubscription } from './application/cancel-subscription.js';
 import { ChangeSubscription } from './application/change-subscription.js';
 import { CommerceEngine } from './application/commerce-engine.js';
 import { CreateMarket } from './application/create-market.js';
-import { CreateOffer } from './application/create-offer.js';
-import { CreateOfferGroup } from './application/create-offer-group.js';
-import { DeleteOffer } from './application/delete-offer.js';
-import { DeleteOfferGroup } from './application/delete-offer-group.js';
-import { DeleteOfferTranslation } from './application/delete-offer-translation.js';
+import { CreateProduct } from './application/create-product.js';
+import { CreateProductGroup } from './application/create-product-group.js';
+import { DeleteProduct } from './application/delete-product.js';
+import { DeleteProductGroup } from './application/delete-product-group.js';
+import { DeleteProductTranslation } from './application/delete-product-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { FindPrice } from './application/find-price.js';
 import { ListSalesPurchases } from './application/list-sales-purchases.js';
@@ -22,23 +22,23 @@ import { PrepareBillingSale } from './application/prepare-billing-sale.js';
 import { RecordBillingPurchase } from './application/record-billing-purchase.js';
 import { GetCatalogSettings } from './application/get-catalog-settings.js';
 import { GetMyOrganizationCommerce } from './application/get-my-organization-commerce.js';
-import { GetOffer } from './application/get-offer.js';
+import { GetProduct } from './application/get-product.js';
 import { ListMarkets } from './application/list-markets.js';
 import { ListOrganizationAllocations } from './application/list-organization-allocations.js';
-import { ListOfferGroups } from './application/list-offer-groups.js';
-import { ListOffers } from './application/list-offers.js';
+import { ListProductGroups } from './application/list-product-groups.js';
+import { ListProducts } from './application/list-products.js';
 import { MigrateRevision } from './application/migrate-revision.js';
-import { OfferViews } from './application/offer-views.js';
+import { ProductViews } from './application/product-views.js';
 import { PublishRevision } from './application/publish-revision.js';
-import { PurchaseOffer } from './application/purchase-offer.js';
-import { PutOfferTranslation } from './application/put-offer-translation.js';
+import { PurchaseProduct } from './application/purchase-product.js';
+import { PutProductTranslation } from './application/put-product-translation.js';
 import { RefundPurchase } from './application/refund-purchase.js';
 import { SetPriceActive } from './application/set-price-active.js';
 import { Subscribe } from './application/subscribe.js';
 import { UpdateCatalogSettings } from './application/update-catalog-settings.js';
 import { UpdateMarket } from './application/update-market.js';
-import { UpdateOffer } from './application/update-offer.js';
-import { UpdateOfferGroup } from './application/update-offer-group.js';
+import { UpdateProduct } from './application/update-product.js';
+import { UpdateProductGroup } from './application/update-product-group.js';
 import {
   CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
@@ -49,20 +49,20 @@ import {
   CATALOG_SETTINGS_REPOSITORY,
   COMMERCE_STORE,
   MARKET_REPOSITORY,
-  OFFER_GROUP_REPOSITORY,
-  OFFER_REPOSITORY,
-  OFFER_REVISION_REPOSITORY,
-  OFFER_TRANSLATION_REPOSITORY,
+  PRODUCT_GROUP_REPOSITORY,
+  PRODUCT_REPOSITORY,
+  PRODUCT_REVISION_REPOSITORY,
+  PRODUCT_TRANSLATION_REPOSITORY,
   PRICE_REPOSITORY,
 } from './application/catalog.constants.js';
 import type {
   CatalogSettingsRepository,
   CommerceStore,
   MarketRepository,
-  OfferGroupRepository,
-  OfferRepository,
-  OfferRevisionRepository,
-  OfferTranslationRepository,
+  ProductGroupRepository,
+  ProductRepository,
+  ProductRevisionRepository,
+  ProductTranslationRepository,
   CustomerDirectory,
   OrganizationDirectory,
   PaymentHealth,
@@ -74,10 +74,10 @@ import type {
 import { PostgresCatalogSettingsRepository } from './infrastructure/postgres-catalog-settings.repository.js';
 import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.js';
 import { PostgresMarketRepository } from './infrastructure/postgres-market.repository.js';
-import { PostgresOfferGroupRepository } from './infrastructure/postgres-offer-group.repository.js';
-import { PostgresOfferRepository } from './infrastructure/postgres-offer.repository.js';
-import { PostgresOfferRevisionRepository } from './infrastructure/postgres-offer-revision.repository.js';
-import { PostgresOfferTranslationRepository } from './infrastructure/postgres-offer-translation.repository.js';
+import { PostgresProductGroupRepository } from './infrastructure/postgres-product-group.repository.js';
+import { PostgresProductRepository } from './infrastructure/postgres-product.repository.js';
+import { PostgresProductRevisionRepository } from './infrastructure/postgres-product-revision.repository.js';
+import { PostgresProductTranslationRepository } from './infrastructure/postgres-product-translation.repository.js';
 import { PostgresPriceRepository } from './infrastructure/postgres-price.repository.js';
 import { CatalogAdminController } from './presentation/http/catalog-admin.controller.js';
 import { CatalogStructureAdminController } from './presentation/http/catalog-structure-admin.controller.js';
@@ -102,13 +102,13 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
   ],
   providers: [
     {
-      provide: OFFER_REPOSITORY,
-      useFactory: (db: Database) => new PostgresOfferRepository(db),
+      provide: PRODUCT_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductRepository(db),
       inject: [DATABASE],
     },
     {
-      provide: OFFER_REVISION_REPOSITORY,
-      useFactory: (db: Database) => new PostgresOfferRevisionRepository(db),
+      provide: PRODUCT_REVISION_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductRevisionRepository(db),
       inject: [DATABASE],
     },
     {
@@ -117,8 +117,8 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [DATABASE],
     },
     {
-      provide: OFFER_GROUP_REPOSITORY,
-      useFactory: (db: Database) => new PostgresOfferGroupRepository(db),
+      provide: PRODUCT_GROUP_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductGroupRepository(db),
       inject: [DATABASE],
     },
     {
@@ -127,8 +127,8 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [DATABASE],
     },
     {
-      provide: OFFER_TRANSLATION_REPOSITORY,
-      useFactory: (db: Database) => new PostgresOfferTranslationRepository(db),
+      provide: PRODUCT_TRANSLATION_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductTranslationRepository(db),
       inject: [DATABASE],
     },
     {
@@ -143,73 +143,78 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
     { provide: CommerceEngine, useFactory: () => new CommerceEngine() },
     {
-      provide: OfferViews,
+      provide: ProductViews,
       useFactory: (
-        revisions: OfferRevisionRepository,
+        revisions: ProductRevisionRepository,
         prices: PriceRepository,
-        groups: OfferGroupRepository,
+        groups: ProductGroupRepository,
         markets: MarketRepository,
-        translations: OfferTranslationRepository,
-      ) => new OfferViews({ revisions, prices, groups, markets, translations }),
+        translations: ProductTranslationRepository,
+      ) => new ProductViews({ revisions, prices, groups, markets, translations }),
       inject: [
-        OFFER_REVISION_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
         PRICE_REPOSITORY,
-        OFFER_GROUP_REPOSITORY,
+        PRODUCT_GROUP_REPOSITORY,
         MARKET_REPOSITORY,
-        OFFER_TRANSLATION_REPOSITORY,
+        PRODUCT_TRANSLATION_REPOSITORY,
       ],
     },
     {
-      provide: CreateOffer,
+      provide: CreateProduct,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
-        groups: OfferGroupRepository,
-      ) => new CreateOffer(offers, revisions, groups),
-      inject: [OFFER_REPOSITORY, OFFER_REVISION_REPOSITORY, OFFER_GROUP_REPOSITORY],
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        groups: ProductGroupRepository,
+      ) => new CreateProduct(products, revisions, groups),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY, PRODUCT_GROUP_REPOSITORY],
     },
     {
-      provide: ListOffers,
-      useFactory: (offers: OfferRepository, views: OfferViews) => new ListOffers(offers, views),
-      inject: [OFFER_REPOSITORY, OfferViews],
+      provide: ListProducts,
+      useFactory: (products: ProductRepository, views: ProductViews) =>
+        new ListProducts(products, views),
+      inject: [PRODUCT_REPOSITORY, ProductViews],
     },
     {
-      provide: GetOffer,
-      useFactory: (offers: OfferRepository, views: OfferViews) => new GetOffer(offers, views),
-      inject: [OFFER_REPOSITORY, OfferViews],
+      provide: GetProduct,
+      useFactory: (products: ProductRepository, views: ProductViews) =>
+        new GetProduct(products, views),
+      inject: [PRODUCT_REPOSITORY, ProductViews],
     },
     {
-      provide: UpdateOffer,
-      useFactory: (offers: OfferRepository, groups: OfferGroupRepository) =>
-        new UpdateOffer(offers, groups),
-      inject: [OFFER_REPOSITORY, OFFER_GROUP_REPOSITORY],
+      provide: UpdateProduct,
+      useFactory: (products: ProductRepository, groups: ProductGroupRepository) =>
+        new UpdateProduct(products, groups),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_GROUP_REPOSITORY],
     },
     {
-      provide: DeleteOffer,
-      useFactory: (offers: OfferRepository) => new DeleteOffer(offers),
-      inject: [OFFER_REPOSITORY],
+      provide: DeleteProduct,
+      useFactory: (products: ProductRepository) => new DeleteProduct(products),
+      inject: [PRODUCT_REPOSITORY],
     },
     {
       provide: PublishRevision,
-      useFactory: (offers: OfferRepository, revisions: OfferRevisionRepository) =>
-        new PublishRevision(offers, revisions),
-      inject: [OFFER_REPOSITORY, OFFER_REVISION_REPOSITORY],
+      useFactory: (products: ProductRepository, revisions: ProductRevisionRepository) =>
+        new PublishRevision(products, revisions),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY],
     },
     {
       provide: MigrateRevision,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
         store: CommerceStore,
         engine: CommerceEngine,
-      ) => new MigrateRevision(offers, revisions, store, engine),
-      inject: [OFFER_REPOSITORY, OFFER_REVISION_REPOSITORY, COMMERCE_STORE, CommerceEngine],
+      ) => new MigrateRevision(products, revisions, store, engine),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY, COMMERCE_STORE, CommerceEngine],
     },
     {
       provide: AddPrice,
-      useFactory: (offers: OfferRepository, prices: PriceRepository, markets: MarketRepository) =>
-        new AddPrice(offers, prices, markets),
-      inject: [OFFER_REPOSITORY, PRICE_REPOSITORY, MARKET_REPOSITORY],
+      useFactory: (
+        products: ProductRepository,
+        prices: PriceRepository,
+        markets: MarketRepository,
+      ) => new AddPrice(products, prices, markets),
+      inject: [PRODUCT_REPOSITORY, PRICE_REPOSITORY, MARKET_REPOSITORY],
     },
     {
       provide: SetPriceActive,
@@ -219,39 +224,39 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
     {
       provide: GetCatalogSettings,
-      useFactory: (settings: CatalogSettingsRepository, groups: OfferGroupRepository) =>
+      useFactory: (settings: CatalogSettingsRepository, groups: ProductGroupRepository) =>
         new GetCatalogSettings(settings, groups),
-      inject: [CATALOG_SETTINGS_REPOSITORY, OFFER_GROUP_REPOSITORY],
+      inject: [CATALOG_SETTINGS_REPOSITORY, PRODUCT_GROUP_REPOSITORY],
     },
     {
       provide: UpdateCatalogSettings,
-      useFactory: (settings: CatalogSettingsRepository, groups: OfferGroupRepository) =>
+      useFactory: (settings: CatalogSettingsRepository, groups: ProductGroupRepository) =>
         new UpdateCatalogSettings(settings, groups),
-      inject: [CATALOG_SETTINGS_REPOSITORY, OFFER_GROUP_REPOSITORY],
+      inject: [CATALOG_SETTINGS_REPOSITORY, PRODUCT_GROUP_REPOSITORY],
     },
     {
-      provide: CreateOfferGroup,
-      useFactory: (groups: OfferGroupRepository) => new CreateOfferGroup(groups),
-      inject: [OFFER_GROUP_REPOSITORY],
+      provide: CreateProductGroup,
+      useFactory: (groups: ProductGroupRepository) => new CreateProductGroup(groups),
+      inject: [PRODUCT_GROUP_REPOSITORY],
     },
     {
-      provide: ListOfferGroups,
-      useFactory: (groups: OfferGroupRepository) => new ListOfferGroups(groups),
-      inject: [OFFER_GROUP_REPOSITORY],
+      provide: ListProductGroups,
+      useFactory: (groups: ProductGroupRepository) => new ListProductGroups(groups),
+      inject: [PRODUCT_GROUP_REPOSITORY],
     },
     {
-      provide: UpdateOfferGroup,
+      provide: UpdateProductGroup,
       useFactory: (
-        groups: OfferGroupRepository,
-        offers: OfferRepository,
+        groups: ProductGroupRepository,
+        products: ProductRepository,
         prices: PriceRepository,
-      ) => new UpdateOfferGroup(groups, offers, prices),
-      inject: [OFFER_GROUP_REPOSITORY, OFFER_REPOSITORY, PRICE_REPOSITORY],
+      ) => new UpdateProductGroup(groups, products, prices),
+      inject: [PRODUCT_GROUP_REPOSITORY, PRODUCT_REPOSITORY, PRICE_REPOSITORY],
     },
     {
-      provide: DeleteOfferGroup,
-      useFactory: (groups: OfferGroupRepository) => new DeleteOfferGroup(groups),
-      inject: [OFFER_GROUP_REPOSITORY],
+      provide: DeleteProductGroup,
+      useFactory: (groups: ProductGroupRepository) => new DeleteProductGroup(groups),
+      inject: [PRODUCT_GROUP_REPOSITORY],
     },
     {
       provide: CreateMarket,
@@ -269,64 +274,64 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [MARKET_REPOSITORY],
     },
     {
-      provide: PutOfferTranslation,
+      provide: PutProductTranslation,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
-        translations: OfferTranslationRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        translations: ProductTranslationRepository,
         settings: CatalogSettingsRepository,
-      ) => new PutOfferTranslation(offers, revisions, translations, settings),
+      ) => new PutProductTranslation(products, revisions, translations, settings),
       inject: [
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
-        OFFER_TRANSLATION_REPOSITORY,
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
+        PRODUCT_TRANSLATION_REPOSITORY,
         CATALOG_SETTINGS_REPOSITORY,
       ],
     },
     {
-      provide: DeleteOfferTranslation,
+      provide: DeleteProductTranslation,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
-        translations: OfferTranslationRepository,
-      ) => new DeleteOfferTranslation(offers, revisions, translations),
-      inject: [OFFER_REPOSITORY, OFFER_REVISION_REPOSITORY, OFFER_TRANSLATION_REPOSITORY],
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        translations: ProductTranslationRepository,
+      ) => new DeleteProductTranslation(products, revisions, translations),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY, PRODUCT_TRANSLATION_REPOSITORY],
     },
     {
       provide: BrowseCatalog,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
         prices: PriceRepository,
-        groups: OfferGroupRepository,
+        groups: ProductGroupRepository,
         markets: MarketRepository,
-        translations: OfferTranslationRepository,
+        translations: ProductTranslationRepository,
         settings: CatalogSettingsRepository,
       ) =>
-        new BrowseCatalog({ offers, revisions, prices, groups, markets, translations, settings }),
+        new BrowseCatalog({ products, revisions, prices, groups, markets, translations, settings }),
       inject: [
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
         PRICE_REPOSITORY,
-        OFFER_GROUP_REPOSITORY,
+        PRODUCT_GROUP_REPOSITORY,
         MARKET_REPOSITORY,
-        OFFER_TRANSLATION_REPOSITORY,
+        PRODUCT_TRANSLATION_REPOSITORY,
         CATALOG_SETTINGS_REPOSITORY,
       ],
     },
     {
       provide: Subscribe,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
         prices: PriceRepository,
         store: CommerceStore,
         engine: CommerceEngine,
         organizations: OrganizationDirectory,
-      ) => new Subscribe({ offers, revisions, prices, store, engine, organizations }),
+      ) => new Subscribe({ products, revisions, prices, store, engine, organizations }),
       inject: [
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
         PRICE_REPOSITORY,
         COMMERCE_STORE,
         CommerceEngine,
@@ -334,18 +339,18 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ],
     },
     {
-      provide: PurchaseOffer,
+      provide: PurchaseProduct,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
         prices: PriceRepository,
         store: CommerceStore,
         engine: CommerceEngine,
         organizations: OrganizationDirectory,
-      ) => new PurchaseOffer({ offers, revisions, prices, store, engine, organizations }),
+      ) => new PurchaseProduct({ products, revisions, prices, store, engine, organizations }),
       inject: [
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
         PRICE_REPOSITORY,
         COMMERCE_STORE,
         CommerceEngine,
@@ -379,15 +384,15 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     {
       provide: PrepareBillingSale,
       useFactory: (
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
         prices: PriceRepository,
         store: CommerceStore,
         engine: CommerceEngine,
-      ) => new PrepareBillingSale({ offers, revisions, prices, store, engine }),
+      ) => new PrepareBillingSale({ products, revisions, prices, store, engine }),
       inject: [
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
         PRICE_REPOSITORY,
         COMMERCE_STORE,
         CommerceEngine,
@@ -425,10 +430,10 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       provide: ListSalesSubscriptions,
       useFactory: (
         store: CommerceStore,
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
         prices: PriceRepository,
-        groups: OfferGroupRepository,
+        groups: ProductGroupRepository,
         markets: MarketRepository,
         settings: CatalogSettingsRepository,
         engine: CommerceEngine,
@@ -437,17 +442,17 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ) =>
         new ListSalesSubscriptions(
           store,
-          { offers, revisions, prices, groups, markets, settings },
+          { products, revisions, prices, groups, markets, settings },
           engine,
           customers,
           payments,
         ),
       inject: [
         COMMERCE_STORE,
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
         PRICE_REPOSITORY,
-        OFFER_GROUP_REPOSITORY,
+        PRODUCT_GROUP_REPOSITORY,
         MARKET_REPOSITORY,
         CATALOG_SETTINGS_REPOSITORY,
         CommerceEngine,
@@ -459,10 +464,10 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       provide: ListSalesPurchases,
       useFactory: (
         store: CommerceStore,
-        offers: OfferRepository,
-        revisions: OfferRevisionRepository,
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
         prices: PriceRepository,
-        groups: OfferGroupRepository,
+        groups: ProductGroupRepository,
         markets: MarketRepository,
         settings: CatalogSettingsRepository,
         engine: CommerceEngine,
@@ -470,16 +475,16 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ) =>
         new ListSalesPurchases(
           store,
-          { offers, revisions, prices, groups, markets, settings },
+          { products, revisions, prices, groups, markets, settings },
           engine,
           customers,
         ),
       inject: [
         COMMERCE_STORE,
-        OFFER_REPOSITORY,
-        OFFER_REVISION_REPOSITORY,
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
         PRICE_REPOSITORY,
-        OFFER_GROUP_REPOSITORY,
+        PRODUCT_GROUP_REPOSITORY,
         MARKET_REPOSITORY,
         CATALOG_SETTINGS_REPOSITORY,
         CommerceEngine,

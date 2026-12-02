@@ -18,7 +18,7 @@ import type {
 import type { CommerceEngine } from './commerce-engine.js';
 
 // Admin: every subscription of the instance, newest first, a page at a time, with counts per
-// status for the same offer and search. Past due comes from billing, organization names from
+// status for the same product and search. Past due comes from billing, organization names from
 // the organizations domain (apps/api bridges).
 export class ListSalesSubscriptions {
   constructor(
@@ -37,12 +37,12 @@ export class ListSalesSubscriptions {
       (await this.payments.pastDue()).map((entry) => [entry.subscriptionId, entry.graceEndsAt]),
     );
     const filter: SubscriptionSalesFilter = { pastDueIds: [...pastDue.keys()], now };
-    if (input.offerKey) {
-      const offer = await this.lookups.offers.findByKey(input.offerKey);
-      if (!offer) {
+    if (input.productKey) {
+      const product = await this.lookups.products.findByKey(input.productKey);
+      if (!product) {
         return this.empty();
       }
-      filter.offerId = offer.id;
+      filter.productId = product.id;
     }
     const query = input.query?.trim();
     if (query) {

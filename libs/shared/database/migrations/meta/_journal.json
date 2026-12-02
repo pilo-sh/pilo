@@ -239,6 +239,13 @@
       "when": 1796168652586,
       "tag": "0033_identity_account_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796174227924,
+      "tag": "0034_catalog_product_rename",
+      "breakpoints": true
     }
   ]
 }

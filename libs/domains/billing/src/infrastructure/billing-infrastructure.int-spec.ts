@@ -52,9 +52,9 @@ describe('billing persistence', () => {
   ) =>
     admin.pool.query(
       `insert into billing_checkouts (id, organization_id, provider_configuration_id, account_id,
-         mode, catalog_price_id, offer_revision_id, offer_name, external_price_id, amount,
+         mode, catalog_price_id, product_revision_id, product_name, external_price_id, amount,
          currency, quantity, status, created_at, updated_at)
-       values ($1, $5, 'bpc_a', 'usr_ada', 'payment', 'prc_pack', 'orv_pack_1', 'Pack',
+       values ($1, $5, 'bpc_a', 'usr_ada', 'payment', 'prc_pack', 'prv_pack_1', 'Pack',
          'price_pack', $4, 'EUR', 1, $2, $3, $3)`,
       [id, status, createdAt, amount, organizationId],
     );
@@ -152,8 +152,8 @@ describe('billing persistence', () => {
       mode: 'payment',
       sale: {
         catalogPriceId: 'prc_pack',
-        offerRevisionId: 'orv_pack_1',
-        offerName: 'Pack',
+        productRevisionId: 'prv_pack_1',
+        productName: 'Pack',
         externalPriceId: 'price_pack',
         amount: 2000,
         currency: 'EUR',
@@ -204,8 +204,8 @@ describe('billing persistence', () => {
       mode: 'subscription',
       sale: {
         catalogPriceId: 'prc_pro',
-        offerRevisionId: 'orv_pro_1',
-        offerName: 'Pro',
+        productRevisionId: 'prv_pro_1',
+        productName: 'Pro',
         externalPriceId: 'price_pro',
         amount: 2900,
         currency: 'EUR',
@@ -279,7 +279,7 @@ describe('billing persistence', () => {
       );
       found.changeRequested({
         catalogPriceId: 'prc_team',
-        revisionId: 'orv_team_1',
+        revisionId: 'prv_team_1',
         quantity: 2,
         externalPriceId: 'price_team',
         timing: 'NEXT_PERIOD',
@@ -348,8 +348,8 @@ describe('billing persistence', () => {
         mode: 'payment',
         sale: {
           catalogPriceId: 'prc_pack',
-          offerRevisionId: 'orv_pack_1',
-          offerName: 'Pack',
+          productRevisionId: 'prv_pack_1',
+          productName: 'Pack',
           externalPriceId: 'price_pack',
           amount: 2000,
           currency: 'EUR',

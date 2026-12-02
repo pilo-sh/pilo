@@ -5,18 +5,18 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CommerceEngine } from '../application/commerce-engine.js';
-import { OfferGroup } from '../domain/offer-group.js';
-import { OfferRevision } from '../domain/offer-revision.js';
-import { OfferTranslation } from '../domain/offer-translation.js';
+import { ProductGroup } from '../domain/product-group.js';
+import { ProductRevision } from '../domain/product-revision.js';
+import { ProductTranslation } from '../domain/product-translation.js';
 import { Market } from '../domain/market.js';
-import { Offer } from '../domain/offer.js';
+import { Product } from '../domain/product.js';
 import { Price } from '../domain/price.js';
 import { Purchase } from '../domain/purchase.js';
 import { PostgresCommerceStore } from './postgres-commerce.store.js';
 import { PostgresMarketRepository } from './postgres-market.repository.js';
-import { PostgresOfferGroupRepository } from './postgres-offer-group.repository.js';
-import { PostgresOfferTranslationRepository } from './postgres-offer-translation.repository.js';
-import { PostgresOfferRepository } from './postgres-offer.repository.js';
+import { PostgresProductGroupRepository } from './postgres-product-group.repository.js';
+import { PostgresProductTranslationRepository } from './postgres-product-translation.repository.js';
+import { PostgresProductRepository } from './postgres-product.repository.js';
 import { PostgresPriceRepository } from './postgres-price.repository.js';
 
 const now = new Date('2026-10-05T10:00:00.000Z');
@@ -30,11 +30,11 @@ describe('catalog persistence', () => {
     void client.query(`set role ${APP_ROLE}`);
   });
   const db = drizzle({ client: restrictedPool });
-  const offers = new PostgresOfferRepository(db);
+  const products = new PostgresProductRepository(db);
   const prices = new PostgresPriceRepository(db);
-  const groups = new PostgresOfferGroupRepository(db);
+  const groups = new PostgresProductGroupRepository(db);
   const markets = new PostgresMarketRepository(db);
-  const translations = new PostgresOfferTranslationRepository(db);
+  const translations = new PostgresProductTranslationRepository(db);
   const store = new PostgresCommerceStore(db);
   const engine = new CommerceEngine();
 
@@ -56,7 +56,7 @@ describe('catalog persistence', () => {
   });
 
   async function proPlan() {
-    const group = OfferGroup.create({
+    const group = ProductGroup.create({
       id: 'grp_main',
       key: 'main',
       name: 'Main',
@@ -64,17 +64,17 @@ describe('catalog persistence', () => {
       now,
     });
     await expect(groups.insert(group)).resolves.toBe('saved');
-    const offer = Offer.create({
-      id: 'off_pro',
+    const product = Product.create({
+      id: 'prd_pro',
       key: 'PRO',
       name: 'Pro',
       kind: 'plan',
       groupId: group.id,
       now,
     });
-    const revision = OfferRevision.create({
-      id: 'orv_pro_1',
-      offerId: offer.id,
+    const revision = ProductRevision.create({
+      id: 'prv_pro_1',
+      productId: product.id,
       number: 1,
       entitlements: [{ key: 'projects.max', type: 'limit', mode: 'SET', value: 20 }],
       allocations: [
@@ -89,11 +89,11 @@ describe('catalog persistence', () => {
       knownTypes: new Map(),
       now,
     });
-    await expect(offers.insert(offer, revision)).resolves.toBe('saved');
+    await expect(products.insert(product, revision)).resolves.toBe('saved');
     await expect(
-      offers.insert(
-        Offer.create({
-          id: 'off_other',
+      products.insert(
+        Product.create({
+          id: 'prd_other',
           key: 'PRO',
           name: 'Other',
           kind: 'plan',
@@ -105,7 +105,7 @@ describe('catalog persistence', () => {
     ).resolves.toBe('key_taken');
     const price = Price.create({
       id: 'prc_pro',
-      offerId: offer.id,
+      productId: product.id,
       marketId: null,
       type: 'recurring',
       amount: 2900,
@@ -114,11 +114,11 @@ describe('catalog persistence', () => {
       now,
     });
     await prices.insert(price);
-    return { offer, revision, price };
+    return { product, revision, price };
   }
 
   it('isolates what organizations own and allows explicit cross-organization reads', async () => {
-    const { offer, revision, price } = await proPlan();
+    const { product, revision, price } = await proPlan();
     const subscribe = (organizationId: string) =>
       store.forOrganization(organizationId, (commerce) =>
         engine.start(commerce, engine.reader(commerce), {
@@ -132,7 +132,7 @@ describe('catalog persistence', () => {
     const subscription = await subscribe('org_a');
     await subscribe('org_b');
     await expect(subscribe('org_a')).rejects.toThrow(
-      'already has an active offer of the group "main"',
+      'already has an active product of the group "main"',
     );
 
     const { rows } = await restrictedPool.query('select id from subscriptions');
@@ -142,33 +142,33 @@ describe('catalog persistence', () => {
       'org_a',
       'org_b',
     ]);
-    await expect(offers.isSold(offer.id)).resolves.toBe(true);
+    await expect(products.isSold(product.id)).resolves.toBe(true);
 
-    // An offer referenced only by a scheduled change is sold too.
-    const other = Offer.create({
-      id: 'off_team',
+    // A product referenced only by a scheduled change is sold too.
+    const other = Product.create({
+      id: 'prd_team',
       key: 'TEAM',
       name: 'Team',
       kind: 'plan',
       groupId: null,
       now,
     });
-    await offers.insert(
+    await products.insert(
       other,
-      OfferRevision.restore({ ...revision.toState(), id: 'orv_team_1', offerId: other.id }),
+      ProductRevision.restore({ ...revision.toState(), id: 'prv_team_1', productId: other.id }),
     );
-    await expect(offers.isSold(other.id)).resolves.toBe(false);
+    await expect(products.isSold(other.id)).resolves.toBe(false);
     await admin.pool.query(`update subscriptions set pending_change = $1 where id = $2`, [
       {
-        offerId: other.id,
-        revisionId: 'orv_team_1',
+        productId: other.id,
+        revisionId: 'prv_team_1',
         priceId: price.id,
         quantity: 1,
         effectiveAt: now.toISOString(),
       },
       subscription.id,
     ]);
-    await expect(offers.isSold(other.id)).resolves.toBe(true);
+    await expect(products.isSold(other.id)).resolves.toBe(true);
 
     const view = await store.forOrganization('org_a', (commerce) =>
       engine.describe(commerce, engine.reader(commerce), 'org_a', now),
@@ -179,7 +179,7 @@ describe('catalog persistence', () => {
   });
 
   it('lists subscriptions across organizations for the Sales list, with exclusive statuses', async () => {
-    const { offer, revision, price } = await proPlan();
+    const { product, revision, price } = await proPlan();
     const subscribe = (organizationId: string) =>
       store.forOrganization(organizationId, (commerce) =>
         engine.start(commerce, engine.reader(commerce), {
@@ -232,8 +232,8 @@ describe('catalog persistence', () => {
       await organizationsOf({ status: 'active', organizationIds: ['org_a', 'org_b'] }),
     ).toEqual(['org_a']);
     expect(await organizationsOf({ organizationIds: [] })).toEqual([]);
-    expect(await organizationsOf({ offerId: 'off_other' })).toEqual([]);
-    expect(await organizationsOf({ offerId: offer.id })).toHaveLength(5);
+    expect(await organizationsOf({ productId: 'prd_other' })).toEqual([]);
+    expect(await organizationsOf({ productId: product.id })).toHaveLength(5);
     // Newest first, then the next page before the last id.
     const [first, second] = await store.salesSubscriptions({ ...filter, limit: 2 });
     const rest = await store.salesSubscriptions({ ...filter, limit: 10, before: second?.id });
@@ -245,7 +245,7 @@ describe('catalog persistence', () => {
   });
 
   it('lists purchases across organizations for the Sales list, with counts per status', async () => {
-    const { offer, revision, price } = await proPlan();
+    const { product, revision, price } = await proPlan();
     const day = 86_400_000;
     // org_a 40 days ago, refunded; org_b through billing; org_c today. Ids follow creation.
     const bought = [
@@ -256,7 +256,7 @@ describe('catalog persistence', () => {
       Purchase.complete({
         id: generateId('pur', at.getTime()),
         organizationId,
-        offerId: offer.id,
+        productId: product.id,
         revisionId: revision.id,
         priceId: price.id,
         quantity: 1,
@@ -287,7 +287,7 @@ describe('catalog persistence', () => {
     expect(await organizationsOf({})).toEqual(['org_c', 'org_b', 'org_a']);
     expect(await organizationsOf({ status: 'refunded' })).toEqual(['org_a']);
     expect(await organizationsOf({ organizationIds: [] })).toEqual([]);
-    expect(await organizationsOf({ offerId: 'off_other' })).toEqual([]);
+    expect(await organizationsOf({ productId: 'prd_other' })).toEqual([]);
     const [, second] = await store.salesPurchases({ limit: 2 });
     expect(await organizationsOf({ before: second?.id })).toEqual(['org_a']);
     const [billing] = await store.salesPurchases({ limit: 1, before: bought[2]?.id });
@@ -372,7 +372,7 @@ describe('catalog persistence', () => {
     await expect(markets.insert(fr)).resolves.toBe('saved');
     expect((await markets.findByKey('FR'))?.countries).toEqual(['BE', 'FR']);
     const write = (name: string) =>
-      OfferTranslation.write({
+      ProductTranslation.write({
         revisionId: revision.id,
         locale: 'fr-FR',
         content: { name, shortDescription: null, description: null, highlights: ['20 projets'] },
@@ -383,6 +383,6 @@ describe('catalog persistence', () => {
     const stored = await translations.listForRevisions([revision.id]);
     expect(stored.map((translation) => translation.toState().name)).toEqual(['Pro (corrigé)']);
     await expect(translations.delete(revision.id, 'fr-FR')).resolves.toBe(true);
-    await expect(groups.hasOffers('grp_main')).resolves.toBe(true);
+    await expect(groups.hasProducts('grp_main')).resolves.toBe(true);
   });
 });

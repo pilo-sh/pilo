@@ -321,7 +321,7 @@ describe('negative security suite: admin authentication', () => {
       .set(manage)
       .send({ name: 'Old', scopes: ['catalog.read'] });
     await http().delete(`/v1/admin/api-keys/${body.id}`).set(manage).expect(204);
-    await http().get('/v1/catalog/offers').set(bearer(body.secret)).expect(401);
+    await http().get('/v1/catalog/products').set(bearer(body.secret)).expect(401);
   });
 });
 

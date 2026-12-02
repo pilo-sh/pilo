@@ -2,7 +2,7 @@ import type { CommerceEngine } from './commerce-engine.js';
 import type { BillingChange, Clock, CommerceStore } from './catalog.types.js';
 
 // Whether a billing-managed subscription may move to this price and quantity, and how: same
-// offer, or another offer of its SINGLE group, sellable, different from the current plan;
+// product, or another product of its SINGLE group, sellable, different from the current plan;
 // upgrade or downgrade and the catalog's timing for it. Billing asks before any provider call.
 export class PrepareBillingChange {
   constructor(
@@ -33,17 +33,17 @@ export class PrepareBillingChange {
       if (!price) {
         return { allowed: false, reason: 'PRICE_NOT_FOUND' };
       }
-      const offer = await lookups.offers.findById(price.offerId);
-      const revision = offer
-        ? await lookups.revisions.findByNumber(offer.id, offer.currentRevision)
+      const product = await lookups.products.findById(price.productId);
+      const revision = product
+        ? await lookups.revisions.findByNumber(product.id, product.currentRevision)
         : null;
-      if (!offer?.active || !price.active || price.type !== 'recurring' || !revision) {
+      if (!product?.active || !price.active || price.type !== 'recurring' || !revision) {
         return { allowed: false, reason: 'NOT_SELLABLE' };
       }
-      if (offer.id !== subscription.offerId) {
-        const current = await reader.offer(subscription.offerId);
+      if (product.id !== subscription.productId) {
+        const current = await reader.product(subscription.productId);
         const group = current.groupId ? await reader.group(current.groupId) : null;
-        if (!group?.isExclusive || offer.groupId !== group.id) {
+        if (!group?.isExclusive || product.groupId !== group.id) {
           return { allowed: false, reason: 'NOT_SAME_GROUP' };
         }
       }
@@ -58,7 +58,7 @@ export class PrepareBillingChange {
       });
       return {
         allowed: true,
-        offerName: offer.name,
+        productName: product.name,
         revisionId: revision.id,
         priceId: price.id,
         quantity,

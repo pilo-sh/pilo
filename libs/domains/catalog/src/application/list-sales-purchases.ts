@@ -17,7 +17,7 @@ import type {
 import type { CommerceEngine } from './commerce-engine.js';
 
 // Admin: every purchase of the instance, newest first, a page at a time, with counts per status
-// for the same offer and search. A purchase billing recorded (paid through the provider) carries
+// for the same product and search. A purchase billing recorded (paid through the provider) carries
 // its checkout as reference: its money is refunded at the provider, not here.
 export class ListSalesPurchases {
   constructor(
@@ -31,16 +31,16 @@ export class ListSalesPurchases {
   async execute(input: ListSalesPurchasesInput): Promise<SalesPurchasePage> {
     const limit = Math.min(input.limit ?? SALES_LIST_LIMITS.default, SALES_LIST_LIMITS.max);
     const scope: SalesScope = {};
-    if (input.offerKey) {
-      const offer = await this.lookups.offers.findByKey(input.offerKey);
-      if (!offer) {
+    if (input.productKey) {
+      const product = await this.lookups.products.findByKey(input.productKey);
+      if (!product) {
         return {
           items: [],
           next: null,
           counts: { completed: 0, refunded: 0, purchasedRecently: 0 },
         };
       }
-      scope.offerId = offer.id;
+      scope.productId = product.id;
     }
     const query = input.query?.trim();
     if (query) {

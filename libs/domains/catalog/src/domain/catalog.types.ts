@@ -7,7 +7,7 @@ import type {
   ENTITLEMENT_MODES,
   ENTITLEMENT_TYPES,
   GROUP_SELECTIONS,
-  OFFER_KINDS,
+  PRODUCT_KINDS,
   PRICE_INTERVALS,
   PRICE_TYPES,
   PURCHASE_STATUSES,
@@ -17,7 +17,7 @@ import type {
   UNLIMITED,
 } from './catalog.constants.js';
 
-export type OfferKind = (typeof OFFER_KINDS)[number];
+export type ProductKind = (typeof PRODUCT_KINDS)[number];
 export type GroupSelection = (typeof GROUP_SELECTIONS)[number];
 export type PriceType = (typeof PRICE_TYPES)[number];
 export type PriceInterval = (typeof PRICE_INTERVALS)[number];
@@ -53,12 +53,12 @@ export interface AllocationDefinition {
   expirationDays: number | null;
 }
 
-export interface OfferState {
+export interface ProductState {
   id: string;
   key: string;
   // Internal name, for the admin; customers see translations.
   name: string;
-  kind: OfferKind;
+  kind: ProductKind;
   groupId: string | null;
   currentRevision: number;
   active: boolean;
@@ -66,9 +66,9 @@ export interface OfferState {
   updatedAt: Date;
 }
 
-export interface OfferRevisionState {
+export interface ProductRevisionState {
   id: string;
-  offerId: string;
+  productId: string;
   number: number;
   entitlements: EntitlementGrant[];
   allocations: AllocationDefinition[];
@@ -77,7 +77,7 @@ export interface OfferRevisionState {
 
 export interface PriceState {
   id: string;
-  offerId: string;
+  productId: string;
   // null: the default price, used where no market-specific price exists.
   marketId: string | null;
   type: PriceType;
@@ -91,7 +91,7 @@ export interface PriceState {
 }
 
 export interface PendingChange {
-  offerId: string;
+  productId: string;
   revisionId: string;
   priceId: string;
   quantity: number;
@@ -101,7 +101,7 @@ export interface PendingChange {
 export interface SubscriptionState {
   id: string;
   organizationId: string;
-  offerId: string;
+  productId: string;
   revisionId: string;
   priceId: string;
   quantity: number;
@@ -126,7 +126,7 @@ export interface SubscriptionState {
 export interface PurchaseState {
   id: string;
   organizationId: string;
-  offerId: string;
+  productId: string;
   revisionId: string;
   priceId: string;
   quantity: number;
@@ -157,7 +157,7 @@ export interface AllocationState {
 }
 
 export interface CatalogSettingsState {
-  // The group whose active offer is shown as the organization's primary offer.
+  // The group whose active product is shown as the organization's primary product.
   primaryGroupId: string | null;
   defaultLocale: string;
   // Empty: any well-formed locale is accepted.
@@ -167,13 +167,13 @@ export interface CatalogSettingsState {
   updatedAt: Date | null;
 }
 
-export interface OfferGroupState {
+export interface ProductGroupState {
   id: string;
   key: string;
   name: string;
   selection: GroupSelection;
   // SINGLE groups only: given to organizations with nothing active in the group.
-  defaultOfferId: string | null;
+  defaultProductId: string | null;
   defaultPriceId: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -192,7 +192,7 @@ export interface MarketState {
 
 // Editorial and editable: contractual history, when needed, is snapshotted by the domain
 // that needs it (billing), never rebuilt from translations.
-export interface OfferTranslationState {
+export interface ProductTranslationState {
   revisionId: string;
   locale: string;
   name: string;

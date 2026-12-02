@@ -66,7 +66,7 @@ export class BillingSubscriptionsController {
   @Post(':subscriptionId/change')
   @HttpCode(202)
   @ApiOperation({
-    summary: 'Change the offer, price or quantity of a paid subscription',
+    summary: 'Change the product, price or quantity of a paid subscription',
     description:
       'Asked to the provider first: now (prorated, applied once that invoice is paid) or at the renewal. Rights change only once the provider bills the new plan. Accepted, not yet effective; see pendingChange.',
   })

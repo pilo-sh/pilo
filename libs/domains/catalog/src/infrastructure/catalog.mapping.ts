@@ -1,21 +1,21 @@
 import { CatalogSettings } from '../domain/catalog-settings.js';
 import { Market } from '../domain/market.js';
-import { OfferGroup } from '../domain/offer-group.js';
-import { OfferTranslation } from '../domain/offer-translation.js';
+import { ProductGroup } from '../domain/product-group.js';
+import { ProductTranslation } from '../domain/product-translation.js';
 import type {
   AllocationReason,
   AllocationState,
   ChangeTiming,
   GroupSelection,
-  OfferKind,
+  ProductKind,
   PendingChange,
   PriceInterval,
   PriceType,
   PurchaseStatus,
   SubscriptionStatus,
 } from '../domain/catalog.types.js';
-import { OfferRevision } from '../domain/offer-revision.js';
-import { Offer } from '../domain/offer.js';
+import { ProductRevision } from '../domain/product-revision.js';
+import { Product } from '../domain/product.js';
 import { Price } from '../domain/price.js';
 import { Purchase } from '../domain/purchase.js';
 import { Subscription } from '../domain/subscription.js';
@@ -23,22 +23,22 @@ import type {
   AllocationRow,
   CatalogSettingsRow,
   MarketRow,
-  OfferGroupRow,
-  OfferRevisionRow,
-  OfferTranslationRow,
-  OfferRow,
+  ProductGroupRow,
+  ProductRevisionRow,
+  ProductTranslationRow,
+  ProductRow,
   PriceRow,
   PurchaseRow,
   StoredPendingChange,
   SubscriptionRow,
 } from './catalog.types.js';
 
-export function toOffer(row: OfferRow): Offer {
-  return Offer.restore({ ...row, kind: row.kind as OfferKind });
+export function toProduct(row: ProductRow): Product {
+  return Product.restore({ ...row, kind: row.kind as ProductKind });
 }
 
-export function toRevision(row: OfferRevisionRow): OfferRevision {
-  return OfferRevision.restore(row);
+export function toRevision(row: ProductRevisionRow): ProductRevision {
+  return ProductRevision.restore(row);
 }
 
 export function toPrice(row: PriceRow): Price {
@@ -60,16 +60,16 @@ export function toSettings(row: CatalogSettingsRow): CatalogSettings {
   });
 }
 
-export function toGroup(row: OfferGroupRow): OfferGroup {
-  return OfferGroup.restore({ ...row, selection: row.selection as GroupSelection });
+export function toGroup(row: ProductGroupRow): ProductGroup {
+  return ProductGroup.restore({ ...row, selection: row.selection as GroupSelection });
 }
 
 export function toMarket(row: MarketRow): Market {
   return Market.restore(row);
 }
 
-export function toTranslation(row: OfferTranslationRow): OfferTranslation {
-  return OfferTranslation.restore(row);
+export function toTranslation(row: ProductTranslationRow): ProductTranslation {
+  return ProductTranslation.restore(row);
 }
 
 export function toStoredPendingChange(change: PendingChange | null): StoredPendingChange | null {

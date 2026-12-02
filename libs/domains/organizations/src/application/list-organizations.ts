@@ -1,6 +1,6 @@
 import { ID_PATTERN } from '@pilo/ids';
 import { ORGANIZATION_ID_PREFIX } from '../domain/organizations.constants.js';
-import { FREE_WITHOUT_OFFER, ORGANIZATION_LIST_LIMITS } from './organizations.constants.js';
+import { FREE_WITHOUT_PRODUCT, ORGANIZATION_LIST_LIMITS } from './organizations.constants.js';
 import type {
   AccountDirectory,
   CommerceDirectory,
@@ -56,7 +56,7 @@ export class ListOrganizations {
     return {
       items: items.map((item) =>
         Object.assign(item, {
-          commerce: commerce.get(item.organization.id) ?? FREE_WITHOUT_OFFER,
+          commerce: commerce.get(item.organization.id) ?? FREE_WITHOUT_PRODUCT,
         }),
       ),
       next: listings.length > limit ? (listings[limit - 1]?.organization.id ?? null) : null,

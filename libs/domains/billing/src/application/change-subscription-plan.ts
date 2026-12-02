@@ -20,7 +20,7 @@ import type {
   SubscriptionInput,
 } from './billing.types.js';
 
-// The organization changes the offer, price or quantity of a paid subscription (docs/BILLING.md
+// The organization changes the product, price or quantity of a paid subscription (docs/BILLING.md
 // § 5.5). The catalog says whether and how; the provider is asked first, now (prorated,
 // applied once that invoice is paid) or at the renewal. The catalog never changes here: the
 // worker converges on what the provider then bills.

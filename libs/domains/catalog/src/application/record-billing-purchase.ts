@@ -28,16 +28,16 @@ export class RecordBillingPurchase {
       const reader = this.engine.reader(commerce);
       const revision = await reader.revision(input.revisionId);
       const price = await reader.price(input.priceId);
-      if (price.offerId !== revision.offerId || price.type !== 'one_time') {
-        throw new CatalogInvalidError("A one-time price of the revision's offer is required");
+      if (price.productId !== revision.productId || price.type !== 'one_time') {
+        throw new CatalogInvalidError("A one-time price of the revision's product is required");
       }
-      const offer = await reader.offer(revision.offerId);
+      const product = await reader.product(revision.productId);
       await this.engine.sync(commerce, reader, now);
-      await this.engine.assertGroupAvailable(commerce, reader, offer);
+      await this.engine.assertGroupAvailable(commerce, reader, product);
       const purchase = Purchase.complete({
         id: generateId(PURCHASE_ID_PREFIX),
         organizationId: input.organizationId,
-        offerId: offer.id,
+        productId: product.id,
         revisionId: revision.id,
         priceId: price.id,
         quantity: input.quantity,

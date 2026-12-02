@@ -47,7 +47,7 @@ export class SalesAdminController {
     return toSalesSubscriptionListResponse(
       await this.listSubscriptions.execute({
         status: query.status,
-        offerKey: query.offer,
+        productKey: query.product,
         query: query.q,
         before: query.cursor,
         limit: query.limit,
@@ -70,7 +70,7 @@ export class SalesAdminController {
     return toSalesPurchaseListResponse(
       await this.listPurchases.execute({
         status: query.status,
-        offerKey: query.offer,
+        productKey: query.product,
         query: query.q,
         before: query.cursor,
         limit: query.limit,

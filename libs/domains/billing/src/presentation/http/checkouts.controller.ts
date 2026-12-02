@@ -19,7 +19,7 @@ import {
 } from './billing.schemas.js';
 import type { CheckoutResponse, CreateCheckoutBody } from './billing.types.js';
 
-// Paying for an offer (docs/BILLING.md § 5.1), for a member with billing.manage. The response
+// Paying for a product (docs/BILLING.md § 5.1), for a member with billing.manage. The response
 // and the return page grant nothing: only a payment the provider confirms does.
 @ApiTags('Organizations · Billing')
 @RuntimeRoute(RUNTIME_AREAS.billing)

@@ -4,7 +4,7 @@ import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@
 import { CancelSubscription } from '../../application/cancel-subscription.js';
 import { ChangeSubscription } from '../../application/change-subscription.js';
 import { DescribeOrganizationCommerce } from '../../application/describe-organization-commerce.js';
-import { PurchaseOffer } from '../../application/purchase-offer.js';
+import { PurchaseProduct } from '../../application/purchase-product.js';
 import { RefundPurchase } from '../../application/refund-purchase.js';
 import { Subscribe } from '../../application/subscribe.js';
 import {
@@ -48,7 +48,7 @@ export class CommerceAdminController {
     @Inject(Subscribe) private readonly subscribe: Subscribe,
     @Inject(ChangeSubscription) private readonly changeSubscription: ChangeSubscription,
     @Inject(CancelSubscription) private readonly cancelSubscription: CancelSubscription,
-    @Inject(PurchaseOffer) private readonly purchaseOffer: PurchaseOffer,
+    @Inject(PurchaseProduct) private readonly purchaseProduct: PurchaseProduct,
     @Inject(RefundPurchase) private readonly refundPurchase: RefundPurchase,
     @Inject(DescribeOrganizationCommerce) private readonly describe: DescribeOrganizationCommerce,
   ) {}
@@ -72,7 +72,7 @@ export class CommerceAdminController {
   @Post('organizations/:id/subscriptions')
   @HttpCode(201)
   @ApiOperation({
-    summary: 'Subscribe an organization to an offer at a recurring price',
+    summary: 'Subscribe an organization to a product at a recurring price',
     description: 'A plan is subscribed once (`PLAN_ALREADY_ACTIVE`): change it instead.',
   })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
@@ -93,7 +93,7 @@ export class CommerceAdminController {
 
   @Patch('subscriptions/:id')
   @ApiOperation({
-    summary: 'Change the offer, price or quantity of a subscription',
+    summary: 'Change the product, price or quantity of a subscription',
     description:
       'IMMEDIATE keeps the allocation period and grants only the differential (a plan change never creates credits); NEXT_PERIOD schedules the change.',
   })
@@ -152,7 +152,7 @@ export class CommerceAdminController {
   ): Promise<PurchaseResponse> {
     assertId('organization', organizationId);
     try {
-      return toPurchaseResponse(await this.purchaseOffer.execute({ organizationId, ...body }));
+      return toPurchaseResponse(await this.purchaseProduct.execute({ organizationId, ...body }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }

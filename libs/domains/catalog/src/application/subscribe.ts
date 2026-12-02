@@ -1,24 +1,24 @@
 import { OrganizationNotFoundError } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
-import { sellableOffer } from './sellable-offer.js';
+import { sellableProduct } from './sellable-product.js';
 import type {
   Clock,
   CommerceStore,
-  OfferRepository,
-  OfferRevisionRepository,
+  ProductRepository,
+  ProductRevisionRepository,
   OrganizationDirectory,
   PriceRepository,
   SubscribeInput,
   SubscriptionView,
 } from './catalog.types.js';
 
-// Admin: subscribes an organization to an offer at a recurring price (no payment). In a SINGLE
-// group, an organization holds one active offer: change it instead.
+// Admin: subscribes an organization to a product at a recurring price (no payment). In a SINGLE
+// group, an organization holds one active product: change it instead.
 export class Subscribe {
   constructor(
     private readonly deps: {
-      offers: OfferRepository;
-      revisions: OfferRevisionRepository;
+      products: ProductRepository;
+      revisions: ProductRevisionRepository;
       prices: PriceRepository;
       store: CommerceStore;
       engine: CommerceEngine;
@@ -31,7 +31,7 @@ export class Subscribe {
     if (!(await this.deps.organizations.membership(input.organizationId, ''))) {
       throw new OrganizationNotFoundError();
     }
-    const { revision, price } = await sellableOffer(this.deps, {
+    const { revision, price } = await sellableProduct(this.deps, {
       ...input,
       priceType: 'recurring',
     });

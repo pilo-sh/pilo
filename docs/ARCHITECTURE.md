@@ -4,9 +4,9 @@
 
 ## Responsibility
 
-Platform is the system of record for the SaaS domain of **one customer's product**. Pilo deploys one dedicated instance per customer (for example `api.pilo.pilo.sh`); Pilo is the first customer.
+Platform is the system of record for the SaaS domain of **one customer's application**. Pilo deploys one dedicated instance per customer (for example `api.pilo.pilo.sh`); Pilo is the first customer.
 
-It owns, for that product:
+It owns, for that application:
 
 - users' business profiles;
 - organizations;
@@ -18,7 +18,7 @@ It owns, for that product:
 - projects and project ownership;
 - generic references to objects of the customer's other systems;
 - plans;
-- catalog: offers, prices, entitlements, subscriptions and purchases;
+- catalog: products, prices, entitlements, subscriptions and purchases;
 - billing;
 - entitlements;
 - billable usage;
@@ -28,7 +28,7 @@ It owns, for that product:
 
 It does not own:
 
-- anything specific to the customer's product (for Pilo: generated apps, chat, generation, code, publication, sandbox…);
+- anything specific to the customer's application (for Pilo: generated apps, chat, generation, code, publication, sandbox…);
 - the synchronization with the customer's other systems: the customer's backend (for Pilo: its BFF) calls them;
 - instance provisioning, DNS, upgrades and the founder's admin interface: they belong to Pilo.
 
@@ -48,7 +48,7 @@ Customer backend (for Pilo: the BFF)
 ```
 
 - The **admin API** manages the instance: API keys, business catalogs (profiles, topics, plans…), settings (referral link, emails…). It is authenticated by the instance admin secret injected by Pilo.
-- The **runtime API** serves the customer's product. It is authenticated by API keys created through the admin API, Stripe-style: the secret is shown once at creation, only its hash is stored, keys can be revoked.
+- The **runtime API** serves the customer's application. It is authenticated by API keys created through the admin API, Stripe-style: the secret is shown once at creation, only its hash is stored, keys can be revoked.
 - Business catalogs are instance data, never code. A new instance starts empty and is configured through the admin API.
 - Platform never depends on Pilo: it only receives an image, a database, secrets and a hostname.
 
@@ -200,7 +200,7 @@ Implemented:
 - `contact`: contact messages, the instance's topic whitelist and team notification recipients;
 - `notifications`: the instance's email settings (SMTP) and template overrides, email delivery by the worker;
 - `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables;
-- `catalog`: offer groups (`SINGLE`/`MULTIPLE`), offers (plans, bundles, modules, add-ons, services) with immutable revisions and editable translations, markets and prices, entitlements (`SET`/`INCREMENT`), allocation definitions, subscriptions and one-time purchases created by the admin API, transitions within a group with an allocation differential, revision migrations, group default offers, lazy renewal, a machine-to-machine catalog for pricing pages (ADR-008, `docs/CATALOG.md`);
+- `catalog`: product groups (`SINGLE`/`MULTIPLE`), products (plans, bundles, modules, add-ons, services) with immutable revisions and editable translations, markets and prices, entitlements (`SET`/`INCREMENT`), allocation definitions, subscriptions and one-time purchases created by the admin API, transitions within a group with an allocation differential, revision migrations, group default products, lazy renewal, a machine-to-machine catalog for pricing pages (ADR-008, `docs/CATALOG.md`);
 - `usage`: meters, usage sources and the API keys allowed to report for them (one source per key), idempotent usage events rated by versioned rating rules, credit grants imported from the catalog's allocations (through the `ALLOCATION_SOURCE` port) or granted by hand, debt repaid by the next grant, lazy expiry, an append-only credit ledger, daily aggregates and included meter quantities (ADR-008, `docs/USAGE.md`); credit reservations (authorizations outside the ledger, owned by a usage source) settled against the usage events attributed to them;
 - `billing`: a capability of each instance with the SaaS's own payment provider (ADR-009, `docs/BILLING.md`): provider configurations with secrets encrypted in Platform (ADR-016) (one active for new payments, every one operational for its customers, addressed by its own webhook URL), instance billing policies, price mappings checked against the provider, billing customers, and a verified, idempotent webhook inbox per configuration, without provider payloads, processed by the worker; Stripe is the first adapter behind the `BillingProvider` port, in Platform's process (ADR-010, ADR-016); one-time checkouts that become catalog purchases once the provider confirms the payment, never from the browser (D2); paid subscriptions whose catalog periods advance only on periods the provider confirms, with grace after failed renewals and provider-first cancellation (D3); plan changes asked to the provider first, applied now with a differential or at the renewal (D4); the provider's customer portal, configured by Platform without plan changes (D5);
 - `projects`: projects of an organization with an external reference and metadata, visibility (`organization` or `restricted`), project members with a project role (including guests from outside the organization, invited by email), project access requests, personal pins, soft deletion, the access check of a project; memberships and roles come from `organizations` through the `OrganizationDirectory` port, emails go through `notifications`.
@@ -210,7 +210,7 @@ Planned:
 
 ### identity
 
-Bridges authentication into the product's business identity and authorization context.
+Bridges authentication into the application's business identity and authorization context.
 
 Authentication mechanisms are handled by Better Auth.
 
@@ -244,7 +244,7 @@ Project
 └── deletedAt / deletedBy
 ```
 
-`externalReference` is a free reference set by the caller to relate the project to any object of its own product (for Pilo: the Core app ID). `metadata` holds caller-defined JSON.
+`externalReference` is a free reference set by the caller to relate the project to any object of its own application (for Pilo: the Core app ID). `metadata` holds caller-defined JSON.
 
 Platform never calls the referenced system and never replicates its state.
 
@@ -254,7 +254,7 @@ Effective permissions on a project: the project permissions (and custom ones) of
 
 What a customer buys and obtains (ADR-008, `docs/CATALOG.md`):
 
-- offers (`plan` or `add_on`) and their prices (recurring or one-time);
+- products (`plan` or `add_on`) and their prices (recurring or one-time);
 - entitlements and allocation definitions;
 - subscriptions and one-time purchases, created by the admin API until a payment provider triggers them;
 - plan transitions (`IMMEDIATE` with an allocation differential, `NEXT_PERIOD`).

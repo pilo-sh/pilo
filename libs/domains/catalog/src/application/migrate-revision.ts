@@ -1,12 +1,12 @@
-import { OfferNotFoundError, RevisionNotFoundError } from '../domain/errors.js';
+import { ProductNotFoundError, RevisionNotFoundError } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
 import type {
   Clock,
   CommerceStore,
   MigrateRevisionInput,
   MigrationResult,
-  OfferRepository,
-  OfferRevisionRepository,
+  ProductRepository,
+  ProductRevisionRepository,
 } from './catalog.types.js';
 
 // Admin: moves existing customers of some revisions to another one, explicitly. Immediately
@@ -14,21 +14,21 @@ import type {
 // One-time purchases have no period: they move only with IMMEDIATE.
 export class MigrateRevision {
   constructor(
-    private readonly offers: OfferRepository,
-    private readonly revisions: OfferRevisionRepository,
+    private readonly products: ProductRepository,
+    private readonly revisions: ProductRevisionRepository,
     private readonly store: CommerceStore,
     private readonly engine: CommerceEngine,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
   async execute(input: MigrateRevisionInput): Promise<MigrationResult> {
-    const offer = await this.offers.findByKey(input.offerKey);
-    if (!offer) {
-      throw new OfferNotFoundError();
+    const product = await this.products.findByKey(input.productKey);
+    if (!product) {
+      throw new ProductNotFoundError();
     }
-    const target = await this.revisions.findByNumber(offer.id, input.toRevision);
+    const target = await this.revisions.findByNumber(product.id, input.toRevision);
     const sources = await Promise.all(
-      input.fromRevisions.map((number) => this.revisions.findByNumber(offer.id, number)),
+      input.fromRevisions.map((number) => this.revisions.findByNumber(product.id, number)),
     );
     if (!target || sources.some((revision) => revision === null)) {
       throw new RevisionNotFoundError();
@@ -49,7 +49,7 @@ export class MigrateRevision {
             continue;
           }
           const change = {
-            offerId: subscription.offerId,
+            productId: subscription.productId,
             revisionId: target.id,
             priceId: subscription.priceId,
             quantity: subscription.quantity,

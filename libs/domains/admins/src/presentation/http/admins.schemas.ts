@@ -68,7 +68,7 @@ export const adminListResponseSchema = z.object({ items: z.array(adminResponseSc
 
 export const setupStatusResponseSchema = z.object({
   required: z.boolean().meta({
-    description: 'True while the instance has no admin: the console offers the first run.',
+    description: 'True while the instance has no admin: the console products the first run.',
   }),
 });
 

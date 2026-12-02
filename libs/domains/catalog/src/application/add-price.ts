@@ -1,13 +1,13 @@
 import { generateId } from '@pilo/ids';
 import { PRICE_ID_PREFIX } from '../domain/catalog.constants.js';
-import { MarketNotFoundError, OfferNotFoundError } from '../domain/errors.js';
+import { MarketNotFoundError, ProductNotFoundError } from '../domain/errors.js';
 import { Price } from '../domain/price.js';
 import { assertCadenceFree } from './price-cadence.js';
 import type {
   AddPriceInput,
   Clock,
   MarketRepository,
-  OfferRepository,
+  ProductRepository,
   PriceRepository,
   PriceView,
 } from './catalog.types.js';
@@ -16,25 +16,25 @@ import type {
 // decision: Platform never converts currencies.
 export class AddPrice {
   constructor(
-    private readonly offers: OfferRepository,
+    private readonly products: ProductRepository,
     private readonly prices: PriceRepository,
     private readonly markets: MarketRepository,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
   async execute(input: AddPriceInput): Promise<PriceView> {
-    const offer = await this.offers.findByKey(input.offerKey);
-    if (!offer) {
-      throw new OfferNotFoundError();
+    const product = await this.products.findByKey(input.productKey);
+    if (!product) {
+      throw new ProductNotFoundError();
     }
     const market = input.marketKey ? await this.markets.findByKey(input.marketKey) : null;
     if (input.marketKey && !market) {
       throw new MarketNotFoundError();
     }
-    const { offerKey: _offerKey, marketKey: _marketKey, ...price } = input;
+    const { productKey: _productKey, marketKey: _marketKey, ...price } = input;
     const created = Price.create({
       id: generateId(PRICE_ID_PREFIX),
-      offerId: offer.id,
+      productId: product.id,
       marketId: market?.id ?? null,
       ...price,
       now: this.clock(),

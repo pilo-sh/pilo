@@ -1,6 +1,6 @@
 # Platform — Usage et crédits
 
-> Statut : **étapes B et C implémentées** (Issues #40 et #42, ADR-008) : compteurs, sources, événements, règles de tarif, allocations de crédits, ledger, agrégats, réservations et règlement. Ce que le client consomme ; ce qu'il achète et obtient (offres, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
+> Statut : **étapes B et C implémentées** (Issues #40 et #42, ADR-008) : compteurs, sources, événements, règles de tarif, allocations de crédits, ledger, agrégats, réservations et règlement. Ce que le client consomme ; ce qu'il achète et obtient (produits, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
 
 ## 1. Principe
 
@@ -8,13 +8,13 @@
 
 Mécanismes de Platform (le code) : compteurs, sources d'usage, événements idempotents, dimensions, règles de tarif versionnées, allocations, réservations, règlement, ledger, politiques de réservation et de dépassement, agrégats.
 
-Politiques d'une instance (la configuration, par l'API admin) : quels compteurs, quels taux, quelle unité, dette autorisée ou non ; côté catalogue, quelles offres, quelles allocations, quelle cadence. Le profil Pilo (§ 16) n'est qu'une configuration parmi d'autres.
+Politiques d'une instance (la configuration, par l'API admin) : quels compteurs, quels taux, quelle unité, dette autorisée ou non ; côté catalogue, quels produits, quelles allocations, quelle cadence. Le profil Pilo (§ 16) n'est qu'une configuration parmi d'autres.
 
 L'usage est **facultatif** : un SaaS sans usage mesuré n'a ni compteur, ni solde, ni ledger (ADR-008).
 
 Platform ne mesure rien : une source d'usage autorisée mesure la consommation et la remonte par l'API runtime. Platform ne connaît ni « build », ni « LLM », ni aucun concept du produit, et n'appelle jamais les systèmes du client.
 
-Besoins couverts pour Pilo (`docs/platform-needs.md` → Credits, Workspaces) : consommation convertie en crédits et débitée, refus des nouvelles actions sans crédits (`INSUFFICIENT_CREDITS`), affichage consommé / total / renouvellement. Les plans et leurs crédits mensuels sont des offres du catalogue.
+Besoins couverts pour Pilo (`docs/platform-needs.md` → Credits, Workspaces) : consommation convertie en crédits et débitée, refus des nouvelles actions sans crédits (`INSUFFICIENT_CREDITS`), affichage consommé / total / renouvellement. Les plans et leurs crédits mensuels sont des produits du catalogue.
 
 Hors périmètre : paiement, tarification de l'usage en argent et facturation du dépassement (billing), application de quotas (§ 15).
 
@@ -141,7 +141,7 @@ POST /v1/admin/organizations/{id}/credit-grants   { credits, reason, expiresAt? 
 ```
 
 - Importées depuis le catalogue (abonnement, renouvellement, achat, transition, migration) ou créées par un geste manuel.
-- Import **tiré** : à chaque mouvement ou lecture, `usage` lit les allocations de l'organisation par un port (le catalogue applique d'abord son renouvellement paresseux et ses offres par défaut) et importe celles qu'il n'a pas encore, dans l'ordre des périodes. L'import est idempotent par id d'allocation : le catalogue n'a pas à connaître `usage`, et aucune allocation ne se perd si un mouvement échoue.
+- Import **tiré** : à chaque mouvement ou lecture, `usage` lit les allocations de l'organisation par un port (le catalogue applique d'abord son renouvellement paresseux et ses produits par défaut) et importe celles qu'il n'a pas encore, dans l'ordre des périodes. L'import est idempotent par id d'allocation : le catalogue n'a pas à connaître `usage`, et aucune allocation ne se perd si un mouvement échoue.
 - Crédits disponibles = Σ `remaining` des allocations non expirées − dette − réservé en cours.
 - Une consommation puise d'abord dans les allocations qui **expirent le plus tôt** (sans expiration en dernier). Une allocation expirée écrit une entrée `expiry` au ledger pour son reste.
 
@@ -303,7 +303,7 @@ révocation complète     -5000
 → restant 0, dette 800 : l'état d'avant l'achat
 ```
 
-- La **politique** appartient au domaine commercial (billing), jamais à une règle implicite de `usage` : `FULL` (tout le grant ; la part consommée redevient dette), `REMAINING` (le reste seulement ; la consommation passée est offerte), `NONE` (geste commercial, crédits conservés). Le comportement comptablement symétrique est `FULL`.
+- La **politique** appartient au domaine commercial (billing), jamais à une règle implicite de `usage` : `FULL` (tout le grant ; la part consommée redevient dette), `REMAINING` (le reste seulement ; la consommation passée est productte), `NONE` (geste commercial, crédits conservés). Le comportement comptablement symétrique est `FULL`.
 - La traçabilité existe déjà : achat → allocation du catalogue (`purchaseId`) → grant (`origin = catalog`, `allocationId` unique). Le reste d'un pack précis se lit sur son grant, même mêlé à d'autres. Les réservations ne possèdent aucun grant (§ 9) : elles n'empêchent pas cette primitive, et une révocation n'annule pas une réservation déjà accordée.
 - Flux cible : remboursement chez le prestataire → billing (politique) → achat `refunded` dans le catalogue → `usage` révoque le grant importé.
 - D'ici là, un remboursement coupe les droits de l'achat, mais les crédits du pack déjà importés restent utilisables.
@@ -340,13 +340,13 @@ Les tables par organisation ont la RLS forcée, comme le reste.
 
 ## Domaines
 
-- `catalog` (`docs/CATALOG.md`) : offres, prix, droits, définitions d'allocations, abonnements, achats, transitions.
+- `catalog` (`docs/CATALOG.md`) : produits, prix, droits, définitions d'allocations, abonnements, achats, transitions.
 - `usage` : compteurs, sources, événements, règles de tarif, allocations, réservations, règlement, ledger, agrégats.
 - `usage` lit les allocations du catalogue par un port (`ALLOCATION_SOURCE`) branché dans `apps/api/src/bridges` sur le cas d'usage public `ListOrganizationAllocations` ; l'appartenance de la personne vient de `organizations` ; l'existence des clés API liées aux sources vient de `api-keys`.
 
 ## 16. Profil Pilo
 
-Configuration de l'instance Pilo, pas du code (offres et allocations : `docs/CATALOG.md` → Profil Pilo) :
+Configuration de l'instance Pilo, pas du code (produits et allocations : `docs/CATALOG.md` → Profil Pilo) :
 
 ```text
 unitName        Acme Token
@@ -354,7 +354,7 @@ meters          llm.calls, llm.input_tokens, llm.output_tokens, sandbox.seconds,
                 image.generated (dimensions provider, model)
 rating rules    taux à définir par Pilo (coût réel + marge)
 source          acme-core : la source d'usage qui fait foi
-allocations     crédits mensuels par offre, expirent en fin de période (sans report)
+allocations     crédits mensuels par produit, expirent en fin de période (sans report)
 reservation     ALLOW_DEBT, limite de dette configurable
 overage         RECORD_DEBT
 ```
@@ -376,7 +376,7 @@ Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») res
 2. Réservations obligatoires pour autoriser une opération (plus de vérification `balance > 0`).
 3. Consommation réelle toujours enregistrée ; les limites ne bloquent que les prochaines réservations.
 4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.
-5. Ordre de livraison : (A, livré) catalogue minimal (offres, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C, livré) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
+5. Ordre de livraison : (A, livré) catalogue minimal (produits, prix, droits, allocations, abonnements et achats attribués par l'admin) ; (B, livré) usage (compteurs, sources, événements, règles de tarif, allocations, ledger) ; (C, livré) réservations et règlement ; (D) billing et prestataires de paiement, seulement quand un client en a besoin.
 6. Allocations de crédits tirées du catalogue par `usage` (import idempotent par id d'allocation), plutôt que poussées par le catalogue.
 7. La source d'un événement vient de la clé API authentifiée (une clé, une source au plus) ; le champ `source` du corps est déprécié et sera retiré dans un nettoyage d'API distinct, jamais au passage d'une fonctionnalité.
 8. Révocation d'un grant (achat remboursé) différée au billing : primitive `RevokeGrant` par mouvements compensatoires, politique `FULL` / `REMAINING` / `NONE` fournie par le domaine commercial.

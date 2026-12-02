@@ -17,7 +17,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import {
   GROUP_SELECTIONS,
-  OFFER_KINDS,
+  PRODUCT_KINDS,
   PRICE_TYPES,
   PURCHASE_STATUSES,
   SUBSCRIPTION_STATUSES,
@@ -56,14 +56,14 @@ const timestamps = {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 };
 
-export const catalogOfferGroups = pgTable(
-  'catalog_offer_groups',
+export const catalogProductGroups = pgTable(
+  'catalog_product_groups',
   {
     id: text('id').primaryKey(),
     key: text('key').notNull(),
     name: text('name').notNull(),
     selection: text('selection').notNull(),
-    defaultOfferId: text('default_offer_id'),
+    defaultProductId: text('default_product_id'),
     defaultPriceId: text('default_price_id'),
     ...timestamps,
   },
@@ -90,8 +90,8 @@ export const catalogMarkets = pgTable(
   (table) => [unique(CATALOG_CONSTRAINTS.uniqueMarketKey).on(table.key)],
 );
 
-export const catalogOffers = pgTable(
-  'catalog_offers',
+export const catalogProducts = pgTable(
+  'catalog_products',
   {
     id: text('id').primaryKey(),
     key: text('key').notNull(),
@@ -103,32 +103,32 @@ export const catalogOffers = pgTable(
     ...timestamps,
   },
   (table) => [
-    unique(CATALOG_CONSTRAINTS.uniqueOfferKey).on(table.key),
-    check(CATALOG_CONSTRAINTS.offerKindCheck, sql`${table.kind} in (${inList(OFFER_KINDS)})`),
+    unique(CATALOG_CONSTRAINTS.uniqueProductKey).on(table.key),
+    check(CATALOG_CONSTRAINTS.productKindCheck, sql`${table.kind} in (${inList(PRODUCT_KINDS)})`),
     foreignKey({
-      name: CATALOG_CONSTRAINTS.offerGroupForeignKey,
+      name: CATALOG_CONSTRAINTS.productGroupForeignKey,
       columns: [table.groupId],
-      foreignColumns: [catalogOfferGroups.id],
+      foreignColumns: [catalogProductGroups.id],
     }),
   ],
 );
 
-export const catalogOfferRevisions = pgTable(
-  'catalog_offer_revisions',
+export const catalogProductRevisions = pgTable(
+  'catalog_product_revisions',
   {
     id: text('id').primaryKey(),
-    offerId: text('offer_id').notNull(),
+    productId: text('product_id').notNull(),
     number: integer('number').notNull(),
     entitlements: jsonb('entitlements').$type<EntitlementGrant[]>().notNull(),
     allocations: jsonb('allocations').$type<AllocationDefinition[]>().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    unique(CATALOG_CONSTRAINTS.uniqueRevisionNumber).on(table.offerId, table.number),
+    unique(CATALOG_CONSTRAINTS.uniqueRevisionNumber).on(table.productId, table.number),
     foreignKey({
-      name: CATALOG_CONSTRAINTS.revisionOfferForeignKey,
-      columns: [table.offerId],
-      foreignColumns: [catalogOffers.id],
+      name: CATALOG_CONSTRAINTS.revisionProductForeignKey,
+      columns: [table.productId],
+      foreignColumns: [catalogProducts.id],
     }).onDelete('cascade'),
   ],
 );
@@ -137,7 +137,7 @@ export const catalogPrices = pgTable(
   'catalog_prices',
   {
     id: text('id').primaryKey(),
-    offerId: text('offer_id').notNull(),
+    productId: text('product_id').notNull(),
     marketId: text('market_id'),
     type: text('type').notNull(),
     amount: bigint('amount', { mode: 'number' }).notNull(),
@@ -149,9 +149,9 @@ export const catalogPrices = pgTable(
   },
   (table) => [
     foreignKey({
-      name: CATALOG_CONSTRAINTS.priceOfferForeignKey,
-      columns: [table.offerId],
-      foreignColumns: [catalogOffers.id],
+      name: CATALOG_CONSTRAINTS.priceProductForeignKey,
+      columns: [table.productId],
+      foreignColumns: [catalogProducts.id],
     }).onDelete('cascade'),
     check(CATALOG_CONSTRAINTS.priceTypeCheck, sql`${table.type} in (${inList(PRICE_TYPES)})`),
     foreignKey({
@@ -163,8 +163,8 @@ export const catalogPrices = pgTable(
 );
 
 // Editorial descriptions of revisions, editable (docs/CATALOG.md → Traductions).
-export const catalogOfferTranslations = pgTable(
-  'catalog_offer_translations',
+export const catalogProductTranslations = pgTable(
+  'catalog_product_translations',
   {
     revisionId: text('revision_id').notNull(),
     locale: text('locale').notNull(),
@@ -182,7 +182,7 @@ export const catalogOfferTranslations = pgTable(
     foreignKey({
       name: CATALOG_CONSTRAINTS.translationRevisionForeignKey,
       columns: [table.revisionId],
-      foreignColumns: [catalogOfferRevisions.id],
+      foreignColumns: [catalogProductRevisions.id],
     }).onDelete('cascade'),
   ],
 );
@@ -213,7 +213,7 @@ export const subscriptions = pgTable(
     id: text('id').primaryKey(),
     // Organization id; no foreign key across domains.
     organizationId: text('organization_id').notNull(),
-    offerId: text('offer_id').notNull(),
+    productId: text('product_id').notNull(),
     revisionId: text('revision_id').notNull(),
     priceId: text('price_id').notNull(),
     quantity: integer('quantity').notNull(),
@@ -234,14 +234,14 @@ export const subscriptions = pgTable(
   (table) => [
     unique(CATALOG_CONSTRAINTS.uniqueSubscriptionReference).on(table.reference),
     foreignKey({
-      name: CATALOG_CONSTRAINTS.subscriptionOfferForeignKey,
-      columns: [table.offerId],
-      foreignColumns: [catalogOffers.id],
+      name: CATALOG_CONSTRAINTS.subscriptionProductForeignKey,
+      columns: [table.productId],
+      foreignColumns: [catalogProducts.id],
     }),
     foreignKey({
       name: CATALOG_CONSTRAINTS.subscriptionRevisionForeignKey,
       columns: [table.revisionId],
-      foreignColumns: [catalogOfferRevisions.id],
+      foreignColumns: [catalogProductRevisions.id],
     }),
     foreignKey({
       name: CATALOG_CONSTRAINTS.subscriptionPriceForeignKey,
@@ -266,7 +266,7 @@ export const purchases = pgTable(
   {
     id: text('id').primaryKey(),
     organizationId: text('organization_id').notNull(),
-    offerId: text('offer_id').notNull(),
+    productId: text('product_id').notNull(),
     revisionId: text('revision_id').notNull(),
     priceId: text('price_id').notNull(),
     quantity: integer('quantity').notNull(),
@@ -278,14 +278,14 @@ export const purchases = pgTable(
   },
   (table) => [
     foreignKey({
-      name: CATALOG_CONSTRAINTS.purchaseOfferForeignKey,
-      columns: [table.offerId],
-      foreignColumns: [catalogOffers.id],
+      name: CATALOG_CONSTRAINTS.purchaseProductForeignKey,
+      columns: [table.productId],
+      foreignColumns: [catalogProducts.id],
     }),
     foreignKey({
       name: CATALOG_CONSTRAINTS.purchaseRevisionForeignKey,
       columns: [table.revisionId],
-      foreignColumns: [catalogOfferRevisions.id],
+      foreignColumns: [catalogProductRevisions.id],
     }),
     foreignKey({
       name: CATALOG_CONSTRAINTS.purchasePriceForeignKey,

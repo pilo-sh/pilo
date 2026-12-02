@@ -14,7 +14,7 @@ import type {
   AllocationDefinition,
   EntitlementGrant,
   EntitlementType,
-  OfferRevisionState,
+  ProductRevisionState,
 } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 
@@ -84,21 +84,21 @@ function assertAllocation(allocation: AllocationDefinition): AllocationDefinitio
   return allocation;
 }
 
-// What an offer grants, frozen: changing an offer creates a new revision, and existing
+// What a product grants, frozen: changing a product creates a new revision, and existing
 // customers keep theirs until migrated explicitly.
-export class OfferRevision {
-  private constructor(private readonly state: OfferRevisionState) {}
+export class ProductRevision {
+  private constructor(private readonly state: ProductRevisionState) {}
 
   static create(input: {
     id: string;
-    offerId: string;
+    productId: string;
     number: number;
     entitlements: EntitlementGrant[];
     allocations: AllocationDefinition[];
     // Types of the keys already used in the catalog: a key keeps its type.
     knownTypes: Map<string, EntitlementType>;
     now: Date;
-  }): OfferRevision {
+  }): ProductRevision {
     if (input.entitlements.length > MAX_ENTITLEMENTS_PER_REVISION) {
       throw new CatalogInvalidError(`At most ${MAX_ENTITLEMENTS_PER_REVISION} entitlements`);
     }
@@ -119,9 +119,9 @@ export class OfferRevision {
     if (new Set(units).size !== units.length) {
       throw new CatalogInvalidError('An allocation unit appears once per cadence and revision');
     }
-    return new OfferRevision({
+    return new ProductRevision({
       id: input.id,
-      offerId: input.offerId,
+      productId: input.productId,
       number: input.number,
       entitlements: input.entitlements.map(assertEntitlement),
       allocations: input.allocations.map(assertAllocation),
@@ -129,16 +129,16 @@ export class OfferRevision {
     });
   }
 
-  static restore(state: OfferRevisionState): OfferRevision {
-    return new OfferRevision(structuredClone(state));
+  static restore(state: ProductRevisionState): ProductRevision {
+    return new ProductRevision(structuredClone(state));
   }
 
   get id(): string {
     return this.state.id;
   }
 
-  get offerId(): string {
-    return this.state.offerId;
+  get productId(): string {
+    return this.state.productId;
   }
 
   get number(): number {
@@ -153,7 +153,7 @@ export class OfferRevision {
     return structuredClone(this.state.allocations);
   }
 
-  toState(): OfferRevisionState {
+  toState(): ProductRevisionState {
     return structuredClone(this.state);
   }
 }

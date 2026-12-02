@@ -45,7 +45,7 @@ export class SubscriptionLifecycle {
     const state = subscription.toState();
     const { subscriptionId } = await catalog.startSubscription({
       organizationId,
-      revisionId: sale.offerRevisionId,
+      revisionId: sale.productRevisionId,
       priceId: sale.catalogPriceId,
       quantity: sale.quantity,
       reference: subscription.id,

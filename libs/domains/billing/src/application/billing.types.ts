@@ -271,7 +271,7 @@ export interface CatalogPrices {
 export type CatalogSale =
   | {
       sellable: true;
-      offerName: string;
+      productName: string;
       revisionId: string;
       priceId: string;
       type: 'recurring' | 'one_time';
@@ -295,7 +295,7 @@ export interface CatalogSales {
 export type CatalogChange =
   | {
       allowed: true;
-      offerName: string;
+      productName: string;
       revisionId: string;
       priceId: string;
       quantity: number;

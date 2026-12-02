@@ -1,13 +1,13 @@
 import type {
   CatalogSettingsRepository,
   CatalogSettingsView,
-  OfferGroupRepository,
+  ProductGroupRepository,
 } from './catalog.types.js';
 
 export class GetCatalogSettings {
   constructor(
     private readonly settings: CatalogSettingsRepository,
-    private readonly groups: OfferGroupRepository,
+    private readonly groups: ProductGroupRepository,
   ) {}
 
   async execute(): Promise<CatalogSettingsView> {

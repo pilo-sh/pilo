@@ -8,7 +8,7 @@ import type { Clock, CommerceStore, StartBillingSubscriptionInput } from './cata
 
 // A subscription billing confirmed paid (docs/BILLING.md § 5.2): at the revision of the sale's
 // snapshot, for the provider's period, managed by billing from then on. It replaces the group's
-// free default offer. Started once per reference: a retry converges to the same subscription.
+// free default product. Started once per reference: a retry converges to the same subscription.
 export class StartBillingSubscription {
   constructor(
     private readonly store: CommerceStore,
@@ -28,21 +28,21 @@ export class StartBillingSubscription {
       const reader = this.engine.reader(commerce);
       const revision = await reader.revision(input.revisionId);
       const price = await reader.price(input.priceId);
-      if (price.offerId !== revision.offerId || price.type !== 'recurring') {
-        throw new CatalogInvalidError("A recurring price of the revision's offer is required");
+      if (price.productId !== revision.productId || price.type !== 'recurring') {
+        throw new CatalogInvalidError("A recurring price of the revision's product is required");
       }
-      const offer = await reader.offer(revision.offerId);
+      const product = await reader.product(revision.productId);
       await this.engine.sync(commerce, reader, now);
-      const replaced = await this.engine.replaceableDefault(commerce, reader, offer);
+      const replaced = await this.engine.replaceableDefault(commerce, reader, product);
       if (replaced) {
         replaced.cancel('IMMEDIATE', now);
         await commerce.saveSubscription(replaced);
       }
-      await this.engine.assertGroupAvailable(commerce, reader, offer);
+      await this.engine.assertGroupAvailable(commerce, reader, product);
       const subscription = Subscription.startForBilling({
         id: generateId(SUBSCRIPTION_ID_PREFIX),
         organizationId: input.organizationId,
-        offerId: offer.id,
+        productId: product.id,
         revisionId: revision.id,
         priceId: price.id,
         quantity: input.quantity,

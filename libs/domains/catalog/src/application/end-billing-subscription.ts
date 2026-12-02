@@ -3,7 +3,7 @@ import type { CommerceEngine } from './commerce-engine.js';
 import type { Clock, CommerceStore } from './catalog.types.js';
 
 // The paid subscription ended at the provider: it ends here, and the catalog's own group rules
-// decide what follows (the group's default offer, if any). Billing never chooses a fallback.
+// decide what follows (the group's default product, if any). Billing never chooses a fallback.
 export class EndBillingSubscription {
   constructor(
     private readonly store: CommerceStore,
@@ -26,7 +26,7 @@ export class EndBillingSubscription {
       subscription.cancel('IMMEDIATE', now);
       await commerce.saveSubscription(subscription);
       const reader = this.engine.reader(commerce);
-      await this.engine.ensureDefaultOffers(commerce, reader, input.organizationId, now);
+      await this.engine.ensureDefaultProducts(commerce, reader, input.organizationId, now);
       return { ended: true };
     });
   }

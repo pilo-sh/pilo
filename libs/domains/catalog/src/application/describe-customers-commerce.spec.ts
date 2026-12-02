@@ -4,14 +4,14 @@ import type {
   CustomerCommerceReader,
   PaidSubscriptionLine,
   PaymentHealth,
-  PrimaryOfferLine,
+  PrimaryProductLine,
 } from './catalog.types.js';
 
 const now = new Date('2026-10-05T10:00:00.000Z');
 
 class FakeReader implements CustomerCommerceReader {
   paid: PaidSubscriptionLine[] = [];
-  offers: PrimaryOfferLine[] = [];
+  products: PrimaryProductLine[] = [];
 
   async paidSubscriptions(_now: Date, organizationIds?: string[]) {
     return this.paid.filter(
@@ -19,8 +19,8 @@ class FakeReader implements CustomerCommerceReader {
     );
   }
 
-  async primaryOffers(organizationIds: string[]) {
-    return this.offers.filter((line) => organizationIds.includes(line.organizationId));
+  async primaryProducts(organizationIds: string[]) {
+    return this.products.filter((line) => organizationIds.includes(line.organizationId));
   }
 }
 
@@ -32,15 +32,15 @@ function setup(pastDue: string[] = []) {
   return { reader, describe: new DescribeCustomersCommerce(reader, payments, () => now) };
 }
 
-const offer = (
+const product = (
   organizationId: string,
   key: string,
-  origin: PrimaryOfferLine['origin'],
+  origin: PrimaryProductLine['origin'],
   since: string,
-): PrimaryOfferLine => ({ organizationId, key, name: key, origin, since: new Date(since) });
+): PrimaryProductLine => ({ organizationId, key, name: key, origin, since: new Date(since) });
 
 describe('DescribeCustomersCommerce', () => {
-  it('says subscribed, at risk (past due or ending) or free, with the primary offer', async () => {
+  it('says subscribed, at risk (past due or ending) or free, with the primary product', async () => {
     const { reader, describe: commerce } = setup(['sub_late']);
     reader.paid = [
       { id: 'sub_a', organizationId: 'org_a', endsAt: null },
@@ -49,11 +49,11 @@ describe('DescribeCustomersCommerce', () => {
       // At risk wins over a healthy subscription of the same organization.
       { id: 'sub_c2', organizationId: 'org_c', endsAt: null },
     ];
-    reader.offers = [
-      offer('org_a', 'CREDITS', 'purchase', '2026-10-01'),
-      offer('org_a', 'PRO', 'subscription', '2026-01-01'),
-      offer('org_d', 'OLD', 'purchase', '2026-01-01'),
-      offer('org_d', 'NEW', 'purchase', '2026-09-01'),
+    reader.products = [
+      product('org_a', 'CREDITS', 'purchase', '2026-10-01'),
+      product('org_a', 'PRO', 'subscription', '2026-01-01'),
+      product('org_d', 'OLD', 'purchase', '2026-01-01'),
+      product('org_d', 'NEW', 'purchase', '2026-09-01'),
     ];
 
     await expect(commerce.describe(['org_a', 'org_b', 'org_c', 'org_d', 'org_a'])).resolves.toEqual(
@@ -61,11 +61,11 @@ describe('DescribeCustomersCommerce', () => {
         {
           organizationId: 'org_a',
           status: 'SUBSCRIBED',
-          primaryOffer: { key: 'PRO', name: 'PRO' },
+          primaryProduct: { key: 'PRO', name: 'PRO' },
         },
-        { organizationId: 'org_b', status: 'AT_RISK', primaryOffer: null },
-        { organizationId: 'org_c', status: 'AT_RISK', primaryOffer: null },
-        { organizationId: 'org_d', status: 'FREE', primaryOffer: { key: 'NEW', name: 'NEW' } },
+        { organizationId: 'org_b', status: 'AT_RISK', primaryProduct: null },
+        { organizationId: 'org_c', status: 'AT_RISK', primaryProduct: null },
+        { organizationId: 'org_d', status: 'FREE', primaryProduct: { key: 'NEW', name: 'NEW' } },
       ],
     );
     await expect(commerce.describe([])).resolves.toEqual([]);

@@ -7,7 +7,7 @@ import {
   SHORT_DESCRIPTION_MAX_LENGTH,
   TRANSLATION_NAME_MAX_LENGTH,
 } from './catalog.constants.js';
-import type { OfferTranslationState, TranslationContent } from './catalog.types.js';
+import type { ProductTranslationState, TranslationContent } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 
 export function assertLocale(locale: string): string {
@@ -25,17 +25,17 @@ function optionalText(value: string | null, max: number, field: string): string 
   return trimmed.length > 0 ? trimmed : null;
 }
 
-// How an offer revision is described in one locale. Editorial: it can be corrected at any
+// How a product revision is described in one locale. Editorial: it can be corrected at any
 // time without a new revision (the revision freezes entitlements and allocations only).
-export class OfferTranslation {
-  private constructor(private readonly state: OfferTranslationState) {}
+export class ProductTranslation {
+  private constructor(private readonly state: ProductTranslationState) {}
 
   static write(input: {
     revisionId: string;
     locale: string;
     content: TranslationContent;
     now: Date;
-  }): OfferTranslation {
+  }): ProductTranslation {
     const name = input.content.name.trim();
     if (name.length === 0 || name.length > TRANSLATION_NAME_MAX_LENGTH) {
       throw new CatalogInvalidError(
@@ -53,7 +53,7 @@ export class OfferTranslation {
         `At most ${MAX_HIGHLIGHTS} highlights of ${HIGHLIGHT_MAX_LENGTH} characters`,
       );
     }
-    return new OfferTranslation({
+    return new ProductTranslation({
       revisionId: input.revisionId,
       locale: assertLocale(input.locale),
       name,
@@ -68,8 +68,8 @@ export class OfferTranslation {
     });
   }
 
-  static restore(state: OfferTranslationState): OfferTranslation {
-    return new OfferTranslation({ ...state, highlights: [...state.highlights] });
+  static restore(state: ProductTranslationState): ProductTranslation {
+    return new ProductTranslation({ ...state, highlights: [...state.highlights] });
   }
 
   get revisionId(): string {
@@ -80,7 +80,7 @@ export class OfferTranslation {
     return this.state.locale;
   }
 
-  toState(): OfferTranslationState {
+  toState(): ProductTranslationState {
     return { ...this.state, highlights: [...this.state.highlights] };
   }
 }
@@ -92,10 +92,10 @@ function language(locale: string): string {
 // Deterministic fallback: the requested locale, then its language (exact `fr`, else the first
 // `fr-*` in alphabetical order), then the default locale and its language. null when none.
 export function resolveTranslation(
-  translations: OfferTranslation[],
+  translations: ProductTranslation[],
   requested: string | null,
   defaultLocale: string,
-): OfferTranslation | null {
+): ProductTranslation | null {
   const byLocale = new Map(translations.map((translation) => [translation.locale, translation]));
   const sorted = translations.toSorted((a, b) => a.locale.localeCompare(b.locale));
   const candidates = [requested, defaultLocale].filter(

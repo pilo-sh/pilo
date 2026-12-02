@@ -14,23 +14,23 @@ import {
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
 import { AddPrice } from '../../application/add-price.js';
-import { CreateOffer } from '../../application/create-offer.js';
-import { DeleteOffer } from '../../application/delete-offer.js';
+import { CreateProduct } from '../../application/create-product.js';
+import { DeleteProduct } from '../../application/delete-product.js';
 import { GetCatalogSettings } from '../../application/get-catalog-settings.js';
-import { GetOffer } from '../../application/get-offer.js';
-import { ListOffers } from '../../application/list-offers.js';
+import { GetProduct } from '../../application/get-product.js';
+import { ListProducts } from '../../application/list-products.js';
 import { MigrateRevision } from '../../application/migrate-revision.js';
 import { PublishRevision } from '../../application/publish-revision.js';
 import { SetPriceActive } from '../../application/set-price-active.js';
 import { UpdateCatalogSettings } from '../../application/update-catalog-settings.js';
-import { UpdateOffer } from '../../application/update-offer.js';
-import { OFFER_KEY_EXAMPLE, PRICE_ID_EXAMPLE } from './catalog.constants.js';
+import { UpdateProduct } from '../../application/update-product.js';
+import { PRODUCT_KEY_EXAMPLE, PRICE_ID_EXAMPLE } from './catalog.constants.js';
 import {
   assertId,
   toCatalogHttpError,
   toCatalogSettingsResponse,
   toMigrationResponse,
-  toOfferResponse,
+  toProductResponse,
   toPriceResponse,
   toRevisionResponse,
 } from './catalog.mapper.js';
@@ -40,47 +40,47 @@ import {
   CATALOG_SETTINGS_OPENAPI,
   CATALOG_SETTINGS_RESPONSE_OPENAPI,
   catalogSettingsSchema,
-  CREATE_OFFER_OPENAPI,
-  createOfferSchema,
+  CREATE_PRODUCT_OPENAPI,
+  createProductSchema,
   MIGRATE_REVISION_OPENAPI,
   MIGRATION_RESPONSE_OPENAPI,
   migrateRevisionSchema,
-  OFFER_LIST_RESPONSE_OPENAPI,
-  OFFER_RESPONSE_OPENAPI,
+  PRODUCT_LIST_RESPONSE_OPENAPI,
+  PRODUCT_RESPONSE_OPENAPI,
   PRICE_RESPONSE_OPENAPI,
   PUBLISH_REVISION_OPENAPI,
   publishRevisionSchema,
   REVISION_RESPONSE_OPENAPI,
   SET_PRICE_ACTIVE_OPENAPI,
   setPriceActiveSchema,
-  UPDATE_OFFER_OPENAPI,
-  updateOfferSchema,
+  UPDATE_PRODUCT_OPENAPI,
+  updateProductSchema,
 } from './catalog.schemas.js';
 import type {
   AddPriceBody,
   CatalogSettingsBody,
   CatalogSettingsResponse,
-  CreateOfferBody,
+  CreateProductBody,
   MigrateRevisionBody,
   MigrationResponse,
-  OfferResponse,
+  ProductResponse,
   PriceResponse,
   PublishRevisionBody,
   RevisionResponse,
   SetPriceActiveBody,
-  UpdateOfferBody,
+  UpdateProductBody,
 } from './catalog.types.js';
 
-// The instance's catalog (ADR-008, docs/CATALOG.md): offers and revisions, prices, settings.
+// The instance's catalog (ADR-008, docs/CATALOG.md): products and revisions, prices, settings.
 @AdminRoute(ADMIN_AREAS.catalog)
 @Controller('admin/catalog')
 export class CatalogAdminController {
   constructor(
-    @Inject(CreateOffer) private readonly createOffer: CreateOffer,
-    @Inject(ListOffers) private readonly listOffers: ListOffers,
-    @Inject(GetOffer) private readonly getOffer: GetOffer,
-    @Inject(UpdateOffer) private readonly updateOffer: UpdateOffer,
-    @Inject(DeleteOffer) private readonly deleteOffer: DeleteOffer,
+    @Inject(CreateProduct) private readonly createProduct: CreateProduct,
+    @Inject(ListProducts) private readonly listProducts: ListProducts,
+    @Inject(GetProduct) private readonly getProduct: GetProduct,
+    @Inject(UpdateProduct) private readonly updateProduct: UpdateProduct,
+    @Inject(DeleteProduct) private readonly deleteProduct: DeleteProduct,
     @Inject(PublishRevision) private readonly publishRevision: PublishRevision,
     @Inject(MigrateRevision) private readonly migrateRevision: MigrateRevision,
     @Inject(AddPrice) private readonly addPrice: AddPrice,
@@ -89,146 +89,149 @@ export class CatalogAdminController {
     @Inject(UpdateCatalogSettings) private readonly updateSettings: UpdateCatalogSettings,
   ) {}
 
-  @Post('offers')
+  @Post('products')
   @HttpCode(201)
-  @ApiOperation({ summary: 'Create an offer (plan or add-on) with its first revision' })
-  @ApiBody({ schema: CREATE_OFFER_OPENAPI })
-  @ApiResponse({ status: 201, schema: OFFER_RESPONSE_OPENAPI })
+  @ApiOperation({ summary: 'Create a product (plan or add-on) with its first revision' })
+  @ApiBody({ schema: CREATE_PRODUCT_OPENAPI })
+  @ApiResponse({ status: 201, schema: PRODUCT_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 409)
   async create(
-    @Body(new ZodValidationPipe(createOfferSchema)) body: CreateOfferBody,
-  ): Promise<OfferResponse> {
+    @Body(new ZodValidationPipe(createProductSchema)) body: CreateProductBody,
+  ): Promise<ProductResponse> {
     try {
-      return toOfferResponse(await this.createOffer.execute(body));
+      return toProductResponse(await this.createProduct.execute(body));
     } catch (error) {
       throw toCatalogHttpError(error);
     }
   }
 
-  @Get('offers')
-  @ApiOperation({ summary: 'List offers with their revisions and prices' })
-  @ApiResponse({ status: 200, schema: OFFER_LIST_RESPONSE_OPENAPI })
+  @Get('products')
+  @ApiOperation({ summary: 'List products with their revisions and prices' })
+  @ApiResponse({ status: 200, schema: PRODUCT_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(401)
-  async list(): Promise<{ items: OfferResponse[] }> {
-    return { items: (await this.listOffers.execute()).map(toOfferResponse) };
+  async list(): Promise<{ items: ProductResponse[] }> {
+    return { items: (await this.listProducts.execute()).map(toProductResponse) };
   }
 
-  @Get('offers/:key')
-  @ApiOperation({ summary: 'An offer with its revisions and prices' })
-  @ApiParam({ name: 'key', type: String, example: OFFER_KEY_EXAMPLE })
-  @ApiResponse({ status: 200, schema: OFFER_RESPONSE_OPENAPI })
+  @Get('products/:key')
+  @ApiOperation({ summary: 'A product with its revisions and prices' })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
+  @ApiResponse({ status: 200, schema: PRODUCT_RESPONSE_OPENAPI })
   @ApiErrorResponses(401, 404)
-  async get(@Param('key') offerKey: string): Promise<OfferResponse> {
+  async get(@Param('key') productKey: string): Promise<ProductResponse> {
     try {
-      return toOfferResponse(await this.getOffer.execute({ offerKey }));
+      return toProductResponse(await this.getProduct.execute({ productKey }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }
   }
 
-  @Patch('offers/:key')
-  @ApiOperation({ summary: 'Rename an offer or stop offering it (existing customers keep it)' })
-  @ApiParam({ name: 'key', type: String, example: OFFER_KEY_EXAMPLE })
-  @ApiBody({ schema: UPDATE_OFFER_OPENAPI })
-  @ApiResponse({ status: 200, schema: OFFER_RESPONSE_OPENAPI })
+  @Patch('products/:key')
+  @ApiOperation({ summary: 'Rename a product or stop offering it (existing customers keep it)' })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
+  @ApiBody({ schema: UPDATE_PRODUCT_OPENAPI })
+  @ApiResponse({ status: 200, schema: PRODUCT_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async update(
-    @Param('key') offerKey: string,
-    @Body(new ZodValidationPipe(updateOfferSchema)) body: UpdateOfferBody,
-  ): Promise<OfferResponse> {
+    @Param('key') productKey: string,
+    @Body(new ZodValidationPipe(updateProductSchema)) body: UpdateProductBody,
+  ): Promise<ProductResponse> {
     try {
-      await this.updateOffer.execute({ offerKey, ...body });
-      return toOfferResponse(await this.getOffer.execute({ offerKey }));
+      await this.updateProduct.execute({ productKey, ...body });
+      return toProductResponse(await this.getProduct.execute({ productKey }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }
   }
 
-  @Delete('offers/:key')
+  @Delete('products/:key')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Delete an offer never sold (`OFFER_IN_USE` otherwise: deactivate it)' })
-  @ApiParam({ name: 'key', type: String, example: OFFER_KEY_EXAMPLE })
-  @ApiResponse({ status: 204, description: 'Offer deleted.' })
+  @ApiOperation({
+    summary: 'Delete a product never sold (`PRODUCT_IN_USE` otherwise: deactivate it)',
+  })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Product deleted.' })
   @ApiErrorResponses(401, 404, 409)
-  async delete(@Param('key') offerKey: string): Promise<void> {
+  async delete(@Param('key') productKey: string): Promise<void> {
     try {
-      await this.deleteOffer.execute({ offerKey });
+      await this.deleteProduct.execute({ productKey });
     } catch (error) {
       throw toCatalogHttpError(error);
     }
   }
 
-  @Post('offers/:key/revisions')
+  @Post('products/:key/revisions')
   @HttpCode(201)
   @ApiOperation({
-    summary: 'Publish a new revision of an offer',
-    description: 'Offered to new customers; existing customers keep their revision until migrated.',
+    summary: 'Publish a new revision of a product',
+    description:
+      'Producted to new customers; existing customers keep their revision until migrated.',
   })
-  @ApiParam({ name: 'key', type: String, example: OFFER_KEY_EXAMPLE })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
   @ApiBody({ schema: PUBLISH_REVISION_OPENAPI })
   @ApiResponse({ status: 201, schema: REVISION_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async publish(
-    @Param('key') offerKey: string,
+    @Param('key') productKey: string,
     @Body(new ZodValidationPipe(publishRevisionSchema)) body: PublishRevisionBody,
   ): Promise<RevisionResponse> {
     try {
-      return toRevisionResponse(await this.publishRevision.execute({ offerKey, ...body }));
+      return toRevisionResponse(await this.publishRevision.execute({ productKey, ...body }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }
   }
 
-  @Post('offers/:key/revisions/:number/migrate')
+  @Post('products/:key/revisions/:number/migrate')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Move existing customers of some revisions to this one',
     description:
       'Immediately (allocation differential: never extra credits) or at the end of each subscription period. One-time purchases move only with IMMEDIATE.',
   })
-  @ApiParam({ name: 'key', type: String, example: OFFER_KEY_EXAMPLE })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
   @ApiParam({ name: 'number', type: Number, example: 2 })
   @ApiBody({ schema: MIGRATE_REVISION_OPENAPI })
   @ApiResponse({ status: 200, schema: MIGRATION_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async migrate(
-    @Param('key') offerKey: string,
+    @Param('key') productKey: string,
     @Param('number', ParseIntPipe) toRevision: number,
     @Body(new ZodValidationPipe(migrateRevisionSchema)) body: MigrateRevisionBody,
   ): Promise<MigrationResponse> {
     try {
       return toMigrationResponse(
-        await this.migrateRevision.execute({ offerKey, toRevision, ...body }),
+        await this.migrateRevision.execute({ productKey, toRevision, ...body }),
       );
     } catch (error) {
       throw toCatalogHttpError(error);
     }
   }
 
-  @Post('offers/:key/prices')
+  @Post('products/:key/prices')
   @HttpCode(201)
   @ApiOperation({
-    summary: 'Add a price to an offer',
+    summary: 'Add a price to a product',
     description:
       'Catalog data (no payment). Prices are immutable: add a new one and deactivate the old one.',
   })
-  @ApiParam({ name: 'key', type: String, example: OFFER_KEY_EXAMPLE })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
   @ApiBody({ schema: ADD_PRICE_OPENAPI })
   @ApiResponse({ status: 201, schema: PRICE_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async price(
-    @Param('key') offerKey: string,
+    @Param('key') productKey: string,
     @Body(new ZodValidationPipe(addPriceSchema)) body: AddPriceBody,
   ): Promise<PriceResponse> {
     try {
-      return toPriceResponse(await this.addPrice.execute({ offerKey, ...body }));
+      return toPriceResponse(await this.addPrice.execute({ productKey, ...body }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }
   }
 
   @Patch('prices/:id')
-  @ApiOperation({ summary: 'Offer or withdraw a price (existing subscriptions keep it)' })
+  @ApiOperation({ summary: 'Product or withdraw a price (existing subscriptions keep it)' })
   @ApiParam({ name: 'id', type: String, example: PRICE_ID_EXAMPLE })
   @ApiBody({ schema: SET_PRICE_ACTIVE_OPENAPI })
   @ApiResponse({ status: 200, schema: PRICE_RESPONSE_OPENAPI })

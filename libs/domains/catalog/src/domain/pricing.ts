@@ -1,10 +1,10 @@
 import type { Market } from './market.js';
 import type { Price } from './price.js';
 
-// The prices an offer is sold at on a market, one per cadence (docs/CATALOG.md → Prix par
+// The prices a product is sold at on a market, one per cadence (docs/CATALOG.md → Prix par
 // marché): the market's active price for the cadence, else the active default price for the
 // cadence when its currency is the market's (a pricing page never mixes currencies by
-// accident), else the cadence is unavailable. Without a market, default prices only. An offer
+// accident), else the cadence is unavailable. Without a market, default prices only. A product
 // with no resolved cadence is unavailable on the market.
 export function resolvePrices(prices: Price[], market: Market | null): Price[] {
   const active = prices.filter((price) => price.active);

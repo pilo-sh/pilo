@@ -66,9 +66,9 @@ describe('ReleaseAccount', () => {
   it('refuses the owner of a team, and an organization with a running paid subscription', async () => {
     const { commerce, release } = await setup();
     expect(await release.blockerOf('usr_bob')).toBe('OWNS_ORGANIZATIONS');
-    commerce.rows.set('org_ada', { status: 'AT_RISK', primaryOffer: null, mrr: [] });
+    commerce.rows.set('org_ada', { status: 'AT_RISK', primaryProduct: null, mrr: [] });
     expect(await release.blockerOf('usr_ada')).toBe('HAS_ACTIVE_SUBSCRIPTIONS');
-    commerce.rows.set('org_ada', { status: 'FREE', primaryOffer: null, mrr: [] });
+    commerce.rows.set('org_ada', { status: 'FREE', primaryProduct: null, mrr: [] });
     expect(await release.blockerOf('usr_ada')).toBeNull();
   });
 });

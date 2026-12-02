@@ -42,8 +42,8 @@ export const ORGANIZATIONS_RATE_LIMITS = {
 } satisfies Record<string, RateLimitRule>;
 
 // An organization billing and catalog know nothing of.
-export const FREE_WITHOUT_OFFER: OrganizationCommerce = {
+export const FREE_WITHOUT_PRODUCT: OrganizationCommerce = {
   status: 'FREE',
-  primaryOffer: null,
+  primaryProduct: null,
   mrr: [],
 };
