@@ -267,7 +267,10 @@
     "accountHasActiveSubscriptions": "One of this account's organizations has a running paid subscription: it must end first.",
     "webhookUrlRefused": "This URL is refused: it must use HTTPS, hold no user name or password, and not point to a private, loopback or metadata address (unless private addresses are allowed in the webhook settings).",
     "webhookEndpointNotFound": "This endpoint no longer exists.",
-    "webhookEndpointsLimit": "This instance already has 20 endpoints, the maximum. Delete one before adding another."
+    "webhookEndpointsLimit": "This instance already has 20 endpoints, the maximum. Delete one before adding another.",
+    "webhookEndpointDisabled": "This endpoint is turned off: enable it before sending events again.",
+    "webhookDeliveryNotFound": "This delivery no longer exists: deliveries are kept 30 days.",
+    "webhookDeliveryPending": "This delivery is still being tried: it can be sent again once its attempts are over."
   },
   "auth": {
     "rule": "At least 12 characters"

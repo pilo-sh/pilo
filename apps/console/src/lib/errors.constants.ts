@@ -61,6 +61,9 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   WEBHOOK_URL_REFUSED: 'errors.webhookUrlRefused',
   WEBHOOK_ENDPOINT_NOT_FOUND: 'errors.webhookEndpointNotFound',
   WEBHOOK_ENDPOINTS_LIMIT_REACHED: 'errors.webhookEndpointsLimit',
+  WEBHOOK_ENDPOINT_DISABLED: 'errors.webhookEndpointDisabled',
+  WEBHOOK_DELIVERY_NOT_FOUND: 'errors.webhookDeliveryNotFound',
+  WEBHOOK_DELIVERY_PENDING: 'errors.webhookDeliveryPending',
 };
 
 export const GENERIC_ERROR_KEY = 'errors.failed';

@@ -36,6 +36,7 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.webhookNew, element: <WebhooksPage sheet="new" /> },
   { path: ROUTES.webhookEndpoint, element: <WebhookEndpointPage /> },
   { path: ROUTES.webhookEdit, element: <WebhookEndpointPage sheet="edit" /> },
+  { path: ROUTES.webhookDelivery, element: <WebhookEndpointPage /> },
   { path: ROUTES.paymentSettings, element: <PaymentProviderPage /> },
   { path: ROUTES.paymentConnect, element: <PaymentProviderPage sheet="connect" /> },
   { path: ROUTES.paymentPrices, element: <PaymentPricesPage /> },

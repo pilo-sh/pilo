@@ -1,6 +1,9 @@
 import { ApiError } from '@/lib/api';
-import { WEBHOOK_LOCAL_PROTOCOL, WEBHOOK_SECURE_PROTOCOL } from './webhooks.constants';
+import { HOUR_MS, WEBHOOK_LOCAL_PROTOCOL, WEBHOOK_SECURE_PROTOCOL } from './webhooks.constants';
 import type {
+  WebhookAttemptOutcome,
+  WebhookAttemptResult,
+  WebhookDelivery,
   WebhookEndpoint,
   WebhookEndpointState,
   WebhookEventGroup,
@@ -60,4 +63,34 @@ export function refusesField(error: unknown, field: string): boolean {
 // A refusal found before calling the API, read like the API's own (errors.invalid, the fields).
 export function invalidRequest(fields: string[]): ApiError {
   return new ApiError({ status: 400, code: 'INVALID_REQUEST', fields });
+}
+
+// What an attempt got, for its pill: an HTTP status (2xx is a success) or why none came; nothing
+// before the first attempt.
+export function attemptOutcome(
+  result: WebhookAttemptResult | null,
+): WebhookAttemptOutcome | undefined {
+  if (!result) return undefined;
+  if (result.httpStatus !== null) {
+    return { kind: 'http', status: result.httpStatus, ok: result.httpStatus < 300 };
+  }
+  return result.error ? { kind: 'error', error: result.error } : undefined;
+}
+
+// A delivery can be sent again once it is settled, and while its endpoint receives events.
+export function canResend(delivery: WebhookDelivery, endpoint: WebhookEndpoint): boolean {
+  return delivery.status !== 'PENDING' && endpoint.enabled;
+}
+
+// "Resend failed deliveries" of the last `hours` hours, up to now.
+export function resendPeriod(hours: number, now = new Date()): { from: string; to: string } {
+  return {
+    from: new Date(now.getTime() - hours * HOUR_MS).toISOString(),
+    to: now.toISOString(),
+  };
+}
+
+// The body sent, as it is read: indented JSON.
+export function formatPayload(payload: unknown): string {
+  return JSON.stringify(payload, null, 2);
 }
