@@ -1,7 +1,7 @@
 {
   "customers": {
     "accounts": {
-      "lead": "Toutes les personnes inscrites à votre produit, les plus récentes d’abord.",
+      "lead": "Toutes les personnes inscrites à votre application, les plus récentes d’abord.",
       "search": "Rechercher par e-mail",
       "searchInvalid": "Saisissez le début d’une adresse e-mail.",
       "filterLabel": "Accès",
@@ -25,7 +25,7 @@
       "noMethod": "Aucune",
       "never": "Jamais",
       "emptyTitle": "Aucun compte pour l’instant",
-      "emptyLead": "Les comptes apparaissent ici dès que des personnes s’inscrivent à votre produit.",
+      "emptyLead": "Les comptes apparaissent ici dès que des personnes s’inscrivent à votre application.",
       "noMatch": "Aucun e-mail de compte ne commence par « {query} ».",
       "noneWithAccess": "Aucun compte n’est dans l’état « {access} ».",
       "noMatchLead": "Vérifiez l’orthographe ou effacez la recherche.",
@@ -96,7 +96,7 @@
         "PERSONAL": "Personnelle",
         "TEAM": "Équipe"
       },
-      "lead": "Toutes les organisations de votre produit, les plus récentes d’abord.",
+      "lead": "Toutes les organisations de votre application, les plus récentes d’abord.",
       "filterLabel": "Statut commercial",
       "filters": {
         "ALL": "Toutes",

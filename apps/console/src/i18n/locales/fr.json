@@ -67,7 +67,7 @@
   },
   "ready": {
     "title": "Préparer votre instance",
-    "lead": "Cinq étapes avant que votre produit puisse inscrire et vendre. Chacune ouvre la bonne page.",
+    "lead": "Cinq étapes avant que votre application puisse inscrire et vendre. Chacune ouvre la bonne page.",
     "done": "Fait",
     "steps": {
       "emails": {
@@ -92,7 +92,7 @@
       },
       "apiKey": {
         "title": "Créer une clé pour votre backend",
-        "description": "Votre produit appelle cette instance avec elle.",
+        "description": "Votre application appelle cette instance avec elle.",
         "action": "Nouvelle clé API"
       }
     }
@@ -412,7 +412,7 @@
   },
   "emails": {
     "title": "E-mails",
-    "lead": "Les e-mails que votre produit envoie à ses utilisateurs : codes, réinitialisations de mot de passe, invitations.",
+    "lead": "Les e-mails que votre application envoie à ses utilisateurs : codes, réinitialisations de mot de passe, invitations.",
     "tabs": {
       "sending": "Envoi",
       "templates": "Modèles"
@@ -580,7 +580,7 @@
   },
   "identity": {
     "title": "Connexion",
-    "lead": "Comment vos clients créent un compte et se connectent à votre produit.",
+    "lead": "Comment vos clients créent un compte et se connectent à votre application.",
     "access": {
       "title": "Nouveaux comptes",
       "lead": "L'accès qu'obtient une personne quand elle crée un compte.",
@@ -598,7 +598,7 @@
     },
     "reset": {
       "title": "Réinitialisation du mot de passe",
-      "lead": "La page de votre produit où une personne choisit un nouveau mot de passe.",
+      "lead": "La page de votre application où une personne choisit un nouveau mot de passe.",
       "on": "Activée",
       "off": "Désactivée",
       "address": "Adresse de la page de réinitialisation",
@@ -610,7 +610,7 @@
     },
     "methods": {
       "title": "Méthodes de connexion",
-      "lead": "Chaque fournisseur renvoie les personnes vers une page de votre produit.",
+      "lead": "Chaque fournisseur renvoie les personnes vers une page de votre application.",
       "password": {
         "name": "E-mail et mot de passe",
         "lead": "Toujours actif. Un code à 6 chiffres confirme l'e-mail ; mots de passe de 8 caractères ou plus."
@@ -667,7 +667,7 @@
       "keyStoredHint": "Enregistrée. Collez une autre clé pour la remplacer ; plus jamais affichée une fois enregistrée.",
       "keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nCollez le contenu du fichier .p8\n-----END PRIVATE KEY-----",
       "redirect": "Retour vers",
-      "redirectHint": "La page de votre produit qui termine la connexion. Vous la choisissez.",
+      "redirectHint": "La page de votre application qui termine la connexion. Vous la choisissez.",
       "copy": "Copier",
       "copied": "Copié",
       "register": {
@@ -1039,7 +1039,7 @@
       "options": {
         "nothing": {
           "label": "Rien",
-          "lead": "Votre produit lui propose d’en créer une.",
+          "lead": "Votre application lui propose d’en créer une.",
           "needs": ""
         },
         "team": {
@@ -1519,7 +1519,7 @@
   },
   "meters": {
     "title": "Compteurs",
-    "lead": "Ce que votre produit déclare comme usage. Un compteur ne fait que compter : son coût en crédits se règle dans Versions de tarifs.",
+    "lead": "Ce que votre application déclare comme usage. Un compteur ne fait que compter : son coût en crédits se règle dans Versions de tarifs.",
     "add": "Nouveau compteur",
     "meter": "Compteur",
     "unit": "Unité",
@@ -1533,7 +1533,7 @@
     "foot": "Un compteur ne se supprime jamais. Un compteur inactif refuse les nouveaux événements : le backend qui les envoie reçoit UNKNOWN_METER.",
     "empty": {
       "title": "Facturez ce que vos clients consomment",
-      "lead": "L’usage est facultatif. Déclarez ce que votre produit compte, reliez le backend qui l’envoie, puis fixez le coût de chaque unité en crédits.",
+      "lead": "L’usage est facultatif. Déclarez ce que votre application compte, reliez le backend qui l’envoie, puis fixez le coût de chaque unité en crédits.",
       "add": "Créer le premier compteur",
       "steps": {
         "meter": {
@@ -1553,7 +1553,7 @@
   },
   "meterSheet": {
     "newTitle": "Nouveau compteur",
-    "newLead": "Ce que votre produit compte, dans une unité.",
+    "newLead": "Ce que votre application compte, dans une unité.",
     "editLead": "Compté en {unit}. La clé et l’unité ne changent pas.",
     "close": "Fermer",
     "key": "Clé",
@@ -1753,7 +1753,7 @@
   },
   "customerOrganizations": {
     "title": "Organisations",
-    "lead": "Toutes les organisations de votre produit, les plus récentes d’abord. Ouvrez-en une pour voir ses produits, ses crédits et leur historique.",
+    "lead": "Toutes les organisations de votre application, les plus récentes d’abord. Ouvrez-en une pour voir ses produits, ses crédits et leur historique.",
     "noPrimaryProduct": "Aucun produit principal",
     "primaryProduct": "Produit principal",
     "primaryOrigin": {
@@ -1770,7 +1770,7 @@
     "search": "Rechercher par nom, e-mail du propriétaire ou id",
     "find": "Rechercher",
     "searchInvalid": "Saisissez un id d’organisation, une adresse e-mail ou une partie du nom.",
-    "none": "Aucune organisation pour l’instant. Elles apparaissent ici quand des personnes en créent dans votre produit.",
+    "none": "Aucune organisation pour l’instant. Elles apparaissent ici quand des personnes en créent dans votre application.",
     "noMatch": "Aucune organisation ne correspond à « {query} ».",
     "personal": "Personnelle",
     "noOwner": "Compte du propriétaire supprimé",
@@ -1971,10 +1971,10 @@
   },
   "earlyAccess": {
     "title": "Accès anticipé",
-    "lead": "Le formulaire de liste d’attente de votre produit : ce que les visiteurs disent d’eux, et comment ils en invitent d’autres.",
+    "lead": "Le formulaire de liste d’attente de votre application : ce que les visiteurs disent d’eux, et comment ils en invitent d’autres.",
     "profiles": {
       "title": "Profils",
-      "lead": "Les choix proposés au visiteur pour se décrire. Votre produit les formule ; ici, ce sont des codes.",
+      "lead": "Les choix proposés au visiteur pour se décrire. Votre application les formule ; ici, ce sont des codes.",
       "hint": "Commence par une majuscule ; majuscules, chiffres et _ ; 50 au plus. En retirer un le garde sur les demandes qui l’ont déjà utilisé.",
       "empty": "Aucun profil : on ne demande pas aux visiteurs de se décrire."
     },
@@ -1991,10 +1991,10 @@
   },
   "contact": {
     "title": "Contact",
-    "lead": "Le formulaire de contact de votre produit : ses sujets, et qui est prévenu des nouveaux messages.",
+    "lead": "Le formulaire de contact de votre application : ses sujets, et qui est prévenu des nouveaux messages.",
     "topics": {
       "title": "Sujets",
-      "lead": "Ce sur quoi un visiteur écrit. Votre produit les formule ; ici, ce sont des codes.",
+      "lead": "Ce sur quoi un visiteur écrit. Votre application les formule ; ici, ce sont des codes.",
       "hint": "Commence par une majuscule ; majuscules, chiffres et _ ; 50 au plus. En retirer un le garde sur les messages qui l’ont déjà utilisé.",
       "empty": "Aucun sujet : le formulaire de contact ne peut pas être envoyé tant qu’il n’y en a pas."
     },

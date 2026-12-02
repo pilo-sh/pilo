@@ -1,7 +1,7 @@
 {
   "customers": {
     "accounts": {
-      "lead": "Everyone who signed up to your product, newest first.",
+      "lead": "Everyone who signed up to your app, newest first.",
       "search": "Search by email",
       "searchInvalid": "Type the start of an email address.",
       "filterLabel": "Access",
@@ -25,7 +25,7 @@
       "noMethod": "None",
       "never": "Never",
       "emptyTitle": "No account yet",
-      "emptyLead": "Accounts appear here once people sign up to your product.",
+      "emptyLead": "Accounts appear here once people sign up to your app.",
       "noMatch": "No account’s email starts with « {query} ».",
       "noneWithAccess": "No account has « {access} ».",
       "noMatchLead": "Check the spelling or clear the search.",
@@ -96,7 +96,7 @@
         "PERSONAL": "Personal",
         "TEAM": "Team"
       },
-      "lead": "Every organization of your product, newest first.",
+      "lead": "Every organization of your app, newest first.",
       "filterLabel": "Commercial status",
       "filters": {
         "ALL": "All",

@@ -67,7 +67,7 @@
   },
   "ready": {
     "title": "Get your instance ready",
-    "lead": "Five steps before your product can sign people up and sell. Each one opens the right page.",
+    "lead": "Five steps before your app can sign people up and sell. Each one opens the right page.",
     "done": "Done",
     "steps": {
       "emails": {
@@ -92,7 +92,7 @@
       },
       "apiKey": {
         "title": "Create a key for your backend",
-        "description": "Your product calls this instance with it.",
+        "description": "Your app calls this instance with it.",
         "action": "New API key"
       }
     }
@@ -412,7 +412,7 @@
   },
   "emails": {
     "title": "Emails",
-    "lead": "The emails your product sends to its users: codes, password resets, invitations.",
+    "lead": "The emails your app sends to its users: codes, password resets, invitations.",
     "tabs": {
       "sending": "Sending",
       "templates": "Templates"
@@ -580,7 +580,7 @@
   },
   "identity": {
     "title": "Sign-in",
-    "lead": "How your customers create an account and sign in to your product.",
+    "lead": "How your customers create an account and sign in to your app.",
     "access": {
       "title": "New accounts",
       "lead": "The access a person gets when they create an account.",
@@ -598,7 +598,7 @@
     },
     "reset": {
       "title": "Password reset",
-      "lead": "The page of your product where a person chooses a new password.",
+      "lead": "The page of your app where a person chooses a new password.",
       "on": "On",
       "off": "Off",
       "address": "Reset page address",
@@ -610,7 +610,7 @@
     },
     "methods": {
       "title": "Sign-in methods",
-      "lead": "Each provider sends people back to a page of your product.",
+      "lead": "Each provider sends people back to a page of your app.",
       "password": {
         "name": "Email and password",
         "lead": "Always on. A 6-digit code confirms the email; passwords of 8 characters or more."
@@ -667,7 +667,7 @@
       "keyStoredHint": "Stored. Paste a new key to replace it; never shown again once saved.",
       "keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nPaste the content of the .p8 file\n-----END PRIVATE KEY-----",
       "redirect": "Returns to",
-      "redirectHint": "The page of your product that finishes the sign-in. You choose it.",
+      "redirectHint": "The page of your app that finishes the sign-in. You choose it.",
       "copy": "Copy",
       "copied": "Copied",
       "register": {
@@ -1039,7 +1039,7 @@
       "options": {
         "nothing": {
           "label": "Nothing",
-          "lead": "Your product asks them to create one.",
+          "lead": "Your app asks them to create one.",
           "needs": ""
         },
         "team": {
@@ -1519,7 +1519,7 @@
   },
   "meters": {
     "title": "Meters",
-    "lead": "What your product reports as usage. A meter only counts: what it costs in credits is set in Pricing versions.",
+    "lead": "What your app reports as usage. A meter only counts: what it costs in credits is set in Pricing versions.",
     "add": "New meter",
     "meter": "Meter",
     "unit": "Unit",
@@ -1533,7 +1533,7 @@
     "foot": "Meters are never deleted. An inactive meter refuses new events: the reporting backend gets UNKNOWN_METER.",
     "empty": {
       "title": "Charge for what your customers use",
-      "lead": "Usage is optional. Declare what your product counts, link the backend that reports it, then set what each unit costs in credits.",
+      "lead": "Usage is optional. Declare what your app counts, link the backend that reports it, then set what each unit costs in credits.",
       "add": "Create the first meter",
       "steps": {
         "meter": {
@@ -1553,7 +1553,7 @@
   },
   "meterSheet": {
     "newTitle": "New meter",
-    "newLead": "What your product counts, in one unit.",
+    "newLead": "What your app counts, in one unit.",
     "editLead": "Counted in {unit}. Key and unit cannot change.",
     "close": "Close",
     "key": "Key",
@@ -1753,7 +1753,7 @@
   },
   "customerOrganizations": {
     "title": "Organizations",
-    "lead": "Every organization of your product, newest first. Open one to see its products, credits and their history.",
+    "lead": "Every organization of your app, newest first. Open one to see its products, credits and their history.",
     "noPrimaryProduct": "No primary product",
     "primaryProduct": "Primary product",
     "primaryOrigin": {
@@ -1770,7 +1770,7 @@
     "search": "Search by name, owner email or id",
     "find": "Search",
     "searchInvalid": "Type an organization id, an email address or part of a name.",
-    "none": "No organization yet. They appear here when people create them in your product.",
+    "none": "No organization yet. They appear here when people create them in your app.",
     "noMatch": "No organization matches « {query} ».",
     "personal": "Personal",
     "noOwner": "Owner account deleted",
@@ -1971,10 +1971,10 @@
   },
   "earlyAccess": {
     "title": "Early access",
-    "lead": "The waitlist form of your product: what visitors say about themselves, and how they invite others.",
+    "lead": "The waitlist form of your app: what visitors say about themselves, and how they invite others.",
     "profiles": {
       "title": "Profiles",
-      "lead": "The choices a visitor picks from to describe themselves. Your product words them; here they are codes.",
+      "lead": "The choices a visitor picks from to describe themselves. Your app words them; here they are codes.",
       "hint": "Starts with a capital; capitals, digits and _; up to 50. Removing one keeps it on the requests that already used it.",
       "empty": "No profile: visitors are not asked to describe themselves."
     },
@@ -1991,10 +1991,10 @@
   },
   "contact": {
     "title": "Contact",
-    "lead": "The contact form of your product: its topics and who is told about new messages.",
+    "lead": "The contact form of your app: its topics and who is told about new messages.",
     "topics": {
       "title": "Topics",
-      "lead": "What a visitor writes about. Your product words them; here they are codes.",
+      "lead": "What a visitor writes about. Your app words them; here they are codes.",
       "hint": "Starts with a capital; capitals, digits and _; up to 50. Removing one keeps it on the messages that already used it.",
       "empty": "No topic: the contact form cannot be sent until one is added."
     },
