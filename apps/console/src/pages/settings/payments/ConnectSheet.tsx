@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
 import {
   Collapsible,
@@ -96,6 +97,7 @@ export function ConnectSheet({
 
   return (
     <FormSheet
+      icon={<BrandMark id={provider} name={name} size="md" />}
       open
       onOpenChange={(open) => !open && onClose()}
       title={t(replacing ? 'payments.sheet.replaceTitle' : 'payments.sheet.title', {

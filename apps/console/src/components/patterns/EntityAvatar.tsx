@@ -26,20 +26,22 @@ export function EntityAvatar({
   const tone = AVATAR_TONES[hash(seed) % AVATAR_TONES.length] ?? AVATAR_TONES[0];
   const dims = MARK_SIZES[size];
   return (
-    <Avatar
-      shape={shape === 'square' ? 'square' : 'circle'}
-      className={cn('shrink-0', className)}
-      style={{ width: dims.tile, height: dims.tile }}
-      aria-hidden="true"
-    >
-      {imageUrl && <AvatarImage src={imageUrl} alt="" />}
-      <AvatarFallback
-        className={cn('font-semibold', dims.text)}
-        style={tone ? { backgroundColor: tone.bg, color: tone.fg } : undefined}
+    // Decorative: the name next to it is what a screen reader reads.
+    <span aria-hidden="true" className={cn('inline-flex shrink-0', className)}>
+      <Avatar
+        shape={shape === 'square' ? 'square' : 'circle'}
+        className="shrink-0"
+        style={{ width: dims.tile, height: dims.tile }}
       >
-        {initials(label)}
-      </AvatarFallback>
-    </Avatar>
+        {imageUrl && <AvatarImage src={imageUrl} alt="" />}
+        <AvatarFallback
+          className={cn('font-semibold', dims.text)}
+          style={tone ? { backgroundColor: tone.bg, color: tone.fg } : undefined}
+        >
+          {initials(label)}
+        </AvatarFallback>
+      </Avatar>
+    </span>
   );
 }
 

@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { Button } from '@shadcnstack/react/components/button';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
@@ -86,6 +87,7 @@ export function ProviderSheet({
         open
         onOpenChange={(open) => !open && onClose()}
         title={title}
+        icon={type ? <BrandMark id={type} name={title} size="md" /> : undefined}
         description={type ? t(`identity.provider.leads.${type}`) : t('identity.picker.lead')}
         submitLabel={t(
           !type
