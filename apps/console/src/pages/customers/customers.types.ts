@@ -5,8 +5,17 @@ import type { LucideIcon } from 'lucide-react';
 
 export type AccountAccess = 'GRANTED' | 'WAITLIST';
 
-// The accounts list's chips: every account, or one access level.
-export type AccessFilter = 'ALL' | AccountAccess;
+// The accounts list's chips: every account, one access level, or the suspended ones.
+export type AccessFilter = 'ALL' | AccountAccess | 'SUSPENDED';
+
+// What an account action the console confirms first does: sign out everywhere, suspend, reinstate.
+export type AccountActionKind = 'signOut' | 'suspend' | 'reinstate';
+
+// An account action waiting for its confirmation.
+export interface PendingAccountAction {
+  kind: AccountActionKind;
+  account: CustomerAccount;
+}
 
 // An application user (GET /v1/admin/accounts), newest first.
 export interface CustomerAccount {
@@ -23,6 +32,16 @@ export interface CustomerAccount {
   lastSignedInAt: string | null;
   // 'password' and/or OAuth provider ids ('google').
   signInMethods: string[];
+  // Suspended by an admin: every sign-in refused until reinstated. Null when not.
+  suspendedAt: string | null;
+}
+
+// One organization an account belongs to (GET /v1/admin/accounts/{id}/organizations), oldest
+// membership first.
+export interface AccountMembership {
+  organization: { id: string; kind: OrganizationKind; name: string | null };
+  role: { id: string; name: string };
+  joinedAt: string;
 }
 
 export type OrganizationKind = 'PERSONAL' | 'TEAM';

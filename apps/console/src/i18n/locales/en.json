@@ -260,7 +260,8 @@
     "topicTaken": "This topic is already in the list.",
     "topicNotFound": "This topic is no longer in the list.",
     "paymentConfigurationActive": "Disconnect this account before retiring it.",
-    "paymentConfigurationInUse": "Customers still use this account: retire it once their subscriptions and checkouts end."
+    "paymentConfigurationInUse": "Customers still use this account: retire it once their subscriptions and checkouts end.",
+    "accountSuspended": "This account is suspended."
   },
   "auth": {
     "rule": "At least 12 characters"

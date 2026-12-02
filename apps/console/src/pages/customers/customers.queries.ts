@@ -7,18 +7,20 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { get, patch, post } from '@/lib/api';
+import { del, get, patch, post } from '@/lib/api';
 import {
   CUSTOMERS_API,
   CUSTOMERS_KEYS,
   LEDGER_PAGE_SIZE,
   SEARCH_DELAY_MS,
+  SUSPENDED_FILTER,
 } from './customers.constants';
 import { SALES_KEYS } from '@/pages/sales/sales.constants';
 import { isNotFound } from './customers.helpers';
 import type {
   AccessFilter,
   AccountAccess,
+  AccountMembership,
   CancelTiming,
   CatalogGroup,
   CatalogMarket,
@@ -38,6 +40,10 @@ import type {
   SubscriptionChangeInput,
 } from './customers.types';
 
+function accountPath(id: string): string {
+  return `${CUSTOMERS_API.accounts}/${encodeURIComponent(id)}`;
+}
+
 function organizationPath(id: string): string {
   return `${CUSTOMERS_API.organizations}/${encodeURIComponent(id)}`;
 }
@@ -53,14 +59,15 @@ export function useDebouncedValue<T>(value: T, delay = SEARCH_DELAY_MS): T {
 }
 
 // The application's users, newest first, a page at a time: q is the start of an email, the
-// filter keeps one access level.
+// filter keeps one access level, or the suspended accounts.
 export function useAccounts(q: string, filter: AccessFilter) {
   return useInfiniteQuery({
     queryKey: [...CUSTOMERS_KEYS.accounts, q, filter],
     queryFn: ({ pageParam }) =>
       get<Page<CustomerAccount>>(CUSTOMERS_API.accounts, {
         q: q || undefined,
-        access: filter === 'ALL' ? undefined : filter,
+        access: filter === 'ALL' || filter === SUSPENDED_FILTER ? undefined : filter,
+        status: filter === SUSPENDED_FILTER ? SUSPENDED_FILTER : undefined,
         cursor: pageParam,
       }),
     initialPageParam: undefined as string | undefined,
@@ -69,29 +76,61 @@ export function useAccounts(q: string, filter: AccessFilter) {
   });
 }
 
-// Gives an account access, or puts it back on the waitlist. The lists show the answer at once,
-// then read again (a filtered list loses the account).
-export function useChangeAccess() {
+// After a change to an account: the lists show the answer at once, then read again (a filtered
+// list loses the account).
+function useAccountUpdate() {
   const client = useQueryClient();
+  return async (account: CustomerAccount) => {
+    client.setQueriesData<InfiniteData<Page<CustomerAccount>>>(
+      { queryKey: CUSTOMERS_KEYS.accounts },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.map((one) => (one.id === account.id ? { ...one, ...account } : one)),
+          })),
+        },
+    );
+    await client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.accounts });
+  };
+}
+
+// Gives an account access, or puts it back on the waitlist.
+export function useChangeAccess() {
+  const update = useAccountUpdate();
   return useMutation({
     mutationFn: ({ id, access }: { id: string; access: AccountAccess }) =>
-      patch<CustomerAccount>(`${CUSTOMERS_API.accounts}/${encodeURIComponent(id)}`, { access }),
-    onSuccess: async (account) => {
-      client.setQueriesData<InfiniteData<Page<CustomerAccount>>>(
-        { queryKey: CUSTOMERS_KEYS.accounts },
-        (data) =>
-          data && {
-            ...data,
-            pages: data.pages.map((page) => ({
-              ...page,
-              items: page.items.map((one) =>
-                one.id === account.id ? { ...one, ...account } : one,
-              ),
-            })),
-          },
-      );
-      await client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.accounts });
-    },
+      patch<CustomerAccount>(accountPath(id), { access }),
+    onSuccess: update,
+  });
+}
+
+// Suspends an account (its sessions end, every sign-in is refused), or reinstates it. Its
+// organizations and subscriptions do not change.
+export function useSuspendAccount() {
+  const update = useAccountUpdate();
+  return useMutation({
+    mutationFn: ({ id, suspended }: { id: string; suspended: boolean }) =>
+      post<CustomerAccount>(`${accountPath(id)}/${suspended ? 'suspend' : 'reinstate'}`),
+    onSuccess: update,
+  });
+}
+
+// Ends every session of an account: it stays able to sign in again.
+export function useEndAccountSessions() {
+  return useMutation({
+    mutationFn: (id: string) => del<void>(`${accountPath(id)}/sessions`),
+  });
+}
+
+// The organizations an account belongs to, with its role in each, oldest membership first.
+export function useAccountOrganizations(id: string | undefined) {
+  return useQuery({
+    queryKey: CUSTOMERS_KEYS.accountOrganizations(id ?? ''),
+    queryFn: async () =>
+      (await get<{ items: AccountMembership[] }>(`${accountPath(id ?? '')}/organizations`)).items,
+    enabled: id !== undefined,
   });
 }
 

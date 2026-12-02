@@ -260,7 +260,8 @@
     "topicTaken": "Ce sujet est déjà dans la liste.",
     "topicNotFound": "Ce sujet n’est plus dans la liste.",
     "paymentConfigurationActive": "Déconnectez ce compte avant de le retirer.",
-    "paymentConfigurationInUse": "Des clients utilisent encore ce compte : retirez-le quand leurs abonnements et checkouts seront terminés."
+    "paymentConfigurationInUse": "Des clients utilisent encore ce compte : retirez-le quand leurs abonnements et checkouts seront terminés.",
+    "accountSuspended": "Ce compte est suspendu."
   },
   "auth": {
     "rule": "12 caractères au moins"
