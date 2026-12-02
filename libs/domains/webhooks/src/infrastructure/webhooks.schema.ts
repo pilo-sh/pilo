@@ -1,6 +1,27 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
-import type { WebhookDisabledReason, WebhookEventType } from '../domain/webhooks.types.js';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import {
+  WEBHOOK_ATTEMPT_ERRORS,
+  WEBHOOK_DELIVERY_STATUSES,
+  WEBHOOK_EVENT_TYPES,
+} from '../domain/webhooks.constants.js';
+import type {
+  WebhookAttemptError,
+  WebhookDeliveryStatus,
+  WebhookDisabledReason,
+  WebhookEventType,
+} from '../domain/webhooks.types.js';
 import { WEBHOOKS_CONSTRAINTS, WEBHOOK_SETTINGS_ROW_ID } from './webhooks.constants.js';
 
 // The endpoints the admin registers (ADR-018): instance configuration, not tenant data. The signing
@@ -40,5 +61,83 @@ export const webhookSettings = pgTable(
       WEBHOOKS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(WEBHOOK_SETTINGS_ROW_ID))}`,
     ),
+  ],
+);
+
+const quoted = (values: readonly string[]) =>
+  sql.raw(values.map((value) => `'${value}'`).join(', '));
+
+// The outbox (ADR-018 § 3): written in the same transaction as the change it reports, fanned
+// out by the worker, kept 30 days.
+export const webhookEvents = pgTable(
+  'webhook_events',
+  {
+    id: text('id').primaryKey(),
+    type: text('type').$type<WebhookEventType>().notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      WEBHOOKS_CONSTRAINTS.eventTypeCheck,
+      sql`${table.type} in (${quoted(WEBHOOK_EVENT_TYPES)})`,
+    ),
+    index(WEBHOOKS_CONSTRAINTS.undispatchedIndex)
+      .on(table.occurredAt)
+      .where(sql`${table.dispatchedAt} is null`),
+    index(WEBHOOKS_CONSTRAINTS.occurredIndex).on(table.occurredAt),
+  ],
+);
+
+// One event to one endpoint.
+export const webhookDeliveries = pgTable(
+  'webhook_deliveries',
+  {
+    id: text('id').primaryKey(),
+    eventId: text('event_id')
+      .notNull()
+      .references(() => webhookEvents.id, { onDelete: 'cascade' }),
+    endpointId: text('endpoint_id')
+      .notNull()
+      .references(() => webhookEndpoints.id, { onDelete: 'cascade' }),
+    status: text('status').$type<WebhookDeliveryStatus>().notNull(),
+    attempts: integer('attempts').notNull(),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull(),
+    lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      WEBHOOKS_CONSTRAINTS.deliveryStatusCheck,
+      sql`${table.status} in (${quoted(WEBHOOK_DELIVERY_STATUSES)})`,
+    ),
+    uniqueIndex(WEBHOOKS_CONSTRAINTS.deliveryOnceIndex).on(table.eventId, table.endpointId),
+    index(WEBHOOKS_CONSTRAINTS.deliveryEndpointIndex).on(table.endpointId, table.createdAt),
+    index(WEBHOOKS_CONSTRAINTS.deliveryDueIndex)
+      .on(table.nextAttemptAt)
+      .where(sql`${table.status} = 'PENDING'`),
+  ],
+);
+
+// The delivery log: time, HTTP status or error class, duration. No response body.
+export const webhookDeliveryAttempts = pgTable(
+  'webhook_delivery_attempts',
+  {
+    id: text('id').primaryKey(),
+    deliveryId: text('delivery_id')
+      .notNull()
+      .references(() => webhookDeliveries.id, { onDelete: 'cascade' }),
+    attemptedAt: timestamp('attempted_at', { withTimezone: true }).notNull(),
+    httpStatus: integer('http_status'),
+    error: text('error').$type<WebhookAttemptError>(),
+    durationMs: integer('duration_ms').notNull(),
+  },
+  (table) => [
+    check(
+      WEBHOOKS_CONSTRAINTS.attemptErrorCheck,
+      sql`${table.error} is null or ${table.error} in (${quoted(WEBHOOK_ATTEMPT_ERRORS)})`,
+    ),
+    index(WEBHOOKS_CONSTRAINTS.attemptDeliveryIndex).on(table.deliveryId, table.attemptedAt),
   ],
 );

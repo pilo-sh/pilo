@@ -273,6 +273,9 @@ importers:
       '@pilo/redaction':
         specifier: workspace:^
         version: link:../../libs/shared/redaction
+      '@pilo/webhooks':
+        specifier: workspace:^
+        version: link:../../libs/domains/webhooks
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -913,6 +916,12 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/jobs':
+        specifier: workspace:^
+        version: link:../../shared/jobs
+      '@pilo/redaction':
+        specifier: workspace:^
+        version: link:../../shared/redaction
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)

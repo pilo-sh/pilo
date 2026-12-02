@@ -94,7 +94,10 @@ describe('runMigrations', () => {
       'usage_settings',
       'usage_source_credentials',
       'usage_sources',
+      'webhook_deliveries',
+      'webhook_delivery_attempts',
       'webhook_endpoints',
+      'webhook_events',
       'webhook_settings',
     ]);
   });

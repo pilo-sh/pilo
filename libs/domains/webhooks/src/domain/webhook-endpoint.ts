@@ -62,6 +62,23 @@ export class WebhookEndpoint {
     this.state = { ...this.state, encryptedSecret, updatedAt: now };
   }
 
+  // Only an enabled endpoint receives events, and only the types it ticked (no wildcard).
+  receives(type: WebhookEventType): boolean {
+    return this.state.enabled && this.state.eventTypes.includes(type);
+  }
+
+  get isEnabled(): boolean {
+    return this.state.enabled;
+  }
+
+  get url(): string {
+    return this.state.url;
+  }
+
+  get encryptedSecret(): string {
+    return this.state.encryptedSecret;
+  }
+
   get id(): string {
     return this.state.id;
   }

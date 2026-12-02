@@ -263,9 +263,11 @@ API and worker handle `SIGTERM` and `SIGINT`.
 
 ## Network exposure
 
+The worker's outbound events go to addresses only the instance's admin knows: its egress cannot be a list of hosts. Platform itself refuses private, loopback, link-local and metadata addresses at each attempt (`docs/SECURITY.md` → Outbound events); a network policy that blocks the instance's private ranges from the worker is a second guard.
+
 ```text
 api        ingress (API, and the console on CONSOLE_HOST when set); egress to Stripe
-worker     no ingress; egress to Stripe
+worker     no ingress; egress to Stripe, and to the public HTTPS endpoints the admin registers (ADR-018)
 migration  no ingress
 database   private
 ```
