@@ -401,6 +401,12 @@ export class InMemoryAccessRequests implements AccessRequestRepository {
     );
   }
 
+  async listPendingOf(accountId: string) {
+    return [...this.rows.values()]
+      .filter((row) => row.accountId === accountId && row.status === 'pending')
+      .map((row) => AccessRequest.restore(row));
+  }
+
   async listPending(organizationId: string) {
     return [...this.rows.values()]
       .filter((row) => row.organizationId === organizationId && row.status === 'pending')

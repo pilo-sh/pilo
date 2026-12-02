@@ -54,6 +54,10 @@ export class PostgresAccountRepository implements AccountRepository {
     return (await this.signInMethodsOf([accountId])).get(accountId) ?? [];
   }
 
+  async delete(accountId: string): Promise<void> {
+    await this.db.delete(authUsers).where(eq(authUsers.id, accountId));
+  }
+
   async signInMethodsOf(accountIds: string[]): Promise<Map<string, SignInMethod[]>> {
     const methods = new Map<string, SignInMethod[]>();
     if (accountIds.length === 0) {

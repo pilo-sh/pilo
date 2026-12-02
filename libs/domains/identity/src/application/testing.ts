@@ -1,4 +1,5 @@
 import type { RateLimiter, RateLimitRule } from '@pilo/rate-limit';
+import type { AccountDeletionBlocker } from '../domain/identity.types.js';
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
@@ -6,6 +7,7 @@ import { IdentitySettings } from '../domain/identity-settings.js';
 import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import type { AccessLevel, OAuthProviderId, SignInMethod } from '../domain/identity.types.js';
 import type {
+  AccountReferences,
   AccountRepository,
   AttemptCounterRepository,
   Authenticator,
@@ -212,6 +214,18 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return ['password'];
   }
 
+  async delete(accountId: string) {
+    const account = this.accounts.get(accountId);
+    if (account) {
+      this.accounts.delete(accountId);
+      for (const [token, session] of this.sessions) {
+        if (session.accountId === accountId) {
+          this.sessions.delete(token);
+        }
+      }
+    }
+  }
+
   async signInMethodsOf(accountIds: string[]) {
     return new Map(accountIds.map((id) => [id, ['password'] as SignInMethod[]]));
   }
@@ -323,5 +337,19 @@ export class InMemoryOAuthProviders implements OAuthProviderRepository {
 
   async delete(provider: OAuthProviderId) {
     return this.rows.delete(provider);
+  }
+}
+
+// What other domains hold about accounts: a blocker per account, and the released ones.
+export class InMemoryAccountReferences implements AccountReferences {
+  readonly blockers = new Map<string, AccountDeletionBlocker>();
+  readonly released: string[] = [];
+
+  async blockerOf(accountId: string) {
+    return this.blockers.get(accountId) ?? null;
+  }
+
+  async release(accountId: string) {
+    this.released.push(accountId);
   }
 }

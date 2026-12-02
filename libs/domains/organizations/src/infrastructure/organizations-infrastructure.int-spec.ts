@@ -313,6 +313,11 @@ describe('organizations persistence', () => {
     expect((await accessRequests.findOwn('usr_bob', 'acr_1'))?.id).toBe('acr_1');
     await expect(accessRequests.findOwn('usr_eve', 'acr_1')).resolves.toBeNull();
     expect((await accessRequests.listPending('org_ada')).map((item) => item.id)).toEqual(['acr_1']);
+    // The requester's own pending requests, read in its account context (#216).
+    expect((await accessRequests.listPendingOf('usr_bob')).map((item) => item.id)).toEqual([
+      'acr_1',
+    ]);
+    await expect(accessRequests.listPendingOf('usr_eve')).resolves.toEqual([]);
 
     const pending = await accessRequests.findById('org_ada', 'acr_1');
     pending?.accept(BUILT_IN_ROLE_IDS.member, 'usr_ada', now);

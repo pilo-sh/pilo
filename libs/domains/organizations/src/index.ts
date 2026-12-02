@@ -13,6 +13,7 @@ export type {
   AccessRequestEmail,
   AccountDirectory,
   AccountProfile,
+  AccountReleaseBlocker,
   CommerceDirectory as OrganizationCommerceDirectory,
   CommerceStatus as OrganizationCommerceStatus,
   OrganizationCommerce,
@@ -25,6 +26,7 @@ export { GetOrganizationMembers } from './application/get-organization-members.j
 export { GetOrganizationMembership } from './application/get-organization-membership.js';
 export { ListOrganizations } from './application/list-organizations.js';
 export { ListRoles } from './application/list-roles.js';
+export { ReleaseAccount } from './application/release-account.js';
 export type {
   OrganizationMemberGrant,
   OrganizationMembershipView,

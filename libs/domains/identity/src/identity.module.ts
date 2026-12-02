@@ -10,6 +10,7 @@ import { CompletePasswordReset } from './application/complete-password-reset.js'
 import { ConfigureOAuthProvider } from './application/configure-oauth-provider.js';
 import { FindAccount } from './application/find-account.js';
 import { ListAccounts } from './application/list-accounts.js';
+import { DeleteAccount } from './application/delete-account.js';
 import { ManageAccount } from './application/manage-account.js';
 import { GetAccounts } from './application/get-accounts.js';
 import { GetCurrentSession } from './application/get-current-session.js';
@@ -21,6 +22,7 @@ import { RemoveOAuthProvider } from './application/remove-oauth-provider.js';
 import {
   ACCOUNT_REPOSITORY,
   ATTEMPT_COUNTER_REPOSITORY,
+  ACCOUNT_REFERENCES,
   AUTHENTICATOR,
   BETTER_AUTH,
   IDENTITY_EMAIL_NOTIFIER,
@@ -29,6 +31,7 @@ import {
   OAUTH_PROVIDER_REPOSITORY,
 } from './application/identity.constants.js';
 import type {
+  AccountReferences,
   AccountRepository,
   AttemptCounterRepository,
   Authenticator,
@@ -318,6 +321,12 @@ export class IdentityModule {
           useFactory: (accounts: AccountRepository, authenticator: Authenticator) =>
             new ManageAccount(accounts, authenticator),
           inject: [ACCOUNT_REPOSITORY, AUTHENTICATOR],
+        },
+        {
+          provide: DeleteAccount,
+          useFactory: (accounts: AccountRepository, references: AccountReferences) =>
+            new DeleteAccount(accounts, references),
+          inject: [ACCOUNT_REPOSITORY, ACCOUNT_REFERENCES],
         },
         {
           provide: ChangeAccountAccess,

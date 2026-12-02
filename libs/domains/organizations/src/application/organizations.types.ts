@@ -12,7 +12,7 @@ import type {
   OrganizationKind,
 } from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';
-import type { COMMERCE_STATUSES } from './organizations.constants.js';
+import type { COMMERCE_STATUSES, ACCOUNT_RELEASE_BLOCKERS } from './organizations.constants.js';
 
 // Ports implemented by the infrastructure layer.
 
@@ -77,6 +77,9 @@ export interface CommerceDirectory {
   // Collected since the start, per currency, with the number of payments.
   revenueOf(organizationId: string): Promise<LifetimeRevenue[]>;
 }
+
+// Why an account cannot be deleted yet (#216).
+export type AccountReleaseBlocker = (typeof ACCOUNT_RELEASE_BLOCKERS)[number];
 
 export interface LifetimeRevenue {
   currency: string;
@@ -200,6 +203,8 @@ export interface AccessRequestRepository {
   findOwn(accountId: string, requestId: string): Promise<AccessRequest | null>;
   findPending(organizationId: string, accountId: string): Promise<AccessRequest | null>;
   listPending(organizationId: string): Promise<AccessRequest[]>;
+  // The account's pending requests, in every organization.
+  listPendingOf(accountId: string): Promise<AccessRequest[]>;
   // 'pending_exists' when the person already has a pending request for the organization.
   insert(request: AccessRequest): Promise<InvitationWriteResult>;
   save(request: AccessRequest): Promise<void>;
