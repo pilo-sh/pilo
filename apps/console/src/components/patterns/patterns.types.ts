@@ -54,3 +54,12 @@ export interface DetailItem {
 
 // How wide a page runs: wide for lists and dashboards, narrow for settings and forms.
 export type PageWidth = 'wide' | 'narrow';
+
+// How large a logo or avatar tile is drawn: in a row (sm), a card (md), a page header (lg).
+export type MarkSize = 'sm' | 'md' | 'lg';
+
+// A soft colour an avatar's initials sit on: its fill and its ink.
+export interface AvatarTone {
+  bg: string;
+  fg: string;
+}
