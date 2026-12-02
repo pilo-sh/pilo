@@ -27,13 +27,16 @@ export function isPrivateAddress(address: string): boolean {
 // Names are resolved again at each delivery.
 export function assertEndpointUrl(raw: string, allowPrivateAddresses: boolean): string {
   if (raw.length > WEBHOOK_URL_MAX_LENGTH) {
-    throw new WebhooksInvalidError(`url must contain at most ${WEBHOOK_URL_MAX_LENGTH} characters`);
+    throw new WebhooksInvalidError(
+      `url must contain at most ${WEBHOOK_URL_MAX_LENGTH} characters`,
+      'url',
+    );
   }
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    throw new WebhooksInvalidError('url must be an absolute URL');
+    throw new WebhooksInvalidError('url must be an absolute URL', 'url');
   }
   if (url.username !== '' || url.password !== '') {
     throw new WebhookUrlRefusedError('credentials in the URL');

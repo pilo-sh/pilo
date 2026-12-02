@@ -1331,6 +1331,9 @@ describe('Platform API', () => {
           .send({ url, eventTypes: ['purchase.completed'] })
           .expect(422);
         expect(refused.body.code).toBe('WEBHOOK_URL_REFUSED');
+        expect(refused.body.details.fields).toEqual([
+          { path: 'url', message: refused.body.message },
+        ]);
       }
       const unknownType = await http()
         .post('/v1/admin/webhooks/endpoints')
@@ -1338,6 +1341,9 @@ describe('Platform API', () => {
         .send({ url: 'https://api.example.com/events', eventTypes: ['subscription.*'] })
         .expect(400);
       expect(unknownType.body.code).toBe('INVALID_REQUEST');
+      expect(unknownType.body.details.fields).toEqual([
+        { path: 'eventTypes', message: 'Unknown event types: subscription.*' },
+      ]);
 
       await http()
         .put('/v1/admin/webhooks/settings')
