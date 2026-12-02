@@ -1,5 +1,6 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { useState } from 'react';
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DataTable } from '@/components/patterns/DataTable';
 import { Section } from '@/components/patterns/Page';
@@ -47,11 +48,20 @@ export function PaymentConnections({
       id: 'account',
       header: t('payments.previous.account'),
       cell: (connection) => (
-        <div className="flex flex-col gap-0.5">
-          {connection.accountName && <span className="font-medium">{connection.accountName}</span>}
-          <span className="font-mono text-xs text-foreground-secondary">
-            {connection.externalAccountId}
-          </span>
+        <div className="flex items-center gap-3">
+          <BrandMark
+            id={connection.provider}
+            name={billingProviderName(connection.provider)}
+            size="sm"
+          />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            {connection.accountName && (
+              <span className="font-medium">{connection.accountName}</span>
+            )}
+            <span className="font-mono text-xs text-foreground-secondary">
+              {connection.externalAccountId}
+            </span>
+          </div>
         </div>
       ),
     },

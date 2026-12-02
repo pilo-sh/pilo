@@ -11,7 +11,7 @@ import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
-import { Code } from '../CatalogParts';
+import { KeyText, NameCell } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
 import { useDeleteGroup, useGroups, useOffers } from '../catalog.queries';
 import { defaultOfferOf, groupOffers } from '../catalog.rules';
@@ -55,10 +55,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
       id: 'group',
       header: t('groups.group'),
       cell: (group) => (
-        <div className="flex min-w-0 flex-col items-start gap-1">
-          <span className="font-medium break-words">{group.name}</span>
-          <Code>{group.key}</Code>
-        </div>
+        <NameCell icon={FolderTree} name={group.name} meta={<KeyText>{group.key}</KeyText>} />
       ),
     },
     {
@@ -74,16 +71,17 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
         if (!list.length)
           return <span className="text-foreground-secondary">{t('groups.noOffer')}</span>;
         return (
-          <ul className="flex flex-wrap gap-1.5">
-            {list.map((offer) => (
+          <ul className="flex flex-wrap gap-x-1 gap-y-0.5">
+            {list.map((offer, index) => (
               <li key={offer.key}>
                 <Link
                   to={routePath('offer', { offer: offer.key })}
-                  title={offer.name}
-                  className="rounded-md hover:[&>code]:border-brand hover:[&>code]:text-brand-text"
+                  title={offer.key}
+                  className="text-brand-text hover:underline"
                 >
-                  <Code>{offer.key}</Code>
+                  {offer.name}
                 </Link>
+                {index < list.length - 1 && <span className="text-foreground-secondary">,</span>}
               </li>
             ))}
           </ul>

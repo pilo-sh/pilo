@@ -40,7 +40,9 @@
         "lastSignIn": "Dernière connexion",
         "methods": "Méthodes de connexion",
         "unverified": "Non vérifié"
-      }
+      },
+      "lastActive": "Dernière connexion {ago}",
+      "neverActive": "Aucune connexion"
     },
     "organizations": {
       "emptyTitle": "Aucune organisation pour l’instant",
@@ -101,7 +103,6 @@
       "subscriptionsEmpty": "Abonnez l’organisation à une offre, ou laissez-la s’abonner par les paiements.",
       "purchasesEmpty": "Enregistrez un achat unique payé hors de la console.",
       "allocationsLead": "Crédits donnés par les abonnements et achats en vigueur",
-      "renews": "Renouvelé le {date}",
       "actions": "Actions pour {name}",
       "entitlement": "Droit",
       "value": "Valeur",
@@ -113,12 +114,14 @@
       "offerRequired": "Choisissez une offre.",
       "priceRequired": "Choisissez un prix.",
       "quantityInvalid": "Un nombre entier de 1 à {max}.",
-      "noOffer": "Aucune offre active n’a de prix actif de ce type : ajoutez-en un dans le catalogue d’abord."
+      "noOffer": "Aucune offre active n’a de prix actif de ce type : ajoutez-en un dans le catalogue d’abord.",
+      "offerFirst": "Choisissez d’abord une offre"
     },
     "credits": {
       "amountInvalid": "Un montant positif, jusqu’à 6 décimales.",
       "reasonRequired": "Indiquez pourquoi, en {max} caractères au plus.",
-      "expiresInvalid": "Choisissez un jour après aujourd’hui, ou aucun."
+      "expiresInvalid": "Choisissez un jour après aujourd’hui, ou aucun.",
+      "lead": "Offerts à la main à cette organisation. Ils remboursent d’abord une éventuelle dette."
     },
     "ledger": {
       "emptyHint": "Les mouvements apparaissent ici quand des crédits sont donnés, utilisés ou expirent.",

@@ -40,11 +40,13 @@
       }
     },
     "methods": {
-      "leadEditable": "Cliquez sur une méthode pour la configurer. Chaque fournisseur renvoie les personnes vers une page de votre produit.",
-      "setUp": "Configurer"
+      "setUp": "Configurer",
+      "manage": "Gérer",
+      "providerLead": "Les personnes se connectent avec leur compte {name}."
     },
     "oidc": {
-      "new": "Nouveau fournisseur"
+      "new": "Nouveau fournisseur",
+      "emptyLead": "Okta, Auth0, Keycloak ou tout service OpenID Connect, chacun sous son propre id."
     }
   },
   "memberRoles": {
@@ -66,11 +68,11 @@
   },
   "emails": {
     "summary": {
-      "updated": "Modifié le {date}",
       "labels": {
         "server": "Serveur",
         "signIn": "Connexion"
-      }
+      },
+      "updatedLabel": "Dernière modification"
     },
     "test": {
       "sending": "Envoi…"

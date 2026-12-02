@@ -1,5 +1,5 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { ChartColumn, Plus } from 'lucide-react';
+import { ChartColumn, Gauge, Plus } from 'lucide-react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { MeterSheet } from './MeterSheet';
-import { Code } from './UsageParts';
+import { NameCell } from './UsageParts';
 import { USAGE_STEPS } from './usage.constants';
 import { useMeters } from './usage.queries';
 import type { UsageMeter } from './usage.types';
@@ -60,25 +60,22 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                 id: 'meter',
                 header: t('meters.meter'),
                 cell: (meter) => (
-                  <div className="flex min-w-0 flex-col items-start gap-1">
-                    <Code>{meter.key}</Code>
-                    <span
-                      className={
-                        meter.description
-                          ? 'text-[13px] text-foreground-secondary'
-                          : 'text-[13px] text-muted-foreground italic'
-                      }
-                    >
-                      {meter.description || t('meters.noDescription')}
-                    </span>
-                  </div>
+                  <NameCell
+                    icon={Gauge}
+                    name={<span className="font-mono text-[13px]">{meter.key}</span>}
+                    meta={
+                      meter.description || (
+                        <span className="italic">{t('meters.noDescription')}</span>
+                      )
+                    }
+                  />
                 ),
               },
               {
                 id: 'unit',
                 header: t('meters.unit'),
                 className: 'w-36',
-                cell: (meter) => <Code>{meter.unit}</Code>,
+                cell: (meter) => <span className="font-mono text-[13px]">{meter.unit}</span>,
               },
               {
                 id: 'status',

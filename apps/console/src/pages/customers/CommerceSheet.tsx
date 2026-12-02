@@ -2,6 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/componen
 import { Button } from '@shadcnstack/react/components/button';
 import { Input } from '@shadcnstack/react/components/input';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { PackageOpen } from 'lucide-react';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { FormSheet } from '@/components/patterns/FormSheet';
@@ -9,6 +10,8 @@ import { QueryState } from '@/components/patterns/QueryState';
 import { useI18n } from '@/i18n/i18n';
 import { invalidFields } from '@/lib/errors';
 import { formatNumber } from '@/lib/format';
+import { OrganizationLine } from './OrganizationLine';
+import { SectionEmpty } from './SectionEmpty';
 import { CHANGE_TIMINGS, QUANTITY_MAX } from './customers.constants';
 import { groupHolder, priceLabel, sellableOffers, sellablePrices } from './customers.helpers';
 import {
@@ -127,9 +130,13 @@ export function CommerceSheet({
       error={mutation.error}
       onSubmit={submit}
     >
+      <OrganizationLine id={organizationId} />
       <QueryState query={catalog}>
         {() => (
           <>
+            {choices.length === 0 && (
+              <SectionEmpty icon={PackageOpen} title={t('customers.sheet.noOffer')} />
+            )}
             <FormRow
               id="commerce-offer"
               label={t('commerceSheet.offer')}
@@ -139,6 +146,7 @@ export function CommerceSheet({
                 id="commerce-offer"
                 className="w-full"
                 value={offerKey}
+                disabled={!choices.length}
                 onChange={(event) => setOfferKey(event.target.value)}
                 aria-invalid={isInvalid('offer') || undefined}
               >
@@ -170,6 +178,11 @@ export function CommerceSheet({
                 onChange={(event) => setPriceId(event.target.value)}
                 aria-invalid={isInvalid('price') || undefined}
               >
+                {!prices.length && (
+                  <NativeSelectOption value="">
+                    {t('customers.sheet.offerFirst')}
+                  </NativeSelectOption>
+                )}
                 {prices.map((price) => (
                   <NativeSelectOption key={price.id} value={price.id}>
                     {marketName(price)} · {priceLabel(t, locale, price)}
@@ -246,9 +259,6 @@ export function CommerceSheet({
                   )}
                 </AlertDescription>
               </Alert>
-            )}
-            {catalog.data && choices.length === 0 && (
-              <p className="text-sm text-muted-foreground">{t('customers.sheet.noOffer')}</p>
             )}
           </>
         )}

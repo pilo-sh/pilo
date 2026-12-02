@@ -1,5 +1,5 @@
 import { cn } from '@shadcnstack/react/lib/utils';
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { TrendChart } from '@/components/patterns/TrendChart';
@@ -8,8 +8,9 @@ import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 import { formatPercent } from './overview.rules';
 import type { MetricLine, MetricView } from './overview.types';
 
-// A KPI card: its label and list link, the figure (one line per currency, never summed) with its
-// change against the previous period, the caption, then the trend of the period with its axes.
+// A KPI card in Stripe's manner: its label with an arrow to its list on the right, the figure
+// (one line per currency, never summed) with its change against the previous period, the
+// caption, then the trend of the period with its axes, across the card's whole width.
 export function MetricTile({ view, previous }: { view: MetricView; previous: string }) {
   const { t, locale } = useI18n();
   const label = t(`analytics.metrics.${view.id}`);
@@ -30,36 +31,29 @@ export function MetricTile({ view, previous }: { view: MetricView; previous: str
     }).format(value / 10 ** digits);
 
   return (
-    <div className="flex h-full flex-col gap-3 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-foreground-secondary">{label}</h3>
-        {view.route && (
-          <Link
-            to={routePath(view.route)}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-text hover:underline"
-            aria-label={`${t('overview.viewAll')}: ${label}`}
-          >
-            {t('overview.viewAll')}
-            <ArrowRight className="size-3" aria-hidden="true" />
-          </Link>
-        )}
-      </div>
+    <article className="flex h-full flex-col gap-4 rounded-card border border-border bg-card p-5">
       <div className="flex flex-col gap-1">
-        {view.lines.map((line, index) => (
-          <FigureLine
-            key={line.key}
-            line={line}
-            primary={index === 0}
-            deltaLabel={t('analytics.vsPrevious', { range: previous })}
-            delta={
-              line.change.ratio === null ? null : formatPercent(locale, line.change.ratio, true)
-            }
-          />
-        ))}
-        {view.caption && <p className="text-xs text-muted-foreground">{view.caption}</p>}
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-medium text-foreground-secondary">{label}</h3>
+          {view.route && (
+            <Link
+              to={routePath(view.route)}
+              className="-me-1.5 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              aria-label={`${t('overview.viewAll')}: ${label}`}
+              title={t('overview.viewAll')}
+            >
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+        <MetricFigures
+          lines={view.lines}
+          deltaLabel={t('analytics.vsPrevious', { range: previous })}
+        />
+        {view.caption && <p className="text-[13px] text-foreground-secondary">{view.caption}</p>}
       </div>
-      {spark && (
-        <div className="mt-auto pt-1">
+      {spark ? (
+        <div className="mt-auto">
           <TrendChart
             points={spark.points}
             kind={spark.kind}
@@ -69,7 +63,44 @@ export function MetricTile({ view, previous }: { view: MetricView; previous: str
             label={label}
           />
         </div>
+      ) : (
+        <p className="mt-auto text-[13px] text-foreground-secondary">{t('analytics.noTrend')}</p>
       )}
+    </article>
+  );
+}
+
+// A figure's lines (one per currency), each with its change: the first large, the others smaller.
+export function MetricFigures({
+  lines,
+  deltaLabel,
+  size = 'lg',
+}: {
+  lines: readonly MetricLine[];
+  deltaLabel: string;
+  // lg: a KPI card's figure; md: a figure in a strip.
+  size?: 'lg' | 'md';
+}) {
+  const { locale } = useI18n();
+  return (
+    <div className="flex flex-col gap-0.5">
+      {lines.map((line, index) => (
+        <FigureLine
+          key={line.key}
+          line={line}
+          className={
+            index === 0
+              ? size === 'lg'
+                ? 'text-2xl'
+                : 'text-xl'
+              : size === 'lg'
+                ? 'text-lg'
+                : 'text-base'
+          }
+          deltaLabel={deltaLabel}
+          delta={line.change.ratio === null ? null : formatPercent(locale, line.change.ratio, true)}
+        />
+      ))}
     </div>
   );
 }
@@ -77,12 +108,12 @@ export function MetricTile({ view, previous }: { view: MetricView; previous: str
 // One figure: the value, then its change in green or red (or grey when flat or unknown).
 function FigureLine({
   line,
-  primary,
+  className,
   delta,
   deltaLabel,
 }: {
   line: MetricLine;
-  primary: boolean;
+  className: string;
   delta: string | null;
   deltaLabel: string;
 }) {
@@ -93,26 +124,21 @@ function FigureLine({
         ? ArrowDownRight
         : null;
   return (
-    <p className="flex flex-wrap items-baseline gap-2">
-      <span
-        className={cn(
-          'font-semibold tracking-tight text-foreground tabular-nums',
-          primary ? 'text-2xl' : 'text-lg',
-        )}
-      >
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      <span className={cn('font-semibold tracking-tight text-foreground tabular-nums', className)}>
         {line.value}
       </span>
       {delta !== null && (
         <span
           className={cn(
-            'inline-flex items-center gap-0.5 text-xs font-medium tabular-nums',
+            'inline-flex items-center gap-0.5 text-[13px] font-medium tabular-nums',
             line.change.tone === 'positive' && 'text-success-foreground',
             line.change.tone === 'negative' && 'text-destructive',
-            line.change.tone === 'neutral' && 'text-muted-foreground',
+            line.change.tone === 'neutral' && 'text-foreground-secondary',
           )}
           title={deltaLabel}
         >
-          {Arrow && <Arrow className="size-3" aria-hidden="true" />}
+          {Arrow && <Arrow className="size-3.5" aria-hidden="true" />}
           {delta}
           <span className="sr-only"> {deltaLabel}</span>
         </span>

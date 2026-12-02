@@ -44,27 +44,29 @@ export function CodeList({
       {list.isError ? (
         <ErrorAlert error={list.error} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="divide-y divide-border border-y border-border">
           {Array.from({ length: CODE_LIST_SKELETON_ROWS }, (_, index) => (
-            <li key={index} className="px-3 py-3">
-              <Skeleton className="h-4 w-40" />
+            <li key={index} className="flex min-h-11 items-center justify-between gap-3">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-24" />
             </li>
           ))}
         </ul>
       ) : list.data.length === 0 ? (
-        <p className="rounded-lg border border-border px-4 py-3 text-sm text-foreground-secondary">
+        <p className="border-y border-border py-3 text-sm text-foreground-secondary">
           {text.empty}
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        // A plain list between hairlines: the card is already the box.
+        <ul className="divide-y divide-border border-y border-border">
           {list.data.map((row) => (
-            <li key={row.code} className="flex min-h-11 items-center gap-3 py-1.5 pr-1.5 pl-3">
+            <li key={row.code} className="flex min-h-11 items-center gap-3 py-1.5">
               <span className="min-w-0 flex-1">
-                <code className="inline-flex max-w-full rounded-md border border-border bg-muted px-1.5 py-px font-mono text-xs break-all text-foreground">
+                <code className="inline-flex max-w-full rounded-md border border-border bg-muted px-1.5 py-px font-mono text-xs [overflow-wrap:anywhere] text-foreground">
                   {row.code}
                 </code>
               </span>
-              <span className="shrink-0 text-[13px] text-foreground-secondary tabular-nums">
+              <span className="hidden shrink-0 text-[13px] text-foreground-secondary tabular-nums sm:inline">
                 {t('growthLists.addedOn', { date: formatDate(locale, row.createdAt) })}
               </span>
               {can && (
@@ -72,7 +74,7 @@ export function CodeList({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-destructive hover:text-destructive"
+                  className="-mr-2 text-foreground-secondary hover:text-destructive"
                   aria-label={t('codeWhitelist.removeLabel', { code: row.code })}
                   onClick={() => {
                     remove.reset();

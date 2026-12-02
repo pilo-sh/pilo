@@ -2,6 +2,7 @@ import { Button } from '@shadcnstack/react/components/button';
 import { cn } from '@shadcnstack/react/lib/utils';
 import { Check } from 'lucide-react';
 import { Link } from 'react-router';
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
@@ -11,8 +12,16 @@ import type { ReadyStep } from './overview.types';
 // A new instance's checklist: done steps are checked, the first one left is selected (brand tint,
 // its number in the accent, the primary button). A write step's button shows only when the
 // admin's role may use it.
-export function ReadyCard({ steps }: { steps: ReadyStep[] }) {
-  const { t } = useI18n();
+export function ReadyCard({
+  steps,
+  provider,
+}: {
+  steps: ReadyStep[];
+  // The payment provider the API names, shown with its logo on the payments step.
+  provider?: string | null | undefined;
+}) {
+  const { t, te } = useI18n();
+  const providerName = (id: string) => (te(`providers.${id}`) ? t(`providers.${id}`) : id);
   const canWrite = useCan('write');
   const current = steps.find((step) => !step.done)?.id;
   const done = steps.filter((step) => step.done).length;
@@ -69,11 +78,14 @@ export function ReadyCard({ steps }: { steps: ReadyStep[] }) {
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p
                   className={cn(
-                    'text-sm font-medium',
+                    'flex items-center gap-2 text-sm font-medium',
                     step.done ? 'text-foreground-secondary' : 'text-foreground',
                   )}
                 >
                   {t(`ready.steps.${step.id}.title`)}
+                  {step.id === 'payments' && provider && (
+                    <BrandMark id={provider} name={providerName(provider)} size="sm" />
+                  )}
                 </p>
                 <p className="text-[13px] text-pretty text-foreground-secondary">
                   {t(`ready.steps.${step.id}.description`)}

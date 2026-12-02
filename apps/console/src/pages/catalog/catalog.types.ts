@@ -139,6 +139,19 @@ export interface MigrationInput {
 
 // The offers list's filters.
 export type OfferStatusFilter = 'all' | 'active' | 'inactive';
+// How many offers each status card of the list counts.
+export type OfferStatusCounts = Record<OfferStatusFilter, number>;
+// An offer's price in the list's Pricing column: none active, the one active, or how many.
+export type OfferPricing =
+  | { kind: 'none' }
+  | { kind: 'one'; price: CatalogPrice }
+  | { kind: 'many'; count: number };
+// A selectable card of a status strip: its value, label and count.
+export interface StatusCardItem<Value extends string> {
+  value: Value;
+  label: string;
+  count: number;
+}
 export interface OfferFilters {
   search: string;
   kind: OfferKind | 'all';

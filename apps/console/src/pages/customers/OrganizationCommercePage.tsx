@@ -1,8 +1,9 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { Lock, Plus, Repeat, ShoppingBag } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shadcnstack/react/components/tooltip';
+import { Coins, KeyRound, PenLine, Plus, Repeat, ShoppingBag, Undo2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { EmptyState } from '@/components/patterns/EmptyState';
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { Section } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -15,6 +16,7 @@ import { CommerceSheet } from './CommerceSheet';
 import { OrganizationFrame } from './OrganizationFrame';
 import { RefundPurchaseDialog } from './RefundPurchaseDialog';
 import { RowActions } from './RowActions';
+import { SectionEmpty } from './SectionEmpty';
 import { SectionTable } from './SectionTable';
 import { PURCHASE_STATUS_TONES, SUBSCRIPTION_STATE_TONES } from './customers.constants';
 import {
@@ -24,6 +26,7 @@ import {
   offerName,
   periodLabel,
   priceLabel,
+  providerName,
   subscriptionState,
 } from './customers.helpers';
 import { useCommerce } from './customers.queries';
@@ -108,7 +111,7 @@ function CommerceContent({
       cell: (one) => (
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-medium">{offerName(t, one.offer, one.quantity)}</span>
-          <span className="font-mono text-xs text-foreground-secondary">
+          <span className="font-mono text-xs whitespace-nowrap text-foreground-secondary">
             {t('organizationCommerce.keyRevision', { key: one.offer.key, revision: one.revision })}
           </span>
           {one.pendingChange && (
@@ -138,17 +141,22 @@ function CommerceContent({
     {
       id: 'price',
       header: t('organizationCommerce.columns.price'),
-      cell: (one) => priceLabel(t, locale, one.price),
+      cell: (one) => <span className="whitespace-nowrap">{priceLabel(t, locale, one.price)}</span>,
       numeric: true,
     },
     {
       id: 'period',
       header: t('customers.commerce.renewsColumn'),
       cell: (one) => (
-        <span className="text-foreground-secondary">
+        <span
+          className="whitespace-nowrap text-foreground-secondary"
+          title={periodLabel(locale, one.currentPeriod.start, one.currentPeriod.end)}
+        >
           {subscriptionState(one) === 'active'
-            ? t('customers.commerce.renews', { date: formatDate(locale, one.currentPeriod.end) })
-            : periodLabel(locale, one.currentPeriod.start, one.currentPeriod.end)}
+            ? formatDate(locale, one.currentPeriod.end)
+            : subscriptionState(one) === 'ends'
+              ? formatDate(locale, one.endsAt)
+              : periodLabel(locale, one.currentPeriod.start, one.currentPeriod.end)}
         </span>
       ),
     },
@@ -157,14 +165,7 @@ function CommerceContent({
       header: <span className="sr-only">{t('organizationCommerce.columns.actions')}</span>,
       cell: (one) =>
         one.management === 'BILLING' ? (
-          <span
-            className="inline-flex items-center gap-1 text-[13px] text-foreground-secondary"
-            title={t('organizationCommerce.managedByBilling')}
-          >
-            <Lock className="size-3.5" aria-hidden="true" />
-            <span className="capitalize">{one.provider ?? t('organizationCommerce.billing')}</span>
-            <span className="sr-only">{t('organizationCommerce.managedByBilling')}</span>
-          </span>
+          <BilledBy provider={one.provider} />
         ) : (
           canWrite && (
             <RowActions
@@ -175,6 +176,7 @@ function CommerceContent({
                       {
                         id: 'change',
                         label: t('organizationCommerce.change.action'),
+                        icon: PenLine,
                         onSelect: () => onSheet({ mode: 'change', subscription: one }),
                       },
                     ]
@@ -184,6 +186,7 @@ function CommerceContent({
                       {
                         id: 'cancel',
                         label: t('organizationCommerce.cancel.action'),
+                        icon: XCircle,
                         onSelect: () => setCanceling(one),
                         destructive: true,
                       },
@@ -230,9 +233,7 @@ function CommerceContent({
       header: <span className="sr-only">{t('organizationCommerce.columns.actions')}</span>,
       cell: (one) =>
         one.status !== 'completed' ? null : one.management === 'BILLING' ? (
-          <span className="text-[13px] text-foreground-secondary">
-            {t('sales.purchases.paidByProvider')}
-          </span>
+          <BilledBy provider={null} hint={t('sales.purchases.paidByProvider')} />
         ) : (
           canWrite && (
             <RowActions
@@ -241,6 +242,7 @@ function CommerceContent({
                 {
                   id: 'refund',
                   label: t('organizationCommerce.refund.action'),
+                  icon: Undo2,
                   onSelect: () => setRefunding(one),
                   destructive: true,
                 },
@@ -318,13 +320,13 @@ function CommerceContent({
             <ResultCount count={commerce.subscriptions.length} />
           </>
         ) : (
-          <EmptyState
+          <SectionEmpty
             icon={Repeat}
             title={t('organizationCommerce.subscriptions.none')}
             description={t('customers.commerce.subscriptionsEmpty')}
             action={
               canWrite && (
-                <Button onClick={() => onSheet({ mode: 'subscribe' })}>
+                <Button size="sm" variant="outline" onClick={() => onSheet({ mode: 'subscribe' })}>
                   <Plus aria-hidden="true" />
                   {t('customerOrganizations.subscribe')}
                 </Button>
@@ -352,13 +354,13 @@ function CommerceContent({
             <ResultCount count={commerce.purchases.length} />
           </>
         ) : (
-          <EmptyState
+          <SectionEmpty
             icon={ShoppingBag}
             title={t('organizationCommerce.purchases.none')}
             description={t('customers.commerce.purchasesEmpty')}
             action={
               canWrite && (
-                <Button variant="outline" onClick={() => onSheet({ mode: 'purchase' })}>
+                <Button size="sm" variant="outline" onClick={() => onSheet({ mode: 'purchase' })}>
                   {t('customerOrganizations.recordPurchase')}
                 </Button>
               )
@@ -379,9 +381,7 @@ function CommerceContent({
             rowKey={(row) => row.key}
           />
         ) : (
-          <p className="text-sm text-foreground-secondary">
-            {t('organizationCommerce.entitlements.none')}
-          </p>
+          <SectionEmpty icon={KeyRound} title={t('organizationCommerce.entitlements.none')} />
         )}
       </Section>
 
@@ -397,9 +397,7 @@ function CommerceContent({
             rowKey={(one) => one.id}
           />
         ) : (
-          <p className="text-sm text-foreground-secondary">
-            {t('organizationCommerce.allocations.none')}
-          </p>
+          <SectionEmpty icon={Coins} title={t('organizationCommerce.allocations.none')} />
         )}
       </Section>
 
@@ -416,5 +414,30 @@ function ResultCount({ count }: { count: number }) {
     <p className="text-[13px] text-foreground-secondary tabular-nums">
       {t('customers.commerce.results', count)}
     </p>
+  );
+}
+
+// In place of a row's actions when the payment provider manages it: the provider's mark and name
+// (« Stripe »), what that means on hover.
+function BilledBy({ provider, hint }: { provider: string | null; hint?: string }) {
+  const { t } = useI18n();
+  const name = provider ? providerName(provider) : t('organizationCommerce.billing');
+  const tip = hint ?? t('organizationCommerce.managedByBilling');
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          tabIndex={0}
+          className="focus-ring inline-flex items-center gap-1.5 rounded-md text-[13px] whitespace-nowrap text-foreground-secondary"
+        >
+          {provider ? (
+            <BrandMark id={provider} name={`${name} · ${tip}`} size="sm" />
+          ) : (
+            <span>{tip}</span>
+          )}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{provider ? `${name} · ${tip}` : tip}</TooltipContent>
+    </Tooltip>
   );
 }

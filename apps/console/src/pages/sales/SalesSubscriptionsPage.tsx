@@ -12,21 +12,19 @@ import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { offerName, priceLabel, shortDay } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
-import { SalesStats } from './SalesStats';
+import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
 import {
   SALES_SUBSCRIPTION_CAPTIONS,
-  SALES_SUBSCRIPTION_CARD_TONES,
-  SALES_SUBSCRIPTION_CARDS,
   SALES_SUBSCRIPTION_STATUSES,
   SALES_SUBSCRIPTION_TONES,
 } from './sales.constants';
 import { useSalesSubscriptions } from './sales.queries';
 import type { SalesSubscription, SalesSubscriptionFilter } from './sales.types';
 
-// Every subscription of the instance, all organizations together: counts per status, chips to
-// filter by status, an offer and an organization search; a row opens its organization. Money
+// Every subscription of the instance, all organizations together: status tiles with their
+// counts that filter the list, an offer and an organization search; a row opens its organization. Money
 // figures come with analytics.
 export function SalesSubscriptionsPage() {
   const { t, locale } = useI18n();
@@ -112,39 +110,40 @@ export function SalesSubscriptionsPage() {
 
   return (
     <Page title={t('sales.subscriptions.title')} description={t('sales.subscriptions.lead')}>
-      {counts && (
-        <SalesStats
-          className="grid-cols-2 lg:grid-cols-4"
-          stats={SALES_SUBSCRIPTION_CARDS.map((card) => {
-            const caption = SALES_SUBSCRIPTION_CAPTIONS[card];
-            return {
-              id: card,
-              label: t(`sales.subscriptions.cards.${card}`),
-              value: formatNumber(locale, counts[card]),
-              caption: caption ? t(caption) : undefined,
-              tone: SALES_SUBSCRIPTION_CARD_TONES[card],
-            };
-          })}
+      <div className="flex flex-col gap-3">
+        <SalesStatusTiles
+          label={t('sales.subscriptions.statusFilter')}
+          value={status}
+          onValueChange={setStatus}
+          tiles={[
+            { id: 'all' as const, label: t('sales.subscriptions.status.all'), count: total },
+            ...SALES_SUBSCRIPTION_STATUSES.map((one) => {
+              const caption = SALES_SUBSCRIPTION_CAPTIONS[one];
+              return {
+                id: one,
+                label: t(`sales.subscriptions.status.${one}`),
+                count: counts?.[one],
+                tone: SALES_SUBSCRIPTION_TONES[one],
+                caption:
+                  one === 'ended' && counts
+                    ? t('sales.subscriptions.captions.endedRecently', counts.endedRecently, {
+                        count: formatNumber(locale, counts.endedRecently),
+                      })
+                    : caption
+                      ? t(caption)
+                      : undefined,
+              };
+            }),
+          ]}
         />
-      )}
-
-      <SalesToolbar
-        messages="sales.subscriptions"
-        statuses={[
-          { id: 'all' as const, label: t('sales.subscriptions.status.all'), count: total },
-          ...SALES_SUBSCRIPTION_STATUSES.map((one) => ({
-            id: one,
-            label: t(`sales.subscriptions.status.${one}`),
-            count: counts?.[one],
-          })),
-        ]}
-        status={status}
-        onStatus={setStatus}
-        offer={offer}
-        onOffer={setOffer}
-        search={search}
-        onSearch={setSearch}
-      />
+        <SalesToolbar
+          messages="sales.subscriptions"
+          offer={offer}
+          onOffer={setOffer}
+          search={search}
+          onSearch={setSearch}
+        />
+      </div>
 
       <SalesTable
         columns={columns}

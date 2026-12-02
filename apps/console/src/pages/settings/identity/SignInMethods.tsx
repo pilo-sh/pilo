@@ -1,59 +1,15 @@
-import { cn } from '@shadcnstack/react/lib/utils';
-import { ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Mail } from 'lucide-react';
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { Section } from '@/components/patterns/Page';
-import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
 import { BUILT_IN_PROVIDERS, PROVIDER_NAMES } from './identity.constants';
 import type { OAuthProvider, SignInMethodRow } from './identity.types';
-
-function MethodBody({
-  initial,
-  name,
-  detail,
-  mono,
-  status,
-  linked,
-}: {
-  initial: string;
-  name: string;
-  detail: string;
-  mono?: boolean;
-  status: ReactNode;
-  linked?: boolean;
-}) {
-  return (
-    <>
-      <span
-        className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-[13px] font-semibold text-foreground"
-        aria-hidden="true"
-      >
-        {initial}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium">{name}</span>
-        <span
-          className={cn(
-            'truncate text-[13px] text-foreground-secondary',
-            mono && 'font-mono text-xs',
-          )}
-        >
-          {detail}
-        </span>
-      </span>
-      {status}
-      {linked && (
-        <ChevronRight className="size-4 shrink-0 text-foreground-secondary" aria-hidden="true" />
-      )}
-    </>
-  );
-}
+import { MethodRow } from './MethodRow';
 
 // The ways people sign in: email and password, always on, then each built-in service, set up
-// (offered or not) or not yet. For owners and admins, a service opens its sheet: the list is the
-// way to add one, with « Set up » on each service the instance does not have.
+// (offered or not) or not yet. For owners and admins, each service has its button: « Set up »
+// opens a new provider's sheet, « Manage » the stored one.
 export function SignInMethods({
   providers,
   editable,
@@ -70,65 +26,41 @@ export function SignInMethods({
   }));
 
   return (
-    <Section
-      title={t('identity.methods.title')}
-      description={t(editable ? 'identity.methods.leadEditable' : 'identity.methods.lead')}
-    >
+    <Section title={t('identity.methods.title')} description={t('identity.methods.lead')}>
       <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
-        <li className="flex items-center gap-3 px-4 py-3">
-          <MethodBody
-            initial="E"
-            name={t('identity.methods.password.name')}
-            detail={t('identity.methods.password.lead')}
-            status={<StatusBadge tone="neutral">{t('identity.methods.alwaysOn')}</StatusBadge>}
-          />
-        </li>
-        {rows.map((row) => {
-          const body = (
-            <MethodBody
-              initial={row.name.charAt(0)}
-              name={row.name}
-              detail={row.provider ? row.provider.clientId : t('identity.methods.notSetUp')}
-              mono={Boolean(row.provider)}
-              linked={editable}
-              status={
-                row.provider ? (
-                  <StatusBadge tone={row.provider.enabled ? 'success' : 'neutral'}>
-                    {t(
-                      row.provider.enabled
-                        ? 'identity.methods.enabled'
-                        : 'identity.methods.disabled',
-                    )}
-                  </StatusBadge>
-                ) : (
-                  editable && (
-                    <span className="text-sm font-medium text-brand-text group-hover:underline">
-                      {t('identity.methods.setUp')}
-                    </span>
-                  )
-                )
-              }
-            />
-          );
-          return (
-            <li key={row.type}>
-              {editable ? (
-                <Link
-                  to={
-                    row.provider
+        <MethodRow
+          mark={
+            <span
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-card"
+              aria-hidden="true"
+            >
+              <Mail className="size-4 text-foreground-secondary" />
+            </span>
+          }
+          name={t('identity.methods.password.name')}
+          detail={t('identity.methods.password.lead')}
+          state="alwaysOn"
+        />
+        {rows.map((row) => (
+          <MethodRow
+            key={row.type}
+            mark={<BrandMark id={row.type} name={row.name} size="md" />}
+            name={row.name}
+            detail={t('identity.methods.providerLead', { name: row.name })}
+            state={row.provider ? (row.provider.enabled ? 'enabled' : 'disabled') : 'notSetUp'}
+            action={
+              editable
+                ? {
+                    to: row.provider
                       ? routePath('signInProvider', { provider: row.type })
-                      : `${add}?type=${row.type}`
+                      : `${add}?type=${row.type}`,
+                    label: t(row.provider ? 'identity.methods.manage' : 'identity.methods.setUp'),
+                    name: row.name,
                   }
-                  className="group focus-ring flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
-                >
-                  {body}
-                </Link>
-              ) : (
-                <div className="flex items-center gap-3 px-4 py-3">{body}</div>
-              )}
-            </li>
-          );
-        })}
+                : undefined
+            }
+          />
+        ))}
       </ul>
     </Section>
   );

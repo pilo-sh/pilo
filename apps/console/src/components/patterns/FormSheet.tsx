@@ -25,6 +25,7 @@ export function FormSheet({
   onSubmit,
   children,
   wide,
+  icon,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -40,6 +41,8 @@ export function FormSheet({
   onSubmit: () => void;
   children: ReactNode;
   wide?: boolean;
+  // A logo or icon tile before the title (a provider's BrandMark).
+  icon?: ReactNode;
 }) {
   const { t } = useI18n();
   const submit = (event: FormEvent) => {
@@ -53,11 +56,14 @@ export function FormSheet({
         className={wide ? 'w-full sm:max-w-2xl' : 'w-full sm:max-w-md'}
       >
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <SheetHeader>
-            <SheetTitle>{title}</SheetTitle>
+          <SheetHeader className="border-b border-border pb-4">
+            <SheetTitle className="flex items-center gap-3">
+              {icon}
+              {title}
+            </SheetTitle>
             {description && <SheetDescription>{description}</SheetDescription>}
           </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
             {error ? <ErrorAlert error={error} /> : null}
             {children}
           </div>

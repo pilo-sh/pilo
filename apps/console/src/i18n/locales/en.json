@@ -2009,12 +2009,6 @@
     "subscriptions": {
       "title": "Subscriptions",
       "lead": "Every subscription on this instance, all organizations together.",
-      "cards": {
-        "active": "Active",
-        "past_due": "Past due",
-        "ending": "Ending",
-        "endedRecently": "Ended · 30 days"
-      },
       "statusFilter": "Filter by status",
       "status": {
         "all": "All",
@@ -2047,11 +2041,6 @@
     "purchases": {
       "title": "Purchases",
       "lead": "Every one-time purchase on this instance, all organizations together.",
-      "cards": {
-        "purchasedRecently": "Purchased · 30 days",
-        "completed": "Completed",
-        "refunded": "Refunded"
-      },
       "statusFilter": "Filter by status",
       "status": {
         "all": "All",

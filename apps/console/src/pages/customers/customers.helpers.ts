@@ -36,18 +36,6 @@ export function organizationSubtitle(t: Translate, one: OrganizationRef): string
   return one.ownerEmail ?? t('customerOrganizations.noOwner');
 }
 
-// The two letters of an organization's tile: its name's first two words, or its owner's email.
-export function organizationInitials(one: OrganizationRef): string {
-  const words = (one.name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (words.length > 1) return `${words[0]?.charAt(0)}${words[1]?.charAt(0)}`.toUpperCase();
-  return (words[0] ?? one.ownerEmail ?? '?').slice(0, 2).toUpperCase();
-}
-
-// An account's tile: the first letter of its first name, or of its email.
-export function accountInitials(account: { firstName: string; email: string }): string {
-  return (account.firstName.trim() || account.email).charAt(0).toUpperCase();
-}
-
 // A sign-in method as read: « Password », or the provider's name from its id (« Google »).
 export function signInMethodLabel(t: Translate, method: string): string {
   if (method === PASSWORD_METHOD) return t('customers.accounts.methods.password');
@@ -68,6 +56,11 @@ export function agoLabel(locale: ConsoleLocale, at: string, now = new Date()): s
   if (ago < DAY_MS) return relative.format(-Math.round(ago / HOUR_MS), 'hour');
   if (ago < RELATIVE_DAYS * DAY_MS) return relative.format(-Math.round(ago / DAY_MS), 'day');
   return shortDay(locale, at, now);
+}
+
+// A payment provider's name from its id: « Stripe », « Paddle ».
+export function providerName(provider: string): string {
+  return PROVIDER_NAMES[provider] ?? `${provider.charAt(0).toUpperCase()}${provider.slice(1)}`;
 }
 
 // « Offer × 3 » for more than one.

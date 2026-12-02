@@ -1,8 +1,8 @@
-import { Avatar, AvatarFallback } from '@shadcnstack/react/components/avatar';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
+import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { useI18n } from '@/i18n/i18n';
-import { organizationInitials, organizationSubtitle, organizationTitle } from './customers.helpers';
+import { organizationSubtitle, organizationTitle } from './customers.helpers';
 import type { OrganizationRef } from './customers.types';
 
 // An organization in a list: its tile, its title linked to its page, and who owns it.
@@ -16,11 +16,11 @@ export function OrganizationCell({
   const { t } = useI18n();
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar shape="square" className="size-8" aria-hidden="true">
-        <AvatarFallback className="text-xs font-medium">
-          {organizationInitials(organization)}
-        </AvatarFallback>
-      </Avatar>
+      <EntityAvatar
+        seed={id}
+        label={organization.name ?? organization.ownerEmail ?? '?'}
+        shape="square"
+      />
       <div className="flex min-w-0 flex-col">
         <Link
           to={routePath('customerOrganization', { organization: id })}
@@ -28,7 +28,7 @@ export function OrganizationCell({
         >
           {organizationTitle(t, organization)}
         </Link>
-        <span className="truncate text-xs text-muted-foreground">
+        <span className="truncate text-[13px] text-foreground-secondary">
           {organizationSubtitle(t, organization)}
         </span>
       </div>

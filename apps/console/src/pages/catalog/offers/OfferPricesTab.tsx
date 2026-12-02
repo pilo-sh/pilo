@@ -61,20 +61,28 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
   };
 
   const columns: DataColumn<CatalogPrice>[] = [
-    { id: 'cadence', header: t('offer.prices.cadence'), cell: (price) => format.cadence(price) },
+    // Fixed widths: the default table and each market's line up under one another.
     {
       id: 'amount',
       header: t('offer.prices.amount'),
-      numeric: true,
+      className: 'w-[34%]',
       cell: (price) => (
-        <span className={price.active ? 'font-medium' : 'text-foreground-secondary'}>
-          {format.amount(price)}
+        <span className="flex flex-col">
+          <span
+            className={
+              price.active ? 'font-medium tabular-nums' : 'text-foreground-secondary tabular-nums'
+            }
+          >
+            {format.amount(price)}
+          </span>
+          <span className="text-[13px] text-foreground-secondary">{format.cadence(price)}</span>
         </span>
       ),
     },
     {
       id: 'status',
       header: t('offers.status'),
+      className: 'w-32',
       cell: (price) => (
         <ActiveBadge
           active={price.active}
@@ -85,6 +93,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
     {
       id: 'added',
       header: t('offer.prices.added'),
+      className: 'w-36 whitespace-nowrap tabular-nums text-foreground-secondary',
       cell: (price) => formatDate(locale, price.createdAt),
     },
     ...(can
@@ -112,9 +121,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
           .filter(Boolean)
           .join(' · ')}
       </span>
-    ) : (
-      section.key
-    );
+    ) : undefined;
   };
 
   return (

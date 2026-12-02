@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback } from '@shadcnstack/react/components/avatar';
 import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
 import { SearchField } from '@shadcnstack/react/components/search-field';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
@@ -9,18 +8,14 @@ import { NavLink, Outlet, useMatch } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';
 import { EmptyState } from '@/components/patterns/EmptyState';
+import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { LoadMore } from '@/components/patterns/ListToolbar';
 import { SKELETON_ROWS } from '@/components/patterns/patterns.constants';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { COMMERCE_FILTERS } from './customers.constants';
-import {
-  moneyList,
-  organizationInitials,
-  organizationSubtitle,
-  organizationTitle,
-} from './customers.helpers';
+import { moneyList, organizationSubtitle, organizationTitle } from './customers.helpers';
 import { useDebouncedValue, useOrganizations } from './customers.queries';
 import type { CommerceFilter, CustomerOrganization } from './customers.types';
 
@@ -177,11 +172,7 @@ function OrganizationRow({ organization }: { organization: CustomerOrganization 
         )
       }
     >
-      <Avatar shape="square" className="size-8 rounded-md" aria-hidden="true">
-        <AvatarFallback className="text-xs font-semibold">
-          {organizationInitials(ref)}
-        </AvatarFallback>
-      </Avatar>
+      <EntityAvatar seed={organization.id} label={organizationTitle(t, ref)} shape="square" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{organizationTitle(t, ref)}</span>
         <span className="truncate text-xs text-foreground-secondary">

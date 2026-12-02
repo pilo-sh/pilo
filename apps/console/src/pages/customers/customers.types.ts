@@ -1,6 +1,8 @@
 // The customers section's API shapes (apps/api/openapi.json, /v1/admin/accounts and
 // /v1/admin/organizations/*) and the forms of its sheets.
 
+import type { LucideIcon } from 'lucide-react';
+
 export type AccountAccess = 'GRANTED' | 'WAITLIST';
 
 // The accounts list's chips: every account, or one access level.
@@ -281,6 +283,7 @@ export type SubscriptionStateKey = 'active' | 'ends' | 'ended';
 export interface RowAction {
   id: string;
   label: string;
+  icon?: LucideIcon;
   onSelect: () => void;
   destructive?: boolean;
 }

@@ -106,3 +106,6 @@ export interface SignInMethodRow {
   name: string;
   provider: OAuthProvider | undefined;
 }
+
+// What a sign-in method row says on its right: set up and on or off, always on, or not set up.
+export type MethodState = 'enabled' | 'disabled' | 'alwaysOn' | 'notSetUp';

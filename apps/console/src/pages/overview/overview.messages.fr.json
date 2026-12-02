@@ -65,13 +65,15 @@
       "title": "Checkouts",
       "started": "Commencés",
       "paid": "Payés",
-      "notCollected": "Non encaissé"
+      "notCollected": "Non encaissé",
+      "conversion": "Conversion"
     },
     "empty": {
       "title": "Aucune vente pour l’instant",
       "description": "Le chiffre d’affaires, les abonnements et les checkouts s’affichent ici dès que des clients achètent.",
       "action": "Ouvrir les paiements"
-    }
+    },
+    "noTrend": "Pas de tendance sur une seule journée : choisissez une période plus longue."
   },
   "attention": {
     "pastDue": {

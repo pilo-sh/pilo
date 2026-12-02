@@ -120,12 +120,12 @@ export interface SalesCheckoutFilters {
   q: string;
 }
 
-// A figure of a sales strip: a count from the API, its label and an optional fixed caption.
-export interface SalesStat {
-  id: string;
+// A status tile above a sales list: the status it filters by (or all), its count from the API
+// (undefined while loading), an optional caption and the tone of its dot.
+export interface SalesStatusTile<Status extends string> {
+  id: Status;
   label: string;
-  value: string;
+  count?: number | undefined;
   caption?: string | undefined;
-  // The status the figure counts, for the dot before its label.
   tone?: StatusTone | undefined;
 }

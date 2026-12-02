@@ -5,14 +5,14 @@ import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { useIdentitySettings, useOAuthProviders } from './identity.queries';
-import { OidcProvidersTable } from './OidcProvidersTable';
+import { OidcProviders } from './OidcProviders';
 import { PasswordResetCard } from './PasswordResetCard';
 import { ProviderSheet } from './ProviderSheet';
 import { SignInMethods } from './SignInMethods';
 import { SignUpAccessCard } from './SignUpAccessCard';
 
-// How people create an account and sign in to the product: the access new accounts get, the
-// password reset page, and the sign-in methods. `sheet` opens a provider's sheet over them: a new
+// How people create an account and sign in to the product: the sign-in methods first, then the
+// access new accounts get and the password reset page. `sheet` opens a provider's sheet over them: a new
 // one (`?type=` names its service) or the stored one of the address.
 export function SignInSettingsPage({ sheet }: { sheet?: 'new' | 'edit' }) {
   const { t } = useI18n();
@@ -34,19 +34,11 @@ export function SignInSettingsPage({ sheet }: { sheet?: 'new' | 'edit' }) {
   return (
     <Page width="narrow" title={t('identity.title')} description={t('identity.lead')}>
       <div className="flex flex-col gap-10">
-        <QueryState query={settings}>
-          {(data) => (
-            <div className="flex flex-col gap-4">
-              <SignUpAccessCard settings={data} editable={editable} />
-              <PasswordResetCard settings={data} editable={editable} />
-            </div>
-          )}
-        </QueryState>
         <QueryState query={providers}>
           {(items) => (
             <>
               <SignInMethods providers={items} editable={editable} />
-              <OidcProvidersTable providers={items} editable={editable} />
+              <OidcProviders providers={items} editable={editable} />
               {sheet === 'new' && (
                 <ProviderSheet providers={items} initialType={search.get('type')} onClose={close} />
               )}
@@ -59,6 +51,14 @@ export function SignInSettingsPage({ sheet }: { sheet?: 'new' | 'edit' }) {
                 />
               )}
             </>
+          )}
+        </QueryState>
+        <QueryState query={settings}>
+          {(data) => (
+            <div className="flex flex-col gap-4">
+              <SignUpAccessCard settings={data} editable={editable} />
+              <PasswordResetCard settings={data} editable={editable} />
+            </div>
           )}
         </QueryState>
       </div>
