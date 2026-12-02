@@ -24,6 +24,7 @@ export const CUSTOMERS_API = {
 // Query keys: every read of an organization starts with its id, so a write refreshes them together.
 export const CUSTOMERS_KEYS = {
   accounts: ['customers', 'accounts'] as const,
+  accountOrganizations: (id: string) => ['customers', 'account', id, 'organizations'] as const,
   organizations: ['customers', 'organizations'] as const,
   organization: (id: string) => ['customers', 'organization', id] as const,
   catalog: ['customers', 'catalog'] as const,
@@ -35,7 +36,13 @@ export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> =
 };
 
 // The accounts list's chips.
-export const ACCESS_FILTERS: readonly AccessFilter[] = ['ALL', 'GRANTED', 'WAITLIST'];
+export const ACCESS_FILTERS: readonly AccessFilter[] = ['ALL', 'GRANTED', 'WAITLIST', 'SUSPENDED'];
+
+// The chip that keeps suspended accounts: it filters on status, the others on access.
+export const SUSPENDED_FILTER = 'SUSPENDED' satisfies AccessFilter;
+
+// The tone of a suspended account's badge, in place of its access.
+export const SUSPENDED_TONE: StatusTone = 'danger';
 
 // The sign-in method of an account with a password; the others are OAuth provider ids.
 export const PASSWORD_METHOD = 'password';

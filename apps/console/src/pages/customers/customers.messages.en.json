@@ -8,7 +8,8 @@
       "filters": {
         "ALL": "All",
         "GRANTED": "Access granted",
-        "WAITLIST": "Waitlist"
+        "WAITLIST": "Waitlist",
+        "SUSPENDED": "Suspended"
       },
       "columns": {
         "account": "Account",
@@ -42,7 +43,37 @@
         "unverified": "Not verified"
       },
       "lastActive": "Last signed in {ago}",
-      "neverActive": "Never signed in"
+      "neverActive": "Never signed in",
+      "noneSuspended": "No account is suspended.",
+      "suspended": "Suspended",
+      "suspendedOn": "Suspended on {date}",
+      "suspendedLead": "Every sign-in is refused until the account is reinstated.",
+      "notFound": "This account no longer exists.",
+      "reinstate": "Reinstate",
+      "suspend": {
+        "action": "Suspend",
+        "title": "Suspend {email}?",
+        "lead": "All of its sessions end now and every sign-in is refused, by password, code or another provider, until it is reinstated.",
+        "unchanged": "Its organizations and subscriptions do not change. You can reinstate the account at any time.",
+        "confirm": "Suspend account"
+      },
+      "signOut": {
+        "action": "Sign out everywhere",
+        "title": "Sign {email} out everywhere?",
+        "lead": "Every session of this account ends now, on all its devices. The account can sign in again.",
+        "confirm": "Sign out everywhere",
+        "done": "{email} was signed out everywhere."
+      },
+      "sessions": {
+        "title": "Sessions",
+        "lead": "End every session of this account on all its devices."
+      },
+      "organizations": {
+        "title": "Organizations",
+        "none": "Not a member of any organization",
+        "joined": "Joined {date}"
+      },
+      "noneSuspendedLead": "Accounts you suspend appear here until they are reinstated."
     },
     "organizations": {
       "emptyTitle": "No organization yet",

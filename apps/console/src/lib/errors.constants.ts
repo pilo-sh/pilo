@@ -4,6 +4,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_SETUP_TOKEN_INVALID: 'errors.setupToken',
   ADMIN_SETUP_CLOSED: 'errors.setupClosed',
   ADMIN_EMAIL_TAKEN: 'errors.emailTaken',
+  ACCOUNT_SUSPENDED: 'errors.accountSuspended',
   ADMIN_NOT_FOUND: 'errors.adminNotFound',
   ADMIN_LAST_OWNER: 'errors.lastOwner',
   ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',

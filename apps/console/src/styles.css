@@ -77,3 +77,10 @@
     @apply bg-background font-sans text-foreground antialiased;
   }
 }
+
+/* A confirmation opened from a sheet must sit above it: shadcnstack draws sheets at z-100 and
+   alert dialogs at z-50. */
+[data-slot='alert-dialog-overlay'],
+[data-slot='alert-dialog-content'] {
+  z-index: 110;
+}

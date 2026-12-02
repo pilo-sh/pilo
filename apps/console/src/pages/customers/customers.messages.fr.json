@@ -8,7 +8,8 @@
       "filters": {
         "ALL": "Tous",
         "GRANTED": "Accès donné",
-        "WAITLIST": "Liste d’attente"
+        "WAITLIST": "Liste d’attente",
+        "SUSPENDED": "Suspendus"
       },
       "columns": {
         "account": "Compte",
@@ -42,7 +43,37 @@
         "unverified": "Non vérifié"
       },
       "lastActive": "Dernière connexion {ago}",
-      "neverActive": "Aucune connexion"
+      "neverActive": "Aucune connexion",
+      "noneSuspended": "Aucun compte n’est suspendu.",
+      "suspended": "Suspendu",
+      "suspendedOn": "Suspendu le {date}",
+      "suspendedLead": "Toute connexion est refusée tant que le compte n’est pas rétabli.",
+      "notFound": "Ce compte n’existe plus.",
+      "reinstate": "Rétablir",
+      "suspend": {
+        "action": "Suspendre",
+        "title": "Suspendre {email} ?",
+        "lead": "Toutes ses sessions prennent fin maintenant et toute connexion est refusée, par mot de passe, code ou autre fournisseur, jusqu’à ce qu’il soit rétabli.",
+        "unchanged": "Ses organisations et abonnements ne changent pas. Vous pouvez rétablir le compte à tout moment.",
+        "confirm": "Suspendre le compte"
+      },
+      "signOut": {
+        "action": "Déconnecter partout",
+        "title": "Déconnecter {email} partout ?",
+        "lead": "Toutes les sessions de ce compte prennent fin maintenant, sur tous ses appareils. Le compte peut se reconnecter.",
+        "confirm": "Déconnecter partout",
+        "done": "{email} a été déconnecté partout."
+      },
+      "sessions": {
+        "title": "Sessions",
+        "lead": "Mettre fin à toutes les sessions de ce compte sur tous ses appareils."
+      },
+      "organizations": {
+        "title": "Organisations",
+        "none": "Membre d’aucune organisation",
+        "joined": "Depuis le {date}"
+      },
+      "noneSuspendedLead": "Les comptes que vous suspendez apparaissent ici jusqu’à leur rétablissement."
     },
     "organizations": {
       "emptyTitle": "Aucune organisation pour l’instant",
