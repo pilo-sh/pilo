@@ -3,7 +3,10 @@
 
 export type AccountAccess = 'GRANTED' | 'WAITLIST';
 
-// An application user (GET /v1/admin/accounts?email=).
+// The accounts list's chips: every account, or one access level.
+export type AccessFilter = 'ALL' | AccountAccess;
+
+// An application user (GET /v1/admin/accounts), newest first.
 export interface CustomerAccount {
   id: string;
   email: string;
@@ -13,6 +16,11 @@ export interface CustomerAccount {
   locale: string;
   access: AccountAccess;
   createdAt: string;
+  // When the address became verified; null before, or if unknown.
+  emailVerifiedAt: string | null;
+  lastSignedInAt: string | null;
+  // 'password' and/or OAuth provider ids ('google').
+  signInMethods: string[];
 }
 
 export type OrganizationKind = 'PERSONAL' | 'TEAM';
@@ -268,3 +276,11 @@ export interface GroupHolder {
 }
 
 export type SubscriptionStateKey = 'active' | 'ends' | 'ended';
+
+// One action of a row's « … » menu.
+export interface RowAction {
+  id: string;
+  label: string;
+  onSelect: () => void;
+  destructive?: boolean;
+}

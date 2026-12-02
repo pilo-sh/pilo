@@ -1,11 +1,10 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { Card, CardContent } from '@shadcnstack/react/components/card';
 import { Progress } from '@shadcnstack/react/components/progress';
-import { StatTile } from '@shadcnstack/react/components/stat-tile';
-import { Plus } from 'lucide-react';
+import { cn } from '@shadcnstack/react/lib/utils';
+import { Gauge, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useParams } from 'react-router';
-import { DataTable } from '@/components/patterns/DataTable';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { Section } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -13,6 +12,7 @@ import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { GrantCreditsSheet } from './GrantCreditsSheet';
 import { OrganizationFrame } from './OrganizationFrame';
+import { SectionTable } from './SectionTable';
 import { formatCredits, isNotFound, periodLabel } from './customers.helpers';
 import { useCredits } from './customers.queries';
 import type { OrganizationCredits } from './customers.types';
@@ -72,7 +72,16 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
     {
       id: 'meter',
       header: t('organizationCredits.included.meter'),
-      cell: (row) => <span className="font-mono text-xs">{row.meter}</span>,
+      cell: (row) => <span className="font-mono text-[13px]">{row.meter}</span>,
+    },
+    {
+      id: 'period',
+      header: t('organizationCredits.included.period'),
+      cell: (row) => (
+        <span className="text-foreground-secondary">
+          {periodLabel(locale, row.periodStart, row.periodEnd)}
+        </span>
+      ),
     },
     {
       id: 'amount',
@@ -92,72 +101,86 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
       cell: (row) => <span className="font-medium">{formatCredits(locale, row.remaining)}</span>,
       numeric: true,
     },
-    {
-      id: 'period',
-      header: t('organizationCredits.included.period'),
-      cell: (row) => (
-        <span className="text-muted-foreground">
-          {periodLabel(locale, row.periodStart, row.periodEnd)}
-        </span>
-      ),
-      className: 'whitespace-nowrap',
-    },
   ];
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {figures.map((figure) => (
-          <StatTile
-            key={figure.id}
-            variant="card"
-            size="sm"
-            label={t(`organizationCredits.${figure.id}.title`)}
-            value={formatCredits(locale, figure.value)}
-            caption={t(`organizationCredits.${figure.id}.lead`, { unit: credits.unitName })}
-          />
-        ))}
-      </div>
+    <>
+      <Section title={t('customers.creditsPage.balance')}>
+        <dl className="grid gap-y-5 sm:grid-cols-3">
+          {figures.map((figure, index) => (
+            <div
+              key={figure.id}
+              className={cn(
+                'flex min-w-0 flex-col gap-1 pr-4',
+                index > 0 && 'sm:border-l sm:border-border sm:pl-5',
+              )}
+            >
+              <dt className="text-[13px] font-medium text-foreground-secondary">
+                {t(`organizationCredits.${figure.id}.title`)}
+              </dt>
+              <dd
+                className={cn(
+                  'text-2xl leading-8 font-semibold tracking-[-0.01em] tabular-nums',
+                  figure.id === 'debt' && figure.value > 0 && 'text-destructive',
+                )}
+              >
+                {formatCredits(locale, figure.value)}
+              </dd>
+              <dd className="text-[13px] text-foreground-secondary">
+                {t(`organizationCredits.${figure.id}.lead`, { unit: credits.unitName })}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
 
-      {credits.period ? (
-        <Card>
-          <CardContent className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id={periodId} className="text-sm font-semibold">
-                {t('organizationCredits.period', {
-                  period: periodLabel(locale, credits.period.start, credits.period.end),
-                })}
-              </h2>
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {t('organizationCredits.used', {
-                  used: formatCredits(locale, credits.used),
+      <Section
+        title={t('customers.creditsPage.periodTitle')}
+        description={
+          credits.period ? periodLabel(locale, credits.period.start, credits.period.end) : undefined
+        }
+      >
+        {credits.period ? (
+          <div className="flex flex-col gap-3">
+            <p id={periodId} className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+              <span className="text-2xl leading-8 font-semibold tracking-[-0.01em]">
+                {formatCredits(locale, credits.used)}
+              </span>
+              <span className="text-sm text-foreground-secondary">
+                {t('customers.creditsPage.ofAllowance', {
                   allowance: formatCredits(locale, credits.allowance),
                 })}
-              </p>
-            </div>
+              </span>
+            </p>
             <Progress
               value={Math.min(credits.used, credits.allowance)}
               max={credits.allowance > 0 ? credits.allowance : 1}
               aria-labelledby={periodId}
             />
-            <p className="text-xs text-muted-foreground">{t('organizationCredits.periodLead')}</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('organizationCredits.noPeriod')}</p>
-      )}
+            <p className="text-[13px] text-foreground-secondary">
+              {t('organizationCredits.periodLead')}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-foreground-secondary">{t('organizationCredits.noPeriod')}</p>
+        )}
+      </Section>
 
       <Section
         title={t('organizationCredits.included.title')}
         description={t('organizationCredits.included.lead')}
       >
-        <DataTable
-          columns={columns}
-          rows={credits.included}
-          rowKey={(row) => row.meter}
-          empty={{ title: t('organizationCredits.included.none') }}
-        />
+        {credits.included.length ? (
+          <SectionTable
+            label={t('organizationCredits.included.title')}
+            columns={columns}
+            rows={credits.included}
+            rowKey={(row) => row.meter}
+          />
+        ) : (
+          <EmptyState icon={Gauge} title={t('organizationCredits.included.none')} />
+        )}
       </Section>
-    </div>
+    </>
   );
 }

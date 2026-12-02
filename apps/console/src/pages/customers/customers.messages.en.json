@@ -1,10 +1,46 @@
 {
   "customers": {
     "accounts": {
-      "placeholder": "name@example.com",
-      "promptTitle": "Find an account",
-      "prompt": "Type the exact email address an account signed up with.",
-      "noneHint": "Check the spelling: the search takes the whole address only."
+      "lead": "Everyone who signed up to your product, newest first.",
+      "search": "Search by email",
+      "searchInvalid": "Type the start of an email address.",
+      "filterLabel": "Access",
+      "filters": {
+        "ALL": "All",
+        "GRANTED": "Access granted",
+        "WAITLIST": "Waitlist"
+      },
+      "columns": {
+        "account": "Account",
+        "access": "Access",
+        "verified": "Email",
+        "methods": "Sign-in methods",
+        "lastSignIn": "Last sign-in",
+        "created": "Created"
+      },
+      "methods": {
+        "password": "Password"
+      },
+      "noMethod": "None",
+      "never": "Never",
+      "emptyTitle": "No account yet",
+      "emptyLead": "Accounts appear here once people sign up to your product.",
+      "noMatch": "No account’s email starts with « {query} ».",
+      "noneWithAccess": "No account has « {access} ».",
+      "noMatchLead": "Check the spelling or clear the search.",
+      "actions": "Actions for {email}",
+      "view": "View details",
+      "backToWaitlist": "Back to waitlist",
+      "backTitle": "Put {email} back on the waitlist?",
+      "backLead": "The account can still sign in, but can no longer use the product until it is given access again.",
+      "details": {
+        "title": "Details",
+        "email": "Email",
+        "verifiedAt": "Email verified",
+        "lastSignIn": "Last sign-in",
+        "methods": "Sign-in methods",
+        "unverified": "Not verified"
+      }
     },
     "organizations": {
       "emptyTitle": "No organization yet",
@@ -39,9 +75,6 @@
       }
     },
     "organization": {
-      "created": "Created {date}",
-      "copyId": "Copy id",
-      "copied": "Copied",
       "tabs": "Organization pages",
       "overview": "Overview",
       "since": "Customer since {date}",
@@ -60,13 +93,21 @@
         "kind": "Kind",
         "created": "Created",
         "provider": "Payment provider"
-      }
+      },
+      "notFoundLead": "It may have been deleted, or the link is wrong.",
+      "backToList": "Back to organizations"
     },
     "commerce": {
       "subscriptionsEmpty": "Subscribe the organization to an offer, or let it subscribe through payments.",
       "purchasesEmpty": "Record a one-time purchase paid outside the console.",
       "allocationsLead": "Credits given by the subscriptions and purchases in force",
-      "renews": "Renews {date}"
+      "renews": "Renews {date}",
+      "actions": "Actions for {name}",
+      "entitlement": "Entitlement",
+      "value": "Value",
+      "date": "Date",
+      "renewsColumn": "Renews or ends",
+      "results": "{count} result | {count} results"
     },
     "sheet": {
       "offerRequired": "Choose an offer.",
@@ -80,7 +121,13 @@
       "expiresInvalid": "Choose a day after today, or none."
     },
     "ledger": {
-      "emptyHint": "Movements appear here when credits are given, used or expire."
+      "emptyHint": "Movements appear here when credits are given, used or expire.",
+      "title": "Movements"
+    },
+    "creditsPage": {
+      "balance": "Balance",
+      "periodTitle": "This period",
+      "ofAllowance": "of {allowance} used"
     }
   }
 }

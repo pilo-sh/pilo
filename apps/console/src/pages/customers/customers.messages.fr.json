@@ -1,10 +1,46 @@
 {
   "customers": {
     "accounts": {
-      "placeholder": "nom@exemple.com",
-      "promptTitle": "Trouver un compte",
-      "prompt": "Saisissez l’adresse e-mail exacte avec laquelle le compte s’est inscrit.",
-      "noneHint": "Vérifiez l’orthographe : la recherche ne prend que l’adresse entière."
+      "lead": "Toutes les personnes inscrites à votre produit, les plus récentes d’abord.",
+      "search": "Rechercher par e-mail",
+      "searchInvalid": "Saisissez le début d’une adresse e-mail.",
+      "filterLabel": "Accès",
+      "filters": {
+        "ALL": "Tous",
+        "GRANTED": "Accès donné",
+        "WAITLIST": "Liste d’attente"
+      },
+      "columns": {
+        "account": "Compte",
+        "access": "Accès",
+        "verified": "E-mail",
+        "methods": "Méthodes de connexion",
+        "lastSignIn": "Dernière connexion",
+        "created": "Création"
+      },
+      "methods": {
+        "password": "Mot de passe"
+      },
+      "noMethod": "Aucune",
+      "never": "Jamais",
+      "emptyTitle": "Aucun compte pour l’instant",
+      "emptyLead": "Les comptes apparaissent ici dès que des personnes s’inscrivent à votre produit.",
+      "noMatch": "Aucun e-mail de compte ne commence par « {query} ».",
+      "noneWithAccess": "Aucun compte n’est dans l’état « {access} ».",
+      "noMatchLead": "Vérifiez l’orthographe ou effacez la recherche.",
+      "actions": "Actions pour {email}",
+      "view": "Voir le détail",
+      "backToWaitlist": "Remettre en liste d’attente",
+      "backTitle": "Remettre {email} en liste d’attente ?",
+      "backLead": "Le compte peut toujours se connecter, mais ne peut plus utiliser le produit tant que l’accès ne lui est pas redonné.",
+      "details": {
+        "title": "Détails",
+        "email": "E-mail",
+        "verifiedAt": "E-mail vérifié",
+        "lastSignIn": "Dernière connexion",
+        "methods": "Méthodes de connexion",
+        "unverified": "Non vérifié"
+      }
     },
     "organizations": {
       "emptyTitle": "Aucune organisation pour l’instant",
@@ -39,9 +75,6 @@
       }
     },
     "organization": {
-      "created": "Créée le {date}",
-      "copyId": "Copier l’id",
-      "copied": "Copié",
       "tabs": "Pages de l’organisation",
       "overview": "Aperçu",
       "since": "Cliente depuis le {date}",
@@ -60,13 +93,21 @@
         "kind": "Type",
         "created": "Création",
         "provider": "Prestataire de paiement"
-      }
+      },
+      "notFoundLead": "Elle a peut-être été supprimée, ou le lien est erroné.",
+      "backToList": "Retour aux organisations"
     },
     "commerce": {
       "subscriptionsEmpty": "Abonnez l’organisation à une offre, ou laissez-la s’abonner par les paiements.",
       "purchasesEmpty": "Enregistrez un achat unique payé hors de la console.",
       "allocationsLead": "Crédits donnés par les abonnements et achats en vigueur",
-      "renews": "Renouvelé le {date}"
+      "renews": "Renouvelé le {date}",
+      "actions": "Actions pour {name}",
+      "entitlement": "Droit",
+      "value": "Valeur",
+      "date": "Date",
+      "renewsColumn": "Renouvellement ou fin",
+      "results": "{count} résultat | {count} résultats"
     },
     "sheet": {
       "offerRequired": "Choisissez une offre.",
@@ -80,7 +121,13 @@
       "expiresInvalid": "Choisissez un jour après aujourd’hui, ou aucun."
     },
     "ledger": {
-      "emptyHint": "Les mouvements apparaissent ici quand des crédits sont donnés, utilisés ou expirent."
+      "emptyHint": "Les mouvements apparaissent ici quand des crédits sont donnés, utilisés ou expirent.",
+      "title": "Mouvements"
+    },
+    "creditsPage": {
+      "balance": "Solde",
+      "periodTitle": "Cette période",
+      "ofAllowance": "sur {allowance} utilisés"
     }
   }
 }

@@ -1,3 +1,4 @@
+import type { InfiniteData } from '@tanstack/react-query';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -16,6 +17,7 @@ import {
 import { SALES_KEYS } from '@/pages/sales/sales.constants';
 import { isNotFound } from './customers.helpers';
 import type {
+  AccessFilter,
   AccountAccess,
   CancelTiming,
   CatalogGroup,
@@ -50,25 +52,45 @@ export function useDebouncedValue<T>(value: T, delay = SEARCH_DELAY_MS): T {
   return settled;
 }
 
-// An application user, found by the exact email; null when no account uses it. Not read until an
-// email is searched.
-export function useAccount(email: string) {
-  return useQuery({
-    queryKey: [...CUSTOMERS_KEYS.accounts, email],
-    queryFn: async () =>
-      (await get<{ items: CustomerAccount[] }>(CUSTOMERS_API.accounts, { email })).items[0] ?? null,
-    enabled: email !== '',
+// The application's users, newest first, a page at a time: q is the start of an email, the
+// filter keeps one access level.
+export function useAccounts(q: string, filter: AccessFilter) {
+  return useInfiniteQuery({
+    queryKey: [...CUSTOMERS_KEYS.accounts, q, filter],
+    queryFn: ({ pageParam }) =>
+      get<Page<CustomerAccount>>(CUSTOMERS_API.accounts, {
+        q: q || undefined,
+        access: filter === 'ALL' ? undefined : filter,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
 }
 
-// Gives an account access (or puts it back on the waitlist); the account found shows the answer.
-export function useChangeAccess(email: string) {
+// Gives an account access, or puts it back on the waitlist. The lists show the answer at once,
+// then read again (a filtered list loses the account).
+export function useChangeAccess() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, access }: { id: string; access: AccountAccess }) =>
       patch<CustomerAccount>(`${CUSTOMERS_API.accounts}/${encodeURIComponent(id)}`, { access }),
-    onSuccess: (account) => {
-      client.setQueryData([...CUSTOMERS_KEYS.accounts, email], account);
+    onSuccess: async (account) => {
+      client.setQueriesData<InfiniteData<Page<CustomerAccount>>>(
+        { queryKey: CUSTOMERS_KEYS.accounts },
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: page.items.map((one) =>
+                one.id === account.id ? { ...one, ...account } : one,
+              ),
+            })),
+          },
+      );
+      await client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.accounts });
     },
   });
 }

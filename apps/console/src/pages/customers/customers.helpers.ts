@@ -1,7 +1,15 @@
 import type { ConsoleLocale, Translate } from '@/i18n/i18n.types';
 import { ApiError } from '@/lib/api';
 import { formatMoney, formatNumber } from '@/lib/format';
-import { CREDIT_DIGITS } from './customers.constants';
+import {
+  CREDIT_DIGITS,
+  DAY_MS,
+  HOUR_MS,
+  MINUTE_MS,
+  PASSWORD_METHOD,
+  PROVIDER_NAMES,
+  RELATIVE_DAYS,
+} from './customers.constants';
 import type {
   CatalogGroup,
   CatalogOffer,
@@ -33,6 +41,33 @@ export function organizationInitials(one: OrganizationRef): string {
   const words = (one.name ?? '').trim().split(/\s+/).filter(Boolean);
   if (words.length > 1) return `${words[0]?.charAt(0)}${words[1]?.charAt(0)}`.toUpperCase();
   return (words[0] ?? one.ownerEmail ?? '?').slice(0, 2).toUpperCase();
+}
+
+// An account's tile: the first letter of its first name, or of its email.
+export function accountInitials(account: { firstName: string; email: string }): string {
+  return (account.firstName.trim() || account.email).charAt(0).toUpperCase();
+}
+
+// A sign-in method as read: « Password », or the provider's name from its id (« Google »).
+export function signInMethodLabel(t: Translate, method: string): string {
+  if (method === PASSWORD_METHOD) return t('customers.accounts.methods.password');
+  const known = PROVIDER_NAMES[method];
+  if (known) return known;
+  return method
+    .split(/[-_]/)
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(' ');
+}
+
+// When something last happened: « 5 min ago », « 3 hours ago », « 2 days ago » within a week,
+// the day before.
+export function agoLabel(locale: ConsoleLocale, at: string, now = new Date()): string {
+  const ago = Math.max(0, now.getTime() - new Date(at).getTime());
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  if (ago < HOUR_MS) return relative.format(-Math.max(1, Math.round(ago / MINUTE_MS)), 'minute');
+  if (ago < DAY_MS) return relative.format(-Math.round(ago / HOUR_MS), 'hour');
+  if (ago < RELATIVE_DAYS * DAY_MS) return relative.format(-Math.round(ago / DAY_MS), 'day');
+  return shortDay(locale, at, now);
 }
 
 // « Offer × 3 » for more than one.
