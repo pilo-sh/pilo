@@ -18,6 +18,7 @@ import {
   LogOut,
   PanelRight,
   RotateCcw,
+  Trash2,
   SearchX,
   UserCheck,
   Users,
@@ -55,6 +56,7 @@ import {
   useAccounts,
   useChangeAccess,
   useDebouncedValue,
+  useDeleteAccount,
   useEndAccountSessions,
   useSuspendAccount,
 } from './customers.queries';
@@ -82,6 +84,7 @@ export function AccountsPage() {
   const change = useChangeAccess();
   const suspension = useSuspendAccount();
   const signOut = useEndAccountSessions();
+  const deletion = useDeleteAccount();
   // The open account: its row while the list holds it, else as it was opened (a filtered list
   // loses an account whose access changed).
   const [opened, setOpened] = useState<CustomerAccount>();
@@ -90,12 +93,14 @@ export function AccountsPage() {
   // The account just signed out everywhere: a line says so until another action.
   const [signedOut, setSignedOut] = useState<CustomerAccount>();
   const open = opened && { ...opened, ...rows?.find((one) => one.id === opened.id) };
-  const pending = change.isPending || suspension.isPending || signOut.isPending;
-  const error = change.error ?? suspension.error ?? signOut.error;
+  const pending =
+    change.isPending || suspension.isPending || signOut.isPending || deletion.isPending;
+  const error = change.error ?? suspension.error ?? signOut.error ?? deletion.error;
   const resetActions = () => {
     change.reset();
     suspension.reset();
     signOut.reset();
+    deletion.reset();
     setSignedOut(undefined);
   };
   const openAccount = (account: CustomerAccount) => {
@@ -126,7 +131,13 @@ export function AccountsPage() {
     const done =
       kind === 'signOut'
         ? signOut.mutateAsync(account.id).then(() => setSignedOut(account))
-        : suspension.mutateAsync({ id: account.id, suspended: true }).then(keepOpened);
+        : kind === 'delete'
+          ? deletion
+              .mutateAsync(account.id)
+              .then(() =>
+                setOpened((current) => (current?.id === account.id ? undefined : current)),
+              )
+          : suspension.mutateAsync({ id: account.id, suspended: true }).then(keepOpened);
     void done.then(() => setConfirming(undefined)).catch(() => {});
   };
   const accessActions = (account: CustomerAccount): RowAction[] =>
@@ -178,6 +189,13 @@ export function AccountsPage() {
                 onSelect: () => confirm('suspend', account),
                 destructive: true,
               },
+          {
+            id: 'delete',
+            label: t('customers.accounts.delete.action'),
+            icon: Trash2,
+            onSelect: () => confirm('delete', account),
+            destructive: true,
+          },
         ];
 
   const columns: DataColumn<CustomerAccount>[] = [
@@ -365,6 +383,7 @@ export function AccountsPage() {
         onSignOut={(account) => confirm('signOut', account)}
         onSuspend={(account) => confirm('suspend', account)}
         onReinstate={reinstate}
+        onDelete={(account) => confirm('delete', account)}
       />
 
       <ConfirmDialog
@@ -390,34 +409,31 @@ export function AccountsPage() {
       <ConfirmDialog
         open={confirming !== undefined}
         onOpenChange={(next) => {
-          if (!next) setConfirming(undefined);
+          if (next) return;
+          // A refusal belongs to the dialog: it leaves with it.
+          if (!pending) resetActions();
+          setConfirming(undefined);
         }}
-        title={
-          confirming?.kind === 'signOut'
-            ? t('customers.accounts.signOut.title', { email: confirming.account.email })
-            : t('customers.accounts.suspend.title', { email: confirming?.account.email ?? '' })
-        }
+        title={t(`customers.accounts.${confirming?.kind ?? 'suspend'}.title`, {
+          email: confirming?.account.email ?? '',
+        })}
         description={
           confirming?.kind === 'signOut' ? (
             t('customers.accounts.signOut.lead')
           ) : (
             <span className="flex flex-col gap-2">
-              <span>{t('customers.accounts.suspend.lead')}</span>
-              <span>{t('customers.accounts.suspend.unchanged')}</span>
+              <span>{t(`customers.accounts.${confirming?.kind ?? 'suspend'}.lead`)}</span>
+              <span>{t(`customers.accounts.${confirming?.kind ?? 'suspend'}.unchanged`)}</span>
             </span>
           )
         }
-        confirmLabel={
-          confirming?.kind === 'signOut'
-            ? t('customers.accounts.signOut.confirm')
-            : t('customers.accounts.suspend.confirm')
-        }
-        destructive={confirming?.kind === 'suspend'}
-        pending={suspension.isPending || signOut.isPending}
+        confirmLabel={t(`customers.accounts.${confirming?.kind ?? 'suspend'}.confirm`)}
+        destructive={confirming?.kind === 'suspend' || confirming?.kind === 'delete'}
+        pending={suspension.isPending || signOut.isPending || deletion.isPending}
         onConfirm={runConfirmed}
       >
-        {suspension.error || signOut.error ? (
-          <AccountErrorAlert error={suspension.error ?? signOut.error} />
+        {suspension.error || signOut.error || deletion.error ? (
+          <AccountErrorAlert error={suspension.error ?? signOut.error ?? deletion.error} />
         ) : null}
       </ConfirmDialog>
     </Page>
@@ -504,6 +520,7 @@ function AccountSheet({
   onSignOut,
   onSuspend,
   onReinstate,
+  onDelete,
 }: {
   account: CustomerAccount | undefined;
   onClose: () => void;
@@ -515,6 +532,7 @@ function AccountSheet({
   onSignOut: (account: CustomerAccount) => void;
   onSuspend: (account: CustomerAccount) => void;
   onReinstate: (account: CustomerAccount) => void;
+  onDelete: (account: CustomerAccount) => void;
 }) {
   const { t, locale } = useI18n();
   const canWrite = useCan('write');
@@ -638,6 +656,28 @@ function AccountSheet({
                     >
                       <LogOut aria-hidden="true" />
                       {t('customers.accounts.signOut.action')}
+                    </Button>
+                  </div>
+                </section>
+              )}
+              {canWrite && (
+                <section className="flex flex-col gap-3">
+                  <h2 className="border-b border-border pb-2.5 text-base font-semibold">
+                    {t('customers.accounts.delete.sectionTitle')}
+                  </h2>
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-sm text-foreground-secondary">
+                      {t('customers.accounts.delete.sectionLead')}
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 text-destructive hover:text-destructive"
+                      disabled={pending}
+                      onClick={() => onDelete(account)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      {t('customers.accounts.delete.action')}
                     </Button>
                   </div>
                 </section>

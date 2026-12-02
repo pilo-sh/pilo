@@ -9,7 +9,7 @@ export type AccountAccess = 'GRANTED' | 'WAITLIST';
 export type AccessFilter = 'ALL' | AccountAccess | 'SUSPENDED';
 
 // What an account action the console confirms first does: sign out everywhere, suspend, reinstate.
-export type AccountActionKind = 'signOut' | 'suspend' | 'reinstate';
+export type AccountActionKind = 'signOut' | 'suspend' | 'reinstate' | 'delete';
 
 // An account action waiting for its confirmation.
 export interface PendingAccountAction {

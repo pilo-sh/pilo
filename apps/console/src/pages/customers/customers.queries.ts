@@ -124,6 +124,30 @@ export function useEndAccountSessions() {
   });
 }
 
+// Deletes an account for good: its sessions, sign-in methods and personal organization go with it,
+// it leaves its other organizations. Refused (409) while it owns a team organization or one of its
+// organizations has a running paid subscription. The lists lose it at once, then read again.
+export function useDeleteAccount() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => del<void>(accountPath(id)),
+    onSuccess: async (_, id) => {
+      client.setQueriesData<InfiniteData<Page<CustomerAccount>>>(
+        { queryKey: CUSTOMERS_KEYS.accounts },
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: page.items.filter((one) => one.id !== id),
+            })),
+          },
+      );
+      await client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.accounts });
+    },
+  });
+}
+
 // The organizations an account belongs to, with its role in each, oldest membership first.
 export function useAccountOrganizations(id: string | undefined) {
   return useQuery({

@@ -73,7 +73,16 @@
         "none": "Membre d’aucune organisation",
         "joined": "Depuis le {date}"
       },
-      "noneSuspendedLead": "Les comptes que vous suspendez apparaissent ici jusqu’à leur rétablissement."
+      "noneSuspendedLead": "Les comptes que vous suspendez apparaissent ici jusqu’à leur rétablissement.",
+      "delete": {
+        "action": "Supprimer",
+        "title": "Supprimer {email} ?",
+        "lead": "Le compte est supprimé définitivement avec ses sessions, ses méthodes de connexion et son organisation personnelle ; il quitte ses autres organisations. Cette action est irréversible.",
+        "unchanged": "L’adresse pourra s’inscrire à nouveau. Un compte propriétaire d’une organisation d’équipe, ou dont une organisation a un abonnement payant en cours, ne peut pas être supprimé.",
+        "confirm": "Supprimer le compte",
+        "sectionTitle": "Supprimer le compte",
+        "sectionLead": "Définitif : ses sessions, méthodes de connexion et son organisation personnelle disparaissent."
+      }
     },
     "organizations": {
       "emptyTitle": "Aucune organisation pour l’instant",
