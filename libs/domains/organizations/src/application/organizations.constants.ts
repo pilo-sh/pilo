@@ -18,6 +18,9 @@ export const ORGANIZATION_COMMERCE_DIRECTORY = Symbol('ORGANIZATION_COMMERCE_DIR
 
 // The commercial state of an organization in the admin list (#189), from billing and catalog.
 export const COMMERCE_STATUSES = ['SUBSCRIBED', 'AT_RISK', 'FREE'] as const;
+// An owner of a TEAM organization, or an account whose organization has a running paid subscription,
+// cannot be deleted (#216).
+export const ACCOUNT_RELEASE_BLOCKERS = ['OWNS_ORGANIZATIONS', 'HAS_ACTIVE_SUBSCRIPTIONS'] as const;
 
 // The admin's list of organizations.
 export const ORGANIZATION_LIST_LIMITS = { default: 50, max: 100 } as const;

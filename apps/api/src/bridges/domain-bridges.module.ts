@@ -25,6 +25,7 @@ import {
 } from '@pilo/catalog';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo/contact';
 import {
+  ACCOUNT_REFERENCES,
   ChangeAccountAccess,
   FindAccount,
   GetAccounts,
@@ -42,6 +43,7 @@ import {
   ORGANIZATION_COMMERCE_DIRECTORY,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
+  ReleaseAccount,
 } from '@pilo/organizations';
 import {
   ORGANIZATION_DIRECTORY,
@@ -58,6 +60,7 @@ import {
 } from '@pilo/usage';
 import { ApiKeysCredentialDirectory } from './api-keys-credential-directory.js';
 import { DataScopeDirectory } from './data-scope-directory.js';
+import { OrganizationsAccountReferences } from './organizations-account-references.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';
 import { CatalogBillingPrices } from './catalog-billing-prices.js';
 import { CatalogBillingSales } from './catalog-billing-sales.js';
@@ -108,6 +111,12 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
       useFactory: (getAccounts: GetAccounts, findAccount: FindAccount) =>
         new IdentityAccountDirectory(getAccounts, findAccount),
       inject: [GetAccounts, FindAccount],
+    },
+    {
+      provide: ACCOUNT_REFERENCES,
+      useFactory: (releaseAccount: ReleaseAccount) =>
+        new OrganizationsAccountReferences(releaseAccount),
+      inject: [ReleaseAccount],
     },
     {
       provide: ACCESS_GRANTER,
@@ -235,6 +244,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
   exports: [
     API_KEY_DATA_SCOPES,
     CONTACT_TEAM_NOTIFIER,
+    ACCOUNT_REFERENCES,
     IDENTITY_EMAIL_NOTIFIER,
     PERSON_RESOLVER,
     ACCOUNT_DIRECTORY,

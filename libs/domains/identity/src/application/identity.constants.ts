@@ -12,6 +12,8 @@ export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY
 export const OAUTH_PROVIDER_REPOSITORY = Symbol('OAUTH_PROVIDER_REPOSITORY');
 // Provided by apps/api, which connects it to the notifications domain.
 export const IDENTITY_EMAIL_NOTIFIER = Symbol('IDENTITY_EMAIL_NOTIFIER');
+// What other domains hold about an account, provided by apps/api (#216).
+export const ACCOUNT_REFERENCES = Symbol('ACCOUNT_REFERENCES');
 
 const FIFTEEN_MINUTES_IN_SECONDS = 900;
 const ONE_HOUR_IN_SECONDS = 3600;

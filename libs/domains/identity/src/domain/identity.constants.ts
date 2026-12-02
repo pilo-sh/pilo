@@ -8,6 +8,12 @@ export const ID_PREFIXES = {
 
 // Whether an account may use the product (`WAITLIST` waits for an invitation or a manual grant).
 export const ACCESS_LEVELS = ['GRANTED', 'WAITLIST'] as const;
+// Why the admin cannot delete an account yet (#216): it owns a TEAM organization, or one of its
+// organizations has a running paid subscription.
+export const ACCOUNT_DELETION_BLOCKERS = [
+  'OWNS_ORGANIZATIONS',
+  'HAS_ACTIVE_SUBSCRIPTIONS',
+] as const;
 export const DEFAULT_SIGN_UP_ACCESS = 'GRANTED';
 
 // Sign-in method of accounts with a password; OAuth methods are provider ids.

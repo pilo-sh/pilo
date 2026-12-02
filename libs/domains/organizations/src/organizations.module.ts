@@ -25,6 +25,7 @@ import { ListOrganizationRoles } from './application/list-organization-roles.js'
 import { ListOrganizations } from './application/list-organizations.js';
 import { GetAdminOrganization } from './application/get-admin-organization.js';
 import { ListAccountOrganizations } from './application/list-account-organizations.js';
+import { ReleaseAccount } from './application/release-account.js';
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
@@ -416,6 +417,21 @@ import { OrganizationsController } from './presentation/http/organizations.contr
       inject: [ORGANIZATION_REPOSITORY, ACCOUNT_DIRECTORY],
     },
     {
+      provide: ReleaseAccount,
+      useFactory: (
+        organizations: OrganizationRepository,
+        memberships: MembershipRepository,
+        accessRequests: AccessRequestRepository,
+        commerce: CommerceDirectory,
+      ) => new ReleaseAccount(organizations, memberships, accessRequests, commerce),
+      inject: [
+        ORGANIZATION_REPOSITORY,
+        MEMBERSHIP_REPOSITORY,
+        ACCESS_REQUEST_REPOSITORY,
+        ORGANIZATION_COMMERCE_DIRECTORY,
+      ],
+    },
+    {
       provide: ListMembers,
       useFactory: (
         organizationAccess: OrganizationAccess,
@@ -490,6 +506,12 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     },
   ],
   // Other domains reach memberships and roles through apps/api bridges.
-  exports: [GetOrganizationMembership, GetOrganizationMembers, ListOrganizations, ListRoles],
+  exports: [
+    GetOrganizationMembership,
+    GetOrganizationMembers,
+    ListOrganizations,
+    ListRoles,
+    ReleaseAccount,
+  ],
 })
 export class OrganizationsModule {}

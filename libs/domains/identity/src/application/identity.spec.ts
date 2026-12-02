@@ -2,6 +2,7 @@ import { RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import {
   AccountAlreadyExistsError,
+  AccountDeletionBlockedError,
   AccountNotFoundError,
   AccountSuspendedError,
   AttemptsLockedError,
@@ -22,12 +23,14 @@ import { SignOut } from './sign-out.js';
 import { SignUp } from './sign-up.js';
 import {
   CountingRateLimiter,
+  InMemoryAccountReferences,
   InMemoryAttemptCounters,
   InMemoryIdentity,
   InMemoryIdentitySettings,
 } from './testing.js';
 import { UpdateMyProfile } from './update-my-profile.js';
 import { VerifySignUpCode } from './verify-sign-up-code.js';
+import { DeleteAccount } from './delete-account.js';
 import { ManageAccount } from './manage-account.js';
 
 const ip = '203.0.113.7';
@@ -46,6 +49,7 @@ function setup() {
   const counters = new InMemoryAttemptCounters();
   const settings = new InMemoryIdentitySettings();
   const rateLimiter = new CountingRateLimiter();
+  const references = new InMemoryAccountReferences();
   return {
     identity,
     counters,
@@ -62,6 +66,8 @@ function setup() {
     session: new GetCurrentSession(identity, identity),
     checkEmail: new CheckEmail(identity, rateLimiter),
     manage: new ManageAccount(identity, identity, clock),
+    references,
+    deleteAccount: new DeleteAccount(identity, references),
   };
 }
 
@@ -269,5 +275,32 @@ describe('admin account actions (#216)', () => {
     await expect(context.manage.suspend('usr_unknown')).rejects.toBeInstanceOf(
       AccountNotFoundError,
     );
+  });
+});
+
+describe('admin account deletion (#216)', () => {
+  it('lets the other domains go, then deletes the account and its sessions', async () => {
+    const context = setup();
+    const { session, account } = await signedUp(context);
+    await context.deleteAccount.execute(account.id);
+    expect(context.references.released).toEqual([account.id]);
+    expect(await context.identity.findById(account.id)).toBeNull();
+    await expect(context.session.execute({ sessionToken: session.token })).rejects.toBeInstanceOf(
+      SessionInvalidError,
+    );
+    await expect(context.deleteAccount.execute(account.id)).rejects.toBeInstanceOf(
+      AccountNotFoundError,
+    );
+  });
+
+  it('refuses while another domain holds the account, and changes nothing', async () => {
+    const context = setup();
+    const { account } = await signedUp(context);
+    context.references.blockers.set(account.id, 'HAS_ACTIVE_SUBSCRIPTIONS');
+    const refused = context.deleteAccount.execute(account.id);
+    await expect(refused).rejects.toBeInstanceOf(AccountDeletionBlockedError);
+    await expect(refused).rejects.toMatchObject({ blocker: 'HAS_ACTIVE_SUBSCRIPTIONS' });
+    expect(context.references.released).toEqual([]);
+    expect(await context.identity.findById(account.id)).not.toBeNull();
   });
 });

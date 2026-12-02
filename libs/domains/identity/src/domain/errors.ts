@@ -1,3 +1,5 @@
+import type { AccountDeletionBlocker } from './identity.types.js';
+
 export class IdentityInvalidError extends Error {
   constructor(message: string) {
     super(message);
@@ -17,6 +19,18 @@ export class AccountSuspendedError extends Error {
   constructor() {
     super('Account suspended');
     this.name = 'AccountSuspendedError';
+  }
+}
+
+// The admin cannot delete this account yet (#216): see the blocker.
+export class AccountDeletionBlockedError extends Error {
+  constructor(readonly blocker: AccountDeletionBlocker) {
+    super(
+      blocker === 'OWNS_ORGANIZATIONS'
+        ? 'The account owns a team organization'
+        : 'An organization of the account has a running paid subscription',
+    );
+    this.name = 'AccountDeletionBlockedError';
   }
 }
 

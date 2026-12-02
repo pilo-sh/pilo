@@ -1,6 +1,11 @@
-import type { ACCESS_LEVELS, OAUTH_PROVIDER_TYPES } from './identity.constants.js';
+import type {
+  ACCESS_LEVELS,
+  ACCOUNT_DELETION_BLOCKERS,
+  OAUTH_PROVIDER_TYPES,
+} from './identity.constants.js';
 
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
+export type AccountDeletionBlocker = (typeof ACCOUNT_DELETION_BLOCKERS)[number];
 // `password`, or the id of the OAuth provider the account signs in with.
 export type SignInMethod = string;
 export type OAuthProviderType = (typeof OAUTH_PROVIDER_TYPES)[number];

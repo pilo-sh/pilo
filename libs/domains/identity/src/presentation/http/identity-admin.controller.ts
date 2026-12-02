@@ -25,6 +25,7 @@ import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
 import { RemoveOAuthProvider } from '../../application/remove-oauth-provider.js';
 import { FindAccount } from '../../application/find-account.js';
 import { ListAccounts } from '../../application/list-accounts.js';
+import { DeleteAccount } from '../../application/delete-account.js';
 import { ManageAccount } from '../../application/manage-account.js';
 import type { Account } from '../../domain/account.js';
 import { GetIdentitySettings } from '../../application/get-identity-settings.js';
@@ -78,6 +79,7 @@ export class IdentityAdminController {
     @Inject(FindAccount) private readonly findAccount: FindAccount,
     @Inject(ListAccounts) private readonly listAccounts: ListAccounts,
     @Inject(ManageAccount) private readonly manageAccount: ManageAccount,
+    @Inject(DeleteAccount) private readonly deleteAccount: DeleteAccount,
     @Inject(ChangeAccountAccess) private readonly changeAccess: ChangeAccountAccess,
     @Inject(ListOAuthProviders) private readonly listProviders: ListOAuthProviders,
     @Inject(ConfigureOAuthProvider) private readonly configureProvider: ConfigureOAuthProvider,
@@ -170,6 +172,24 @@ export class IdentityAdminController {
   async reinstate(@Param('id') id: string): Promise<AdminAccountResponse> {
     try {
       return await this.adminAccount(await this.manageAccount.reinstate(id));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Delete('accounts/:id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete an account',
+    description:
+      'Deletes the account, its sessions and sign-in methods; its PERSONAL organization is deleted and it leaves the other organizations. Its address can sign up again. Refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while it owns a TEAM organization, and 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription.',
+  })
+  @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
+  @ApiResponse({ status: 204 })
+  @ApiErrorResponses(401, 404, 409)
+  async delete(@Param('id') id: string): Promise<void> {
+    try {
+      await this.deleteAccount.execute(id);
     } catch (error) {
       throw toIdentityHttpError(error);
     }

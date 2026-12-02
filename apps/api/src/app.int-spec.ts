@@ -1926,6 +1926,56 @@ describe('Platform API', () => {
         .expect(404);
     });
 
+    it('lets the admin delete an account once it owns no team (#216)', async () => {
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({
+          autoCreateOrganization: false,
+          personalOrganizationEnabled: true,
+          ensurePersonalOrganization: true,
+          invitationUrlTemplate: 'https://app.example.com/invite?token={token}',
+        })
+        .expect(200);
+      const dora = await signUpAs('Dora', '203.0.113.150');
+      const [personal] = (await http().get('/v1/organizations').set(dora.as()).expect(200)).body
+        .items;
+      expect(personal).toMatchObject({ kind: 'PERSONAL' });
+      const team = await http()
+        .post('/v1/organizations')
+        .set(dora.as())
+        .send({ name: 'Dora team' })
+        .expect(201);
+
+      // The owner of a team cannot be deleted.
+      const refused = await http()
+        .delete(`/v1/admin/accounts/${dora.accountId}`)
+        .set(admin)
+        .expect(409);
+      expect(refused.body.code).toBe('ACCOUNT_OWNS_ORGANIZATIONS');
+      await http().get('/v1/me').set(dora.as()).expect(200);
+
+      await http().delete(`/v1/organizations/${team.body.id}`).set(dora.as()).expect(204);
+      await http().delete(`/v1/admin/accounts/${dora.accountId}`).set(admin).expect(204);
+      await http().get('/v1/me').set(dora.as()).expect(401);
+      const listed = await http()
+        .get('/v1/admin/accounts')
+        .query({ q: 'dora@' })
+        .set(admin)
+        .expect(200);
+      expect(listed.body.items).toEqual([]);
+      const detail = await http().get(`/v1/admin/organizations/${personal.id}`).set(admin);
+      expect(detail.status).toBe(404);
+      await http().delete(`/v1/admin/accounts/${dora.accountId}`).set(admin).expect(404);
+      // The address is free again: it can sign up.
+      const freed = await http()
+        .post('/v1/auth/email-check')
+        .set(visitor('203.0.113.151'))
+        .send({ email: 'dora@example.com' })
+        .expect(200);
+      expect(freed.body).toMatchObject({ exists: false });
+    });
+
     it('lets the admin suspend, reinstate and sign out an account (#216)', async () => {
       const { session, account } = await signUpAndVerify();
       await http().get('/v1/me').set(asPerson(session.token)).expect(200);

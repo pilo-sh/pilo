@@ -14,6 +14,7 @@ import type { OAuthProviderType } from '../../domain/identity.types.js';
 import type { OAuthProviderSettings } from '../../domain/oauth-provider-settings.js';
 import {
   AccountAlreadyExistsError,
+  AccountDeletionBlockedError,
   AccountNotFoundError,
   AccountSuspendedError,
   AttemptsLockedError,
@@ -182,6 +183,15 @@ export function toIdentityHttpError(error: unknown): unknown {
   }
   if (error instanceof AccountNotFoundError) {
     return new HttpError(404, IDENTITY_ERROR_CODES.accountNotFound, error.message);
+  }
+  if (error instanceof AccountDeletionBlockedError) {
+    return new HttpError(
+      409,
+      error.blocker === 'OWNS_ORGANIZATIONS'
+        ? IDENTITY_ERROR_CODES.accountOwnsOrganizations
+        : IDENTITY_ERROR_CODES.accountHasActiveSubscriptions,
+      error.message,
+    );
   }
   if (error instanceof AccountSuspendedError) {
     return new HttpError(403, IDENTITY_ERROR_CODES.accountSuspended, error.message);

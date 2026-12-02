@@ -64,6 +64,21 @@ export class PostgresAccessRequestRepository implements AccessRequestRepository 
     return row ? toAccessRequest(row) : null;
   }
 
+  async listPendingOf(accountId: string): Promise<AccessRequest[]> {
+    const rows = await withTenantContext(this.db, { accountId }, (tx) =>
+      tx
+        .select()
+        .from(organizationAccessRequests)
+        .where(
+          and(
+            eq(organizationAccessRequests.accountId, accountId),
+            eq(organizationAccessRequests.status, 'pending'),
+          ),
+        ),
+    );
+    return rows.map(toAccessRequest);
+  }
+
   async listPending(organizationId: string): Promise<AccessRequest[]> {
     const rows = await withTenantContext(this.db, { organizationId }, (tx) =>
       tx

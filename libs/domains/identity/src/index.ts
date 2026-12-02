@@ -4,8 +4,9 @@ export { ChangeAccountAccess } from './application/change-account-access.js';
 export { FindAccount } from './application/find-account.js';
 export { GetAccounts } from './application/get-accounts.js';
 export { GetCurrentSession } from './application/get-current-session.js';
-export { IDENTITY_EMAIL_NOTIFIER } from './application/identity.constants.js';
+export { ACCOUNT_REFERENCES, IDENTITY_EMAIL_NOTIFIER } from './application/identity.constants.js';
 export type {
+  AccountReferences,
   CurrentSession,
   IdentityEmailNotifier,
   PasswordResetLink,
@@ -13,5 +14,5 @@ export type {
 } from './application/identity.types.js';
 export type { Account } from './domain/account.js';
 export { SessionInvalidError } from './domain/errors.js';
-export type { AccessLevel } from './domain/identity.types.js';
+export type { AccessLevel, AccountDeletionBlocker } from './domain/identity.types.js';
 export { IdentityModule } from './identity.module.js';

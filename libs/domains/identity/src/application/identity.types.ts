@@ -5,6 +5,7 @@ import type { IdentitySettings } from '../domain/identity-settings.js';
 import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import type {
   AccessLevel,
+  AccountDeletionBlocker,
   IdentitySettingsChanges,
   OAuthProviderId,
   OAuthProviderOptions,
@@ -110,6 +111,8 @@ export interface AccountRepository {
   signInMethods(accountId: string): Promise<SignInMethod[]>;
   // The sign-in methods of several accounts (admin's accounts list).
   signInMethodsOf(accountIds: string[]): Promise<Map<string, SignInMethod[]>>;
+  // Deletes the account with its sessions and sign-in methods (database cascade).
+  delete(accountId: string): Promise<void>;
   // Accounts newest first, for the admin (#216).
   list(criteria: AccountListCriteria): Promise<Account[]>;
   save(account: Account): Promise<void>;
@@ -128,6 +131,14 @@ export interface AccountListCriteria {
 }
 
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
+
+// What the other domains hold about an account (organizations, memberships…), provided by
+// apps/api: whether it may be deleted, and letting it go before it is (#216).
+export interface AccountReferences {
+  blockerOf(accountId: string): Promise<AccountDeletionBlocker | null>;
+  // Idempotent: called again when a deletion is retried.
+  release(accountId: string): Promise<void>;
+}
 
 export interface ListAccountsInput {
   query?: string;
