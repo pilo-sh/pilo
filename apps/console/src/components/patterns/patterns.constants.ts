@@ -31,7 +31,7 @@ export const STATUS_BADGE_VARIANTS: Readonly<
 export const SKELETON_ROWS = 5;
 
 // A trend chart's height inside a KPI card, and how many ticks its value axis carries.
-export const TREND_CHART_HEIGHT = 120;
+export const TREND_CHART_HEIGHT = 160;
 export const TREND_CHART_TICKS = 3;
 
 // The brands whose mark the console draws, by the id the API uses (sign-in providers, payment

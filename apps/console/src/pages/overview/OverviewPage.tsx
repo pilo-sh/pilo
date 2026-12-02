@@ -35,18 +35,19 @@ export function OverviewPage() {
     : undefined;
 
   const actions = (
-    <>
-      {checked && <p className="text-[13px] text-foreground-secondary tabular-nums">{checked}</p>}
-      <Button size="sm" variant="outline" disabled={refreshing} onClick={refresh}>
-        <RefreshCw className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
-        {t('overview.refresh')}
-      </Button>
-    </>
+    <Button size="sm" variant="outline" disabled={refreshing} onClick={refresh}>
+      <RefreshCw className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
+      {t('overview.refresh')}
+    </Button>
   );
 
   return (
-    <Page title={t('overview.title')} description={t('overview.lead')} actions={actions}>
-      <HealthLine health={health} />
+    <Page
+      title={t('overview.title')}
+      description={t('overview.lead')}
+      meta={<HealthLine health={health} {...(checked ? { checked } : {})} />}
+      actions={actions}
+    >
       {sources ? (
         <OverviewBody sources={sources} />
       ) : (
@@ -59,7 +60,8 @@ export function OverviewPage() {
 function OverviewBody({ sources }: { sources: OverviewSources }) {
   const { t } = useI18n();
   const steps = readySteps(sources);
-  if (!instanceReady(steps)) return <ReadyCard steps={steps} />;
+  if (!instanceReady(steps))
+    return <ReadyCard steps={steps} provider={sources.provider?.provider} />;
 
   const attention = attentionItems(sources);
   const catalog = catalogFigures(sources);
@@ -68,8 +70,8 @@ function OverviewBody({ sources }: { sources: OverviewSources }) {
     <>
       {attention.length > 0 && <AttentionCard items={attention} />}
       <AnalyticsSection />
-      {catalog.length > 0 && <FigureGrid title={t('overview.catalog')} figures={catalog} />}
       {setup.length > 0 && <SetupCard items={setup} sources={sources} />}
+      {catalog.length > 0 && <FigureGrid title={t('overview.catalog')} figures={catalog} />}
       <p className="text-[13px] text-pretty text-foreground-secondary">{t('overview.note')}</p>
     </>
   );
@@ -77,12 +79,11 @@ function OverviewBody({ sources }: { sources: OverviewSources }) {
 
 function OverviewLoading({ label }: { label: string }) {
   return (
-    <div className="flex flex-col gap-3" role="status" aria-label={label}>
-      <Skeleton className="h-28 w-full rounded-card" />
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <Skeleton className="h-56 rounded-card" />
-        <Skeleton className="h-56 rounded-card" />
-        <Skeleton className="h-56 rounded-card" />
+    <div className="flex flex-col gap-4" role="status" aria-label={label}>
+      <Skeleton className="h-6 w-40" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Skeleton className="h-[268px] rounded-card" />
+        <Skeleton className="h-[268px] rounded-card" />
       </div>
     </div>
   );

@@ -115,10 +115,21 @@ export const METRIC_IDS: readonly MetricId[] = [
   'checkoutConversion',
 ];
 
+// The KPIs drawn as chart cards (two per row); the rates sit beside the figures they come from:
+// the churn under the MRR movement, the conversion with the checkouts.
+export const CHART_METRIC_IDS: readonly MetricId[] = [
+  'mrr',
+  'revenue',
+  'activeSubscriptions',
+  'newSubscriptions',
+];
+
 // The list behind a tile's « View all », when it has one.
 export const METRIC_ROUTES: Partial<Readonly<Record<MetricId, RouteName>>> = {
+  mrr: 'salesSubscriptions',
   revenue: 'salesPurchases',
   activeSubscriptions: 'salesSubscriptions',
+  newSubscriptions: 'salesSubscriptions',
   checkoutConversion: 'salesCheckouts',
 };
 

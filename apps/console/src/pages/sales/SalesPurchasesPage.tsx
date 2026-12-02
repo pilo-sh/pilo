@@ -14,15 +14,10 @@ import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { RefundPurchaseDialog } from '@/pages/customers/RefundPurchaseDialog';
 import { offerName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
-import { SalesStats } from './SalesStats';
+import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
-import {
-  SALES_PURCHASE_CARD_TONES,
-  SALES_PURCHASE_CARDS,
-  SALES_PURCHASE_STATUSES,
-  SALES_PURCHASE_TONES,
-} from './sales.constants';
+import { SALES_PURCHASE_STATUSES, SALES_PURCHASE_TONES } from './sales.constants';
 import { useSalesPurchases } from './sales.queries';
 import type { SalesPurchase, SalesPurchaseFilter } from './sales.types';
 
@@ -117,35 +112,38 @@ export function SalesPurchasesPage() {
 
   return (
     <Page title={t('sales.purchases.title')} description={t('sales.purchases.lead')}>
-      {counts && (
-        <SalesStats
-          className="grid-cols-1 sm:grid-cols-3"
-          stats={SALES_PURCHASE_CARDS.map((card) => ({
-            id: card,
-            label: t(`sales.purchases.cards.${card}`),
-            value: formatNumber(locale, counts[card]),
-            tone: SALES_PURCHASE_CARD_TONES[card],
-          }))}
+      <div className="flex flex-col gap-3">
+        <SalesStatusTiles
+          label={t('sales.purchases.statusFilter')}
+          value={status}
+          onValueChange={setStatus}
+          tiles={[
+            {
+              id: 'all' as const,
+              label: t('sales.purchases.status.all'),
+              count: total,
+              caption: counts
+                ? t('sales.purchases.captions.recent', counts.purchasedRecently, {
+                    count: formatNumber(locale, counts.purchasedRecently),
+                  })
+                : undefined,
+            },
+            ...SALES_PURCHASE_STATUSES.map((one) => ({
+              id: one,
+              label: t(`sales.purchases.status.${one}`),
+              count: counts?.[one],
+              tone: SALES_PURCHASE_TONES[one],
+            })),
+          ]}
         />
-      )}
-
-      <SalesToolbar
-        messages="sales.purchases"
-        statuses={[
-          { id: 'all' as const, label: t('sales.purchases.status.all'), count: total },
-          ...SALES_PURCHASE_STATUSES.map((one) => ({
-            id: one,
-            label: t(`sales.purchases.status.${one}`),
-            count: counts?.[one],
-          })),
-        ]}
-        status={status}
-        onStatus={setStatus}
-        offer={offer}
-        onOffer={setOffer}
-        search={search}
-        onSearch={setSearch}
-      />
+        <SalesToolbar
+          messages="sales.purchases"
+          offer={offer}
+          onOffer={setOffer}
+          search={search}
+          onSearch={setSearch}
+        />
+      </div>
 
       <SalesTable
         columns={columns}

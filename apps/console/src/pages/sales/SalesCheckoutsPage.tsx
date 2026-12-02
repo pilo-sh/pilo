@@ -8,11 +8,11 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
-import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
+import { formatDateTime, formatMoney } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { offerName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
-import { SalesStats } from './SalesStats';
+import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
 import {
@@ -116,37 +116,27 @@ export function SalesCheckoutsPage() {
 
   return (
     <Page title={t('sales.checkouts.title')} description={t('sales.checkouts.lead')}>
-      {counts && (
-        <SalesStats
-          className="grid-cols-2 lg:grid-cols-4"
-          stats={SALES_CHECKOUT_STATUSES.map((one) => {
-            const caption = SALES_CHECKOUT_CAPTIONS[one];
-            return {
-              id: one,
-              label: label(one),
-              value: formatNumber(locale, counts[SALES_CHECKOUT_COUNT_KEYS[one]]),
-              caption: caption ? t(caption) : undefined,
-              tone: SALES_CHECKOUT_TONES[one],
-            };
-          })}
+      <div className="flex flex-col gap-3">
+        <SalesStatusTiles
+          label={t('sales.checkouts.statusFilter')}
+          value={status}
+          onValueChange={setStatus}
+          tiles={[
+            { id: 'all' as const, label: t('sales.checkouts.status.all'), count: total },
+            ...SALES_CHECKOUT_STATUSES.map((one) => {
+              const caption = SALES_CHECKOUT_CAPTIONS[one];
+              return {
+                id: one,
+                label: label(one),
+                count: counts?.[SALES_CHECKOUT_COUNT_KEYS[one]],
+                caption: caption ? t(caption) : undefined,
+                tone: SALES_CHECKOUT_TONES[one],
+              };
+            }),
+          ]}
         />
-      )}
-
-      <SalesToolbar
-        messages="sales.checkouts"
-        statuses={[
-          { id: 'all' as const, label: t('sales.checkouts.status.all'), count: total },
-          ...SALES_CHECKOUT_STATUSES.map((one) => ({
-            id: one,
-            label: label(one),
-            count: counts?.[SALES_CHECKOUT_COUNT_KEYS[one]],
-          })),
-        ]}
-        status={status}
-        onStatus={setStatus}
-        search={search}
-        onSearch={setSearch}
-      />
+        <SalesToolbar messages="sales.checkouts" search={search} onSearch={setSearch} />
+      </div>
 
       <SalesTable
         columns={columns}

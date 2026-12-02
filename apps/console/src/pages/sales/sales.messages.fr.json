@@ -49,9 +49,15 @@
     "subscriptions": {
       "captions": {
         "past_due": "en période de grâce",
-        "ending": "résiliés en fin de période"
+        "ending": "résiliés en fin de période",
+        "endedRecently": "{count} sur les 30 derniers jours | {count} sur les 30 derniers jours"
       }
     },
-    "shown": "{count} affiché | {count} affichés"
+    "shown": "{count} affiché | {count} affichés",
+    "purchases": {
+      "captions": {
+        "recent": "{count} sur les 30 derniers jours | {count} sur les 30 derniers jours"
+      }
+    }
   }
 }

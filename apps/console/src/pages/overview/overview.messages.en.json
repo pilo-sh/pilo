@@ -65,13 +65,15 @@
       "title": "Checkouts",
       "started": "Started",
       "paid": "Paid",
-      "notCollected": "Not collected"
+      "notCollected": "Not collected",
+      "conversion": "Conversion"
     },
     "empty": {
       "title": "No sales yet",
       "description": "Revenue, subscriptions and checkouts show here once customers start buying.",
       "action": "Open payments"
-    }
+    },
+    "noTrend": "No trend for a single day: choose a longer period."
   },
   "attention": {
     "pastDue": {

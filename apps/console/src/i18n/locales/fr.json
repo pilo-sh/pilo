@@ -2009,12 +2009,6 @@
     "subscriptions": {
       "title": "Abonnements",
       "lead": "Tous les abonnements de cette instance, toutes organisations confondues.",
-      "cards": {
-        "active": "Actifs",
-        "past_due": "Impayés",
-        "ending": "En fin",
-        "endedRecently": "Terminés · 30 jours"
-      },
       "statusFilter": "Filtrer par statut",
       "status": {
         "all": "Tous",
@@ -2047,11 +2041,6 @@
     "purchases": {
       "title": "Achats",
       "lead": "Tous les achats ponctuels de cette instance, toutes organisations confondues.",
-      "cards": {
-        "purchasedRecently": "Achetés · 30 jours",
-        "completed": "Effectués",
-        "refunded": "Remboursés"
-      },
       "statusFilter": "Filtrer par statut",
       "status": {
         "all": "Tous",

@@ -2,6 +2,7 @@ import { Button } from '@shadcnstack/react/components/button';
 import { cn } from '@shadcnstack/react/lib/utils';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router';
+import { Section } from '@/components/patterns/Page';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
@@ -16,24 +17,25 @@ export function AttentionCard({ items }: { items: AttentionItem[] }) {
   const canWrite = useCan('write');
   const worst = items.some((item) => item.tone === 'danger') ? 'danger' : 'warning';
   return (
-    <section
-      aria-labelledby="attention-title"
-      className="overflow-hidden rounded-card border border-border"
-    >
-      <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <h2 id="attention-title" className="text-sm font-semibold">
+    <Section
+      title={
+        <span className="flex items-center gap-2">
           {t('attention.title')}
-        </h2>
-        <StatusBadge tone={ATTENTION_BADGES[worst]}>
-          <span className="tabular-nums">{items.length}</span>
-        </StatusBadge>
-      </header>
-      <ul className="divide-y divide-border">
+          <StatusBadge tone={ATTENTION_BADGES[worst]}>
+            <span className="tabular-nums">{items.length}</span>
+          </StatusBadge>
+        </span>
+      }
+    >
+      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
         {items.map((item) => {
           const href = actionHref(item.action, canWrite);
           const Icon = item.tone === 'danger' ? CircleAlert : TriangleAlert;
           return (
-            <li key={item.id} className="flex items-center gap-3.5 px-4 py-3.5">
+            <li
+              key={item.id}
+              className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3 sm:flex-nowrap"
+            >
               <span
                 className={cn(
                   'flex size-8 shrink-0 items-center justify-center rounded-lg',
@@ -43,7 +45,7 @@ export function AttentionCard({ items }: { items: AttentionItem[] }) {
               >
                 <Icon className="size-4" />
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
                 <p className="text-sm font-medium">
                   {t(`attention.${item.id}.title`, item.count ?? 1, { count: shownCount(item) })}
                 </p>
@@ -52,7 +54,7 @@ export function AttentionCard({ items }: { items: AttentionItem[] }) {
                 </p>
               </div>
               {href && (
-                <Button asChild size="sm" variant="outline" className="shrink-0">
+                <Button asChild size="sm" variant="outline" className="ms-auto shrink-0">
                   <Link to={href}>{t(`attention.${item.id}.action`)}</Link>
                 </Button>
               )}
@@ -60,6 +62,6 @@ export function AttentionCard({ items }: { items: AttentionItem[] }) {
           );
         })}
       </ul>
-    </section>
+    </Section>
   );
 }

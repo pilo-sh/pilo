@@ -49,9 +49,15 @@
     "subscriptions": {
       "captions": {
         "past_due": "in the grace period",
-        "ending": "cancel at period end"
+        "ending": "cancel at period end",
+        "endedRecently": "{count} in the last 30 days | {count} in the last 30 days"
       }
     },
-    "shown": "{count} shown | {count} shown"
+    "shown": "{count} shown | {count} shown",
+    "purchases": {
+      "captions": {
+        "recent": "{count} in the last 30 days | {count} in the last 30 days"
+      }
+    }
   }
 }

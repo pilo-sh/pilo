@@ -1,13 +1,24 @@
 import { cn } from '@shadcnstack/react/lib/utils';
 import { useI18n } from '@/i18n/i18n';
+import { MetricFigures } from './MetricTile';
 import { MOVEMENT_EFFECTS, MOVEMENT_IDS } from './overview.constants';
 import { amountIn, currenciesOf, formatAmount } from './overview.rules';
-import type { Analytics, Money } from './overview.types';
+import type { Analytics, MetricView, Money } from './overview.types';
 
-// How the MRR moved over the period (net = new + expansion − contraction − churned), as a strip of
-// signed figures (gains in green, losses in red), then where it stands now: committed MRR and
-// ARPU. One line per currency, never summed.
-export function MrrMovementCard({ analytics, range }: { analytics: Analytics; range: string }) {
+// How the MRR moved over the period (net = new + expansion − contraction − churned), as a row of
+// signed figures (gains in green, losses in red), then where it stands: committed MRR, ARPU and
+// the period's churn rate. One line per currency, never summed.
+export function MrrMovementCard({
+  analytics,
+  range,
+  churn,
+  previous,
+}: {
+  analytics: Analytics;
+  range: string;
+  churn: MetricView | undefined;
+  previous: string;
+}) {
   const { t, locale } = useI18n();
   const { currencies, mrrMovement } = analytics;
 
@@ -33,23 +44,23 @@ export function MrrMovementCard({ analytics, range }: { analytics: Analytics; ra
   return (
     <section
       aria-labelledby="movement-title"
-      className="overflow-hidden rounded-card border border-border"
+      className="flex flex-col gap-5 rounded-card border border-border bg-card p-5"
     >
-      <header className="flex flex-wrap items-baseline gap-x-2 border-b border-border px-4 py-3">
-        <h3 id="movement-title" className="text-sm font-semibold">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 id="movement-title" className="text-sm font-medium text-foreground-secondary">
           {t('analytics.movement.title')}
         </h3>
-        <p className="text-[13px] text-foreground-secondary">{range}</p>
+        <p className="text-[13px] text-foreground-secondary tabular-nums">{range}</p>
       </header>
-      <dl className="grid grid-cols-2 gap-px border-b border-border bg-border sm:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-5">
         {MOVEMENT_IDS.map((id) => {
           const effect = MOVEMENT_EFFECTS[id];
           return (
             <div
               key={id}
               className={cn(
-                'flex flex-col gap-1 bg-card px-4 py-3.5',
-                effect === 'net' && 'col-span-2 sm:col-span-1',
+                'flex min-w-0 flex-col gap-1',
+                effect === 'net' && 'col-span-2 border-border sm:col-span-1 sm:border-s sm:ps-6',
               )}
             >
               <dt className="text-[13px] font-medium text-foreground-secondary">
@@ -73,9 +84,9 @@ export function MrrMovementCard({ analytics, range }: { analytics: Analytics; ra
           );
         })}
       </dl>
-      <dl className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-border pt-4 sm:grid-cols-3">
         {(['committedMrr', 'arpu'] as const).map((id) => (
-          <div key={id} className="flex flex-col gap-1 bg-card px-4 py-3.5">
+          <div key={id} className="flex min-w-0 flex-col gap-1">
             <dt className="text-[13px] font-medium text-foreground-secondary">
               {t(`analytics.now.${id}.label`)}
             </dt>
@@ -90,11 +101,28 @@ export function MrrMovementCard({ analytics, range }: { analytics: Analytics; ra
                 {value}
               </dd>
             ))}
-            <dd className="text-[13px] text-foreground-secondary">
+            <dd className="text-[13px] text-pretty text-foreground-secondary">
               {t(`analytics.now.${id}.description`)}
             </dd>
           </div>
         ))}
+        {churn && (
+          <div className="flex min-w-0 flex-col gap-1">
+            <dt className="text-[13px] font-medium text-foreground-secondary">
+              {t('analytics.metrics.churnRate')}
+            </dt>
+            <dd>
+              <MetricFigures
+                lines={churn.lines}
+                size="md"
+                deltaLabel={t('analytics.vsPrevious', { range: previous })}
+              />
+            </dd>
+            {churn.caption && (
+              <dd className="text-[13px] text-pretty text-foreground-secondary">{churn.caption}</dd>
+            )}
+          </div>
+        )}
       </dl>
     </section>
   );

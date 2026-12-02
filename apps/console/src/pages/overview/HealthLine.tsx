@@ -3,9 +3,10 @@ import { useI18n } from '@/i18n/i18n';
 import { CHECK_DOTS, CHECK_TEXT } from './overview.constants';
 import type { InstanceHealth } from './overview.types';
 
-// The instance's components and their state, as its API reports them: one compact line, each
-// component with a coloured dot and its state in words (the dot is never alone).
-export function HealthLine({ health }: { health: InstanceHealth }) {
+// The instance's components and their state, as its API reports them: one quiet line under the
+// page title, each component with a coloured dot and its state in words (the dot is never alone),
+// then when it was asked.
+export function HealthLine({ health, checked }: { health: InstanceHealth; checked?: string }) {
   const { t } = useI18n();
   const checks = [
     { id: 'api', state: health.api },
@@ -14,16 +15,16 @@ export function HealthLine({ health }: { health: InstanceHealth }) {
   return (
     <section
       aria-labelledby="health-title"
-      className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-card border border-border px-4 py-3"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]"
     >
-      <h2 id="health-title" className="text-sm font-semibold">
+      <h2 id="health-title" className="sr-only">
         {t('status.title')}
       </h2>
-      <ul className="flex flex-wrap items-center gap-x-8 gap-y-2">
+      <ul className="flex flex-wrap items-center gap-2">
         {checks.map((check) => (
           <li
             key={check.id}
-            className="flex items-center gap-2 text-sm"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5"
             title={t(`status.${check.id}.description`)}
           >
             <span
@@ -37,6 +38,7 @@ export function HealthLine({ health }: { health: InstanceHealth }) {
           </li>
         ))}
       </ul>
+      {checked && <p className="text-foreground-secondary tabular-nums">{checked}</p>}
     </section>
   );
 }
