@@ -40,7 +40,9 @@
         "lastSignIn": "Last sign-in",
         "methods": "Sign-in methods",
         "unverified": "Not verified"
-      }
+      },
+      "lastActive": "Last signed in {ago}",
+      "neverActive": "Never signed in"
     },
     "organizations": {
       "emptyTitle": "No organization yet",
@@ -101,7 +103,6 @@
       "subscriptionsEmpty": "Subscribe the organization to an offer, or let it subscribe through payments.",
       "purchasesEmpty": "Record a one-time purchase paid outside the console.",
       "allocationsLead": "Credits given by the subscriptions and purchases in force",
-      "renews": "Renews {date}",
       "actions": "Actions for {name}",
       "entitlement": "Entitlement",
       "value": "Value",
@@ -113,12 +114,14 @@
       "offerRequired": "Choose an offer.",
       "priceRequired": "Choose a price.",
       "quantityInvalid": "A whole number from 1 to {max}.",
-      "noOffer": "No active offer has an active price of this kind: add one in the catalog first."
+      "noOffer": "No active offer has an active price of this kind: add one in the catalog first.",
+      "offerFirst": "Choose an offer first"
     },
     "credits": {
       "amountInvalid": "A positive amount, up to 6 decimals.",
       "reasonRequired": "Say why, in up to {max} characters.",
-      "expiresInvalid": "Choose a day after today, or none."
+      "expiresInvalid": "Choose a day after today, or none.",
+      "lead": "Given to this organization by hand. They repay any debt first."
     },
     "ledger": {
       "emptyHint": "Movements appear here when credits are given, used or expire.",

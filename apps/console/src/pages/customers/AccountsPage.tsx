@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@shadcnstack/react/components/avatar';
 import { Button } from '@shadcnstack/react/components/button';
 import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
 import {
@@ -9,12 +8,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@shadcnstack/react/components/sheet';
-import { CircleCheck, SearchX, Users } from 'lucide-react';
+import { CircleCheck, Clock, PanelRight, SearchX, UserCheck, Users } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DataTable } from '@/components/patterns/DataTable';
 import { DetailsList } from '@/components/patterns/DetailsList';
 import { EmptyState } from '@/components/patterns/EmptyState';
+import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { ListToolbar, LoadMore } from '@/components/patterns/ListToolbar';
 import { Page } from '@/components/patterns/Page';
@@ -25,8 +25,9 @@ import { ApiError } from '@/lib/api';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { RowActions } from './RowActions';
+import { SignInMethods } from './SignInMethods';
 import { ACCESS_FILTERS, ACCOUNT_ACCESS_TONES } from './customers.constants';
-import { accountInitials, agoLabel, languageName, signInMethodLabel } from './customers.helpers';
+import { agoLabel, languageName } from './customers.helpers';
 import { useAccounts, useChangeAccess, useDebouncedValue } from './customers.queries';
 import type { AccessFilter, CustomerAccount } from './customers.types';
 
@@ -61,11 +62,19 @@ export function AccountsPage() {
     !canWrite
       ? []
       : account.access === 'WAITLIST'
-        ? [{ id: 'grant', label: t('accounts.giveAccess'), onSelect: () => grant(account) }]
+        ? [
+            {
+              id: 'grant',
+              label: t('accounts.giveAccess'),
+              icon: UserCheck,
+              onSelect: () => grant(account),
+            },
+          ]
         : [
             {
               id: 'waitlist',
               label: t('customers.accounts.backToWaitlist'),
+              icon: Clock,
               onSelect: () => setDemoting(account),
               destructive: true,
             },
@@ -81,7 +90,7 @@ export function AccountsPage() {
           className="focus-ring flex max-w-80 min-w-0 items-center gap-3 rounded-control text-left"
           onClick={() => openAccount(account)}
         >
-          <AccountAvatar account={account} className="size-8" />
+          <AccountAvatar account={account} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">{account.firstName || account.email}</span>
             {account.firstName && (
@@ -110,7 +119,7 @@ export function AccountsPage() {
     {
       id: 'methods',
       header: t('customers.accounts.columns.methods'),
-      cell: (account) => <MethodChips methods={account.signInMethods} />,
+      cell: (account) => <SignInMethods methods={account.signInMethods} />,
     },
     {
       id: 'lastSignIn',
@@ -141,6 +150,7 @@ export function AccountsPage() {
             {
               id: 'view',
               label: t('customers.accounts.view'),
+              icon: PanelRight,
               onSelect: () => openAccount(account),
             },
             ...accessActions(account),
@@ -261,12 +271,15 @@ export function AccountsPage() {
   );
 }
 
-function AccountAvatar({ account, className }: { account: CustomerAccount; className: string }) {
+function AccountAvatar({ account, size }: { account: CustomerAccount; size?: 'md' | 'lg' }) {
   return (
-    <Avatar className={className} aria-hidden="true">
-      {account.avatarUrl && <AvatarImage src={account.avatarUrl} alt="" />}
-      <AvatarFallback className="text-xs font-semibold">{accountInitials(account)}</AvatarFallback>
-    </Avatar>
+    <EntityAvatar
+      seed={account.id}
+      label={account.firstName || account.email}
+      imageUrl={account.avatarUrl}
+      shape="circle"
+      size={size}
+    />
   );
 }
 
@@ -279,26 +292,6 @@ function Verified({ verified }: { verified: boolean }) {
     </span>
   ) : (
     <span className="text-foreground-secondary">{t('accounts.unverified')}</span>
-  );
-}
-
-// Sign-in methods as small chips: « Password », « Google ».
-function MethodChips({ methods }: { methods: readonly string[] }) {
-  const { t } = useI18n();
-  if (!methods.length) {
-    return <span className="text-foreground-secondary">{t('customers.accounts.noMethod')}</span>;
-  }
-  return (
-    <span className="flex flex-wrap gap-1">
-      {methods.map((method) => (
-        <span
-          key={method}
-          className="inline-flex h-6 items-center rounded-md border border-border px-2 text-xs font-medium text-foreground-secondary"
-        >
-          {signInMethodLabel(t, method)}
-        </span>
-      ))}
-    </span>
   );
 }
 
@@ -353,7 +346,7 @@ function AccountSheet({
         {
           id: 'methods',
           label: t('customers.accounts.details.methods'),
-          value: <MethodChips methods={account.signInMethods} />,
+          value: <SignInMethods methods={account.signInMethods} labelled />,
         },
         {
           id: 'language',
@@ -377,32 +370,44 @@ function AccountSheet({
       <SheetContent closeLabel={t('patterns.close')} className="w-full sm:max-w-md">
         {account && (
           <>
-            <SheetHeader className="flex-row items-center gap-3">
-              <AccountAvatar account={account} className="size-11" />
+            <SheetHeader className="flex-row items-center gap-3.5 border-b border-border pr-12 pb-5">
+              <AccountAvatar account={account} size="lg" />
               <div className="flex min-w-0 flex-col gap-0.5">
-                <SheetTitle className="truncate text-lg">
+                <SheetTitle className="truncate text-lg leading-6">
                   {account.firstName || account.email}
                 </SheetTitle>
-                <SheetDescription className="truncate">{account.email}</SheetDescription>
+                <SheetDescription className="truncate text-[13px] text-foreground-secondary">
+                  {account.firstName ? `${account.email} · ` : ''}
+                  {account.lastSignedInAt
+                    ? t('customers.accounts.lastActive', {
+                        ago: agoLabel(locale, account.lastSignedInAt),
+                      })
+                    : t('customers.accounts.neverActive')}
+                </SheetDescription>
               </div>
             </SheetHeader>
-            <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
-              <section className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-base font-semibold">{t('accounts.accessTitle')}</h2>
+            <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-4 pt-1 pb-6">
+              <section className="flex flex-col gap-3">
+                <h2 className="border-b border-border pb-2.5 text-base font-semibold">
+                  {t('accounts.accessTitle')}
+                </h2>
+                <div className="flex items-start justify-between gap-4">
+                  <p className="text-sm text-foreground-secondary">
+                    {t(`accounts.accessLead.${account.access}`)}
+                  </p>
                   <StatusBadge tone={ACCOUNT_ACCESS_TONES[account.access]}>
                     {t(`accounts.access.${account.access}`)}
                   </StatusBadge>
                 </div>
-                <p className="text-sm text-foreground-secondary">
-                  {t(`accounts.accessLead.${account.access}`)}
-                </p>
                 {error ? <ErrorAlert error={error} /> : null}
               </section>
               <DetailsList title={t('customers.accounts.details.title')} items={items} />
             </div>
             {canWrite && (
-              <SheetFooter className="flex-row justify-end border-t border-border">
+              <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+                <Button variant="outline" onClick={onClose}>
+                  {t('patterns.close')}
+                </Button>
                 {account.access === 'WAITLIST' ? (
                   <Button disabled={pending} onClick={() => onGrant(account)}>
                     {pending ? t('patterns.saving') : t('accounts.giveAccess')}

@@ -11,6 +11,7 @@ import {
 } from './customers.constants';
 import { endOfDay, formatCredits, tomorrow } from './customers.helpers';
 import { useGrantCredits } from './customers.queries';
+import { OrganizationLine } from './OrganizationLine';
 
 // Offers credits to an organization by hand (a commercial gesture, early access…): an amount,
 // why, and an optional expiry day. They repay any debt first.
@@ -57,7 +58,7 @@ export function GrantCreditsSheet({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t('offerCredits.title', { unit: unitName })}
-      description={t('offerCredits.lead', { id: organizationId })}
+      description={t('customers.credits.lead')}
       submitLabel={
         amountValid
           ? t('offerCredits.submitAmount', {
@@ -70,6 +71,7 @@ export function GrantCreditsSheet({
       error={grant.error}
       onSubmit={submit}
     >
+      <OrganizationLine id={organizationId} />
       <FormRow
         id="grant-amount"
         label={t('offerCredits.amount', { unit: unitName })}

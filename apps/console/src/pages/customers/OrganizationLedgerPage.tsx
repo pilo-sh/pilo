@@ -2,7 +2,6 @@ import { cn } from '@shadcnstack/react/lib/utils';
 import { useParams } from 'react-router';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { ArrowLeftRight } from 'lucide-react';
-import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { LoadMore } from '@/components/patterns/ListToolbar';
 import { Section } from '@/components/patterns/Page';
@@ -12,6 +11,7 @@ import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { formatDateTime } from '@/lib/format';
 import { OrganizationFrame } from './OrganizationFrame';
+import { SectionEmpty } from './SectionEmpty';
 import { SectionTable } from './SectionTable';
 import { LEDGER_KIND_TONES } from './customers.constants';
 import { formatCredits, isNotFound } from './customers.helpers';
@@ -104,7 +104,7 @@ export function OrganizationLedgerPage() {
             />
           </>
         ) : (
-          <EmptyState
+          <SectionEmpty
             icon={ArrowLeftRight}
             title={t('organizationLedger.empty')}
             description={t('customers.ledger.emptyHint')}

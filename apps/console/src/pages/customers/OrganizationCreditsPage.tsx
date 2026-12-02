@@ -1,10 +1,9 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { Progress } from '@shadcnstack/react/components/progress';
 import { cn } from '@shadcnstack/react/lib/utils';
-import { Gauge, Plus } from 'lucide-react';
+import { CalendarRange, Gauge, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useParams } from 'react-router';
-import { EmptyState } from '@/components/patterns/EmptyState';
 import { Section } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -12,6 +11,7 @@ import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { GrantCreditsSheet } from './GrantCreditsSheet';
 import { OrganizationFrame } from './OrganizationFrame';
+import { SectionEmpty } from './SectionEmpty';
 import { SectionTable } from './SectionTable';
 import { formatCredits, isNotFound, periodLabel } from './customers.helpers';
 import { useCredits } from './customers.queries';
@@ -120,7 +120,7 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
               </dt>
               <dd
                 className={cn(
-                  'text-2xl leading-8 font-semibold tracking-[-0.01em] tabular-nums',
+                  'text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums',
                   figure.id === 'debt' && figure.value > 0 && 'text-destructive',
                 )}
               >
@@ -162,7 +162,7 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
             </p>
           </div>
         ) : (
-          <p className="text-sm text-foreground-secondary">{t('organizationCredits.noPeriod')}</p>
+          <SectionEmpty icon={CalendarRange} title={t('organizationCredits.noPeriod')} />
         )}
       </Section>
 
@@ -178,7 +178,7 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
             rowKey={(row) => row.meter}
           />
         ) : (
-          <EmptyState icon={Gauge} title={t('organizationCredits.included.none')} />
+          <SectionEmpty icon={Gauge} title={t('organizationCredits.included.none')} />
         )}
       </Section>
     </>

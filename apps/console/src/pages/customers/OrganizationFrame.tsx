@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback } from '@shadcnstack/react/components/avatar';
 import { Button } from '@shadcnstack/react/components/button';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { cn } from '@shadcnstack/react/lib/utils';
@@ -6,8 +5,10 @@ import { ArrowLeft, SearchX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { DetailsList } from '@/components/patterns/DetailsList';
 import { EmptyState } from '@/components/patterns/EmptyState';
+import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { PageTabs } from '@/components/patterns/PageTabs';
 import type { DetailItem } from '@/components/patterns/patterns.types';
@@ -21,8 +22,8 @@ import {
   formatCredits,
   isNotFound,
   moneyList,
-  organizationInitials,
   organizationSubtitle,
+  providerName,
   organizationTitle,
 } from './customers.helpers';
 import { useCommerce, useCredits, useOrganization } from './customers.queries';
@@ -51,7 +52,7 @@ export function OrganizationFrame({
   const missing = summary.data === null || isNotFound(error);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-7 px-4 pt-6 pb-16 md:px-8 lg:pt-8">
+    <div className="@container mx-auto flex w-full max-w-[1280px] flex-col gap-7 px-4 pt-6 pb-16 md:px-8 lg:pt-8">
       <Link
         to={routePath('customerOrganizations')}
         className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-brand-text hover:underline lg:hidden"
@@ -75,16 +76,22 @@ export function OrganizationFrame({
         />
       ) : (
         <>
-          <header className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-4">
-              <Avatar shape="square" className="size-12 rounded-lg" aria-hidden="true">
-                <AvatarFallback className="text-base font-semibold">
-                  {ref ? organizationInitials(ref) : ''}
-                </AvatarFallback>
-              </Avatar>
+          <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+            <div className="flex min-w-0 flex-1 basis-80 items-center gap-4">
+              {ref ? (
+                <EntityAvatar
+                  seed={id}
+                  label={organizationTitle(t, ref)}
+                  shape="square"
+                  size="lg"
+                  className="rounded-lg"
+                />
+              ) : (
+                <Skeleton className="size-11 shrink-0 rounded-lg" />
+              )}
               <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="min-w-0 text-[28px] leading-[34px] font-semibold tracking-[-0.02em] break-words">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <h1 className="min-w-0 truncate text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
                     {summary.isPending ? (
                       <Skeleton className="h-8 w-56" />
                     ) : ref ? (
@@ -99,18 +106,20 @@ export function OrganizationFrame({
                     </StatusBadge>
                   )}
                 </div>
-                {organization && ref && (
-                  <p className="text-sm text-foreground-secondary">
+                {organization && ref ? (
+                  <p className="truncate text-sm text-foreground-secondary">
                     {organizationSubtitle(t, ref)}
                     <span aria-hidden="true"> · </span>
                     {t('customers.organization.since', {
                       date: formatDate(locale, organization.createdAt),
                     })}
                   </p>
+                ) : (
+                  summary.isPending && <Skeleton className="h-4 w-64" />
                 )}
               </div>
             </div>
-            {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
           </header>
 
           {summary.isError ? (
@@ -137,7 +146,7 @@ export function OrganizationFrame({
             ]}
           />
 
-          <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="grid gap-10 @min-[46rem]:grid-cols-[minmax(0,1fr)_15rem] @min-[46rem]:gap-8 @min-[64rem]:grid-cols-[minmax(0,1fr)_17rem] @min-[64rem]:gap-10">
             <div className="flex min-w-0 flex-col gap-10">
               {error ? <ErrorAlert error={error} /> : children}
             </div>
@@ -203,24 +212,32 @@ function OrganizationFacts({ id }: { id: string }) {
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-y-5 xl:grid-cols-4">
+    <dl className="grid grid-cols-2 border-y border-border @min-[46rem]:grid-cols-4">
       {facts.map((fact, index) => (
         <div
           key={fact.id}
           className={cn(
-            'flex min-w-0 flex-col gap-1 pr-4',
-            index > 0 && 'xl:border-l xl:border-border xl:pl-5',
-            index % 2 === 1 && 'border-l border-border pl-5',
+            'flex min-w-0 flex-col gap-0.5 py-4 pr-4',
+            index % 2 === 1 && 'border-l border-border pl-4 @min-[46rem]:pl-5',
+            index === 2 &&
+              'border-t border-border @min-[46rem]:border-t-0 @min-[46rem]:border-l @min-[46rem]:pl-5',
+            index === 3 && 'border-t @min-[46rem]:border-t-0',
           )}
         >
           <dt className="text-[13px] font-medium text-foreground-secondary">{fact.label}</dt>
-          <dd className="text-2xl leading-8 font-semibold tracking-[-0.01em] tabular-nums">
-            {fact.value || <Skeleton className="h-7 w-24" />}
+          <dd className="truncate text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums">
+            {fact.value || <Skeleton className="my-1 h-5 w-24" />}
           </dd>
-          {fact.caption && (
+          {fact.caption !== undefined ? (
             <dd className="truncate text-[13px] text-foreground-secondary" title={fact.caption}>
               {fact.caption}
             </dd>
+          ) : (
+            !fact.value && (
+              <dd>
+                <Skeleton className="mt-1 h-3.5 w-32" />
+              </dd>
+            )
           )}
         </div>
       ))}
@@ -282,7 +299,16 @@ function OrganizationDetails({ id }: { id: string }) {
     items.push({
       id: 'provider',
       label: t('customers.organization.details.provider'),
-      value: <span className="capitalize">{providers.join(', ')}</span>,
+      value: (
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {providers.map((provider) => (
+            <span key={provider} className="inline-flex items-center gap-2">
+              <BrandMark id={provider} name={providerName(provider)} size="sm" />
+              {providerName(provider)}
+            </span>
+          ))}
+        </span>
+      ),
     });
   }
   if (commerce) {
