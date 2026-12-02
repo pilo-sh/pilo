@@ -297,3 +297,9 @@ export type OfferSheetName = 'edit' | 'price' | 'revision' | 'translation';
 export type MarketsTab = 'markets' | 'coverage';
 // A list page's sheet: creating, or changing the record of the address.
 export type ListSheet = 'new' | 'edit';
+
+// One choice of a country or currency picker: its ISO code and its name in the console's language.
+export interface CodeOption {
+  code: string;
+  name: string;
+}

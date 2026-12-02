@@ -2,9 +2,11 @@ import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/componen
 import { Input } from '@shadcnstack/react/components/input';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
 import { CircleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { FormSheet } from '@/components/patterns/FormSheet';
+import { CodePicker } from '../CodePicker';
+import { currencyOptions } from '../catalog.rules';
 import { useI18n } from '@/i18n/i18n';
 import { invalidFields } from '@/lib/errors';
 import { FormProblem, SegmentedChoice } from '../CatalogParts';
@@ -28,6 +30,7 @@ export function PriceSheet({
   onClose: () => void;
 }) {
   const { t, locale } = useI18n();
+  const currencies = useMemo(() => currencyOptions(locale), [locale]);
   const format = useCatalogFormat();
   const markets = useMarkets();
   const add = useAddPrice(offer.key);
@@ -93,7 +96,7 @@ export function PriceSheet({
         />
       </div>
       <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-[1fr_7.5rem] gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <FormRow id="price-amount" label={t('priceNew.amount')}>
             <Input
               id="price-amount"
@@ -110,16 +113,13 @@ export function PriceSheet({
             {market ? (
               <Input id="price-currency" value={market.currency} className="font-mono" disabled />
             ) : (
-              <Input
+              <CodePicker
                 id="price-currency"
-                value={form.currency}
-                onChange={(event) => set({ currency: event.target.value.toUpperCase() })}
-                className="font-mono uppercase"
-                maxLength={3}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="EUR"
-                aria-invalid={invalid('currency')}
+                options={currencies}
+                value={form.currency || undefined}
+                onChange={(currency) => set({ currency })}
+                placeholder={t('catalogPicker.currency')}
+                invalid={invalid('currency')}
               />
             )}
           </FormRow>
