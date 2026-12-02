@@ -38,6 +38,7 @@
     "@pilo/rate-limit": "workspace:^",
     "@pilo/redaction": "workspace:^",
     "@pilo/usage": "workspace:*",
+    "@pilo/webhooks": "workspace:^",
     "jose": "^6.2.12",
     "kysely": "^0.29.6",
     "reflect-metadata": "^0.2.2",

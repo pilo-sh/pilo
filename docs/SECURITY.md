@@ -190,6 +190,16 @@ Webhook consumers must:
 - tolerate duplicate delivery;
 - log correlation IDs without logging sensitive payloads unnecessarily.
 
+### Outbound events (ADR-018)
+
+Platform sends signed events to HTTPS endpoints an admin registers (`/v1/admin/webhooks`, area `webhooks`). It never reads from them and never waits on them.
+
+- **Signing secret**: Standard Webhooks format (`whsec_` and 32 random bytes), one per endpoint. It is returned only at creation and at rotation, and encrypted with `ENCRYPTION_KEY` like the secrets above, since signing needs it. Rotating replaces it at once.
+- **SSRF guard at registration**: the URL must use HTTPS and carry no credentials. Private, loopback, link-local (cloud metadata), unique-local, multicast and reserved addresses are refused, including IPv4 written as one number or in hexadecimal, and IPv4 inside IPv6 (mapped, NAT64). So are `localhost`, `*.localhost`, `*.local`, `*.internal` and single-label names (`WEBHOOK_URL_REFUSED`).
+- **Private addresses** are allowed only when the admin turns on `allowPrivateAddresses` (`PUT /v1/admin/webhooks/settings`), for local testing; plain HTTP is then accepted too. It is off by default.
+- Delivery (next step of #186) resolves names again at each attempt, refuses private addresses then, and follows no redirect: a public name pointing to a private address is refused at that point.
+- Every change goes to the security audit log through the admin audit interceptor.
+
 ## Billing
 
 Billing is a capability of each instance: the SaaS's own provider account, never a Pilo one (ADR-009). The provider's API secret and webhook signing secret are checked with the provider before they are accepted, never returned and never logged. They are encrypted in Platform's database with `ENCRYPTION_KEY` like the secrets above, decrypted only to build the provider's adapter for one call, and appear in neither Control, environments, logs, job payloads nor release metadata (ADR-016). A restricted Stripe key, holding only the permissions Platform uses, is recommended over the account's secret key. Provider errors leave the adapter as a code only (`PROVIDER_UNAVAILABLE` with the provider's error kind), never with the provider's message.

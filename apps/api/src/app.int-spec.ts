@@ -1279,6 +1279,91 @@ describe('Platform API', () => {
     });
   });
 
+  describe('webhooks (admin, ADR-018)', () => {
+    it('registers endpoints with a secret shown once, and guards their addresses', async () => {
+      const types = await http().get('/v1/admin/webhooks/event-types').set(admin).expect(200);
+      expect(types.body.items).toContain('subscription.ended');
+
+      const created = await http()
+        .post('/v1/admin/webhooks/endpoints')
+        .set(admin)
+        .send({
+          url: 'https://api.example.com/platform/events',
+          description: 'Billing sync',
+          eventTypes: ['subscription.ended', 'subscription.started'],
+        })
+        .expect(201);
+      const id = created.body.id as string;
+      const secret = created.body.secret as string;
+      expect(created.body).toMatchObject({
+        eventTypes: ['subscription.started', 'subscription.ended'],
+        enabled: true,
+        disabledReason: null,
+      });
+      expect(secret).toMatch(/^whsec_/);
+      const { rows } = await pool.query('select secret_encrypted from webhook_endpoints');
+      expect(JSON.stringify(rows)).not.toContain(secret.slice('whsec_'.length));
+
+      const listed = await http().get('/v1/admin/webhooks/endpoints').set(admin).expect(200);
+      expect(listed.body.items).toHaveLength(1);
+      expect(listed.body.items[0]).not.toHaveProperty('secret');
+      const read = await http().get(`/v1/admin/webhooks/endpoints/${id}`).set(admin).expect(200);
+      expect(read.body).not.toHaveProperty('secret');
+
+      const rotated = await http()
+        .post(`/v1/admin/webhooks/endpoints/${id}/rotate-secret`)
+        .set(admin)
+        .expect(200);
+      expect(rotated.body.secret).toMatch(/^whsec_/);
+      expect(rotated.body.secret).not.toBe(secret);
+
+      // The instance's own network is refused until the admin allows private addresses.
+      for (const url of [
+        'http://api.example.com/events',
+        'https://127.0.0.1/events',
+        'https://169.254.169.254/latest/meta-data',
+        'https://[::1]/events',
+        'https://localhost:4000/events',
+      ]) {
+        const refused = await http()
+          .post('/v1/admin/webhooks/endpoints')
+          .set(admin)
+          .send({ url, eventTypes: ['purchase.completed'] })
+          .expect(422);
+        expect(refused.body.code).toBe('WEBHOOK_URL_REFUSED');
+      }
+      const unknownType = await http()
+        .post('/v1/admin/webhooks/endpoints')
+        .set(admin)
+        .send({ url: 'https://api.example.com/events', eventTypes: ['subscription.*'] })
+        .expect(400);
+      expect(unknownType.body.code).toBe('INVALID_REQUEST');
+
+      await http()
+        .put('/v1/admin/webhooks/settings')
+        .set(admin)
+        .send({ allowPrivateAddresses: true })
+        .expect(200);
+      const local = await http()
+        .patch(`/v1/admin/webhooks/endpoints/${id}`)
+        .set(admin)
+        .send({ url: 'http://localhost:4000/events', enabled: false })
+        .expect(200);
+      expect(local.body).toMatchObject({
+        url: 'http://localhost:4000/events',
+        enabled: false,
+        disabledReason: 'MANUAL',
+      });
+      const settings = await http().get('/v1/admin/webhooks/settings').set(admin).expect(200);
+      expect(settings.body.allowPrivateAddresses).toBe(true);
+
+      await http().delete(`/v1/admin/webhooks/endpoints/${id}`).set(admin).expect(204);
+      const gone = await http().get(`/v1/admin/webhooks/endpoints/${id}`).set(admin).expect(404);
+      expect(gone.body.code).toBe('WEBHOOK_ENDPOINT_NOT_FOUND');
+      await http().get('/v1/admin/webhooks/endpoints').set(runtime()).expect(401);
+    });
+  });
+
   describe('contact notifications', () => {
     const message = {
       name: 'Ada',

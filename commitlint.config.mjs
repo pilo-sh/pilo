@@ -61,6 +61,7 @@ export default {
         'organizations',
         'projects',
         'usage',
+        'webhooks',
       ],
     ],
     'no-ai-attribution': [2, 'always'],

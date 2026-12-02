@@ -311,6 +311,10 @@ Owns transactional product notifications such as:
 - trial ending;
 - subscription changes.
 
+### webhooks
+
+Outbound events (ADR-018): the HTTPS endpoints an admin registers, the event types each one subscribes to (no wildcard), their Standard Webhooks signing secrets (encrypted, shown once) and the instance's setting for private addresses. Delivery (transactional outbox, worker fan-out, retries, delivery log) comes next, tracked in #186.
+
 ## Project status
 
 Platform keeps no project status for now: projects are live or deleted. Statuses of objects in the customer's other systems (for Pilo: `generating`, `building`, `publishing`…) do not belong to Platform.

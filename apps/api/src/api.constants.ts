@@ -299,6 +299,11 @@ export const OPENAPI_TAG_GROUPS = [
         description:
           'Collections of application data the SaaS defines for itself (ADR-014). `admin.data.read` / `admin.data.write`.',
       },
+      {
+        name: 'Admin · Webhooks',
+        description:
+          "Endpoints receiving the instance's signed events, their secrets and settings (ADR-018). `admin.webhooks.read` / `admin.webhooks.manage`.",
+      },
     ],
   },
 ] as const;

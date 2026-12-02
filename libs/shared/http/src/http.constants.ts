@@ -89,6 +89,8 @@ export const ADMIN_AREAS = {
   usage: { read: 'admin.usage.read', write: 'admin.usage.manage' },
   content: { read: 'admin.content.read', write: 'admin.content.write' },
   email: { read: 'admin.email.read', write: 'admin.email.write' },
+  // Endpoints receiving the instance's signed events (ADR-018).
+  webhooks: { read: 'admin.webhooks.read', write: 'admin.webhooks.manage' },
   // Application data collections (ADR-014).
   data: { read: 'admin.data.read', write: 'admin.data.write' },
 } as const;
@@ -161,6 +163,7 @@ export const ADMIN_AREA_TAGS: Record<string, string> = {
   content: 'Admin · Content',
   email: 'Admin · Email',
   data: 'Admin · Data',
+  webhooks: 'Admin · Webhooks',
 };
 export const ADMIN_SCOPE_PATTERN = /^admin\.([a-z-]+)\.[a-z]+$/;
 

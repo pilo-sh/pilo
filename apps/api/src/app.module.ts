@@ -19,6 +19,7 @@ import { ProjectsModule } from '@pilo/projects';
 import { UsageModule } from '@pilo/usage';
 import { BillingModule } from '@pilo/billing';
 import { RateLimitModule } from '@pilo/rate-limit';
+import { WebhooksModule } from '@pilo/webhooks';
 import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import { ApiDocs } from './api-docs.js';
@@ -59,6 +60,7 @@ export class AppModule {
         UsageModule,
         DataModule,
         BillingModule,
+        WebhooksModule,
       ],
       // The console's catch-all route comes last.
       controllers: [
