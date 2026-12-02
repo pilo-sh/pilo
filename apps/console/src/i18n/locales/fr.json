@@ -261,7 +261,9 @@
     "topicNotFound": "Ce sujet n’est plus dans la liste.",
     "paymentConfigurationActive": "Déconnectez ce compte avant de le retirer.",
     "paymentConfigurationInUse": "Des clients utilisent encore ce compte : retirez-le quand leurs abonnements et checkouts seront terminés.",
-    "accountSuspended": "Ce compte est suspendu."
+    "accountSuspended": "Ce compte est suspendu.",
+    "accountOwnsOrganizations": "Ce compte possède une organisation d’équipe : supprimez-la ou transférez-la d’abord.",
+    "accountHasActiveSubscriptions": "Une organisation de ce compte a un abonnement payant en cours : il doit d’abord prendre fin."
   },
   "auth": {
     "rule": "12 caractères au moins"

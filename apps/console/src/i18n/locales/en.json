@@ -261,7 +261,9 @@
     "topicNotFound": "This topic is no longer in the list.",
     "paymentConfigurationActive": "Disconnect this account before retiring it.",
     "paymentConfigurationInUse": "Customers still use this account: retire it once their subscriptions and checkouts end.",
-    "accountSuspended": "This account is suspended."
+    "accountSuspended": "This account is suspended.",
+    "accountOwnsOrganizations": "This account owns a team organization: delete it or hand it over first.",
+    "accountHasActiveSubscriptions": "One of this account's organizations has a running paid subscription: it must end first."
   },
   "auth": {
     "rule": "At least 12 characters"

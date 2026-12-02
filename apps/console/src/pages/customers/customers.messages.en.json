@@ -73,7 +73,16 @@
         "none": "Not a member of any organization",
         "joined": "Joined {date}"
       },
-      "noneSuspendedLead": "Accounts you suspend appear here until they are reinstated."
+      "noneSuspendedLead": "Accounts you suspend appear here until they are reinstated.",
+      "delete": {
+        "action": "Delete",
+        "title": "Delete {email}?",
+        "lead": "The account is deleted for good with its sessions, sign-in methods and personal organization; it leaves its other organizations. This cannot be undone.",
+        "unchanged": "The address can sign up again. An account that owns a team organization, or whose organization has a running paid subscription, cannot be deleted.",
+        "confirm": "Delete account",
+        "sectionTitle": "Delete account",
+        "sectionLead": "For good: its sessions, sign-in methods and personal organization go."
+      }
     },
     "organizations": {
       "emptyTitle": "No organization yet",
