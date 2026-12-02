@@ -14,6 +14,8 @@ import { PaymentPricesPage } from './payments/PaymentPricesPage';
 import { PaymentProviderPage } from './payments/PaymentProviderPage';
 import { WebhookEventsPage } from './payments/WebhookEventsPage';
 import { RolesPage } from './roles/RolesPage';
+import { WebhookEndpointPage } from './webhooks/WebhookEndpointPage';
+import { WebhooksPage } from './webhooks/WebhooksPage';
 
 // The settings pages. A "new" or "edit" route opens its sheet over the list it belongs to.
 export const settingsRoutes: RouteObject[] = [
@@ -30,6 +32,10 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.emailTemplate, element: <EmailTemplatePage /> },
   { path: ROUTES.apiKeys, element: <ApiKeysPage /> },
   { path: ROUTES.apiKeyNew, element: <ApiKeysPage sheet="new" /> },
+  { path: ROUTES.webhooks, element: <WebhooksPage /> },
+  { path: ROUTES.webhookNew, element: <WebhooksPage sheet="new" /> },
+  { path: ROUTES.webhookEndpoint, element: <WebhookEndpointPage /> },
+  { path: ROUTES.webhookEdit, element: <WebhookEndpointPage sheet="edit" /> },
   { path: ROUTES.paymentSettings, element: <PaymentProviderPage /> },
   { path: ROUTES.paymentConnect, element: <PaymentProviderPage sheet="connect" /> },
   { path: ROUTES.paymentPrices, element: <PaymentPricesPage /> },

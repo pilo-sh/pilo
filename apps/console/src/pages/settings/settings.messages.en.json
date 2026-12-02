@@ -120,5 +120,116 @@
         "connectLead": "Paste your {provider} secret key. This instance checks it, then registers its webhook endpoint at {provider}."
       }
     }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "lead": "Platform sends signed events to the endpoints you register here, so your backend learns about subscriptions, purchases and checkouts as they happen.",
+    "add": "Add endpoint",
+    "endpoints": "Endpoints",
+    "columns": {
+      "url": "Endpoint",
+      "events": "Events",
+      "status": "Status",
+      "created": "Created"
+    },
+    "more": "+{count}",
+    "emptyTitle": "No endpoint yet",
+    "emptyLead": "Add the URL of your backend that should receive events. Each endpoint gets its own signing secret.",
+    "states": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "failing": "Failing",
+      "failingSince": "Failing since {date}"
+    },
+    "eventHints": {
+      "subscription_started": "A subscription started.",
+      "subscription_renewed": "A subscription renewed for a new period.",
+      "subscription_past_due": "A renewal payment failed; the subscription is past due.",
+      "subscription_canceled": "A cancellation was requested; it may run until its period ends.",
+      "subscription_ended": "A subscription actually ended.",
+      "subscription_changed": "A subscription moved to another product or price.",
+      "purchase_completed": "A one-time purchase was paid.",
+      "purchase_refunded": "A purchase was refunded.",
+      "checkout_expired": "A checkout expired before it was paid."
+    },
+    "sheet": {
+      "newTitle": "Add an endpoint",
+      "editTitle": "Edit endpoint",
+      "lead": "Platform sends each event you choose to this URL, signed with the endpoint's secret.",
+      "submit": "Add endpoint",
+      "save": "Save changes",
+      "url": "Endpoint URL",
+      "urlHint": "HTTPS only, on a public address.",
+      "urlHintPrivate": "Private addresses are allowed on this instance: plain HTTP and localhost are accepted.",
+      "urlRequired": "Enter the endpoint's URL.",
+      "urlProblems": {
+        "invalid": "Enter a full URL, starting with https://.",
+        "https": "The URL must start with https://.",
+        "credentials": "Remove the user name and password from the URL."
+      },
+      "description": "Description",
+      "optional": " (optional)",
+      "descriptionHint": "What this endpoint is for, for the other admins.",
+      "events": "Events to send",
+      "eventsHint": "Only the events you tick are sent. A type added later is not sent until you tick it.",
+      "selected": "{count} selected | {count} selected",
+      "selectGroup": "Select all",
+      "clearGroup": "Clear",
+      "eventsRequired": "Choose at least one event."
+    },
+    "secret": {
+      "createdTitle": "Endpoint added: copy its signing secret",
+      "rotatedTitle": "Copy the new signing secret",
+      "lead": "Your backend checks each event's signature with this secret. This is the only time it is shown.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "The browser did not copy the secret: select it and copy it yourself.",
+      "warning": "You won't see it again. Store it in your backend's secrets; if it is lost, rotate it to get a new one.",
+      "stored": "I have stored the secret",
+      "done": "Done"
+    },
+    "endpoint": {
+      "edit": "Edit",
+      "enable": "Enable",
+      "disable": "Disable",
+      "more": "More actions",
+      "rotate": "Rotate secret",
+      "delete": "Delete endpoint",
+      "failingTitle": "This endpoint was disabled after failing deliveries",
+      "failingLead": "Its deliveries kept failing, so Platform stopped sending events to it. Enable it again once it answers.",
+      "events": "Events",
+      "eventsLead": "{count} event type sent to this endpoint. | {count} event types sent to this endpoint.",
+      "deliveries": "Deliveries",
+      "deliveriesTitle": "Delivery history is coming",
+      "deliveriesLead": "Each attempt will show here with its time, HTTP status and duration, and you will be able to resend an event.",
+      "secret": "Signing secret",
+      "secretLead": "Each event is signed with this endpoint's secret (Standard Webhooks). It is shown only when the endpoint is added or the secret is rotated."
+    },
+    "details": {
+      "title": "Details",
+      "id": "Endpoint ID",
+      "url": "URL",
+      "status": "Status",
+      "failingSince": "Failing since",
+      "created": "Created",
+      "updated": "Updated"
+    },
+    "rotate": {
+      "title": "Rotate the signing secret?",
+      "lead": "A new secret is created and shown once. The current secret stops working at once: events are signed with the new one, so update your backend right away.",
+      "submit": "Rotate secret"
+    },
+    "delete": {
+      "title": "Delete this endpoint?",
+      "lead": "{url} stops receiving events, and its secret is lost. This cannot be undone.",
+      "submit": "Delete endpoint"
+    },
+    "settings": {
+      "title": "Settings",
+      "privateAddresses": "Allow private addresses",
+      "privateAddressesHint": "Lets endpoints use localhost, private networks and plain HTTP, for testing on your own machine. Off by default.",
+      "warningTitle": "Private addresses are allowed",
+      "warning": "Endpoints may point to private, loopback or metadata addresses, and plain HTTP is accepted. Use this for local testing only, and turn it off afterwards."
+    }
   }
 }
