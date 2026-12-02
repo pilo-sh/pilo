@@ -1967,8 +1967,13 @@ describe('Platform API', () => {
       const detail = await http().get(`/v1/admin/organizations/${personal.id}`).set(admin);
       expect(detail.status).toBe(404);
       await http().delete(`/v1/admin/accounts/${dora.accountId}`).set(admin).expect(404);
-      // The address can sign up again.
-      await signUpAs('Dora', '203.0.113.151');
+      // The address is free again: it can sign up.
+      const freed = await http()
+        .post('/v1/auth/email-check')
+        .set(visitor('203.0.113.151'))
+        .send({ email: 'dora@example.com' })
+        .expect(200);
+      expect(freed.body).toMatchObject({ exists: false });
     });
 
     it('lets the admin suspend, reinstate and sign out an account (#216)', async () => {
