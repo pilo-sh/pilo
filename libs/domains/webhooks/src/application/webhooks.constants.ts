@@ -7,6 +7,9 @@ export const WEBHOOK_SETTINGS_REPOSITORY = Symbol('WEBHOOK_SETTINGS_REPOSITORY')
 export const WEBHOOK_DISPATCH_STORE = Symbol('WEBHOOK_DISPATCH_STORE');
 export const WEBHOOK_DELIVERY_STORE = Symbol('WEBHOOK_DELIVERY_STORE');
 export const WEBHOOK_TRANSPORT = Symbol('WEBHOOK_TRANSPORT');
+export const WEBHOOK_DELIVERY_LOG_STORE = Symbol('WEBHOOK_DELIVERY_LOG_STORE');
+
+export const WEBHOOK_DELIVERY_LIST_LIMITS = { default: 50, max: 100 } as const;
 
 // One attempt of one delivery (ADR-018 § 3). HTTP failures do not fail the job: the delivery
 // schedules its own retries. A failed job (database down…) is retried briefly; past that, the

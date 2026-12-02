@@ -3,6 +3,7 @@ import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebhookDelivery } from '../domain/webhook-delivery.js';
 import { WebhookEndpoint } from '../domain/webhook-endpoint.js';
+import { PostgresWebhookDeliveryLog } from './postgres-webhook-delivery-log.js';
 import { PostgresWebhookDeliveryStore } from './postgres-webhook-delivery.store.js';
 import { PostgresWebhookEndpointRepository } from './postgres-webhook-endpoint.repository.js';
 import { PostgresWebhookOutbox } from './postgres-webhook-outbox.js';
@@ -193,5 +194,107 @@ describe('PostgresWebhookDeliveryStore and PostgresWebhookOutbox', () => {
       'select (select count(*) from webhook_events)::int as events, (select count(*) from webhook_deliveries)::int as deliveries, (select count(*) from webhook_delivery_attempts)::int as attempts',
     );
     expect(left).toEqual([{ events: 0, deliveries: 0, attempts: 0 }]);
+  });
+});
+
+describe('PostgresWebhookDeliveryLog', () => {
+  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 3 });
+  const endpoints = new PostgresWebhookEndpointRepository(db);
+  const store = new PostgresWebhookDeliveryStore(db);
+  const outbox = new PostgresWebhookOutbox();
+  const log = new PostgresWebhookDeliveryLog(db);
+
+  beforeEach(() => truncateAllTables(pool));
+  afterAll(() => pool.end());
+
+  it('pages deliveries newest first with their latest attempt, and resends once', async () => {
+    await endpoints.save(endpointAt('whe_1', now));
+    await endpoints.save(endpointAt('whe_2', now));
+    const first = await outbox.record(db, {
+      type: 'purchase.completed',
+      data: { purchaseId: 'pur_1' },
+      occurredAt: now,
+    });
+    await outbox.record(db, { type: 'subscription.started', data: {}, occurredAt: later });
+    await store.dispatch(10, fanOutAll);
+
+    const delivery = (await store.load(`whd_${first}_whe_1`))!.delivery;
+    for (const [index, httpStatus] of [500, 200].entries()) {
+      const attemptedAt = new Date(now.getTime() + index * 60_000);
+      const outcome = { httpStatus, error: null, durationMs: 30 };
+      delivery.record(outcome, attemptedAt);
+      // oxlint-disable-next-line no-await-in-loop
+      await store.record({
+        delivery,
+        endpointId: 'whe_1',
+        attempt: { id: `wha_${index}`, deliveryId: delivery.id, attemptedAt, ...outcome },
+        succeeded: httpStatus === 200,
+        now: attemptedAt,
+        disableIfFailingSince: new Date(0),
+      });
+    }
+
+    const page = await log.list({ endpointId: 'whe_1', limit: 1 });
+    expect(page.items).toMatchObject([
+      {
+        eventType: 'subscription.started',
+        occurredAt: later,
+        delivery: { endpointId: 'whe_1', status: 'PENDING', attempts: 0 },
+        lastAttempt: null,
+      },
+    ]);
+    const next = await log.list({ endpointId: 'whe_1', limit: 1, before: page.next! });
+    expect(next).toMatchObject({
+      items: [
+        {
+          eventType: 'purchase.completed',
+          delivery: { id: delivery.id, status: 'SUCCEEDED', attempts: 2 },
+          lastAttempt: { httpStatus: 200, error: null },
+        },
+      ],
+      next: null,
+    });
+    await expect(
+      log.list({ endpointId: 'whe_1', status: 'SUCCEEDED', limit: 10 }),
+    ).resolves.toMatchObject({ items: [{ delivery: { id: delivery.id } }] });
+    expect((await log.list({ endpointId: 'whe_2', limit: 10 })).items).toHaveLength(2);
+
+    const detail = await log.find(delivery.id);
+    expect(detail?.event).toEqual({
+      id: first,
+      type: 'purchase.completed',
+      data: { purchaseId: 'pur_1' },
+      occurredAt: now,
+    });
+    expect(detail?.attempts.map((attempt) => attempt.httpStatus)).toEqual([500, 200]);
+    await expect(log.find('whd_unknown')).resolves.toBeNull();
+
+    // Two resends at once: one wins.
+    delivery.resend(later);
+    await expect(log.resend(delivery, 'SUCCEEDED')).resolves.toBe(true);
+    await expect(log.resend(delivery, 'SUCCEEDED')).resolves.toBe(false);
+    expect((await log.find(delivery.id))?.delivery).toMatchObject({
+      status: 'PENDING',
+      attempts: 0,
+      nextAttemptAt: later,
+    });
+    await expect(store.claimDue(later, new Date(later.getTime() + 1), 10)).resolves.toContain(
+      delivery.id,
+    );
+
+    // Every failed delivery of a period, to one endpoint.
+    await pool.query(`update webhook_deliveries set status = 'FAILED'`);
+    const period = { from: now, to: new Date(now.getTime() + 1) };
+    await expect(log.resendFailed('whe_2', period, later)).resolves.toBe(2);
+    await expect(log.resendFailed('whe_2', period, later)).resolves.toBe(0);
+    const { rows: statuses } = await pool.query(
+      'select endpoint_id, status, attempts from webhook_deliveries order by endpoint_id, id',
+    );
+    expect(statuses).toEqual([
+      { endpoint_id: 'whe_1', status: 'FAILED', attempts: 0 },
+      { endpoint_id: 'whe_1', status: 'FAILED', attempts: 0 },
+      { endpoint_id: 'whe_2', status: 'PENDING', attempts: 0 },
+      { endpoint_id: 'whe_2', status: 'PENDING', attempts: 0 },
+    ]);
   });
 });

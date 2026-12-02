@@ -1368,6 +1368,136 @@ describe('Platform API', () => {
       expect(gone.body.code).toBe('WEBHOOK_ENDPOINT_NOT_FOUND');
       await http().get('/v1/admin/webhooks/endpoints').set(runtime()).expect(401);
     });
+
+    it('shows the delivery log and resends a finished delivery', async () => {
+      const created = await http()
+        .post('/v1/admin/webhooks/endpoints')
+        .set(admin)
+        .send({
+          url: 'https://api.example.com/platform/events',
+          eventTypes: ['purchase.completed'],
+        })
+        .expect(201);
+      const endpointId = created.body.id as string;
+      const occurredAt = '2026-12-02T10:00:00.000Z';
+      const deliveryId = 'whd_01jbz3m2p4r6t8v0x2z4b6d8f0';
+      await pool.query(
+        `insert into webhook_events (id, type, data, occurred_at, dispatched_at)
+         values ('evt_01jbz3m2p4r6t8v0x2z4b6d8e9', 'purchase.completed', '{"purchaseId":"pur_1"}', $1, $1)`,
+        [occurredAt],
+      );
+      await pool.query(
+        `insert into webhook_deliveries (id, event_id, endpoint_id, status, attempts, next_attempt_at, last_attempt_at, created_at)
+         values ($1, 'evt_01jbz3m2p4r6t8v0x2z4b6d8e9', $2, 'FAILED', 1, $3, $3, $3)`,
+        [deliveryId, endpointId, occurredAt],
+      );
+      await pool.query(
+        `insert into webhook_delivery_attempts (id, delivery_id, attempted_at, http_status, error, duration_ms)
+         values ('wha_01jbz3m2p4r6t8v0x2z4b6d8f1', $1, $2, null, 'TIMEOUT', 10000)`,
+        [deliveryId, occurredAt],
+      );
+
+      const listed = await http()
+        .get(`/v1/admin/webhooks/endpoints/${endpointId}/deliveries?status=FAILED`)
+        .set(admin)
+        .expect(200);
+      expect(listed.body).toEqual({
+        items: [
+          {
+            id: deliveryId,
+            endpointId,
+            eventId: 'evt_01jbz3m2p4r6t8v0x2z4b6d8e9',
+            eventType: 'purchase.completed',
+            occurredAt,
+            status: 'FAILED',
+            attempts: 1,
+            nextAttemptAt: null,
+            lastAttemptAt: occurredAt,
+            lastAttempt: { httpStatus: null, error: 'TIMEOUT' },
+            createdAt: occurredAt,
+          },
+        ],
+        pageInfo: { nextCursor: null },
+      });
+      const badCursor = await http()
+        .get(`/v1/admin/webhooks/endpoints/${endpointId}/deliveries?cursor=whe_1`)
+        .set(admin)
+        .expect(400);
+      expect(badCursor.body.code).toBe('INVALID_REQUEST');
+
+      const read = await http()
+        .get(`/v1/admin/webhooks/deliveries/${deliveryId}`)
+        .set(admin)
+        .expect(200);
+      expect(read.body).toMatchObject({
+        payload: {
+          type: 'purchase.completed',
+          timestamp: occurredAt,
+          data: { purchaseId: 'pur_1' },
+        },
+        attemptLog: [
+          {
+            id: 'wha_01jbz3m2p4r6t8v0x2z4b6d8f1',
+            attemptedAt: occurredAt,
+            httpStatus: null,
+            error: 'TIMEOUT',
+            durationMs: 10000,
+          },
+        ],
+      });
+
+      const resent = await http()
+        .post(`/v1/admin/webhooks/deliveries/${deliveryId}/resend`)
+        .set(admin)
+        .expect(200);
+      expect(resent.body).toMatchObject({ status: 'PENDING', attempts: 0 });
+      expect(resent.body.nextAttemptAt).toEqual(expect.any(String));
+      const again = await http()
+        .post(`/v1/admin/webhooks/deliveries/${deliveryId}/resend`)
+        .set(admin)
+        .expect(409);
+      expect(again.body.code).toBe('WEBHOOK_DELIVERY_PENDING');
+
+      await pool.query(`update webhook_deliveries set status = 'FAILED' where id = $1`, [
+        deliveryId,
+      ]);
+      const period = await http()
+        .post(`/v1/admin/webhooks/endpoints/${endpointId}/resend-failed`)
+        .set(admin)
+        .send({ from: '2026-12-02T00:00:00Z', to: '2026-12-03T00:00:00Z' })
+        .expect(200);
+      expect(period.body).toEqual({ resent: 1 });
+      const backwards = await http()
+        .post(`/v1/admin/webhooks/endpoints/${endpointId}/resend-failed`)
+        .set(admin)
+        .send({ from: '2026-12-03T00:00:00Z', to: '2026-12-02T00:00:00Z' })
+        .expect(400);
+      expect(backwards.body.details.fields).toEqual([
+        { path: 'to', message: 'The period must end after it starts' },
+      ]);
+      await http()
+        .patch(`/v1/admin/webhooks/endpoints/${endpointId}`)
+        .set(admin)
+        .send({ enabled: false })
+        .expect(200);
+      const off = await http()
+        .post(`/v1/admin/webhooks/deliveries/${deliveryId}/resend`)
+        .set(admin)
+        .expect(409);
+      expect(off.body.code).toBe('WEBHOOK_ENDPOINT_DISABLED');
+
+      const unknown = await http()
+        .get('/v1/admin/webhooks/deliveries/whd_unknown')
+        .set(admin)
+        .expect(404);
+      expect(unknown.body.code).toBe('WEBHOOK_DELIVERY_NOT_FOUND');
+      const noEndpoint = await http()
+        .get('/v1/admin/webhooks/endpoints/whe_unknown/deliveries')
+        .set(admin)
+        .expect(404);
+      expect(noEndpoint.body.code).toBe('WEBHOOK_ENDPOINT_NOT_FOUND');
+      await http().get(`/v1/admin/webhooks/deliveries/${deliveryId}`).set(runtime()).expect(401);
+    });
   });
 
   describe('contact notifications', () => {

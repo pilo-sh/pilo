@@ -1,3 +1,4 @@
+import { WebhookDeliveryPendingError } from './errors.js';
 import {
   HTTP_SUCCESS_MAX,
   HTTP_SUCCESS_MIN,
@@ -55,6 +56,15 @@ export class WebhookDelivery {
   // Its endpoint was turned off: nothing more is tried (the admin may resend it later).
   abandon(now: Date): void {
     this.state = { ...this.state, status: 'FAILED', nextAttemptAt: now };
+  }
+
+  // The admin sends it again: tried at once, with the whole retry schedule. The attempts
+  // already made stay in the log.
+  resend(now: Date): void {
+    if (this.isPending) {
+      throw new WebhookDeliveryPendingError();
+    }
+    this.state = { ...this.state, status: 'PENDING', attempts: 0, nextAttemptAt: now };
   }
 
   toState(): WebhookDeliveryState {

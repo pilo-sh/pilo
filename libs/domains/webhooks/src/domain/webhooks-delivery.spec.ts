@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WebhooksInvalidError } from './errors.js';
+import { WebhookDeliveryPendingError, WebhooksInvalidError } from './errors.js';
 import { signedHeaders } from './signature.js';
 import { WebhookDelivery } from './webhook-delivery.js';
 import { WebhookEndpoint } from './webhook-endpoint.js';
@@ -15,6 +15,20 @@ function delivery() {
 }
 
 describe('WebhookDelivery', () => {
+  it('is resent once done, from its first attempt, never while pending', () => {
+    const subject = delivery();
+    expect(() => subject.resend(now)).toThrow(WebhookDeliveryPendingError);
+    subject.record(answered(200), now);
+    const later = new Date(now.getTime() + 1000);
+    subject.resend(later);
+    expect(subject.toState()).toMatchObject({
+      status: 'PENDING',
+      attempts: 0,
+      nextAttemptAt: later,
+      lastAttemptAt: now,
+    });
+  });
+
   it('succeeds on any 2xx answer', () => {
     const subject = delivery();
     expect(subject.record(answered(204), now)).toBe(true);

@@ -6,12 +6,15 @@ import type {
   WebhookAttemptOutcome,
   WebhookAttemptState,
   WebhookDeliveryState,
+  WebhookDeliveryStatus,
   WebhookEndpointState,
   WebhookEventState,
   WebhookSettingsState,
 } from '../domain/webhooks.types.js';
 import type {
   RecordedWebhookAttempt,
+  WebhookDeliveryCriteria,
+  WebhookDeliveryLogStore,
   WebhookDeliveryStore,
   WebhookDispatchStore,
   WebhookEndpointRepository,
@@ -72,7 +75,9 @@ export class ReversibleCipher implements SecretCipher {
 }
 
 // The outbox and deliveries in memory, over the endpoints' rows.
-export class InMemoryWebhookDeliveries implements WebhookDispatchStore, WebhookDeliveryStore {
+export class InMemoryWebhookDeliveries
+  implements WebhookDispatchStore, WebhookDeliveryStore, WebhookDeliveryLogStore
+{
   readonly events = new Map<string, WebhookEventState & { dispatched: boolean }>();
   readonly deliveries = new Map<string, WebhookDeliveryState>();
   readonly attempts: WebhookAttemptState[] = [];
@@ -145,6 +150,67 @@ export class InMemoryWebhookDeliveries implements WebhookDispatchStore, WebhookD
     if (endpoint.enabled && endpoint.failingSince <= input.disableIfFailingSince) {
       Object.assign(endpoint, { enabled: false, disabledReason: 'FAILING', updatedAt: input.now });
     }
+  }
+
+  async list(criteria: WebhookDeliveryCriteria) {
+    const rows = [...this.deliveries.values()]
+      .filter(
+        (row) =>
+          row.endpointId === criteria.endpointId &&
+          (criteria.status === undefined || row.status === criteria.status) &&
+          (criteria.before === undefined || row.id < criteria.before),
+      )
+      .toSorted((a, b) => b.id.localeCompare(a.id));
+    const page = rows.slice(0, criteria.limit);
+    return {
+      items: page.map((delivery) => {
+        const event = this.events.get(delivery.eventId)!;
+        const last = this.attempts.findLast((attempt) => attempt.deliveryId === delivery.id);
+        return {
+          delivery: { ...delivery },
+          eventType: event.type,
+          occurredAt: event.occurredAt,
+          lastAttempt: last ? { httpStatus: last.httpStatus, error: last.error } : null,
+        };
+      }),
+      next: rows.length > criteria.limit ? page.at(-1)!.id : null,
+    };
+  }
+
+  async find(deliveryId: string) {
+    const delivery = this.deliveries.get(deliveryId);
+    const event = delivery && this.events.get(delivery.eventId);
+    if (!delivery || !event) {
+      return null;
+    }
+    const { dispatched: _dispatched, ...eventState } = event;
+    return {
+      delivery: { ...delivery },
+      event: eventState,
+      attempts: this.attempts.filter((attempt) => attempt.deliveryId === deliveryId),
+    };
+  }
+
+  async resendFailed(endpointId: string, period: { from: Date; to: Date }, now: Date) {
+    const failed = [...this.deliveries.values()].filter(
+      (row) =>
+        row.endpointId === endpointId &&
+        row.status === 'FAILED' &&
+        row.createdAt >= period.from &&
+        row.createdAt < period.to,
+    );
+    for (const row of failed) {
+      Object.assign(row, { status: 'PENDING', attempts: 0, nextAttemptAt: now });
+    }
+    return failed.length;
+  }
+
+  async resend(delivery: WebhookDelivery, from: WebhookDeliveryStatus) {
+    if (this.deliveries.get(delivery.id)?.status !== from) {
+      return false;
+    }
+    this.deliveries.set(delivery.id, delivery.toState());
+    return true;
   }
 }
 

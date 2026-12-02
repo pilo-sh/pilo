@@ -269,6 +269,8 @@ Platform sends events to the HTTPS endpoints an admin registers (`/v1/admin/webh
 - **At least once, unordered**: deduplicate on `webhook-id`, and read the current state from the API rather than relying on order.
 - **Success** is any 2xx answer within 10 seconds; redirects are not followed. Failed attempts are retried for about three days, and an endpoint failing for five days in a row is disabled.
 - `data` carries ids and the few fields needed to route the event, never personal data beyond ids. The payload of each type is listed with its emission (#186).
+- **Delivery log** (admin, kept 30 days): `GET /v1/admin/webhooks/endpoints/{id}/deliveries` lists an endpoint's deliveries, newest first (`status`, `cursor`, `limit`), each with its latest attempt; `GET /v1/admin/webhooks/deliveries/{id}` adds the body sent and every attempt (time, HTTP status or error class, duration; never the response body).
+- **Resend**: `POST /v1/admin/webhooks/deliveries/{id}/resend` sends one delivery again once it has succeeded or failed (`409 WEBHOOK_DELIVERY_PENDING` while it is being tried); `POST /v1/admin/webhooks/endpoints/{id}/resend-failed` with `{ "from", "to" }` sends again the endpoint's failed deliveries created in that period. Both need the endpoint on (`409 WEBHOOK_ENDPOINT_DISABLED`), keep the event id (`webhook-id`) and restart the retry schedule.
 
 ## Deprecation
 

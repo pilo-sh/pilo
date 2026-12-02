@@ -32,3 +32,26 @@ export class WebhookEndpointsLimitError extends Error {
     this.name = 'WebhookEndpointsLimitError';
   }
 }
+
+export class WebhookDeliveryNotFoundError extends Error {
+  constructor() {
+    super('Webhook delivery not found');
+    this.name = 'WebhookDeliveryNotFoundError';
+  }
+}
+
+// A delivery is resent once it has succeeded or failed, never while it is being tried.
+export class WebhookDeliveryPendingError extends Error {
+  constructor() {
+    super('The delivery is still being tried');
+    this.name = 'WebhookDeliveryPendingError';
+  }
+}
+
+// A turned-off endpoint receives nothing, resends included: turn it back on first.
+export class WebhookEndpointDisabledError extends Error {
+  constructor() {
+    super('The webhook endpoint is turned off');
+    this.name = 'WebhookEndpointDisabledError';
+  }
+}
