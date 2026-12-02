@@ -10,7 +10,7 @@ export function createWebhookEvent(input: {
   occurredAt: Date;
 }): WebhookEventState {
   if (!(WEBHOOK_EVENT_TYPES as readonly string[]).includes(input.type)) {
-    throw new WebhooksInvalidError(`Unknown event type: ${input.type}`);
+    throw new WebhooksInvalidError(`Unknown event type: ${input.type}`, 'type');
   }
   return { ...input, type: input.type as WebhookEventType };
 }
