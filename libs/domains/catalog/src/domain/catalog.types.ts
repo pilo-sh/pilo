@@ -3,6 +3,7 @@ import type {
   ALLOCATION_EXPIRATIONS,
   ALLOCATION_REASONS,
   CANCEL_TIMINGS,
+  CATALOG_EVENT_TYPES,
   CHANGE_TIMINGS,
   ENTITLEMENT_MODES,
   ENTITLEMENT_TYPES,
@@ -236,4 +237,13 @@ export interface AllocationToGrant {
 export interface BillingCadence {
   interval: PriceInterval;
   intervalCount: number;
+}
+
+export type CatalogEventType = (typeof CATALOG_EVENT_TYPES)[number];
+
+// An event for the outbox: ids and the few routing fields, never personal data (ADR-018 § 2).
+export interface CatalogEvent {
+  type: CatalogEventType;
+  data: Record<string, unknown>;
+  occurredAt: Date;
 }

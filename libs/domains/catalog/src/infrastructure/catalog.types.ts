@@ -1,3 +1,5 @@
+import type { DatabaseTransaction } from '@pilo/database';
+import type { CatalogEvent } from '../domain/catalog.types.js';
 import type {
   catalogAllocations,
   catalogMarkets,
@@ -30,3 +32,9 @@ export type AllocationRow = typeof catalogAllocations.$inferSelect;
 export type ProductGroupRow = typeof catalogProductGroups.$inferSelect;
 export type MarketRow = typeof catalogMarkets.$inferSelect;
 export type ProductTranslationRow = typeof catalogProductTranslations.$inferSelect;
+
+// Writes the catalog's events into the outbox, in the transaction of the change they report
+// (ADR-018 § 3). apps/* implements it with the webhooks domain.
+export interface CatalogEventWriter {
+  record(tx: DatabaseTransaction, events: CatalogEvent[]): Promise<void>;
+}

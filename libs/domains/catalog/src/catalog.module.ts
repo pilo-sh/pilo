@@ -72,6 +72,8 @@ import type {
   PriceRepository,
 } from './application/catalog.types.js';
 import { PostgresCatalogSettingsRepository } from './infrastructure/postgres-catalog-settings.repository.js';
+import { CATALOG_EVENT_WRITER } from './infrastructure/catalog.constants.js';
+import type { CatalogEventWriter } from './infrastructure/catalog.types.js';
 import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.js';
 import { PostgresMarketRepository } from './infrastructure/postgres-market.repository.js';
 import { PostgresProductGroupRepository } from './infrastructure/postgres-product-group.repository.js';
@@ -138,8 +140,9 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
     {
       provide: COMMERCE_STORE,
-      useFactory: (db: Database) => new PostgresCommerceStore(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: CatalogEventWriter) =>
+        new PostgresCommerceStore(db, events),
+      inject: [DATABASE, CATALOG_EVENT_WRITER],
     },
     { provide: CommerceEngine, useFactory: () => new CommerceEngine() },
     {

@@ -16,6 +16,9 @@ export type {
   PersonResolver as CatalogPersonResolver,
   SubscriptionProviders as CatalogSubscriptionProviders,
 } from './application/catalog.types.js';
+export { CATALOG_EVENT_WRITER } from './infrastructure/catalog.constants.js';
+export type { CatalogEventWriter } from './infrastructure/catalog.types.js';
+export type { CatalogEvent } from './domain/catalog.types.js';
 export { CatalogModule } from './catalog.module.js';
 export { CatalogWorkerModule } from './catalog-worker.module.js';
 export { FindPrice } from './application/find-price.js';

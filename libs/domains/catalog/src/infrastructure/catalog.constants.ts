@@ -45,3 +45,5 @@ export const TENANT_SETTING_NAMES = {
   crossTenant: 'app.cross_tenant',
 } as const;
 export const CROSS_TENANT_VALUE = 'on';
+
+export const CATALOG_EVENT_WRITER = Symbol('CATALOG_EVENT_WRITER');

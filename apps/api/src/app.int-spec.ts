@@ -16,6 +16,7 @@ import {
 } from '@pilo/billing';
 import {
   AdvanceBillingSubscription,
+  CATALOG_EVENT_WRITER,
   CatalogWorkerModule,
   ChangeBillingSubscription,
   EndBillingSubscription,
@@ -23,6 +24,7 @@ import {
   RecordBillingPurchase,
   StartBillingSubscription,
 } from '@pilo/catalog';
+import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import { DatabaseModule } from '@pilo/database';
 import { AesGcmSecretCipher, EncryptionModule } from '@pilo/encryption';
 import { JobsModule } from '@pilo/jobs';
@@ -42,6 +44,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 import { CatalogBillingPrices } from './bridges/catalog-billing-prices.js';
+import { WebhooksCatalogEvents } from './bridges/webhooks-catalog-events.js';
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
 // The tests' main key holds every runtime scope; the negative suite narrows it.
@@ -2970,6 +2973,27 @@ describe('Platform API', () => {
         (await http().get('/v1/admin/sales/subscriptions').query(query).set(admin).expect(200))
           .body;
 
+      // Each change wrote its event in its own transaction (ADR-018).
+      const { rows: events } = await pool.query(
+        `select type, data from webhook_events where data->>'subscriptionId' = $1 order by type desc`,
+        [ending.id],
+      );
+      expect(events).toEqual([
+        {
+          type: 'subscription.started',
+          data: expect.objectContaining({
+            subscriptionId: ending.id,
+            organizationId: y.organizationId,
+            priceId: monthly.id,
+            status: 'active',
+          }),
+        },
+        {
+          type: 'subscription.canceled',
+          data: expect.objectContaining({ status: 'canceled', endsAt: expect.any(String) }),
+        },
+      ]);
+
       const all = await sales();
       expect(all.counts).toEqual({ active: 1, past_due: 0, ending: 1, ended: 0, endedRecently: 0 });
       expect(all.pageInfo).toEqual({ nextCursor: null });
@@ -3021,6 +3045,15 @@ describe('Platform API', () => {
       await http().post(`/v1/admin/purchases/${refunded.id}/refund`).set(admin).expect(200);
       const sales = async (query: Record<string, string> = {}) =>
         (await http().get('/v1/admin/sales/purchases').query(query).set(admin).expect(200)).body;
+
+      const { rows: events } = await pool.query(
+        `select type, data->>'organizationId' as "organizationId" from webhook_events where data->>'purchaseId' = $1 order by type`,
+        [refunded.id],
+      );
+      expect(events).toEqual([
+        { type: 'purchase.completed', organizationId: y.organizationId },
+        { type: 'purchase.refunded', organizationId: y.organizationId },
+      ]);
 
       const all = await sales();
       expect(all.counts).toEqual({ completed: 1, refunded: 1, purchasedRecently: 2 });
@@ -4535,8 +4568,12 @@ describe('Platform API', () => {
             useFactory: (findPrice: FindPrice) => new CatalogBillingPrices(findPrice),
             inject: [FindPrice],
           },
+          {
+            provide: CATALOG_EVENT_WRITER,
+            useFactory: () => new WebhooksCatalogEvents(new PostgresWebhookOutbox()),
+          },
         ],
-        exports: [BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES],
+        exports: [BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES, CATALOG_EVENT_WRITER],
       })
       // oxlint-disable-next-line typescript/no-extraneous-class
       class TestWorkerBridges {}

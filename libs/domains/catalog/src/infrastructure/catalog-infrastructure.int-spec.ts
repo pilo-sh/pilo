@@ -12,6 +12,8 @@ import { Market } from '../domain/market.js';
 import { Product } from '../domain/product.js';
 import { Price } from '../domain/price.js';
 import { Purchase } from '../domain/purchase.js';
+import type { CatalogEvent } from '../domain/catalog.types.js';
+import type { CatalogEventWriter } from './catalog.types.js';
 import { PostgresCommerceStore } from './postgres-commerce.store.js';
 import { PostgresMarketRepository } from './postgres-market.repository.js';
 import { PostgresProductGroupRepository } from './postgres-product-group.repository.js';
@@ -20,6 +22,15 @@ import { PostgresProductRepository } from './postgres-product.repository.js';
 import { PostgresPriceRepository } from './postgres-price.repository.js';
 
 const now = new Date('2026-10-05T10:00:00.000Z');
+
+// Keeps the events the store writes (the webhooks outbox is another domain's).
+class RecordingEvents implements CatalogEventWriter {
+  readonly events: CatalogEvent[] = [];
+
+  async record(_tx: unknown, events: CatalogEvent[]) {
+    this.events.push(...events);
+  }
+}
 // Like the API's database user in production: neither superuser nor BYPASSRLS.
 const APP_ROLE = 'platform_rls_test';
 
@@ -35,7 +46,8 @@ describe('catalog persistence', () => {
   const groups = new PostgresProductGroupRepository(db);
   const markets = new PostgresMarketRepository(db);
   const translations = new PostgresProductTranslationRepository(db);
-  const store = new PostgresCommerceStore(db);
+  const events = new RecordingEvents();
+  const store = new PostgresCommerceStore(db, events);
   const engine = new CommerceEngine();
 
   beforeAll(async () => {
@@ -49,7 +61,10 @@ describe('catalog persistence', () => {
       grant select, insert, update, delete on all tables in schema public to ${APP_ROLE};
     `);
   });
-  beforeEach(() => truncateAllTables(admin.pool));
+  beforeEach(async () => {
+    await truncateAllTables(admin.pool);
+    events.events.length = 0;
+  });
   afterAll(async () => {
     await restrictedPool.end();
     await admin.pool.end();
@@ -323,6 +338,16 @@ describe('catalog persistence', () => {
       '2026-11-05T10:00:00.000Z',
       '2026-12-05T10:00:00.000Z',
     ]);
+    // One renewal for the periods that passed, written once whatever the concurrent reads.
+    expect(events.events.map((event) => event.type)).toEqual([
+      'subscription.started',
+      'subscription.renewed',
+    ]);
+    expect(events.events[1]?.data).toMatchObject({
+      organizationId: 'org_a',
+      priceId: price.id,
+      currentPeriodStart: '2026-12-05T10:00:00.000Z',
+    });
   });
 
   it('never takes a second connection under an organization lock', async () => {
@@ -341,7 +366,10 @@ describe('catalog persistence', () => {
     tinyPool.on('connect', (client) => {
       void client.query(`set role ${APP_ROLE}`);
     });
-    const tinyStore = new PostgresCommerceStore(drizzle({ client: tinyPool }));
+    const tinyStore = new PostgresCommerceStore(
+      drizzle({ client: tinyPool }),
+      new RecordingEvents(),
+    );
     const later = new Date(now.getTime() + 40 * 86_400_000);
     try {
       const views = await Promise.all(

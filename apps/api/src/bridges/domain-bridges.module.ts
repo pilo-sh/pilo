@@ -1,4 +1,6 @@
 import { Global, Module } from '@nestjs/common';
+import { CATALOG_EVENT_WRITER } from '@pilo/catalog';
+import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo/api-keys';
 import { DataModule, FindUsableCollections } from '@pilo/data';
 import {
@@ -77,6 +79,7 @@ import { BillingPaymentHealth } from './billing-payment-health.js';
 import { BillingSubscriptionProviders } from './billing-subscription-providers.js';
 import { CommerceOrganizationDirectory } from './commerce-organization-directory.js';
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
+import { WebhooksCatalogEvents } from './webhooks-catalog-events.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
 // composition root implements it with another domain's public API. Domains never import
@@ -85,6 +88,10 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
 @Module({
   imports: [NotificationsModule, ApiKeysModule, DataModule],
   providers: [
+    {
+      provide: CATALOG_EVENT_WRITER,
+      useFactory: () => new WebhooksCatalogEvents(new PostgresWebhookOutbox()),
+    },
     {
       provide: API_KEY_DATA_SCOPES,
       useFactory: (usableCollections: FindUsableCollections) =>
@@ -242,6 +249,7 @@ import { OrganizationsMembershipDirectory } from './organizations-membership-dir
     },
   ],
   exports: [
+    CATALOG_EVENT_WRITER,
     API_KEY_DATA_SCOPES,
     CONTACT_TEAM_NOTIFIER,
     ACCOUNT_REFERENCES,
