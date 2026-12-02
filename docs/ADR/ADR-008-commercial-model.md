@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (Issue #7). Details in `docs/CATALOG.md` and `docs/USAGE.md`.
+Accepted (Issue #7). Implemented by the `catalog` and `usage` domains; details in `docs/CATALOG.md` and `docs/USAGE.md`.
 
 ## Context
 
