@@ -3,7 +3,10 @@ import type { WebhookEndpoint } from '../domain/webhook-endpoint.js';
 import type {
   WebhookAttemptOutcome,
   WebhookAttemptState,
+  WebhookDeliveryState,
+  WebhookDeliveryStatus,
   WebhookEventState,
+  WebhookEventType,
   WebhookSettingsState,
 } from '../domain/webhooks.types.js';
 
@@ -99,4 +102,55 @@ export interface WebhookRequest {
 // no redirect, gives up after WEBHOOK_ATTEMPT_TIMEOUT_MS. Never throws for the network.
 export interface WebhookTransport {
   send(request: WebhookRequest): Promise<WebhookAttemptOutcome>;
+}
+
+export interface WebhookDeliveryCriteria {
+  endpointId: string;
+  status?: WebhookDeliveryStatus;
+  // A delivery id: the page starts after it.
+  before?: string;
+  limit: number;
+}
+
+export interface WebhookDeliverySummary {
+  delivery: WebhookDeliveryState;
+  eventType: WebhookEventType;
+  occurredAt: Date;
+  lastAttempt: Pick<WebhookAttemptState, 'httpStatus' | 'error'> | null;
+}
+
+export interface WebhookDeliveryPage {
+  items: WebhookDeliverySummary[];
+  // The cursor of the next page; null on the last one.
+  next: string | null;
+}
+
+export interface WebhookDeliveryDetail {
+  delivery: WebhookDeliveryState;
+  event: WebhookEventState;
+  // Oldest first.
+  attempts: WebhookAttemptState[];
+}
+
+export interface WebhookResendPeriod {
+  from: Date;
+  to: Date;
+}
+
+export interface ListWebhookDeliveriesInput {
+  status?: WebhookDeliveryStatus;
+  before?: string;
+  limit?: number;
+}
+
+// The delivery log the admin reads (ADR-018 § 3), kept as long as its event (30 days).
+export interface WebhookDeliveryLogStore {
+  // An endpoint's deliveries, newest first.
+  list(criteria: WebhookDeliveryCriteria): Promise<WebhookDeliveryPage>;
+  find(deliveryId: string): Promise<WebhookDeliveryDetail | null>;
+  // Saves the resent delivery unless its status is no longer `from` (resent meanwhile).
+  // False when it was not saved.
+  resend(delivery: WebhookDelivery, from: WebhookDeliveryStatus): Promise<boolean>;
+  // Resends an endpoint's FAILED deliveries created in [from, to). Answers how many.
+  resendFailed(endpointId: string, period: WebhookResendPeriod, now: Date): Promise<number>;
 }

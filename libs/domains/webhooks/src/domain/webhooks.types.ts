@@ -54,6 +54,7 @@ export interface WebhookDeliveryState {
   eventId: string;
   endpointId: string;
   status: WebhookDeliveryStatus;
+  // Attempts since it was created or last resent.
   attempts: number;
   // When the next attempt is due; while an attempt runs, the end of its claim.
   nextAttemptAt: Date;

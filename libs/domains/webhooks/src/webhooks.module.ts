@@ -3,19 +3,24 @@ import { DATABASE, type Database } from '@pilo/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { ManageWebhookEndpoints } from './application/manage-webhook-endpoints.js';
 import { ManageWebhookSettings } from './application/manage-webhook-settings.js';
+import { WebhookDeliveryLog } from './application/webhook-delivery-log.js';
 import {
+  WEBHOOK_DELIVERY_LOG_STORE,
   WEBHOOK_ENDPOINT_REPOSITORY,
   WEBHOOK_SETTINGS_REPOSITORY,
 } from './application/webhooks.constants.js';
 import type {
+  WebhookDeliveryLogStore,
   WebhookEndpointRepository,
   WebhookSettingsRepository,
 } from './application/webhooks.types.js';
+import { PostgresWebhookDeliveryLog } from './infrastructure/postgres-webhook-delivery-log.js';
 import { PostgresWebhookEndpointRepository } from './infrastructure/postgres-webhook-endpoint.repository.js';
 import { PostgresWebhookSettingsRepository } from './infrastructure/postgres-webhook-settings.repository.js';
 import { WebhooksAdminController } from './presentation/http/webhooks-admin.controller.js';
 
-// Outbound events (ADR-018): the endpoints the admin registers and their settings.
+// Outbound events (ADR-018): the endpoints the admin registers, their settings and the
+// delivery log.
 @Module({
   controllers: [WebhooksAdminController],
   providers: [
@@ -37,6 +42,17 @@ import { WebhooksAdminController } from './presentation/http/webhooks-admin.cont
         cipher: SecretCipher,
       ) => new ManageWebhookEndpoints(endpoints, settings, cipher),
       inject: [WEBHOOK_ENDPOINT_REPOSITORY, WEBHOOK_SETTINGS_REPOSITORY, SECRET_CIPHER],
+    },
+    {
+      provide: WEBHOOK_DELIVERY_LOG_STORE,
+      useFactory: (db: Database) => new PostgresWebhookDeliveryLog(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: WebhookDeliveryLog,
+      useFactory: (log: WebhookDeliveryLogStore, endpoints: WebhookEndpointRepository) =>
+        new WebhookDeliveryLog(log, endpoints),
+      inject: [WEBHOOK_DELIVERY_LOG_STORE, WEBHOOK_ENDPOINT_REPOSITORY],
     },
     {
       provide: ManageWebhookSettings,
