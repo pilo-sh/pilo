@@ -2,7 +2,15 @@
   "offer": {
     "more": "More actions",
     "delete": "Delete offer",
-    "tabs": {}
+    "tabs": {},
+    "details": {
+      "title": "Details",
+      "key": "Key",
+      "kind": "Kind",
+      "revision": "Current revision",
+      "created": "Created",
+      "noGroup": "No group"
+    }
   },
   "offerDelete": {
     "title": "Delete {name}?",

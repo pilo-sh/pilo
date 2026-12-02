@@ -97,7 +97,7 @@ export function MoveCustomersDialog({
             ))}
           </ChoiceboxGroup>
         </div>
-        <p className="text-xs text-muted-foreground">{t('moveCustomers.note')}</p>
+        <p className="text-xs text-foreground-secondary">{t('moveCustomers.note')}</p>
       </div>
     </ConfirmDialog>
   );

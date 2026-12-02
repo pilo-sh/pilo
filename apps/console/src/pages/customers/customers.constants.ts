@@ -1,5 +1,6 @@
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
+  AccessFilter,
   AccountAccess,
   CancelTiming,
   ChangeTiming,
@@ -32,6 +33,25 @@ export const ACCOUNT_ACCESS_TONES: Readonly<Record<AccountAccess, StatusTone>> =
   GRANTED: 'success',
   WAITLIST: 'warning',
 };
+
+// The accounts list's chips.
+export const ACCESS_FILTERS: readonly AccessFilter[] = ['ALL', 'GRANTED', 'WAITLIST'];
+
+// The sign-in method of an account with a password; the others are OAuth provider ids.
+export const PASSWORD_METHOD = 'password';
+
+// Providers whose name a capital first letter would misspell; others read « Google ».
+export const PROVIDER_NAMES: Readonly<Record<string, string>> = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  linkedin: 'LinkedIn',
+};
+
+// Within a week, a last sign-in reads « 3 days ago »; older, its date.
+export const MINUTE_MS = 60_000;
+export const HOUR_MS = 60 * MINUTE_MS;
+export const DAY_MS = 24 * HOUR_MS;
+export const RELATIVE_DAYS = 7;
 
 // The organizations list's chips, in the design's order.
 export const COMMERCE_FILTERS: readonly CommerceFilter[] = ['ALL', 'SUBSCRIBED', 'FREE', 'AT_RISK'];

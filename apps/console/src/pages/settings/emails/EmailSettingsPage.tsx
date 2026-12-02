@@ -20,11 +20,11 @@ export function EmailSettingsPage() {
   const query = useEmailSettings();
   const [editing, setEditing] = useState(false);
   return (
-    <Page title={t('emails.title')} description={t('emails.lead')}>
+    <Page width="narrow" title={t('emails.title')} description={t('emails.lead')}>
       <EmailTabs />
       <QueryState query={query}>
         {(settings) => (
-          <div className="flex max-w-205 flex-col gap-5">
+          <div className="flex flex-col gap-5">
             {!settings.configured && (
               <Alert variant="warning" role="status">
                 <TriangleAlert aria-hidden="true" />

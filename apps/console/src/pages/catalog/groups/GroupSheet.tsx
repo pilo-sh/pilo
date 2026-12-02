@@ -141,8 +141,8 @@ export function GroupSheet({
               </Choicebox>
             ))}
           </ChoiceboxGroup>
-          <p className="text-xs text-muted-foreground">{t('groupSheet.selectionHint')}</p>
-          <p className="text-xs text-muted-foreground">{t('groupSheet.defaultLater')}</p>
+          <p className="text-xs text-foreground-secondary">{t('groupSheet.selectionHint')}</p>
+          <p className="text-xs text-foreground-secondary">{t('groupSheet.defaultLater')}</p>
         </div>
       )}
       {stored?.selection === 'SINGLE' && (

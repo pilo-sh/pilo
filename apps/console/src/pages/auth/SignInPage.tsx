@@ -60,7 +60,7 @@ export function SignInPage() {
   };
 
   return (
-    <AuthLayout title={t('signIn.title')} lead={t('signIn.lead')}>
+    <AuthLayout title={t('signIn.title')} lead={t('signIn.lead')} footer={t('signIn.lost')}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {error && (!(error instanceof ApiError && error.code === 'RATE_LIMITED') || limited) && (
           <Alert variant="destructive">
@@ -101,10 +101,13 @@ export function SignInPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </FormRow>
-        <Button type="submit" disabled={signIn.isPending || wait.seconds > 0}>
+        <Button
+          type="submit"
+          className="mt-1 w-full"
+          disabled={signIn.isPending || wait.seconds > 0}
+        >
           {wait.seconds > 0 ? t(`signIn.limited.button.${unit}`, { count }) : t('signIn.submit')}
         </Button>
-        <p className="text-center text-xs text-muted-foreground">{t('signIn.lost')}</p>
       </form>
     </AuthLayout>
   );

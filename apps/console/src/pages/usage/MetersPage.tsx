@@ -1,22 +1,16 @@
 import { Button } from '@shadcnstack/react/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@shadcnstack/react/components/empty';
 import { ChartColumn, Plus } from 'lucide-react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { MeterSheet } from './MeterSheet';
+import { Code } from './UsageParts';
 import { USAGE_STEPS } from './usage.constants';
 import { useMeters } from './usage.queries';
 import type { UsageMeter } from './usage.types';
@@ -66,10 +60,14 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                 id: 'meter',
                 header: t('meters.meter'),
                 cell: (meter) => (
-                  <div className="flex min-w-0 flex-col">
-                    <span className="font-mono text-sm break-all">{meter.key}</span>
+                  <div className="flex min-w-0 flex-col items-start gap-1">
+                    <Code>{meter.key}</Code>
                     <span
-                      className={meter.description ? 'text-xs' : 'text-xs text-muted-foreground'}
+                      className={
+                        meter.description
+                          ? 'text-[13px] text-foreground-secondary'
+                          : 'text-[13px] text-muted-foreground italic'
+                      }
                     >
                       {meter.description || t('meters.noDescription')}
                     </span>
@@ -80,9 +78,7 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                 id: 'unit',
                 header: t('meters.unit'),
                 className: 'w-36',
-                cell: (meter) => (
-                  <span className="font-mono text-xs text-muted-foreground">{meter.unit}</span>
-                ),
+                cell: (meter) => <Code>{meter.unit}</Code>,
               },
               {
                 id: 'status',
@@ -103,7 +99,7 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                       cell: (meter: UsageMeter) => (
                         <Link
                           to={routePath('meter', { meter: meter.key })}
-                          className="text-sm font-medium hover:underline"
+                          className="text-sm font-medium text-brand-text hover:underline"
                           aria-label={t('meters.editNamed', { key: meter.key })}
                         >
                           {t('meters.edit')}
@@ -118,7 +114,9 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
             {...(can ? { rowHref: (meter) => routePath('meter', { meter: meter.key }) } : {})}
             empty={{ title: t('meters.empty.title') }}
           />
-          {meters.data && <p className="text-xs text-muted-foreground">{t('meters.foot')}</p>}
+          {meters.data && (
+            <p className="text-[13px] text-foreground-secondary">{t('meters.foot')}</p>
+          )}
         </>
       )}
       {mode === 'new' && meters.data && <MeterSheet onClose={close} />}
@@ -131,45 +129,45 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
 function MetersEmpty({ can }: { can: boolean }) {
   const { t } = useI18n();
   return (
-    <Empty className="gap-4 rounded-card border border-dashed border-border py-10">
-      <EmptyHeader className="max-w-2xl">
-        <EmptyMedia variant="icon" className="size-9 [&_svg:not([class*='size-'])]:size-4.5">
-          <ChartColumn aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle className="text-base font-semibold">{t('meters.empty.title')}</EmptyTitle>
-        <EmptyDescription className="max-w-xl text-xs">{t('meters.empty.lead')}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent className="max-w-none gap-4">
-        <ol className="flex flex-wrap justify-center gap-3">
-          {USAGE_STEPS.map((step, index) => (
-            <li
-              key={step}
-              className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-left"
-            >
-              <span
-                aria-hidden="true"
-                className="flex size-5 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
+    <EmptyState
+      icon={ChartColumn}
+      title={t('meters.empty.title')}
+      description={t('meters.empty.lead')}
+      action={
+        <div className="flex flex-col items-center gap-5">
+          <ol className="flex flex-wrap justify-center gap-3">
+            {USAGE_STEPS.map((step, index) => (
+              <li
+                key={step}
+                className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left"
               >
-                {index + 1}
-              </span>
-              <span className="flex flex-col">
-                <span className="text-sm font-medium">{t(`meters.empty.steps.${step}.title`)}</span>
-                <span className="text-xs text-muted-foreground">
-                  {t(`meters.empty.steps.${step}.example`)}
+                <span
+                  aria-hidden="true"
+                  className="flex size-5 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground-secondary tabular-nums"
+                >
+                  {index + 1}
                 </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        {can && (
-          <Button asChild>
-            <Link to={routePath('meterNew')}>
-              <Plus aria-hidden="true" />
-              {t('meters.empty.add')}
-            </Link>
-          </Button>
-        )}
-      </EmptyContent>
-    </Empty>
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium">
+                    {t(`meters.empty.steps.${step}.title`)}
+                  </span>
+                  <span className="text-xs text-foreground-secondary">
+                    {t(`meters.empty.steps.${step}.example`)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          {can && (
+            <Button asChild>
+              <Link to={routePath('meterNew')}>
+                <Plus aria-hidden="true" />
+                {t('meters.empty.add')}
+              </Link>
+            </Button>
+          )}
+        </div>
+      }
+    />
   );
 }

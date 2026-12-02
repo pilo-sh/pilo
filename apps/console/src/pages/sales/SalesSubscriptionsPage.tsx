@@ -1,9 +1,8 @@
 import { Button } from '@shadcnstack/react/components/button';
+import { Repeat } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
-import { DataTable } from '@/components/patterns/DataTable';
-import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -13,11 +12,12 @@ import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { offerName, priceLabel, shortDay } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
-import { SalesListFooter } from './SalesListFooter';
 import { SalesStats } from './SalesStats';
+import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
 import {
   SALES_SUBSCRIPTION_CAPTIONS,
+  SALES_SUBSCRIPTION_CARD_TONES,
   SALES_SUBSCRIPTION_CARDS,
   SALES_SUBSCRIPTION_STATUSES,
   SALES_SUBSCRIPTION_TONES,
@@ -70,7 +70,7 @@ export function SalesSubscriptionsPage() {
       cell: (one) => (
         <div className="flex flex-col gap-0.5">
           <span>{offerName(t, one.offer, one.quantity)}</span>
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="font-mono text-xs text-foreground-secondary">
             {t('organizationCommerce.keyRevision', { key: one.offer.key, revision: one.revision })}
           </span>
         </div>
@@ -96,14 +96,14 @@ export function SalesSubscriptionsPage() {
       id: 'started',
       header: t('sales.subscriptions.columns.started'),
       cell: (one) => (
-        <span className="text-muted-foreground">{formatDate(locale, one.startedAt)}</span>
+        <span className="text-foreground-secondary">{formatDate(locale, one.startedAt)}</span>
       ),
       className: 'whitespace-nowrap',
     },
     {
       id: 'horizon',
       header: t('sales.subscriptions.columns.horizon'),
-      cell: (one) => <span className="text-muted-foreground">{horizon(one)}</span>,
+      cell: (one) => <span className="text-foreground-secondary">{horizon(one)}</span>,
       className: 'whitespace-nowrap',
     },
   ];
@@ -122,6 +122,7 @@ export function SalesSubscriptionsPage() {
               label: t(`sales.subscriptions.cards.${card}`),
               value: formatNumber(locale, counts[card]),
               caption: caption ? t(caption) : undefined,
+              tone: SALES_SUBSCRIPTION_CARD_TONES[card],
             };
           })}
         />
@@ -145,50 +146,39 @@ export function SalesSubscriptionsPage() {
         onSearch={setSearch}
       />
 
-      {query.isError ? (
-        invalidSearch ? (
-          <p className="text-sm text-destructive" role="alert">
-            {t('sales.subscriptions.searchInvalid')}
-          </p>
-        ) : (
-          <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
-        )
-      ) : (
-        <>
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(one) => one.id}
-            rowHref={(one) =>
-              routePath('customerOrganization', { organization: one.organization.id })
-            }
-            loading={query.isPending}
-            empty={
-              filtered
-                ? { title: t('sales.subscriptions.noMatch') }
-                : {
-                    title: t('sales.empty.subscriptionsTitle'),
-                    description: t('sales.subscriptions.none'),
-                    action: (
-                      <Button variant="outline" asChild>
-                        <Link to={routePath('customerOrganizations')}>
-                          {t('sales.empty.openOrganizations')}
-                        </Link>
-                      </Button>
-                    ),
-                  }
-            }
-          />
-          {rows && rows.length > 0 && (
-            <SalesListFooter
-              hasMore={query.hasNextPage}
-              loading={query.isFetchingNextPage}
-              onLoad={() => void query.fetchNextPage()}
-              note={t('sales.subscriptions.newestFirst')}
-            />
-          )}
-        </>
-      )}
+      <SalesTable
+        columns={columns}
+        rows={rows}
+        rowKey={(one) => one.id}
+        rowHref={(one) => routePath('customerOrganization', { organization: one.organization.id })}
+        loading={query.isPending}
+        error={query.isError ? query.error : undefined}
+        invalidSearch={invalidSearch ? t('sales.subscriptions.searchInvalid') : undefined}
+        onRetry={() => void query.refetch()}
+        filtered={filtered}
+        onClearFilters={() => {
+          setStatus('all');
+          setOffer('');
+          setSearch('');
+        }}
+        empty={{
+          icon: Repeat,
+          title: t('sales.empty.subscriptionsTitle'),
+          description: t('sales.empty.subscriptionsHint'),
+          action: (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={routePath('customerOrganizations')}>
+                {t('sales.empty.openOrganizations')}
+              </Link>
+            </Button>
+          ),
+        }}
+        noMatch={t('sales.subscriptions.noMatch')}
+        hasMore={query.hasNextPage}
+        loadingMore={query.isFetchingNextPage}
+        onLoadMore={() => void query.fetchNextPage()}
+        note={t('sales.subscriptions.newestFirst')}
+      />
     </Page>
   );
 }

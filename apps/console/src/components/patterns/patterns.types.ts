@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 // A tone for a status: what the badge's colour says.
@@ -18,6 +19,8 @@ export interface EmptyContent {
   title: string;
   description?: string;
   action?: ReactNode;
+  // With an icon, the list's empty state is the shared EmptyState (icon tile, title, line, action).
+  icon?: LucideIcon;
 }
 
 // A page's tab, linked to its own route.
@@ -30,3 +33,24 @@ export interface PageTab {
   // Names the tab for PageTabs' `active`, when the address alone can't say which one is open.
   id?: string;
 }
+
+// One point of a trend chart: when its bucket starts, and its value.
+export interface TrendPoint {
+  at: string;
+  value: number;
+}
+
+// A stock reads as a line (MRR, active subscriptions); a flow as bars (revenue, new ones).
+export type TrendKind = 'line' | 'bar';
+
+// One line of a details column: a label over its value, optionally copyable.
+export interface DetailItem {
+  id: string;
+  label: string;
+  value: ReactNode;
+  // The text the copy button puts on the clipboard (an id), when there is one.
+  copy?: string;
+}
+
+// How wide a page runs: wide for lists and dashboards, narrow for settings and forms.
+export type PageWidth = 'wide' | 'narrow';

@@ -2,8 +2,10 @@ import type { RouteName } from '@/app/routes.types';
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
   AnalyticsPeriod,
+  AttentionItem,
   CheckState,
   MetricId,
+  MovementEffect,
   MrrMovement,
   OverviewAction,
   OverviewRead,
@@ -55,10 +57,35 @@ export const READY_WHEN: readonly ReadyStepId[] = ['offer', 'apiKey'];
 // The webhook inbox answers one page of this many events: a full page may hide more failures.
 export const WEBHOOK_EVENTS_PAGE = 100;
 
-export const CHECK_TONES: Readonly<Record<CheckState, StatusTone>> = {
-  operational: 'success',
-  down: 'danger',
-  unknown: 'neutral',
+// A component's state on the health line: its dot, and the colour of its word.
+export const CHECK_DOTS: Readonly<Record<CheckState, string>> = {
+  operational: 'bg-success',
+  down: 'bg-destructive',
+  unknown: 'bg-muted-foreground/50',
+};
+export const CHECK_TEXT: Readonly<Record<CheckState, string>> = {
+  operational: 'text-success-foreground',
+  down: 'text-destructive',
+  unknown: 'text-foreground-secondary',
+};
+
+// An item to look at: its icon tile's colours and its count's badge, by how serious it is.
+export const ATTENTION_TILES: Readonly<Record<AttentionItem['tone'], string>> = {
+  danger: 'bg-destructive-soft text-destructive',
+  warning: 'bg-warning-soft text-warning-foreground',
+};
+export const ATTENTION_BADGES: Readonly<Record<AttentionItem['tone'], StatusTone>> = {
+  danger: 'danger',
+  warning: 'warning',
+};
+
+// How each part of the MRR movement reads: a gain in green, a loss in red, the net by its sign.
+export const MOVEMENT_EFFECTS: Readonly<Record<keyof MrrMovement, MovementEffect>> = {
+  new: 'gain',
+  expansion: 'gain',
+  contraction: 'loss',
+  churned: 'loss',
+  net: 'net',
 };
 
 // The setup items' places in the console, each with the page that sets it.

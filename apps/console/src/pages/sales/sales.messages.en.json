@@ -4,7 +4,12 @@
       "subscriptionsTitle": "No subscription yet",
       "purchasesTitle": "No purchase yet",
       "openOrganizations": "Open the organizations",
-      "checkoutsTitle": "No checkout yet"
+      "checkoutsTitle": "No checkout yet",
+      "noMatchHint": "Change the status, the offer or the search.",
+      "clearFilters": "Clear filters",
+      "subscriptionsHint": "They appear here when an organization subscribes, from the console or through payments.",
+      "purchasesHint": "They appear here when an organization buys a one-time offer, from the console or through payments.",
+      "checkoutsHint": "They appear here when an organization starts paying for an offer through payments."
     },
     "checkouts": {
       "title": "Checkouts",
@@ -19,7 +24,6 @@
       },
       "search": "Search organization",
       "searchInvalid": "Type an organization id, an email address or part of a name.",
-      "none": "No checkout yet. They appear here when an organization starts paying for an offer through payments.",
       "noMatch": "No checkout matches these filters.",
       "openPayments": "Open payments",
       "noSession": "Not opened at the provider",
@@ -47,6 +51,7 @@
         "past_due": "in the grace period",
         "ending": "cancel at period end"
       }
-    }
+    },
+    "shown": "{count} shown | {count} shown"
   }
 }

@@ -1,6 +1,7 @@
 import { DataTable } from '@/components/patterns/DataTable';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
+import { Code, InlineHeading, NoneLine } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
 import type { CatalogAllocation, CatalogEntitlement, CatalogRevision } from '../catalog.types';
 
@@ -13,7 +14,7 @@ export function RevisionGrants({ revision }: { revision: CatalogRevision }) {
     {
       id: 'key',
       header: t('offer.grants.key'),
-      cell: (grant) => <span className="font-mono text-xs break-all">{grant.key}</span>,
+      cell: (grant) => <Code>{grant.key}</Code>,
     },
     {
       id: 'type',
@@ -36,7 +37,7 @@ export function RevisionGrants({ revision }: { revision: CatalogRevision }) {
     {
       id: 'unit',
       header: t('offer.grants.unit'),
-      cell: (grant) => <span className="font-mono text-xs break-all">{grant.unit}</span>,
+      cell: (grant) => <Code>{grant.unit}</Code>,
     },
     {
       id: 'amount',
@@ -53,7 +54,7 @@ export function RevisionGrants({ revision }: { revision: CatalogRevision }) {
       id: 'expires',
       header: t('offer.grants.expires'),
       cell: (grant) => (
-        <span className={grant.expiration ? undefined : 'text-muted-foreground'}>
+        <span className={grant.expiration ? undefined : 'text-foreground-secondary'}>
           {format.expires(grant)}
         </span>
       ),
@@ -61,31 +62,38 @@ export function RevisionGrants({ revision }: { revision: CatalogRevision }) {
   ];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="flex flex-col gap-6">
       <section
-        className="flex min-w-0 flex-col gap-2"
+        className="flex min-w-0 flex-col gap-2.5"
         aria-label={t('offerNew.entitlements.title')}
       >
-        <h3 className="text-xs font-medium text-muted-foreground">
-          {t('offerNew.entitlements.title')}
-        </h3>
-        <DataTable
-          columns={entitlementColumns}
-          rows={revision.entitlements}
-          rowKey={(grant) => grant.key}
-          empty={{ title: t('offer.grants.noEntitlement') }}
-        />
+        <InlineHeading title={t('offerNew.entitlements.title')} />
+        {revision.entitlements.length ? (
+          <DataTable
+            columns={entitlementColumns}
+            rows={revision.entitlements}
+            rowKey={(grant) => grant.key}
+            empty={{ title: t('offer.grants.noEntitlement') }}
+          />
+        ) : (
+          <NoneLine>{t('offer.grants.noEntitlement')}</NoneLine>
+        )}
       </section>
-      <section className="flex min-w-0 flex-col gap-2" aria-label={t('offerNew.allocations.title')}>
-        <h3 className="text-xs font-medium text-muted-foreground">
-          {t('offerNew.allocations.title')}
-        </h3>
-        <DataTable
-          columns={allocationColumns}
-          rows={revision.allocations}
-          rowKey={(grant) => `${grant.unit}:${grant.cadence}`}
-          empty={{ title: t('offer.grants.noAllocation') }}
-        />
+      <section
+        className="flex min-w-0 flex-col gap-2.5"
+        aria-label={t('offerNew.allocations.title')}
+      >
+        <InlineHeading title={t('offerNew.allocations.title')} />
+        {revision.allocations.length ? (
+          <DataTable
+            columns={allocationColumns}
+            rows={revision.allocations}
+            rowKey={(grant) => `${grant.unit}:${grant.cadence}`}
+            empty={{ title: t('offer.grants.noAllocation') }}
+          />
+        ) : (
+          <NoneLine>{t('offer.grants.noAllocation')}</NoneLine>
+        )}
       </section>
     </div>
   );

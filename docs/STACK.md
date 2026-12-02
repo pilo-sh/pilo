@@ -49,6 +49,7 @@ The admin console (`apps/console`) administers its own instance only.
 - React 19 and Vite, a single-page app built to static files (`apps/console/.output/public`) that the API serves from the same image under `/console/`; no server rendering, no Node server of its own.
 - React Router for the pages (the router's basename is `/console`), TanStack Query for the API's reads and writes.
 - Tailwind CSS 4.
+- Recharts for the charts (the overview's KPI trends): SVG, axes and tooltips, no canvas.
 - shadcnstack: the components of `@shadcnstack/react` and the `console` theme of `@shadcnstack/themes` (neutral, Geist, black and white, compact), both private npm packages pinned to an exact version. Installing them needs an npm read token for the `@shadcnstack` scope.
 - A few page patterns (`src/components/patterns`: page, list, form in a sheet, settings card, confirmation, tabs) shared by every screen, instead of a component per screen.
 - Geist through `@fontsource`, bundled at build time: no font request leaves the instance at runtime.
@@ -243,6 +244,7 @@ NestJS 12
 
 React 19, Vite, Tailwind CSS 4 (console)
 shadcnstack (`@shadcnstack/react`, `@shadcnstack/themes`)
+Recharts (console charts)
 
 PostgreSQL
 Drizzle ORM

@@ -7,7 +7,10 @@
     "removeDialog": "{name} est retiré de cette console. C’est définitif.",
     "removeMismatch": "Tapez l’e-mail exactement comme indiqué.",
     "roleFailed": "Le rôle n’a pas été changé",
-    "removing": "Retrait…"
+    "removing": "Retrait…",
+    "added": "Ajouté le",
+    "id": "ID de l’admin",
+    "details": "Détails"
   },
   "organizations": {
     "organization": {
@@ -22,7 +25,8 @@
     "saveFailed": {
       "organization": "Les réglages des organisations n’ont pas été enregistrés.",
       "project": "Les réglages des projets n’ont pas été enregistrés."
-    }
+    },
+    "unsaved": "Des modifications ne sont pas enregistrées."
   },
   "identity": {
     "provider": {

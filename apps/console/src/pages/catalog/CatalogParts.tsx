@@ -1,14 +1,6 @@
 import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
 import { ToggleGroup, ToggleGroupItem } from '@shadcnstack/react/components/toggle-group';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@shadcnstack/react/components/empty';
-import { CircleAlert, type LucideIcon } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 
@@ -72,29 +64,15 @@ export function ActiveBadge({ active, label }: { active: boolean; label: string 
   return <StatusBadge tone={active ? 'success' : 'neutral'}>{label}</StatusBadge>;
 }
 
-// A first-use empty state with an icon, as DataTable's own has none.
-export function IconEmpty({
-  icon: Icon,
-  title,
-  description,
-  action,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
+// A key or a code as the API knows it: mono, in a hairline chip.
+export function Code({ children, title }: { children: ReactNode; title?: string }) {
   return (
-    <Empty className="rounded-card border border-dashed border-border py-12">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Icon aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        {description && <EmptyDescription>{description}</EmptyDescription>}
-      </EmptyHeader>
-      {action && <EmptyContent>{action}</EmptyContent>}
-    </Empty>
+    <code
+      title={title}
+      className="inline-flex w-fit max-w-full items-center rounded-md border border-border bg-muted px-1.5 py-px font-mono text-xs break-all text-foreground"
+    >
+      {children}
+    </code>
   );
 }
 
@@ -103,7 +81,16 @@ export function InlineHeading({ title, lead }: { title: ReactNode; lead?: ReactN
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <h3 className="text-sm font-semibold">{title}</h3>
-      {lead && <p className="text-xs text-muted-foreground">{lead}</p>}
+      {lead && <p className="text-[13px] text-foreground-secondary">{lead}</p>}
     </div>
+  );
+}
+
+// A table with nothing in it yet, said in one line rather than a full empty state.
+export function NoneLine({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-card border border-border px-4 py-3 text-sm text-foreground-secondary">
+      {children}
+    </p>
   );
 }

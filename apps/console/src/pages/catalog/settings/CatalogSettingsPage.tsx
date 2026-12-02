@@ -30,10 +30,10 @@ export function CatalogSettingsPage() {
   const settings = useCatalogSettings();
   const groups = useGroups();
   return (
-    <Page title={t('catalogSettings.title')} description={t('catalogSettings.lead')}>
+    <Page width="narrow" title={t('catalogSettings.title')} description={t('catalogSettings.lead')}>
       <QueryState query={settings}>
         {(stored) => (
-          <div className="flex max-w-3xl flex-col gap-6">
+          <div className="flex flex-col gap-6">
             <PrimaryGroupCard settings={stored} groups={groups.data ?? []} />
             <LanguagesCard settings={stored} />
             <TimingsCard settings={stored} />

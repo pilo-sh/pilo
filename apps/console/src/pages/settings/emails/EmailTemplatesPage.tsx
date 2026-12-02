@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { DataTable } from '@/components/patterns/DataTable';
-import { Page } from '@/components/patterns/Page';
+import { Page, Section } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
@@ -18,7 +18,7 @@ export function EmailTemplatesPage() {
   const { t } = useI18n();
   const query = useEmailTemplates();
   return (
-    <Page title={t('emails.title')} description={t('emails.lead')}>
+    <Page width="narrow" title={t('emails.title')} description={t('emails.lead')}>
       <EmailTabs />
       <QueryState query={query}>
         {(templates) => <TemplateGroups templates={templates} />}
@@ -49,8 +49,8 @@ function TemplateGroups({ templates }: { templates: readonly EmailTemplate[] }) 
   })).filter((group) => group.rows.length > 0);
 
   return (
-    <div className="flex max-w-240 flex-col gap-5">
-      <p className="text-sm text-muted-foreground">{t('emailTemplates.lead')}</p>
+    <div className="flex flex-col gap-8">
+      <p className="-mb-3 text-sm text-foreground-secondary">{t('emailTemplates.lead')}</p>
       {groups.length === 0 ? (
         <DataTable
           columns={[]}
@@ -63,17 +63,7 @@ function TemplateGroups({ templates }: { templates: readonly EmailTemplate[] }) 
         />
       ) : (
         groups.map((group) => (
-          <section
-            key={group.id}
-            aria-labelledby={`email-group-${group.id}`}
-            className="flex flex-col gap-2"
-          >
-            <h2
-              id={`email-group-${group.id}`}
-              className="text-xs font-medium text-muted-foreground"
-            >
-              {t(`emailTemplates.groups.${group.id}`)}
-            </h2>
+          <Section key={group.id} title={t(`emailTemplates.groups.${group.id}`)}>
             <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
               {group.rows.map((row) => (
                 <li key={row.type}>
@@ -81,10 +71,10 @@ function TemplateGroups({ templates }: { templates: readonly EmailTemplate[] }) 
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
         ))
       )}
-      <p className="text-xs text-muted-foreground">{t('emailTemplates.note')}</p>
+      <p className="text-[13px] text-foreground-secondary">{t('emailTemplates.note')}</p>
     </div>
   );
 }
@@ -100,7 +90,7 @@ function TemplateRowLink({ row, locales }: { row: EmailTemplateRow; locales: rea
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium">{t(`emailTemplates.types.${row.type}.name`)}</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-[13px] text-foreground-secondary">
           {t(`emailTemplates.types.${row.type}.lead`)}
         </span>
       </div>
@@ -112,12 +102,12 @@ function TemplateRowLink({ row, locales }: { row: EmailTemplateRow; locales: rea
               <dt>
                 <abbr
                   title={languageName(code, locale)}
-                  className="font-mono text-xs text-muted-foreground uppercase no-underline"
+                  className="font-mono text-xs text-foreground-secondary uppercase no-underline"
                 >
                   {code}
                 </abbr>
               </dt>
-              <dd className="text-xs text-muted-foreground">
+              <dd className="text-[13px] text-foreground-secondary">
                 {customized ? (
                   <StatusBadge tone="info">{t('emailTemplates.customized')}</StatusBadge>
                 ) : customized === false ? (
@@ -135,7 +125,7 @@ function TemplateRowLink({ row, locales }: { row: EmailTemplateRow; locales: rea
       </dl>
       <ChevronRight
         aria-hidden="true"
-        className="hidden size-4 shrink-0 text-muted-foreground group-hover:text-foreground sm:block"
+        className="hidden size-4 shrink-0 text-foreground-secondary group-hover:text-foreground sm:block"
       />
     </Link>
   );

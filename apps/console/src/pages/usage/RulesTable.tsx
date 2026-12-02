@@ -1,5 +1,6 @@
 import { DataTable } from '@/components/patterns/DataTable';
 import { useI18n } from '@/i18n/i18n';
+import { Code } from './UsageParts';
 import { compareRules, formatCredits, ruleTarget, sortedDimensions } from './usage.rules';
 import type { PricingRule } from './usage.types';
 
@@ -14,7 +15,7 @@ export function RulesTable({ rules }: { rules: readonly PricingRule[] }) {
           id: 'meter',
           header: t('pricing.meter'),
           className: 'w-48',
-          cell: (rule) => <span className="font-mono text-sm">{rule.meter}</span>,
+          cell: (rule) => <Code>{rule.meter}</Code>,
         },
         {
           id: 'when',
@@ -33,7 +34,7 @@ export function RulesTable({ rules }: { rules: readonly PricingRule[] }) {
           id: 'priority',
           header: t('pricing.priority'),
           numeric: true,
-          className: 'w-24 text-muted-foreground',
+          className: 'w-24 text-foreground-secondary',
           cell: (rule) => rule.priority,
         },
       ]}
@@ -49,13 +50,15 @@ export function Conditions({ dimensions }: { dimensions: Record<string, string> 
   const { t } = useI18n();
   const entries = sortedDimensions(dimensions);
   if (!entries.length) {
-    return <span className="text-xs text-muted-foreground">{t('pricing.anyEvent')}</span>;
+    return <span className="text-[13px] text-foreground-secondary">{t('pricing.anyEvent')}</span>;
   }
   return (
     <ul className="flex flex-wrap gap-1.5">
       {entries.map(([key, value]) => (
-        <li key={key} className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs">
-          {key} = {value}
+        <li key={key}>
+          <Code>
+            {key} = {value}
+          </Code>
         </li>
       ))}
     </ul>

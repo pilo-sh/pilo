@@ -1,16 +1,17 @@
-import { Badge } from '@shadcnstack/react/components/badge';
 import { Button } from '@shadcnstack/react/components/button';
-import { Plus } from 'lucide-react';
+import { FolderTree, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DataTable } from '@/components/patterns/DataTable';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
+import { Code } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
 import { useDeleteGroup, useGroups, useOffers } from '../catalog.queries';
 import { defaultOfferOf, groupOffers } from '../catalog.rules';
@@ -54,9 +55,9 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
       id: 'group',
       header: t('groups.group'),
       cell: (group) => (
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col items-start gap-1">
           <span className="font-medium break-words">{group.name}</span>
-          <span className="font-mono text-xs text-muted-foreground">{group.key}</span>
+          <Code>{group.key}</Code>
         </div>
       ),
     },
@@ -71,20 +72,18 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
       cell: (group) => {
         const list = members(group.key);
         if (!list.length)
-          return <span className="text-muted-foreground">{t('groups.noOffer')}</span>;
+          return <span className="text-foreground-secondary">{t('groups.noOffer')}</span>;
         return (
           <ul className="flex flex-wrap gap-1.5">
             {list.map((offer) => (
               <li key={offer.key}>
-                <Badge variant="secondary" asChild>
-                  <Link
-                    to={routePath('offer', { offer: offer.key })}
-                    className="font-mono text-xs"
-                    title={offer.name}
-                  >
-                    {offer.key}
-                  </Link>
-                </Badge>
+                <Link
+                  to={routePath('offer', { offer: offer.key })}
+                  title={offer.name}
+                  className="rounded-md hover:[&>code]:border-brand hover:[&>code]:text-brand-text"
+                >
+                  <Code>{offer.key}</Code>
+                </Link>
               </li>
             ))}
           </ul>
@@ -96,14 +95,18 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
       header: t('groups.defaultOffer'),
       cell: (group) => {
         if (group.selection === 'MULTIPLE') {
-          return <span className="text-xs text-muted-foreground">{t('groups.singleOnly')}</span>;
+          return (
+            <span className="text-[13px] text-foreground-secondary">{t('groups.singleOnly')}</span>
+          );
         }
         const chosen = defaultOfferOf(offers.data ?? [], group);
         if (!chosen) return <span className="text-muted-foreground">—</span>;
         return (
           <div className="flex flex-col">
             <span>{chosen.offerName}</span>
-            <span className="text-xs text-muted-foreground">{format.price(chosen.price)}</span>
+            <span className="text-[13px] text-foreground-secondary tabular-nums">
+              {format.price(chosen.price)}
+            </span>
           </div>
         );
       },
@@ -116,7 +119,12 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
             className: 'text-right whitespace-nowrap',
             cell: (group: CatalogGroup) => (
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="sm" asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-brand-text hover:text-brand-text"
+                  asChild
+                >
                   <Link
                     to={routePath('group', { group: group.key })}
                     aria-label={t('groups.editNamed', { name: group.name })}
@@ -150,6 +158,13 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
     >
       {groups.isError ? (
         <ErrorAlert error={groups.error} onRetry={() => void groups.refetch()} />
+      ) : groups.data?.length === 0 ? (
+        <EmptyState
+          icon={FolderTree}
+          title={t('groups.empty.title')}
+          description={t('groups.empty.lead')}
+          action={add}
+        />
       ) : (
         <>
           <DataTable
@@ -164,7 +179,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
             }}
           />
           {Boolean(groups.data?.length) && (
-            <p className="text-xs text-muted-foreground">{t('groups.foot')}</p>
+            <p className="text-[13px] text-foreground-secondary">{t('groups.foot')}</p>
           )}
         </>
       )}

@@ -1,13 +1,18 @@
 import { cn } from '@shadcnstack/react/lib/utils';
 import { useParams } from 'react-router';
-import { DataTable } from '@/components/patterns/DataTable';
+import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { ArrowLeftRight } from 'lucide-react';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { LoadMore } from '@/components/patterns/ListToolbar';
+import { Section } from '@/components/patterns/Page';
+import { SKELETON_ROWS } from '@/components/patterns/patterns.constants';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { formatDateTime } from '@/lib/format';
 import { OrganizationFrame } from './OrganizationFrame';
+import { SectionTable } from './SectionTable';
 import { LEDGER_KIND_TONES } from './customers.constants';
 import { formatCredits, isNotFound } from './customers.helpers';
 import { useLedger } from './customers.queries';
@@ -26,7 +31,7 @@ export function OrganizationLedgerPage() {
       id: 'date',
       header: t('organizationLedger.columns.date'),
       cell: (entry) => (
-        <span className="text-muted-foreground">{formatDateTime(locale, entry.createdAt)}</span>
+        <span className="text-foreground-secondary">{formatDateTime(locale, entry.createdAt)}</span>
       ),
       className: 'whitespace-nowrap',
     },
@@ -61,7 +66,7 @@ export function OrganizationLedgerPage() {
             : t('organizationLedger.none');
         return (
           <span
-            className="block max-w-80 truncate font-mono text-xs text-muted-foreground"
+            className="block max-w-72 truncate font-mono text-xs text-foreground-secondary"
             title={entry.grantId ?? entry.usageEventId ?? undefined}
           >
             {source}
@@ -73,30 +78,39 @@ export function OrganizationLedgerPage() {
 
   return (
     <OrganizationFrame id={id} error={isNotFound(ledger.error) ? ledger.error : undefined}>
-      <p className="text-sm text-muted-foreground">{t('organizationLedger.lead')}</p>
-      {ledger.isError && !rows ? (
-        <ErrorAlert error={ledger.error} onRetry={() => void ledger.refetch()} />
-      ) : (
-        <>
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(entry) => entry.id}
-            loading={ledger.isPending}
-            empty={{
-              title: t('organizationLedger.empty'),
-              description: t('customers.ledger.emptyHint'),
-            }}
+      <Section title={t('customers.ledger.title')} description={t('organizationLedger.lead')}>
+        {ledger.isError && !rows ? (
+          <ErrorAlert error={ledger.error} onRetry={() => void ledger.refetch()} />
+        ) : !rows ? (
+          <div className="flex flex-col gap-2">
+            {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+              <Skeleton key={index} className="h-9 w-full" />
+            ))}
+          </div>
+        ) : rows.length ? (
+          <>
+            <SectionTable
+              label={t('customers.ledger.title')}
+              columns={columns}
+              rows={rows}
+              rowKey={(entry) => entry.id}
+            />
+            {ledger.isFetchNextPageError && <ErrorAlert error={ledger.error} />}
+            <LoadMore
+              hasMore={ledger.hasNextPage}
+              loading={ledger.isFetchingNextPage}
+              onLoad={() => void ledger.fetchNextPage()}
+              label={t('organizationLedger.older')}
+            />
+          </>
+        ) : (
+          <EmptyState
+            icon={ArrowLeftRight}
+            title={t('organizationLedger.empty')}
+            description={t('customers.ledger.emptyHint')}
           />
-          {ledger.isFetchNextPageError && <ErrorAlert error={ledger.error} />}
-          <LoadMore
-            hasMore={ledger.hasNextPage}
-            loading={ledger.isFetchingNextPage}
-            onLoad={() => void ledger.fetchNextPage()}
-            label={t('organizationLedger.older')}
-          />
-        </>
-      )}
+        )}
+      </Section>
     </OrganizationFrame>
   );
 }

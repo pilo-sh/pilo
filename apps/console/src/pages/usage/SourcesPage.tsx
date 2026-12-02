@@ -1,8 +1,9 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { KeyRound, Plus } from 'lucide-react';
+import { KeyRound, Plus, Server } from 'lucide-react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -10,6 +11,7 @@ import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { SourceKeyChip } from './SourceKeyChip';
 import { SourceSheet } from './SourceSheet';
+import { Code } from './UsageParts';
 import { useApiKeys, useSources } from './usage.queries';
 import { sourceKeys } from './usage.rules';
 import type { UsageSource } from './usage.types';
@@ -54,6 +56,13 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
           error={failed}
           onRetry={() => void Promise.all([sources.refetch(), apiKeys.refetch()])}
         />
+      ) : sources.data?.length === 0 ? (
+        <EmptyState
+          icon={Server}
+          title={t('sources.empty.title')}
+          description={t('sources.empty.lead')}
+          action={addButton}
+        />
       ) : (
         <>
           <DataTable<UsageSource>
@@ -63,9 +72,9 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                 header: t('sources.source'),
                 className: 'w-56',
                 cell: (source) => (
-                  <div className="flex min-w-0 flex-col">
+                  <div className="flex min-w-0 flex-col items-start gap-1">
                     <span className="font-medium break-words">{source.displayName}</span>
-                    <span className="font-mono text-xs text-muted-foreground">{source.key}</span>
+                    <Code>{source.key}</Code>
                   </div>
                 ),
               },
@@ -83,7 +92,9 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-xs text-muted-foreground">{t('sources.keys.none')}</span>
+                    <span className="text-[13px] text-foreground-secondary">
+                      {t('sources.keys.none')}
+                    </span>
                   ),
               },
               {
@@ -105,7 +116,7 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                       cell: (source: UsageSource) => (
                         <Link
                           to={routePath('source', { source: source.key })}
-                          className="text-sm font-medium hover:underline"
+                          className="text-sm font-medium text-brand-text hover:underline"
                           aria-label={t('sources.manageNamed', { name: source.displayName })}
                         >
                           {t('sources.manage')}
@@ -136,7 +147,7 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
             }}
           />
           {sources.data?.length ? (
-            <p className="flex items-start gap-2.5 rounded-lg border border-border bg-muted px-4 py-3 text-xs text-muted-foreground">
+            <p className="flex items-start gap-2 text-[13px] text-foreground-secondary">
               <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {t('sources.rotate')}
             </p>

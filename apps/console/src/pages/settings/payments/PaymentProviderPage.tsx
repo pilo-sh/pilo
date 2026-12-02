@@ -142,7 +142,7 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
                       </CardAction>
                     )}
                   </CardHeader>
-                  <CardContent className="border-t border-border pt-4 text-sm text-muted-foreground">
+                  <CardContent className="border-t border-border pt-4 text-sm text-foreground-secondary">
                     {connectLead(name)}
                   </CardContent>
                 </Card>
@@ -164,7 +164,7 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
 function ProviderIcon() {
   return (
     <span
-      className="grid size-9 shrink-0 place-items-center rounded-control bg-muted"
+      className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted text-foreground-secondary"
       aria-hidden="true"
     >
       <CreditCard className="size-4" />
@@ -237,7 +237,7 @@ function ConnectedCard({ current, provider }: { current: BillingProvider; provid
       : []),
     {
       label: t('payments.secrets', { provider: name }),
-      value: <span className="text-muted-foreground">{t('payments.secretsStored')}</span>,
+      value: <span className="text-foreground-secondary">{t('payments.secretsStored')}</span>,
     },
   ];
 
@@ -263,6 +263,7 @@ function ConnectedCard({ current, provider }: { current: BillingProvider; provid
             <CardAction className="flex gap-2">
               <Button
                 variant="ghost"
+                className="text-destructive hover:text-destructive"
                 onClick={() => {
                   disconnect.reset();
                   setDisconnecting(true);
@@ -280,7 +281,7 @@ function ConnectedCard({ current, provider }: { current: BillingProvider; provid
           <FactList items={facts} />
         </CardContent>
       </Card>
-      <p className="text-sm text-muted-foreground">
+      <p className="-mt-3 text-[13px] text-foreground-secondary">
         {t('payments.replaceNote', { provider: name })}
       </p>
       <ConfirmDialog

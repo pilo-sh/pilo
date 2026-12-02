@@ -32,34 +32,36 @@ export function SignInSettingsPage({ sheet }: { sheet?: 'new' | 'edit' }) {
   const close = () => void navigate(home);
 
   return (
-    <Page title={t('identity.title')} description={t('identity.lead')}>
-      <QueryState query={settings}>
-        {(data) => (
-          <div className="flex flex-col gap-4">
-            <SignUpAccessCard settings={data} editable={editable} />
-            <PasswordResetCard settings={data} editable={editable} />
-          </div>
-        )}
-      </QueryState>
-      <QueryState query={providers}>
-        {(items) => (
-          <>
-            <SignInMethods providers={items} editable={editable} />
-            <OidcProvidersTable providers={items} editable={editable} />
-            {sheet === 'new' && (
-              <ProviderSheet providers={items} initialType={search.get('type')} onClose={close} />
-            )}
-            {stored && (
-              <ProviderSheet
-                key={stored.provider}
-                providers={items}
-                stored={stored}
-                onClose={close}
-              />
-            )}
-          </>
-        )}
-      </QueryState>
+    <Page width="narrow" title={t('identity.title')} description={t('identity.lead')}>
+      <div className="flex flex-col gap-10">
+        <QueryState query={settings}>
+          {(data) => (
+            <div className="flex flex-col gap-4">
+              <SignUpAccessCard settings={data} editable={editable} />
+              <PasswordResetCard settings={data} editable={editable} />
+            </div>
+          )}
+        </QueryState>
+        <QueryState query={providers}>
+          {(items) => (
+            <>
+              <SignInMethods providers={items} editable={editable} />
+              <OidcProvidersTable providers={items} editable={editable} />
+              {sheet === 'new' && (
+                <ProviderSheet providers={items} initialType={search.get('type')} onClose={close} />
+              )}
+              {stored && (
+                <ProviderSheet
+                  key={stored.provider}
+                  providers={items}
+                  stored={stored}
+                  onClose={close}
+                />
+              )}
+            </>
+          )}
+        </QueryState>
+      </div>
     </Page>
   );
 }

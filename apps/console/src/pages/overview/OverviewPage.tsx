@@ -36,7 +36,7 @@ export function OverviewPage() {
 
   const actions = (
     <>
-      {checked && <p className="text-xs text-muted-foreground">{checked}</p>}
+      {checked && <p className="text-[13px] text-foreground-secondary tabular-nums">{checked}</p>}
       <Button size="sm" variant="outline" disabled={refreshing} onClick={refresh}>
         <RefreshCw className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
         {t('overview.refresh')}
@@ -70,7 +70,7 @@ function OverviewBody({ sources }: { sources: OverviewSources }) {
       <AnalyticsSection />
       {catalog.length > 0 && <FigureGrid title={t('overview.catalog')} figures={catalog} />}
       {setup.length > 0 && <SetupCard items={setup} sources={sources} />}
-      <p className="text-xs text-muted-foreground">{t('overview.note')}</p>
+      <p className="text-[13px] text-pretty text-foreground-secondary">{t('overview.note')}</p>
     </>
   );
 }
@@ -78,12 +78,11 @@ function OverviewBody({ sources }: { sources: OverviewSources }) {
 function OverviewLoading({ label }: { label: string }) {
   return (
     <div className="flex flex-col gap-3" role="status" aria-label={label}>
-      <Skeleton className="h-28 w-full" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
+      <Skeleton className="h-28 w-full rounded-card" />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <Skeleton className="h-56 rounded-card" />
+        <Skeleton className="h-56 rounded-card" />
+        <Skeleton className="h-56 rounded-card" />
       </div>
     </div>
   );

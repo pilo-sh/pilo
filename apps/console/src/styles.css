@@ -23,6 +23,55 @@
 @source '../node_modules/@shadcnstack/react/src';
 @source './';
 
+/* The console's direction (Stripe-precise, chosen 2026-12-02): a white page beside a flat grey
+   menu, one blue accent for actions, selection and data, darker secondary text so captions read.
+   Set after the theme, so these win; the components read the same roles. The light values stay
+   out of dark mode, whose own block follows. */
+:root:not(.dark),
+.light {
+  --radius: 7px;
+  --background: oklch(1 0 0);
+  --canvas: oklch(0.975 0.002 247.84);
+  --foreground: oklch(0.2 0.004 264);
+  --foreground-secondary: oklch(0.42 0.008 260);
+  --muted-foreground: oklch(0.48 0.008 260);
+  --border: oklch(0.2084 0.0025 247.95 / 0.11);
+  --border-soft: oklch(0.2084 0.0025 247.95 / 0.07);
+  --muted: oklch(0.968 0.002 247.84);
+  --accent: oklch(0.962 0.004 260);
+  --primary: var(--brand);
+  --primary-hover: var(--brand-hover);
+  --primary-foreground: oklch(1 0 0);
+  --ring: oklch(0.5196 0.1828 263.81 / 0.45);
+  --sidebar: var(--canvas);
+  --sidebar-accent: oklch(0.2084 0.0025 247.95 / 0.06);
+  --sidebar-border: oklch(0.2084 0.0025 247.95 / 0.08);
+  --chart-1: var(--brand);
+  --chart-2: oklch(0.8 0.06 263);
+  --chart-3: oklch(0.62 0.13 158);
+  --chart-4: oklch(0.75 0.14 75);
+  --chart-5: oklch(0.6 0.02 260);
+}
+
+.dark {
+  --radius: 7px;
+  --background: oklch(0.19 0.003 264);
+  --canvas: oklch(0.16 0.003 264);
+  --foreground-secondary: oklch(0.82 0.005 260);
+  --muted-foreground: oklch(0.72 0.01 260);
+  --primary: oklch(0.6 0.16 263);
+  --primary-hover: oklch(0.65 0.16 263);
+  --primary-foreground: oklch(1 0 0);
+  --ring: oklch(0.6 0.16 263 / 0.5);
+  --sidebar: var(--canvas);
+  --sidebar-accent: oklch(1 0 0 / 0.07);
+  --chart-1: oklch(0.66 0.15 263);
+  --chart-2: oklch(0.45 0.08 263);
+  --chart-3: oklch(0.7 0.13 158);
+  --chart-4: oklch(0.78 0.13 75);
+  --chart-5: oklch(0.6 0.02 260);
+}
+
 @layer base {
   body {
     @apply bg-background font-sans text-foreground antialiased;

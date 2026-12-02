@@ -5,6 +5,7 @@ import { DataTable } from '@/components/patterns/DataTable';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
+import { Code } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
 import { useMarkets, useOffers, usePriceMappings } from '../catalog.queries';
 import { coveragePrices, defaultCurrencies } from '../catalog.rules';
@@ -36,7 +37,7 @@ export function MarketCoverage() {
     header: (
       <span className="flex flex-col py-1 leading-tight">
         <span className="font-medium">{market?.name ?? t('coverage.default')}</span>
-        <span className="text-xs font-normal text-muted-foreground">
+        <span className="text-xs font-normal text-foreground-secondary normal-case">
           {market
             ? [market.key, market.currency, market.active ? '' : t('coverage.inactive')]
                 .filter(Boolean)
@@ -63,9 +64,9 @@ export function MarketCoverage() {
       id: 'offer',
       header: t('coverage.offer'),
       cell: (offer) => (
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col items-start gap-1">
           <span className="font-medium break-words">{offer.name}</span>
-          <span className="font-mono text-xs text-muted-foreground">{offer.key}</span>
+          <Code>{offer.key}</Code>
         </div>
       ),
     },
@@ -76,7 +77,7 @@ export function MarketCoverage() {
   const failed = offers.error ?? markets.error;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">{t('coverage.lead')}</p>
+      <p className="text-sm text-foreground-secondary">{t('coverage.lead')}</p>
       {failed ? (
         <ErrorAlert
           error={failed}
@@ -92,7 +93,7 @@ export function MarketCoverage() {
             empty={{ title: t('coverage.noOffer') }}
           />
           {shown.length > 0 && (
-            <p className="text-xs text-muted-foreground">{t('coverage.foot')}</p>
+            <p className="text-[13px] text-foreground-secondary">{t('coverage.foot')}</p>
           )}
         </>
       )}
@@ -120,9 +121,9 @@ function CoverageCell({
   return (
     <Link to={to} className="flex flex-col gap-0.5 rounded-sm hover:underline">
       {!prices.length ? (
-        <span className="text-muted-foreground">{t('coverage.notAvailable')}</span>
+        <span className="text-foreground-secondary">{t('coverage.notAvailable')}</span>
       ) : !own.length && !defaultColumn ? (
-        <span className="text-muted-foreground">{t('coverage.usesDefault')}</span>
+        <span className="text-foreground-secondary">{t('coverage.usesDefault')}</span>
       ) : (
         <>
           {own.map((one) => (
@@ -131,7 +132,7 @@ function CoverageCell({
             </span>
           ))}
           {fallbacks.length > 0 && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[13px] text-foreground-secondary tabular-nums">
               {t('coverage.restDefault', {
                 prices: fallbacks.map((one) => format.price(one.price)).join(', '),
               })}

@@ -175,7 +175,9 @@ export function MarketSheet({
         </Alert>
       )}
       {stored && countries.length > 0 && (
-        <p className="text-xs text-muted-foreground">{countries.map(format.country).join(', ')}</p>
+        <p className="text-xs text-foreground-secondary">
+          {countries.map(format.country).join(', ')}
+        </p>
       )}
       {!stored && (
         <FormRow
@@ -208,7 +210,7 @@ export function MarketSheet({
             <label htmlFor="market-active" className="text-sm font-medium">
               {t('marketSheet.active')}
             </label>
-            <p id="market-active-hint" className="text-xs text-muted-foreground">
+            <p id="market-active-hint" className="text-xs text-foreground-secondary">
               {t('marketSheet.activeHint')}
             </p>
           </div>

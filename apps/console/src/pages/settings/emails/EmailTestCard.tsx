@@ -4,6 +4,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@shadcnstack/react/components/card';
@@ -84,7 +85,7 @@ export function EmailTestCard() {
             aria-invalid={refused || undefined}
             className="min-w-0 flex-1"
           />
-          <Button type="submit" disabled={send.isPending}>
+          <Button type="submit" variant="outline" disabled={send.isPending}>
             <Send aria-hidden="true" />
             {send.isPending ? t('emails.test.sending') : t('emails.test.send')}
           </Button>
@@ -104,8 +105,10 @@ export function EmailTestCard() {
             </Alert>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">{t('emails.test.note')}</p>
       </CardContent>
+      <CardFooter className="border-t border-border">
+        <p className="text-[13px] text-foreground-secondary">{t('emails.test.note')}</p>
+      </CardFooter>
     </Card>
   );
 }

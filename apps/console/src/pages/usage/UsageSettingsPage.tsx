@@ -36,22 +36,19 @@ export function UsageSettingsPage() {
   const { t } = useI18n();
   const settings = useUsageSettings();
   return (
-    // A settings form reads best in a narrow column, centred like the design.
-    <div className="mx-auto w-full max-w-3xl">
-      <Page title={t('usageSettings.title')} description={t('usageSettings.lead')}>
-        <div className="flex flex-col gap-5">
-          <QueryState query={settings}>
-            {(stored) => (
-              <>
-                <CreditsCard stored={stored} />
-                <PolicyCard stored={stored} />
-                <ReservationsCard stored={stored} />
-              </>
-            )}
-          </QueryState>
-        </div>
-      </Page>
-    </div>
+    <Page width="narrow" title={t('usageSettings.title')} description={t('usageSettings.lead')}>
+      <div className="flex flex-col gap-5">
+        <QueryState query={settings}>
+          {(stored) => (
+            <>
+              <CreditsCard stored={stored} />
+              <PolicyCard stored={stored} />
+              <ReservationsCard stored={stored} />
+            </>
+          )}
+        </QueryState>
+      </div>
+    </Page>
   );
 }
 
@@ -182,7 +179,7 @@ function PolicyCard({ stored }: { stored: UsageSettings }) {
           </Choicebox>
         ))}
       </ChoiceboxGroup>
-      <p className="text-xs text-muted-foreground">{t('usageSettings.policy.after')}</p>
+      <p className="text-[13px] text-foreground-secondary">{t('usageSettings.policy.after')}</p>
     </SettingsCard>
   );
 }
@@ -283,7 +280,9 @@ function ReservationsCard({ stored }: { stored: UsageSettings }) {
         {durationRow('defaultTtl', defaultTtl, setDefaultTtl)}
         {durationRow('maxTtl', maxTtl, setMaxTtl)}
       </div>
-      <p className="text-xs text-muted-foreground">{t('usageSettings.reservations.hint')}</p>
+      <p className="text-[13px] text-foreground-secondary">
+        {t('usageSettings.reservations.hint')}
+      </p>
     </SettingsCard>
   );
 }

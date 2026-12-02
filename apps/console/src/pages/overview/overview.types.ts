@@ -1,3 +1,4 @@
+import type { TrendKind, TrendPoint } from '@/components/patterns/patterns.types';
 import type { RouteName } from '@/app/routes.types';
 
 // A health check's answer: not answered yet, answered, or failed.
@@ -228,6 +229,9 @@ export interface MetricView {
   id: MetricId;
   lines: MetricLine[];
   caption?: string;
-  spark?: { values: number[]; currency?: string };
+  spark?: { points: TrendPoint[]; kind: TrendKind; currency?: string };
   route?: RouteName;
 }
+
+// How a part of the MRR movement moves the MRR: it adds, it takes away, or it is the sum.
+export type MovementEffect = 'gain' | 'loss' | 'net';

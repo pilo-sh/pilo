@@ -50,7 +50,7 @@ export function OfferRevisionsTab({ offer }: { offer: CatalogOffer }) {
       id: 'gives',
       header: t('offer.revisions.gives'),
       cell: (revision) => (
-        <span className="text-muted-foreground">
+        <span className="text-foreground-secondary">
           {t('offer.revisions.entitlements', revision.entitlements.length)} ·{' '}
           {t('offer.revisions.allocations', revision.allocations.length)}
         </span>
@@ -65,6 +65,7 @@ export function OfferRevisionsTab({ offer }: { offer: CatalogOffer }) {
           <Button
             variant="ghost"
             size="sm"
+            className="text-brand-text hover:text-brand-text"
             aria-pressed={shown?.number === revision.number}
             aria-label={t('offer.revisions.viewNumber', { number: revision.number })}
             onClick={() => setShownNumber(revision.number)}

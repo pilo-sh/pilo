@@ -155,7 +155,7 @@ export function SourceSheet({
             <p id="source-active" className="text-sm font-medium">
               {t('sourceSheet.active')}
             </p>
-            <p id="source-active-hint" className="text-xs text-muted-foreground">
+            <p id="source-active-hint" className="text-xs text-foreground-secondary">
               {t('sourceSheet.activeHint')}
             </p>
           </div>
@@ -171,7 +171,7 @@ export function SourceSheet({
             <h3 id="source-keys" className="text-sm font-semibold">
               {t('sourceSheet.keys.title')}
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-foreground-secondary">
               {t('sourceSheet.keys.lead', { scope: USAGE_REPORT_SCOPE })}
             </p>
           </div>
@@ -198,7 +198,7 @@ export function SourceSheet({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-muted-foreground">{t('sources.keys.none')}</p>
+            <p className="text-xs text-foreground-secondary">{t('sources.keys.none')}</p>
           )}
           {choices.length ? (
             <div className="flex items-center gap-2">
@@ -227,7 +227,7 @@ export function SourceSheet({
               </Button>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-foreground-secondary">
               {t('sourceSheet.keys.noneToLink', { scope: USAGE_REPORT_SCOPE })}{' '}
               <Link
                 to={routePath('apiKeys')}

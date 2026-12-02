@@ -56,7 +56,7 @@ export function ProviderPicker({
           </Choicebox>
         ))}
       </ChoiceboxGroup>
-      <p className="text-xs text-muted-foreground">{t('identity.picker.note')}</p>
+      <p className="text-xs text-foreground-secondary">{t('identity.picker.note')}</p>
     </div>
   );
 }

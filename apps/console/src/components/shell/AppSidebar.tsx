@@ -23,19 +23,19 @@ export function AppSidebar() {
   const settings = inSettings(pathname);
 
   return (
-    <Sidebar variant="inset" collapsible="offcanvas">
+    <Sidebar variant="sidebar" collapsible="offcanvas" className="border-r border-sidebar-border">
       <SidebarHeader className="p-3 pb-0">
         <Link
           to={ROUTES.overview}
-          className="flex items-center gap-2 rounded-[10px] border border-border py-1.5 pr-2 pl-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-2 rounded-lg py-1.5 pr-2 pl-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span
-            className="flex size-6 items-center justify-center rounded-[7px] bg-primary text-xs font-medium text-primary-foreground"
+            className="flex size-6 items-center justify-center rounded-md bg-foreground text-xs font-semibold text-background"
             aria-hidden="true"
           >
             {t('shell.name').charAt(0)}
           </span>
-          <span className="text-[13px] font-semibold">{t('shell.name')}</span>
+          <span className="text-sm font-semibold">{t('shell.name')}</span>
         </Link>
       </SidebarHeader>
 
@@ -48,7 +48,7 @@ export function AppSidebar() {
             </NavLinkItem>
             {SETTINGS_NAV.map((group) => (
               <div key={group.id} className="flex flex-col gap-0.5">
-                <p className="px-2.5 pb-1 text-[11.5px] text-muted-foreground">
+                <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
                   {t(`nav.groups.${group.id}`)}
                 </p>
                 <ul className="flex flex-col gap-0.5">
@@ -83,7 +83,9 @@ export function AppSidebar() {
                       // A section reads in full ink while open; its page carries the mark.
                       active={open && !entry.items}
                     >
-                      <span className={open ? 'text-foreground' : undefined}>
+                      <span
+                        className={open && entry.items ? 'font-medium text-foreground' : undefined}
+                      >
                         {t(`nav.entries.${entry.id}`)}
                       </span>
                     </NavLinkItem>
@@ -121,9 +123,9 @@ export function AppSidebar() {
           href={API_DOCS_PATH}
           target="_blank"
           rel="noreferrer"
-          className="flex h-[30px] items-center gap-2.5 rounded-lg pr-2 pl-2.5 text-[13px] text-foreground-secondary transition-colors outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-8 items-center gap-2.5 rounded-md pr-2 pl-2.5 text-sm text-foreground-secondary transition-colors outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <BookOpen className="size-[15px]" aria-hidden="true" />
+          <BookOpen className="size-4" aria-hidden="true" />
           {t('shell.documentation')}
         </a>
         <AccountMenu />

@@ -1,3 +1,4 @@
+import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
   CatalogPrice,
   Management,
@@ -125,4 +126,6 @@ export interface SalesStat {
   label: string;
   value: string;
   caption?: string | undefined;
+  // The status the figure counts, for the dot before its label.
+  tone?: StatusTone | undefined;
 }

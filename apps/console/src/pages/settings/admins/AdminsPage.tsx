@@ -14,6 +14,7 @@ import { useCan } from '@/lib/roles';
 import { useAdmin } from '@/session/session';
 import { AdminAddSheet } from './AdminAddSheet';
 import { useAdmins } from './admins.queries';
+import { initials } from './admins.rules';
 import type { InstanceAdmin } from './admins.types';
 
 // Today's sign-ins show their time, older ones their day.
@@ -39,10 +40,16 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
       id: 'admin',
       header: t('admins.columns.admin'),
       cell: (admin) => (
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-xs font-semibold text-foreground"
+            aria-hidden="true"
+          >
+            {initials(admin.name)}
+          </span>
           <div className="min-w-0">
             <p className="truncate font-medium">{admin.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{admin.email}</p>
+            <p className="truncate text-[13px] text-foreground-secondary">{admin.email}</p>
           </div>
           {admin.id === me.id && <StatusBadge tone="neutral">{t('admins.you')}</StatusBadge>}
         </div>
@@ -85,6 +92,7 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
 
   return (
     <Page
+      width="narrow"
       title={t('admins.title')}
       description={t('admins.lead')}
       actions={

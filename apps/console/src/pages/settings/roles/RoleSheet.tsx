@@ -141,7 +141,7 @@ export function RoleSheet({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <p id="role-kind-hint" className="text-xs text-muted-foreground">
+          <p id="role-kind-hint" className="text-xs text-foreground-secondary">
             {t('memberRoles.sheet.kindHint')}
           </p>
         </div>
@@ -149,7 +149,7 @@ export function RoleSheet({
 
       {permissionGroups(kind, catalog).map((group) => (
         <fieldset key={group.id} className="flex flex-col gap-1">
-          <legend className="mb-1 text-xs text-muted-foreground">
+          <legend className="mb-1 text-xs text-foreground-secondary">
             {t(`memberRoles.sheet.groups.${group.id}`)}
           </legend>
           {group.permissions.map((permission) => {
@@ -164,7 +164,7 @@ export function RoleSheet({
                 <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer text-sm">
                   {label(permission)}
                 </label>
-                <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
+                <span className="hidden font-mono text-xs text-foreground-secondary sm:inline">
                   {permission}
                 </span>
               </div>

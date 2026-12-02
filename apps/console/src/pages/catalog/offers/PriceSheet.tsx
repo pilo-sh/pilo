@@ -124,7 +124,7 @@ export function PriceSheet({
             )}
           </FormRow>
         </div>
-        <p id="price-currency-hint" className="text-xs text-muted-foreground">
+        <p id="price-currency-hint" className="text-xs text-foreground-secondary">
           {t('priceNew.currencyHint')}
         </p>
       </div>
@@ -156,7 +156,7 @@ export function PriceSheet({
               ))}
             </NativeSelect>
           </div>
-          <p className="text-xs text-muted-foreground">{t('priceNew.everyHint')}</p>
+          <p className="text-xs text-foreground-secondary">{t('priceNew.everyHint')}</p>
         </div>
       )}
       {taken && (

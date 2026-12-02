@@ -79,8 +79,5 @@
       "description": "Their last payment failed at the payment provider.",
       "action": "View subscriptions"
     }
-  },
-  "checklist": {
-    "open": "Open {place}"
   }
 }

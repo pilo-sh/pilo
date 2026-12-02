@@ -41,11 +41,11 @@ export function AppShell() {
 
   return (
     <SidebarProvider
-      // The menu sits on the canvas; the page is a sheet inset beside it.
-      style={{ '--sidebar-width': SIDEBAR_WIDTH, '--sidebar': 'var(--canvas)' } as CSSProperties}
+      // A flat grey menu beside a white page, a hairline between them.
+      style={{ '--sidebar-width': SIDEBAR_WIDTH } as CSSProperties}
     >
       <AppSidebar />
-      <SidebarInset className="min-w-0 md:border md:border-border md:shadow-none">
+      <SidebarInset className="min-w-0 bg-background">
         <TopBar />
         <Outlet />
       </SidebarInset>

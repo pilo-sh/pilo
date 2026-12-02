@@ -4,7 +4,12 @@
       "subscriptionsTitle": "Aucun abonnement pour l’instant",
       "purchasesTitle": "Aucun achat pour l’instant",
       "openOrganizations": "Ouvrir les organisations",
-      "checkoutsTitle": "Aucun checkout pour l’instant"
+      "checkoutsTitle": "Aucun checkout pour l’instant",
+      "noMatchHint": "Changez le statut, l’offre ou la recherche.",
+      "clearFilters": "Effacer les filtres",
+      "subscriptionsHint": "Ils apparaissent ici quand une organisation s’abonne, depuis la console ou par un paiement.",
+      "purchasesHint": "Ils apparaissent ici quand une organisation achète une offre ponctuelle, depuis la console ou par un paiement.",
+      "checkoutsHint": "Ils apparaissent ici quand une organisation commence à payer une offre en ligne."
     },
     "checkouts": {
       "title": "Checkouts",
@@ -19,7 +24,6 @@
       },
       "search": "Rechercher une organisation",
       "searchInvalid": "Saisissez un id d’organisation, une adresse e-mail ou une partie du nom.",
-      "none": "Aucun checkout pour l’instant. Ils apparaissent ici quand une organisation commence à payer une offre en ligne.",
       "noMatch": "Aucun checkout ne correspond à ces filtres.",
       "openPayments": "Ouvrir les paiements",
       "noSession": "Non ouvert chez le prestataire",
@@ -47,6 +51,7 @@
         "past_due": "en période de grâce",
         "ending": "résiliés en fin de période"
       }
-    }
+    },
+    "shown": "{count} affiché | {count} affichés"
   }
 }

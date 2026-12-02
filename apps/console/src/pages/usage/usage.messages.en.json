@@ -19,6 +19,7 @@
     "noMeter": {
       "title": "No meter yet: a rule prices a meter.",
       "action": "Create a meter"
-    }
+    },
+    "details": "Details"
   }
 }

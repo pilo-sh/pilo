@@ -44,7 +44,7 @@ export function CodeList({
       {list.isError ? (
         <ErrorAlert error={list.error} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="divide-y divide-border rounded-lg border border-border">
           {Array.from({ length: CODE_LIST_SKELETON_ROWS }, (_, index) => (
             <li key={index} className="px-3 py-3">
               <Skeleton className="h-4 w-40" />
@@ -52,15 +52,19 @@ export function CodeList({
           ))}
         </ul>
       ) : list.data.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+        <p className="rounded-lg border border-border px-4 py-3 text-sm text-foreground-secondary">
           {text.empty}
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="divide-y divide-border rounded-lg border border-border">
           {list.data.map((row) => (
-            <li key={row.code} className="flex min-h-11 items-center gap-3 px-3 py-1.5">
-              <span className="min-w-0 flex-1 font-mono text-xs break-all">{row.code}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">
+            <li key={row.code} className="flex min-h-11 items-center gap-3 py-1.5 pr-1.5 pl-3">
+              <span className="min-w-0 flex-1">
+                <code className="inline-flex max-w-full rounded-md border border-border bg-muted px-1.5 py-px font-mono text-xs break-all text-foreground">
+                  {row.code}
+                </code>
+              </span>
+              <span className="shrink-0 text-[13px] text-foreground-secondary tabular-nums">
                 {t('growthLists.addedOn', { date: formatDate(locale, row.createdAt) })}
               </span>
               {can && (
@@ -68,6 +72,7 @@ export function CodeList({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="text-destructive hover:text-destructive"
                   aria-label={t('codeWhitelist.removeLabel', { code: row.code })}
                   onClick={() => {
                     remove.reset();
@@ -82,7 +87,7 @@ export function CodeList({
         </ul>
       )}
       {can && list.data && <AddCode id={id} text={text} add={add} />}
-      <p className="text-xs text-muted-foreground">{text.hint}</p>
+      <p className="text-[13px] text-foreground-secondary">{text.hint}</p>
       <ConfirmDialog
         open={removing !== undefined}
         onOpenChange={(value) => !value && setRemoving(undefined)}

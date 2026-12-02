@@ -7,7 +7,10 @@
     "removeDialog": "{name} is removed from this console. This cannot be undone.",
     "removeMismatch": "Type the email exactly as shown.",
     "roleFailed": "The role was not changed",
-    "removing": "Removing…"
+    "removing": "Removing…",
+    "added": "Added",
+    "id": "Admin ID",
+    "details": "Details"
   },
   "organizations": {
     "organization": {
@@ -22,7 +25,8 @@
     "saveFailed": {
       "organization": "The organization settings were not saved.",
       "project": "The project settings were not saved."
-    }
+    },
+    "unsaved": "You have unsaved changes."
   },
   "identity": {
     "provider": {

@@ -9,6 +9,7 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
+import { Code } from '../CatalogParts';
 import { REVISION_QUERY_PARAM } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
 import { useCatalogSettings } from '../catalog.queries';
@@ -45,9 +46,9 @@ export function OfferTranslationsTab({ offer }: { offer: CatalogOffer }) {
       id: 'language',
       header: t('offer.translations.language'),
       cell: (row) => (
-        <span className="flex items-baseline gap-1.5">
+        <span className="flex items-center gap-2">
           <span className="font-medium">{format.language(row.code)}</span>
-          <span className="font-mono text-xs text-muted-foreground">{row.code}</span>
+          <Code>{row.code}</Code>
         </span>
       ),
     },
@@ -65,7 +66,7 @@ export function OfferTranslationsTab({ offer }: { offer: CatalogOffer }) {
             {row.translation.shortDescription ?? '—'}
           </span>
         ) : (
-          <span className="text-muted-foreground">{t('offer.translations.missing')}</span>
+          <span className="text-foreground-secondary">{t('offer.translations.missing')}</span>
         ),
     },
     {
@@ -73,6 +74,7 @@ export function OfferTranslationsTab({ offer }: { offer: CatalogOffer }) {
       header: t('offer.translations.highlights'),
       numeric: true,
       cell: (row) => muted(row.translation, row.translation?.highlights.length),
+      className: 'tabular-nums',
     },
     {
       id: 'updated',
@@ -87,7 +89,12 @@ export function OfferTranslationsTab({ offer }: { offer: CatalogOffer }) {
             className: 'text-right',
             cell: (row: TranslationRow) =>
               row.translation ? (
-                <Button variant="ghost" size="sm" asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-brand-text hover:text-brand-text"
+                  asChild
+                >
                   <Link
                     to={write(row.code)}
                     aria-label={t('offer.translations.editNamed', {
@@ -147,7 +154,7 @@ export function OfferTranslationsTab({ offer }: { offer: CatalogOffer }) {
         loading={settings.isPending}
         empty={{ title: t('offer.translations.none') }}
       />
-      <p className="text-xs text-muted-foreground">{t('offer.translations.foot')}</p>
+      <p className="text-[13px] text-foreground-secondary">{t('offer.translations.foot')}</p>
     </Section>
   );
 }

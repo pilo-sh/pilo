@@ -28,30 +28,27 @@ export function EarlyAccessSettingsPage() {
   const settings = useEarlyAccessSettings();
   const { list, add, remove } = useEarlyAccessProfiles();
   return (
-    // A settings form reads best in a narrow column, centred like the design.
-    <div className="mx-auto w-full max-w-4xl">
-      <Page title={t('earlyAccess.title')} description={t('earlyAccess.lead')}>
-        <div className="flex flex-col gap-5">
-          <CodeList
-            id="early-access-profiles"
-            list={list}
-            add={add}
-            remove={remove}
-            text={{
-              title: t('earlyAccess.profiles.title'),
-              description: t('earlyAccess.profiles.lead'),
-              empty: t('earlyAccess.profiles.empty'),
-              hint: t('earlyAccess.profiles.hint'),
-              placeholder: 'NEW_PROFILE',
-              add: t('growthLists.profile.add'),
-              removeTitle: (code) => t('growthLists.profile.removeTitle', { code }),
-              removeDescription: () => t('growthLists.profile.removeDescription'),
-            }}
-          />
-          <QueryState query={settings}>{(stored) => <ReferralCard stored={stored} />}</QueryState>
-        </div>
-      </Page>
-    </div>
+    <Page width="narrow" title={t('earlyAccess.title')} description={t('earlyAccess.lead')}>
+      <div className="flex flex-col gap-5">
+        <CodeList
+          id="early-access-profiles"
+          list={list}
+          add={add}
+          remove={remove}
+          text={{
+            title: t('earlyAccess.profiles.title'),
+            description: t('earlyAccess.profiles.lead'),
+            empty: t('earlyAccess.profiles.empty'),
+            hint: t('earlyAccess.profiles.hint'),
+            placeholder: 'NEW_PROFILE',
+            add: t('growthLists.profile.add'),
+            removeTitle: (code) => t('growthLists.profile.removeTitle', { code }),
+            removeDescription: () => t('growthLists.profile.removeDescription'),
+          }}
+        />
+        <QueryState query={settings}>{(stored) => <ReferralCard stored={stored} />}</QueryState>
+      </div>
+    </Page>
   );
 }
 

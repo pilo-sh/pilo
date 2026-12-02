@@ -87,7 +87,7 @@ export function RevisionSheet({
             <span className="font-medium">
               {t('revisionNew.copy', { number: offer.currentRevision })}
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-foreground-secondary">
               {current.translations.map((one) => one.locale).join(' · ')}
             </span>
           </span>

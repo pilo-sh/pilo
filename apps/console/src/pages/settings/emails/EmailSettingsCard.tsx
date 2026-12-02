@@ -5,6 +5,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@shadcnstack/react/components/card';
@@ -26,7 +27,7 @@ import {
 } from './emails.rules';
 import type { EmailSettings, EmailSettingsForm, SmtpEncryption } from './emails.types';
 
-// The SMTP server and the sender, two cards saved together by one Save under them. The password
+// The SMTP server and the sender, one card saved by the Save in its footer. The password
 // is never read back: left empty it keeps the stored one, and without a username the server is
 // used without one. Cancel shows once the settings exist.
 export function EmailSettingsCard({
@@ -158,13 +159,8 @@ export function EmailSettingsCard({
             </FormRow>
           </div>
         </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('emails.sender.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 border-t border-border pt-5">
+          <h4 className="text-sm font-semibold">{t('emails.sender.title')}</h4>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormRow id="email-from-address" label={t('emails.sender.address')}>
               <Input
@@ -204,18 +200,17 @@ export function EmailSettingsCard({
             </NativeSelect>
           </FormRow>
         </CardContent>
-      </Card>
-
-      <div className="flex justify-end gap-2">
-        {settings.configured && (
-          <Button type="button" variant="outline" onClick={onDone}>
-            {t('emails.cancel')}
+        <CardFooter className="justify-end gap-2 border-t border-border">
+          {settings.configured && (
+            <Button type="button" variant="outline" size="sm" onClick={onDone}>
+              {t('emails.cancel')}
+            </Button>
+          )}
+          <Button type="submit" size="sm" disabled={save.isPending}>
+            {save.isPending ? t('patterns.saving') : t('emails.save')}
           </Button>
-        )}
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? t('patterns.saving') : t('emails.save')}
-        </Button>
-      </div>
+        </CardFooter>
+      </Card>
     </form>
   );
 }

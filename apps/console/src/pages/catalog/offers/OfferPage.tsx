@@ -1,4 +1,3 @@
-import { Badge } from '@shadcnstack/react/components/badge';
 import { Button } from '@shadcnstack/react/components/button';
 import {
   DropdownMenu,
@@ -11,15 +10,18 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
+import { DetailsList } from '@/components/patterns/DetailsList';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { PageTabs } from '@/components/patterns/PageTabs';
 import { QueryState } from '@/components/patterns/QueryState';
+import { StatusBadge } from '@/components/patterns/StatusBadge';
+import type { DetailItem } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
-import { ActiveBadge } from '../CatalogParts';
+import { ActiveBadge, Code } from '../CatalogParts';
 import { useDeleteOffer, useGroups, useOffer, useUpdateOffer } from '../catalog.queries';
 import { activePriceCount, offerLocales } from '../catalog.rules';
 import type { CatalogOffer, OfferSheetName, OfferTab } from '../catalog.types';
@@ -80,30 +82,44 @@ function OfferView({
     translations: routePath('offerTranslations', params),
   };
   const close = (to: string) => () => void navigate(to);
-  const facts = [
-    <span key="key" className="font-mono">
-      {offer.key}
-    </span>,
-    offer.group ? (
-      <span key="group">
-        {t('offer.group')}{' '}
-        <span className="font-mono" title={group?.name}>
-          {offer.group}
+  const details: DetailItem[] = [
+    { id: 'key', label: t('offer.details.key'), value: <Code>{offer.key}</Code>, copy: offer.key },
+    { id: 'kind', label: t('offer.details.kind'), value: t(`offers.kinds.${offer.kind}`) },
+    {
+      id: 'group',
+      label: t('offer.group'),
+      value: offer.group ? (
+        <span className="flex flex-col items-start gap-1">
+          {group && <span>{group.name}</span>}
+          <Code>{offer.group}</Code>
         </span>
-      </span>
-    ) : null,
-    <span key="revision">{t('offer.currentRevision', { number: offer.currentRevision })}</span>,
-    <span key="created">{t('offer.created', { date: formatDate(locale, offer.createdAt) })}</span>,
-  ].filter(Boolean);
+      ) : (
+        <span className="text-foreground-secondary">{t('offer.details.noGroup')}</span>
+      ),
+    },
+    {
+      id: 'revision',
+      label: t('offer.details.revision'),
+      value: (
+        <span className="tabular-nums">
+          {t('offers.revisionNumber', { number: offer.currentRevision })}
+        </span>
+      ),
+    },
+    {
+      id: 'created',
+      label: t('offer.details.created'),
+      value: <span className="tabular-nums">{formatDate(locale, offer.createdAt)}</span>,
+    },
+  ];
 
   return (
     <Page
       title={offer.name}
+      description={offer.active ? undefined : t('offer.inactiveLead')}
       badges={
         <>
-          <Badge variant="outline" className="text-xs font-medium">
-            {t(`offers.kinds.${offer.kind}`)}
-          </Badge>
+          <StatusBadge tone="neutral">{t(`offers.kinds.${offer.kind}`)}</StatusBadge>
           <ActiveBadge
             active={offer.active}
             label={t(offer.active ? 'offers.active' : 'offers.inactive')}
@@ -111,16 +127,6 @@ function OfferView({
         </>
       }
       back={{ to: routePath('offers'), label: t('offers.title') }}
-      meta={
-        <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-          {facts.map((fact, index) => (
-            <span key={index} className="flex items-center gap-1.5">
-              {index > 0 && <span aria-hidden="true">·</span>}
-              {fact}
-            </span>
-          ))}
-        </p>
-      }
       actions={
         can && (
           <>
@@ -154,38 +160,42 @@ function OfferView({
       }
     >
       {update.error ? <ErrorAlert error={update.error} /> : null}
-      {!offer.active && (
-        <p className="-mt-3 text-sm text-muted-foreground">{t('offer.inactiveLead')}</p>
-      )}
 
-      <PageTabs
-        label={offer.name}
-        active={tab}
-        tabs={[
-          {
-            id: 'revisions',
-            to: tabPath.revisions,
-            label: t('offer.tabs.revisions'),
-            count: offer.revisions.length,
-          },
-          {
-            id: 'prices',
-            to: tabPath.prices,
-            label: t('offer.tabs.prices'),
-            count: activePriceCount(offer),
-          },
-          {
-            id: 'translations',
-            to: tabPath.translations,
-            label: t('offer.tabs.translations'),
-            count: offerLocales(offer).length,
-          },
-        ]}
-      />
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_272px]">
+        <div className="flex min-w-0 flex-col gap-7">
+          <PageTabs
+            label={offer.name}
+            active={tab}
+            tabs={[
+              {
+                id: 'revisions',
+                to: tabPath.revisions,
+                label: t('offer.tabs.revisions'),
+                count: offer.revisions.length,
+              },
+              {
+                id: 'prices',
+                to: tabPath.prices,
+                label: t('offer.tabs.prices'),
+                count: activePriceCount(offer),
+              },
+              {
+                id: 'translations',
+                to: tabPath.translations,
+                label: t('offer.tabs.translations'),
+                count: offerLocales(offer).length,
+              },
+            ]}
+          />
 
-      {tab === 'revisions' && <OfferRevisionsTab offer={offer} />}
-      {tab === 'prices' && <OfferPricesTab offer={offer} />}
-      {tab === 'translations' && <OfferTranslationsTab offer={offer} />}
+          {tab === 'revisions' && <OfferRevisionsTab offer={offer} />}
+          {tab === 'prices' && <OfferPricesTab offer={offer} />}
+          {tab === 'translations' && <OfferTranslationsTab offer={offer} />}
+        </div>
+        <aside className="lg:sticky lg:top-6">
+          <DetailsList title={t('offer.details.title')} items={details} />
+        </aside>
+      </div>
 
       {can && (
         <>

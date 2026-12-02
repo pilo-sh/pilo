@@ -1,18 +1,14 @@
 import { Avatar, AvatarFallback } from '@shadcnstack/react/components/avatar';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from '@shadcnstack/react/components/empty';
 import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
 import { SearchField } from '@shadcnstack/react/components/search-field';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { cn } from '@shadcnstack/react/lib/utils';
+import { Building2, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useMatch } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { LoadMore } from '@/components/patterns/ListToolbar';
 import { SKELETON_ROWS } from '@/components/patterns/patterns.constants';
@@ -55,12 +51,13 @@ export function NoOrganizationSelected() {
   const { t } = useI18n();
   return (
     <div className="flex h-full items-center justify-center p-8">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>{t('customers.organizations.selectTitle')}</EmptyTitle>
-          <EmptyDescription>{t('customers.organizations.selectLead')}</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <div className="w-full max-w-md">
+        <EmptyState
+          icon={Building2}
+          title={t('customers.organizations.selectTitle')}
+          description={t('customers.organizations.selectLead')}
+        />
+      </div>
     </div>
   );
 }
@@ -75,14 +72,16 @@ function OrganizationList() {
   const invalidSearch = query.error instanceof ApiError && query.error.status === 400;
 
   return (
-    <div className="flex flex-col gap-3 px-4 pt-6 pb-8">
-      <div className="flex flex-col gap-0.5 px-2">
-        <h1 className="text-base font-semibold">{t('customerOrganizations.title')}</h1>
-        <p className="text-xs text-muted-foreground">{t('customers.organizations.lead')}</p>
+    <div className="flex flex-col gap-4 px-3 pt-6 pb-8 lg:pt-8">
+      <div className="flex flex-col gap-1 px-2">
+        <h1 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
+          {t('customerOrganizations.title')}
+        </h1>
+        <p className="text-[13px] text-foreground-secondary">{t('customers.organizations.lead')}</p>
       </div>
       <div className="flex flex-col gap-2 px-2">
         <SearchField
-          className="max-w-none flex-none"
+          className="h-control-md max-w-none flex-none text-sm"
           value={search}
           onValueChange={setSearch}
           placeholder={t('customerOrganizations.search')}
@@ -130,7 +129,7 @@ function OrganizationList() {
           </nav>
           {query.isFetchNextPageError && <ErrorAlert error={query.error} />}
           <div className="flex items-center justify-between gap-3 px-2">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-foreground-secondary">
               {t('customerOrganizations.newestFirst')}
             </p>
             <LoadMore
@@ -141,22 +140,21 @@ function OrganizationList() {
           </div>
         </>
       ) : (
-        <Empty className="py-10">
-          <EmptyHeader>
-            <EmptyTitle>
-              {q
+        <div className="px-2">
+          <EmptyState
+            icon={q || filter !== 'ALL' ? SearchX : Building2}
+            title={
+              q
                 ? t('customerOrganizations.noMatch', { query: q })
                 : filter !== 'ALL'
                   ? t('customers.organizations.noneWithStatus', {
                       status: t(`customers.organizations.filters.${filter}`),
                     })
-                  : t('customers.organizations.emptyTitle')}
-            </EmptyTitle>
-            {!q && filter === 'ALL' && (
-              <EmptyDescription>{t('customerOrganizations.none')}</EmptyDescription>
-            )}
-          </EmptyHeader>
-        </Empty>
+                  : t('customers.organizations.emptyTitle')
+            }
+            description={!q && filter === 'ALL' ? t('customerOrganizations.none') : undefined}
+          />
+        </div>
       )}
     </div>
   );
@@ -174,29 +172,31 @@ function OrganizationRow({ organization }: { organization: CustomerOrganization 
       end={false}
       className={({ isActive }) =>
         cn(
-          'focus-ring flex items-center gap-3 rounded-control px-2 py-2 transition-colors hover:bg-muted',
-          isActive && 'bg-muted',
+          'focus-ring flex items-center gap-3 rounded-control px-2 py-2.5 transition-colors',
+          isActive ? 'bg-brand-soft' : 'hover:bg-muted',
         )
       }
     >
-      <Avatar shape="square" className="size-8" aria-hidden="true">
-        <AvatarFallback className="text-xs font-medium">{organizationInitials(ref)}</AvatarFallback>
+      <Avatar shape="square" className="size-8 rounded-md" aria-hidden="true">
+        <AvatarFallback className="text-xs font-semibold">
+          {organizationInitials(ref)}
+        </AvatarFallback>
       </Avatar>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{organizationTitle(t, ref)}</span>
-        <span className="truncate text-xs text-muted-foreground">
+        <span className="truncate text-xs text-foreground-secondary">
           {organizationSubtitle(t, ref)}
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end">
         <span className="text-sm font-medium tabular-nums">
-          {revenue ?? <span className="text-muted-foreground">—</span>}
+          {revenue ?? <span className="text-foreground-secondary">—</span>}
           {!revenue && <span className="sr-only">{t('customers.organizations.noMrr')}</span>}
         </span>
         <span
           className={cn(
             'max-w-32 truncate text-xs',
-            status === 'AT_RISK' ? 'text-warning-foreground' : 'text-muted-foreground',
+            status === 'AT_RISK' ? 'text-warning-foreground' : 'text-foreground-secondary',
           )}
         >
           {status === 'AT_RISK'
