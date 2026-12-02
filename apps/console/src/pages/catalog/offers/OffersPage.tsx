@@ -1,5 +1,6 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { ChevronRight, Layers, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -10,20 +11,23 @@ import { ListToolbar } from '@/components/patterns/ListToolbar';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
+import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
-import { ActiveBadge, Code } from '../CatalogParts';
+import { KeyText, NameCell, StatusCards } from '../CatalogParts';
 import {
   ALL_GROUPS,
   ALL_KINDS,
   INITIAL_OFFER_FILTERS,
   NO_GROUP,
+  OFFER_KIND_ICONS,
   OFFER_KINDS,
   OFFER_STATUS_FILTERS,
 } from '../catalog.constants';
 import { useGroups, useOffers } from '../catalog.queries';
-import { activePriceCount, filterOffers, offerLocales } from '../catalog.rules';
+import { filterOffers, offerPricing, offerStatusCounts } from '../catalog.rules';
+import { useCatalogFormat } from '../catalog.format';
 import type { CatalogOffer, OfferFilters } from '../catalog.types';
 import { OfferSheet } from './OfferSheet';
 
@@ -32,7 +36,7 @@ import { OfferSheet } from './OfferSheet';
 // whole catalog at once, so the filters apply here. `creating`: the New offer sheet is open over
 // the list (its own address), for owners and admins.
 export function OffersPage({ creating = false }: { creating?: boolean }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const can = useCan('write');
   const navigate = useNavigate();
   const offers = useOffers();
@@ -42,6 +46,7 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
   const set = (patch: Partial<OfferFilters>) => setFilters((current) => ({ ...current, ...patch }));
   const groupName = (key: string) => groups.data?.find((one) => one.key === key)?.name ?? key;
   const hasOffers = Boolean(offers.data?.length);
+  const counts = useMemo(() => offerStatusCounts(offers.data ?? []), [offers.data]);
 
   const add = can ? (
     <Button asChild>
@@ -57,26 +62,40 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
       id: 'offer',
       header: t('offers.offer'),
       cell: (offer) => (
-        <div className="flex min-w-0 flex-col items-start gap-1">
-          <Link
-            to={routePath('offer', { offer: offer.key })}
-            className="font-medium break-words hover:underline"
-            aria-label={t('offers.openNamed', { name: offer.name })}
-          >
-            {offer.name}
-          </Link>
-          <Code>{offer.key}</Code>
-        </div>
+        <NameCell
+          icon={OFFER_KIND_ICONS[offer.kind]}
+          name={
+            <>
+              <Link
+                to={routePath('offer', { offer: offer.key })}
+                className="hover:underline"
+                aria-label={t('offers.openNamed', { name: offer.name })}
+              >
+                {offer.name}
+              </Link>
+              {!offer.active && <StatusBadge tone="neutral">{t('offers.inactive')}</StatusBadge>}
+            </>
+          }
+          meta={
+            <>
+              <KeyText>{offer.key}</KeyText>
+              <span aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">{t(`offers.kinds.${offer.kind}`)}</span>
+            </>
+          }
+        />
       ),
     },
     {
-      id: 'kind',
-      header: t('offers.kind'),
-      cell: (offer) => <StatusBadge tone="neutral">{t(`offers.kinds.${offer.kind}`)}</StatusBadge>,
+      id: 'pricing',
+      header: t('offers.pricing'),
+      className: 'whitespace-nowrap',
+      cell: (offer) => <PricingCell offer={offer} />,
     },
     {
       id: 'group',
       header: t('offers.group'),
+      className: 'hidden md:table-cell',
       cell: (offer) =>
         offer.group ? (
           <span title={offer.group}>{groupName(offer.group)}</span>
@@ -86,45 +105,21 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
     },
     {
       id: 'revision',
-      header: t('offers.revision'),
-      cell: (offer) => (
-        <span className="tabular-nums">
-          {t('offers.revisionNumber', { number: offer.currentRevision })}
-        </span>
-      ),
+      header: t('offers.revisionShort'),
+      className: 'hidden lg:table-cell whitespace-nowrap tabular-nums',
+      cell: (offer) => t('offers.revisionNumber', { number: offer.currentRevision }),
     },
     {
-      id: 'prices',
-      header: t('offers.activePrices'),
-      numeric: true,
-      cell: (offer) => {
-        const count = activePriceCount(offer);
-        return <span className={count ? undefined : 'text-foreground-secondary'}>{count}</span>;
-      },
+      id: 'created',
+      header: t('offers.created'),
+      className: 'hidden sm:table-cell whitespace-nowrap tabular-nums text-foreground-secondary',
+      cell: (offer) => formatDate(locale, offer.createdAt),
     },
     {
-      id: 'translations',
-      header: t('offers.translations'),
-      cell: (offer) =>
-        offerLocales(offer).length ? (
-          <span className="flex flex-wrap gap-1">
-            {offerLocales(offer).map((code) => (
-              <Code key={code}>{code}</Code>
-            ))}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        ),
-    },
-    {
-      id: 'status',
-      header: t('offers.status'),
-      cell: (offer) => (
-        <ActiveBadge
-          active={offer.active}
-          label={t(offer.active ? 'offers.active' : 'offers.inactive')}
-        />
-      ),
+      id: 'updated',
+      header: t('offers.updated'),
+      className: 'hidden lg:table-cell whitespace-nowrap tabular-nums text-foreground-secondary',
+      cell: (offer) => formatDate(locale, offer.updatedAt ?? offer.createdAt),
     },
     {
       id: 'open',
@@ -148,7 +143,26 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
           action={add}
         />
       ) : (
-        <>
+        <div className="flex flex-col gap-4">
+          {offers.isPending && (
+            <div className="grid grid-cols-3 gap-2 sm:gap-3" aria-hidden="true">
+              {OFFER_STATUS_FILTERS.map((status) => (
+                <Skeleton key={status} className="h-[62px] rounded-card sm:h-[70px]" />
+              ))}
+            </div>
+          )}
+          {hasOffers && offers.data && (
+            <StatusCards
+              label={t('offers.status')}
+              value={filters.status}
+              onChange={(status) => set({ status })}
+              items={OFFER_STATUS_FILTERS.map((status) => ({
+                value: status,
+                label: t(`offers.statusCards.${status}`),
+                count: counts[status],
+              }))}
+            />
+          )}
           {hasOffers && (
             <ListToolbar
               search={filters.search}
@@ -188,18 +202,6 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
                   {t('offers.filters.noGroup')}
                 </NativeSelectOption>
               </NativeSelect>
-              <NativeSelect
-                className="w-full sm:w-44"
-                value={filters.status}
-                aria-label={t('offers.status')}
-                onChange={(event) => set({ status: event.target.value as OfferFilters['status'] })}
-              >
-                {OFFER_STATUS_FILTERS.map((status) => (
-                  <NativeSelectOption key={status} value={status}>
-                    {t(`offers.filters.statuses.${status}`)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
               <p
                 className="ml-auto text-[13px] text-foreground-secondary tabular-nums"
                 role="status"
@@ -216,7 +218,7 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
             loading={offers.isPending}
             empty={{ title: t('offers.noMatch') }}
           />
-        </>
+        </div>
       )}
       <OfferSheet
         key={String(creating)}
@@ -226,5 +228,24 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
         groups={groups.data ?? []}
       />
     </Page>
+  );
+}
+
+// Stripe's Pricing column: the one active price and its cadence under it, « 2 prices », or none.
+function PricingCell({ offer }: { offer: CatalogOffer }) {
+  const { t } = useI18n();
+  const format = useCatalogFormat();
+  const pricing = offerPricing(offer);
+  if (pricing.kind === 'none') {
+    return <span className="text-foreground-secondary">{t('offers.noPrice')}</span>;
+  }
+  if (pricing.kind === 'many') {
+    return <span className="tabular-nums">{t('offers.priceCount', pricing.count)}</span>;
+  }
+  return (
+    <span className="flex flex-col">
+      <span className="tabular-nums">{format.amount(pricing.price)}</span>
+      <span className="text-[13px] text-foreground-secondary">{format.cadence(pricing.price)}</span>
+    </span>
   );
 }

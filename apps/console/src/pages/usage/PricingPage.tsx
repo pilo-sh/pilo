@@ -1,4 +1,5 @@
 import { Button } from '@shadcnstack/react/components/button';
+import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { Coins, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -27,7 +28,14 @@ export function PricingPage() {
       description={t('pricing.lead')}
       actions={can && current ? <EditRulesLink label={t('pricing.edit')} /> : undefined}
     >
-      <QueryState query={versions}>
+      <QueryState
+        query={versions}
+        loading={
+          <Section title={<Skeleton className="h-5 w-48" />}>
+            <RulesTable rules={undefined} />
+          </Section>
+        }
+      >
         {(list) => {
           const [inForce, ...earlier] = list;
           if (!inForce) {

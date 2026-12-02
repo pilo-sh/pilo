@@ -9,7 +9,8 @@
       "kind": "Type",
       "revision": "Révision en cours",
       "created": "Création",
-      "noGroup": "Aucun groupe"
+      "noGroup": "Aucun groupe",
+      "updated": "Modification"
     }
   },
   "offerDelete": {
@@ -20,5 +21,18 @@
   "translationDelete": {
     "title": "Retirer la traduction en {language} ?",
     "lead": "{name}, révision {number}. Les clients qui lisent cette langue voient alors le nom interne."
+  },
+  "offers": {
+    "pricing": "Tarif",
+    "revisionShort": "Révision",
+    "created": "Créée",
+    "updated": "Modifiée",
+    "noPrice": "Aucun prix actif",
+    "priceCount": "Aucun prix | {count} prix | {count} prix",
+    "statusCards": {
+      "all": "Toutes",
+      "active": "Actives",
+      "inactive": "Inactives"
+    }
   }
 }

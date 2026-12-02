@@ -9,7 +9,8 @@
       "kind": "Kind",
       "revision": "Current revision",
       "created": "Created",
-      "noGroup": "No group"
+      "noGroup": "No group",
+      "updated": "Updated"
     }
   },
   "offerDelete": {
@@ -20,5 +21,18 @@
   "translationDelete": {
     "title": "Remove the {language} translation?",
     "lead": "{name}, revision {number}. Customers reading this language then see the internal name."
+  },
+  "offers": {
+    "pricing": "Pricing",
+    "revisionShort": "Revision",
+    "created": "Created",
+    "updated": "Updated",
+    "noPrice": "No active price",
+    "priceCount": "No prices | {count} price | {count} prices",
+    "statusCards": {
+      "all": "All",
+      "active": "Active",
+      "inactive": "Inactive"
+    }
   }
 }

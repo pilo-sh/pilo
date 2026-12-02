@@ -21,7 +21,8 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
-import { ActiveBadge, Code } from '../CatalogParts';
+import { ActiveBadge, Code, ObjectTile } from '../CatalogParts';
+import { OFFER_KIND_ICONS } from '../catalog.constants';
 import { useDeleteOffer, useGroups, useOffer, useUpdateOffer } from '../catalog.queries';
 import { activePriceCount, offerLocales } from '../catalog.rules';
 import type { CatalogOffer, OfferSheetName, OfferTab } from '../catalog.types';
@@ -89,9 +90,11 @@ function OfferView({
       id: 'group',
       label: t('offer.group'),
       value: offer.group ? (
-        <span className="flex flex-col items-start gap-1">
-          {group && <span>{group.name}</span>}
-          <Code>{offer.group}</Code>
+        <span className="flex flex-col items-start gap-0.5">
+          <span>{group?.name ?? offer.group}</span>
+          {group && (
+            <span className="font-mono text-xs text-foreground-secondary">{offer.group}</span>
+          )}
         </span>
       ) : (
         <span className="text-foreground-secondary">{t('offer.details.noGroup')}</span>
@@ -111,11 +114,25 @@ function OfferView({
       label: t('offer.details.created'),
       value: <span className="tabular-nums">{formatDate(locale, offer.createdAt)}</span>,
     },
+    ...(offer.updatedAt
+      ? [
+          {
+            id: 'updated',
+            label: t('offer.details.updated'),
+            value: <span className="tabular-nums">{formatDate(locale, offer.updatedAt)}</span>,
+          },
+        ]
+      : []),
   ];
 
   return (
     <Page
-      title={offer.name}
+      title={
+        <span className="flex min-w-0 items-center gap-3">
+          <ObjectTile icon={OFFER_KIND_ICONS[offer.kind]} size="lg" />
+          <span className="min-w-0 break-words">{offer.name}</span>
+        </span>
+      }
       description={offer.active ? undefined : t('offer.inactiveLead')}
       badges={
         <>

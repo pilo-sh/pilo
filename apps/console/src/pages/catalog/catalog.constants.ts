@@ -1,3 +1,5 @@
+import { Package, PackagePlus, Wrench } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type {
   AllocationCadence,
   AllocationExpiration,
@@ -38,6 +40,12 @@ export const REVISION_QUERY_PARAM = 'revision';
 
 // The kinds of offer, in the design's order (libs/domains/catalog, OFFER_KINDS).
 export const OFFER_KINDS: readonly OfferKind[] = ['plan', 'add_on', 'service'];
+// The tile an offer's kind shows beside its name.
+export const OFFER_KIND_ICONS: Readonly<Record<OfferKind, LucideIcon>> = {
+  plan: Package,
+  add_on: PackagePlus,
+  service: Wrench,
+};
 export const OFFER_STATUS_FILTERS: readonly OfferStatusFilter[] = ['all', 'active', 'inactive'];
 // The group filter's values beside a group key: every offer, or the offers in no group.
 export const ALL_GROUPS = '*';

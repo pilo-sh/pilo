@@ -11,7 +11,7 @@ import { PageTabs } from '@/components/patterns/PageTabs';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
-import { ActiveBadge, Code } from '../CatalogParts';
+import { ActiveBadge, Code, KeyText, NameCell } from '../CatalogParts';
 import { MARKET_COUNTRIES_SHOWN } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
 import { useMarkets } from '../catalog.queries';
@@ -52,10 +52,7 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
       id: 'market',
       header: t('markets.market'),
       cell: (market) => (
-        <div className="flex min-w-0 flex-col items-start gap-1">
-          <span className="font-medium break-words">{market.name}</span>
-          <Code>{market.key}</Code>
-        </div>
+        <NameCell icon={Globe} name={market.name} meta={<KeyText>{market.key}</KeyText>} />
       ),
     },
     {
@@ -85,7 +82,11 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
     {
       id: 'currency',
       header: t('markets.currency'),
-      cell: (market) => <Code>{market.currency}</Code>,
+      cell: (market) => (
+        <span className="font-mono text-[13px]" title={market.currency}>
+          {market.currency}
+        </span>
+      ),
     },
     {
       id: 'status',

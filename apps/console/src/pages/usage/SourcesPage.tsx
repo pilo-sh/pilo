@@ -11,7 +11,7 @@ import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { SourceKeyChip } from './SourceKeyChip';
 import { SourceSheet } from './SourceSheet';
-import { Code } from './UsageParts';
+import { NameCell } from './UsageParts';
 import { useApiKeys, useSources } from './usage.queries';
 import { sourceKeys } from './usage.rules';
 import type { UsageSource } from './usage.types';
@@ -70,12 +70,13 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
               {
                 id: 'source',
                 header: t('sources.source'),
-                className: 'w-56',
+                className: 'w-64',
                 cell: (source) => (
-                  <div className="flex min-w-0 flex-col items-start gap-1">
-                    <span className="font-medium break-words">{source.displayName}</span>
-                    <Code>{source.key}</Code>
-                  </div>
+                  <NameCell
+                    icon={Server}
+                    name={source.displayName}
+                    meta={<span className="font-mono text-xs">{source.key}</span>}
+                  />
                 ),
               },
               {

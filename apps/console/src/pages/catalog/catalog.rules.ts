@@ -17,6 +17,8 @@ import type {
   CoveragePrice,
   DefaultOfferChoice,
   OfferFilters,
+  OfferPricing,
+  OfferStatusCounts,
   PriceSection,
 } from './catalog.types';
 
@@ -33,6 +35,22 @@ export function offerLocales(offer: CatalogOffer): string[] {
 
 export function activePriceCount(offer: CatalogOffer): number {
   return offer.prices.filter((price) => price.active).length;
+}
+
+// The offers' Pricing column: the one active price, or how many there are.
+export function offerPricing(offer: CatalogOffer): OfferPricing {
+  const active = offer.prices.filter((price) => price.active);
+  const [only] = active;
+  if (!only) return { kind: 'none' };
+  return active.length === 1
+    ? { kind: 'one', price: only }
+    : { kind: 'many', count: active.length };
+}
+
+// The status strip's counts: every offer, the active ones, the others.
+export function offerStatusCounts(offers: readonly CatalogOffer[]): OfferStatusCounts {
+  const active = offers.filter((offer) => offer.active).length;
+  return { all: offers.length, active, inactive: offers.length - active };
 }
 
 // The offers the filters keep: the search in the name or the key, then kind, group, status.

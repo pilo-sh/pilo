@@ -5,8 +5,8 @@ import { compareRules, formatCredits, ruleTarget, sortedDimensions } from './usa
 import type { PricingRule } from './usage.types';
 
 // A pricing version's rules, read only: the meter, its conditions (« Any event » without), the
-// credits per unit and the priority.
-export function RulesTable({ rules }: { rules: readonly PricingRule[] }) {
+// credits per unit and the priority. Without rules yet, the same table as skeleton rows.
+export function RulesTable({ rules }: { rules: readonly PricingRule[] | undefined }) {
   const { t, locale } = useI18n();
   return (
     <DataTable<PricingRule>
@@ -20,7 +20,7 @@ export function RulesTable({ rules }: { rules: readonly PricingRule[] }) {
         {
           id: 'when',
           header: t('pricing.when'),
-          className: 'whitespace-normal',
+          className: 'min-w-40 whitespace-normal',
           cell: (rule) => <Conditions dimensions={rule.dimensions} />,
         },
         {
@@ -38,7 +38,7 @@ export function RulesTable({ rules }: { rules: readonly PricingRule[] }) {
           cell: (rule) => rule.priority,
         },
       ]}
-      rows={rules.toSorted(compareRules)}
+      rows={rules?.toSorted(compareRules)}
       rowKey={ruleTarget}
       empty={{ title: t('pricing.noRule') }}
     />
@@ -50,7 +50,11 @@ export function Conditions({ dimensions }: { dimensions: Record<string, string> 
   const { t } = useI18n();
   const entries = sortedDimensions(dimensions);
   if (!entries.length) {
-    return <span className="text-[13px] text-foreground-secondary">{t('pricing.anyEvent')}</span>;
+    return (
+      <span className="text-[13px] whitespace-nowrap text-foreground-secondary">
+        {t('pricing.anyEvent')}
+      </span>
+    );
   }
   return (
     <ul className="flex flex-wrap gap-1.5">
