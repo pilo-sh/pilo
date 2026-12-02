@@ -19,7 +19,7 @@ export const BILLING_API = {
   prices: '/v1/admin/billing/prices',
   webhookEvents: '/v1/admin/billing/webhook-events',
   settings: '/v1/admin/billing/settings',
-  catalogOffers: '/v1/admin/catalog/offers',
+  catalogProducts: '/v1/admin/catalog/products',
   catalogMarkets: '/v1/admin/catalog/markets',
 } as const;
 
@@ -30,7 +30,7 @@ export const BILLING_QUERY_KEYS = {
   prices: ['billing', 'prices'],
   webhookEvents: ['billing', 'webhook-events'],
   settings: ['billing', 'settings'],
-  catalogOffers: ['billing', 'catalog-offers'],
+  catalogProducts: ['billing', 'catalog-products'],
   catalogMarkets: ['billing', 'catalog-markets'],
 } as const;
 

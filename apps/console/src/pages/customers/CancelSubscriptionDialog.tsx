@@ -28,7 +28,7 @@ export function CancelSubscriptionDialog({
     <ConfirmDialog
       open={subscription !== undefined}
       onOpenChange={(open) => !open && close()}
-      title={t('organizationCommerce.cancel.title', { name: subscription?.offer.name ?? '' })}
+      title={t('organizationCommerce.cancel.title', { name: subscription?.product.name ?? '' })}
       description={t('organizationCommerce.cancel.lead')}
       confirmLabel={t('organizationCommerce.cancel.submit')}
       destructive

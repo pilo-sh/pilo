@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
-import { offerName } from '@/pages/customers/customers.helpers';
+import { productName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
@@ -49,11 +49,11 @@ export function SalesCheckoutsPage() {
       cell: (one) => <OrganizationCell id={one.organization.id} organization={one.organization} />,
     },
     {
-      id: 'offer',
-      header: t('sales.checkouts.columns.offer'),
+      id: 'product',
+      header: t('sales.checkouts.columns.product'),
       cell: (one) => (
         <div className="flex flex-col gap-0.5">
-          <span>{offerName(t, { name: one.offerName }, one.quantity)}</span>
+          <span>{productName(t, { name: one.productName }, one.quantity)}</span>
           <span className="text-xs text-foreground-secondary">
             {t(`sales.checkouts.mode.${one.mode}`)}
           </span>

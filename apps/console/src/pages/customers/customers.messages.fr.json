@@ -104,12 +104,12 @@
         "FREE": "Gratuites",
         "AT_RISK": "À risque"
       },
-      "atRisk": "{offer} · à risque",
+      "atRisk": "{product} · à risque",
       "noMrr": "Aucun revenu récurrent",
       "noneWithStatus": "Aucune organisation n’est dans l’état « {status} ».",
       "listLabel": "Organisations",
       "selectTitle": "Choisissez une organisation",
-      "selectLead": "Ouvrez-en une dans la liste pour voir ses offres, ses crédits et leur historique.",
+      "selectLead": "Ouvrez-en une dans la liste pour voir ses produits, ses crédits et leur historique.",
       "status": {
         "SUBSCRIBED": "Abonnée",
         "AT_RISK": "À risque",
@@ -140,7 +140,7 @@
       "backToList": "Retour aux organisations"
     },
     "commerce": {
-      "subscriptionsEmpty": "Abonnez l’organisation à une offre, ou laissez-la s’abonner par les paiements.",
+      "subscriptionsEmpty": "Abonnez l’organisation à un produit, ou laissez-la s’abonner par les paiements.",
       "purchasesEmpty": "Enregistrez un achat unique payé hors de la console.",
       "allocationsLead": "Crédits donnés par les abonnements et achats en vigueur",
       "actions": "Actions pour {name}",
@@ -151,11 +151,11 @@
       "results": "{count} résultat | {count} résultats"
     },
     "sheet": {
-      "offerRequired": "Choisissez une offre.",
+      "productRequired": "Choisissez un produit.",
       "priceRequired": "Choisissez un prix.",
       "quantityInvalid": "Un nombre entier de 1 à {max}.",
-      "noOffer": "Aucune offre active n’a de prix actif de ce type : ajoutez-en un dans le catalogue d’abord.",
-      "offerFirst": "Choisissez d’abord une offre"
+      "noProduct": "Aucun produit actif n’a de prix actif de ce type : ajoutez-en un dans le catalogue d’abord.",
+      "productFirst": "Choisissez d’abord un produit"
     },
     "credits": {
       "amountInvalid": "Un montant positif, jusqu’à 6 décimales.",

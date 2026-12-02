@@ -13,7 +13,7 @@ import { formatNumber } from '@/lib/format';
 import { OrganizationLine } from './OrganizationLine';
 import { SectionEmpty } from './SectionEmpty';
 import { CHANGE_TIMINGS, QUANTITY_MAX } from './customers.constants';
-import { groupHolder, priceLabel, sellableOffers, sellablePrices } from './customers.helpers';
+import { groupHolder, priceLabel, sellableProducts, sellablePrices } from './customers.helpers';
 import {
   useCatalog,
   useChangeSubscription,
@@ -28,9 +28,9 @@ import type {
   OrganizationCommerce,
 } from './customers.types';
 
-// The sheet over an organization's commerce: subscribe it to an offer at an active recurring
-// price, record a one-time purchase, or change a subscription (offer, price, quantity, and when).
-// The current revision of the offer applies. An offer of a single-offer group the organization
+// The sheet over an organization's commerce: subscribe it to a product at an active recurring
+// price, record a one-time purchase, or change a subscription (product, price, quantity, and when).
+// The current revision of the product applies. A product of a single-product group the organization
 // already holds is refused by the API: the sheet says so first, and offers to change the
 // subscription holding it instead.
 export function CommerceSheet({
@@ -52,26 +52,26 @@ export function CommerceSheet({
 
   const [mode, setMode] = useState(initial.mode);
   const [changing, setChanging] = useState(initial.subscription);
-  const [offerKey, setOfferKey] = useState(initial.subscription?.offer.key ?? '');
+  const [productKey, setProductKey] = useState(initial.subscription?.product.key ?? '');
   const [priceId, setPriceId] = useState(initial.subscription?.price.id ?? '');
   const [quantity, setQuantity] = useState(String(initial.subscription?.quantity ?? 1));
   const [effective, setEffective] = useState<ChangeTiming | ''>('');
   const [refused, setRefused] = useState<readonly string[]>([]);
 
   const mutation = mode === 'subscribe' ? subscribe : mode === 'purchase' ? purchase : change;
-  const offers = catalog.data?.offers ?? [];
-  const choices = sellableOffers(offers, mode);
-  const offer = offers.find((one) => one.key === offerKey);
-  const prices = sellablePrices(offer, mode);
-  // A new offer brings its own prices: the first one, unless the chosen one is among them.
+  const products = catalog.data?.products ?? [];
+  const choices = sellableProducts(products, mode);
+  const product = products.find((one) => one.key === productKey);
+  const prices = sellablePrices(product, mode);
+  // A new product brings its own prices: the first one, unless the chosen one is among them.
   const chosenPrice = prices.some((price) => price.id === priceId)
     ? priceId
     : (prices[0]?.id ?? '');
-  const takesQuantity = offer?.kind === 'add_on';
+  const takesQuantity = product?.kind === 'add_on';
   const holder =
     mode === 'change'
       ? undefined
-      : groupHolder(offer, catalog.data?.groups ?? [], offers, commerce);
+      : groupHolder(product, catalog.data?.groups ?? [], products, commerce);
   const invalid = new Set([...refused, ...invalidFields(mutation.error)]);
   const isInvalid = (field: string) => invalid.has(field) || invalid.has(`${field}Key`);
 
@@ -91,7 +91,7 @@ export function CommerceSheet({
     const typed = quantity.trim();
     const amount = Number(typed);
     const problems = [
-      ...(offer ? [] : ['offer']),
+      ...(product ? [] : ['product']),
       ...(chosenPrice ? [] : ['price']),
       ...(!takesQuantity || (/^\d+$/.test(typed) && amount >= 1 && amount <= QUANTITY_MAX)
         ? []
@@ -100,7 +100,7 @@ export function CommerceSheet({
     setRefused(problems);
     if (problems.length || holder) return;
     const sale: CommerceSaleInput = {
-      offerKey,
+      productKey,
       priceId: chosenPrice,
       ...(takesQuantity ? { quantity: amount } : {}),
     };
@@ -120,7 +120,7 @@ export function CommerceSheet({
       onOpenChange={(open) => !open && onClose()}
       title={
         mode === 'change'
-          ? t('commerceSheet.change.title', { name: changing?.offer.name ?? '' })
+          ? t('commerceSheet.change.title', { name: changing?.product.name ?? '' })
           : t(`commerceSheet.${mode}.title`)
       }
       description={t(`commerceSheet.${mode}.lead`)}
@@ -135,27 +135,27 @@ export function CommerceSheet({
         {() => (
           <>
             {choices.length === 0 && (
-              <SectionEmpty icon={PackageOpen} title={t('customers.sheet.noOffer')} />
+              <SectionEmpty icon={PackageOpen} title={t('customers.sheet.noProduct')} />
             )}
             <FormRow
-              id="commerce-offer"
-              label={t('commerceSheet.offer')}
-              error={isInvalid('offer') ? t('customers.sheet.offerRequired') : undefined}
+              id="commerce-product"
+              label={t('commerceSheet.product')}
+              error={isInvalid('product') ? t('customers.sheet.productRequired') : undefined}
             >
               <NativeSelect
-                id="commerce-offer"
+                id="commerce-product"
                 className="w-full"
-                value={offerKey}
+                value={productKey}
                 disabled={!choices.length}
-                onChange={(event) => setOfferKey(event.target.value)}
-                aria-invalid={isInvalid('offer') || undefined}
+                onChange={(event) => setProductKey(event.target.value)}
+                aria-invalid={isInvalid('product') || undefined}
               >
                 <NativeSelectOption value="" disabled>
-                  {t('commerceSheet.chooseOffer')}
+                  {t('commerceSheet.chooseProduct')}
                 </NativeSelectOption>
                 {choices.map((one) => (
                   <NativeSelectOption key={one.key} value={one.key}>
-                    {t('commerceSheet.offerOption', { name: one.name, key: one.key })}
+                    {t('commerceSheet.productOption', { name: one.name, key: one.key })}
                     {one.group ? ` · ${one.group}` : ''}
                   </NativeSelectOption>
                 ))}
@@ -180,7 +180,7 @@ export function CommerceSheet({
               >
                 {!prices.length && (
                   <NativeSelectOption value="">
-                    {t('customers.sheet.offerFirst')}
+                    {t('customers.sheet.productFirst')}
                   </NativeSelectOption>
                 )}
                 {prices.map((price) => (
@@ -249,7 +249,7 @@ export function CommerceSheet({
                   {holder.subscription
                     ? t('commerceSheet.held.change', {
                         holder: holder.holder,
-                        offer: offer?.name ?? '',
+                        product: product?.name ?? '',
                       })
                     : t('commerceSheet.held.purchase', { holder: holder.holder })}
                   {holder.subscription?.management === 'AUTONOMOUS' && (

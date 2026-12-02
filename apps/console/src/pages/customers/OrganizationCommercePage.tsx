@@ -23,7 +23,7 @@ import {
   cancellable,
   entitlementValue,
   isNotFound,
-  offerName,
+  productName,
   periodLabel,
   priceLabel,
   providerName,
@@ -39,7 +39,7 @@ import type {
   OrganizationCommerce,
 } from './customers.types';
 
-// What an organization has, all offers combined: entitlements, subscriptions, purchases and the
+// What an organization has, all products combined: entitlements, subscriptions, purchases and the
 // allocations in force. Owners and admins subscribe it, record a purchase, change and cancel the
 // console's own subscriptions (billing manages paid ones) and refund purchases.
 export function OrganizationCommercePage() {
@@ -106,18 +106,21 @@ function CommerceContent({
 
   const subscriptionColumns: DataColumn<CustomerSubscription>[] = [
     {
-      id: 'offer',
-      header: t('organizationCommerce.columns.offer'),
+      id: 'product',
+      header: t('organizationCommerce.columns.product'),
       cell: (one) => (
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium">{offerName(t, one.offer, one.quantity)}</span>
+          <span className="font-medium">{productName(t, one.product, one.quantity)}</span>
           <span className="font-mono text-xs whitespace-nowrap text-foreground-secondary">
-            {t('organizationCommerce.keyRevision', { key: one.offer.key, revision: one.revision })}
+            {t('organizationCommerce.keyRevision', {
+              key: one.product.key,
+              revision: one.revision,
+            })}
           </span>
           {one.pendingChange && (
             <span className="text-xs text-foreground-secondary">
               {t('organizationCommerce.pendingChange', {
-                name: offerName(t, one.pendingChange.offer, one.pendingChange.quantity),
+                name: productName(t, one.pendingChange.product, one.pendingChange.quantity),
                 date: formatDate(locale, one.pendingChange.effectiveAt),
               })}
             </span>
@@ -169,7 +172,7 @@ function CommerceContent({
         ) : (
           canWrite && (
             <RowActions
-              label={t('customers.commerce.actions', { name: one.offer.name })}
+              label={t('customers.commerce.actions', { name: one.product.name })}
               actions={[
                 ...(one.status !== 'ended'
                   ? [
@@ -202,9 +205,11 @@ function CommerceContent({
 
   const purchaseColumns: DataColumn<CustomerPurchase>[] = [
     {
-      id: 'offer',
-      header: t('organizationCommerce.columns.offer'),
-      cell: (one) => <span className="font-medium">{offerName(t, one.offer, one.quantity)}</span>,
+      id: 'product',
+      header: t('organizationCommerce.columns.product'),
+      cell: (one) => (
+        <span className="font-medium">{productName(t, one.product, one.quantity)}</span>
+      ),
     },
     {
       id: 'status',
@@ -237,7 +242,7 @@ function CommerceContent({
         ) : (
           canWrite && (
             <RowActions
-              label={t('customers.commerce.actions', { name: one.offer.name })}
+              label={t('customers.commerce.actions', { name: one.product.name })}
               actions={[
                 {
                   id: 'refund',

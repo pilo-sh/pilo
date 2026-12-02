@@ -20,7 +20,7 @@
     "entries": {
       "overview": "Vue d’ensemble",
       "customers": "Clients",
-      "offers": "Offres",
+      "products": "Produits",
       "earlyAccess": "Accès anticipé",
       "contact": "Contact",
       "settings": "Paramètres",
@@ -41,7 +41,7 @@
       "payments": "Paiements",
       "roles": "Rôles et permissions",
       "organizations": "Organisations et projets",
-      "offers": "Offres",
+      "products": "Produits",
       "groups": "Groupes",
       "markets": "Marchés",
       "catalogSettings": "Catalogue",
@@ -79,14 +79,14 @@
         "description": "Inscription ouverte ou liste d’attente, page de réinitialisation, Google ou GitHub.",
         "action": "Ouvrir Connexion"
       },
-      "offer": {
-        "title": "Créer votre première offre",
+      "product": {
+        "title": "Créer votre premier produit",
         "description": "Un plan ou une option, avec ce qu’il donne et son prix.",
-        "action": "Nouvelle offre"
+        "action": "Nouveau produit"
       },
       "payments": {
         "title": "Connecter les paiements",
-        "description": "Facultatif : sans eux, les admins attribuent les offres eux-mêmes.",
+        "description": "Facultatif : sans eux, les admins attribuent les produits eux-mêmes.",
         "action": "Connecter les paiements"
       },
       "apiKey": {
@@ -127,24 +127,24 @@
       "portalPage": "Page de retour du portail de facturation",
       "organizationInvitation": "Page d’invitation à une organisation",
       "projectInvitation": "Page d’invitation à un projet",
-      "firstOffer": "Première offre"
+      "firstProduct": "Premier produit"
     },
     "places": {
       "emails": "Paramètres › E-mails",
       "signIn": "Paramètres › Connexion",
       "payments": "Paramètres › Paiements",
       "organizations": "Organisations et projets",
-      "offers": "Offres"
+      "products": "Produits"
     },
     "provider": "{provider} · {mode}",
     "modes": {
       "PAYMENT_PROCESSOR": "Prestataire de paiement",
       "MERCHANT_OF_RECORD": "Revendeur officiel"
     },
-    "offers": "{count} offre | {count} offres"
+    "products": "{count} produit | {count} produits"
   },
   "counts": {
-    "offers": "Offres",
+    "products": "Produits",
     "groups": "Groupes",
     "markets": "Marchés",
     "meters": "Compteurs",
@@ -232,16 +232,16 @@
     "roleProtected": "Ce rôle intégré ne peut pas être modifié ainsi.",
     "roleInUse": "Des membres ont encore ce rôle : donnez-leur-en un autre d’abord.",
     "roleNameTaken": "Un rôle de ce type porte déjà ce nom.",
-    "offerKeyTaken": "Une offre a déjà cette clé.",
-    "offerGroupNotFound": "Ce groupe n’existe plus.",
-    "offerNotFound": "Cette offre n’existe plus.",
+    "productKeyTaken": "Un produit a déjà cette clé.",
+    "productGroupNotFound": "Ce groupe n’existe plus.",
+    "productNotFound": "Ce produit n’existe plus.",
     "priceCadenceTaken": "Un prix actif a déjà ce marché et ce rythme : retirez-le d’abord.",
     "marketNotFound": "Ce marché n’existe plus.",
     "revisionNotFound": "Cette révision n’existe plus.",
-    "offerInUse": "Cette offre a déjà été vendue : son groupe ne peut plus changer.",
+    "productInUse": "Ce produit a déjà été vendu : son groupe ne peut plus changer.",
     "translationNotFound": "Cette traduction n’existe plus.",
-    "offerGroupKeyTaken": "Un groupe a déjà cette clé.",
-    "offerGroupInUse": "Ce groupe contient des offres : sortez-les d’abord.",
+    "productGroupKeyTaken": "Un groupe a déjà cette clé.",
+    "productGroupInUse": "Ce groupe contient des produits : sortez-les d’abord.",
     "marketKeyTaken": "Un marché a déjà cette clé.",
     "meterKeyTaken": "Un compteur a déjà cette clé.",
     "meterNotFound": "Ce compteur n’existe plus.",
@@ -254,7 +254,7 @@
     "subscriptionEnded": "Cet abonnement est déjà terminé.",
     "subscriptionBillingManaged": "La facturation gère cet abonnement : modifiez-le depuis la facturation.",
     "purchaseNotFound": "Cet achat n’existe plus.",
-    "groupAlreadyActive": "Cette organisation a déjà une offre de ce groupe : changez-la plutôt.",
+    "groupAlreadyActive": "Cette organisation a déjà un produit de ce groupe : changez-le plutôt.",
     "profileTaken": "Ce profil est déjà dans la liste.",
     "profileNotFound": "Ce profil n’est plus dans la liste.",
     "topicTaken": "Ce sujet est déjà dans la liste.",
@@ -374,7 +374,7 @@
       "projects_write": "Créer et modifier les projets, leurs membres et leurs invitations",
       "catalog_read": "Le catalogue public",
       "billing_read": "Droits, abonnements, achats",
-      "billing_manage": "Paiements, portail, changements d'offre, résiliation",
+      "billing_manage": "Paiements, portail, changements de produit, résiliation",
       "usage_read": "Crédits, rapports, réservations",
       "usage_write": "Déclarer la consommation, réserver des crédits"
     },
@@ -734,7 +734,7 @@
   },
   "payments": {
     "title": "Paiements",
-    "lead": "Laissez vos clients payer les offres via votre prestataire de paiement. Sans lui, les abonnements sont attribués par les admins uniquement.",
+    "lead": "Laissez vos clients payer les produits via votre prestataire de paiement. Sans lui, les abonnements sont attribués par les admins uniquement.",
     "tabs": {
       "provider": "Prestataire",
       "prices": "Prix",
@@ -791,7 +791,7 @@
     "prices": {
       "lead": "Liez chaque prix du catalogue à son prix {provider}. Un prix sans lien ne peut pas être payé, mais les admins peuvent toujours l'attribuer.",
       "notConnected": "Connectez d'abord un prestataire de paiement dans l'onglet Prestataire : d'ici là, aucun prix ne peut être payé ni lié.",
-      "offer": "Offre",
+      "product": "Produit",
       "price": "Prix",
       "providerPrice": "Prix {provider}",
       "actions": "Actions",
@@ -821,7 +821,7 @@
         "intervalCount": "nombre d'intervalles",
         "active": "état actif"
       },
-      "empty": "Pas encore de prix au catalogue : créez d'abord les offres et leurs prix.",
+      "empty": "Pas encore de prix au catalogue : créez d'abord les produits et leurs prix.",
       "note": "Le prix {provider} doit correspondre au prix du catalogue : type, devise, montant, intervalle et état actif. Créez-le d'abord dans {provider}."
     },
     "webhooks": {
@@ -913,7 +913,7 @@
       "action": "Déconnecter",
       "title": "Déconnecter {provider} ?",
       "stops": "Les nouveaux paiements s'arrêtent : les checkouts sont refusés jusqu'à ce que {provider} soit reconnecté.",
-      "keeps": "Les clients qui paient déjà gardent leur abonnement sur ce compte {provider}. Renouvellements, changements d'offre, annulations et portail client continuent de fonctionner : la clé et l'endpoint du webhook restent.",
+      "keeps": "Les clients qui paient déjà gardent leur abonnement sur ce compte {provider}. Renouvellements, changements de produit, annulations et portail client continuent de fonctionner : la clé et l'endpoint du webhook restent.",
       "cancel": "Annuler",
       "submit": "Déconnecter"
     },
@@ -1085,13 +1085,13 @@
     "save": "Enregistrer",
     "saved": "Enregistré."
   },
-  "offers": {
-    "title": "Offres",
-    "lead": "Ce que vos clients peuvent acheter. Une révision fixe ce qu’une offre donne ; les prix s’ajoutent à côté.",
-    "add": "Nouvelle offre",
+  "products": {
+    "title": "Produits",
+    "lead": "Ce que vos clients peuvent acheter. Une révision fixe ce qu’un produit donne ; les prix s’ajoutent à côté.",
+    "add": "Nouveau produit",
     "empty": {
-      "title": "Aucune offre pour l’instant",
-      "lead": "Une nouvelle instance démarre vide. Créez une première offre, puis ajoutez ses prix. Les groupes et les marchés sont facultatifs."
+      "title": "Aucun produit pour l’instant",
+      "lead": "Une nouvelle instance démarre vide. Créez un premier produit, puis ajoutez ses prix. Les groupes et les marchés sont facultatifs."
     },
     "filters": {
       "search": "Rechercher par nom ou clé",
@@ -1100,13 +1100,13 @@
       "noGroup": "Sans groupe",
       "statuses": {
         "all": "Tous les statuts",
-        "active": "Active",
-        "inactive": "Inactive"
+        "active": "Actif",
+        "inactive": "Inactif"
       }
     },
-    "count": "Aucune offre | {count} offre | {count} offres",
-    "noMatch": "Aucune offre ne correspond à ces filtres.",
-    "offer": "Offre",
+    "count": "Aucun produit | {count} produit | {count} produits",
+    "noMatch": "Aucun produit ne correspond à ces filtres.",
+    "product": "Produit",
     "kind": "Type",
     "group": "Groupe",
     "revision": "Révision en cours",
@@ -1121,12 +1121,12 @@
       "add_on": "Option",
       "service": "Service"
     },
-    "active": "Active",
-    "inactive": "Inactive"
+    "active": "Actif",
+    "inactive": "Inactif"
   },
-  "offerNew": {
-    "title": "Nouvelle offre",
-    "lead": "L’offre est en ligne dès sa création. Les prix s’ajoutent ensuite, sur l’offre.",
+  "productNew": {
+    "title": "Nouveau produit",
+    "lead": "Le produit est en ligne dès sa création. Les prix s’ajoutent ensuite, sur le produit.",
     "close": "Fermer",
     "key": "Clé",
     "keyHint": "Lettres, chiffres, . _ - . Elle ne change plus ensuite.",
@@ -1135,15 +1135,15 @@
     "kind": "Type",
     "kindHint": "Descriptif seulement. Il ne change plus ensuite.",
     "group": "Groupe",
-    "groupHint": "Modifiable seulement tant que l’offre n’a jamais été vendue.",
+    "groupHint": "Modifiable seulement tant que le produit n’a jamais été vendu.",
     "noGroup": "Sans groupe",
     "selections": {
-      "SINGLE": "{name} · une offre à la fois",
-      "MULTIPLE": "{name} · plusieurs offres"
+      "SINGLE": "{name} · un produit à la fois",
+      "MULTIPLE": "{name} · plusieurs produits"
     },
     "entitlements": {
       "title": "Droits",
-      "lead": "Ce que l’offre donne. Fixés dans la révision 1 : les changer ensuite publie une nouvelle révision.",
+      "lead": "Ce que le produit donne. Fixés dans la révision 1 : les changer ensuite publie une nouvelle révision.",
       "row": "Droit {number}",
       "key": "Clé du droit",
       "keyPlaceholder": "projects.max",
@@ -1190,15 +1190,15 @@
     },
     "grantsInvalid": "Vérifiez les lignes marquées : une clé en minuscules, utilisée une fois ; un nombre entier ; credits ou meter:clé, une fois par rythme ; des crédits uniques ne finissent pas avec une période.",
     "cancel": "Annuler",
-    "create": "Créer l’offre"
+    "create": "Créer le produit"
   },
-  "offer": {
+  "product": {
     "group": "Groupe",
     "currentRevision": "Révision en cours {number}",
-    "created": "Créée le {date}",
+    "created": "Créé le {date}",
     "deactivate": "Désactiver",
     "activate": "Proposer à nouveau",
-    "inactiveLead": "Plus proposée aux nouveaux clients. Les clients actuels la gardent.",
+    "inactiveLead": "Plus proposé aux nouveaux clients. Les clients actuels le gardent.",
     "tabs": {
       "revisions": "Révisions",
       "prices": "Prix",
@@ -1216,7 +1216,7 @@
     "revisions": {
       "current": "Révision {number} · en cours",
       "earlierTitle": "Révision {number}",
-      "lead": "Ce que reçoivent les nouveaux clients. Une révision ne change jamais : pour changer ce que l’offre donne, publiez-en une nouvelle.",
+      "lead": "Ce que reçoivent les nouveaux clients. Une révision ne change jamais : pour changer ce que le produit donne, publiez-en une nouvelle.",
       "backToCurrent": "Revenir à la révision {number}",
       "earlier": "Révisions précédentes",
       "earlierLead": "Leurs clients les gardent jusqu’à ce qu’ils soient déplacés vers la révision en cours.",
@@ -1234,7 +1234,7 @@
     "prices": {
       "title": "Prix",
       "lead": "Un prix ne change jamais : ajoutez le nouveau, puis retirez l’ancien. Un seul prix actif par marché et par rythme.",
-      "empty": "Aucun prix pour l’instant : l’offre ne peut pas être achetée sans prix.",
+      "empty": "Aucun prix pour l’instant : le produit ne peut pas être acheté sans prix.",
       "default": "Prix par défaut",
       "defaultLead": "Utilisé là où aucun prix de marché n’existe, si sa devise correspond",
       "cadence": "Rythme",
@@ -1312,7 +1312,7 @@
     "title": "Publier la révision {number}",
     "lead": "{name}. Elle part de ce que donne la révision {current}. Les nouveaux clients la reçoivent aussitôt ; les clients actuels gardent la leur jusqu’à ce que vous les déplaciez.",
     "close": "Fermer",
-    "entitlementsLead": "Ce que l’offre donne à partir de cette révision.",
+    "entitlementsLead": "Ce que le produit donne à partir de cette révision.",
     "copy": "Copier les traductions de la révision {number}",
     "notCopied": "La révision est publiée, mais {count} traduction n’a pas été copiée : ajoutez-la dans l’onglet Traductions. | La révision est publiée, mais {count} traduction n’a pas été copiée : ajoutez-la dans l’onglet Traductions. | La révision est publiée, mais {count} traductions n’ont pas été copiées : ajoutez-les dans l’onglet Traductions.",
     "cancel": "Annuler",
@@ -1341,9 +1341,9 @@
     "subscriptions": "{count} abonnement | {count} abonnement | {count} abonnements",
     "purchases": "{count} achat | {count} achat | {count} achats"
   },
-  "offerEdit": {
+  "productEdit": {
     "title": "Modifier {name}",
-    "lead": "La clé et le type ne changent jamais. Pour changer ce que l’offre donne, publiez une nouvelle révision.",
+    "lead": "La clé et le type ne changent jamais. Pour changer ce que le produit donne, publiez une nouvelle révision.",
     "close": "Fermer",
     "cancel": "Annuler",
     "save": "Enregistrer"
@@ -1365,36 +1365,36 @@
   },
   "groups": {
     "title": "Groupes",
-    "lead": "Des offres qui vont ensemble. Dans un groupe à une offre à la fois, une organisation n’a qu’une offre active : en acheter une autre la remplace.",
+    "lead": "Des produits qui vont ensemble. Dans un groupe à un produit à la fois, une organisation n’a qu’un produit actif : en acheter un autre le remplace.",
     "add": "Nouveau groupe",
     "empty": {
       "title": "Aucun groupe pour l’instant",
-      "lead": "Un groupe réunit des offres : une à la fois pour les formules, plusieurs pour les options et services."
+      "lead": "Un groupe réunit des produits : un à la fois pour les formules, plusieurs pour les options et services."
     },
     "group": "Groupe",
     "selection": "Sélection",
-    "offers": "Offres",
-    "defaultOffer": "Offre par défaut",
+    "products": "Produits",
+    "defaultProduct": "Produit par défaut",
     "actions": "Actions",
     "selections": {
-      "SINGLE": "Une à la fois",
+      "SINGLE": "Un à la fois",
       "MULTIPLE": "Plusieurs"
     },
     "selectionsLower": {
-      "SINGLE": "une offre à la fois",
-      "MULTIPLE": "plusieurs offres"
+      "SINGLE": "un produit à la fois",
+      "MULTIPLE": "plusieurs produits"
     },
-    "noOffer": "Aucune offre pour l’instant",
-    "singleOnly": "Seulement pour les groupes à une offre à la fois",
+    "noProduct": "Aucun produit pour l’instant",
+    "singleOnly": "Seulement pour les groupes à un produit à la fois",
     "edit": "Modifier",
     "editNamed": "Modifier {name}",
     "delete": "Supprimer",
     "deleteNamed": "Supprimer {name}",
-    "foot": "Une offre rejoint un groupe depuis sa fiche. Un groupe ne se supprime que vide ; sa sélection ne change pas."
+    "foot": "Un produit rejoint un groupe depuis sa fiche. Un groupe ne se supprime que vide ; sa sélection ne change pas."
   },
   "groupSheet": {
     "newTitle": "Nouveau groupe",
-    "newLead": "Les offres le rejoignent depuis leur fiche.",
+    "newLead": "Les produits le rejoignent depuis leur fiche.",
     "editLead": "{key} · {selection}. La clé et la sélection ne changent pas.",
     "close": "Fermer",
     "key": "Clé",
@@ -1402,14 +1402,14 @@
     "keyHint": "En minuscules. Elle ne change plus ensuite.",
     "selection": "Sélection",
     "selectionLeads": {
-      "SINGLE": "Une organisation a une seule offre active du groupe. En acheter une autre la remplace. Convient aux formules.",
-      "MULTIPLE": "Les offres du groupe se cumulent. Convient aux options et services."
+      "SINGLE": "Une organisation a un seul produit actif du groupe. En acheter un autre le remplace. Convient aux formules.",
+      "MULTIPLE": "Les produits du groupe se cumulent. Convient aux options et services."
     },
     "selectionHint": "Elle ne change plus ensuite.",
-    "defaultLater": "L’offre par défaut se choisit ensuite, parmi celles du groupe, dès qu’une a un prix récurrent.",
-    "defaultHint": "L’offre qu’une organisation reçoit quand elle n’a aucune offre du groupe. Un prix récurrent d’une offre du groupe.",
-    "noChoice": "Aucune offre du groupe n’a encore de prix récurrent.",
-    "noDefault": "Pas d’offre par défaut",
+    "defaultLater": "Le produit par défaut se choisit ensuite, parmi ceux du groupe, dès que l’un d’eux a un prix récurrent.",
+    "defaultHint": "Le produit qu’une organisation reçoit quand elle n’a aucun produit du groupe. Un prix récurrent d’un produit du groupe.",
+    "noChoice": "Aucun produit du groupe n’a encore de prix récurrent.",
+    "noDefault": "Pas de produit par défaut",
     "cancel": "Annuler",
     "create": "Créer le groupe",
     "save": "Enregistrer"
@@ -1467,9 +1467,9 @@
     "save": "Enregistrer"
   },
   "coverage": {
-    "lead": "Quelles offres s’achètent dans chaque marché, et à quel prix. Un marché sans prix propre utilise le prix par défaut, dans sa devise seulement.",
-    "noOffer": "Aucune offre active pour l’instant.",
-    "offer": "Offre",
+    "lead": "Quels produits s’achètent dans chaque marché, et à quel prix. Un marché sans prix propre utilise le prix par défaut, dans sa devise seulement.",
+    "noProduct": "Aucun produit actif pour l’instant.",
+    "product": "Produit",
     "default": "Par défaut",
     "allCountries": "Tous les pays",
     "inactive": "inactif",
@@ -1477,19 +1477,19 @@
     "usesDefault": "Utilise le prix par défaut",
     "restDefault": "et le prix par défaut {prices}",
     "notPayable": "Non payable",
-    "foot": "« Non payable » : aucun prix du prestataire de paiement n’est lié (Réglages › Paiements › Prix) ; un admin peut quand même l’attribuer. Cliquez sur une cellule pour ouvrir les prix de l’offre."
+    "foot": "« Non payable » : aucun prix du prestataire de paiement n’est lié (Réglages › Paiements › Prix) ; un admin peut quand même l’attribuer. Cliquez sur une cellule pour ouvrir les prix du produit."
   },
   "catalogSettings": {
     "title": "Réglages du catalogue",
     "lead": "Les règles qui s’appliquent à tout le catalogue.",
     "primary": {
-      "title": "Offre principale",
-      "lead": "Le groupe dont l’offre active est l’offre principale de chaque organisation, affichée en premier dans Clients.",
-      "none": "Aucune offre principale"
+      "title": "Produit principal",
+      "lead": "Le groupe dont le produit actif est le produit principal de chaque organisation, affiché en premier dans Clients.",
+      "none": "Aucun produit principal"
     },
     "languages": {
       "title": "Langues",
-      "lead": "Les langues dans lesquelles les offres peuvent être traduites. Vide : toutes les langues sont acceptées.",
+      "lead": "Les langues dans lesquelles les produits peuvent être traduits. Vide : toutes les langues sont acceptées.",
       "supported": "Prises en charge",
       "any": "Toutes les langues",
       "add": "Ajouter une langue",
@@ -1500,8 +1500,8 @@
       "defaultOutside": "{language} est la langue par défaut mais n’est plus prise en charge : choisissez une autre langue par défaut, ou remettez-la."
     },
     "changes": {
-      "title": "Changements d’offre",
-      "lead": "Quand un changement d’offre prend effet, sauf si la demande dit autrement.",
+      "title": "Changements de produit",
+      "lead": "Quand un changement de produit prend effet, sauf si la demande dit autrement.",
       "upgrades": "Montées en gamme",
       "downgrades": "Descentes en gamme"
     },
@@ -1749,9 +1749,9 @@
   },
   "customerOrganizations": {
     "title": "Organisations",
-    "lead": "Toutes les organisations de votre produit, les plus récentes d’abord. Ouvrez-en une pour voir ses offres, ses crédits et leur historique.",
-    "noPrimaryOffer": "Aucune offre principale",
-    "primaryOffer": "Offre principale",
+    "lead": "Toutes les organisations de votre produit, les plus récentes d’abord. Ouvrez-en une pour voir ses produits, ses crédits et leur historique.",
+    "noPrimaryProduct": "Aucun produit principal",
+    "primaryProduct": "Produit principal",
     "primaryOrigin": {
       "subscription": "{name} · révision {revision} · par un abonnement",
       "purchase": "{name} · révision {revision} · par un achat"
@@ -1777,7 +1777,7 @@
   "organizationCommerce": {
     "entitlements": {
       "title": "Droits",
-      "lead": "Ce que l’organisation peut faire maintenant, toutes offres confondues",
+      "lead": "Ce que l’organisation peut faire maintenant, tous produits confondus",
       "none": "Aucun droit."
     },
     "subscriptions": {
@@ -1793,7 +1793,7 @@
       "none": "Aucune allocation en cours."
     },
     "columns": {
-      "offer": "Offre",
+      "product": "Produit",
       "price": "Prix",
       "period": "Période en cours",
       "status": "Statut",
@@ -1858,28 +1858,28 @@
   "commerceSheet": {
     "close": "Fermer",
     "cancel": "Annuler",
-    "offer": "Offre",
-    "chooseOffer": "Choisissez une offre",
-    "offerOption": "{name} ({key})",
+    "product": "Produit",
+    "chooseProduct": "Choisissez un produit",
+    "productOption": "{name} ({key})",
     "price": "Prix",
     "defaultMarket": "Par défaut",
     "quantity": "Quantité",
     "quantityHint": "Pour les add-ons. De 1 à {max}.",
     "subscribe": {
       "title": "Abonner",
-      "lead": "Utilise la révision en cours de l’offre.",
-      "priceHint": "Prix récurrents actifs de cette offre.",
+      "lead": "Utilise la révision en cours du produit.",
+      "priceHint": "Prix récurrents actifs de ce produit.",
       "submit": "Abonner"
     },
     "purchase": {
       "title": "Enregistrer un achat",
-      "lead": "Un achat unique, réglé hors de la console : il donne l’offre sans fin. Utilise la révision en cours de l’offre.",
-      "priceHint": "Prix uniques actifs de cette offre.",
+      "lead": "Un achat unique, réglé hors de la console : il donne le produit sans fin. Utilise la révision en cours du produit.",
+      "priceHint": "Prix uniques actifs de ce produit.",
       "submit": "Enregistrer l’achat"
     },
     "change": {
       "title": "Changer {name}",
-      "lead": "Une autre offre, un autre prix ou une autre quantité, à la révision en cours.",
+      "lead": "Un autre produit, un autre prix ou une autre quantité, à la révision en cours.",
       "when": "Quand",
       "whenHint": "Maintenant garde la période et n’accorde que la différence ; en fin de période, le changement attend jusque-là.",
       "policy": "Selon les réglages du catalogue (montée ou descente)",
@@ -1890,8 +1890,8 @@
       "submit": "Changer l’abonnement"
     },
     "held": {
-      "title": "Cette organisation a déjà une offre du groupe {group}",
-      "change": "Changez plutôt son abonnement {holder} vers {offer}.",
+      "title": "Cette organisation a déjà un produit du groupe {group}",
+      "change": "Changez plutôt son abonnement {holder} vers {product}.",
       "purchase": "Son achat {holder} occupe le groupe : remboursez-le d’abord.",
       "changeInstead": "Changer {holder} à la place"
     }
@@ -2020,8 +2020,8 @@
         "ending": "En fin",
         "ended": "Terminé"
       },
-      "offer": "Offre",
-      "allOffers": "Toutes les offres",
+      "product": "Produit",
+      "allProducts": "Tous les produits",
       "search": "Rechercher une organisation",
       "find": "Rechercher",
       "searchInvalid": "Saisissez un id d’organisation, une adresse e-mail ou une partie du nom.",
@@ -2029,7 +2029,7 @@
       "noMatch": "Aucun abonnement ne correspond à ces filtres.",
       "columns": {
         "organization": "Organisation",
-        "offer": "Offre",
+        "product": "Produit",
         "price": "Prix",
         "status": "Statut",
         "started": "Début",
@@ -2050,12 +2050,12 @@
         "completed": "Effectué",
         "refunded": "Remboursé"
       },
-      "offer": "Offre",
-      "allOffers": "Toutes les offres",
+      "product": "Produit",
+      "allProducts": "Tous les produits",
       "search": "Rechercher une organisation",
       "find": "Rechercher",
       "searchInvalid": "Saisissez un id d’organisation, une adresse e-mail ou une partie du nom.",
-      "none": "Aucun achat pour l’instant. Ils apparaissent ici quand une organisation achète une offre ponctuelle, depuis la console ou par un paiement.",
+      "none": "Aucun achat pour l’instant. Ils apparaissent ici quand une organisation achète un produit ponctuel, depuis la console ou par un paiement.",
       "noMatch": "Aucun achat ne correspond à ces filtres.",
       "columns": {
         "organization": "Organisation",

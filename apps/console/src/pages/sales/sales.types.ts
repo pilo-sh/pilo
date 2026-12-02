@@ -2,7 +2,7 @@ import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
   CatalogPrice,
   Management,
-  OfferRef,
+  ProductRef,
   OrganizationRef,
   PendingChange,
   PurchaseStatus,
@@ -22,7 +22,7 @@ export interface SalesOrganization extends OrganizationRef {
 
 export interface SalesSubscription {
   id: string;
-  offer: OfferRef;
+  product: ProductRef;
   revision: number;
   price: CatalogPrice;
   quantity: number;
@@ -49,7 +49,7 @@ export interface SalesSubscriptionCounts {
 
 export interface SalesPurchase {
   id: string;
-  offer: OfferRef;
+  product: ProductRef;
   revision: number;
   price: CatalogPrice;
   quantity: number;
@@ -76,7 +76,7 @@ export interface SalesPage<Item, Counts> {
 // What a sales list is filtered by; an empty value filters nothing.
 export interface SalesFilters<Status extends string> {
   status: Status | '';
-  offer: string;
+  product: string;
   q: string;
 }
 
@@ -91,7 +91,7 @@ export interface SalesCheckout {
   id: string;
   mode: SalesCheckoutMode;
   status: SalesCheckoutStatus;
-  offerName: string;
+  productName: string;
   catalogPriceId: string;
   quantity: number;
   // Minor units, for the whole quantity.
@@ -114,7 +114,7 @@ export interface SalesCheckoutCounts {
   expired: number;
 }
 
-// No offer filter on checkouts: a status and an organization search.
+// No product filter on checkouts: a status and an organization search.
 export interface SalesCheckoutFilters {
   status: SalesCheckoutStatus | '';
   q: string;

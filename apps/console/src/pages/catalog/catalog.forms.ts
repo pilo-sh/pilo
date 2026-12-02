@@ -15,8 +15,8 @@ import {
   MAX_HIGHLIGHTS,
   METER_KEY_PATTERN,
   METER_UNIT_PREFIX,
-  OFFER_KEY_PATTERN,
-  OFFER_NAME_MAX_LENGTH,
+  PRODUCT_KEY_PATTERN,
+  PRODUCT_NAME_MAX_LENGTH,
   PRICE_AMOUNT_MAX,
   SHORT_DESCRIPTION_MAX_LENGTH,
   TRANSLATION_NAME_MAX_LENGTH,
@@ -26,15 +26,15 @@ import { activeTwin } from './catalog.rules';
 import type {
   AllocationRow,
   CatalogMarket,
-  CatalogOffer,
+  CatalogProduct,
   CatalogPrice,
   CatalogRevision,
   CatalogTranslation,
   EntitlementRow,
   EntitlementType,
   GrantsForm,
-  OfferForm,
-  OfferInput,
+  ProductForm,
+  ProductInput,
   PriceForm,
   PriceInput,
   RevisionInput,
@@ -45,7 +45,7 @@ import type {
 // The catalog's sheets: what they start from, what the API would refuse (by field, to mark them),
 // and the body they send.
 
-export function emptyOfferForm(): OfferForm {
+export function emptyProductForm(): ProductForm {
   return { key: '', name: '', kind: 'plan', group: '', entitlements: [], allocations: [] };
 }
 
@@ -87,11 +87,11 @@ function validName(name: string, max: number): boolean {
 
 // The type each entitlement key already has in the catalog: a key keeps its type.
 export function knownEntitlementTypes(
-  offers: readonly CatalogOffer[],
+  products: readonly CatalogProduct[],
 ): Map<string, EntitlementType> {
   return new Map(
-    offers.flatMap((offer) =>
-      offer.revisions.flatMap((revision) =>
+    products.flatMap((product) =>
+      product.revisions.flatMap((revision) =>
         revision.entitlements.map((grant) => [grant.key, grant.type] as const),
       ),
     ),
@@ -120,7 +120,7 @@ function allocationProblem(row: AllocationRow): boolean {
   return row.expiration === 'after' && Number.isNaN(whole(row.days, 1, EXPIRATION_DAYS_MAX));
 }
 
-// What the API would refuse of a revision's grants (libs/domains/catalog, offer-revision.ts), by
+// What the API would refuse of a revision's grants (libs/domains/catalog, product-revision.ts), by
 // row: `entitlement-<i>`, `allocation-<i>`, or `grants` when there are too many.
 export function grantProblems(form: GrantsForm, known: Map<string, EntitlementType>): string[] {
   const keys = form.entitlements.map((row) => row.key.trim());
@@ -143,11 +143,11 @@ export function grantProblems(form: GrantsForm, known: Map<string, EntitlementTy
   ];
 }
 
-// What the API would refuse of a new offer (libs/domains/catalog, offer.ts), by field.
-export function offerProblems(form: OfferForm, known: Map<string, EntitlementType>): string[] {
+// What the API would refuse of a new product (libs/domains/catalog, product.ts), by field.
+export function productProblems(form: ProductForm, known: Map<string, EntitlementType>): string[] {
   return [
-    ...(OFFER_KEY_PATTERN.test(form.key.trim()) ? [] : ['key']),
-    ...(validName(form.name, OFFER_NAME_MAX_LENGTH) ? [] : ['name']),
+    ...(PRODUCT_KEY_PATTERN.test(form.key.trim()) ? [] : ['key']),
+    ...(validName(form.name, PRODUCT_NAME_MAX_LENGTH) ? [] : ['name']),
     ...grantProblems(form, known),
   ];
 }
@@ -180,7 +180,7 @@ export function grantsInput(form: GrantsForm): RevisionInput {
   };
 }
 
-export function offerInput(form: OfferForm): OfferInput {
+export function productInput(form: ProductForm): ProductInput {
   return {
     key: form.key.trim(),
     name: form.name.trim(),
@@ -235,12 +235,12 @@ export function minorAmount(typed: string, currency: string): number {
   return minor <= PRICE_AMOUNT_MAX ? minor : Number.NaN;
 }
 
-export function emptyPriceForm(offer: CatalogOffer): PriceForm {
+export function emptyPriceForm(product: CatalogProduct): PriceForm {
   return {
     market: '',
     type: 'recurring',
     amount: '',
-    currency: offer.prices.find((price) => price.market === null)?.currency ?? '',
+    currency: product.prices.find((price) => price.market === null)?.currency ?? '',
     intervalCount: '1',
     interval: 'month',
   };
@@ -280,8 +280,8 @@ export function priceProblems(input: PriceInput): string[] {
 
 // The active price the new one would sit beside (same market and cadence): the API refuses it
 // until that one is withdrawn.
-export function cadenceTaken(offer: CatalogOffer, input: PriceInput): CatalogPrice | undefined {
-  return activeTwin(offer, {
+export function cadenceTaken(product: CatalogProduct, input: PriceInput): CatalogPrice | undefined {
+  return activeTwin(product, {
     market: input.marketKey,
     type: input.type,
     amount: input.amount,
@@ -315,7 +315,7 @@ export function translationInput(form: TranslationForm): TranslationInput {
   };
 }
 
-// What the API would refuse (libs/domains/catalog, offer-translation.ts), by field.
+// What the API would refuse (libs/domains/catalog, product-translation.ts), by field.
 export function translationProblems(input: TranslationInput): string[] {
   return [
     ...(input.name && input.name.length <= TRANSLATION_NAME_MAX_LENGTH ? [] : ['name']),
@@ -334,7 +334,7 @@ export function translationProblems(input: TranslationInput): string[] {
 export function groupProblems(key: string | undefined, name: string): string[] {
   return [
     ...(key === undefined || GROUP_KEY_PATTERN.test(key.trim()) ? [] : ['key']),
-    ...(validName(name, OFFER_NAME_MAX_LENGTH) ? [] : ['name']),
+    ...(validName(name, PRODUCT_NAME_MAX_LENGTH) ? [] : ['name']),
   ];
 }
 
@@ -345,7 +345,7 @@ export function marketProblems(
 ): string[] {
   return [
     ...(form.key === undefined || MARKET_KEY_PATTERN.test(form.key.trim()) ? [] : ['key']),
-    ...(validName(form.name, OFFER_NAME_MAX_LENGTH) ? [] : ['name']),
+    ...(validName(form.name, PRODUCT_NAME_MAX_LENGTH) ? [] : ['name']),
     ...(unknownCountries.length ? ['countries'] : []),
     ...(form.currency === undefined || CURRENCY_PATTERN.test(form.currency.trim().toUpperCase())
       ? []
@@ -353,6 +353,6 @@ export function marketProblems(
   ];
 }
 
-export function offerNameProblem(name: string): boolean {
-  return !validName(name, OFFER_NAME_MAX_LENGTH);
+export function productNameProblem(name: string): boolean {
+  return !validName(name, PRODUCT_NAME_MAX_LENGTH);
 }

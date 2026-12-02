@@ -18,17 +18,17 @@ export function SetupCard({ items, sources }: { items: SetupItem[]; sources: Ove
   const providerName = (id: string) => (te(`providers.${id}`) ? t(`providers.${id}`) : id);
   const providerId = sources.provider?.provider ?? null;
 
-  // Where an item is set, or what it is once done when that says more (the provider, the offers).
+  // Where an item is set, or what it is once done when that says more (the provider, the products).
   function detail(item: SetupItem): string {
-    const { provider, offers } = sources;
+    const { provider, products } = sources;
     if (item.id === 'payments' && item.done && provider?.provider && provider.mode) {
       return t('checklist.provider', {
         provider: providerName(provider.provider),
         mode: t(`checklist.modes.${provider.mode}`),
       });
     }
-    if (item.id === 'firstOffer' && item.done && offers) {
-      return t('checklist.offers', offers.length);
+    if (item.id === 'firstProduct' && item.done && products) {
+      return t('checklist.products', products.length);
     }
     return t(`checklist.places.${item.place}`);
   }

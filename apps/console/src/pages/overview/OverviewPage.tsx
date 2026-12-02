@@ -20,7 +20,7 @@ import { ReadyCard } from './ReadyCard';
 import { SetupCard } from './SetupCard';
 
 // The instance at a glance, from the admin API's own reads. A new instance sees its steps until it
-// has an offer and an API key; a running one sees what needs attention, its sales over a period,
+// has a product and an API key; a running one sees what needs attention, its sales over a period,
 // its catalog and its setup. A block whose reads the admin's role cannot make is not shown.
 export function OverviewPage() {
   const { t, locale } = useI18n();

@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
-import { offerName, priceLabel, shortDay } from '@/pages/customers/customers.helpers';
+import { productName, priceLabel, shortDay } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
@@ -24,21 +24,21 @@ import { useSalesSubscriptions } from './sales.queries';
 import type { SalesSubscription, SalesSubscriptionFilter } from './sales.types';
 
 // Every subscription of the instance, all organizations together: status tiles with their
-// counts that filter the list, an offer and an organization search; a row opens its organization. Money
+// counts that filter the list, a product and an organization search; a row opens its organization. Money
 // figures come with analytics.
 export function SalesSubscriptionsPage() {
   const { t, locale } = useI18n();
   const [status, setStatus] = useState<SalesSubscriptionFilter>('all');
-  const [offer, setOffer] = useState('');
+  const [product, setProduct] = useState('');
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim());
-  const query = useSalesSubscriptions({ status: status === 'all' ? '' : status, offer, q });
+  const query = useSalesSubscriptions({ status: status === 'all' ? '' : status, product, q });
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
     ? SALES_SUBSCRIPTION_STATUSES.reduce((sum, one) => sum + counts[one], 0)
     : undefined;
-  const filtered = status !== 'all' || offer !== '' || q !== '';
+  const filtered = status !== 'all' || product !== '' || q !== '';
 
   // « Renews 14 Dec », « Grace ends 5 Dec », « Ends 1 Dec », « Ended 3 Nov ».
   const horizon = (one: SalesSubscription): string => {
@@ -63,13 +63,16 @@ export function SalesSubscriptionsPage() {
       cell: (one) => <OrganizationCell id={one.organization.id} organization={one.organization} />,
     },
     {
-      id: 'offer',
-      header: t('sales.subscriptions.columns.offer'),
+      id: 'product',
+      header: t('sales.subscriptions.columns.product'),
       cell: (one) => (
         <div className="flex flex-col gap-0.5">
-          <span>{offerName(t, one.offer, one.quantity)}</span>
+          <span>{productName(t, one.product, one.quantity)}</span>
           <span className="font-mono text-xs text-foreground-secondary">
-            {t('organizationCommerce.keyRevision', { key: one.offer.key, revision: one.revision })}
+            {t('organizationCommerce.keyRevision', {
+              key: one.product.key,
+              revision: one.revision,
+            })}
           </span>
         </div>
       ),
@@ -138,8 +141,8 @@ export function SalesSubscriptionsPage() {
         />
         <SalesToolbar
           messages="sales.subscriptions"
-          offer={offer}
-          onOffer={setOffer}
+          product={product}
+          onProduct={setProduct}
           search={search}
           onSearch={setSearch}
         />
@@ -157,7 +160,7 @@ export function SalesSubscriptionsPage() {
         filtered={filtered}
         onClearFilters={() => {
           setStatus('all');
-          setOffer('');
+          setProduct('');
           setSearch('');
         }}
         empty={{

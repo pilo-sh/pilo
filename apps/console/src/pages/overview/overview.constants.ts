@@ -20,7 +20,7 @@ import type {
 export const OVERVIEW_READS: Readonly<Record<OverviewSourceName, OverviewRead>> = {
   email: { path: '/v1/admin/email/settings', pick: 'body' },
   identity: { path: '/v1/admin/identity/settings', pick: 'body' },
-  offers: { path: '/v1/admin/catalog/offers', pick: 'items' },
+  products: { path: '/v1/admin/catalog/products', pick: 'items' },
   groups: { path: '/v1/admin/catalog/groups', pick: 'items' },
   markets: { path: '/v1/admin/catalog/markets', pick: 'items' },
   meters: { path: '/v1/admin/usage/meters', pick: 'items' },
@@ -43,16 +43,16 @@ export const HEALTH_QUERY_KEY = ['overview', 'health'] as const;
 export const OVERVIEW_ACTIONS = {
   emails: { route: 'emailSettings', write: false },
   signIn: { route: 'signInSettings', write: false },
-  offer: { route: 'offerNew', write: true },
+  product: { route: 'productNew', write: true },
   payments: { route: 'paymentSettings', write: false },
   apiKey: { route: 'apiKeyNew', write: true },
   webhooks: { route: 'webhookEvents', write: false },
   pastDue: { route: 'salesSubscriptions', write: false },
 } as const satisfies Readonly<Record<string, OverviewAction>>;
 
-// A new instance until the product is wired and can sell: an offer and an API key. What is left of
+// A new instance until the product is wired and can sell: a product and an API key. What is left of
 // the rest then shows as needing attention.
-export const READY_WHEN: readonly ReadyStepId[] = ['offer', 'apiKey'];
+export const READY_WHEN: readonly ReadyStepId[] = ['product', 'apiKey'];
 
 // The webhook inbox answers one page of this many events: a full page may hide more failures.
 export const WEBHOOK_EVENTS_PAGE = 100;
@@ -94,7 +94,7 @@ export const SETUP_PLACE_ROUTES = {
   signIn: 'signInSettings',
   payments: 'paymentSettings',
   organizations: 'organizationSettings',
-  offers: 'offers',
+  products: 'products',
 } as const satisfies Readonly<Record<SetupPlace, RouteName>>;
 
 export const ANALYTICS_PATH = '/v1/admin/analytics';

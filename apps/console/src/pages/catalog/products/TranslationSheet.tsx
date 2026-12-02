@@ -20,21 +20,21 @@ import {
 import { useCatalogFormat } from '../catalog.format';
 import { translationForm, translationInput, translationProblems } from '../catalog.forms';
 import { useRemoveTranslation, useSaveTranslation } from '../catalog.queries';
-import type { CatalogOffer, TranslationForm } from '../catalog.types';
+import type { CatalogProduct, TranslationForm } from '../catalog.types';
 
 // Writing how a revision is described in one language, over the translations: the name customers
 // read, a short description, a longer one and highlights (one per line). Editorial: a correction
 // needs no new revision. An existing translation may be removed, once confirmed; customers then
 // see the internal name. The revision and language are in the address; an unknown revision goes
 // back to the translations.
-export function TranslationSheet({ offer }: { offer: CatalogOffer }) {
+export function TranslationSheet({ product }: { product: CatalogProduct }) {
   const navigate = useNavigate();
   const format = useCatalogFormat();
   const params = useParams();
   const number = Number(params.revision);
   const code = params.locale ?? '';
-  const revision = offer.revisions.find((one) => one.number === number);
-  const back = `${routePath('offerTranslations', { offer: offer.key })}?${REVISION_QUERY_PARAM}=${revision?.number ?? offer.currentRevision}`;
+  const revision = product.revisions.find((one) => one.number === number);
+  const back = `${routePath('productTranslations', { product: product.key })}?${REVISION_QUERY_PARAM}=${revision?.number ?? product.currentRevision}`;
   const leave = () => void navigate(back);
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function TranslationSheet({ offer }: { offer: CatalogOffer }) {
   return (
     <TranslationEditor
       key={`${revision.number}:${code}`}
-      offer={offer}
+      product={product}
       revision={revision.number}
       code={code}
       onClose={leave}
@@ -55,25 +55,25 @@ export function TranslationSheet({ offer }: { offer: CatalogOffer }) {
 }
 
 function TranslationEditor({
-  offer,
+  product,
   revision,
   code,
   language,
   onClose,
 }: {
-  offer: CatalogOffer;
+  product: CatalogProduct;
   revision: number;
   code: string;
   language: string;
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const save = useSaveTranslation(offer.key);
-  const remove = useRemoveTranslation(offer.key);
-  const stored = offer.revisions
+  const save = useSaveTranslation(product.key);
+  const remove = useRemoveTranslation(product.key);
+  const stored = product.revisions
     .find((one) => one.number === revision)
     ?.translations.find((one) => one.locale === code);
-  const [form, setForm] = useState<TranslationForm>(() => translationForm(stored, offer.name));
+  const [form, setForm] = useState<TranslationForm>(() => translationForm(stored, product.name));
   const [problems, setProblems] = useState<string[]>([]);
   const [removing, setRemoving] = useState(false);
   const refused = new Set([...problems, ...invalidFields(save.error)]);
@@ -95,7 +95,7 @@ function TranslationEditor({
         open
         onOpenChange={(value) => !value && onClose()}
         title={t(stored ? 'translationEdit.editTitle' : 'translationEdit.newTitle', { language })}
-        description={t('translationEdit.lead', { name: offer.name, number: revision })}
+        description={t('translationEdit.lead', { name: product.name, number: revision })}
         submitLabel={t('translationEdit.save')}
         pending={save.isPending}
         error={save.error}
@@ -120,7 +120,7 @@ function TranslationEditor({
         />
         <FormRow
           id="translation-name"
-          label={t('offerNew.name')}
+          label={t('productNew.name')}
           description={t('translationEdit.nameHint')}
         >
           <Input
@@ -135,7 +135,7 @@ function TranslationEditor({
         </FormRow>
         <FormRow
           id="translation-short"
-          label={t('offer.translations.shortDescription')}
+          label={t('product.translations.shortDescription')}
           description={t('translationEdit.shortHint')}
         >
           <Textarea
@@ -165,7 +165,7 @@ function TranslationEditor({
         </FormRow>
         <FormRow
           id="translation-highlights"
-          label={t('offer.translations.highlights')}
+          label={t('product.translations.highlights')}
           description={t('translationEdit.highlightsHint', { max: MAX_HIGHLIGHTS })}
         >
           <Textarea
@@ -185,7 +185,7 @@ function TranslationEditor({
           if (!open) remove.reset();
         }}
         title={t('translationDelete.title', { language })}
-        description={t('translationDelete.lead', { name: offer.name, number: revision })}
+        description={t('translationDelete.lead', { name: product.name, number: revision })}
         confirmLabel={t('translationEdit.remove')}
         destructive
         pending={remove.isPending}

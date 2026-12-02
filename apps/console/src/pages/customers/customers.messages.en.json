@@ -104,12 +104,12 @@
         "FREE": "Free",
         "AT_RISK": "At risk"
       },
-      "atRisk": "{offer} · at risk",
+      "atRisk": "{product} · at risk",
       "noMrr": "No recurring revenue",
       "noneWithStatus": "No organization is {status}.",
       "listLabel": "Organizations",
       "selectTitle": "Choose an organization",
-      "selectLead": "Open one from the list to see its offers, credits and their history.",
+      "selectLead": "Open one from the list to see its products, credits and their history.",
       "status": {
         "SUBSCRIBED": "Subscribed",
         "AT_RISK": "At risk",
@@ -140,7 +140,7 @@
       "backToList": "Back to organizations"
     },
     "commerce": {
-      "subscriptionsEmpty": "Subscribe the organization to an offer, or let it subscribe through payments.",
+      "subscriptionsEmpty": "Subscribe the organization to a product, or let it subscribe through payments.",
       "purchasesEmpty": "Record a one-time purchase paid outside the console.",
       "allocationsLead": "Credits given by the subscriptions and purchases in force",
       "actions": "Actions for {name}",
@@ -151,11 +151,11 @@
       "results": "{count} result | {count} results"
     },
     "sheet": {
-      "offerRequired": "Choose an offer.",
+      "productRequired": "Choose a product.",
       "priceRequired": "Choose a price.",
       "quantityInvalid": "A whole number from 1 to {max}.",
-      "noOffer": "No active offer has an active price of this kind: add one in the catalog first.",
-      "offerFirst": "Choose an offer first"
+      "noProduct": "No active product has an active price of this kind: add one in the catalog first.",
+      "productFirst": "Choose a product first"
     },
     "credits": {
       "amountInvalid": "A positive amount, up to 6 decimals.",

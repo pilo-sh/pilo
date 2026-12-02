@@ -2,25 +2,25 @@ import type { RouteObject } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
 import { GroupsPage } from './groups/GroupsPage';
 import { MarketsPage } from './markets/MarketsPage';
-import { OfferPage } from './offers/OfferPage';
-import { OffersPage } from './offers/OffersPage';
+import { ProductPage } from './products/ProductPage';
+import { ProductsPage } from './products/ProductsPage';
 import { CatalogSettingsPage } from './settings/CatalogSettingsPage';
 
 // The catalog pages. A "new" or "edit" route opens its sheet over the page it belongs to; an
-// offer's own address shows its revisions.
+// product's own address shows its revisions.
 export const catalogRoutes: RouteObject[] = [
-  { path: ROUTES.offers, element: <OffersPage /> },
-  { path: ROUTES.offerNew, element: <OffersPage creating /> },
-  { path: ROUTES.offer, element: <OfferPage tab="revisions" /> },
-  { path: ROUTES.offerEdit, element: <OfferPage tab="revisions" sheet="edit" /> },
-  { path: ROUTES.offerRevisions, element: <OfferPage tab="revisions" /> },
-  { path: ROUTES.offerRevisionNew, element: <OfferPage tab="revisions" sheet="revision" /> },
-  { path: ROUTES.offerPrices, element: <OfferPage tab="prices" /> },
-  { path: ROUTES.offerPriceNew, element: <OfferPage tab="prices" sheet="price" /> },
-  { path: ROUTES.offerTranslations, element: <OfferPage tab="translations" /> },
+  { path: ROUTES.products, element: <ProductsPage /> },
+  { path: ROUTES.productNew, element: <ProductsPage creating /> },
+  { path: ROUTES.product, element: <ProductPage tab="revisions" /> },
+  { path: ROUTES.productEdit, element: <ProductPage tab="revisions" sheet="edit" /> },
+  { path: ROUTES.productRevisions, element: <ProductPage tab="revisions" /> },
+  { path: ROUTES.productRevisionNew, element: <ProductPage tab="revisions" sheet="revision" /> },
+  { path: ROUTES.productPrices, element: <ProductPage tab="prices" /> },
+  { path: ROUTES.productPriceNew, element: <ProductPage tab="prices" sheet="price" /> },
+  { path: ROUTES.productTranslations, element: <ProductPage tab="translations" /> },
   {
-    path: ROUTES.offerTranslation,
-    element: <OfferPage tab="translations" sheet="translation" />,
+    path: ROUTES.productTranslation,
+    element: <ProductPage tab="translations" sheet="translation" />,
   },
   { path: ROUTES.groups, element: <GroupsPage /> },
   { path: ROUTES.groupNew, element: <GroupsPage sheet="new" /> },

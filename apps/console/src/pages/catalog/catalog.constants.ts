@@ -8,9 +8,9 @@ import type {
   EntitlementType,
   GroupSelection,
   MigrationTiming,
-  OfferFilters,
-  OfferKind,
-  OfferStatusFilter,
+  ProductFilters,
+  ProductKind,
+  ProductStatusFilter,
   PriceInterval,
   PriceType,
 } from './catalog.types';
@@ -18,7 +18,7 @@ import type {
 // The admin catalog's routes (libs/domains/catalog, catalog-admin.controller.ts and
 // catalog-structure-admin.controller.ts).
 export const CATALOG_API = {
-  offers: '/v1/admin/catalog/offers',
+  products: '/v1/admin/catalog/products',
   prices: '/v1/admin/catalog/prices',
   groups: '/v1/admin/catalog/groups',
   markets: '/v1/admin/catalog/markets',
@@ -27,9 +27,9 @@ export const CATALOG_API = {
   priceMappings: '/v1/admin/billing/prices',
 } as const;
 
-// The reads' cache keys. An offer's key sits under the offers', so a write invalidates both.
+// The reads' cache keys. A product's key sits under the products', so a write invalidates both.
 export const CATALOG_QUERY_KEY = ['catalog'] as const;
-export const OFFERS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'offers'] as const;
+export const PRODUCTS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'products'] as const;
 export const GROUPS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'groups'] as const;
 export const MARKETS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'markets'] as const;
 export const SETTINGS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'settings'] as const;
@@ -38,29 +38,29 @@ export const PRICE_MAPPINGS_QUERY_KEY = [...CATALOG_QUERY_KEY, 'price-mappings']
 // The translations tab keeps the revision it shows in the address.
 export const REVISION_QUERY_PARAM = 'revision';
 
-// The kinds of offer, in the design's order (libs/domains/catalog, OFFER_KINDS).
-export const OFFER_KINDS: readonly OfferKind[] = ['plan', 'add_on', 'service'];
-// The tile an offer's kind shows beside its name.
-export const OFFER_KIND_ICONS: Readonly<Record<OfferKind, LucideIcon>> = {
+// The kinds of product, in the design's order (libs/domains/catalog, PRODUCT_KINDS).
+export const PRODUCT_KINDS: readonly ProductKind[] = ['plan', 'add_on', 'service'];
+// The tile a product's kind shows beside its name.
+export const PRODUCT_KIND_ICONS: Readonly<Record<ProductKind, LucideIcon>> = {
   plan: Package,
   add_on: PackagePlus,
   service: Wrench,
 };
-export const OFFER_STATUS_FILTERS: readonly OfferStatusFilter[] = ['all', 'active', 'inactive'];
-// The group filter's values beside a group key: every offer, or the offers in no group.
+export const PRODUCT_STATUS_FILTERS: readonly ProductStatusFilter[] = ['all', 'active', 'inactive'];
+// The group filter's values beside a group key: every product, or the products in no group.
 export const ALL_GROUPS = '*';
 export const NO_GROUP = '';
 export const ALL_KINDS = 'all';
-export const INITIAL_OFFER_FILTERS: OfferFilters = {
+export const INITIAL_PRODUCT_FILTERS: ProductFilters = {
   search: '',
   kind: 'all',
   group: ALL_GROUPS,
   status: 'all',
 };
 
-// An offer's rules and what its revision grants (libs/domains/catalog, catalog.constants.ts).
-export const OFFER_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$/;
-export const OFFER_NAME_MAX_LENGTH = 100;
+// A product's rules and what its revision grants (libs/domains/catalog, catalog.constants.ts).
+export const PRODUCT_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$/;
+export const PRODUCT_NAME_MAX_LENGTH = 100;
 export const ENTITLEMENT_KEY_PATTERN = /^[a-z][a-z0-9_.:-]{0,63}$/;
 export const METER_KEY_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/;
 export const CREDITS_UNIT = 'credits';
@@ -99,7 +99,7 @@ export const DESCRIPTION_MAX_LENGTH = 5000;
 export const MAX_HIGHLIGHTS = 20;
 export const HIGHLIGHT_MAX_LENGTH = 200;
 
-// An offer group's rules (libs/domains/catalog, catalog.constants.ts).
+// A product group's rules (libs/domains/catalog, catalog.constants.ts).
 export const GROUP_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,49}$/;
 export const GROUP_SELECTIONS: readonly GroupSelection[] = ['SINGLE', 'MULTIPLE'];
 
@@ -118,7 +118,7 @@ export const COUNTRY_SEPARATOR_KEYS: readonly string[] = ['Enter', ',', ' ', ';'
 export const CHANGE_TIMINGS: readonly ChangeTiming[] = ['IMMEDIATE', 'NEXT_PERIOD'];
 export const LOCALE_PATTERN = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 export const MAX_SUPPORTED_LOCALES = 50;
-// The primary group select's value for « no primary offer ».
+// The primary group select's value for « no primary product ».
 export const NO_PRIMARY_GROUP = '';
 
 // Region codes the browser names that are not countries a market can hold: groupings, test

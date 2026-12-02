@@ -40,7 +40,7 @@ export function GrantsFields({
     <>
       <fieldset className="flex flex-col gap-3 border-t border-border pt-5">
         <div className="flex flex-col gap-0.5">
-          <legend className="text-sm font-semibold">{t('offerNew.entitlements.title')}</legend>
+          <legend className="text-sm font-semibold">{t('productNew.entitlements.title')}</legend>
           <p className="text-xs text-foreground-secondary">{entitlementsLead}</p>
         </div>
         <EntitlementRows
@@ -51,8 +51,8 @@ export function GrantsFields({
       </fieldset>
       <fieldset className="flex flex-col gap-3 border-t border-border pt-5">
         <div className="flex flex-col gap-0.5">
-          <legend className="text-sm font-semibold">{t('offerNew.allocations.title')}</legend>
-          <p className="text-xs text-foreground-secondary">{t('offerNew.allocations.lead')}</p>
+          <legend className="text-sm font-semibold">{t('productNew.allocations.title')}</legend>
+          <p className="text-xs text-foreground-secondary">{t('productNew.allocations.lead')}</p>
         </div>
         <AllocationRows
           rows={value.allocations}
@@ -88,7 +88,7 @@ function EntitlementRows({
           <div
             key={index}
             role="group"
-            aria-label={t('offerNew.entitlements.row', { number: index + 1 })}
+            aria-label={t('productNew.entitlements.row', { number: index + 1 })}
             className="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto]"
           >
             <Input
@@ -97,8 +97,8 @@ function EntitlementRows({
               className="font-mono"
               autoComplete="off"
               spellCheck={false}
-              placeholder={t('offerNew.entitlements.keyPlaceholder')}
-              aria-label={t('offerNew.entitlements.key')}
+              placeholder={t('productNew.entitlements.keyPlaceholder')}
+              aria-label={t('productNew.entitlements.key')}
               aria-invalid={invalid}
             />
             <Button
@@ -106,7 +106,7 @@ function EntitlementRows({
               variant="ghost"
               size="icon-sm"
               className="sm:order-last"
-              aria-label={t('offerNew.entitlements.remove', { number: index + 1 })}
+              aria-label={t('productNew.entitlements.remove', { number: index + 1 })}
               onClick={() => onChange(rows.filter((_, at) => at !== index))}
             >
               <X aria-hidden="true" />
@@ -114,7 +114,7 @@ function EntitlementRows({
             <NativeSelect
               className="w-full"
               value={row.type}
-              aria-label={t('offerNew.entitlements.type')}
+              aria-label={t('productNew.entitlements.type')}
               onChange={(event) => {
                 const type = event.target.value as EntitlementType;
                 update(index, {
@@ -127,7 +127,7 @@ function EntitlementRows({
             >
               {ENTITLEMENT_TYPES.map((type) => (
                 <NativeSelectOption key={type} value={type}>
-                  {t(`offerNew.entitlements.types.${type}`)}
+                  {t(`productNew.entitlements.types.${type}`)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -135,14 +135,14 @@ function EntitlementRows({
               className="w-full"
               value={row.mode}
               disabled={row.type === 'boolean'}
-              aria-label={t('offerNew.entitlements.mode')}
+              aria-label={t('productNew.entitlements.mode')}
               onChange={(event) =>
                 update(index, { ...row, mode: event.target.value as EntitlementChoice })
               }
             >
               {ENTITLEMENT_CHOICES.map((mode) => (
                 <NativeSelectOption key={mode} value={mode}>
-                  {t(`offerNew.entitlements.modes.${mode}`)}
+                  {t(`productNew.entitlements.modes.${mode}`)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -150,14 +150,14 @@ function EntitlementRows({
               <NativeSelect
                 className="w-full"
                 value={row.value}
-                aria-label={t('offerNew.entitlements.value')}
+                aria-label={t('productNew.entitlements.value')}
                 onChange={(event) => update(index, { ...row, value: event.target.value })}
               >
                 <NativeSelectOption value="true">
-                  {t('offerNew.entitlements.yes')}
+                  {t('productNew.entitlements.yes')}
                 </NativeSelectOption>
                 <NativeSelectOption value="false">
-                  {t('offerNew.entitlements.no')}
+                  {t('productNew.entitlements.no')}
                 </NativeSelectOption>
               </NativeSelect>
             ) : row.mode === 'UNLIMITED' ? (
@@ -169,7 +169,7 @@ function EntitlementRows({
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder={row.mode === 'INCREMENT' ? '+ 1' : '0'}
-                aria-label={t('offerNew.entitlements.value')}
+                aria-label={t('productNew.entitlements.value')}
                 aria-invalid={invalid}
               />
             )}
@@ -184,7 +184,7 @@ function EntitlementRows({
         onClick={() => onChange([...rows, emptyEntitlement()])}
       >
         <Plus aria-hidden="true" />
-        {t('offerNew.entitlements.add')}
+        {t('productNew.entitlements.add')}
       </Button>
     </div>
   );
@@ -212,7 +212,7 @@ function AllocationRows({
           <div
             key={index}
             role="group"
-            aria-label={t('offerNew.allocations.row', { number: index + 1 })}
+            aria-label={t('productNew.allocations.row', { number: index + 1 })}
             className="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1.4fr)_auto]"
           >
             <Input
@@ -222,7 +222,7 @@ function AllocationRows({
               autoComplete="off"
               spellCheck={false}
               list={units}
-              aria-label={t('offerNew.allocations.unit')}
+              aria-label={t('productNew.allocations.unit')}
               aria-invalid={invalid}
             />
             <Button
@@ -230,7 +230,7 @@ function AllocationRows({
               variant="ghost"
               size="icon-sm"
               className="sm:order-last"
-              aria-label={t('offerNew.allocations.remove', { number: index + 1 })}
+              aria-label={t('productNew.allocations.remove', { number: index + 1 })}
               onClick={() => onChange(rows.filter((_, at) => at !== index))}
             >
               <X aria-hidden="true" />
@@ -241,20 +241,20 @@ function AllocationRows({
               inputMode="numeric"
               autoComplete="off"
               placeholder="10000"
-              aria-label={t('offerNew.allocations.amount')}
+              aria-label={t('productNew.allocations.amount')}
               aria-invalid={invalid}
             />
             <NativeSelect
               className="w-full"
               value={row.cadence}
-              aria-label={t('offerNew.allocations.cadence')}
+              aria-label={t('productNew.allocations.cadence')}
               onChange={(event) =>
                 update(index, { ...row, cadence: event.target.value as AllocationCadence })
               }
             >
               {ALLOCATION_CADENCES.map((cadence) => (
                 <NativeSelectOption key={cadence} value={cadence}>
-                  {t(`offerNew.allocations.cadences.${cadence}`)}
+                  {t(`productNew.allocations.cadences.${cadence}`)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -263,7 +263,7 @@ function AllocationRows({
                 <NativeSelect
                   className="w-full"
                   value={row.expiration}
-                  aria-label={t('offerNew.allocations.expiration')}
+                  aria-label={t('productNew.allocations.expiration')}
                   onChange={(event) =>
                     update(index, {
                       ...row,
@@ -273,7 +273,7 @@ function AllocationRows({
                 >
                   {ALLOCATION_EXPIRATIONS.map((expiration) => (
                     <NativeSelectOption key={expiration} value={expiration}>
-                      {t(`offerNew.allocations.expirations.${expiration}`)}
+                      {t(`productNew.allocations.expirations.${expiration}`)}
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
@@ -284,15 +284,15 @@ function AllocationRows({
                     className="w-20 shrink-0"
                     inputMode="numeric"
                     autoComplete="off"
-                    placeholder={t('offerNew.allocations.days')}
-                    aria-label={t('offerNew.allocations.days')}
+                    placeholder={t('productNew.allocations.days')}
+                    aria-label={t('productNew.allocations.days')}
                     aria-invalid={invalid}
                   />
                 )}
               </div>
             ) : (
               <span className="px-1 text-xs text-foreground-secondary">
-                {t('offerNew.allocations.meterNoExpiry')}
+                {t('productNew.allocations.meterNoExpiry')}
               </span>
             )}
           </div>
@@ -311,7 +311,7 @@ function AllocationRows({
         onClick={() => onChange([...rows, emptyAllocation()])}
       >
         <Plus aria-hidden="true" />
-        {t('offerNew.allocations.add')}
+        {t('productNew.allocations.add')}
       </Button>
     </div>
   );

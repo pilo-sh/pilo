@@ -16,7 +16,7 @@ import type {
 } from './sales.types';
 
 // Every subscription of the instance, newest first, a page at a time, with counts per status for
-// the same offer and search. The filters stay in the page, never in the URL.
+// the same product and search. The filters stay in the page, never in the URL.
 export function useSalesSubscriptions(filters: SalesFilters<SalesSubscriptionStatus>) {
   return useInfiniteQuery({
     queryKey: [...SALES_KEYS.subscriptions, filters],

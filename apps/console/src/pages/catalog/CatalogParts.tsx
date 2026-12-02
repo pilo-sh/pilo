@@ -20,7 +20,7 @@ export function FormProblem({ message }: { message: string | undefined }) {
   );
 }
 
-// A choice among a few values as segments: the kind of an offer, a price's type, a timing.
+// A choice among a few values as segments: the kind of a product, a price's type, a timing.
 // Pressing the chosen one again keeps it chosen.
 export function SegmentedChoice<Value extends string>({
   value,
@@ -62,7 +62,7 @@ export function SegmentedChoice<Value extends string>({
   );
 }
 
-// Active or not: an offer, a price, a market.
+// Active or not: a product, a price, a market.
 export function ActiveBadge({ active, label }: { active: boolean; label: string }) {
   return <StatusBadge tone={active ? 'success' : 'neutral'}>{label}</StatusBadge>;
 }

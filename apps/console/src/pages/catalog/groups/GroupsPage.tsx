@@ -13,13 +13,13 @@ import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { KeyText, NameCell } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
-import { useDeleteGroup, useGroups, useOffers } from '../catalog.queries';
-import { defaultOfferOf, groupOffers } from '../catalog.rules';
+import { useDeleteGroup, useGroups, useProducts } from '../catalog.queries';
+import { defaultProductOf, groupProducts } from '../catalog.rules';
 import type { CatalogGroup, ListSheet } from '../catalog.types';
 import { GroupSheet } from './GroupSheet';
 
-// Offers that go together: each group with its selection, its offers and its default offer (one
-// at a time groups only). Offers join a group from their own page; an empty group may be deleted,
+// Products that go together: each group with its selection, its products and its default product (one
+// at a time groups only). Products join a group from their own page; an empty group may be deleted,
 // once confirmed. `sheet`: the new or edit sheet is open over the list (its own address), for
 // owners and admins; an unknown group goes back to the list.
 export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
@@ -29,7 +29,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
   const format = useCatalogFormat();
   const { group: editedKey } = useParams();
   const groups = useGroups();
-  const offers = useOffers();
+  const products = useProducts();
   const remove = useDeleteGroup();
   const [deleting, setDeleting] = useState<CatalogGroup>();
   const edited = groups.data?.find((one) => one.key === editedKey);
@@ -40,7 +40,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
     if (unknown) void navigate(routePath('groups'), { replace: true });
   }, [unknown, navigate]);
 
-  const members = (key: string) => groupOffers(offers.data ?? [], key);
+  const members = (key: string) => groupProducts(products.data ?? [], key);
   const add = can ? (
     <Button asChild>
       <Link to={routePath('groupNew')}>
@@ -64,22 +64,22 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
       cell: (group) => t(`groups.selections.${group.selection}`),
     },
     {
-      id: 'offers',
-      header: t('groups.offers'),
+      id: 'products',
+      header: t('groups.products'),
       cell: (group) => {
         const list = members(group.key);
         if (!list.length)
-          return <span className="text-foreground-secondary">{t('groups.noOffer')}</span>;
+          return <span className="text-foreground-secondary">{t('groups.noProduct')}</span>;
         return (
           <ul className="flex flex-wrap gap-x-1 gap-y-0.5">
-            {list.map((offer, index) => (
-              <li key={offer.key}>
+            {list.map((product, index) => (
+              <li key={product.key}>
                 <Link
-                  to={routePath('offer', { offer: offer.key })}
-                  title={offer.key}
+                  to={routePath('product', { product: product.key })}
+                  title={product.key}
                   className="text-brand-text hover:underline"
                 >
-                  {offer.name}
+                  {product.name}
                 </Link>
                 {index < list.length - 1 && <span className="text-foreground-secondary">,</span>}
               </li>
@@ -90,18 +90,18 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
     },
     {
       id: 'default',
-      header: t('groups.defaultOffer'),
+      header: t('groups.defaultProduct'),
       cell: (group) => {
         if (group.selection === 'MULTIPLE') {
           return (
             <span className="text-[13px] text-foreground-secondary">{t('groups.singleOnly')}</span>
           );
         }
-        const chosen = defaultOfferOf(offers.data ?? [], group);
+        const chosen = defaultProductOf(products.data ?? [], group);
         if (!chosen) return <span className="text-muted-foreground">—</span>;
         return (
           <div className="flex flex-col">
-            <span>{chosen.offerName}</span>
+            <span>{chosen.productName}</span>
             <span className="text-[13px] text-foreground-secondary tabular-nums">
               {format.price(chosen.price)}
             </span>
@@ -130,7 +130,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
                     {t('groups.edit')}
                   </Link>
                 </Button>
-                {offers.data && !members(group.key).length && (
+                {products.data && !members(group.key).length && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -169,7 +169,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
             columns={columns}
             rows={groups.data}
             rowKey={(group) => group.key}
-            loading={groups.isPending || offers.isPending}
+            loading={groups.isPending || products.isPending}
             empty={{
               title: t('groups.empty.title'),
               description: t('groups.empty.lead'),
@@ -185,7 +185,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
         key={sheet === 'edit' ? `edit-${edited?.key}` : String(sheet)}
         open={can && (sheet === 'new' || (sheet === 'edit' && edited !== undefined))}
         stored={sheet === 'edit' ? edited : undefined}
-        offers={offers.data ?? []}
+        products={products.data ?? []}
         onClose={leave}
       />
       <ConfirmDialog

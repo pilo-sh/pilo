@@ -22,7 +22,7 @@ import { isLocale, languageProblems, normalizeLocale } from '../catalog.rules';
 import type { CatalogGroup, CatalogSettings, ChangeTiming } from '../catalog.types';
 
 // The rules of the whole catalog, each card saved on its own (only what changed is sent): the
-// group whose active offer is each organization's primary offer, the languages offers are
+// group whose active product is each organization's primary product, the languages products are
 // translated into and the default one, and when an upgrade or a downgrade takes effect. A
 // read-only admin sees them without the saves.
 export function CatalogSettingsPage() {
@@ -86,7 +86,7 @@ function PrimaryGroupCard({
   );
 }
 
-// The languages offers are translated into (empty: any) and the default one. Adding the first
+// The languages products are translated into (empty: any) and the default one. Adding the first
 // language keeps the default listed, so the default stays one of them.
 function LanguagesCard({ settings }: { settings: CatalogSettings }) {
   const { t } = useI18n();

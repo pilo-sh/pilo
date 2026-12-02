@@ -16,10 +16,10 @@ export function useCatalogFormat() {
       formatMoney(locale, price.amount, price.currency);
     // « Monthly », « Every 3 months », « One time ».
     const cadence = (price: Pick<PriceInput, 'type' | 'interval' | 'intervalCount'>) => {
-      if (price.type === 'one_time' || !price.interval) return t('offer.prices.once');
+      if (price.type === 'one_time' || !price.interval) return t('product.prices.once');
       return price.intervalCount > 1
-        ? t(`offer.prices.every.${price.interval}`, { count: price.intervalCount })
-        : t(`offer.prices.per.${price.interval}`);
+        ? t(`product.prices.every.${price.interval}`, { count: price.intervalCount })
+        : t(`product.prices.per.${price.interval}`);
     };
     // A price in a sentence: « €19.00 / month », « €190.00 every 2 years », « €49.00 once ».
     const price = (one: CatalogPrice) => {
@@ -34,17 +34,17 @@ export function useCatalogFormat() {
     const priceName = (one: CatalogPrice) => `${amount(one)} ${cadence(one)}`;
     const entitlementValue = (grant: CatalogEntitlement) => {
       if (typeof grant.value === 'boolean') {
-        return t(grant.value ? 'offerNew.entitlements.yes' : 'offerNew.entitlements.no');
+        return t(grant.value ? 'productNew.entitlements.yes' : 'productNew.entitlements.no');
       }
-      if (grant.value === 'unlimited') return t('offerNew.entitlements.modes.UNLIMITED');
+      if (grant.value === 'unlimited') return t('productNew.entitlements.modes.UNLIMITED');
       const number = formatNumber(locale, grant.value);
       return grant.mode === 'INCREMENT' ? `+${number}` : number;
     };
     const expires = (grant: CatalogAllocation) => {
       if (!grant.expiration) return '—';
       return grant.expiration === 'after'
-        ? t('offer.grants.afterDays', grant.expirationDays ?? 0)
-        : t(`offerNew.allocations.expirations.${grant.expiration}`);
+        ? t('product.grants.afterDays', grant.expirationDays ?? 0)
+        : t(`productNew.allocations.expirations.${grant.expiration}`);
     };
     // A language's name in the console's language, capitalized (« French »); the code if unknown.
     const language = (code: string) => {

@@ -57,7 +57,7 @@ export interface RetiredPaymentConnection extends PaymentConnection {
   webhookEndpointLeft: boolean;
 }
 
-// A catalog price, as GET /v1/admin/catalog/offers lists it: amounts in minor units.
+// A catalog price, as GET /v1/admin/catalog/products lists it: amounts in minor units.
 export type PriceType = 'recurring' | 'one_time';
 export type PriceInterval = 'month' | 'year';
 export interface CatalogPrice {
@@ -71,8 +71,8 @@ export interface CatalogPrice {
   active: boolean;
 }
 
-// What the prices page reads of an offer and a market.
-export interface CatalogOfferSummary {
+// What the prices page reads of a product and a market.
+export interface CatalogProductSummary {
   key: string;
   name: string;
   active: boolean;
@@ -94,8 +94,8 @@ export interface PriceMapping {
 // One row of the prices page.
 export interface PriceRow {
   price: CatalogPrice;
-  offerName: string;
-  offerKey: string;
+  productName: string;
+  productKey: string;
   marketName: string | undefined;
   mapping: PriceMapping | undefined;
 }

@@ -100,9 +100,9 @@
   },
   "payments": {
     "prices": {
-      "openCatalog": "Ouvrir les offres",
+      "openCatalog": "Ouvrir les produits",
       "unlinkTitle": "Délier ce prix ?",
-      "unlinkLead": "{offer} · {price} ne peut plus être payé avec {provider}. Les admins peuvent toujours l’attribuer, et vous pourrez le lier à nouveau."
+      "unlinkLead": "{product} · {price} ne peut plus être payé avec {provider}. Les admins peuvent toujours l’attribuer, et vous pourrez le lier à nouveau."
     },
     "webhooks": {
       "emptyLead": "Les événements envoyés par votre prestataire de paiement s’affichent ici, avec ce que l’instance en a fait."

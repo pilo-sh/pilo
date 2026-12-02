@@ -9,7 +9,7 @@ export function TopBar() {
   const { pathname } = useLocation();
   const trail = navTrail(pathname);
   const page = trail.page ? t(trail.page) : undefined;
-  // A section whose first page bears its name (Offers / Offers) reads once.
+  // A section whose first page bears its name (Products / Products) reads once.
   const section = trail.section && t(trail.section) !== page ? t(trail.section) : undefined;
 
   return (

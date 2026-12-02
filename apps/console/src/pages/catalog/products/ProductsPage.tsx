@@ -19,68 +19,74 @@ import { KeyText, NameCell, StatusCards } from '../CatalogParts';
 import {
   ALL_GROUPS,
   ALL_KINDS,
-  INITIAL_OFFER_FILTERS,
+  INITIAL_PRODUCT_FILTERS,
   NO_GROUP,
-  OFFER_KIND_ICONS,
-  OFFER_KINDS,
-  OFFER_STATUS_FILTERS,
+  PRODUCT_KIND_ICONS,
+  PRODUCT_KINDS,
+  PRODUCT_STATUS_FILTERS,
 } from '../catalog.constants';
-import { useGroups, useOffers } from '../catalog.queries';
-import { filterOffers, offerPricing, offerStatusCounts } from '../catalog.rules';
+import { useGroups, useProducts } from '../catalog.queries';
+import { filterProducts, productPricing, productStatusCounts } from '../catalog.rules';
 import { useCatalogFormat } from '../catalog.format';
-import type { CatalogOffer, OfferFilters } from '../catalog.types';
-import { OfferSheet } from './OfferSheet';
+import type { CatalogProduct, ProductFilters } from '../catalog.types';
+import { ProductSheet } from './ProductSheet';
 
-// What customers can buy: each offer with its kind, group, current revision, active prices,
+// What customers can buy: each product with its kind, group, current revision, active prices,
 // translations and status, filtered by name or key, kind, group and status. The API answers the
-// whole catalog at once, so the filters apply here. `creating`: the New offer sheet is open over
+// whole catalog at once, so the filters apply here. `creating`: the New product sheet is open over
 // the list (its own address), for owners and admins.
-export function OffersPage({ creating = false }: { creating?: boolean }) {
+export function ProductsPage({ creating = false }: { creating?: boolean }) {
   const { t, locale } = useI18n();
   const can = useCan('write');
   const navigate = useNavigate();
-  const offers = useOffers();
+  const products = useProducts();
   const groups = useGroups();
-  const [filters, setFilters] = useState<OfferFilters>(INITIAL_OFFER_FILTERS);
-  const shown = useMemo(() => filterOffers(offers.data ?? [], filters), [offers.data, filters]);
-  const set = (patch: Partial<OfferFilters>) => setFilters((current) => ({ ...current, ...patch }));
+  const [filters, setFilters] = useState<ProductFilters>(INITIAL_PRODUCT_FILTERS);
+  const shown = useMemo(
+    () => filterProducts(products.data ?? [], filters),
+    [products.data, filters],
+  );
+  const set = (patch: Partial<ProductFilters>) =>
+    setFilters((current) => ({ ...current, ...patch }));
   const groupName = (key: string) => groups.data?.find((one) => one.key === key)?.name ?? key;
-  const hasOffers = Boolean(offers.data?.length);
-  const counts = useMemo(() => offerStatusCounts(offers.data ?? []), [offers.data]);
+  const hasProducts = Boolean(products.data?.length);
+  const counts = useMemo(() => productStatusCounts(products.data ?? []), [products.data]);
 
   const add = can ? (
     <Button asChild>
-      <Link to={routePath('offerNew')}>
+      <Link to={routePath('productNew')}>
         <Plus aria-hidden="true" />
-        {t('offers.add')}
+        {t('products.add')}
       </Link>
     </Button>
   ) : undefined;
 
-  const columns: DataColumn<CatalogOffer>[] = [
+  const columns: DataColumn<CatalogProduct>[] = [
     {
-      id: 'offer',
-      header: t('offers.offer'),
-      cell: (offer) => (
+      id: 'product',
+      header: t('products.product'),
+      cell: (product) => (
         <NameCell
-          icon={OFFER_KIND_ICONS[offer.kind]}
+          icon={PRODUCT_KIND_ICONS[product.kind]}
           name={
             <>
               <Link
-                to={routePath('offer', { offer: offer.key })}
+                to={routePath('product', { product: product.key })}
                 className="hover:underline"
-                aria-label={t('offers.openNamed', { name: offer.name })}
+                aria-label={t('products.openNamed', { name: product.name })}
               >
-                {offer.name}
+                {product.name}
               </Link>
-              {!offer.active && <StatusBadge tone="neutral">{t('offers.inactive')}</StatusBadge>}
+              {!product.active && (
+                <StatusBadge tone="neutral">{t('products.inactive')}</StatusBadge>
+              )}
             </>
           }
           meta={
             <>
-              <KeyText>{offer.key}</KeyText>
+              <KeyText>{product.key}</KeyText>
               <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">{t(`offers.kinds.${offer.kind}`)}</span>
+              <span className="whitespace-nowrap">{t(`products.kinds.${product.kind}`)}</span>
             </>
           }
         />
@@ -88,38 +94,38 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
     },
     {
       id: 'pricing',
-      header: t('offers.pricing'),
+      header: t('products.pricing'),
       className: 'whitespace-nowrap',
-      cell: (offer) => <PricingCell offer={offer} />,
+      cell: (product) => <PricingCell product={product} />,
     },
     {
       id: 'group',
-      header: t('offers.group'),
+      header: t('products.group'),
       className: 'hidden md:table-cell',
-      cell: (offer) =>
-        offer.group ? (
-          <span title={offer.group}>{groupName(offer.group)}</span>
+      cell: (product) =>
+        product.group ? (
+          <span title={product.group}>{groupName(product.group)}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
     },
     {
       id: 'revision',
-      header: t('offers.revisionShort'),
+      header: t('products.revisionShort'),
       className: 'hidden lg:table-cell whitespace-nowrap tabular-nums',
-      cell: (offer) => t('offers.revisionNumber', { number: offer.currentRevision }),
+      cell: (product) => t('products.revisionNumber', { number: product.currentRevision }),
     },
     {
       id: 'created',
-      header: t('offers.created'),
+      header: t('products.created'),
       className: 'hidden sm:table-cell whitespace-nowrap tabular-nums text-foreground-secondary',
-      cell: (offer) => formatDate(locale, offer.createdAt),
+      cell: (product) => formatDate(locale, product.createdAt),
     },
     {
       id: 'updated',
-      header: t('offers.updated'),
+      header: t('products.updated'),
       className: 'hidden lg:table-cell whitespace-nowrap tabular-nums text-foreground-secondary',
-      cell: (offer) => formatDate(locale, offer.updatedAt ?? offer.createdAt),
+      cell: (product) => formatDate(locale, product.updatedAt ?? product.createdAt),
     },
     {
       id: 'open',
@@ -132,66 +138,66 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
   ];
 
   return (
-    <Page title={t('offers.title')} description={t('offers.lead')} actions={hasOffers && add}>
-      {offers.isError ? (
-        <ErrorAlert error={offers.error} onRetry={() => void offers.refetch()} />
-      ) : offers.data && !hasOffers ? (
+    <Page title={t('products.title')} description={t('products.lead')} actions={hasProducts && add}>
+      {products.isError ? (
+        <ErrorAlert error={products.error} onRetry={() => void products.refetch()} />
+      ) : products.data && !hasProducts ? (
         <EmptyState
           icon={Layers}
-          title={t('offers.empty.title')}
-          description={t('offers.empty.lead')}
+          title={t('products.empty.title')}
+          description={t('products.empty.lead')}
           action={add}
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {offers.isPending && (
+          {products.isPending && (
             <div className="grid grid-cols-3 gap-2 sm:gap-3" aria-hidden="true">
-              {OFFER_STATUS_FILTERS.map((status) => (
+              {PRODUCT_STATUS_FILTERS.map((status) => (
                 <Skeleton key={status} className="h-[62px] rounded-card sm:h-[70px]" />
               ))}
             </div>
           )}
-          {hasOffers && offers.data && (
+          {hasProducts && products.data && (
             <StatusCards
-              label={t('offers.status')}
+              label={t('products.status')}
               value={filters.status}
               onChange={(status) => set({ status })}
-              items={OFFER_STATUS_FILTERS.map((status) => ({
+              items={PRODUCT_STATUS_FILTERS.map((status) => ({
                 value: status,
-                label: t(`offers.statusCards.${status}`),
+                label: t(`products.statusCards.${status}`),
                 count: counts[status],
               }))}
             />
           )}
-          {hasOffers && (
+          {hasProducts && (
             <ListToolbar
               search={filters.search}
               onSearch={(search) => set({ search })}
-              placeholder={t('offers.filters.search')}
+              placeholder={t('products.filters.search')}
             >
               <NativeSelect
                 className="w-full sm:w-44"
                 value={filters.kind}
-                aria-label={t('offers.kind')}
-                onChange={(event) => set({ kind: event.target.value as OfferFilters['kind'] })}
+                aria-label={t('products.kind')}
+                onChange={(event) => set({ kind: event.target.value as ProductFilters['kind'] })}
               >
                 <NativeSelectOption value={ALL_KINDS}>
-                  {t('offers.filters.allKinds')}
+                  {t('products.filters.allKinds')}
                 </NativeSelectOption>
-                {OFFER_KINDS.map((kind) => (
+                {PRODUCT_KINDS.map((kind) => (
                   <NativeSelectOption key={kind} value={kind}>
-                    {t(`offers.kinds.${kind}`)}
+                    {t(`products.kinds.${kind}`)}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
               <NativeSelect
                 className="w-full sm:w-44"
                 value={filters.group}
-                aria-label={t('offers.group')}
+                aria-label={t('products.group')}
                 onChange={(event) => set({ group: event.target.value })}
               >
                 <NativeSelectOption value={ALL_GROUPS}>
-                  {t('offers.filters.allGroups')}
+                  {t('products.filters.allGroups')}
                 </NativeSelectOption>
                 {(groups.data ?? []).map((group) => (
                   <NativeSelectOption key={group.key} value={group.key}>
@@ -199,32 +205,32 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
                   </NativeSelectOption>
                 ))}
                 <NativeSelectOption value={NO_GROUP}>
-                  {t('offers.filters.noGroup')}
+                  {t('products.filters.noGroup')}
                 </NativeSelectOption>
               </NativeSelect>
               <p
                 className="ml-auto text-[13px] text-foreground-secondary tabular-nums"
                 role="status"
               >
-                {t('offers.count', shown.length)}
+                {t('products.count', shown.length)}
               </p>
             </ListToolbar>
           )}
           <DataTable
             columns={columns}
-            rows={offers.data ? shown : undefined}
-            rowKey={(offer) => offer.id}
-            rowHref={(offer) => routePath('offer', { offer: offer.key })}
-            loading={offers.isPending}
-            empty={{ title: t('offers.noMatch') }}
+            rows={products.data ? shown : undefined}
+            rowKey={(product) => product.id}
+            rowHref={(product) => routePath('product', { product: product.key })}
+            loading={products.isPending}
+            empty={{ title: t('products.noMatch') }}
           />
         </div>
       )}
-      <OfferSheet
+      <ProductSheet
         key={String(creating)}
         open={creating && can}
-        onClose={() => void navigate(routePath('offers'))}
-        offers={offers.data ?? []}
+        onClose={() => void navigate(routePath('products'))}
+        products={products.data ?? []}
         groups={groups.data ?? []}
       />
     </Page>
@@ -232,15 +238,15 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
 }
 
 // Stripe's Pricing column: the one active price and its cadence under it, « 2 prices », or none.
-function PricingCell({ offer }: { offer: CatalogOffer }) {
+function PricingCell({ product }: { product: CatalogProduct }) {
   const { t } = useI18n();
   const format = useCatalogFormat();
-  const pricing = offerPricing(offer);
+  const pricing = productPricing(product);
   if (pricing.kind === 'none') {
-    return <span className="text-foreground-secondary">{t('offers.noPrice')}</span>;
+    return <span className="text-foreground-secondary">{t('products.noPrice')}</span>;
   }
   if (pricing.kind === 'many') {
-    return <span className="tabular-nums">{t('offers.priceCount', pricing.count)}</span>;
+    return <span className="tabular-nums">{t('products.priceCount', pricing.count)}</span>;
   }
   return (
     <span className="flex flex-col">

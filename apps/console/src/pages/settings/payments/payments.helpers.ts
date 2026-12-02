@@ -12,7 +12,7 @@ import {
 } from './payments.constants';
 import type {
   CatalogMarketSummary,
-  CatalogOfferSummary,
+  CatalogProductSummary,
   CatalogPrice,
   ConnectForm,
   PaymentUsage,
@@ -129,25 +129,25 @@ function cadenceRank(price: CatalogPrice): number {
   return price.interval === 'year' ? 2 : price.interval ? 1 : 0;
 }
 
-// The prices listed: the active prices of active offers, and any price still linked; by offer,
+// The prices listed: the active prices of active products, and any price still linked; by product,
 // then market (default first), then the shorter cadence.
 export function priceRows(
-  offers: readonly CatalogOfferSummary[],
+  products: readonly CatalogProductSummary[],
   markets: readonly CatalogMarketSummary[],
   mappings: readonly PriceMapping[],
 ): PriceRow[] {
   const marketName = (key: string | null) =>
     key ? (markets.find((market) => market.key === key)?.name ?? key) : undefined;
-  return offers
-    .flatMap((offer) =>
-      offer.prices.flatMap((price) => {
+  return products
+    .flatMap((product) =>
+      product.prices.flatMap((price) => {
         const mapping = mappings.find((one) => one.catalogPriceId === price.id);
-        return (offer.active && price.active) || mapping
+        return (product.active && price.active) || mapping
           ? [
               {
                 price,
-                offerName: offer.name,
-                offerKey: offer.key,
+                productName: product.name,
+                productKey: product.key,
                 marketName: marketName(price.market),
                 mapping,
               },
@@ -157,7 +157,7 @@ export function priceRows(
     )
     .toSorted(
       (a, b) =>
-        a.offerName.localeCompare(b.offerName) ||
+        a.productName.localeCompare(b.productName) ||
         (a.price.market ?? '').localeCompare(b.price.market ?? '') ||
         cadenceRank(a.price) - cadenceRank(b.price),
     );

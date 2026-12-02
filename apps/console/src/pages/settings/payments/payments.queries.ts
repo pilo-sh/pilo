@@ -8,7 +8,7 @@ import type {
   BillingSettings,
   BillingSettingsInput,
   CatalogMarketSummary,
-  CatalogOfferSummary,
+  CatalogProductSummary,
   ItemsAnswer,
   PaymentConnection,
   PriceMapping,
@@ -78,11 +78,11 @@ export function usePriceMappings() {
   });
 }
 
-export function useCatalogOffers() {
+export function useCatalogProducts() {
   return useQuery({
-    queryKey: BILLING_QUERY_KEYS.catalogOffers,
+    queryKey: BILLING_QUERY_KEYS.catalogProducts,
     queryFn: () =>
-      get<ItemsAnswer<CatalogOfferSummary>>(BILLING_API.catalogOffers).then((a) => a.items),
+      get<ItemsAnswer<CatalogProductSummary>>(BILLING_API.catalogProducts).then((a) => a.items),
   });
 }
 

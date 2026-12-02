@@ -16,7 +16,7 @@ export const CUSTOMERS_API = {
   organizations: '/v1/admin/organizations',
   subscriptions: '/v1/admin/subscriptions',
   purchases: '/v1/admin/purchases',
-  catalogOffers: '/v1/admin/catalog/offers',
+  catalogProducts: '/v1/admin/catalog/products',
   catalogGroups: '/v1/admin/catalog/groups',
   catalogMarkets: '/v1/admin/catalog/markets',
 } as const;

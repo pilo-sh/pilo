@@ -22,7 +22,7 @@ export interface EmailSettings {
 export interface IdentitySettings {
   passwordResetUrlTemplate: string | null;
 }
-export interface Offer {
+export interface Product {
   key: string;
   active: boolean;
 }
@@ -66,7 +66,7 @@ export interface SubscriptionCounts {
 export interface OverviewSources {
   email?: EmailSettings;
   identity?: IdentitySettings;
-  offers?: Offer[];
+  products?: Product[];
   groups?: Group[];
   markets?: Market[];
   meters?: Meter[];
@@ -93,7 +93,7 @@ export interface OverviewAction {
   write: boolean;
 }
 
-export type ReadyStepId = 'emails' | 'signIn' | 'offer' | 'payments' | 'apiKey';
+export type ReadyStepId = 'emails' | 'signIn' | 'product' | 'payments' | 'apiKey';
 
 export interface ReadyStep {
   id: ReadyStepId;
@@ -120,9 +120,9 @@ export type SetupItemId =
   | 'portalPage'
   | 'organizationInvitation'
   | 'projectInvitation'
-  | 'firstOffer';
+  | 'firstProduct';
 
-export type SetupPlace = 'emails' | 'signIn' | 'payments' | 'organizations' | 'offers';
+export type SetupPlace = 'emails' | 'signIn' | 'payments' | 'organizations' | 'products';
 
 export interface SetupItem {
   id: SetupItemId;
@@ -130,7 +130,7 @@ export interface SetupItem {
   place: SetupPlace;
 }
 
-export type FigureId = 'offers' | 'groups' | 'markets' | 'meters' | 'apiKeys';
+export type FigureId = 'products' | 'groups' | 'markets' | 'meters' | 'apiKeys';
 
 // A figure card: its value, an optional caption (key and params) and the list it opens.
 export interface Figure {

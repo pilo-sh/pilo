@@ -9,7 +9,7 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
 import { FormProblem } from '../CatalogParts';
-import { MAX_COUNTRIES_PER_MARKET, OFFER_NAME_MAX_LENGTH } from '../catalog.constants';
+import { MAX_COUNTRIES_PER_MARKET, PRODUCT_NAME_MAX_LENGTH } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
 import { marketProblems } from '../catalog.forms';
 import { useCreateMarket, useUpdateMarket } from '../catalog.queries';
@@ -140,7 +140,7 @@ export function MarketSheet({
             id="market-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            maxLength={OFFER_NAME_MAX_LENGTH}
+            maxLength={PRODUCT_NAME_MAX_LENGTH}
             autoComplete="off"
             aria-invalid={invalid('name')}
           />

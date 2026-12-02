@@ -160,7 +160,7 @@ export function OrganizationFrame({
   );
 }
 
-// The key figures the API gives, large: MRR (with the primary offer under it), what it paid
+// The key figures the API gives, large: MRR (with the primary product under it), what it paid
 // since the start, the credits available, the members (with their roles under them).
 function OrganizationFacts({ id }: { id: string }) {
   const { t, locale } = useI18n();
@@ -246,21 +246,21 @@ function OrganizationFacts({ id }: { id: string }) {
 }
 
 // Under the MRR: what each paying subscription brings (Pro 19,00 € + Storage 4,00 €) when there
-// are several, else the primary offer.
+// are several, else the primary product.
 function mrrCaption(t: Translate, locale: ConsoleLocale, commerce: OrganizationCommerce): string {
   const paying = commerce.subscriptions.filter((one) => one.mrr);
   if (paying.length > 1) {
     return paying
-      .map((one) => `${one.offer.name} ${moneyList(locale, one.mrr ? [one.mrr] : []) ?? ''}`)
+      .map((one) => `${one.product.name} ${moneyList(locale, one.mrr ? [one.mrr] : []) ?? ''}`)
       .join(' + ');
   }
-  const primary = commerce.primaryOffer;
+  const primary = commerce.primaryProduct;
   return primary
     ? t(`customerOrganizations.primaryOrigin.${primary.origin}`, {
         name: primary.name,
         revision: primary.revision,
       })
-    : t('customerOrganizations.noPrimaryOffer');
+    : t('customerOrganizations.noPrimaryProduct');
 }
 
 // The right column, on every tab: what identifies the organization, its id copyable.
@@ -268,7 +268,7 @@ function OrganizationDetails({ id }: { id: string }) {
   const { t, locale } = useI18n();
   const organization = useOrganization(id).data;
   const commerce = useCommerce(id).data;
-  const primary = commerce?.primaryOffer;
+  const primary = commerce?.primaryProduct;
   const providers = [
     ...new Set(commerce?.subscriptions.flatMap((one) => (one.provider ? [one.provider] : []))),
   ];
@@ -314,13 +314,13 @@ function OrganizationDetails({ id }: { id: string }) {
   if (commerce) {
     items.push({
       id: 'primary',
-      label: t('customerOrganizations.primaryOffer'),
+      label: t('customerOrganizations.primaryProduct'),
       value: primary
         ? t(`customerOrganizations.primaryOrigin.${primary.origin}`, {
             name: primary.name,
             revision: primary.revision,
           })
-        : t('customerOrganizations.noPrimaryOffer'),
+        : t('customerOrganizations.noPrimaryProduct'),
     });
   }
   if (organization) {

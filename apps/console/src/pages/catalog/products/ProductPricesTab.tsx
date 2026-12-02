@@ -13,33 +13,33 @@ import { ActiveBadge, InlineHeading } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
 import { useMarkets, useSetPriceActive } from '../catalog.queries';
 import { activeTwin, priceSections } from '../catalog.rules';
-import type { CatalogOffer, CatalogPrice, PriceSection } from '../catalog.types';
+import type { CatalogProduct, CatalogPrice, PriceSection } from '../catalog.types';
 
-// An offer's prices: the default ones (used where no market price exists, when the currency
+// A product's prices: the default ones (used where no market price exists, when the currency
 // matches), then each market's. A price never changes: owners and admins withdraw it (its
 // subscriptions keep it) or offer it again while no active price has its market and cadence.
-export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
+export function ProductPricesTab({ product }: { product: CatalogProduct }) {
   const { t, locale } = useI18n();
   const can = useCan('write');
   const format = useCatalogFormat();
   const markets = useMarkets();
   const toggle = useSetPriceActive();
-  const sections = priceSections(offer, markets.data ?? []);
+  const sections = priceSections(product, markets.data ?? []);
   const add = can ? (
     <Button asChild>
-      <Link to={routePath('offerPriceNew', { offer: offer.key })}>
+      <Link to={routePath('productPriceNew', { product: product.key })}>
         <Plus aria-hidden="true" />
-        {t('offer.prices.add')}
+        {t('product.prices.add')}
       </Link>
     </Button>
   ) : undefined;
 
   const action = (price: CatalogPrice) => {
-    const blocker = price.active ? undefined : activeTwin(offer, price);
+    const blocker = price.active ? undefined : activeTwin(product, price);
     if (blocker) {
       return (
         <span className="text-xs text-foreground-secondary">
-          {t('offer.prices.withdrawFirst', { price: format.priceName(blocker) })}
+          {t('product.prices.withdrawFirst', { price: format.priceName(blocker) })}
         </span>
       );
     }
@@ -50,12 +50,12 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
         size="sm"
         disabled={pending}
         aria-label={t(
-          price.active ? 'offer.prices.withdrawNamed' : 'offer.prices.offerAgainNamed',
+          price.active ? 'product.prices.withdrawNamed' : 'product.prices.offerAgainNamed',
           { price: format.priceName(price) },
         )}
         onClick={() => toggle.mutate({ id: price.id, active: !price.active })}
       >
-        {t(price.active ? 'offer.prices.withdraw' : 'offer.prices.offerAgain')}
+        {t(price.active ? 'product.prices.withdraw' : 'product.prices.offerAgain')}
       </Button>
     );
   };
@@ -64,7 +64,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
     // Fixed widths: the default table and each market's line up under one another.
     {
       id: 'amount',
-      header: t('offer.prices.amount'),
+      header: t('product.prices.amount'),
       className: 'w-[34%]',
       cell: (price) => (
         <span className="flex flex-col">
@@ -81,18 +81,18 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
     },
     {
       id: 'status',
-      header: t('offers.status'),
+      header: t('products.status'),
       className: 'w-32',
       cell: (price) => (
         <ActiveBadge
           active={price.active}
-          label={t(price.active ? 'offer.prices.active' : 'offer.prices.withdrawn')}
+          label={t(price.active ? 'product.prices.active' : 'product.prices.withdrawn')}
         />
       ),
     },
     {
       id: 'added',
-      header: t('offer.prices.added'),
+      header: t('product.prices.added'),
       className: 'w-36 whitespace-nowrap tabular-nums text-foreground-secondary',
       cell: (price) => formatDate(locale, price.createdAt),
     },
@@ -100,7 +100,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
       ? [
           {
             id: 'actions',
-            header: <span className="sr-only">{t('offer.prices.actions')}</span>,
+            header: <span className="sr-only">{t('product.prices.actions')}</span>,
             className: 'text-right',
             cell: action,
           },
@@ -109,11 +109,11 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
   ];
 
   const heading = (section: PriceSection) => {
-    if (!section.market) return t('offer.prices.default');
+    if (!section.market) return t('product.prices.default');
     return section.market.name;
   };
   const lead = (section: PriceSection) => {
-    if (!section.market) return t('offer.prices.defaultLead');
+    if (!section.market) return t('product.prices.defaultLead');
     const market = markets.data?.find((one) => one.key === section.key);
     return market ? (
       <span title={market.countries.map(format.country).join(', ')}>
@@ -126,14 +126,18 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Section title={t('offer.prices.title')} description={t('offer.prices.lead')} actions={add}>
+      <Section
+        title={t('product.prices.title')}
+        description={t('product.prices.lead')}
+        actions={add}
+      >
         {toggle.error ? <ErrorAlert error={toggle.error} /> : null}
         {!sections.length && (
           <DataTable
             columns={columns}
             rows={[]}
             rowKey={(price) => price.id}
-            empty={{ title: t('offer.prices.empty'), action: add }}
+            empty={{ title: t('product.prices.empty'), action: add }}
           />
         )}
       </Section>
@@ -144,7 +148,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
             columns={columns}
             rows={section.prices}
             rowKey={(price) => price.id}
-            empty={{ title: t('offer.prices.empty') }}
+            empty={{ title: t('product.prices.empty') }}
           />
         </section>
       ))}

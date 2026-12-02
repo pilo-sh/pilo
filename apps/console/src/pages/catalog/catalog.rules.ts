@@ -11,37 +11,37 @@ import type {
   CodeOption,
   CatalogGroup,
   CatalogMarket,
-  CatalogOffer,
+  CatalogProduct,
   CatalogPrice,
   CatalogRevision,
   CatalogSettings,
   CountryClash,
   CoveragePrice,
-  DefaultOfferChoice,
-  OfferFilters,
-  OfferPricing,
-  OfferStatusCounts,
+  DefaultProductChoice,
+  ProductFilters,
+  ProductPricing,
+  ProductStatusCounts,
   PriceSection,
 } from './catalog.types';
 
 // The catalog's rules, as the console applies them before asking the API (which decides anyway).
 
-export function currentRevisionOf(offer: CatalogOffer): CatalogRevision | undefined {
-  return offer.revisions.find((one) => one.number === offer.currentRevision);
+export function currentRevisionOf(product: CatalogProduct): CatalogRevision | undefined {
+  return product.revisions.find((one) => one.number === product.currentRevision);
 }
 
-// The languages an offer's current revision is translated into.
-export function offerLocales(offer: CatalogOffer): string[] {
-  return (currentRevisionOf(offer)?.translations ?? []).map((one) => one.locale);
+// The languages a product's current revision is translated into.
+export function productLocales(product: CatalogProduct): string[] {
+  return (currentRevisionOf(product)?.translations ?? []).map((one) => one.locale);
 }
 
-export function activePriceCount(offer: CatalogOffer): number {
-  return offer.prices.filter((price) => price.active).length;
+export function activePriceCount(product: CatalogProduct): number {
+  return product.prices.filter((price) => price.active).length;
 }
 
-// The offers' Pricing column: the one active price, or how many there are.
-export function offerPricing(offer: CatalogOffer): OfferPricing {
-  const active = offer.prices.filter((price) => price.active);
+// The products' Pricing column: the one active price, or how many there are.
+export function productPricing(product: CatalogProduct): ProductPricing {
+  const active = product.prices.filter((price) => price.active);
   const [only] = active;
   if (!only) return { kind: 'none' };
   return active.length === 1
@@ -49,26 +49,26 @@ export function offerPricing(offer: CatalogOffer): OfferPricing {
     : { kind: 'many', count: active.length };
 }
 
-// The status strip's counts: every offer, the active ones, the others.
-export function offerStatusCounts(offers: readonly CatalogOffer[]): OfferStatusCounts {
-  const active = offers.filter((offer) => offer.active).length;
-  return { all: offers.length, active, inactive: offers.length - active };
+// The status strip's counts: every product, the active ones, the others.
+export function productStatusCounts(products: readonly CatalogProduct[]): ProductStatusCounts {
+  const active = products.filter((product) => product.active).length;
+  return { all: products.length, active, inactive: products.length - active };
 }
 
-// The offers the filters keep: the search in the name or the key, then kind, group, status.
-export function filterOffers(
-  offers: readonly CatalogOffer[],
-  filters: OfferFilters,
-): CatalogOffer[] {
+// The products the filters keep: the search in the name or the key, then kind, group, status.
+export function filterProducts(
+  products: readonly CatalogProduct[],
+  filters: ProductFilters,
+): CatalogProduct[] {
   const search = filters.search.trim().toLowerCase();
-  return offers.filter(
-    (offer) =>
+  return products.filter(
+    (product) =>
       (!search ||
-        offer.name.toLowerCase().includes(search) ||
-        offer.key.toLowerCase().includes(search)) &&
-      (filters.kind === ALL_KINDS || offer.kind === filters.kind) &&
-      (filters.group === ALL_GROUPS || (offer.group ?? '') === filters.group) &&
-      (filters.status === 'all' || offer.active === (filters.status === 'active')),
+        product.name.toLowerCase().includes(search) ||
+        product.key.toLowerCase().includes(search)) &&
+      (filters.kind === ALL_KINDS || product.kind === filters.kind) &&
+      (filters.group === ALL_GROUPS || (product.group ?? '') === filters.group) &&
+      (filters.status === 'all' || product.active === (filters.status === 'active')),
   );
 }
 
@@ -77,19 +77,19 @@ export function cadenceRank(price: CatalogPrice): number {
   return price.interval === 'year' ? 2 : price.interval ? 1 : 0;
 }
 
-// An offer's prices by heading: the default ones first, then each market's, each one active
+// A product's prices by heading: the default ones first, then each market's, each one active
 // first, then by cadence.
 export function priceSections(
-  offer: CatalogOffer,
+  product: CatalogProduct,
   markets: readonly CatalogMarket[],
 ): PriceSection[] {
-  const keys = [...new Set(offer.prices.map((price) => price.market))].toSorted((a, b) =>
+  const keys = [...new Set(product.prices.map((price) => price.market))].toSorted((a, b) =>
     a === null ? -1 : b === null ? 1 : a.localeCompare(b),
   );
   return keys.map((key) => ({
     key,
     market: key === null ? null : (markets.find((one) => one.key === key) ?? { key, name: key }),
-    prices: offer.prices
+    prices: product.prices
       .filter((price) => price.market === key)
       .toSorted((a, b) => Number(b.active) - Number(a.active) || cadenceRank(a) - cadenceRank(b)),
   }));
@@ -106,10 +106,10 @@ function sameCadence(a: CatalogPrice, b: Omit<CatalogPrice, 'id' | 'active'>): b
 
 // The active price another one shares its market and cadence with: it is withdrawn first.
 export function activeTwin(
-  offer: CatalogOffer,
+  product: CatalogProduct,
   price: Omit<CatalogPrice, 'id' | 'active'> & { id?: string },
 ): CatalogPrice | undefined {
-  return offer.prices.find(
+  return product.prices.find(
     (other) => other.active && other.id !== price.id && sameCadence(other, price),
   );
 }
@@ -124,58 +124,61 @@ export function revisionLocales(
 }
 
 // Revisions, the latest first.
-export function revisionsByNumber(offer: CatalogOffer): CatalogRevision[] {
-  return offer.revisions.toSorted((a, b) => b.number - a.number);
+export function revisionsByNumber(product: CatalogProduct): CatalogRevision[] {
+  return product.revisions.toSorted((a, b) => b.number - a.number);
 }
 
-export function nextRevisionNumber(offer: CatalogOffer): number {
-  return Math.max(0, ...offer.revisions.map((revision) => revision.number)) + 1;
+export function nextRevisionNumber(product: CatalogProduct): number {
+  return Math.max(0, ...product.revisions.map((revision) => revision.number)) + 1;
 }
 
-export function groupOffers(offers: readonly CatalogOffer[], key: string): CatalogOffer[] {
-  return offers.filter((offer) => offer.group === key);
+export function groupProducts(products: readonly CatalogProduct[], key: string): CatalogProduct[] {
+  return products.filter((product) => product.group === key);
 }
 
-function choiceOf(offer: CatalogOffer, price: CatalogPrice): DefaultOfferChoice {
+function choiceOf(product: CatalogProduct, price: CatalogPrice): DefaultProductChoice {
   return {
-    value: `${offer.key}:${price.id}`,
-    offerKey: offer.key,
+    value: `${product.key}:${price.id}`,
+    productKey: product.key,
     priceId: price.id,
-    offerName: offer.name,
+    productName: product.name,
     price,
   };
 }
 
-// The prices a one-at-a-time group's default offer may be: a recurring price of an offer of the
+// The prices a one-at-a-time group's default product may be: a recurring price of a product of the
 // group (the active ones; the current default too, even withdrawn).
-export function defaultOfferChoices(
-  offers: readonly CatalogOffer[],
+export function defaultProductChoices(
+  products: readonly CatalogProduct[],
   group: CatalogGroup,
-): DefaultOfferChoice[] {
-  return groupOffers(offers, group.key).flatMap((offer) =>
-    offer.prices
+): DefaultProductChoice[] {
+  return groupProducts(products, group.key).flatMap((product) =>
+    product.prices
       .filter(
         (price) =>
-          price.type === 'recurring' && (price.active || price.id === group.defaultOffer?.priceId),
+          price.type === 'recurring' &&
+          (price.active || price.id === group.defaultProduct?.priceId),
       )
-      .map((price) => choiceOf(offer, price)),
+      .map((price) => choiceOf(product, price)),
   );
 }
 
-// The group's default offer, as listed: its offer and price.
-export function defaultOfferOf(
-  offers: readonly CatalogOffer[],
+// The group's default product, as listed: its product and price.
+export function defaultProductOf(
+  products: readonly CatalogProduct[],
   group: CatalogGroup,
-): DefaultOfferChoice | undefined {
-  const chosen = group.defaultOffer;
+): DefaultProductChoice | undefined {
+  const chosen = group.defaultProduct;
   if (!chosen) return undefined;
-  const offer = offers.find((one) => one.key === chosen.offerKey);
-  const price = offer?.prices.find((one) => one.id === chosen.priceId);
-  return offer && price ? choiceOf(offer, price) : undefined;
+  const product = products.find((one) => one.key === chosen.productKey);
+  const price = product?.prices.find((one) => one.id === chosen.priceId);
+  return product && price ? choiceOf(product, price) : undefined;
 }
 
-export function defaultOfferValue(group: CatalogGroup): string {
-  return group.defaultOffer ? `${group.defaultOffer.offerKey}:${group.defaultOffer.priceId}` : '';
+export function defaultProductValue(group: CatalogGroup): string {
+  return group.defaultProduct
+    ? `${group.defaultProduct.productKey}:${group.defaultProduct.priceId}`
+    : '';
 }
 
 // The countries typed (« gb, IE fr ») as ISO 3166-1 alpha-2 codes, upper case, once each.
@@ -234,7 +237,7 @@ function cadenceOf(price: CatalogPrice): string {
   return `${price.type}:${price.interval}:${price.intervalCount}`;
 }
 
-// The prices an offer sells at, as the catalog resolves them (libs/domains/catalog, pricing.ts):
+// The prices a product sells at, as the catalog resolves them (libs/domains/catalog, pricing.ts):
 // per cadence, the market's active price, else the active default price when its currency is the
 // market's, else none. Without a market, the default prices.
 export function coveragePrices(
@@ -258,12 +261,12 @@ export function coveragePrices(
     );
 }
 
-// The currencies the active default prices of some offers are in.
-export function defaultCurrencies(offers: readonly CatalogOffer[]): string[] {
+// The currencies the active default prices of some products are in.
+export function defaultCurrencies(products: readonly CatalogProduct[]): string[] {
   return [
     ...new Set(
-      offers.flatMap((offer) =>
-        offer.prices.filter((price) => price.active && !price.market).map((one) => one.currency),
+      products.flatMap((product) =>
+        product.prices.filter((price) => price.active && !price.market).map((one) => one.currency),
       ),
     ),
   ];

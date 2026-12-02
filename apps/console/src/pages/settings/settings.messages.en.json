@@ -100,9 +100,9 @@
   },
   "payments": {
     "prices": {
-      "openCatalog": "Open the offers",
+      "openCatalog": "Open the products",
       "unlinkTitle": "Unlink this price?",
-      "unlinkLead": "{offer} · {price} can no longer be paid with {provider}. Admins can still assign it, and you can link it again."
+      "unlinkLead": "{product} · {price} can no longer be paid with {provider}. Admins can still assign it, and you can link it again."
     },
     "webhooks": {
       "emptyLead": "Events your payment provider sends show here, with what the instance did with them."

@@ -39,10 +39,10 @@ export const MAIN_NAV: readonly NavEntry[] = [
     ],
   },
   {
-    id: 'offers',
+    id: 'products',
     icon: ShoppingBag,
     items: [
-      { id: 'offers', route: 'offers' },
+      { id: 'products', route: 'products' },
       { id: 'groups', route: 'groups' },
       { id: 'markets', route: 'markets' },
       { id: 'meters', route: 'meters' },

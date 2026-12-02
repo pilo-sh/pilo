@@ -1,14 +1,14 @@
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { useI18n } from '@/i18n/i18n';
 import { useRefundPurchase } from './customers.queries';
-import type { OfferRef } from './customers.types';
+import type { ProductRef } from './customers.types';
 
 // Refunds a purchase: what it gives stops; no money moves.
 export function RefundPurchaseDialog({
   purchase,
   onClose,
 }: {
-  purchase: { id: string; offer: OfferRef } | undefined;
+  purchase: { id: string; product: ProductRef } | undefined;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -21,7 +21,7 @@ export function RefundPurchaseDialog({
     <ConfirmDialog
       open={purchase !== undefined}
       onOpenChange={(open) => !open && close()}
-      title={t('organizationCommerce.refund.title', { name: purchase?.offer.name ?? '' })}
+      title={t('organizationCommerce.refund.title', { name: purchase?.product.name ?? '' })}
       description={t('organizationCommerce.refund.lead')}
       confirmLabel={t('organizationCommerce.refund.submit')}
       destructive

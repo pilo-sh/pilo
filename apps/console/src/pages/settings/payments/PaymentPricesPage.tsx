@@ -18,7 +18,7 @@ import { billingProviderName, priceLabel, priceRows } from './payments.helpers';
 import {
   useBillingProvider,
   useCatalogMarkets,
-  useCatalogOffers,
+  useCatalogProducts,
   usePriceMappings,
   useUnlinkPrice,
 } from './payments.queries';
@@ -27,13 +27,13 @@ import { ProviderErrorAlert } from './ProviderErrorAlert';
 
 // The payments prices tab: each catalog price and the provider's price it is paid with. A price
 // without a link cannot be paid, though admins can still assign it. Listed: the active prices of
-// active offers, and any price still linked. Linking needs a connected provider, and happens in
+// active products, and any price still linked. Linking needs a connected provider, and happens in
 // the price's own row.
 export function PaymentPricesPage() {
   const { t, locale } = useI18n();
   const canWrite = useCan('write');
   const provider = useBillingProvider();
-  const offers = useCatalogOffers();
+  const products = useCatalogProducts();
   const markets = useCatalogMarkets();
   const mappings = usePriceMappings();
   const editor = usePriceLinkEditor();
@@ -43,10 +43,10 @@ export function PaymentPricesPage() {
   const connected = Boolean(provider.data?.configured);
   const name = billingProviderName(provider.data?.provider);
   const editable = connected && canWrite;
-  const failed = [provider, offers, markets, mappings].find((query) => query.isError);
+  const failed = [provider, products, markets, mappings].find((query) => query.isError);
   const rows =
-    offers.data && markets.data && mappings.data
-      ? priceRows(offers.data, markets.data, mappings.data)
+    products.data && markets.data && mappings.data
+      ? priceRows(products.data, markets.data, mappings.data)
       : undefined;
 
   // Enter links, Escape gives up: the row is the form.
@@ -62,12 +62,12 @@ export function PaymentPricesPage() {
 
   const columns: DataColumn<PriceRow>[] = [
     {
-      id: 'offer',
-      header: t('payments.prices.offer'),
+      id: 'product',
+      header: t('payments.prices.product'),
       cell: (row) => (
         <div className="flex flex-col gap-0.5">
-          <span className="font-medium">{row.offerName}</span>
-          <span className="font-mono text-xs text-foreground-secondary">{row.offerKey}</span>
+          <span className="font-medium">{row.productName}</span>
+          <span className="font-mono text-xs text-foreground-secondary">{row.productKey}</span>
         </div>
       ),
     },
@@ -185,7 +185,7 @@ export function PaymentPricesPage() {
               title: t('payments.prices.empty'),
               action: (
                 <Button asChild variant="outline" size="sm">
-                  <Link to={routePath('offers')}>{t('payments.prices.openCatalog')}</Link>
+                  <Link to={routePath('products')}>{t('payments.prices.openCatalog')}</Link>
                 </Button>
               ),
             }}
@@ -203,7 +203,7 @@ export function PaymentPricesPage() {
           onOpenChange={(open) => !open && setUnlinking(undefined)}
           title={t('payments.prices.unlinkTitle')}
           description={t('payments.prices.unlinkLead', {
-            offer: unlinking.offerName,
+            product: unlinking.productName,
             price: priceLabel(t, locale, unlinking.price),
             provider: name,
           })}

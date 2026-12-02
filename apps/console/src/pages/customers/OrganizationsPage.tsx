@@ -155,11 +155,11 @@ function OrganizationList() {
   );
 }
 
-// A row: tile, title and owner on the left; MRR and primary offer (or Free / At risk) on the right.
+// A row: tile, title and owner on the left; MRR and primary product (or Free / At risk) on the right.
 function OrganizationRow({ organization }: { organization: CustomerOrganization }) {
   const { t, locale } = useI18n();
   const ref = { name: organization.name, ownerEmail: organization.owner?.email ?? null };
-  const { status, primaryOffer, mrr } = organization.commerce;
+  const { status, primaryProduct, mrr } = organization.commerce;
   const revenue = moneyList(locale, mrr);
   return (
     <NavLink
@@ -191,10 +191,10 @@ function OrganizationRow({ organization }: { organization: CustomerOrganization 
           )}
         >
           {status === 'AT_RISK'
-            ? primaryOffer
-              ? t('customers.organizations.atRisk', { offer: primaryOffer.name })
+            ? primaryProduct
+              ? t('customers.organizations.atRisk', { product: primaryProduct.name })
               : t('customers.organizations.status.AT_RISK')
-            : (primaryOffer?.name ?? t('customers.organizations.status.FREE'))}
+            : (primaryProduct?.name ?? t('customers.organizations.status.FREE'))}
         </span>
       </span>
     </NavLink>

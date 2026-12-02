@@ -24,7 +24,7 @@ import type {
   CancelTiming,
   CatalogGroup,
   CatalogMarket,
-  CatalogOffer,
+  CatalogProduct,
   CommerceFilter,
   CommerceSaleInput,
   CreditGrantInput,
@@ -217,26 +217,27 @@ export function useLedger(id: string) {
   });
 }
 
-// The catalog the commerce sheet sells from: offers, groups and markets.
+// The catalog the commerce sheet sells from: products, groups and markets.
 export function useCatalog() {
   return useQuery({
     queryKey: CUSTOMERS_KEYS.catalog,
     queryFn: async () => {
-      const [offers, groups, markets] = await Promise.all([
-        get<{ items: CatalogOffer[] }>(CUSTOMERS_API.catalogOffers),
+      const [products, groups, markets] = await Promise.all([
+        get<{ items: CatalogProduct[] }>(CUSTOMERS_API.catalogProducts),
         get<{ items: CatalogGroup[] }>(CUSTOMERS_API.catalogGroups),
         get<{ items: CatalogMarket[] }>(CUSTOMERS_API.catalogMarkets),
       ]);
-      return { offers: offers.items, groups: groups.items, markets: markets.items };
+      return { products: products.items, groups: groups.items, markets: markets.items };
     },
   });
 }
 
-// The offers alone, for the sales lists' offer filter.
-export function useCatalogOffers() {
+// The products alone, for the sales lists' product filter.
+export function useCatalogProducts() {
   return useQuery({
-    queryKey: [...CUSTOMERS_KEYS.catalog, 'offers'],
-    queryFn: async () => (await get<{ items: CatalogOffer[] }>(CUSTOMERS_API.catalogOffers)).items,
+    queryKey: [...CUSTOMERS_KEYS.catalog, 'products'],
+    queryFn: async () =>
+      (await get<{ items: CatalogProduct[] }>(CUSTOMERS_API.catalogProducts)).items,
   });
 }
 

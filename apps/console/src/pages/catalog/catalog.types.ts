@@ -21,7 +21,7 @@ export interface CatalogPrice {
   createdAt?: string;
 }
 
-// What a revision grants (libs/domains/catalog, offer-revision.ts): an entitlement is a boolean
+// What a revision grants (libs/domains/catalog, product-revision.ts): an entitlement is a boolean
 // or a limit; a limit is set, unlimited or increased. An allocation grants credits or a meter's
 // quantity on a cadence; credits expire at the end of the period, never, or after some days.
 export type EntitlementType = 'boolean' | 'limit';
@@ -62,12 +62,12 @@ export interface CatalogRevision {
   createdAt: string;
 }
 
-export type OfferKind = 'plan' | 'add_on' | 'service';
-export interface CatalogOffer {
+export type ProductKind = 'plan' | 'add_on' | 'service';
+export interface CatalogProduct {
   id: string;
   key: string;
   name: string;
-  kind: OfferKind;
+  kind: ProductKind;
   group: string | null;
   active: boolean;
   currentRevision: number;
@@ -77,10 +77,10 @@ export interface CatalogOffer {
   updatedAt?: string;
 }
 
-// SINGLE: one active offer of the group per organization; MULTIPLE: any.
+// SINGLE: one active product of the group per organization; MULTIPLE: any.
 export type GroupSelection = 'SINGLE' | 'MULTIPLE';
-export interface DefaultOffer {
-  offerKey: string;
+export interface DefaultProduct {
+  productKey: string;
   priceId: string;
 }
 export interface CatalogGroup {
@@ -88,7 +88,7 @@ export interface CatalogGroup {
   name: string;
   selection: GroupSelection;
   // SINGLE groups: given to organizations with nothing active in the group.
-  defaultOffer: DefaultOffer | null;
+  defaultProduct: DefaultProduct | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -104,7 +104,7 @@ export interface CatalogMarket {
   updatedAt?: string;
 }
 
-// When a change of offer takes effect.
+// When a change of product takes effect.
 export type ChangeTiming = 'IMMEDIATE' | 'NEXT_PERIOD';
 export interface CatalogSettings {
   primaryGroupKey: string | null;
@@ -137,12 +137,12 @@ export interface MigrationInput {
   effective: MigrationTiming;
 }
 
-// The offers list's filters.
-export type OfferStatusFilter = 'all' | 'active' | 'inactive';
-// How many offers each status card of the list counts.
-export type OfferStatusCounts = Record<OfferStatusFilter, number>;
-// An offer's price in the list's Pricing column: none active, the one active, or how many.
-export type OfferPricing =
+// The products list's filters.
+export type ProductStatusFilter = 'all' | 'active' | 'inactive';
+// How many products each status card of the list counts.
+export type ProductStatusCounts = Record<ProductStatusFilter, number>;
+// A product's price in the list's Pricing column: none active, the one active, or how many.
+export type ProductPricing =
   | { kind: 'none' }
   | { kind: 'one'; price: CatalogPrice }
   | { kind: 'many'; count: number };
@@ -152,11 +152,11 @@ export interface StatusCardItem<Value extends string> {
   label: string;
   count: number;
 }
-export interface OfferFilters {
+export interface ProductFilters {
   search: string;
-  kind: OfferKind | 'all';
+  kind: ProductKind | 'all';
   group: string;
-  status: OfferStatusFilter;
+  status: ProductStatusFilter;
 }
 
 // An entitlement row as typed: a limit's number, or a boolean's 'true' / 'false'.
@@ -178,10 +178,10 @@ export interface GrantsForm {
   entitlements: EntitlementRow[];
   allocations: AllocationRow[];
 }
-export interface OfferForm extends GrantsForm {
+export interface ProductForm extends GrantsForm {
   key: string;
   name: string;
-  kind: OfferKind;
+  kind: ProductKind;
   group: string;
 }
 
@@ -190,13 +190,13 @@ export interface RevisionInput {
   entitlements: CatalogEntitlement[];
   allocations: CatalogAllocation[];
 }
-export interface OfferInput extends RevisionInput {
+export interface ProductInput extends RevisionInput {
   key: string;
   name: string;
-  kind: OfferKind;
+  kind: ProductKind;
   groupKey: string | null;
 }
-export interface OfferEditInput {
+export interface ProductEditInput {
   name?: string;
   groupKey?: string | null;
   active?: boolean;
@@ -224,7 +224,7 @@ export interface PriceInput {
   interval: PriceInterval | null;
   intervalCount: number;
 }
-// An offer's prices under one heading: the default ones (no market) or one market's.
+// A product's prices under one heading: the default ones (no market) or one market's.
 export interface PriceSection {
   key: string | null;
   market: CatalogMarket | { key: string; name: string } | null;
@@ -257,14 +257,14 @@ export interface GroupInput {
 }
 export interface GroupEditInput {
   name?: string;
-  defaultOffer?: DefaultOffer | null;
+  defaultProduct?: DefaultProduct | null;
 }
-// A price a one-at-a-time group's default offer may be.
-export interface DefaultOfferChoice {
+// A price a one-at-a-time group's default product may be.
+export interface DefaultProductChoice {
   value: string;
-  offerKey: string;
+  productKey: string;
   priceId: string;
-  offerName: string;
+  productName: string;
   price: CatalogPrice;
 }
 
@@ -290,9 +290,9 @@ export interface CoveragePrice {
   fallback: boolean;
 }
 
-// The offer page's tabs, and the sheet a route opens over it.
-export type OfferTab = 'revisions' | 'prices' | 'translations';
-export type OfferSheetName = 'edit' | 'price' | 'revision' | 'translation';
+// The product page's tabs, and the sheet a route opens over it.
+export type ProductTab = 'revisions' | 'prices' | 'translations';
+export type ProductSheetName = 'edit' | 'price' | 'revision' | 'translation';
 // The markets page's tabs.
 export type MarketsTab = 'markets' | 'coverage';
 // A list page's sheet: creating, or changing the record of the address.

@@ -20,7 +20,7 @@
     "entries": {
       "overview": "Overview",
       "customers": "Customers",
-      "offers": "Offers",
+      "products": "Products",
       "earlyAccess": "Early access",
       "contact": "Contact",
       "settings": "Settings",
@@ -41,7 +41,7 @@
       "payments": "Payments",
       "roles": "Roles and permissions",
       "organizations": "Organizations and projects",
-      "offers": "Offers",
+      "products": "Products",
       "groups": "Groups",
       "markets": "Markets",
       "catalogSettings": "Catalog",
@@ -79,14 +79,14 @@
         "description": "Open sign-up or a waitlist, the password reset page, Google or GitHub.",
         "action": "Open Sign-in"
       },
-      "offer": {
-        "title": "Create your first offer",
+      "product": {
+        "title": "Create your first product",
         "description": "A plan or an add-on, with what it gives and its price.",
-        "action": "New offer"
+        "action": "New product"
       },
       "payments": {
         "title": "Connect payments",
-        "description": "Optional: without it, admins assign offers themselves.",
+        "description": "Optional: without it, admins assign products themselves.",
         "action": "Connect payments"
       },
       "apiKey": {
@@ -127,24 +127,24 @@
       "portalPage": "Billing portal return page",
       "organizationInvitation": "Organization invitation page",
       "projectInvitation": "Project invitation page",
-      "firstOffer": "First offer"
+      "firstProduct": "First product"
     },
     "places": {
       "emails": "Settings › Emails",
       "signIn": "Settings › Sign-in",
       "payments": "Settings › Payments",
       "organizations": "Organizations and projects",
-      "offers": "Offers"
+      "products": "Products"
     },
     "provider": "{provider} · {mode}",
     "modes": {
       "PAYMENT_PROCESSOR": "Payment processor",
       "MERCHANT_OF_RECORD": "Merchant of record"
     },
-    "offers": "{count} offer | {count} offers"
+    "products": "{count} product | {count} products"
   },
   "counts": {
-    "offers": "Offers",
+    "products": "Products",
     "groups": "Groups",
     "markets": "Markets",
     "meters": "Meters",
@@ -232,16 +232,16 @@
     "roleProtected": "This built-in role cannot be changed this way.",
     "roleInUse": "Members still hold this role: give them another one first.",
     "roleNameTaken": "A role of this kind already has this name.",
-    "offerKeyTaken": "An offer already has this key.",
-    "offerGroupNotFound": "This group no longer exists.",
-    "offerNotFound": "This offer no longer exists.",
+    "productKeyTaken": "A product already has this key.",
+    "productGroupNotFound": "This group no longer exists.",
+    "productNotFound": "This product no longer exists.",
     "priceCadenceTaken": "An active price already has this market and cadence: withdraw it first.",
     "marketNotFound": "This market no longer exists.",
     "revisionNotFound": "This revision no longer exists.",
-    "offerInUse": "This offer was already sold: its group can no longer change.",
+    "productInUse": "This product was already sold: its group can no longer change.",
     "translationNotFound": "This translation no longer exists.",
-    "offerGroupKeyTaken": "A group already has this key.",
-    "offerGroupInUse": "This group holds offers: move them out first.",
+    "productGroupKeyTaken": "A group already has this key.",
+    "productGroupInUse": "This group holds products: move them out first.",
     "marketKeyTaken": "A market already has this key.",
     "meterKeyTaken": "A meter already has this key.",
     "meterNotFound": "This meter no longer exists.",
@@ -254,7 +254,7 @@
     "subscriptionEnded": "This subscription has already ended.",
     "subscriptionBillingManaged": "Billing manages this subscription: change it from billing.",
     "purchaseNotFound": "This purchase no longer exists.",
-    "groupAlreadyActive": "This organization already has an offer of this group: change it instead.",
+    "groupAlreadyActive": "This organization already has a product of this group: change it instead.",
     "profileTaken": "This profile is already in the list.",
     "profileNotFound": "This profile is no longer in the list.",
     "topicTaken": "This topic is already in the list.",
@@ -734,7 +734,7 @@
   },
   "payments": {
     "title": "Payments",
-    "lead": "Let customers pay for offers through your payment provider. Without it, subscriptions are assigned by admins only.",
+    "lead": "Let customers pay for products through your payment provider. Without it, subscriptions are assigned by admins only.",
     "tabs": {
       "provider": "Provider",
       "prices": "Prices",
@@ -791,7 +791,7 @@
     "prices": {
       "lead": "Link each catalog price to its {provider} price. A price without a link cannot be paid, but admins can still assign it.",
       "notConnected": "Connect a payment provider in the Provider tab first: until then, no price can be paid or linked.",
-      "offer": "Offer",
+      "product": "Product",
       "price": "Price",
       "providerPrice": "{provider} price",
       "actions": "Actions",
@@ -821,7 +821,7 @@
         "intervalCount": "interval count",
         "active": "active state"
       },
-      "empty": "No price in the catalog yet: create offers and their prices first.",
+      "empty": "No price in the catalog yet: create products and their prices first.",
       "note": "The {provider} price must match the catalog price: type, currency, amount, interval and active state. Create it in {provider} first."
     },
     "webhooks": {
@@ -1085,13 +1085,13 @@
     "save": "Save",
     "saved": "Saved."
   },
-  "offers": {
-    "title": "Offers",
-    "lead": "What customers can buy. A revision fixes what an offer gives; prices are added beside it.",
-    "add": "New offer",
+  "products": {
+    "title": "Products",
+    "lead": "What customers can buy. A revision fixes what a product gives; prices are added beside it.",
+    "add": "New product",
     "empty": {
-      "title": "No offers yet",
-      "lead": "A new instance starts empty. Create a first offer, then add its prices. Groups and markets are optional."
+      "title": "No products yet",
+      "lead": "A new instance starts empty. Create a first product, then add its prices. Groups and markets are optional."
     },
     "filters": {
       "search": "Search by name or key",
@@ -1104,9 +1104,9 @@
         "inactive": "Inactive"
       }
     },
-    "count": "No offers | {count} offer | {count} offers",
-    "noMatch": "No offer matches these filters.",
-    "offer": "Offer",
+    "count": "No products | {count} product | {count} products",
+    "noMatch": "No product matches these filters.",
+    "product": "Product",
     "kind": "Kind",
     "group": "Group",
     "revision": "Current revision",
@@ -1124,9 +1124,9 @@
     "active": "Active",
     "inactive": "Inactive"
   },
-  "offerNew": {
-    "title": "New offer",
-    "lead": "The offer is live as soon as it is created. Prices are added afterwards, on the offer.",
+  "productNew": {
+    "title": "New product",
+    "lead": "The product is live as soon as it is created. Prices are added afterwards, on the product.",
     "close": "Close",
     "key": "Key",
     "keyHint": "Letters, digits, . _ - . It cannot change later.",
@@ -1135,15 +1135,15 @@
     "kind": "Kind",
     "kindHint": "Descriptive only. It cannot change later.",
     "group": "Group",
-    "groupHint": "Can change only while the offer was never sold.",
+    "groupHint": "Can change only while the product was never sold.",
     "noGroup": "No group",
     "selections": {
-      "SINGLE": "{name} · one offer at a time",
-      "MULTIPLE": "{name} · several offers"
+      "SINGLE": "{name} · one product at a time",
+      "MULTIPLE": "{name} · several products"
     },
     "entitlements": {
       "title": "Entitlements",
-      "lead": "What the offer gives. Fixed in revision 1: changing them later publishes a new revision.",
+      "lead": "What the product gives. Fixed in revision 1: changing them later publishes a new revision.",
       "row": "Entitlement {number}",
       "key": "Entitlement key",
       "keyPlaceholder": "projects.max",
@@ -1190,9 +1190,9 @@
     },
     "grantsInvalid": "Check the marked rows: a key written in lowercase, used once; a whole number; credits or meter:key, once per cadence; one-time credits do not end with a period.",
     "cancel": "Cancel",
-    "create": "Create offer"
+    "create": "Create product"
   },
-  "offer": {
+  "product": {
     "group": "Group",
     "currentRevision": "Current revision {number}",
     "created": "Created {date}",
@@ -1216,7 +1216,7 @@
     "revisions": {
       "current": "Revision {number} · current",
       "earlierTitle": "Revision {number}",
-      "lead": "What new customers get. A revision never changes: to change what the offer gives, publish a new one.",
+      "lead": "What new customers get. A revision never changes: to change what the product gives, publish a new one.",
       "backToCurrent": "Back to revision {number}",
       "earlier": "Earlier revisions",
       "earlierLead": "Their customers keep them until they are moved to the current revision.",
@@ -1234,7 +1234,7 @@
     "prices": {
       "title": "Prices",
       "lead": "A price never changes: add the new one, then withdraw the old one. One active price per market and cadence.",
-      "empty": "No price yet: the offer cannot be bought until it has one.",
+      "empty": "No price yet: the product cannot be bought until it has one.",
       "default": "Default price",
       "defaultLead": "Used where no market price exists, when its currency matches",
       "cadence": "Cadence",
@@ -1312,7 +1312,7 @@
     "title": "Publish revision {number}",
     "lead": "{name}. It starts from what revision {current} gives. New customers get it at once; existing ones keep theirs until you move them.",
     "close": "Close",
-    "entitlementsLead": "What the offer gives from this revision on.",
+    "entitlementsLead": "What the product gives from this revision on.",
     "copy": "Copy the translations of revision {number}",
     "notCopied": "The revision is published, but {count} translation was not copied: add it on the Translations tab. | The revision is published, but {count} translation was not copied: add it on the Translations tab. | The revision is published, but {count} translations were not copied: add them on the Translations tab.",
     "cancel": "Cancel",
@@ -1341,9 +1341,9 @@
     "subscriptions": "{count} subscriptions | {count} subscription | {count} subscriptions",
     "purchases": "{count} purchases | {count} purchase | {count} purchases"
   },
-  "offerEdit": {
+  "productEdit": {
     "title": "Edit {name}",
-    "lead": "The key and kind never change. To change what the offer gives, publish a new revision.",
+    "lead": "The key and kind never change. To change what the product gives, publish a new revision.",
     "close": "Close",
     "cancel": "Cancel",
     "save": "Save"
@@ -1365,36 +1365,36 @@
   },
   "groups": {
     "title": "Groups",
-    "lead": "Offers that go together. In a one-at-a-time group, an organization holds a single active offer: buying another replaces it.",
+    "lead": "Products that go together. In a one-at-a-time group, an organization holds a single active product: buying another replaces it.",
     "add": "New group",
     "empty": {
       "title": "No group yet",
-      "lead": "A group puts offers together: one at a time for plans, several for add-ons and services."
+      "lead": "A group puts products together: one at a time for plans, several for add-ons and services."
     },
     "group": "Group",
     "selection": "Selection",
-    "offers": "Offers",
-    "defaultOffer": "Default offer",
+    "products": "Products",
+    "defaultProduct": "Default product",
     "actions": "Actions",
     "selections": {
       "SINGLE": "One at a time",
       "MULTIPLE": "Several"
     },
     "selectionsLower": {
-      "SINGLE": "one offer at a time",
-      "MULTIPLE": "several offers"
+      "SINGLE": "one product at a time",
+      "MULTIPLE": "several products"
     },
-    "noOffer": "No offer yet",
+    "noProduct": "No product yet",
     "singleOnly": "Only for one-at-a-time groups",
     "edit": "Edit",
     "editNamed": "Edit {name}",
     "delete": "Delete",
     "deleteNamed": "Delete {name}",
-    "foot": "Offers are put in a group from the offer. A group is deleted only when it is empty; its selection cannot change."
+    "foot": "Products are put in a group from the product. A group is deleted only when it is empty; its selection cannot change."
   },
   "groupSheet": {
     "newTitle": "New group",
-    "newLead": "Offers join it from their own page.",
+    "newLead": "Products join it from their own page.",
     "editLead": "{key} · {selection}. Key and selection cannot change.",
     "close": "Close",
     "key": "Key",
@@ -1402,14 +1402,14 @@
     "keyHint": "Lower case. It cannot change later.",
     "selection": "Selection",
     "selectionLeads": {
-      "SINGLE": "An organization holds one active offer of the group. Buying another replaces it. Fits plans.",
-      "MULTIPLE": "Offers of the group stack. Fits add-ons and services."
+      "SINGLE": "An organization holds one active product of the group. Buying another replaces it. Fits plans.",
+      "MULTIPLE": "Products of the group stack. Fits add-ons and services."
     },
     "selectionHint": "It cannot change later.",
-    "defaultLater": "The default offer is chosen afterwards, from the group, once it holds an offer with a recurring price.",
-    "defaultHint": "The offer an organization gets when it has none of this group. A recurring price of an offer already in the group.",
-    "noChoice": "No offer of the group has a recurring price yet.",
-    "noDefault": "No default offer",
+    "defaultLater": "The default product is chosen afterwards, from the group, once it holds a product with a recurring price.",
+    "defaultHint": "The product an organization gets when it has none of this group. A recurring price of a product already in the group.",
+    "noChoice": "No product of the group has a recurring price yet.",
+    "noDefault": "No default product",
     "cancel": "Cancel",
     "create": "Create group",
     "save": "Save"
@@ -1467,9 +1467,9 @@
     "save": "Save"
   },
   "coverage": {
-    "lead": "Which offers can be bought in each market, at which price. A market without its own price uses the default price, in its currency only.",
-    "noOffer": "No active offer yet.",
-    "offer": "Offer",
+    "lead": "Which products can be bought in each market, at which price. A market without its own price uses the default price, in its currency only.",
+    "noProduct": "No active product yet.",
+    "product": "Product",
     "default": "Default",
     "allCountries": "All countries",
     "inactive": "inactive",
@@ -1477,19 +1477,19 @@
     "usesDefault": "Uses the default price",
     "restDefault": "and the default {prices}",
     "notPayable": "Not payable",
-    "foot": "“Not payable”: no payment-provider price is linked (Settings › Payments › Prices); admins can still assign it. Click a cell to open the offer’s prices."
+    "foot": "“Not payable”: no payment-provider price is linked (Settings › Payments › Prices); admins can still assign it. Click a cell to open the product’s prices."
   },
   "catalogSettings": {
     "title": "Catalog settings",
     "lead": "Rules that apply to the whole catalog.",
     "primary": {
-      "title": "Primary offer",
-      "lead": "The group whose active offer is each organization's main plan, shown first in Customers.",
-      "none": "No primary offer"
+      "title": "Primary product",
+      "lead": "The group whose active product is each organization's main plan, shown first in Customers.",
+      "none": "No primary product"
     },
     "languages": {
       "title": "Languages",
-      "lead": "Languages offers can be translated into. Empty: any language is accepted.",
+      "lead": "Languages products can be translated into. Empty: any language is accepted.",
       "supported": "Supported",
       "any": "Any language",
       "add": "Add a language",
@@ -1501,7 +1501,7 @@
     },
     "changes": {
       "title": "Plan changes",
-      "lead": "When a change of offer takes effect, unless the request says otherwise.",
+      "lead": "When a change of product takes effect, unless the request says otherwise.",
       "upgrades": "Upgrades",
       "downgrades": "Downgrades"
     },
@@ -1749,9 +1749,9 @@
   },
   "customerOrganizations": {
     "title": "Organizations",
-    "lead": "Every organization of your product, newest first. Open one to see its offers, credits and their history.",
-    "noPrimaryOffer": "No primary offer",
-    "primaryOffer": "Primary offer",
+    "lead": "Every organization of your product, newest first. Open one to see its products, credits and their history.",
+    "noPrimaryProduct": "No primary product",
+    "primaryProduct": "Primary product",
     "primaryOrigin": {
       "subscription": "{name} · revision {revision} · from a subscription",
       "purchase": "{name} · revision {revision} · from a purchase"
@@ -1777,7 +1777,7 @@
   "organizationCommerce": {
     "entitlements": {
       "title": "Entitlements",
-      "lead": "What the organization can do now, all offers combined",
+      "lead": "What the organization can do now, all products combined",
       "none": "No entitlement."
     },
     "subscriptions": {
@@ -1793,7 +1793,7 @@
       "none": "No allocation in force."
     },
     "columns": {
-      "offer": "Offer",
+      "product": "Product",
       "price": "Price",
       "period": "Current period",
       "status": "Status",
@@ -1858,28 +1858,28 @@
   "commerceSheet": {
     "close": "Close",
     "cancel": "Cancel",
-    "offer": "Offer",
-    "chooseOffer": "Choose an offer",
-    "offerOption": "{name} ({key})",
+    "product": "Product",
+    "chooseProduct": "Choose a product",
+    "productOption": "{name} ({key})",
     "price": "Price",
     "defaultMarket": "Default",
     "quantity": "Quantity",
     "quantityHint": "For add-ons. 1 to {max}.",
     "subscribe": {
       "title": "Subscribe",
-      "lead": "Uses the current revision of the offer.",
-      "priceHint": "Active recurring prices of this offer.",
+      "lead": "Uses the current revision of the product.",
+      "priceHint": "Active recurring prices of this product.",
       "submit": "Subscribe"
     },
     "purchase": {
       "title": "Record a purchase",
-      "lead": "A one-time purchase, paid outside the console: it gives the offer without end. Uses the current revision of the offer.",
-      "priceHint": "Active one-time prices of this offer.",
+      "lead": "A one-time purchase, paid outside the console: it gives the product without end. Uses the current revision of the product.",
+      "priceHint": "Active one-time prices of this product.",
       "submit": "Record the purchase"
     },
     "change": {
       "title": "Change {name}",
-      "lead": "Another offer, price or quantity, at the current revision.",
+      "lead": "Another product, price or quantity, at the current revision.",
       "when": "When",
       "whenHint": "Now keeps the period and grants only the difference; at the end of the period, the change waits until then.",
       "policy": "As the catalog settings say (upgrade or downgrade)",
@@ -1890,8 +1890,8 @@
       "submit": "Change the subscription"
     },
     "held": {
-      "title": "This organization already has an offer of the group {group}",
-      "change": "Change its {holder} subscription to {offer} instead.",
+      "title": "This organization already has a product of the group {group}",
+      "change": "Change its {holder} subscription to {product} instead.",
       "purchase": "Its {holder} purchase holds the group: refund it first.",
       "changeInstead": "Change {holder} instead"
     }
@@ -2020,8 +2020,8 @@
         "ending": "Ending",
         "ended": "Ended"
       },
-      "offer": "Offer",
-      "allOffers": "All offers",
+      "product": "Product",
+      "allProducts": "All products",
       "search": "Search organization",
       "find": "Search",
       "searchInvalid": "Type an organization id, an email address or part of a name.",
@@ -2029,7 +2029,7 @@
       "noMatch": "No subscription matches these filters.",
       "columns": {
         "organization": "Organization",
-        "offer": "Offer",
+        "product": "Product",
         "price": "Price",
         "status": "Status",
         "started": "Started",
@@ -2050,12 +2050,12 @@
         "completed": "Completed",
         "refunded": "Refunded"
       },
-      "offer": "Offer",
-      "allOffers": "All offers",
+      "product": "Product",
+      "allProducts": "All products",
       "search": "Search organization",
       "find": "Search",
       "searchInvalid": "Type an organization id, an email address or part of a name.",
-      "none": "No purchase yet. They appear here when an organization buys a one-time offer, from the console or through payments.",
+      "none": "No purchase yet. They appear here when an organization buys a one-time product, from the console or through payments.",
       "noMatch": "No purchase matches these filters.",
       "columns": {
         "organization": "Organization",

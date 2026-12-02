@@ -62,8 +62,8 @@ export interface MoneyAmount {
 // An organization's commercial state as the list gives it.
 export interface OrganizationCommerceSummary {
   status: CommerceStatus;
-  // The offer of the catalog's primary group, from a live subscription or an active purchase.
-  primaryOffer: { key: string; name: string } | null;
+  // The product of the catalog's primary group, from a live subscription or an active purchase.
+  primaryProduct: { key: string; name: string } | null;
   // Monthly recurring revenue now, per currency; empty when none.
   mrr: MoneyAmount[];
 }
@@ -106,12 +106,12 @@ export interface Page<Item> {
   pageInfo: { nextCursor: string | null };
 }
 
-export type OfferKind = 'plan' | 'add_on' | 'service';
+export type ProductKind = 'plan' | 'add_on' | 'service';
 
-export interface OfferRef {
+export interface ProductRef {
   key: string;
   name: string;
-  kind: OfferKind;
+  kind: ProductKind;
 }
 
 export interface CatalogPrice {
@@ -131,7 +131,7 @@ export interface CatalogPrice {
 export type Management = 'AUTONOMOUS' | 'BILLING';
 
 export interface PendingChange {
-  offer: OfferRef;
+  product: ProductRef;
   revision: number;
   price: CatalogPrice;
   quantity: number;
@@ -141,7 +141,7 @@ export interface PendingChange {
 export interface CustomerSubscription {
   id: string;
   organizationId: string;
-  offer: OfferRef;
+  product: ProductRef;
   revision: number;
   price: CatalogPrice;
   quantity: number;
@@ -163,7 +163,7 @@ export type PurchaseStatus = 'completed' | 'refunded';
 export interface CustomerPurchase {
   id: string;
   organizationId: string;
-  offer: OfferRef;
+  product: ProductRef;
   revision: number;
   price: CatalogPrice;
   quantity: number;
@@ -190,7 +190,7 @@ export interface Allocation {
 
 export type EntitlementValue = boolean | number | 'unlimited';
 
-export interface PrimaryOffer {
+export interface PrimaryProduct {
   key: string;
   name: string;
   revision: number;
@@ -200,7 +200,7 @@ export interface PrimaryOffer {
 // GET /v1/admin/organizations/{id}/commerce.
 export interface OrganizationCommerce {
   entitlements: Record<string, EntitlementValue>;
-  primaryOffer: PrimaryOffer | null;
+  primaryProduct: PrimaryProduct | null;
   subscriptions: CustomerSubscription[];
   purchases: CustomerPurchase[];
   allocations: Allocation[];
@@ -244,12 +244,12 @@ export interface CreditGrantInput {
   expiresAt: string | null;
 }
 
-// The catalog as the commerce sheet reads it (GET /v1/admin/catalog/offers, groups, markets).
-export interface CatalogOffer {
+// The catalog as the commerce sheet reads it (GET /v1/admin/catalog/products, groups, markets).
+export interface CatalogProduct {
   id: string;
   key: string;
   name: string;
-  kind: OfferKind;
+  kind: ProductKind;
   group: string | null;
   active: boolean;
   currentRevision: number;
@@ -274,7 +274,7 @@ export type CancelTiming = 'END_OF_PERIOD' | 'IMMEDIATE';
 export type ChangeTiming = 'IMMEDIATE' | 'NEXT_PERIOD';
 
 export interface CommerceSaleInput {
-  offerKey: string;
+  productKey: string;
   priceId: string;
   quantity?: number;
 }
@@ -289,7 +289,7 @@ export interface CommerceSheetState {
   subscription?: CustomerSubscription;
 }
 
-// The subscription or purchase already holding the single-offer group of the chosen offer.
+// The subscription or purchase already holding the single-product group of the chosen product.
 export interface GroupHolder {
   group: string;
   holder: string;

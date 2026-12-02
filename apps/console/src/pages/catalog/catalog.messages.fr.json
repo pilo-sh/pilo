@@ -1,7 +1,7 @@
 {
-  "offer": {
+  "product": {
     "more": "Plus d’actions",
-    "delete": "Supprimer l’offre",
+    "delete": "Supprimer le produit",
     "tabs": {},
     "details": {
       "title": "Détails",
@@ -13,26 +13,26 @@
       "updated": "Modification"
     }
   },
-  "offerDelete": {
+  "productDelete": {
     "title": "Supprimer {name} ?",
-    "lead": "Seule une offre jamais vendue peut être supprimée, avec ses révisions, ses prix et ses traductions. C’est définitif. Une offre déjà vendue se désactive à la place.",
-    "submit": "Supprimer l’offre"
+    "lead": "Seul un produit jamais vendu peut être supprimé, avec ses révisions, ses prix et ses traductions. C’est définitif. Un produit déjà vendu se désactive à la place.",
+    "submit": "Supprimer le produit"
   },
   "translationDelete": {
     "title": "Retirer la traduction en {language} ?",
     "lead": "{name}, révision {number}. Les clients qui lisent cette langue voient alors le nom interne."
   },
-  "offers": {
+  "products": {
     "pricing": "Tarif",
     "revisionShort": "Révision",
-    "created": "Créée",
-    "updated": "Modifiée",
+    "created": "Créé",
+    "updated": "Modifié",
     "noPrice": "Aucun prix actif",
     "priceCount": "Aucun prix | {count} prix | {count} prix",
     "statusCards": {
-      "all": "Toutes",
-      "active": "Actives",
-      "inactive": "Inactives"
+      "all": "Tous",
+      "active": "Actifs",
+      "inactive": "Inactifs"
     }
   }
 }

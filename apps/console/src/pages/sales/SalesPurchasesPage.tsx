@@ -12,7 +12,7 @@ import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { RefundPurchaseDialog } from '@/pages/customers/RefundPurchaseDialog';
-import { offerName } from '@/pages/customers/customers.helpers';
+import { productName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
@@ -22,24 +22,24 @@ import { useSalesPurchases } from './sales.queries';
 import type { SalesPurchase, SalesPurchaseFilter } from './sales.types';
 
 // Every one-time purchase of the instance, all organizations together: counts per status, chips
-// to filter by status, an offer and an organization search; a row opens its organization. Owners
+// to filter by status, a product and an organization search; a row opens its organization. Owners
 // and admins refund a purchase recorded in the console; one paid at checkout is refunded at the
 // payment provider. Money figures come with analytics.
 export function SalesPurchasesPage() {
   const { t, locale } = useI18n();
   const canWrite = useCan('write');
   const [status, setStatus] = useState<SalesPurchaseFilter>('all');
-  const [offer, setOffer] = useState('');
+  const [product, setProduct] = useState('');
   const [search, setSearch] = useState('');
   const [refunding, setRefunding] = useState<SalesPurchase>();
   const q = useDebouncedValue(search.trim());
-  const query = useSalesPurchases({ status: status === 'all' ? '' : status, offer, q });
+  const query = useSalesPurchases({ status: status === 'all' ? '' : status, product, q });
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
     ? SALES_PURCHASE_STATUSES.reduce((sum, one) => sum + counts[one], 0)
     : undefined;
-  const filtered = status !== 'all' || offer !== '' || q !== '';
+  const filtered = status !== 'all' || product !== '' || q !== '';
 
   const columns: DataColumn<SalesPurchase>[] = [
     {
@@ -52,9 +52,12 @@ export function SalesPurchasesPage() {
       header: t('sales.purchases.columns.item'),
       cell: (one) => (
         <div className="flex flex-col gap-0.5">
-          <span>{offerName(t, one.offer, one.quantity)}</span>
+          <span>{productName(t, one.product, one.quantity)}</span>
           <span className="font-mono text-xs text-foreground-secondary">
-            {t('organizationCommerce.keyRevision', { key: one.offer.key, revision: one.revision })}
+            {t('organizationCommerce.keyRevision', {
+              key: one.product.key,
+              revision: one.revision,
+            })}
           </span>
         </div>
       ),
@@ -99,7 +102,7 @@ export function SalesPurchasesPage() {
           <Button
             size="sm"
             variant="ghost"
-            aria-label={t('organizationCommerce.refund.one', { name: one.offer.name })}
+            aria-label={t('organizationCommerce.refund.one', { name: one.product.name })}
             onClick={() => setRefunding(one)}
           >
             {t('organizationCommerce.refund.action')}
@@ -138,8 +141,8 @@ export function SalesPurchasesPage() {
         />
         <SalesToolbar
           messages="sales.purchases"
-          offer={offer}
-          onOffer={setOffer}
+          product={product}
+          onProduct={setProduct}
           search={search}
           onSearch={setSearch}
         />
@@ -157,7 +160,7 @@ export function SalesPurchasesPage() {
         filtered={filtered}
         onClearFilters={() => {
           setStatus('all');
-          setOffer('');
+          setProduct('');
           setSearch('');
         }}
         empty={{

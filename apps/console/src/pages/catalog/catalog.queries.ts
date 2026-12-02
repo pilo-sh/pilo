@@ -5,14 +5,14 @@ import {
   CATALOG_API,
   GROUPS_QUERY_KEY,
   MARKETS_QUERY_KEY,
-  OFFERS_QUERY_KEY,
+  PRODUCTS_QUERY_KEY,
   PRICE_MAPPINGS_QUERY_KEY,
   SETTINGS_QUERY_KEY,
 } from './catalog.constants';
 import type {
   CatalogGroup,
   CatalogMarket,
-  CatalogOffer,
+  CatalogProduct,
   CatalogPrice,
   CatalogRevision,
   CatalogSettings,
@@ -24,8 +24,8 @@ import type {
   MarketInput,
   MigrationInput,
   MigrationResult,
-  OfferEditInput,
-  OfferInput,
+  ProductEditInput,
+  ProductInput,
   PriceInput,
   PriceMapping,
   PublishedRevision,
@@ -34,37 +34,37 @@ import type {
 } from './catalog.types';
 
 // The catalog's reads and writes: read by every role, written by owners and admins. A write
-// refreshes what it changed; an offer's page and the offers list share their cache key.
+// refreshes what it changed; a product's page and the products list share their cache key.
 
-function offerPath(key: string): string {
-  return `${CATALOG_API.offers}/${encodeURIComponent(key)}`;
+function productPath(key: string): string {
+  return `${CATALOG_API.products}/${encodeURIComponent(key)}`;
 }
 
-function translationPath(offer: string, revision: number, locale: string): string {
-  return `${offerPath(offer)}/revisions/${revision}/translations/${encodeURIComponent(locale)}`;
+function translationPath(product: string, revision: number, locale: string): string {
+  return `${productPath(product)}/revisions/${revision}/translations/${encodeURIComponent(locale)}`;
 }
 
-function refreshOffers(): Promise<void> {
-  return queryClient.invalidateQueries({ queryKey: OFFERS_QUERY_KEY });
+function refreshProducts(): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY });
 }
 
-// Keeps an offer just answered, so its page shows it without waiting for the read.
-function keepOffer(offer: CatalogOffer): Promise<void> {
-  queryClient.setQueryData([...OFFERS_QUERY_KEY, offer.key], offer);
-  return refreshOffers();
+// Keeps a product just answered, so its page shows it without waiting for the read.
+function keepProduct(product: CatalogProduct): Promise<void> {
+  queryClient.setQueryData([...PRODUCTS_QUERY_KEY, product.key], product);
+  return refreshProducts();
 }
 
-export function useOffers() {
+export function useProducts() {
   return useQuery({
-    queryKey: OFFERS_QUERY_KEY,
-    queryFn: () => get<Items<CatalogOffer>>(CATALOG_API.offers).then((answer) => answer.items),
+    queryKey: PRODUCTS_QUERY_KEY,
+    queryFn: () => get<Items<CatalogProduct>>(CATALOG_API.products).then((answer) => answer.items),
   });
 }
 
-export function useOffer(key: string) {
+export function useProduct(key: string) {
   return useQuery({
-    queryKey: [...OFFERS_QUERY_KEY, key],
-    queryFn: () => get<CatalogOffer>(offerPath(key)),
+    queryKey: [...PRODUCTS_QUERY_KEY, key],
+    queryFn: () => get<CatalogProduct>(productPath(key)),
   });
 }
 
@@ -98,29 +98,29 @@ export function usePriceMappings() {
   });
 }
 
-// The offer is live once created, with revision 1; its prices come afterwards.
-export function useCreateOffer() {
+// The product is live once created, with revision 1; its prices come afterwards.
+export function useCreateProduct() {
   return useMutation({
-    mutationFn: (input: OfferInput) => post<CatalogOffer>(CATALOG_API.offers, input),
-    onSuccess: keepOffer,
+    mutationFn: (input: ProductInput) => post<CatalogProduct>(CATALOG_API.products, input),
+    onSuccess: keepProduct,
   });
 }
 
 // Renamed, moved to another group (while never sold), stopped or offered again.
-export function useUpdateOffer(key: string) {
+export function useUpdateProduct(key: string) {
   return useMutation({
-    mutationFn: (input: OfferEditInput) => patch<CatalogOffer>(offerPath(key), input),
-    onSuccess: keepOffer,
+    mutationFn: (input: ProductEditInput) => patch<CatalogProduct>(productPath(key), input),
+    onSuccess: keepProduct,
   });
 }
 
-// Only an offer never sold is deleted (OFFER_IN_USE otherwise).
-export function useDeleteOffer(key: string) {
+// Only a product never sold is deleted (PRODUCT_IN_USE otherwise).
+export function useDeleteProduct(key: string) {
   return useMutation({
-    mutationFn: () => del<void>(offerPath(key)),
+    mutationFn: () => del<void>(productPath(key)),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: [...OFFERS_QUERY_KEY, key] });
-      return refreshOffers();
+      queryClient.removeQueries({ queryKey: [...PRODUCTS_QUERY_KEY, key] });
+      return refreshProducts();
     },
   });
 }
@@ -128,8 +128,8 @@ export function useDeleteOffer(key: string) {
 // A new price, live at once; a price never changes afterwards.
 export function useAddPrice(key: string) {
   return useMutation({
-    mutationFn: (input: PriceInput) => post<CatalogPrice>(`${offerPath(key)}/prices`, input),
-    onSuccess: refreshOffers,
+    mutationFn: (input: PriceInput) => post<CatalogPrice>(`${productPath(key)}/prices`, input),
+    onSuccess: refreshProducts,
   });
 }
 
@@ -138,7 +138,7 @@ export function useSetPriceActive() {
   return useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       patch<CatalogPrice>(`${CATALOG_API.prices}/${encodeURIComponent(id)}`, { active }),
-    onSuccess: refreshOffers,
+    onSuccess: refreshProducts,
   });
 }
 
@@ -154,7 +154,7 @@ export function usePublishRevision(key: string) {
       input: RevisionInput;
       copyFrom?: CatalogRevision;
     }): Promise<PublishedRevision> => {
-      const revision = await post<CatalogRevision>(`${offerPath(key)}/revisions`, input);
+      const revision = await post<CatalogRevision>(`${productPath(key)}/revisions`, input);
       const copies = await Promise.allSettled(
         (copyFrom?.translations ?? []).map(
           ({ locale, name, shortDescription, description, highlights }) =>
@@ -171,7 +171,7 @@ export function usePublishRevision(key: string) {
         notCopied: copies.filter((copy) => copy.status === 'rejected').length,
       };
     },
-    onSettled: refreshOffers,
+    onSettled: refreshProducts,
   });
 }
 
@@ -179,11 +179,11 @@ export function usePublishRevision(key: string) {
 export function useMigrateRevision(key: string) {
   return useMutation({
     mutationFn: ({ to, fromRevisions, effective }: MigrationInput) =>
-      post<MigrationResult>(`${offerPath(key)}/revisions/${to}/migrate`, {
+      post<MigrationResult>(`${productPath(key)}/revisions/${to}/migrate`, {
         fromRevisions,
         effective,
       }),
-    onSuccess: refreshOffers,
+    onSuccess: refreshProducts,
   });
 }
 
@@ -199,7 +199,7 @@ export function useSaveTranslation(key: string) {
       locale: string;
       input: TranslationInput;
     }) => put(translationPath(key, revision, locale), input),
-    onSuccess: refreshOffers,
+    onSuccess: refreshProducts,
   });
 }
 
@@ -207,7 +207,7 @@ export function useRemoveTranslation(key: string) {
   return useMutation({
     mutationFn: ({ revision, locale }: { revision: number; locale: string }) =>
       del<void>(translationPath(key, revision, locale)),
-    onSuccess: refreshOffers,
+    onSuccess: refreshProducts,
   });
 }
 
@@ -222,7 +222,7 @@ export function useCreateGroup() {
   });
 }
 
-// Renamed, or (one-at-a-time groups) given another default offer.
+// Renamed, or (one-at-a-time groups) given another default product.
 export function useUpdateGroup(key: string) {
   return useMutation({
     mutationFn: (input: GroupEditInput) =>
@@ -231,7 +231,7 @@ export function useUpdateGroup(key: string) {
   });
 }
 
-// Only an empty group is deleted (OFFER_GROUP_IN_USE otherwise).
+// Only an empty group is deleted (PRODUCT_GROUP_IN_USE otherwise).
 export function useDeleteGroup() {
   return useMutation({
     mutationFn: (key: string) => del<void>(`${CATALOG_API.groups}/${encodeURIComponent(key)}`),

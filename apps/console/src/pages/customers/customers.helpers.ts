@@ -12,7 +12,7 @@ import {
 } from './customers.constants';
 import type {
   CatalogGroup,
-  CatalogOffer,
+  CatalogProduct,
   CatalogPrice,
   CommerceSheetMode,
   CustomerSubscription,
@@ -63,11 +63,11 @@ export function providerName(provider: string): string {
   return PROVIDER_NAMES[provider] ?? `${provider.charAt(0).toUpperCase()}${provider.slice(1)}`;
 }
 
-// « Offer × 3 » for more than one.
-export function offerName(t: Translate, offer: { name: string }, quantity: number): string {
+// « Product × 3 » for more than one.
+export function productName(t: Translate, product: { name: string }, quantity: number): string {
   return quantity > 1
-    ? t('organizationCommerce.quantity', { name: offer.name, quantity })
-    : offer.name;
+    ? t('organizationCommerce.quantity', { name: product.name, quantity })
+    : product.name;
 }
 
 // A price as read in a sentence: « €19.00 / month », « €190.00 every 2 years », « €49.00 once ».
@@ -155,25 +155,25 @@ function cadenceRank(price: CatalogPrice): number {
   return price.interval === 'year' ? 2 : price.interval ? 1 : 0;
 }
 
-// The offers a sheet offers, by name: active ones with an active price of the kind it sells
+// The products a sheet products, by name: active ones with an active price of the kind it sells
 // (recurring to subscribe or change, one-time to record a purchase).
-export function sellableOffers(
-  offers: readonly CatalogOffer[],
+export function sellableProducts(
+  products: readonly CatalogProduct[],
   mode: CommerceSheetMode,
-): CatalogOffer[] {
+): CatalogProduct[] {
   const type = priceType(mode);
-  return offers
-    .filter((offer) => offer.active && offer.prices.some((p) => p.active && p.type === type))
+  return products
+    .filter((product) => product.active && product.prices.some((p) => p.active && p.type === type))
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-// An offer's active prices of that kind: the default market's first, then by market and cadence.
+// A product's active prices of that kind: the default market's first, then by market and cadence.
 export function sellablePrices(
-  offer: CatalogOffer | undefined,
+  product: CatalogProduct | undefined,
   mode: CommerceSheetMode,
 ): CatalogPrice[] {
   const type = priceType(mode);
-  return (offer?.prices ?? [])
+  return (product?.prices ?? [])
     .filter((price) => price.active && price.type === type)
     .toSorted(
       (a, b) =>
@@ -183,24 +183,24 @@ export function sellablePrices(
     );
 }
 
-// The subscription or purchase already holding a single-offer group the offer belongs to: the
+// The subscription or purchase already holding a single-product group the product belongs to: the
 // organization changes it instead (GROUP_ALREADY_ACTIVE). Undefined when there is none.
 export function groupHolder(
-  offer: CatalogOffer | undefined,
+  product: CatalogProduct | undefined,
   groups: readonly CatalogGroup[],
-  offers: readonly CatalogOffer[],
+  products: readonly CatalogProduct[],
   commerce: OrganizationCommerce,
 ): GroupHolder | undefined {
-  const group = groups.find((one) => one.key === offer?.group);
-  if (!offer || group?.selection !== 'SINGLE') return undefined;
-  const inGroup = (key: string) => offers.find((one) => one.key === key)?.group === group.key;
+  const group = groups.find((one) => one.key === product?.group);
+  if (!product || group?.selection !== 'SINGLE') return undefined;
+  const inGroup = (key: string) => products.find((one) => one.key === key)?.group === group.key;
   const subscription = commerce.subscriptions.find(
-    (one) => one.status !== 'ended' && inGroup(one.offer.key),
+    (one) => one.status !== 'ended' && inGroup(one.product.key),
   );
   const purchase = commerce.purchases.find(
-    (one) => one.status === 'completed' && inGroup(one.offer.key),
+    (one) => one.status === 'completed' && inGroup(one.product.key),
   );
-  const holder = subscription?.offer.name ?? purchase?.offer.name;
+  const holder = subscription?.product.name ?? purchase?.product.name;
   return holder ? { group: group.name, holder, subscription } : undefined;
 }
 

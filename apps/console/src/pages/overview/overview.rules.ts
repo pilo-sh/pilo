@@ -55,7 +55,7 @@ function defined<T>(list: (T | undefined | false)[]): T[] {
 
 // A new instance's five steps, in order.
 export function readySteps(sources: OverviewSources, now = new Date()): ReadyStep[] {
-  const { email, identity, offers, provider, apiKeys } = sources;
+  const { email, identity, products, provider, apiKeys } = sources;
   return defined<ReadyStep>([
     email && {
       id: 'emails',
@@ -69,11 +69,11 @@ export function readySteps(sources: OverviewSources, now = new Date()): ReadySte
       optional: false,
       action: OVERVIEW_ACTIONS.signIn,
     },
-    offers && {
-      id: 'offer',
-      done: offers.length > 0,
+    products && {
+      id: 'product',
+      done: products.length > 0,
       optional: false,
-      action: OVERVIEW_ACTIONS.offer,
+      action: OVERVIEW_ACTIONS.product,
     },
     provider && {
       id: 'payments',
@@ -126,7 +126,7 @@ export function attentionItems(sources: OverviewSources): AttentionItem[] {
 
 // A running instance's setup, each item where the console sets it.
 export function setupItems(sources: OverviewSources): SetupItem[] {
-  const { email, identity, provider, billing, organizations, projects, offers } = sources;
+  const { email, identity, provider, billing, organizations, projects, products } = sources;
   return defined<SetupItem>([
     email && { id: 'emails', done: email.configured, place: 'emails' },
     identity && {
@@ -151,19 +151,19 @@ export function setupItems(sources: OverviewSources): SetupItem[] {
       done: set(projects.invitationUrlTemplate),
       place: 'organizations',
     },
-    offers && { id: 'firstOffer', done: offers.length > 0, place: 'offers' },
+    products && { id: 'firstProduct', done: products.length > 0, place: 'products' },
   ]);
 }
 
 // The catalog's figures and the keys still accepted.
 export function catalogFigures(sources: OverviewSources, now = new Date()): Figure[] {
-  const { offers, groups, markets, meters, apiKeys } = sources;
+  const { products, groups, markets, meters, apiKeys } = sources;
   return defined<Figure>([
-    offers && {
-      id: 'offers',
-      value: offers.length,
-      caption: { key: 'counts.active', params: { count: active(offers) } },
-      route: 'offers',
+    products && {
+      id: 'products',
+      value: products.length,
+      caption: { key: 'counts.active', params: { count: active(products) } },
+      route: 'products',
     },
     groups && { id: 'groups', value: groups.length, route: 'groups' },
     markets && {

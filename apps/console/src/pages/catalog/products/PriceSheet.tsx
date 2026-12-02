@@ -14,18 +14,18 @@ import { INTERVAL_COUNT_MAX, PRICE_INTERVALS, PRICE_TYPES } from '../catalog.con
 import { useCatalogFormat } from '../catalog.format';
 import { cadenceTaken, emptyPriceForm, priceInput, priceProblems } from '../catalog.forms';
 import { useAddPrice, useMarkets } from '../catalog.queries';
-import type { CatalogOffer, PriceForm, PriceInterval } from '../catalog.types';
+import type { CatalogProduct, PriceForm, PriceInterval } from '../catalog.types';
 
-// Adding a price to an offer, over its prices: a market (or none, the default price), recurring
+// Adding a price to a product, over its prices: a market (or none, the default price), recurring
 // or one time, the amount, the currency (the market's, or chosen for a default price) and how
 // often it is billed. A price never changes afterwards. When an active price already has this
 // market and cadence, the sheet says to withdraw it first, as the API would refuse it.
 export function PriceSheet({
-  offer,
+  product,
   open,
   onClose,
 }: {
-  offer: CatalogOffer;
+  product: CatalogProduct;
   open: boolean;
   onClose: () => void;
 }) {
@@ -33,13 +33,13 @@ export function PriceSheet({
   const currencies = useMemo(() => currencyOptions(locale), [locale]);
   const format = useCatalogFormat();
   const markets = useMarkets();
-  const add = useAddPrice(offer.key);
-  const [form, setForm] = useState<PriceForm>(() => emptyPriceForm(offer));
+  const add = useAddPrice(product.key);
+  const [form, setForm] = useState<PriceForm>(() => emptyPriceForm(product));
   const [problems, setProblems] = useState<string[]>([]);
   const list = markets.data ?? [];
   const market = list.find((one) => one.key === form.market);
   const input = priceInput(form, list);
-  const taken = cadenceTaken(offer, input);
+  const taken = cadenceTaken(product, input);
   const refused = new Set([...problems, ...invalidFields(add.error)]);
   const invalid = (field: string) => refused.has(field) || undefined;
   const set = (patch: Partial<PriceForm>) => setForm((current) => ({ ...current, ...patch }));
@@ -57,7 +57,7 @@ export function PriceSheet({
       open={open}
       onOpenChange={(value) => !value && onClose()}
       title={t('priceNew.title')}
-      description={t('priceNew.lead', { name: offer.name })}
+      description={t('priceNew.lead', { name: product.name })}
       submitLabel={t('priceNew.add')}
       pending={add.isPending}
       error={add.error}
@@ -165,7 +165,7 @@ export function PriceSheet({
           <AlertTitle>
             {t('priceNew.taken.title', {
               cadence: format.cadence(input).toLocaleLowerCase(locale),
-              market: market?.name ?? t('offer.prices.default').toLocaleLowerCase(locale),
+              market: market?.name ?? t('product.prices.default').toLocaleLowerCase(locale),
             })}
           </AlertTitle>
           <AlertDescription>

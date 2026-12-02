@@ -6,26 +6,26 @@ import { useI18n } from '@/i18n/i18n';
 import { FormProblem } from '../CatalogParts';
 import { MIGRATION_TIMINGS } from '../catalog.constants';
 import { useMigrateRevision } from '../catalog.queries';
-import type { CatalogOffer, MigrationResult, MigrationTiming } from '../catalog.types';
+import type { CatalogProduct, MigrationResult, MigrationTiming } from '../catalog.types';
 
 // Moving the customers of earlier revisions to the current one, once confirmed: they get what it
 // gives, their price does not change. Now (allocations adjust, credits already granted this period
 // are not granted twice) or at the end of each period (one-time purchases stay on their revision).
 // The API tells how many moved only once done.
 export function MoveCustomersDialog({
-  offer,
+  product,
   from,
   onClose,
 }: {
-  offer: CatalogOffer;
+  product: CatalogProduct;
   // The revision the dialog was opened from; undefined while closed.
   from: number | undefined;
   onClose: (moved?: MigrationResult & { to: number }) => void;
 }) {
   const { t } = useI18n();
-  const migrate = useMigrateRevision(offer.key);
-  const to = offer.currentRevision;
-  const earlier = offer.revisions
+  const migrate = useMigrateRevision(product.key);
+  const to = product.currentRevision;
+  const earlier = product.revisions
     .map((revision) => revision.number)
     .filter((number) => number !== to)
     .toSorted((a, b) => b - a);
@@ -71,7 +71,7 @@ export function MoveCustomersDialog({
                 checked={chosen.includes(number)}
                 onCheckedChange={(checked) => pick(number, checked)}
               />
-              {t('offers.revisionNumber', { number })}
+              {t('products.revisionNumber', { number })}
             </label>
           ))}
         </fieldset>

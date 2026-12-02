@@ -8,25 +8,30 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
 import { FormProblem } from '../CatalogParts';
-import { GROUP_SELECTIONS, OFFER_NAME_MAX_LENGTH } from '../catalog.constants';
+import { GROUP_SELECTIONS, PRODUCT_NAME_MAX_LENGTH } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
 import { groupProblems } from '../catalog.forms';
 import { useCreateGroup, useUpdateGroup } from '../catalog.queries';
-import { defaultOfferChoices, defaultOfferValue } from '../catalog.rules';
-import type { CatalogGroup, CatalogOffer, GroupEditInput, GroupSelection } from '../catalog.types';
+import { defaultProductChoices, defaultProductValue } from '../catalog.rules';
+import type {
+  CatalogGroup,
+  CatalogProduct,
+  GroupEditInput,
+  GroupSelection,
+} from '../catalog.types';
 
 // A group's sheet, over the groups. A new one: its key and selection (both fixed) and its name.
-// An existing one: its name and, for a one-at-a-time group, its default offer, the one an
-// organization gets when it has none of the group (a recurring price of an offer of the group).
+// An existing one: its name and, for a one-at-a-time group, its default product, the one an
+// organization gets when it has none of the group (a recurring price of a product of the group).
 export function GroupSheet({
   open,
   stored,
-  offers,
+  products,
   onClose,
 }: {
   open: boolean;
   stored: CatalogGroup | undefined;
-  offers: readonly CatalogOffer[];
+  products: readonly CatalogProduct[];
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -37,12 +42,12 @@ export function GroupSheet({
   const [key, setKey] = useState('');
   const [name, setName] = useState(stored?.name ?? '');
   const [selection, setSelection] = useState<GroupSelection>('SINGLE');
-  const [fallback, setFallback] = useState(stored ? defaultOfferValue(stored) : '');
+  const [fallback, setFallback] = useState(stored ? defaultProductValue(stored) : '');
   const [problems, setProblems] = useState<string[]>([]);
-  const choices = stored ? defaultOfferChoices(offers, stored) : [];
+  const choices = stored ? defaultProductChoices(products, stored) : [];
   const refused = new Set([
     ...problems,
-    ...(mutation.error instanceof ApiError && mutation.error.code === 'OFFER_GROUP_KEY_TAKEN'
+    ...(mutation.error instanceof ApiError && mutation.error.code === 'PRODUCT_GROUP_KEY_TAKEN'
       ? ['key']
       : invalidFields(mutation.error)),
   ]);
@@ -51,9 +56,11 @@ export function GroupSheet({
   const changes = (group: CatalogGroup): GroupEditInput => {
     const input: GroupEditInput = {};
     if (name.trim() !== group.name) input.name = name.trim();
-    if (group.selection === 'SINGLE' && fallback !== defaultOfferValue(group)) {
+    if (group.selection === 'SINGLE' && fallback !== defaultProductValue(group)) {
       const chosen = choices.find((one) => one.value === fallback);
-      input.defaultOffer = chosen ? { offerKey: chosen.offerKey, priceId: chosen.priceId } : null;
+      input.defaultProduct = chosen
+        ? { productKey: chosen.productKey, priceId: chosen.priceId }
+        : null;
     }
     return input;
   };
@@ -113,7 +120,7 @@ export function GroupSheet({
             id="group-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            maxLength={OFFER_NAME_MAX_LENGTH}
+            maxLength={PRODUCT_NAME_MAX_LENGTH}
             autoComplete="off"
             aria-invalid={invalid('name')}
           />
@@ -148,7 +155,7 @@ export function GroupSheet({
       {stored?.selection === 'SINGLE' && (
         <FormRow
           id="group-default"
-          label={t('groups.defaultOffer')}
+          label={t('groups.defaultProduct')}
           description={t(choices.length ? 'groupSheet.defaultHint' : 'groupSheet.noChoice')}
         >
           <NativeSelect
@@ -157,12 +164,12 @@ export function GroupSheet({
             value={fallback}
             disabled={!choices.length}
             onChange={(event) => setFallback(event.target.value)}
-            aria-invalid={invalid('defaultOffer')}
+            aria-invalid={invalid('defaultProduct')}
           >
             <NativeSelectOption value="">{t('groupSheet.noDefault')}</NativeSelectOption>
             {choices.map((one) => (
               <NativeSelectOption key={one.value} value={one.value}>
-                {`${one.offerName} · ${format.price(one.price)}`}
+                {`${one.productName} · ${format.price(one.price)}`}
               </NativeSelectOption>
             ))}
           </NativeSelect>

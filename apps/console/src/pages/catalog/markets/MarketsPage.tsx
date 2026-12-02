@@ -20,7 +20,7 @@ import { MarketCoverage } from './MarketCoverage';
 import { MarketSheet } from './MarketSheet';
 
 // Countries that share a currency and their own prices, in two tabs: the markets (each with its
-// countries, currency and status), and the coverage (what each offer sells at in each market).
+// countries, currency and status), and the coverage (what each product sells at in each market).
 // Without markets, the default prices apply everywhere. A market is deactivated, never deleted.
 // `sheet`: the new or edit sheet is open over the list (its own address), for owners and admins;
 // an unknown market goes back to the list.

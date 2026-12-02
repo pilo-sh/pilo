@@ -13,22 +13,22 @@ export function RevisionGrants({ revision }: { revision: CatalogRevision }) {
   const entitlementColumns: DataColumn<CatalogEntitlement>[] = [
     {
       id: 'key',
-      header: t('offer.grants.key'),
+      header: t('product.grants.key'),
       cell: (grant) => <Code>{grant.key}</Code>,
     },
     {
       id: 'type',
-      header: t('offerNew.entitlements.type'),
-      cell: (grant) => t(`offerNew.entitlements.types.${grant.type}`),
+      header: t('productNew.entitlements.type'),
+      cell: (grant) => t(`productNew.entitlements.types.${grant.type}`),
     },
     {
       id: 'mode',
-      header: t('offerNew.entitlements.mode'),
-      cell: (grant) => t(`offerNew.entitlements.modes.${grant.mode}`),
+      header: t('productNew.entitlements.mode'),
+      cell: (grant) => t(`productNew.entitlements.modes.${grant.mode}`),
     },
     {
       id: 'value',
-      header: t('offerNew.entitlements.value'),
+      header: t('productNew.entitlements.value'),
       numeric: true,
       cell: (grant) => <span className="font-medium">{format.entitlementValue(grant)}</span>,
     },
@@ -36,23 +36,23 @@ export function RevisionGrants({ revision }: { revision: CatalogRevision }) {
   const allocationColumns: DataColumn<CatalogAllocation>[] = [
     {
       id: 'unit',
-      header: t('offer.grants.unit'),
+      header: t('product.grants.unit'),
       cell: (grant) => <Code>{grant.unit}</Code>,
     },
     {
       id: 'amount',
-      header: t('offerNew.allocations.amount'),
+      header: t('productNew.allocations.amount'),
       numeric: true,
       cell: (grant) => <span className="font-medium">{format.number(grant.amount)}</span>,
     },
     {
       id: 'every',
-      header: t('offer.grants.every'),
-      cell: (grant) => t(`offerNew.allocations.cadences.${grant.cadence}`),
+      header: t('product.grants.every'),
+      cell: (grant) => t(`productNew.allocations.cadences.${grant.cadence}`),
     },
     {
       id: 'expires',
-      header: t('offer.grants.expires'),
+      header: t('product.grants.expires'),
       cell: (grant) => (
         <span className={grant.expiration ? undefined : 'text-foreground-secondary'}>
           {format.expires(grant)}
@@ -65,34 +65,34 @@ export function RevisionGrants({ revision }: { revision: CatalogRevision }) {
     <div className="flex flex-col gap-6">
       <section
         className="flex min-w-0 flex-col gap-2.5"
-        aria-label={t('offerNew.entitlements.title')}
+        aria-label={t('productNew.entitlements.title')}
       >
-        <InlineHeading title={t('offerNew.entitlements.title')} />
+        <InlineHeading title={t('productNew.entitlements.title')} />
         {revision.entitlements.length ? (
           <DataTable
             columns={entitlementColumns}
             rows={revision.entitlements}
             rowKey={(grant) => grant.key}
-            empty={{ title: t('offer.grants.noEntitlement') }}
+            empty={{ title: t('product.grants.noEntitlement') }}
           />
         ) : (
-          <NoneLine>{t('offer.grants.noEntitlement')}</NoneLine>
+          <NoneLine>{t('product.grants.noEntitlement')}</NoneLine>
         )}
       </section>
       <section
         className="flex min-w-0 flex-col gap-2.5"
-        aria-label={t('offerNew.allocations.title')}
+        aria-label={t('productNew.allocations.title')}
       >
-        <InlineHeading title={t('offerNew.allocations.title')} />
+        <InlineHeading title={t('productNew.allocations.title')} />
         {revision.allocations.length ? (
           <DataTable
             columns={allocationColumns}
             rows={revision.allocations}
             rowKey={(grant) => `${grant.unit}:${grant.cadence}`}
-            empty={{ title: t('offer.grants.noAllocation') }}
+            empty={{ title: t('product.grants.noAllocation') }}
           />
         ) : (
-          <NoneLine>{t('offer.grants.noAllocation')}</NoneLine>
+          <NoneLine>{t('product.grants.noAllocation')}</NoneLine>
         )}
       </section>
     </div>
