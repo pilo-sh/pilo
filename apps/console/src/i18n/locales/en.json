@@ -55,7 +55,8 @@
       "contact": "Contact",
       "salesSubscriptions": "Subscriptions",
       "salesPurchases": "Purchases",
-      "salesCheckouts": "Checkouts"
+      "salesCheckouts": "Checkouts",
+      "webhooks": "Webhooks"
     }
   },
   "overview": {
@@ -263,7 +264,10 @@
     "paymentConfigurationInUse": "Customers still use this account: retire it once their subscriptions and checkouts end.",
     "accountSuspended": "This account is suspended.",
     "accountOwnsOrganizations": "This account owns a team organization: delete it or hand it over first.",
-    "accountHasActiveSubscriptions": "One of this account's organizations has a running paid subscription: it must end first."
+    "accountHasActiveSubscriptions": "One of this account's organizations has a running paid subscription: it must end first.",
+    "webhookUrlRefused": "This URL is refused: it must use HTTPS, hold no user name or password, and not point to a private, loopback or metadata address (unless private addresses are allowed in the webhook settings).",
+    "webhookEndpointNotFound": "This endpoint no longer exists.",
+    "webhookEndpointsLimit": "This instance already has 20 endpoints, the maximum. Delete one before adding another."
   },
   "auth": {
     "rule": "At least 12 characters"

@@ -14,6 +14,7 @@ import {
   UserCog,
   Users,
   Wallet,
+  Webhook,
 } from 'lucide-react';
 import type { NavEntry, NavGroup } from './nav.types';
 
@@ -64,6 +65,7 @@ export const SETTINGS_NAV: readonly NavGroup[] = [
       { id: 'organizations', route: 'organizationSettings', icon: Folder },
       { id: 'emails', route: 'emailSettings', icon: Mail },
       { id: 'apiKeys', route: 'apiKeys', icon: KeyRound },
+      { id: 'webhooks', route: 'webhooks', icon: Webhook },
     ],
   },
   {

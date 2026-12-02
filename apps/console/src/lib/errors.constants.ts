@@ -58,6 +58,9 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PROFILE_NOT_FOUND: 'errors.profileNotFound',
   TOPIC_ALREADY_EXISTS: 'errors.topicTaken',
   TOPIC_NOT_FOUND: 'errors.topicNotFound',
+  WEBHOOK_URL_REFUSED: 'errors.webhookUrlRefused',
+  WEBHOOK_ENDPOINT_NOT_FOUND: 'errors.webhookEndpointNotFound',
+  WEBHOOK_ENDPOINTS_LIMIT_REACHED: 'errors.webhookEndpointsLimit',
 };
 
 export const GENERIC_ERROR_KEY = 'errors.failed';

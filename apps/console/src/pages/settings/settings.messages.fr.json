@@ -120,5 +120,116 @@
         "connectLead": "Collez votre clé secrète {provider}. Cette instance la vérifie, puis enregistre son endpoint de webhook chez {provider}."
       }
     }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "lead": "Platform envoie des événements signés aux endpoints que vous déclarez ici : votre backend apprend au fil de l’eau ce qui arrive aux abonnements, achats et paiements.",
+    "add": "Ajouter un endpoint",
+    "endpoints": "Endpoints",
+    "columns": {
+      "url": "Endpoint",
+      "events": "Événements",
+      "status": "Statut",
+      "created": "Créé le"
+    },
+    "more": "+{count}",
+    "emptyTitle": "Aucun endpoint pour l’instant",
+    "emptyLead": "Ajoutez l’URL de votre backend qui doit recevoir les événements. Chaque endpoint a son propre secret de signature.",
+    "states": {
+      "enabled": "Actif",
+      "disabled": "Désactivé",
+      "failing": "En échec",
+      "failingSince": "En échec depuis le {date}"
+    },
+    "eventHints": {
+      "subscription_started": "Un abonnement a démarré.",
+      "subscription_renewed": "Un abonnement a été renouvelé pour une nouvelle période.",
+      "subscription_past_due": "Le paiement d’un renouvellement a échoué : l’abonnement est impayé.",
+      "subscription_canceled": "Une résiliation a été demandée ; l’abonnement peut courir jusqu’à la fin de sa période.",
+      "subscription_ended": "Un abonnement a réellement pris fin.",
+      "subscription_changed": "Un abonnement est passé à une autre offre ou un autre prix.",
+      "purchase_completed": "Un achat ponctuel a été payé.",
+      "purchase_refunded": "Un achat a été remboursé.",
+      "checkout_expired": "Un paiement a expiré avant d’être réglé."
+    },
+    "sheet": {
+      "newTitle": "Ajouter un endpoint",
+      "editTitle": "Modifier l’endpoint",
+      "lead": "Platform envoie à cette URL chaque événement choisi, signé avec le secret de l’endpoint.",
+      "submit": "Ajouter l’endpoint",
+      "save": "Enregistrer",
+      "url": "URL de l’endpoint",
+      "urlHint": "HTTPS uniquement, sur une adresse publique.",
+      "urlHintPrivate": "Les adresses privées sont autorisées sur cette instance : HTTP simple et localhost sont acceptés.",
+      "urlRequired": "Saisissez l’URL de l’endpoint.",
+      "urlProblems": {
+        "invalid": "Saisissez une URL complète, commençant par https://.",
+        "https": "L’URL doit commencer par https://.",
+        "credentials": "Retirez l’identifiant et le mot de passe de l’URL."
+      },
+      "description": "Description",
+      "optional": " (facultatif)",
+      "descriptionHint": "À quoi sert cet endpoint, pour les autres admins.",
+      "events": "Événements à envoyer",
+      "eventsHint": "Seuls les événements cochés sont envoyés. Un type ajouté plus tard n’est envoyé qu’une fois coché.",
+      "selected": "{count} sélectionné | {count} sélectionnés",
+      "selectGroup": "Tout cocher",
+      "clearGroup": "Tout décocher",
+      "eventsRequired": "Choisissez au moins un événement."
+    },
+    "secret": {
+      "createdTitle": "Endpoint ajouté : copiez son secret de signature",
+      "rotatedTitle": "Copiez le nouveau secret de signature",
+      "lead": "Votre backend vérifie la signature de chaque événement avec ce secret. C’est la seule fois où il s’affiche.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "copyFailed": "Le navigateur n’a pas copié le secret : sélectionnez-le et copiez-le vous-même.",
+      "warning": "Vous ne le reverrez plus. Rangez-le dans les secrets de votre backend ; s’il est perdu, renouvelez-le pour en obtenir un nouveau.",
+      "stored": "J’ai rangé le secret",
+      "done": "Terminé"
+    },
+    "endpoint": {
+      "edit": "Modifier",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "more": "Plus d’actions",
+      "rotate": "Renouveler le secret",
+      "delete": "Supprimer l’endpoint",
+      "failingTitle": "Cet endpoint a été désactivé après des livraisons en échec",
+      "failingLead": "Ses livraisons échouaient sans cesse : Platform a cessé de lui envoyer des événements. Réactivez-le dès qu’il répond.",
+      "events": "Événements",
+      "eventsLead": "{count} type d’événement envoyé à cet endpoint. | {count} types d’événements envoyés à cet endpoint.",
+      "deliveries": "Livraisons",
+      "deliveriesTitle": "L’historique des livraisons arrive bientôt",
+      "deliveriesLead": "Chaque tentative s’affichera ici avec son heure, son statut HTTP et sa durée, et vous pourrez renvoyer un événement.",
+      "secret": "Secret de signature",
+      "secretLead": "Chaque événement est signé avec le secret de cet endpoint (Standard Webhooks). Il ne s’affiche qu’à l’ajout de l’endpoint ou au renouvellement du secret."
+    },
+    "details": {
+      "title": "Détails",
+      "id": "ID de l’endpoint",
+      "url": "URL",
+      "status": "Statut",
+      "failingSince": "En échec depuis",
+      "created": "Créé le",
+      "updated": "Modifié le"
+    },
+    "rotate": {
+      "title": "Renouveler le secret de signature ?",
+      "lead": "Un nouveau secret est créé et affiché une seule fois. Le secret actuel cesse de fonctionner immédiatement : les événements sont signés avec le nouveau, mettez donc votre backend à jour sans attendre.",
+      "submit": "Renouveler le secret"
+    },
+    "delete": {
+      "title": "Supprimer cet endpoint ?",
+      "lead": "{url} ne recevra plus d’événements, et son secret est perdu. C’est définitif.",
+      "submit": "Supprimer l’endpoint"
+    },
+    "settings": {
+      "title": "Réglages",
+      "privateAddresses": "Autoriser les adresses privées",
+      "privateAddressesHint": "Permet aux endpoints d’utiliser localhost, les réseaux privés et HTTP simple, pour tester sur votre machine. Désactivé par défaut.",
+      "warningTitle": "Les adresses privées sont autorisées",
+      "warning": "Les endpoints peuvent viser des adresses privées, de loopback ou de métadonnées, et HTTP simple est accepté. À réserver aux tests en local : désactivez-le ensuite."
+    }
   }
 }
