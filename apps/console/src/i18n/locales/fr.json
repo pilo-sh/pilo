@@ -267,7 +267,10 @@
     "accountHasActiveSubscriptions": "Une organisation de ce compte a un abonnement payant en cours : il doit d’abord prendre fin.",
     "webhookUrlRefused": "Cette URL est refusée : elle doit utiliser HTTPS, ne contenir ni identifiant ni mot de passe, et ne pas viser une adresse privée, de loopback ou de métadonnées (sauf si les adresses privées sont autorisées dans les réglages des webhooks).",
     "webhookEndpointNotFound": "Cet endpoint n'existe plus.",
-    "webhookEndpointsLimit": "Cette instance a déjà 20 endpoints, le maximum. Supprimez-en un avant d'en ajouter un autre."
+    "webhookEndpointsLimit": "Cette instance a déjà 20 endpoints, le maximum. Supprimez-en un avant d'en ajouter un autre.",
+    "webhookEndpointDisabled": "Cet endpoint est désactivé : activez-le avant de lui renvoyer des événements.",
+    "webhookDeliveryNotFound": "Cette livraison n’existe plus : les livraisons sont conservées 30 jours.",
+    "webhookDeliveryPending": "Cette livraison est encore en cours de tentatives : elle pourra être renvoyée ensuite."
   },
   "auth": {
     "rule": "12 caractères au moins"

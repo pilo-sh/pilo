@@ -14,6 +14,7 @@ export const ROUTES = {
   webhookNew: '/webhooks/new',
   webhookEndpoint: '/webhooks/:id',
   webhookEdit: '/webhooks/:id/edit',
+  webhookDelivery: '/webhooks/:id/deliveries/:delivery',
   signInSettings: '/identity',
   signInProviderNew: '/identity/new-provider',
   signInProvider: '/identity/providers/:provider',

@@ -200,8 +200,6 @@
       "events": "Events",
       "eventsLead": "{count} event type sent to this endpoint. | {count} event types sent to this endpoint.",
       "deliveries": "Deliveries",
-      "deliveriesTitle": "Delivery history is coming",
-      "deliveriesLead": "Each attempt will show here with its time, HTTP status and duration, and you will be able to resend an event.",
       "secret": "Signing secret",
       "secretLead": "Each event is signed with this endpoint's secret (Standard Webhooks). It is shown only when the endpoint is added or the secret is rotated."
     },
@@ -230,6 +228,68 @@
       "privateAddressesHint": "Lets endpoints use localhost, private networks and plain HTTP, for testing on your own machine. Off by default.",
       "warningTitle": "Private addresses are allowed",
       "warning": "Endpoints may point to private, loopback or metadata addresses, and plain HTTP is accepted. Use this for local testing only, and turn it off afterwards."
+    },
+    "deliveries": {
+      "lead": "Every event sent to this endpoint, newest first, kept 30 days.",
+      "statusFilter": "Delivery status",
+      "http": "HTTP",
+      "columns": {
+        "event": "Event",
+        "status": "Status",
+        "response": "Response",
+        "attempts": "Attempts",
+        "created": "Created"
+      },
+      "status": {
+        "all": "All statuses",
+        "SUCCEEDED": "Succeeded",
+        "FAILED": "Failed",
+        "PENDING": "Pending"
+      },
+      "errors": {
+        "ADDRESS_REFUSED": "Address refused",
+        "UNRESOLVED": "DNS unresolved",
+        "TIMEOUT": "Timed out",
+        "TLS_FAILED": "TLS failed",
+        "CONNECTION_FAILED": "Connection failed",
+        "ENDPOINT_DISABLED": "Endpoint disabled"
+      },
+      "resendFailed": "Resend failed",
+      "resendOff": "Enable the endpoint to send events again.",
+      "resentFailed": "No failed delivery in that period. | 1 failed delivery is being sent again. | {count} failed deliveries are being sent again.",
+      "resendFailedTitle": "Resend failed deliveries?",
+      "resendFailedLead": "Every failed delivery of this endpoint in the period is tried again within seconds, with the same event id and a new retry schedule. Use it once your endpoint is back up.",
+      "resendFailedSubmit": "Resend",
+      "resendWindow": "Period",
+      "windows": {
+        "h24": "Last 24 hours",
+        "h72": "Last 3 days",
+        "h168": "Last 7 days",
+        "h720": "Last 30 days"
+      },
+      "emptyTitle": "No delivery yet",
+      "emptyLead": "Each event sent to this endpoint shows here with what it answered.",
+      "emptyFilteredTitle": "No delivery with this status",
+      "emptyFilteredLead": "Choose another status to see this endpoint's other deliveries."
+    },
+    "delivery": {
+      "title": "Delivery",
+      "lead": "Not tried yet. | 1 attempt since it was created or last resent. | {count} attempts since it was created or last resent.",
+      "leadResent": "Resent: not tried again yet.",
+      "resent": "Sent again: the first attempt comes within seconds.",
+      "nextAttempt": "Next attempt {at}.",
+      "attempts": "Attempts",
+      "noAttempt": "No attempt yet: the first one comes within seconds.",
+      "duration": "{ms} ms",
+      "details": "Details",
+      "eventId": "Event ID",
+      "deliveryId": "Delivery ID",
+      "occurred": "Occurred",
+      "created": "Created",
+      "body": "Body sent",
+      "bodyHint": "The endpoint's answers are never kept, only their HTTP status.",
+      "resend": "Resend",
+      "resendPending": "It can be sent again once its attempts are over."
     }
   }
 }

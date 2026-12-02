@@ -200,8 +200,6 @@
       "events": "Événements",
       "eventsLead": "{count} type d’événement envoyé à cet endpoint. | {count} types d’événements envoyés à cet endpoint.",
       "deliveries": "Livraisons",
-      "deliveriesTitle": "L’historique des livraisons arrive bientôt",
-      "deliveriesLead": "Chaque tentative s’affichera ici avec son heure, son statut HTTP et sa durée, et vous pourrez renvoyer un événement.",
       "secret": "Secret de signature",
       "secretLead": "Chaque événement est signé avec le secret de cet endpoint (Standard Webhooks). Il ne s’affiche qu’à l’ajout de l’endpoint ou au renouvellement du secret."
     },
@@ -230,6 +228,68 @@
       "privateAddressesHint": "Permet aux endpoints d’utiliser localhost, les réseaux privés et HTTP simple, pour tester sur votre machine. Désactivé par défaut.",
       "warningTitle": "Les adresses privées sont autorisées",
       "warning": "Les endpoints peuvent viser des adresses privées, de loopback ou de métadonnées, et HTTP simple est accepté. À réserver aux tests en local : désactivez-le ensuite."
+    },
+    "deliveries": {
+      "lead": "Chaque événement envoyé à cet endpoint, du plus récent au plus ancien, conservé 30 jours.",
+      "statusFilter": "Statut de la livraison",
+      "http": "HTTP",
+      "columns": {
+        "event": "Événement",
+        "status": "Statut",
+        "response": "Réponse",
+        "attempts": "Tentatives",
+        "created": "Créée"
+      },
+      "status": {
+        "all": "Tous les statuts",
+        "SUCCEEDED": "Réussie",
+        "FAILED": "Échouée",
+        "PENDING": "En cours"
+      },
+      "errors": {
+        "ADDRESS_REFUSED": "Adresse refusée",
+        "UNRESOLVED": "DNS introuvable",
+        "TIMEOUT": "Délai dépassé",
+        "TLS_FAILED": "Échec TLS",
+        "CONNECTION_FAILED": "Connexion impossible",
+        "ENDPOINT_DISABLED": "Endpoint désactivé"
+      },
+      "resendFailed": "Renvoyer les échecs",
+      "resendOff": "Activez l’endpoint pour lui renvoyer des événements.",
+      "resentFailed": "Aucune livraison échouée sur cette période. | 1 livraison échouée est renvoyée. | {count} livraisons échouées sont renvoyées.",
+      "resendFailedTitle": "Renvoyer les livraisons échouées ?",
+      "resendFailedLead": "Chaque livraison échouée de cet endpoint sur la période est retentée sous quelques secondes, avec le même identifiant d’événement et un nouveau calendrier de tentatives. À utiliser une fois votre endpoint rétabli.",
+      "resendFailedSubmit": "Renvoyer",
+      "resendWindow": "Période",
+      "windows": {
+        "h24": "Dernières 24 heures",
+        "h72": "3 derniers jours",
+        "h168": "7 derniers jours",
+        "h720": "30 derniers jours"
+      },
+      "emptyTitle": "Aucune livraison pour l’instant",
+      "emptyLead": "Chaque événement envoyé à cet endpoint apparaît ici avec sa réponse.",
+      "emptyFilteredTitle": "Aucune livraison avec ce statut",
+      "emptyFilteredLead": "Choisissez un autre statut pour voir les autres livraisons de cet endpoint."
+    },
+    "delivery": {
+      "title": "Livraison",
+      "lead": "Pas encore tentée. | 1 tentative depuis sa création ou son dernier renvoi. | {count} tentatives depuis sa création ou son dernier renvoi.",
+      "leadResent": "Renvoyée : pas encore retentée.",
+      "resent": "Renvoyée : la première tentative arrive sous quelques secondes.",
+      "nextAttempt": "Prochaine tentative le {at}.",
+      "attempts": "Tentatives",
+      "noAttempt": "Aucune tentative pour l’instant : la première arrive sous quelques secondes.",
+      "duration": "{ms} ms",
+      "details": "Détails",
+      "eventId": "ID de l’événement",
+      "deliveryId": "ID de la livraison",
+      "occurred": "Survenu le",
+      "created": "Créée le",
+      "body": "Contenu envoyé",
+      "bodyHint": "Les réponses de l’endpoint ne sont jamais conservées, seulement leur statut HTTP.",
+      "resend": "Renvoyer",
+      "resendPending": "Elle pourra être renvoyée une fois ses tentatives terminées."
     }
   }
 }

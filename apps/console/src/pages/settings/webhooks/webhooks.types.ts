@@ -56,3 +56,64 @@ export interface WebhookEndpointForm {
 
 // Why the console refuses a URL before sending it (the API checks again, and private hosts).
 export type WebhookUrlProblem = 'invalid' | 'https' | 'credentials';
+
+// A delivery of one event to one endpoint (libs/domains/webhooks, kept 30 days): PENDING while it
+// is tried or waits for its next attempt, SUCCEEDED once answered with a 2xx, FAILED once every
+// attempt failed or its endpoint was turned off.
+export type WebhookDeliveryStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED';
+
+// The status filter above the deliveries: one status, or all of them.
+export type WebhookDeliveryFilter = WebhookDeliveryStatus | 'all';
+
+// Why an attempt got no HTTP answer; ENDPOINT_DISABLED when its endpoint was turned off first.
+export type WebhookAttemptError =
+  | 'ADDRESS_REFUSED'
+  | 'UNRESOLVED'
+  | 'TIMEOUT'
+  | 'TLS_FAILED'
+  | 'CONNECTION_FAILED'
+  | 'ENDPOINT_DISABLED';
+
+// What an attempt got: the endpoint's HTTP status, or why none came. Never the response body.
+export interface WebhookAttemptResult {
+  httpStatus: number | null;
+  error: WebhookAttemptError | null;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  endpointId: string;
+  // Sent as the `webhook-id` header: the consumer deduplicates on it.
+  eventId: string;
+  eventType: string;
+  occurredAt: string;
+  status: WebhookDeliveryStatus;
+  // Since it was created or last resent.
+  attempts: number;
+  nextAttemptAt: string | null;
+  lastAttemptAt: string | null;
+  lastAttempt: WebhookAttemptResult | null;
+  createdAt: string;
+}
+
+export interface WebhookDeliveryPage {
+  items: WebhookDelivery[];
+  pageInfo: { nextCursor: string | null };
+}
+
+export interface WebhookAttempt extends WebhookAttemptResult {
+  id: string;
+  attemptedAt: string;
+  durationMs: number;
+}
+
+// One delivery read alone: the body sent, and every attempt, oldest first.
+export interface WebhookDeliveryDetail extends WebhookDelivery {
+  payload: { type: string; timestamp: string; data: Record<string, unknown> };
+  attemptLog: WebhookAttempt[];
+}
+
+// How an attempt reads in a list: an HTTP status and its tone, or an error code.
+export type WebhookAttemptOutcome =
+  | { kind: 'http'; status: number; ok: boolean }
+  | { kind: 'error'; error: WebhookAttemptError };

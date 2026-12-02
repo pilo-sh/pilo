@@ -7,13 +7,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shadcnstack/react/components/dropdown-menu';
-import { CircleAlert, Ellipsis, History, KeyRound, Pencil } from 'lucide-react';
+import { CircleAlert, Ellipsis, KeyRound, Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DetailsList } from '@/components/patterns/DetailsList';
-import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page, Section } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -22,6 +21,8 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useCan } from '@/lib/roles';
+import { WebhookDeliveriesSection } from './WebhookDeliveriesSection';
+import { WebhookDeliverySheet } from './WebhookDeliverySheet';
 import { WebhookEndpointSheet } from './WebhookEndpointSheet';
 import { WebhookSecretDialog } from './WebhookSecretDialog';
 import { WebhookStatusBadge } from './WebhookStatusBadge';
@@ -34,13 +35,14 @@ import {
 import { endpointState, eventKey } from './webhooks.rules';
 import type { WebhookEndpoint, WebhookEndpointWithSecret } from './webhooks.types';
 
-// One endpoint: its URL and state, the events it receives, its deliveries (to come), its signing
-// secret, and its details on the right. Owners and admins change, turn off, rotate and delete it;
-// the "edit" route opens the sheet over the page. An unknown endpoint goes back to the list.
+// One endpoint: its URL and state, the events it receives, its deliveries, its signing secret, and
+// its details on the right. Owners and admins change, turn off, rotate and delete it; the "edit"
+// route opens the sheet over the page, a delivery's route opens that delivery. An unknown endpoint
+// goes back to the list.
 export function WebhookEndpointPage({ sheet }: { sheet?: 'edit' }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { id = '' } = useParams();
+  const { id = '', delivery } = useParams();
   const endpoint = useWebhookEndpoint(id);
   const missing =
     endpoint.error instanceof ApiError && endpoint.error.code === 'WEBHOOK_ENDPOINT_NOT_FOUND';
@@ -59,10 +61,19 @@ export function WebhookEndpointPage({ sheet }: { sheet?: 'edit' }) {
       </Page>
     );
   }
-  return <EndpointView endpoint={endpoint.data} sheet={sheet} />;
+  return <EndpointView endpoint={endpoint.data} sheet={sheet} delivery={delivery} />;
 }
 
-function EndpointView({ endpoint, sheet }: { endpoint: WebhookEndpoint; sheet?: 'edit' }) {
+function EndpointView({
+  endpoint,
+  sheet,
+  delivery,
+}: {
+  endpoint: WebhookEndpoint;
+  sheet?: 'edit';
+  // The delivery whose sheet is open.
+  delivery?: string;
+}) {
   const { t, te, locale } = useI18n();
   const navigate = useNavigate();
   const writable = useCan('write');
@@ -215,13 +226,7 @@ function EndpointView({ endpoint, sheet }: { endpoint: WebhookEndpoint; sheet?: 
             </ul>
           </Section>
 
-          <Section title={t('webhooks.endpoint.deliveries')}>
-            <EmptyState
-              icon={History}
-              title={t('webhooks.endpoint.deliveriesTitle')}
-              description={t('webhooks.endpoint.deliveriesLead')}
-            />
-          </Section>
+          <WebhookDeliveriesSection endpoint={endpoint} />
 
           <Section
             title={t('webhooks.endpoint.secret')}
@@ -256,6 +261,12 @@ function EndpointView({ endpoint, sheet }: { endpoint: WebhookEndpoint; sheet?: 
           onSaved={() => void navigate(pagePath)}
         />
       )}
+
+      <WebhookDeliverySheet
+        endpoint={endpoint}
+        deliveryId={delivery}
+        onClose={() => void navigate(pagePath)}
+      />
 
       <ConfirmDialog
         open={confirming === 'rotate'}
