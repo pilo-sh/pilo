@@ -22,6 +22,9 @@ export function DetailsList({ title, items }: { title: string; items: readonly D
                   copiedLabel={t('patterns.copied')}
                   variant="ghost"
                   size="xs"
+                  // Icon only on screen (shadcnstack has no icon size for it); the words stay
+                  // for screen readers.
+                  className="px-1 [&>span]:sr-only"
                 />
               )}
             </dd>
