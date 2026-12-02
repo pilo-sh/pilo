@@ -54,6 +54,11 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       inject: [FindPrice],
     },
   ],
-  exports: [CATALOG_EVENT_WRITER, BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES],
+  exports: [
+    CATALOG_EVENT_WRITER,
+    BILLING_EVENT_WRITER,
+    BILLING_CATALOG_FULFILMENT,
+    BILLING_CATALOG_PRICES,
+  ],
 })
 export class WorkerBridgesModule {}
