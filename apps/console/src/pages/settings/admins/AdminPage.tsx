@@ -1,6 +1,7 @@
 import { Navigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DetailsList } from '@/components/patterns/DetailsList';
+import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { Page } from '@/components/patterns/Page';
 import type { DetailItem } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -11,7 +12,6 @@ import { useCan } from '@/lib/roles';
 import { useAdmin } from '@/session/session';
 import { AdminRemoveCard } from './AdminRemoveCard';
 import { AdminRoleCard } from './AdminRoleCard';
-import { initials } from './admins.rules';
 import { useAdmins } from './admins.queries';
 
 // One admin, an owner's page (the others go back to the list): who they are, their role, then the
@@ -62,12 +62,12 @@ export function AdminPage() {
             back={back}
             title={
               <span className="flex items-center gap-3">
-                <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-sm font-semibold text-foreground"
-                  aria-hidden="true"
-                >
-                  {initials(admin.name)}
-                </span>
+                <EntityAvatar
+                  seed={admin.id}
+                  label={admin.name || admin.email}
+                  shape="circle"
+                  size="lg"
+                />
                 {admin.name}
               </span>
             }

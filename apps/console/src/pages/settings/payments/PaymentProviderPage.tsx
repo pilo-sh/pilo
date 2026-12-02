@@ -9,10 +9,11 @@ import {
   CardTitle,
 } from '@shadcnstack/react/components/card';
 import { CopyButton } from '@shadcnstack/react/components/copy-button';
-import { CreditCard, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { routePath } from '@/app/routes';
+import { BrandMark } from '@/components/patterns/BrandMark';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { FactList } from '@/components/patterns/FormRow';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -126,7 +127,7 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
                 <Card key={name}>
                   <CardHeader>
                     <div className="flex items-center gap-3">
-                      <ProviderIcon />
+                      <ProviderIcon provider={name} />
                       <div className="flex flex-col gap-1">
                         <CardTitle>{billingProviderName(name)}</CardTitle>
                         <CardDescription>{t('payments.notConnected')}</CardDescription>
@@ -161,15 +162,9 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
   );
 }
 
-function ProviderIcon() {
-  return (
-    <span
-      className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted text-foreground-secondary"
-      aria-hidden="true"
-    >
-      <CreditCard className="size-4" />
-    </span>
-  );
+// The provider's logo, beside its name in the card's header.
+function ProviderIcon({ provider }: { provider: string }) {
+  return <BrandMark id={provider} name={billingProviderName(provider)} size="lg" />;
 }
 
 // The active connection: its account, mode, webhook endpoint and stored key.
@@ -246,7 +241,7 @@ function ConnectedCard({ current, provider }: { current: BillingProvider; provid
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <ProviderIcon />
+            <ProviderIcon provider={provider} />
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle>{name}</CardTitle>

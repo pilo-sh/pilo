@@ -4,7 +4,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@shadcnstack/react/components/card';
@@ -90,6 +89,7 @@ export function EmailTestCard() {
             {send.isPending ? t('emails.test.sending') : t('emails.test.send')}
           </Button>
         </form>
+        <p className="text-[13px] text-foreground-secondary">{t('emails.test.note')}</p>
         <div aria-live="polite" className="empty:hidden">
           {result?.ok === true && (
             <Alert variant="success">
@@ -106,9 +106,6 @@ export function EmailTestCard() {
           )}
         </div>
       </CardContent>
-      <CardFooter className="border-t border-border">
-        <p className="text-[13px] text-foreground-secondary">{t('emails.test.note')}</p>
-      </CardFooter>
     </Card>
   );
 }

@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
+import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -14,7 +15,6 @@ import { useCan } from '@/lib/roles';
 import { useAdmin } from '@/session/session';
 import { AdminAddSheet } from './AdminAddSheet';
 import { useAdmins } from './admins.queries';
-import { initials } from './admins.rules';
 import type { InstanceAdmin } from './admins.types';
 
 // Today's sign-ins show their time, older ones their day.
@@ -41,24 +41,29 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
       header: t('admins.columns.admin'),
       cell: (admin) => (
         <div className="flex min-w-0 items-center gap-3">
-          <span
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-xs font-semibold text-foreground"
-            aria-hidden="true"
-          >
-            {initials(admin.name)}
-          </span>
+          <EntityAvatar
+            seed={admin.id}
+            label={admin.name || admin.email}
+            shape="circle"
+            size="md"
+          />
           <div className="min-w-0">
-            <p className="truncate font-medium">{admin.name}</p>
+            <p className="flex min-w-0 items-center gap-2 font-medium">
+              <span className="truncate">{admin.name}</span>
+              {admin.id === me.id && <StatusBadge tone="neutral">{t('admins.you')}</StatusBadge>}
+            </p>
             <p className="truncate text-[13px] text-foreground-secondary">{admin.email}</p>
+            <p className="text-[13px] text-foreground-secondary sm:hidden">
+              {t(`roles.${admin.role}`)}
+            </p>
           </div>
-          {admin.id === me.id && <StatusBadge tone="neutral">{t('admins.you')}</StatusBadge>}
         </div>
       ),
     },
     {
       id: 'role',
       header: t('admins.columns.role'),
-      className: 'w-44',
+      className: 'hidden w-44 sm:table-cell',
       cell: (admin) => t(`roles.${admin.role}`),
     },
     {
@@ -68,7 +73,7 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
         admin.lastSignedInAt
           ? signedIn(locale, admin.lastSignedInAt, (time) => t('admins.today', { time }))
           : t('admins.neverSignedIn'),
-      className: 'w-52',
+      className: 'hidden w-52 sm:table-cell',
     },
   ];
   // Owners manage each admin; the others see no action at all.
@@ -76,7 +81,7 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
     columns.push({
       id: 'manage',
       header: <span className="sr-only">{t('admins.manage')}</span>,
-      className: 'w-24 text-right',
+      className: 'hidden w-24 text-right sm:table-cell',
       cell: (admin) => (
         <Button asChild variant="ghost" size="sm">
           <Link

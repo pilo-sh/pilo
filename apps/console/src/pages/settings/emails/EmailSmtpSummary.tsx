@@ -3,7 +3,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@shadcnstack/react/components/card';
@@ -56,7 +55,7 @@ export function EmailSmtpSummary({
           </Button>
         )}
       </CardHeader>
-      <CardContent>
+      <CardContent className="border-t border-border pt-5">
         <FactList
           items={[
             { label: t('emails.sender.title'), value: from },
@@ -64,18 +63,17 @@ export function EmailSmtpSummary({
               label: t('emails.sender.locale'),
               value: settings.defaultLocale ? languageName(settings.defaultLocale, locale) : '—',
             },
+            ...(settings.updatedAt
+              ? [
+                  {
+                    label: t('emails.summary.updatedLabel'),
+                    value: formatDateTime(locale, settings.updatedAt),
+                  },
+                ]
+              : []),
           ]}
         />
       </CardContent>
-      {settings.updatedAt && (
-        <CardFooter className="border-t border-border">
-          <span className="text-[13px] text-foreground-secondary">
-            {t('emails.summary.updated', {
-              date: formatDateTime(locale, settings.updatedAt),
-            })}
-          </span>
-        </CardFooter>
-      )}
     </Card>
   );
 }

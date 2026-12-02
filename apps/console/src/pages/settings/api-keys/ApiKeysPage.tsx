@@ -1,5 +1,6 @@
 import { Badge } from '@shadcnstack/react/components/badge';
 import { Button } from '@shadcnstack/react/components/button';
+import { cn } from '@shadcnstack/react/lib/utils';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
@@ -51,7 +52,14 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
       header: t('apiKeys.columns.key'),
       cell: (key) => (
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-medium">{key.name}</span>
+          <span
+            className={cn(
+              'truncate font-medium',
+              apiKeyState(key, now) !== 'active' && 'text-foreground-secondary',
+            )}
+          >
+            {key.name}
+          </span>
           <span className="truncate font-mono text-xs text-foreground-secondary">
             {key.prefix}…
           </span>
@@ -61,6 +69,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
     {
       id: 'scopes',
       header: t('apiKeys.columns.scopes'),
+      className: 'hidden md:table-cell',
       cell: (key) => (
         <ul className="flex flex-wrap items-center gap-1.5">
           {key.scopes.slice(0, API_KEY_SCOPES_SHOWN).map((scope) => (
@@ -81,13 +90,13 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
     {
       id: 'created',
       header: t('apiKeys.columns.created'),
-      className: 'w-28',
+      className: 'hidden w-28 sm:table-cell',
       cell: (key) => day(key.createdAt),
     },
     {
       id: 'lastUsed',
       header: t('apiKeys.columns.lastUsed'),
-      className: 'w-32',
+      className: 'hidden w-32 sm:table-cell',
       cell: (key) =>
         key.lastUsedAt ? (
           usedAgo(key.lastUsedAt, locale, now)
@@ -98,7 +107,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
     {
       id: 'status',
       header: t('apiKeys.columns.status'),
-      className: 'w-48',
+      className: 'w-48 max-sm:w-auto',
       cell: (key) => {
         const state = apiKeyState(key, now);
         // Until when an active key runs, or since when a revoked one stopped.
@@ -130,7 +139,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-destructive hover:text-destructive"
+                  className="text-foreground-secondary hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => {
                     revoke.reset();
                     setRevoking(key);

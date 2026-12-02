@@ -1,4 +1,3 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
 import { Button } from '@shadcnstack/react/components/button';
 import { Card, CardContent, CardFooter } from '@shadcnstack/react/components/card';
 import { PasswordInput } from '@shadcnstack/react/components/password-input';
@@ -87,19 +86,27 @@ export function PasswordPage() {
                 hideLabel={t('form.hide')}
               />
             </FormRow>
-            <Alert variant="info">
-              <Info aria-hidden="true" />
-              <AlertTitle>{t('password.noteTitle')}</AlertTitle>
-              <AlertDescription>{t('password.note')}</AlertDescription>
-            </Alert>
           </CardContent>
-          <CardFooter className="justify-end gap-3 border-t border-border">
-            {saved && (
-              <span role="status" className="text-sm text-foreground-secondary">
+          <CardFooter className="flex-col items-stretch gap-3 border-t border-border sm:flex-row sm:items-center sm:justify-between">
+            {saved ? (
+              <span role="status" className="text-[13px] text-foreground-secondary">
                 {t('password.done')}
               </span>
+            ) : (
+              <span className="flex items-start gap-2 text-[13px] text-foreground-secondary">
+                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  <span className="font-medium text-foreground">{t('password.noteTitle')}.</span>{' '}
+                  {t('password.note')}
+                </span>
+              </span>
             )}
-            <Button type="submit" size="sm" disabled={change.isPending || !(current || next)}>
+            <Button
+              type="submit"
+              size="sm"
+              className="shrink-0 self-end sm:self-auto"
+              disabled={change.isPending || !(current || next)}
+            >
               {change.isPending ? t('patterns.saving') : t('password.submit')}
             </Button>
           </CardFooter>

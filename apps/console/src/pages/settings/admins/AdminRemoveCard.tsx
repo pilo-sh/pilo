@@ -52,7 +52,7 @@ export function AdminRemoveCard({
   };
 
   return (
-    <Card className="border-destructive/40">
+    <Card className={lastOwner ? undefined : 'border-destructive/40'}>
       <CardHeader>
         <CardTitle>{self ? t('admin.removeSelf') : t('admin.remove')}</CardTitle>
         <CardDescription>

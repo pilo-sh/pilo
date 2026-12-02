@@ -14,7 +14,13 @@ export function DetailsList({ title, items }: { title: string; items: readonly D
           <div key={item.id} className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-xs font-medium text-foreground-secondary">{item.label}</dt>
             <dd className="flex min-w-0 items-center gap-1 text-sm text-foreground">
-              <span className="min-w-0 break-words">{item.value}</span>
+              {/* A copyable value is an id: one line, cut with an ellipsis, the full value on hover and in the copy. */}
+              <span
+                className={item.copy ? 'min-w-0 truncate' : 'min-w-0 break-words'}
+                title={item.copy}
+              >
+                {item.value}
+              </span>
               {item.copy && (
                 <CopyButton
                   value={item.copy}
@@ -24,7 +30,7 @@ export function DetailsList({ title, items }: { title: string; items: readonly D
                   size="xs"
                   // Icon only on screen (shadcnstack has no icon size for it); the words stay
                   // for screen readers.
-                  className="px-1 [&>span]:sr-only"
+                  className="shrink-0 px-1 [&>span]:sr-only"
                 />
               )}
             </dd>
