@@ -1,16 +1,17 @@
 import { Button } from '@shadcnstack/react/components/button';
-import { Plus } from 'lucide-react';
+import { Globe, Plus } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { PageTabs } from '@/components/patterns/PageTabs';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
-import { ActiveBadge } from '../CatalogParts';
+import { ActiveBadge, Code } from '../CatalogParts';
 import { MARKET_COUNTRIES_SHOWN } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
 import { useMarkets } from '../catalog.queries';
@@ -51,9 +52,9 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
       id: 'market',
       header: t('markets.market'),
       cell: (market) => (
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col items-start gap-1">
           <span className="font-medium break-words">{market.name}</span>
-          <span className="font-mono text-xs text-muted-foreground">{market.key}</span>
+          <Code>{market.key}</Code>
         </div>
       ),
     },
@@ -62,19 +63,15 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
       header: t('markets.countries'),
       cell: (market) =>
         market.countries.length ? (
-          <ul className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+          <ul className="flex flex-wrap items-center gap-1">
             {market.countries.slice(0, MARKET_COUNTRIES_SHOWN).map((code) => (
-              <li
-                key={code}
-                title={format.country(code)}
-                className="rounded-sm bg-muted px-1.5 py-0.5"
-              >
-                {code}
+              <li key={code}>
+                <Code title={format.country(code)}>{code}</Code>
               </li>
             ))}
             {market.countries.length > MARKET_COUNTRIES_SHOWN && (
               <li
-                className="text-muted-foreground"
+                className="text-[13px] text-foreground-secondary tabular-nums"
                 title={market.countries.slice(MARKET_COUNTRIES_SHOWN).join(', ')}
               >
                 +{market.countries.length - MARKET_COUNTRIES_SHOWN}
@@ -82,13 +79,13 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
             )}
           </ul>
         ) : (
-          <span className="text-muted-foreground">{t('markets.noCountry')}</span>
+          <span className="text-foreground-secondary">{t('markets.noCountry')}</span>
         ),
     },
     {
       id: 'currency',
       header: t('markets.currency'),
-      cell: (market) => <span className="font-mono text-xs">{market.currency}</span>,
+      cell: (market) => <Code>{market.currency}</Code>,
     },
     {
       id: 'status',
@@ -107,7 +104,12 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
             header: <span className="sr-only">{t('markets.actions')}</span>,
             className: 'text-right',
             cell: (market: CatalogMarket) => (
-              <Button variant="ghost" size="sm" asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-brand-text hover:text-brand-text"
+                asChild
+              >
                 <Link
                   to={routePath('market', { market: market.key })}
                   aria-label={t('markets.editNamed', { name: market.name })}
@@ -139,6 +141,13 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
         <MarketCoverage />
       ) : markets.isError ? (
         <ErrorAlert error={markets.error} onRetry={() => void markets.refetch()} />
+      ) : markets.data?.length === 0 ? (
+        <EmptyState
+          icon={Globe}
+          title={t('markets.empty.title')}
+          description={t('markets.empty.lead')}
+          action={add}
+        />
       ) : (
         <>
           <DataTable
@@ -153,7 +162,7 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
             }}
           />
           {Boolean(markets.data?.length) && (
-            <p className="text-xs text-muted-foreground">{t('markets.foot')}</p>
+            <p className="text-[13px] text-foreground-secondary">{t('markets.foot')}</p>
           )}
         </>
       )}

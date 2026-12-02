@@ -41,7 +41,7 @@ export function GrantsFields({
       <fieldset className="flex flex-col gap-3 border-t border-border pt-5">
         <div className="flex flex-col gap-0.5">
           <legend className="text-sm font-semibold">{t('offerNew.entitlements.title')}</legend>
-          <p className="text-xs text-muted-foreground">{entitlementsLead}</p>
+          <p className="text-xs text-foreground-secondary">{entitlementsLead}</p>
         </div>
         <EntitlementRows
           rows={value.entitlements}
@@ -52,7 +52,7 @@ export function GrantsFields({
       <fieldset className="flex flex-col gap-3 border-t border-border pt-5">
         <div className="flex flex-col gap-0.5">
           <legend className="text-sm font-semibold">{t('offerNew.allocations.title')}</legend>
-          <p className="text-xs text-muted-foreground">{t('offerNew.allocations.lead')}</p>
+          <p className="text-xs text-foreground-secondary">{t('offerNew.allocations.lead')}</p>
         </div>
         <AllocationRows
           rows={value.allocations}
@@ -291,7 +291,7 @@ function AllocationRows({
                 )}
               </div>
             ) : (
-              <span className="px-1 text-xs text-muted-foreground">
+              <span className="px-1 text-xs text-foreground-secondary">
                 {t('offerNew.allocations.meterNoExpiry')}
               </span>
             )}

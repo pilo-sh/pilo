@@ -1,4 +1,3 @@
-import { Badge } from '@shadcnstack/react/components/badge';
 import { Button } from '@shadcnstack/react/components/button';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
 import { ChevronRight, Layers, Plus } from 'lucide-react';
@@ -12,7 +11,9 @@ import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
-import { ActiveBadge, IconEmpty } from '../CatalogParts';
+import { EmptyState } from '@/components/patterns/EmptyState';
+import { StatusBadge } from '@/components/patterns/StatusBadge';
+import { ActiveBadge, Code } from '../CatalogParts';
 import {
   ALL_GROUPS,
   ALL_KINDS,
@@ -56,7 +57,7 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
       id: 'offer',
       header: t('offers.offer'),
       cell: (offer) => (
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col items-start gap-1">
           <Link
             to={routePath('offer', { offer: offer.key })}
             className="font-medium break-words hover:underline"
@@ -64,23 +65,21 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
           >
             {offer.name}
           </Link>
-          <span className="font-mono text-xs text-muted-foreground">{offer.key}</span>
+          <Code>{offer.key}</Code>
         </div>
       ),
     },
     {
       id: 'kind',
       header: t('offers.kind'),
-      cell: (offer) => <Badge variant="outline">{t(`offers.kinds.${offer.kind}`)}</Badge>,
+      cell: (offer) => <StatusBadge tone="neutral">{t(`offers.kinds.${offer.kind}`)}</StatusBadge>,
     },
     {
       id: 'group',
       header: t('offers.group'),
       cell: (offer) =>
         offer.group ? (
-          <span className="font-mono text-xs" title={groupName(offer.group)}>
-            {offer.group}
-          </span>
+          <span title={offer.group}>{groupName(offer.group)}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
@@ -88,7 +87,11 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
     {
       id: 'revision',
       header: t('offers.revision'),
-      cell: (offer) => t('offers.revisionNumber', { number: offer.currentRevision }),
+      cell: (offer) => (
+        <span className="tabular-nums">
+          {t('offers.revisionNumber', { number: offer.currentRevision })}
+        </span>
+      ),
     },
     {
       id: 'prices',
@@ -96,17 +99,22 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
       numeric: true,
       cell: (offer) => {
         const count = activePriceCount(offer);
-        return <span className={count ? undefined : 'text-muted-foreground'}>{count}</span>;
+        return <span className={count ? undefined : 'text-foreground-secondary'}>{count}</span>;
       },
     },
     {
       id: 'translations',
       header: t('offers.translations'),
-      cell: (offer) => (
-        <span className="font-mono text-xs text-muted-foreground">
-          {offerLocales(offer).join(' ') || '—'}
-        </span>
-      ),
+      cell: (offer) =>
+        offerLocales(offer).length ? (
+          <span className="flex flex-wrap gap-1">
+            {offerLocales(offer).map((code) => (
+              <Code key={code}>{code}</Code>
+            ))}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
     },
     {
       id: 'status',
@@ -133,7 +141,7 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
       {offers.isError ? (
         <ErrorAlert error={offers.error} onRetry={() => void offers.refetch()} />
       ) : offers.data && !hasOffers ? (
-        <IconEmpty
+        <EmptyState
           icon={Layers}
           title={t('offers.empty.title')}
           description={t('offers.empty.lead')}
@@ -192,7 +200,10 @@ export function OffersPage({ creating = false }: { creating?: boolean }) {
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              <p className="ml-auto text-xs text-muted-foreground" role="status">
+              <p
+                className="ml-auto text-[13px] text-foreground-secondary tabular-nums"
+                role="status"
+              >
                 {t('offers.count', shown.length)}
               </p>
             </ListToolbar>

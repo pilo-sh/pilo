@@ -115,7 +115,7 @@ export function OfferSheet({
           options={OFFER_KINDS.map((kind) => ({ value: kind, label: t(`offers.kinds.${kind}`) }))}
           className="w-full"
         />
-        <p className="text-xs text-muted-foreground">{t('offerNew.kindHint')}</p>
+        <p className="text-xs text-foreground-secondary">{t('offerNew.kindHint')}</p>
       </div>
       <FormRow id="offer-group" label={t('offerNew.group')} description={t('offerNew.groupHint')}>
         <NativeSelect

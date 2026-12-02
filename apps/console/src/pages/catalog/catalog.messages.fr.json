@@ -2,7 +2,15 @@
   "offer": {
     "more": "Plus d’actions",
     "delete": "Supprimer l’offre",
-    "tabs": {}
+    "tabs": {},
+    "details": {
+      "title": "Détails",
+      "key": "Clé",
+      "kind": "Type",
+      "revision": "Révision en cours",
+      "created": "Création",
+      "noGroup": "Aucun groupe"
+    }
   },
   "offerDelete": {
     "title": "Supprimer {name} ?",

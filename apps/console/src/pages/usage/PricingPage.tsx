@@ -1,15 +1,9 @@
 import { Button } from '@shadcnstack/react/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from '@shadcnstack/react/components/empty';
-import { Pencil } from 'lucide-react';
+import { Coins, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
+import { EmptyState } from '@/components/patterns/EmptyState';
 import { Page, Section } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -38,15 +32,12 @@ export function PricingPage() {
           const [inForce, ...earlier] = list;
           if (!inForce) {
             return (
-              <Empty className="rounded-card border border-dashed border-border py-12">
-                <EmptyHeader>
-                  <EmptyTitle>{t('pricing.empty.title')}</EmptyTitle>
-                  <EmptyDescription>{t('pricing.empty.lead')}</EmptyDescription>
-                </EmptyHeader>
-                {can && (
-                  <EmptyContent>{<EditRulesLink label={t('pricing.empty.add')} />}</EmptyContent>
-                )}
-              </Empty>
+              <EmptyState
+                icon={Coins}
+                title={t('pricing.empty.title')}
+                description={t('pricing.empty.lead')}
+                action={can && <EditRulesLink label={t('pricing.empty.add')} />}
+              />
             );
           }
           return (
@@ -61,14 +52,14 @@ export function PricingPage() {
                       {t('pricing.version', { number: inForce.number })}
                     </Link>
                     <StatusBadge tone="success">{t('pricing.inForce')}</StatusBadge>
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <span className="text-[13px] font-normal text-foreground-secondary tabular-nums">
                       {t('pricing.since', { date: formatDateTime(locale, inForce.publishedAt) })}
                     </span>
                   </span>
                 }
               >
                 <RulesTable rules={inForce.rules} />
-                <p className="text-xs text-muted-foreground">{t('pricing.foot')}</p>
+                <p className="text-[13px] text-foreground-secondary">{t('pricing.foot')}</p>
               </Section>
               {earlier.length > 0 && (
                 <Section title={t('pricing.earlier')}>
@@ -81,6 +72,7 @@ export function PricingPage() {
                         cell: (version) => (
                           <Link
                             to={routePath('pricingVersion', { version: version.number })}
+                            className="hover:underline"
                             aria-label={t('pricing.viewNamed', { number: version.number })}
                           >
                             {t('pricing.version', { number: version.number })}
@@ -90,7 +82,7 @@ export function PricingPage() {
                       {
                         id: 'published',
                         header: t('pricing.published'),
-                        className: 'text-muted-foreground',
+                        className: 'text-foreground-secondary tabular-nums',
                         cell: (version) => formatDateTime(locale, version.publishedAt),
                       },
                       {
@@ -107,7 +99,7 @@ export function PricingPage() {
                         cell: (version) => (
                           <Link
                             to={routePath('pricingVersion', { version: version.number })}
-                            className="text-sm font-medium hover:underline"
+                            className="text-sm font-medium text-brand-text hover:underline"
                             tabIndex={-1}
                             aria-hidden="true"
                           >

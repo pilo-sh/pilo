@@ -38,7 +38,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
     const blocker = price.active ? undefined : activeTwin(offer, price);
     if (blocker) {
       return (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-foreground-secondary">
           {t('offer.prices.withdrawFirst', { price: format.priceName(blocker) })}
         </span>
       );
@@ -67,7 +67,7 @@ export function OfferPricesTab({ offer }: { offer: CatalogOffer }) {
       header: t('offer.prices.amount'),
       numeric: true,
       cell: (price) => (
-        <span className={price.active ? 'font-medium' : 'text-muted-foreground'}>
+        <span className={price.active ? 'font-medium' : 'text-foreground-secondary'}>
           {format.amount(price)}
         </span>
       ),

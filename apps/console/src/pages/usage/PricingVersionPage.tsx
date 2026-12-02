@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
-import { FactList } from '@/components/patterns/FormRow';
+import { DetailsList } from '@/components/patterns/DetailsList';
 import { Page, Section } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -24,31 +24,48 @@ export function PricingVersionPage() {
     <Page
       title={version ? t('pricing.version', { number: version.number }) : t('pricing.title')}
       back={{ to: routePath('pricing'), label: t('pricing.back') }}
-      meta={inForce ? <StatusBadge tone="success">{t('pricing.inForce')}</StatusBadge> : undefined}
+      badges={
+        inForce ? <StatusBadge tone="success">{t('pricing.inForce')}</StatusBadge> : undefined
+      }
       description={t('usageForms.versionLead')}
     >
       <QueryState query={versions}>
         {() =>
           version && (
-            <>
-              <FactList
-                items={[
-                  {
-                    label: t('pricing.published'),
-                    value: formatDateTime(locale, version.publishedAt),
-                  },
-                  {
-                    label: t('usageForms.status'),
-                    value: inForce ? t('pricing.inForce') : t('usageForms.replaced'),
-                  },
-                  { label: t('pricing.rules'), value: version.rules.length },
-                ]}
-              />
+            <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_272px]">
               <Section title={t('pricing.rules')}>
                 <RulesTable rules={version.rules} />
-                <p className="text-xs text-muted-foreground">{t('pricing.foot')}</p>
+                <p className="text-[13px] text-foreground-secondary">{t('pricing.foot')}</p>
               </Section>
-            </>
+              <DetailsList
+                title={t('usageForms.details')}
+                items={[
+                  {
+                    id: 'published',
+                    label: t('pricing.published'),
+                    value: (
+                      <span className="tabular-nums">
+                        {formatDateTime(locale, version.publishedAt)}
+                      </span>
+                    ),
+                  },
+                  {
+                    id: 'status',
+                    label: t('usageForms.status'),
+                    value: (
+                      <StatusBadge tone={inForce ? 'success' : 'neutral'}>
+                        {inForce ? t('pricing.inForce') : t('usageForms.replaced')}
+                      </StatusBadge>
+                    ),
+                  },
+                  {
+                    id: 'rules',
+                    label: t('pricing.rules'),
+                    value: <span className="tabular-nums">{version.rules.length}</span>,
+                  },
+                ]}
+              />
+            </div>
           )
         }
       </QueryState>

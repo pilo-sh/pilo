@@ -18,33 +18,30 @@ export function ContactSettingsPage() {
   const settings = useContactSettings();
   const { list, add, remove } = useContactTopics();
   return (
-    // A settings form reads best in a narrow column, centred like the design.
-    <div className="mx-auto w-full max-w-4xl">
-      <Page title={t('contact.title')} description={t('contact.lead')}>
-        <div className="flex flex-col gap-5">
-          <CodeList
-            id="contact-topics"
-            list={list}
-            add={add}
-            remove={remove}
-            text={{
-              title: t('contact.topics.title'),
-              description: t('contact.topics.lead'),
-              empty: t('contact.topics.empty'),
-              hint: t('contact.topics.hint'),
-              placeholder: 'NEW_TOPIC',
-              add: t('growthLists.topic.add'),
-              removeTitle: (code) => t('growthLists.topic.removeTitle', { code }),
-              removeDescription: (_code, last) =>
-                last
-                  ? `${t('growthLists.topic.removeDescription')} ${t('growthLists.topic.removeLast')}`
-                  : t('growthLists.topic.removeDescription'),
-            }}
-          />
-          <QueryState query={settings}>{(stored) => <NotifyCard stored={stored} />}</QueryState>
-        </div>
-      </Page>
-    </div>
+    <Page width="narrow" title={t('contact.title')} description={t('contact.lead')}>
+      <div className="flex flex-col gap-5">
+        <CodeList
+          id="contact-topics"
+          list={list}
+          add={add}
+          remove={remove}
+          text={{
+            title: t('contact.topics.title'),
+            description: t('contact.topics.lead'),
+            empty: t('contact.topics.empty'),
+            hint: t('contact.topics.hint'),
+            placeholder: 'NEW_TOPIC',
+            add: t('growthLists.topic.add'),
+            removeTitle: (code) => t('growthLists.topic.removeTitle', { code }),
+            removeDescription: (_code, last) =>
+              last
+                ? `${t('growthLists.topic.removeDescription')} ${t('growthLists.topic.removeLast')}`
+                : t('growthLists.topic.removeDescription'),
+          }}
+        />
+        <QueryState query={settings}>{(stored) => <NotifyCard stored={stored} />}</QueryState>
+      </div>
+    </Page>
   );
 }
 
@@ -110,9 +107,9 @@ function NotifyCard({ stored }: { stored: ContactSettings }) {
           </p>
         )}
         {!emails.length && !can && (
-          <p className="text-sm text-muted-foreground">{t('contact.notify.none')}</p>
+          <p className="text-sm text-foreground-secondary">{t('contact.notify.none')}</p>
         )}
-        <p id="contact-recipients-hint" className="text-xs text-muted-foreground">
+        <p id="contact-recipients-hint" className="text-[13px] text-foreground-secondary">
           {t('contact.notify.hint')}
         </p>
       </div>

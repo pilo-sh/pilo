@@ -19,6 +19,7 @@
     "noMeter": {
       "title": "Aucun compteur : une règle tarifie un compteur.",
       "action": "Créer un compteur"
-    }
+    },
+    "details": "Détails"
   }
 }

@@ -105,7 +105,7 @@ export function MeterSheet({ meter, onClose }: { meter?: UsageMeter; onClose: ()
               aria-invalid={marked.has('unit') || undefined}
             />
           </FormRow>
-          <p id="meter-key-hint" className="col-span-2 text-xs text-muted-foreground">
+          <p id="meter-key-hint" className="col-span-2 text-xs text-foreground-secondary">
             {t('meterSheet.keyHint')}
           </p>
         </div>
@@ -137,7 +137,7 @@ export function MeterSheet({ meter, onClose }: { meter?: UsageMeter; onClose: ()
             <p id="meter-active" className="text-sm font-medium">
               {t('meterSheet.active')}
             </p>
-            <p id="meter-active-hint" className="text-xs text-muted-foreground">
+            <p id="meter-active-hint" className="text-xs text-foreground-secondary">
               {t('meterSheet.activeHint')}
             </p>
           </div>
