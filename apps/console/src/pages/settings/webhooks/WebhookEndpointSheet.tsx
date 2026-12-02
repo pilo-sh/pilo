@@ -74,6 +74,7 @@ export function WebhookEndpointSheet({
     !refusal && mutation.error instanceof ApiError && mutation.error.code === 'WEBHOOK_URL_REFUSED';
   const urlRefused = problem !== null || refusesField(error, 'url') || apiUrlRefused;
   const eventsRefused = refusesField(error, 'eventTypes');
+  const descriptionRefused = refusesField(error, 'description');
   const set = (patch: Partial<WebhookEndpointForm>) =>
     setForm((current) => ({ ...current, ...patch }));
   const allowPrivate = settings.data?.allowPrivateAddresses ?? false;
@@ -186,6 +187,7 @@ export function WebhookEndpointSheet({
           onChange={(event) => set({ description: event.target.value })}
           maxLength={WEBHOOK_DESCRIPTION_MAX_LENGTH}
           rows={2}
+          aria-invalid={descriptionRefused || undefined}
         />
       </FormRow>
 
