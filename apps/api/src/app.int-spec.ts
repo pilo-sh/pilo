@@ -16,6 +16,7 @@ import {
 } from '@pilo/billing';
 import {
   AdvanceBillingSubscription,
+  CATALOG_EVENT_WRITER,
   CatalogWorkerModule,
   ChangeBillingSubscription,
   EndBillingSubscription,
@@ -23,6 +24,7 @@ import {
   RecordBillingPurchase,
   StartBillingSubscription,
 } from '@pilo/catalog';
+import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import { DatabaseModule } from '@pilo/database';
 import { AesGcmSecretCipher, EncryptionModule } from '@pilo/encryption';
 import { JobsModule } from '@pilo/jobs';
@@ -42,6 +44,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 import { CatalogBillingPrices } from './bridges/catalog-billing-prices.js';
+import { WebhooksCatalogEvents } from './bridges/webhooks-catalog-events.js';
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
 // The tests' main key holds every runtime scope; the negative suite narrows it.
@@ -4565,8 +4568,12 @@ describe('Platform API', () => {
             useFactory: (findPrice: FindPrice) => new CatalogBillingPrices(findPrice),
             inject: [FindPrice],
           },
+          {
+            provide: CATALOG_EVENT_WRITER,
+            useFactory: () => new WebhooksCatalogEvents(new PostgresWebhookOutbox()),
+          },
         ],
-        exports: [BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES],
+        exports: [BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES, CATALOG_EVENT_WRITER],
       })
       // oxlint-disable-next-line typescript/no-extraneous-class
       class TestWorkerBridges {}
