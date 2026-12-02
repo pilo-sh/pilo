@@ -7,6 +7,7 @@ import {
   Inject,
   Param,
   Patch,
+  Post,
   Put,
   Query,
 } from '@nestjs/common';
@@ -24,12 +25,15 @@ import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
 import { RemoveOAuthProvider } from '../../application/remove-oauth-provider.js';
 import { FindAccount } from '../../application/find-account.js';
 import { ListAccounts } from '../../application/list-accounts.js';
+import { ManageAccount } from '../../application/manage-account.js';
+import type { Account } from '../../domain/account.js';
 import { GetIdentitySettings } from '../../application/get-identity-settings.js';
 import { UpdateIdentitySettings } from '../../application/update-identity-settings.js';
 import { ACCOUNT_ID_EXAMPLE } from './identity.constants.js';
 import {
   toAccountResponse,
   toAdminAccountListResponse,
+  toAdminAccountResponse,
   toIdentityHttpError,
   toIdentitySettingsResponse,
   toConfigureOAuthProviderInput,
@@ -37,6 +41,7 @@ import {
 } from './identity.mapper.js';
 import {
   ACCOUNT_LIST_RESPONSE_OPENAPI,
+  ADMIN_ACCOUNT_RESPONSE_OPENAPI,
   ACCOUNT_RESPONSE_OPENAPI,
   accountListQuerySchema,
   CHANGE_ACCESS_OPENAPI,
@@ -52,6 +57,7 @@ import {
 } from './identity.schemas.js';
 import type {
   AdminAccountListResponse,
+  AdminAccountResponse,
   AccountResponse,
   AccountListQuery,
   ChangeAccessBody,
@@ -71,6 +77,7 @@ export class IdentityAdminController {
     @Inject(UpdateIdentitySettings) private readonly updateSettings: UpdateIdentitySettings,
     @Inject(FindAccount) private readonly findAccount: FindAccount,
     @Inject(ListAccounts) private readonly listAccounts: ListAccounts,
+    @Inject(ManageAccount) private readonly manageAccount: ManageAccount,
     @Inject(ChangeAccountAccess) private readonly changeAccess: ChangeAccountAccess,
     @Inject(ListOAuthProviders) private readonly listProviders: ListOAuthProviders,
     @Inject(ConfigureOAuthProvider) private readonly configureProvider: ConfigureOAuthProvider,
@@ -129,10 +136,57 @@ export class IdentityAdminController {
       await this.listAccounts.execute({
         query: query.q,
         access: query.access,
+        status: query.status,
         before: query.cursor,
         limit: query.limit,
       }),
     );
+  }
+
+  @Post('accounts/:id/suspend')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Suspend an account',
+    description:
+      'Ends its sessions; every sign-in (password, code, OAuth) is refused with 403 `ACCOUNT_SUSPENDED` until it is reinstated. Its organizations and subscriptions do not change.',
+  })
+  @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: ADMIN_ACCOUNT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 404)
+  async suspend(@Param('id') id: string): Promise<AdminAccountResponse> {
+    try {
+      return await this.adminAccount(await this.manageAccount.suspend(id));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Post('accounts/:id/reinstate')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Reinstate a suspended account' })
+  @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: ADMIN_ACCOUNT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 404)
+  async reinstate(@Param('id') id: string): Promise<AdminAccountResponse> {
+    try {
+      return await this.adminAccount(await this.manageAccount.reinstate(id));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Delete('accounts/:id/sessions')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'End every session of an account (signs it out everywhere)' })
+  @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
+  @ApiResponse({ status: 204 })
+  @ApiErrorResponses(401, 404)
+  async endSessions(@Param('id') id: string): Promise<void> {
+    try {
+      await this.manageAccount.endSessions(id);
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
   }
 
   @Patch('accounts/:id')
@@ -199,5 +253,12 @@ export class IdentityAdminController {
     } catch (error) {
       throw toIdentityHttpError(error);
     }
+  }
+
+  private async adminAccount(account: Account): Promise<AdminAccountResponse> {
+    return toAdminAccountResponse({
+      account,
+      signInMethods: await this.listAccounts.signInMethodsOf(account.id),
+    });
   }
 }

@@ -232,6 +232,13 @@
       "when": 1796167815323,
       "tag": "0032_identity_account_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796168652586,
+      "tag": "0033_identity_account_suspension",
+      "breakpoints": true
     }
   ]
 }

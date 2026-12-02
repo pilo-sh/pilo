@@ -2,10 +2,10 @@ import { HttpError } from '@pilo/http';
 import type {
   AccessRequestView,
   InvitationView,
-  MemberAccess,
   MemberView,
   AdminOrganizationDetail,
   AdminOrganizationItem,
+  MemberAccess,
   OrganizationPage,
   PermissionCatalog,
 } from '../../application/organizations.types.js';
@@ -26,6 +26,7 @@ import {
   LastOwnerError,
   MembershipNotFoundError,
   OrganizationNotFoundError,
+  AccountNotFoundError,
   OrganizationsInvalidError,
   OwnerRequiredError,
   PermissionDeniedError,
@@ -40,6 +41,7 @@ import type { Role } from '../../domain/role.js';
 import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
   AccessRequestResponse,
+  AccountOrganizationsResponse,
   AdminOrganizationDetailResponse,
   AdminOrganizationListResponse,
   InvitationResponse,
@@ -203,6 +205,9 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   if (error instanceof OrganizationNotFoundError) {
     return organizationNotFound();
   }
+  if (error instanceof AccountNotFoundError) {
+    return new HttpError(404, ORGANIZATIONS_ERROR_CODES.accountNotFound, error.message);
+  }
   if (error instanceof PermissionDeniedError) {
     return new HttpError(403, ORGANIZATIONS_ERROR_CODES.forbidden, error.message, {
       details: { permission: error.permission },
@@ -275,4 +280,20 @@ export function toOrganizationsHttpError(error: unknown): unknown {
     return new HttpError(400, ORGANIZATIONS_ERROR_CODES.invalidRequest, error.message);
   }
   return error;
+}
+
+// An account's organizations for the admin (#216).
+export function toAccountOrganizationsResponse(
+  accesses: MemberAccess[],
+): AccountOrganizationsResponse {
+  return {
+    items: accesses.map(({ organization, membership, role }) => {
+      const { id, kind, name } = organization.toState();
+      return {
+        organization: { id, kind, name },
+        role: { id: role.id, name: role.toState().name },
+        joinedAt: membership.toState().createdAt.toISOString(),
+      };
+    }),
+  };
 }

@@ -3,6 +3,7 @@ import type {
   accountListResponseSchema,
   accountResponseSchema,
   accountListQuerySchema,
+  adminAccountResponseSchema,
   changeAccessSchema,
   codeSentResponseSchema,
   completeOAuthSchema,
@@ -45,6 +46,7 @@ export type IdentitySettingsBody = z.output<typeof identitySettingsSchema>;
 export type IdentitySettingsResponse = z.infer<typeof identitySettingsResponseSchema>;
 export type AccountListQuery = z.output<typeof accountListQuerySchema>;
 export type AdminAccountListResponse = z.infer<typeof accountListResponseSchema>;
+export type AdminAccountResponse = z.infer<typeof adminAccountResponseSchema>;
 export type ChangeAccessBody = z.output<typeof changeAccessSchema>;
 export type RequestPasswordResetBody = z.output<typeof requestPasswordResetSchema>;
 export type InspectPasswordResetBody = z.output<typeof inspectPasswordResetSchema>;

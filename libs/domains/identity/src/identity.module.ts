@@ -10,6 +10,7 @@ import { CompletePasswordReset } from './application/complete-password-reset.js'
 import { ConfigureOAuthProvider } from './application/configure-oauth-provider.js';
 import { FindAccount } from './application/find-account.js';
 import { ListAccounts } from './application/list-accounts.js';
+import { ManageAccount } from './application/manage-account.js';
 import { GetAccounts } from './application/get-accounts.js';
 import { GetCurrentSession } from './application/get-current-session.js';
 import { GetIdentitySettings } from './application/get-identity-settings.js';
@@ -311,6 +312,12 @@ export class IdentityModule {
           provide: ListAccounts,
           useFactory: (accounts: AccountRepository) => new ListAccounts(accounts),
           inject: [ACCOUNT_REPOSITORY],
+        },
+        {
+          provide: ManageAccount,
+          useFactory: (accounts: AccountRepository, authenticator: Authenticator) =>
+            new ManageAccount(accounts, authenticator),
+          inject: [ACCOUNT_REPOSITORY, AUTHENTICATOR],
         },
         {
           provide: ChangeAccountAccess,

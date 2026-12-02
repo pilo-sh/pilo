@@ -2,6 +2,7 @@ export const IDENTITY_ERROR_CODES = {
   invalidRequest: 'INVALID_REQUEST',
   accountAlreadyExists: 'ACCOUNT_ALREADY_EXISTS',
   accountNotFound: 'ACCOUNT_NOT_FOUND',
+  accountSuspended: 'ACCOUNT_SUSPENDED',
   invalidCredentials: 'INVALID_CREDENTIALS',
   emailNotVerified: 'EMAIL_NOT_VERIFIED',
   invalidCode: 'INVALID_CODE',

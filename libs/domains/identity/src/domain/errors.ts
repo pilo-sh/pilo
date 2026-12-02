@@ -12,6 +12,14 @@ export class AccountAlreadyExistsError extends Error {
   }
 }
 
+// The account is suspended by an admin: no sign-in until it is reinstated.
+export class AccountSuspendedError extends Error {
+  constructor() {
+    super('Account suspended');
+    this.name = 'AccountSuspendedError';
+  }
+}
+
 export class AccountNotFoundError extends Error {
   constructor() {
     super('Account not found');

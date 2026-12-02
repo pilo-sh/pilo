@@ -162,6 +162,22 @@ export const adminOrganizationDetailResponseSchema = adminOrganizationResponseSc
     }),
 });
 
+export const accountOrganizationsResponseSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        organization: z.object({
+          id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+          kind: z.enum(ORGANIZATION_KINDS),
+          name: z.string().nullable(),
+        }),
+        role: roleSummarySchema,
+        joinedAt: z.iso.datetime(),
+      }),
+    )
+    .meta({ description: 'Organizations not deleted, oldest membership first.' }),
+});
+
 export const adminOrganizationListResponseSchema = z.object({
   items: z.array(adminOrganizationResponseSchema),
   pageInfo: z.object({
@@ -367,6 +383,9 @@ export const ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
 );
 export const ADMIN_ORGANIZATION_DETAIL_RESPONSE_OPENAPI = toOpenApiSchema(
   adminOrganizationDetailResponseSchema,
+);
+export const ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI = toOpenApiSchema(
+  accountOrganizationsResponseSchema,
 );
 export const MEMBER_RESPONSE_OPENAPI = toOpenApiSchema(memberResponseSchema);
 export const MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(memberListResponseSchema);

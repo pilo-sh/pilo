@@ -9,7 +9,8 @@ export async function resolveSession(
 ): Promise<CurrentSession> {
   const session = await authenticator.findSession(token);
   const account = session ? await accounts.findById(session.accountId) : null;
-  if (!session || !account) {
+  // A suspended account's sessions are ended; one created meanwhile is refused as well.
+  if (!session || !account || account.isSuspended) {
     throw new SessionInvalidError();
   }
   return { session, account };

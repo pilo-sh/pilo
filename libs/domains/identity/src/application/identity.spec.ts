@@ -2,6 +2,8 @@ import { RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import {
   AccountAlreadyExistsError,
+  AccountNotFoundError,
+  AccountSuspendedError,
   AttemptsLockedError,
   CodeExpiredError,
   EmailNotVerifiedError,
@@ -26,6 +28,7 @@ import {
 } from './testing.js';
 import { UpdateMyProfile } from './update-my-profile.js';
 import { VerifySignUpCode } from './verify-sign-up-code.js';
+import { ManageAccount } from './manage-account.js';
 
 const ip = '203.0.113.7';
 const signUpInput = {
@@ -58,6 +61,7 @@ function setup() {
     signOut: new SignOut(identity),
     session: new GetCurrentSession(identity, identity),
     checkEmail: new CheckEmail(identity, rateLimiter),
+    manage: new ManageAccount(identity, identity, clock),
   };
 }
 
@@ -216,5 +220,54 @@ describe('account', () => {
       accountIds: [account.id, 'usr_unknown', account.id],
     });
     expect(accounts.map((candidate) => candidate.id)).toEqual([account.id]);
+  });
+});
+
+describe('admin account actions (#216)', () => {
+  it('suspends: ends the sessions and refuses every sign-in until reinstated', async () => {
+    const context = setup();
+    const { session, account } = await signedUp(context);
+    const suspended = await context.manage.suspend(account.id);
+    expect(suspended.toState().suspendedAt).toEqual(new Date('2026-10-01T10:00:00Z'));
+    await expect(context.session.execute({ sessionToken: session.token })).rejects.toBeInstanceOf(
+      SessionInvalidError,
+    );
+    await expect(
+      context.signIn.execute({
+        email: 'ada@example.com',
+        password: signUpInput.password,
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(AccountSuspendedError);
+    // The session the refused sign-in created is ended at once.
+    expect(context.identity.sessions.size).toBe(0);
+    // Suspending again keeps the first date.
+    context.advance(60);
+    expect((await context.manage.suspend(account.id)).toState().suspendedAt).toEqual(
+      new Date('2026-10-01T10:00:00Z'),
+    );
+
+    await context.manage.reinstate(account.id);
+    const back = await context.signIn.execute({
+      email: 'ada@example.com',
+      password: signUpInput.password,
+      clientIp: ip,
+    });
+    expect(back.account.toState().suspendedAt).toBeNull();
+    await expect(
+      context.session.execute({ sessionToken: back.session.token }),
+    ).resolves.toBeDefined();
+  });
+
+  it('ends every session of an account, and knows no unknown account', async () => {
+    const context = setup();
+    const { session, account } = await signedUp(context);
+    await context.manage.endSessions(account.id);
+    await expect(context.session.execute({ sessionToken: session.token })).rejects.toBeInstanceOf(
+      SessionInvalidError,
+    );
+    await expect(context.manage.suspend('usr_unknown')).rejects.toBeInstanceOf(
+      AccountNotFoundError,
+    );
   });
 });

@@ -16,6 +16,7 @@ import type {
   OAuthProviderRepository,
   SignedIn,
 } from './identity.types.js';
+import { refuseSuspended } from './suspension.js';
 
 // Second step: exchanges the provider's code (received by the caller on its callback page),
 // then signs the person in, creating the account the first time.
@@ -54,7 +55,7 @@ export class CompleteOAuth {
         if (!account) {
           throw new AccountNotFoundError();
         }
-        return { session: result.session, account };
+        return refuseSuspended(this.authenticator, { session: result.session, account });
       }
     }
   }

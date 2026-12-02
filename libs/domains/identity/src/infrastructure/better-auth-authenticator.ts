@@ -122,6 +122,11 @@ export class BetterAuthAuthenticator implements Authenticator {
     await auth.api.signOut({ headers: bearer(token) });
   }
 
+  async revokeSessions(accountId: string): Promise<void> {
+    const context = await (await this.registry.current()).$context;
+    await context.internalAdapter.deleteUserSessions(accountId);
+  }
+
   async findSession(token: string): Promise<SessionInfo | null> {
     return this.session(await this.registry.current(), token);
   }

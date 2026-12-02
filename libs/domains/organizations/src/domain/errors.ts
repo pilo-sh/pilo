@@ -36,6 +36,14 @@ export class PermissionDeniedError extends Error {
   }
 }
 
+// The admin asked about an account that does not exist.
+export class AccountNotFoundError extends Error {
+  constructor() {
+    super('Account not found');
+    this.name = 'AccountNotFoundError';
+  }
+}
+
 export class MembershipNotFoundError extends Error {
   constructor() {
     super('Member not found');
