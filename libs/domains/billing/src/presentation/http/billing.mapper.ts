@@ -106,7 +106,7 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
     mode: state.mode,
     status: state.status,
     url: state.url,
-    offerName: state.offerName,
+    productName: state.productName,
     catalogPriceId: state.catalogPriceId,
     quantity: state.quantity,
     amount: state.amount,

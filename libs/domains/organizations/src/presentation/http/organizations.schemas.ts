@@ -131,12 +131,12 @@ export const adminOrganizationResponseSchema = z.object({
   createdAt: z.iso.datetime(),
   commerce: z.object({
     status: z.enum(COMMERCE_STATUSES),
-    primaryOffer: z
+    primaryProduct: z
       .object({ key: z.string().meta({ example: 'PRO' }), name: z.string() })
       .nullable()
       .meta({
         description:
-          'The offer of the catalog’s primary group, from a live subscription or an active purchase.',
+          'The product of the catalog’s primary group, from a live subscription or an active purchase.',
       }),
     mrr: z
       .array(z.object({ currency: z.string().meta({ example: 'EUR' }), amount: z.number().int() }))

@@ -476,7 +476,7 @@ describe('ListOrganizations', () => {
     const [acme, northwind] = await threeOrganizations(context);
     const pro = {
       status: 'SUBSCRIBED' as const,
-      primaryOffer: { key: 'PRO', name: 'Pro' },
+      primaryProduct: { key: 'PRO', name: 'Pro' },
       mrr: [{ currency: 'EUR', amount: 2900 }],
     };
     context.commerce.rows.set(acme ?? '', pro);
@@ -484,7 +484,7 @@ describe('ListOrganizations', () => {
     expect(page.items.find((item) => item.organization.id === acme)?.commerce).toEqual(pro);
     expect(page.items.find((item) => item.organization.id === northwind)?.commerce).toEqual({
       status: 'FREE',
-      primaryOffer: null,
+      primaryProduct: null,
       mrr: [],
     });
   });
@@ -492,8 +492,12 @@ describe('ListOrganizations', () => {
   it('keeps the organizations of one commercial status', async () => {
     const context = setup();
     const [acme, northwind, lumen] = await threeOrganizations(context);
-    context.commerce.rows.set(acme ?? '', { status: 'SUBSCRIBED', primaryOffer: null, mrr: [] });
-    context.commerce.rows.set(northwind ?? '', { status: 'AT_RISK', primaryOffer: null, mrr: [] });
+    context.commerce.rows.set(acme ?? '', { status: 'SUBSCRIBED', primaryProduct: null, mrr: [] });
+    context.commerce.rows.set(northwind ?? '', {
+      status: 'AT_RISK',
+      primaryProduct: null,
+      mrr: [],
+    });
     const ids = async (commerce: 'SUBSCRIBED' | 'AT_RISK' | 'FREE') =>
       (await context.listAll.execute({ commerce })).items.map((item) => item.organization.id);
     expect(await ids('SUBSCRIBED')).toEqual([acme]);
@@ -516,7 +520,7 @@ describe('GetAdminOrganization', () => {
     expect(detail.organization.id).toBe(organizationId);
     expect(detail.owner).toEqual({ accountId: 'usr_ada', email: 'usr_ada@example.com' });
     expect(detail.memberCount).toBe(2);
-    expect(detail.commerce).toEqual({ status: 'FREE', primaryOffer: null, mrr: [] });
+    expect(detail.commerce).toEqual({ status: 'FREE', primaryProduct: null, mrr: [] });
     expect(detail.membersByRole).toEqual([
       { roleId: BUILT_IN_ROLE_IDS.owner, name: 'Owner', count: 1 },
       { roleId: BUILT_IN_ROLE_IDS.member, name: 'Member', count: 1 },

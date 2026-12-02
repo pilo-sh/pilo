@@ -3,9 +3,9 @@ import { type Database, withTenantContext } from '@pilo/database';
 import type {
   CustomerCommerceReader,
   PaidSubscriptionLine,
-  PrimaryOfferLine,
+  PrimaryProductLine,
 } from '../application/catalog.types.js';
-import { catalogOffers, catalogSettings, purchases, subscriptions } from './catalog.schema.js';
+import { catalogProducts, catalogSettings, purchases, subscriptions } from './catalog.schema.js';
 
 // Cross-organization reads for the admin organizations list (docs/SECURITY.md → Cross-tenant
 // operations).
@@ -33,7 +33,7 @@ export class PostgresCustomerCommerceReader implements CustomerCommerceReader {
     );
   }
 
-  primaryOffers(organizationIds: string[], now: Date): Promise<PrimaryOfferLine[]> {
+  primaryProducts(organizationIds: string[], now: Date): Promise<PrimaryProductLine[]> {
     return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
       const [settings] = await tx
         .select({ primaryGroupId: catalogSettings.primaryGroupId })
@@ -42,19 +42,19 @@ export class PostgresCustomerCommerceReader implements CustomerCommerceReader {
       if (groupId === null || organizationIds.length === 0) {
         return [];
       }
-      const offer = { key: catalogOffers.key, name: catalogOffers.name };
+      const product = { key: catalogProducts.key, name: catalogProducts.name };
       const [subscribed, purchased] = await Promise.all([
         tx
           .select({
             organizationId: subscriptions.organizationId,
             since: subscriptions.startedAt,
-            ...offer,
+            ...product,
           })
           .from(subscriptions)
-          .innerJoin(catalogOffers, eq(catalogOffers.id, subscriptions.offerId))
+          .innerJoin(catalogProducts, eq(catalogProducts.id, subscriptions.productId))
           .where(
             and(
-              eq(catalogOffers.groupId, groupId),
+              eq(catalogProducts.groupId, groupId),
               inArray(subscriptions.organizationId, organizationIds),
               live(now),
             ),
@@ -63,13 +63,13 @@ export class PostgresCustomerCommerceReader implements CustomerCommerceReader {
           .select({
             organizationId: purchases.organizationId,
             since: purchases.purchasedAt,
-            ...offer,
+            ...product,
           })
           .from(purchases)
-          .innerJoin(catalogOffers, eq(catalogOffers.id, purchases.offerId))
+          .innerJoin(catalogProducts, eq(catalogProducts.id, purchases.productId))
           .where(
             and(
-              eq(catalogOffers.groupId, groupId),
+              eq(catalogProducts.groupId, groupId),
               inArray(purchases.organizationId, organizationIds),
               eq(purchases.status, 'completed'),
             ),

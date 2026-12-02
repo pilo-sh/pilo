@@ -21,11 +21,11 @@ import type {
   catalogSettingsSchema,
   changeSubscriptionSchema,
   commerceResponseSchema,
-  createOfferSchema,
+  createProductSchema,
   entitlementsResponseSchema,
   migrateRevisionSchema,
   migrationResultSchema,
-  offerResponseSchema,
+  productResponseSchema,
   priceResultSchema,
   publishRevisionSchema,
   purchaseResponseSchema,
@@ -33,11 +33,11 @@ import type {
   setPriceActiveSchema,
   subscribeSchema,
   subscriptionResponseSchema,
-  updateOfferSchema,
+  updateProductSchema,
 } from './catalog.schemas.js';
 
-export type CreateOfferBody = z.output<typeof createOfferSchema>;
-export type UpdateOfferBody = z.output<typeof updateOfferSchema>;
+export type CreateProductBody = z.output<typeof createProductSchema>;
+export type UpdateProductBody = z.output<typeof updateProductSchema>;
 export type PublishRevisionBody = z.output<typeof publishRevisionSchema>;
 export type MigrateRevisionBody = z.output<typeof migrateRevisionSchema>;
 export type AddPriceBody = z.output<typeof addPriceSchema>;
@@ -46,7 +46,7 @@ export type CatalogSettingsBody = z.output<typeof catalogSettingsSchema>;
 export type SubscribeBody = z.output<typeof subscribeSchema>;
 export type ChangeSubscriptionBody = z.output<typeof changeSubscriptionSchema>;
 export type CancelSubscriptionBody = z.output<typeof cancelSubscriptionSchema>;
-export type OfferResponse = z.infer<typeof offerResponseSchema>;
+export type ProductResponse = z.infer<typeof productResponseSchema>;
 export type RevisionResponse = z.infer<typeof revisionResultSchema>;
 export type PriceResponse = z.infer<typeof priceResultSchema>;
 export type MigrationResponse = z.infer<typeof migrationResultSchema>;

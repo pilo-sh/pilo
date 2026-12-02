@@ -1,10 +1,10 @@
-# Platform — Catalogue : offres, prix, droits et allocations
+# Platform — Catalogue : produits, prix, droits et allocations
 
 > Statut : **validé** (ADR-008) ; étape A implémentée (Issue #38, domaine `catalog`). Ce que le client achète et obtient ; ce qu'il consomme est décrit dans `docs/USAGE.md`.
 
 ## 1. Principe
 
-Le catalogue est une donnée de l'instance, créée par l'API admin. Quatre concepts indépendants (ADR-008) : **prix** (comment on paie), **droits** (à quoi on a droit), **allocations** (ce qu'on reçoit), **usage** (ce qu'on mesure, dans `USAGE.md`). Une offre peut n'en utiliser qu'une partie.
+Le catalogue est une donnée de l'instance, créée par l'API admin. Quatre concepts indépendants (ADR-008) : **prix** (comment on paie), **droits** (à quoi on a droit), **allocations** (ce qu'on reçoit), **usage** (ce qu'on mesure, dans `USAGE.md`). Un produit peut n'en utiliser qu'une partie.
 
 ```text
 Catalog   ce que le client peut acheter et ce qu'il obtient
@@ -12,31 +12,31 @@ Usage     ce que le client consomme
 Billing   comment l'argent est encaissé et facturé (hors périmètre pour l'instant)
 ```
 
-- `Offer` représente ce qui est commercialisé.
-- `OfferRevision` représente ce que cette offre donne (droits, allocations), figé.
-- `OfferTranslation` représente comment elle est décrite, modifiable.
-- `Price` représente combien elle coûte ; `Market` où ce prix s'applique.
-- `OfferGroup` représente comment elle se combine avec les autres offres.
+- `Product` représente ce qui est commercialisé.
+- `ProductRevision` représente ce que ce produit donne (droits, allocations), figé.
+- `ProductTranslation` représente comment il est décrit, modifiable.
+- `Price` représente combien il coûte ; `Market` où ce prix s'applique.
+- `ProductGroup` représente comment il se combine avec les autres produits.
 - `Subscription` et `Purchase` représentent ce qu'une organisation possède effectivement.
 
 Les abonnements et les achats existent **sans paiement** : l'API admin les crée aujourd'hui ; un prestataire de paiement les créera plus tard, avec les mêmes objets et les mêmes use cases.
 
-Une instance est la frontière d'un seul produit : pas de niveau `Product` pour l'instant. Les offres sont identifiées de façon à pouvoir être rangées sous un `Product` plus tard sans changer de sens.
+Une instance sert une seule application (ADR-015) : pas de niveau au-dessus des produits pour l'instant. Les produits sont identifiés de façon à pouvoir être rangés sous un tel niveau plus tard sans changer de sens.
 
-## 2. Offres et révisions
+## 2. Produits et révisions
 
-Une offre est une proposition commerciale : un plan complet (`FREE`, `PRO`), un bundle (« Facturation + Stock »), un module (« Module CRM »), un add-on (« 5 places »), un pack de crédits ou une prestation (« Migration accompagnée »).
+Un produit est une proposition commerciale : un plan complet (`FREE`, `PRO`), un bundle (« Facturation + Stock »), un module (« Module CRM »), un add-on (« 5 places »), un pack de crédits ou une prestation (« Migration accompagnée »).
 
 ```text
-Offer
+Product
 - id, key ("PRO"), name (interne)
 - kind               plan | add_on | service      (descriptif seulement)
-- group              groupe d'offres (§ 3), facultatif
+- group              groupe de produits (§ 3), facultatif
 - current_revision   révision proposée aux nouveaux clients
 - active
 
-OfferRevision
-- id, offer_id, number (1, 2, …)
+ProductRevision
+- id, product_id, number (1, 2, …)
 - entitlements[]     droits accordés (§ 6), figés
 - allocations[]      allocations accordées (§ 7), figées
 - translations[]     descriptions (§ 4), modifiables
@@ -44,50 +44,50 @@ OfferRevision
 ```
 
 ```text
-POST  /v1/admin/catalog/offers                          { key, kind, name, groupKey?, entitlements, allocations }  → révision 1
-GET   /v1/admin/catalog/offers · GET/PATCH /v1/admin/catalog/offers/{key}   { name, active, groupKey }
-POST  /v1/admin/catalog/offers/{key}/revisions          { entitlements, allocations }  → révision n, courante
-POST  /v1/admin/catalog/offers/{key}/revisions/{n}/migrate
+POST  /v1/admin/catalog/products                          { key, kind, name, groupKey?, entitlements, allocations }  → révision 1
+GET   /v1/admin/catalog/products · GET/PATCH /v1/admin/catalog/products/{key}   { name, active, groupKey }
+POST  /v1/admin/catalog/products/{key}/revisions          { entitlements, allocations }  → révision n, courante
+POST  /v1/admin/catalog/products/{key}/revisions/{n}/migrate
       { fromRevisions: [1], effective: "IMMEDIATE" | "NEXT_PERIOD" }
-DELETE /v1/admin/catalog/offers/{key}                   (si jamais vendue)
+DELETE /v1/admin/catalog/products/{key}                   (si jamais vendu)
 ```
 
-- `kind` décrit le rôle commercial de l'offre ; il ne porte **aucune règle** (ni exclusivité, ni cumul) : c'est le groupe qui en décide.
+- `kind` décrit le rôle commercial du produit ; il ne porte **aucune règle** (ni exclusivité, ni cumul) : c'est le groupe qui en décide.
 - Les droits et allocations vivent dans une **révision immuable**. Les modifier crée une nouvelle révision, courante pour les **nouveaux** abonnements et achats.
 - Les abonnements et achats existants **gardent leur révision** : une modification du catalogue ne change jamais rétroactivement les droits des clients.
 - Faire passer des clients existants à une nouvelle révision est une **migration explicite** (`migrate`), immédiate ou à la prochaine période, avec les mêmes règles que les transitions (§ 10 : différentiel d'allocation, pas de crédits fabriqués).
-- Une offre vendue (y compris par un changement programmé) ne peut pas être supprimée ni changer de groupe, seulement être désactivée.
+- Un produit vendu (y compris par un changement programmé) ne peut pas être supprimé ni changer de groupe, seulement être désactivé.
 - Le prix d'un bundle est une décision commerciale : Platform ne le calcule jamais à partir de ses composants.
 - Une prestation peut n'avoir ni droit, ni allocation, ni usage. Platform n'en gère pas l'exécution (planification, intervenant, rendez-vous).
 
-## 3. Groupes d'offres
+## 3. Groupes de produits
 
 ```text
-OfferGroup
+ProductGroup
 - key ("main-plan"), name
 - selection        SINGLE | MULTIPLE
-- default_offer    SINGLE seulement : offre (et prix récurrent) donnée à défaut
+- default_product    SINGLE seulement : produit (et prix récurrent) donné à défaut
 ```
 
 ```text
 POST /v1/admin/catalog/groups   { key, name, selection }
-GET  /v1/admin/catalog/groups · PATCH /v1/admin/catalog/groups/{key}   { name, defaultOffer }
+GET  /v1/admin/catalog/groups · PATCH /v1/admin/catalog/groups/{key}   { name, defaultProduct }
 DELETE /v1/admin/catalog/groups/{key}   (si vide)
 ```
 
-- **`SINGLE`** : une organisation a **au plus une offre effectivement active** du groupe, quelle que soit son origine (abonnement ou achat) : par exemple « Facturation », « Facturation + Stock », « Facturation + Stock + CRM ». L'historique des achats n'est jamais supprimé pour satisfaire l'exclusivité : un achat remboursé n'est plus actif mais reste enregistré.
-- **`MULTIPLE`** : plusieurs offres du groupe actives en même temps (« Analytics », « IA », « Support Premium »).
-- Une offre **sans groupe** se cumule librement.
+- **`SINGLE`** : une organisation a **au plus un produit effectivement actif** du groupe, quelle que soit son origine (abonnement ou achat) : par exemple « Facturation », « Facturation + Stock », « Facturation + Stock + CRM ». L'historique des achats n'est jamais supprimé pour satisfaire l'exclusivité : un achat remboursé n'est plus actif mais reste enregistré.
+- **`MULTIPLE`** : plusieurs produits du groupe actifs en même temps (« Analytics », « IA », « Support Premium »).
+- Un produit **sans groupe** se cumule librement.
 - Aucun plan principal n'est obligatoire : un SaaS peut ne vendre que des modules.
 - Une organisation a donc des **abonnements** et des **achats**, pas « un abonnement ». Ils peuvent avoir des cadences différentes (PRO à l'année, Analytics au mois).
-- **Offre par défaut** : un groupe `SINGLE` peut désigner une offre du groupe, à un prix récurrent, donnée aux organisations qui n'ont rien d'actif dans ce groupe (à la première lecture, et quand leur offre se termine).
+- **Produit par défaut** : un groupe `SINGLE` peut désigner un produit du groupe, à un prix récurrent, donné aux organisations qui n'ont rien d'actif dans ce groupe (à la première lecture, et quand leur produit se termine).
 
 ## 4. Descriptions et traductions
 
-Platform fournit la représentation commerciale structurée d'une offre, pour qu'un front ou un BFF affiche une page de tarifs sans copier le contenu ailleurs.
+Platform fournit la représentation commerciale structurée d'un produit, pour qu'un front ou un BFF affiche une page de tarifs sans copier le contenu ailleurs.
 
 ```text
-OfferTranslation (par révision et locale)
+ProductTranslation (par révision et locale)
 - locale            fr-FR, en-US, fr…
 - name
 - shortDescription
@@ -97,15 +97,15 @@ OfferTranslation (par révision et locale)
 ```
 
 ```text
-PUT    /v1/admin/catalog/offers/{key}/revisions/{n}/translations/{locale}   { name, shortDescription, description, highlights }
-DELETE /v1/admin/catalog/offers/{key}/revisions/{n}/translations/{locale}
+PUT    /v1/admin/catalog/products/{key}/revisions/{n}/translations/{locale}   { name, shortDescription, description, highlights }
+DELETE /v1/admin/catalog/products/{key}/revisions/{n}/translations/{locale}
 ```
 
 - Les traductions sont **rattachées à la révision** (« jusqu'à 20 projets » suit la révision qui donne 20 projets) mais restent **modifiables** : corriger un texte ne demande ni nouvelle révision, ni migration des clients.
 - Elles sont **éditoriales**. Si un jour une partie du texte devient contractuelle, le domaine qui en a besoin (billing, commandes) **snapshotte** les informations au moment de l'achat ; l'historique contractuel n'est jamais reconstitué à partir des traductions.
 - **Platform n'est pas un CMS** : pas d'image, de couleur, de mise en page, de témoignages ni de sections de landing. Le front ou le CMS du SaaS décide de la présentation.
 - Locales de l'instance (réglages) : `defaultLocale`, `supportedLocales` (liste vide : toute locale bien formée est acceptée ; sinon les traductions ne s'écrivent que dans ces locales).
-- Repli **déterministe** : la locale demandée, puis sa langue (`fr` exact, sinon le premier `fr-*` par ordre alphabétique), puis la locale par défaut et sa langue ; à défaut, le nom interne de l'offre sans description.
+- Repli **déterministe** : la locale demandée, puis sa langue (`fr` exact, sinon le premier `fr-*` par ordre alphabétique), puis la locale par défaut et sa langue ; à défaut, le nom interne du produit sans description.
 - Catalog stocke, valide, résout et sert les traductions ; il ne les génère pas (pas de traduction automatique).
 
 ## 5. Prix et marchés
@@ -118,7 +118,7 @@ Market
 - active
 
 Price
-- id, offer_id
+- id, product_id
 - market           un marché, ou aucun : le prix par défaut
 - type             recurring | one_time
 - amount           entier en unités mineures (2900 = 29,00)
@@ -131,15 +131,15 @@ Price
 ```text
 POST  /v1/admin/catalog/markets   { key, name, countries, currency }
 GET   /v1/admin/catalog/markets · PATCH /v1/admin/catalog/markets/{key}   { name, countries, active }
-POST  /v1/admin/catalog/offers/{key}/prices   { marketKey?, type, amount, currency, interval?, intervalCount? }
+POST  /v1/admin/catalog/products/{key}/prices   { marketKey?, type, amount, currency, interval?, intervalCount? }
 PATCH /v1/admin/catalog/prices/{id}           { active }
 ```
 
 - **Locale, marché et devise sont indépendants** : une personne en France peut lire l'interface en anglais et payer le prix français. Le marché ne se déduit jamais de la langue, et la locale n'affecte jamais le prix.
-- Une même offre a plusieurs prix (29 €/mois et 290 €/an, et un prix par marché) sans être dupliquée : jamais de `PRO_FR`, `PRO_US`.
+- Un même produit a plusieurs prix (29 €/mois et 290 €/an, et un prix par marché) sans être dupliqué : jamais de `PRO_FR`, `PRO_US`.
 - Les prix par marché sont des **décisions commerciales**, jamais des conversions de devise.
 - Un SaaS peut n'utiliser que des prix par défaut, sans configurer de marché.
-- Un prix est immuable une fois créé (on en crée un nouveau, on désactive l'ancien) : un abonnement garde le prix auquel il a été pris. Un seul prix actif par offre, marché (ou défaut) et cadence.
+- Un prix est immuable une fois créé (on en crée un nouveau, on désactive l'ancien) : un abonnement garde le prix auquel il a été pris. Un seul prix actif par produit, marché (ou défaut) et cadence.
 - Montant et devise sont des données de catalogue ; aucun paiement, aucune taxe (TVA, HT/TTC) : c'est l'affaire du futur billing.
 
 **Résolution**, indépendamment pour chaque cadence (achat unique, mensuel, annuel…) :
@@ -148,12 +148,12 @@ PATCH /v1/admin/catalog/prices/{id}           { active }
 2. sinon le prix par défaut actif pour cette cadence, **si sa devise est celle du marché** (une page de tarifs ne mélange jamais les devises par accident) ;
 3. sinon la cadence est indisponible sur ce marché.
 
-Sans marché, seuls les prix par défaut s'appliquent. Une offre dont aucune cadence ne se résout est **indisponible** sur le marché. Catalog reçoit le marché de l'appelant (BFF, front, profil, organisation) : il ne détecte pas le pays.
+Sans marché, seuls les prix par défaut s'appliquent. Un produit dont aucune cadence ne se résout est **indisponible** sur le marché. Catalog reçoit le marché de l'appelant (BFF, front, profil, organisation) : il ne détecte pas le pays.
 
 ## 6. Droits (entitlements)
 
 ```text
-EntitlementGrant (dans une révision d'offre)
+EntitlementGrant (dans une révision de produit)
 - key       "members.max", "custom_domain", "invoice.enabled"…
 - type      boolean | limit
 - mode      SET | INCREMENT
@@ -163,25 +163,25 @@ EntitlementGrant (dans une révision d'offre)
 - Les clés sont libres et définies par l'instance ; une clé garde le même type dans tout le catalogue (vérifié à la création d'une révision).
 - `SET` fixe une valeur ; `INCREMENT` ajoute à une limite (`INCREMENT` n'existe pas pour un booléen). Exemple : PRO `members.max SET 5`, add-on « Places supplémentaires » `members.max INCREMENT 5`.
 
-Calcul **déterministe** des droits effectifs d'une organisation, à partir de ses offres effectivement actives (abonnements vivants et achats actifs), chacune comptée `quantity` fois :
+Calcul **déterministe** des droits effectifs d'une organisation, à partir de ses produits effectivement actifs (abonnements vivants et achats actifs), chacun compté `quantity` fois :
 
 1. Booléen : vrai si au moins un `SET true`, sinon faux.
 2. Limite : la plus généreuse des valeurs `SET` (`unlimited` l'emporte), ou 0 sans `SET` ; puis on ajoute tous les `INCREMENT` (une limite `unlimited` le reste).
-3. Une clé absente de toutes les offres n'est pas renvoyée.
+3. Une clé absente de tous les produits n'est pas renvoyée.
 
 ```text
 GET /v1/organizations/{id}/entitlements      (session, tout membre)
-→ { entitlements: { "members.max": 10, "custom_domain": true }, primaryOffer: { key, name, revision, origin } | null }
+→ { entitlements: { "members.max": 10, "custom_domain": true }, primaryProduct: { key, name, revision, origin } | null }
 ```
 
-- `primaryOffer` : l'offre active du **groupe principal** de l'instance (réglage `primaryGroupKey`), qu'elle vienne d'un abonnement ou d'un achat. Sans groupe principal, `null`.
+- `primaryProduct` : le produit actif du **groupe principal** de l'instance (réglage `primaryGroupKey`), qu'il vienne d'un abonnement ou d'un achat. Sans groupe principal, `null`.
 - Platform **renvoie** les droits ; il ne les **applique** que sur les ressources qu'il possède, et seulement quand c'est configuré (par exemple `members.max` sur les membres d'organisation). Le backend du client applique les autres (pour Pilo : `projects.max`).
 - D'autres modes (par exemple un minimum) pourront s'ajouter sans changer les révisions existantes.
 
 ## 7. Allocations
 
 ```text
-AllocationDefinition (dans une révision d'offre)
+AllocationDefinition (dans une révision de produit)
 - unit         credits | meter:<clé de compteur> ("meter:api.requests")
 - amount       10 000
 - cadence      once | week | month | year
@@ -199,16 +199,16 @@ Les deux unités partagent la **notion** d'allocation, pas le même mécanisme d
 
 ```text
 Subscription
-- id, organization_id, offer_id, offer_revision_id, price_id, quantity
+- id, organization_id, product_id, product_revision_id, price_id, quantity
 - status                    active | canceled | ended
 - started_at, current_period_start, current_period_end   (cadence du prix)
-- pending_change            { offer_id, offer_revision_id, price_id, quantity, effective_at } | null
+- pending_change            { product_id, product_revision_id, price_id, quantity, effective_at } | null
 - canceled_at, ends_at
 ```
 
 ```text
-POST   /v1/admin/organizations/{id}/subscriptions   { offerKey, priceId, quantity? }
-PATCH  /v1/admin/subscriptions/{id}                 { offerKey?, priceId?, quantity?, effective? }
+POST   /v1/admin/organizations/{id}/subscriptions   { productKey, priceId, quantity? }
+PATCH  /v1/admin/subscriptions/{id}                 { productKey?, priceId?, quantity?, effective? }
 POST   /v1/admin/subscriptions/{id}/cancel          { effective: "IMMEDIATE" | "END_OF_PERIOD" }
 GET    /v1/admin/organizations/{id}/commerce        droits, abonnements (avec MRR et prestataire), achats, allocations en cours
 GET    /v1/admin/sales/subscriptions                tous les abonnements de l'instance (liste Ventes)
@@ -223,8 +223,8 @@ GET    /v1/organizations/{id}/allocations           (session, billing.manage)
 - **`status`** :
   - `SUBSCRIBED` : un abonnement payant (`management = BILLING`) non terminé ;
   - `AT_RISK` : un abonnement payant en retard de paiement (billing) ou résilié en fin de période ; il l'emporte sur un autre abonnement sain ;
-  - `FREE` : aucun abonnement payant (offres gratuites et achats seuls compris).
-- **`primaryOffer`** : l'offre du groupe principal, d'un abonnement vivant, sinon de l'achat actif le plus récent. Calculée en lecture seule, sans le renouvellement paresseux de `GET …/commerce`.
+  - `FREE` : aucun abonnement payant (produits gratuites et achats seuls compris).
+- **`primaryProduct`** : le produit du groupe principal, d'un abonnement vivant, sinon de l'achat actif le plus récent. Calculée en lecture seule, sans le renouvellement paresseux de `GET …/commerce`.
 - **`mrr`** : le MRR actuel par devise, tiré du journal des revenus de billing (docs/BILLING.md § 5.8).
 - **Filtre** : `commerce=SUBSCRIBED|AT_RISK|FREE` garde un statut et se combine avec `q`. Les trois statuts sont exclusifs.
 - **Lectures** : catalog et billing lisent entre organisations ; organizations les reçoit par un bridge de `apps/api`.
@@ -237,31 +237,31 @@ Dans `GET /v1/admin/organizations/{id}/commerce` (#215), chaque abonnement porte
 - `membersByRole` : les rôles tenus par au moins un membre, rôles intégrés d'abord ;
 - `revenue` : l'encaissé depuis le début par devise, avec le nombre de paiements, tiré du journal des revenus. Les remboursements au prestataire n'y sont pas déduits.
 
-- La liste Ventes (`GET /v1/admin/sales/subscriptions`) montre chaque abonnement de l'instance, du plus récent au plus ancien, avec un statut exclusif : `ended` (y compris un abonnement résilié dont la fin est passée, avant que son renouvellement paresseux ne l'enregistre), `past_due` (renouvellement payé en échec, en période de grâce : lu dans billing), `ending` (résilié à la fin de sa période), `active`. Elle donne les comptes par statut pour la même offre et la même recherche, et la prochaine échéance d'un abonnement actif telle que son renouvellement paresseux la verrait. Les montants (MRR, attrition) viennent avec les analytics (#181).
-- La liste Ventes des achats (`GET /v1/admin/sales/purchases`) montre chaque achat, du plus récent au plus ancien, `completed` ou `refunded`, avec les comptes par statut et les achats des 30 derniers jours pour la même offre et la même recherche. Chaque achat dit sa gestion : `BILLING` quand il a été payé chez le prestataire (il porte son checkout en référence, son argent se rembourse chez le prestataire), `AUTONOMOUS` quand la console ou l'API l'a attribué (remboursé par `POST /v1/admin/purchases/{id}/refund`).
-- Le prix d'un abonnement est récurrent ; souscrire une offre d'un groupe `SINGLE` où l'organisation a déjà une offre active est refusé (`GROUP_ALREADY_ACTIVE`) : on change l'offre existante.
+- La liste Ventes (`GET /v1/admin/sales/subscriptions`) montre chaque abonnement de l'instance, du plus récent au plus ancien, avec un statut exclusif : `ended` (y compris un abonnement résilié dont la fin est passée, avant que son renouvellement paresseux ne l'enregistre), `past_due` (renouvellement payé en échec, en période de grâce : lu dans billing), `ending` (résilié à la fin de sa période), `active`. Elle donne les comptes par statut pour le même produit et la même recherche, et la prochaine échéance d'un abonnement actif telle que son renouvellement paresseux la verrait. Les montants (MRR, attrition) viennent avec les analytics (#181).
+- La liste Ventes des achats (`GET /v1/admin/sales/purchases`) montre chaque achat, du plus récent au plus ancien, `completed` ou `refunded`, avec les comptes par statut et les achats des 30 derniers jours pour le même produit et la même recherche. Chaque achat dit sa gestion : `BILLING` quand il a été payé chez le prestataire (il porte son checkout en référence, son argent se rembourse chez le prestataire), `AUTONOMOUS` quand la console ou l'API l'a attribué (remboursé par `POST /v1/admin/purchases/{id}/refund`).
+- Le prix d'un abonnement est récurrent ; souscrire un produit d'un groupe `SINGLE` où l'organisation a déjà un produit actif est refusé (`GROUP_ALREADY_ACTIVE`) : on change le produit existant.
 - `quantity` (1 par défaut) multiplie les `INCREMENT` et les allocations : un pack de 5 places souscrit 2 fois donne +10.
 - La période de l'abonnement suit l'**intervalle du prix** ; les allocations suivent leur propre cadence.
 - Renouvellement paresseux à la lecture (périodes, changements programmés, fins, allocations), complété plus tard par un job périodique ; idempotent.
-- Abonnement **payé** (`management: BILLING`, `docs/BILLING.md` § 5.2) : créé par billing après le premier paiement confirmé, il reçoit les allocations de sa période payée mais n'avance qu'à la période suivante que billing confirme, jamais par le seul renouvellement paresseux ; il change de plan quand le prestataire facture le nouveau (`docs/BILLING.md` § 5.5 : maintenant avec le différentiel, ou au renouvellement sans différentiel) ; il se termine quand billing le termine, et les règles du groupe (offre par défaut) décident du repli. L'admin ne le modifie ni ne l'annule (`409 SUBSCRIPTION_BILLING_MANAGED`). Les abonnements attribués par l'admin (`management: AUTONOMOUS`) ne changent pas.
+- Abonnement **payé** (`management: BILLING`, `docs/BILLING.md` § 5.2) : créé par billing après le premier paiement confirmé, il reçoit les allocations de sa période payée mais n'avance qu'à la période suivante que billing confirme, jamais par le seul renouvellement paresseux ; il change de plan quand le prestataire facture le nouveau (`docs/BILLING.md` § 5.5 : maintenant avec le différentiel, ou au renouvellement sans différentiel) ; il se termine quand billing le termine, et les règles du groupe (produit par défaut) décident du repli. L'admin ne le modifie ni ne l'annule (`409 SUBSCRIPTION_BILLING_MANAGED`). Les abonnements attribués par l'admin (`management: AUTONOMOUS`) ne changent pas.
 
 ## 9. Achats uniques
 
 ```text
 Purchase
-- id, organization_id, offer_id, offer_revision_id, price_id, quantity
+- id, organization_id, product_id, product_revision_id, price_id, quantity
 - status          completed | refunded
 - purchased_at, refunded_at
 ```
 
 ```text
-POST /v1/admin/organizations/{id}/purchases   { offerKey, priceId, quantity? }
+POST /v1/admin/organizations/{id}/purchases   { productKey, priceId, quantity? }
 POST /v1/admin/purchases/{id}/refund
 GET  /v1/organizations/{id}/purchases         (session, billing.manage)
 ```
 
 - Un achat accorde ses droits **sans fin** et ses allocations `once` (ses allocations récurrentes ne s'appliquent pas) ; aucun abonnement n'est créé.
-- Un achat payé passe par billing (`docs/BILLING.md` § 5.1) : `PrepareBillingSale` dit ce que le catalogue vendrait maintenant (offre, révision courante, prix), billing le fige ; `RecordBillingPurchase` enregistre l'achat **de la révision vendue**, une seule fois par référence (`reference`, l'id de l'achat billing), même au rejeu.
+- Un achat payé passe par billing (`docs/BILLING.md` § 5.1) : `PrepareBillingSale` dit ce que le catalogue vendrait maintenant (produit, révision courante, prix), billing le fige ; `RecordBillingPurchase` enregistre l'achat **de la révision vendue**, une seule fois par référence (`reference`, l'id de l'achat billing), même au rejeu.
 - Un achat actif occupe son groupe `SINGLE` comme un abonnement.
 - Un remboursement retire les droits ; l'achat reste dans l'historique ; la consommation n'est jamais réécrite (le ledger représente la réalité). Le sort des crédits issus de l'achat (révocation `FULL`, `REMAINING` ou `NONE`) est une décision différée au billing (`docs/USAGE.md` → Révocation d'un grant) ; d'ici là, les crédits déjà importés restent.
 - Une migration de révision `NEXT_PERIOD` ne concerne que les abonnements : un achat n'a pas de période et ne migre qu'avec `IMMEDIATE`.
@@ -273,9 +273,9 @@ effective   IMMEDIATE | NEXT_PERIOD
 Politiques d'instance : upgradeTiming, downgradeTiming (utilisées quand effective est absent)
 ```
 
-- Une offre ne change que pour une **autre offre du même groupe `SINGLE`** ; le prix et la quantité d'une offre peuvent toujours changer.
+- Un produit ne change que pour un **autre produit du même groupe `SINGLE`** ; le prix et la quantité d'un produit peuvent toujours changer.
 - Upgrade ou downgrade se jugent sur l'allocation de crédits (ou, à défaut, le prix ramené au mois) ; l'instance choisit les politiques (par défaut : upgrade `IMMEDIATE`, downgrade `NEXT_PERIOD`).
-- **`IMMEDIATE`** : la période d'allocation en cours est **conservée** ; on accorde le **différentiel** = allocation de la nouvelle offre − allocation déjà accordée pour la période, s'il est positif. Exemple : 10 000 accordés, 8 000 consommés, passage à 25 000 → +15 000, reste 17 000 ; l'organisation a disposé de 25 000 sur la période.
+- **`IMMEDIATE`** : la période d'allocation en cours est **conservée** ; on accorde le **différentiel** = allocation du nouveau produit − allocation déjà accordée pour la période, s'il est positif. Exemple : 10 000 accordés, 8 000 consommés, passage à 25 000 → +15 000, reste 17 000 ; l'organisation a disposé de 25 000 sur la période.
 - **`NEXT_PERIOD`** : le changement est programmé (`pending_change`, `effective_at` = fin de période) ; un nouveau changement remplace celui programmé.
 - Propriété garantie : **changer de plan ne fabrique pas de crédits**. Le différentiel se calcule sur ce qui a déjà été accordé pour la période, donc un aller-retour ne rapporte rien.
 - Les droits changent à `effective_at`. Aucun prorata financier : c'est l'affaire du billing.
@@ -283,12 +283,12 @@ Politiques d'instance : upgradeTiming, downgradeTiming (utilisées quand effecti
 ## 11. Catalogue pour une page de tarifs
 
 ```text
-GET /v1/catalog/offers?locale=fr-FR&market=FR
-GET /v1/catalog/offers/{key}?locale=en-US&market=FR
+GET /v1/catalog/products?locale=fr-FR&market=FR
+GET /v1/catalog/products/{key}?locale=en-US&market=FR
 ```
 
 - Lecture **machine à machine** (clé API, sans session, sans état d'organisation) : un endpoint runtime, pas un endpoint public non authentifié. Ouvrir un jour l'accès direct depuis un navigateur (landing statique) serait un autre choix de sécurité (CORS).
-- Seules les offres actives et disponibles sur le marché, avec la révision courante, la description résolue pour la locale (`locale` indique celle retournée), les droits et allocations, et les prix résolus par cadence.
+- Seuls les produits actifs et disponibles sur le marché, avec la révision courante, la description résolue pour la locale (`locale` indique celle retournée), les droits et allocations, et les prix résolus par cadence.
 
 ## 12. Réglages
 
@@ -302,25 +302,25 @@ GET/PUT /v1/admin/catalog/settings   { primaryGroupKey, defaultLocale, supported
 ## 13. Critères d'acceptation (ADR-008)
 
 1. Un SaaS à 19 €/mois sans usage mesuré fonctionne sans compteur ni solde de crédits.
-2. Une offre à 199 € en achat unique fonctionne sans abonnement artificiel.
-3. Une même offre peut avoir 29 €/mois et 290 €/an sans être dupliquée.
+2. Un produit à 199 € en achat unique fonctionne sans abonnement artificiel.
+3. Un même produit peut avoir 29 €/mois et 290 €/an sans être dupliqué.
 4. Un add-on peut être acheté sans changer de plan.
-5. Une offre peut représenter un bundle fonctionnel comme « Facturation + Stock ».
+5. Un produit peut représenter un bundle fonctionnel comme « Facturation + Stock ».
 6. Le prix d'un bundle n'est pas calculé à partir du prix de ses composants.
 7. Une organisation peut avoir plusieurs abonnements actifs simultanément.
 8. Deux abonnements actifs peuvent avoir des cadences différentes.
-9. Certaines offres peuvent être mutuellement exclusives via un groupe `SINGLE`.
-10. Certaines offres peuvent être cumulables via un groupe `MULTIPLE`.
+9. Certains produits peuvent être mutuellement exclusifs via un groupe `SINGLE`.
+10. Certaines produits peuvent être cumulables via un groupe `MULTIPLE`.
 11. Aucun plan principal n'est obligatoire : un SaaS peut vendre uniquement des modules.
 12. Une prestation à 499 € sans droit logiciel peut être achetée sans créer de droit ni d'usage.
-13. Une offre possède une description exploitable par les interfaces clientes.
-14. Cette description est rattachée à la révision de l'offre.
-15. Une même révision peut avoir plusieurs traductions sans dupliquer l'offre.
+13. Un produit possède une description exploitable par les interfaces clientes.
+14. Cette description est rattachée à la révision du produit.
+15. Une même révision peut avoir plusieurs traductions sans dupliquer le produit.
 16. La locale n'affecte jamais la sélection du prix.
-17. Une même offre peut avoir des prix différents selon le marché sans dupliquer l'offre ni ses droits.
+17. Un même produit peut avoir des prix différents selon le marché sans dupliquer le produit ni ses droits.
 18. Les prix de différents marchés sont des décisions commerciales, pas des conversions de devise.
 19. Un SaaS peut utiliser uniquement un prix par défaut sans configurer de marché.
-20. L'absence de prix applicable à un marché peut rendre l'offre indisponible sur ce marché.
+20. L'absence de prix applicable à un marché peut rendre le produit indisponible sur ce marché.
 
 ## 14. Hors périmètre
 
@@ -329,7 +329,7 @@ Prestataire de paiement, encaissement, factures, taxes et TVA, conversion de dev
 ## Persistance et domaine
 
 ```text
-catalog_offer_groups, catalog_offers, catalog_offer_revisions, catalog_offer_translations
+catalog_product_groups, catalog_products, catalog_product_revisions, catalog_product_translations
 catalog_markets, catalog_prices, catalog_settings
 subscriptions (+ changement programmé), purchases
 catalog_allocations      allocations accordées par période (abonnement, renouvellement, transition, achat)
@@ -337,12 +337,12 @@ catalog_allocations      allocations accordées par période (abonnement, renouv
 
 Domaine `catalog`. Il enregistre les allocations accordées ; l'étape B les publiera vers `usage` par un port branché dans `apps/api/src/bridges`. Il répond aux droits effectifs. L'appartenance des personnes vient de `organizations`.
 
-- Abonnements, achats et allocations sont propres à chaque organisation (RLS forcée). Les opérations admin qui traversent les organisations (retrouver l'organisation d'un abonnement, migration de révision, savoir si une offre a été vendue) passent par un contexte explicite `crossTenant`.
+- Abonnements, achats et allocations sont propres à chaque organisation (RLS forcée). Les opérations admin qui traversent les organisations (retrouver l'organisation d'un abonnement, migration de révision, savoir si un produit a été vendu) passent par un contexte explicite `crossTenant`.
 - Les changements d'une organisation, et la vérification de l'exclusivité des groupes, sont sérialisés par un verrou sur l'organisation ; le renouvellement paresseux est idempotent.
 
 ## Étape A : périmètre et démonstration
 
-Offres, groupes, révisions, traductions, marchés, prix (données), droits et leur calcul, définitions d'allocations, abonnements et achats attribués par l'admin, transitions et migrations de révision, catalogue pour une page de tarifs. Les allocations de crédits ne deviennent des soldes qu'avec l'étape B (`usage`) ; l'étape A les décrit.
+Produits, groupes, révisions, traductions, marchés, prix (données), droits et leur calcul, définitions d'allocations, abonnements et achats attribués par l'admin, transitions et migrations de révision, catalogue pour une page de tarifs. Les allocations de crédits ne deviennent des soldes qu'avec l'étape B (`usage`) ; l'étape A les décrit.
 
 Scénarios testés (intégration) :
 
@@ -354,14 +354,14 @@ Scénarios testés (intégration) :
 3. Add-on « Places supplémentaires » (members.max INCREMENT 5) pour org_X : members.max = plan + 5.
 4. PRO révision 2 (20 000 crédits) : org_X garde la révision 1 jusqu'à une migration NEXT_PERIOD.
 5. Page de tarifs : « Facturation + Stock » décrite en fr-FR et en-US, prix par défaut en EUR et prix
-   US en USD ; le marché US ne voit que le prix USD, une offre sans prix applicable est absente.
+   US en USD ; le marché US ne voit que le prix USD, un produit sans prix applicable est absent.
 ```
 
 ## Profil Pilo (exemple)
 
 ```text
 groupe main (SINGLE), groupe principal de l'instance
-FREE   plan   0 EUR / mois     500 crédits / mois, expire en fin de période    offre par défaut du groupe
+FREE   plan   0 EUR / mois     500 crédits / mois, expire en fin de période    produit par défaut du groupe
 PRO    plan   29 EUR / mois    projects.max = 20, custom_domain ; 10 000 crédits / mois
 TEAM   plan   à définir
 upgrade IMMEDIATE ; downgrade NEXT_PERIOD ; locales fr-FR, en-US

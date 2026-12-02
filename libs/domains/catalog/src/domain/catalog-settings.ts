@@ -1,7 +1,7 @@
 import { MAX_SUPPORTED_LOCALES } from './catalog.constants.js';
 import type { CatalogSettingsState, ChangeTiming } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
-import { assertLocale } from './offer-translation.js';
+import { assertLocale } from './product-translation.js';
 
 // Catalog settings of the instance: primary group, locales and plan transition policies.
 export class CatalogSettings {

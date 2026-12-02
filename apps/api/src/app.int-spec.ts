@@ -482,12 +482,12 @@ describe('Platform API', () => {
         accessRequestUrlTemplate: 'https://app.example.com/p/{projectId}/requests/{requestId}',
       })
       .expect(200);
-  const createOffer = (body: object) =>
-    http().post('/v1/admin/catalog/offers').set(admin).send(body).expect(201);
-  const addPrice = async (offerKey: string, body: object) =>
+  const createProduct = (body: object) =>
+    http().post('/v1/admin/catalog/products').set(admin).send(body).expect(201);
+  const addPrice = async (productKey: string, body: object) =>
     (
       await http()
-        .post(`/v1/admin/catalog/offers/${offerKey}/prices`)
+        .post(`/v1/admin/catalog/products/${productKey}/prices`)
         .set(admin)
         .send(body)
         .expect(201)
@@ -513,13 +513,13 @@ describe('Platform API', () => {
   // The billing actions planned for the instance.
   const scheduledActions = async () =>
     (await pool.query('select status, execute_at from billing_scheduled_actions')).rows;
-  const primaryOffer = async (z: Awaited<ReturnType<typeof organizationOf>>) =>
+  const primaryProduct = async (z: Awaited<ReturnType<typeof organizationOf>>) =>
     (
       await http()
         .get(`/v1/organizations/${z.organizationId}/entitlements`)
         .set(z.owner.as())
         .expect(200)
-    ).body.primaryOffer?.key;
+    ).body.primaryProduct?.key;
   // A signed Stripe event about an object, delivered to the instance's webhook.
   const deliverEvent = (id: string, type: string, object: Record<string, unknown>) => {
     const payload = JSON.stringify({ id, object: 'event', type, data: { object } });
@@ -553,7 +553,7 @@ describe('Platform API', () => {
   // FREE by default, PRO sold through Stripe; 3 days of grace after a failed renewal.
   const setUpPaidPlans = async () => {
     await setUpMainGroup();
-    await createOffer({
+    await createProduct({
       key: 'FREE',
       kind: 'plan',
       name: 'Free',
@@ -569,9 +569,9 @@ describe('Platform API', () => {
     await http()
       .patch('/v1/admin/catalog/groups/main')
       .set(admin)
-      .send({ defaultOffer: { offerKey: 'FREE', priceId: free.id } })
+      .send({ defaultProduct: { productKey: 'FREE', priceId: free.id } })
       .expect(200);
-    await createOffer({
+    await createProduct({
       key: 'PRO',
       kind: 'plan',
       name: 'Pro',
@@ -612,7 +612,7 @@ describe('Platform API', () => {
   };
   // TEAM in the main group, sold through Stripe like PRO.
   const addTeamPlan = async () => {
-    await createOffer({
+    await createProduct({
       key: 'TEAM',
       kind: 'plan',
       name: 'Team',
@@ -2066,7 +2066,7 @@ describe('Platform API', () => {
         owner: { accountId: bob.owner.accountId, email: expect.stringContaining('@') },
         memberCount: 1,
         createdAt: expect.any(String),
-        commerce: { status: 'FREE', primaryOffer: null, mrr: [] },
+        commerce: { status: 'FREE', primaryProduct: null, mrr: [] },
       });
       expect(all.pageInfo).toEqual({ nextCursor: null });
 
@@ -2159,7 +2159,7 @@ describe('Platform API', () => {
         .expect(409);
       expect(lastOwner.body.code).toBe('LAST_OWNER');
 
-      // A custom role created by the admin, with a permission of the customer's product.
+      // A custom role created by the admin, with a permission of the customer's application.
       const role = await http()
         .post('/v1/admin/roles')
         .set(admin)
@@ -2716,7 +2716,7 @@ describe('Platform API', () => {
       const x = await organizationOf('Ada', '203.0.113.95');
       const y = await organizationOf('Bob', '203.0.113.96');
       await setUpMainGroup();
-      await createOffer({
+      await createProduct({
         key: 'PRO',
         kind: 'plan',
         name: 'Pro',
@@ -2735,7 +2735,7 @@ describe('Platform API', () => {
           await http()
             .post(`/v1/admin/organizations/${organizationId}/subscriptions`)
             .set(admin)
-            .send({ offerKey: 'PRO', priceId: monthly.id })
+            .send({ productKey: 'PRO', priceId: monthly.id })
             .expect(201)
         ).body as { id: string };
       await subscribe(x.organizationId);
@@ -2758,7 +2758,7 @@ describe('Platform API', () => {
       expect(bob).toMatchObject({
         id: ending.id,
         organization: { id: y.organizationId, name: 'Bob', ownerEmail: 'bob@example.com' },
-        offer: { key: 'PRO' },
+        product: { key: 'PRO' },
         price: { amount: 2900, currency: 'EUR', interval: 'month' },
         status: 'ending',
         renewsAt: null,
@@ -2771,7 +2771,7 @@ describe('Platform API', () => {
       expect(ada.items[0].renewsAt).toEqual(expect.any(String));
       expect(ada.counts.ending).toBe(0);
       expect((await sales({ status: 'ending' })).items).toHaveLength(1);
-      expect((await sales({ offer: 'NOPE' })).items).toEqual([]);
+      expect((await sales({ product: 'NOPE' })).items).toEqual([]);
       await http().get('/v1/admin/sales/subscriptions?status=late').set(admin).expect(400);
       await http().get('/v1/admin/sales/subscriptions').set(x.owner.as()).expect(401);
     });
@@ -2779,7 +2779,7 @@ describe('Platform API', () => {
     it('lists every purchase in the admin Sales list, with counts per status', async () => {
       const x = await organizationOf('Ada', '203.0.113.111');
       const y = await organizationOf('Bob', '203.0.113.112');
-      await createOffer({
+      await createProduct({
         key: 'PACK',
         kind: 'add_on',
         name: 'Credit pack',
@@ -2792,7 +2792,7 @@ describe('Platform API', () => {
           await http()
             .post(`/v1/admin/organizations/${organizationId}/purchases`)
             .set(admin)
-            .send({ offerKey: 'PACK', priceId: once.id })
+            .send({ productKey: 'PACK', priceId: once.id })
             .expect(201)
         ).body as { id: string };
       expect(await buy(x.organizationId)).toMatchObject({ management: 'AUTONOMOUS' });
@@ -2810,7 +2810,7 @@ describe('Platform API', () => {
       expect(bob).toMatchObject({
         id: refunded.id,
         organization: { id: y.organizationId, name: 'Bob', ownerEmail: 'bob@example.com' },
-        offer: { key: 'PACK' },
+        product: { key: 'PACK' },
         price: { amount: 2000, currency: 'EUR' },
         status: 'refunded',
         management: 'AUTONOMOUS',
@@ -2821,7 +2821,7 @@ describe('Platform API', () => {
       expect(ada.items.map((item: { status: string }) => item.status)).toEqual(['completed']);
       expect(ada.counts).toEqual({ completed: 1, refunded: 0, purchasedRecently: 1 });
       expect((await sales({ status: 'refunded' })).items).toHaveLength(1);
-      expect((await sales({ offer: 'NOPE' })).items).toEqual([]);
+      expect((await sales({ product: 'NOPE' })).items).toEqual([]);
       const first = await sales({ limit: '1' });
       expect(first.pageInfo.nextCursor).toEqual(expect.stringMatching(/^pur_/));
       expect((await sales({ cursor: first.pageInfo.nextCursor })).items).toHaveLength(1);
@@ -2836,7 +2836,7 @@ describe('Platform API', () => {
       await setUpMainGroup();
 
       // 1. PRO, two prices, attributed to org X.
-      await createOffer({
+      await createProduct({
         key: 'PRO',
         kind: 'plan',
         name: 'Pro',
@@ -2860,20 +2860,20 @@ describe('Platform API', () => {
         currency: 'EUR',
         interval: 'year',
       });
-      const offer = await http().get('/v1/admin/catalog/offers/PRO').set(admin).expect(200);
-      expect(offer.body).toMatchObject({ group: 'main', kind: 'plan' });
-      expect(offer.body.prices.map((price: { interval: string }) => price.interval)).toEqual([
+      const product = await http().get('/v1/admin/catalog/products/PRO').set(admin).expect(200);
+      expect(product.body).toMatchObject({ group: 'main', kind: 'plan' });
+      expect(product.body.prices.map((price: { interval: string }) => price.interval)).toEqual([
         'month',
         'year',
       ]);
       const subscribed = await http()
         .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
         .set(admin)
-        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .send({ productKey: 'PRO', priceId: monthly.id })
         .expect(201);
       expect(subscribed.body).toMatchObject({
         id: expect.stringMatching(/^sub_/),
-        offer: { key: 'PRO', kind: 'plan' },
+        product: { key: 'PRO', kind: 'plan' },
         revision: 1,
         price: { amount: 2900, currency: 'EUR', interval: 'month', market: null },
         status: 'active',
@@ -2881,7 +2881,7 @@ describe('Platform API', () => {
       const again = await http()
         .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
         .set(admin)
-        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .send({ productKey: 'PRO', priceId: monthly.id })
         .expect(409);
       expect(again.body.code).toBe('GROUP_ALREADY_ACTIVE');
       const entitlements = await http()
@@ -2890,7 +2890,7 @@ describe('Platform API', () => {
         .expect(200);
       expect(entitlements.body).toEqual({
         entitlements: { 'projects.max': 20, 'members.max': 5, custom_domain: true },
-        primaryOffer: { key: 'PRO', name: 'Pro', revision: 1, origin: 'subscription' },
+        primaryProduct: { key: 'PRO', name: 'Pro', revision: 1, origin: 'subscription' },
       });
       const allocations = await http()
         .get(`/v1/organizations/${x.organizationId}/allocations`)
@@ -2906,7 +2906,7 @@ describe('Platform API', () => {
       ]);
 
       // 2. LIFETIME, one-time, in the same SINGLE group: a purchase, no subscription.
-      await createOffer({
+      await createProduct({
         key: 'LIFETIME',
         kind: 'plan',
         name: 'Lifetime',
@@ -2921,7 +2921,7 @@ describe('Platform API', () => {
       const bought = await http()
         .post(`/v1/admin/organizations/${y.organizationId}/purchases`)
         .set(admin)
-        .send({ offerKey: 'LIFETIME', priceId: once.id })
+        .send({ productKey: 'LIFETIME', priceId: once.id })
         .expect(201);
       expect(bought.body).toMatchObject({
         id: expect.stringMatching(/^pur_/),
@@ -2930,17 +2930,17 @@ describe('Platform API', () => {
       expect(await commerce(y.organizationId)).toMatchObject({
         entitlements: { app_access: true },
         subscriptions: [],
-        primaryOffer: { key: 'LIFETIME', origin: 'purchase' },
+        primaryProduct: { key: 'LIFETIME', origin: 'purchase' },
       });
       const exclusive = await http()
         .post(`/v1/admin/organizations/${y.organizationId}/subscriptions`)
         .set(admin)
-        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .send({ productKey: 'PRO', priceId: monthly.id })
         .expect(409);
       expect(exclusive.body.code).toBe('GROUP_ALREADY_ACTIVE');
 
       // 3. Extra seats add-on on org X, without changing plan.
-      await createOffer({
+      await createProduct({
         key: 'SEATS',
         kind: 'add_on',
         name: 'Extra seats',
@@ -2955,30 +2955,30 @@ describe('Platform API', () => {
       await http()
         .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
         .set(admin)
-        .send({ offerKey: 'SEATS', priceId: seats.id })
+        .send({ productKey: 'SEATS', priceId: seats.id })
         .expect(201);
       const withSeats = await commerce(x.organizationId);
       expect(withSeats.entitlements['members.max']).toBe(10);
-      expect(withSeats.primaryOffer.key).toBe('PRO');
+      expect(withSeats.primaryProduct.key).toBe('PRO');
 
       // 4. PRO revision 2: org X keeps revision 1 until a NEXT_PERIOD migration.
       await http()
-        .post('/v1/admin/catalog/offers/PRO/revisions')
+        .post('/v1/admin/catalog/products/PRO/revisions')
         .set(admin)
         .send({
           entitlements: [{ key: 'projects.max', type: 'limit', value: 50 }],
           allocations: [creditsPerMonth(20_000)],
         })
         .expect(201);
-      expect((await commerce(x.organizationId)).primaryOffer.revision).toBe(1);
+      expect((await commerce(x.organizationId)).primaryProduct.revision).toBe(1);
       const migrated = await http()
-        .post('/v1/admin/catalog/offers/PRO/revisions/2/migrate')
+        .post('/v1/admin/catalog/products/PRO/revisions/2/migrate')
         .set(admin)
         .send({ fromRevisions: [1], effective: 'NEXT_PERIOD' })
         .expect(200);
       expect(migrated.body).toEqual({ subscriptions: 1, purchases: 0 });
       const scheduled = (await commerce(x.organizationId)).subscriptions.find(
-        (item: { offer: { key: string } }) => item.offer.key === 'PRO',
+        (item: { product: { key: string } }) => item.product.key === 'PRO',
       );
       expect(scheduled).toMatchObject({ revision: 1, pendingChange: { revision: 2 } });
       // Travel one month and a day: the whole subscription moves back in time.
@@ -2998,7 +2998,7 @@ describe('Platform API', () => {
         [subscribed.body.id],
       );
       const renewed = await commerce(x.organizationId);
-      expect(renewed.primaryOffer.revision).toBe(2);
+      expect(renewed.primaryProduct.revision).toBe(2);
       expect(renewed.entitlements['projects.max']).toBe(50);
       expect(
         renewed.allocations
@@ -3010,7 +3010,7 @@ describe('Platform API', () => {
       ).toEqual([20_000]);
     });
 
-    it('checks permissions, the group default offer and transitions', async () => {
+    it('checks permissions, the group default product and transitions', async () => {
       const x = await organizationOf('Ada', '203.0.113.92');
       const bob = await signUpAs('Bob', '203.0.113.93');
       await pool.query(
@@ -3019,7 +3019,7 @@ describe('Platform API', () => {
         [x.organizationId, bob.accountId],
       );
       await setUpMainGroup();
-      await createOffer({
+      await createProduct({
         key: 'FREE',
         kind: 'plan',
         name: 'Free',
@@ -3032,7 +3032,7 @@ describe('Platform API', () => {
         currency: 'EUR',
         interval: 'month',
       });
-      await createOffer({
+      await createProduct({
         key: 'TEAM',
         kind: 'plan',
         name: 'Team',
@@ -3048,11 +3048,11 @@ describe('Platform API', () => {
       const group = await http()
         .patch('/v1/admin/catalog/groups/main')
         .set(admin)
-        .send({ defaultOffer: { offerKey: 'FREE', priceId: free.id } })
+        .send({ defaultProduct: { productKey: 'FREE', priceId: free.id } })
         .expect(200);
       expect(group.body).toMatchObject({
         selection: 'SINGLE',
-        defaultOffer: { offerKey: 'FREE', priceId: free.id },
+        defaultProduct: { productKey: 'FREE', priceId: free.id },
       });
 
       // Every member sees the entitlements; billing needs billing.manage.
@@ -3060,7 +3060,7 @@ describe('Platform API', () => {
         .get(`/v1/organizations/${x.organizationId}/entitlements`)
         .set(bob.as())
         .expect(200);
-      expect(bobEntitlements.body.primaryOffer).toEqual({
+      expect(bobEntitlements.body.primaryProduct).toEqual({
         key: 'FREE',
         name: 'Free',
         revision: 1,
@@ -3084,9 +3084,9 @@ describe('Platform API', () => {
       const upgraded = await http()
         .patch(`/v1/admin/subscriptions/${freeSubscription.id}`)
         .set(admin)
-        .send({ offerKey: 'TEAM', priceId: team.id })
+        .send({ productKey: 'TEAM', priceId: team.id })
         .expect(200);
-      expect(upgraded.body).toMatchObject({ offer: { key: 'TEAM' }, pendingChange: null });
+      expect(upgraded.body).toMatchObject({ product: { key: 'TEAM' }, pendingChange: null });
       const grants = (await commerce(x.organizationId)).allocations
         .filter((allocation: { unit: string }) => allocation.unit === 'credits')
         .map((allocation: { amount: number; reason: string }) => [
@@ -3100,11 +3100,11 @@ describe('Platform API', () => {
       const downgraded = await http()
         .patch(`/v1/admin/subscriptions/${freeSubscription.id}`)
         .set(admin)
-        .send({ offerKey: 'FREE', priceId: free.id })
+        .send({ productKey: 'FREE', priceId: free.id })
         .expect(200);
       expect(downgraded.body).toMatchObject({
-        offer: { key: 'TEAM' },
-        pendingChange: { offer: { key: 'FREE' } },
+        product: { key: 'TEAM' },
+        pendingChange: { product: { key: 'FREE' } },
       });
 
       const canceled = await http()
@@ -3113,10 +3113,10 @@ describe('Platform API', () => {
         .send({ effective: 'IMMEDIATE' })
         .expect(200);
       expect(canceled.body.status).toBe('ended');
-      // The group default offer takes over.
-      expect((await commerce(x.organizationId)).primaryOffer.key).toBe('FREE');
-      const inUse = await http().delete('/v1/admin/catalog/offers/TEAM').set(admin).expect(409);
-      expect(inUse.body.code).toBe('OFFER_IN_USE');
+      // The group default product takes over.
+      expect((await commerce(x.organizationId)).primaryProduct.key).toBe('FREE');
+      const inUse = await http().delete('/v1/admin/catalog/products/TEAM').set(admin).expect(409);
+      expect(inUse.body.code).toBe('PRODUCT_IN_USE');
     });
 
     it('serves a pricing page per locale and market', async () => {
@@ -3138,7 +3138,7 @@ describe('Platform API', () => {
         .send({ key: 'EU', name: 'Europe', countries: ['FR', 'DE'], currency: 'EUR' })
         .expect(400);
       expect(overlapping.body.code).toBe('INVALID_REQUEST');
-      await createOffer({
+      await createProduct({
         key: 'invoice-stock',
         kind: 'plan',
         name: 'Invoice + Stock',
@@ -3168,7 +3168,7 @@ describe('Platform API', () => {
         interval: 'month',
       });
       const taken = await http()
-        .post('/v1/admin/catalog/offers/invoice-stock/prices')
+        .post('/v1/admin/catalog/products/invoice-stock/prices')
         .set(admin)
         .send({
           marketKey: 'US',
@@ -3180,7 +3180,7 @@ describe('Platform API', () => {
         .expect(409);
       expect(taken.body.code).toBe('PRICE_CADENCE_TAKEN');
       await http()
-        .put('/v1/admin/catalog/offers/invoice-stock/revisions/1/translations/fr-FR')
+        .put('/v1/admin/catalog/products/invoice-stock/revisions/1/translations/fr-FR')
         .set(admin)
         .send({
           name: 'Facturation + Stock',
@@ -3189,13 +3189,13 @@ describe('Platform API', () => {
         })
         .expect(200);
       await http()
-        .put('/v1/admin/catalog/offers/invoice-stock/revisions/1/translations/en-US')
+        .put('/v1/admin/catalog/products/invoice-stock/revisions/1/translations/en-US')
         .set(admin)
         .send({ name: 'Invoicing + Inventory' })
         .expect(200);
       // Correcting a translation needs no new revision.
       await http()
-        .put('/v1/admin/catalog/offers/invoice-stock/revisions/1/translations/fr-FR')
+        .put('/v1/admin/catalog/products/invoice-stock/revisions/1/translations/fr-FR')
         .set(admin)
         .send({
           name: 'Facturation + Stock',
@@ -3203,7 +3203,12 @@ describe('Platform API', () => {
           highlights: ['Factures illimitées'],
         })
         .expect(200);
-      await createOffer({ key: 'enterprise', kind: 'plan', name: 'Enterprise', groupKey: 'main' });
+      await createProduct({
+        key: 'enterprise',
+        kind: 'plan',
+        name: 'Enterprise',
+        groupKey: 'main',
+      });
       await addPrice('enterprise', {
         marketKey: 'FR',
         type: 'recurring',
@@ -3213,7 +3218,7 @@ describe('Platform API', () => {
       });
 
       const french = await http()
-        .get('/v1/catalog/offers?locale=fr-FR&market=FR')
+        .get('/v1/catalog/products?locale=fr-FR&market=FR')
         .set(runtime())
         .expect(200);
       expect(french.body.items.map((item: { key: string }) => item.key)).toEqual([
@@ -3247,7 +3252,7 @@ describe('Platform API', () => {
       });
       // English content on the French market keeps French prices; the US market has its own.
       const english = await http()
-        .get('/v1/catalog/offers/invoice-stock?locale=en-US&market=FR')
+        .get('/v1/catalog/products/invoice-stock?locale=en-US&market=FR')
         .set(runtime())
         .expect(200);
       expect(english.body).toMatchObject({
@@ -3257,7 +3262,10 @@ describe('Platform API', () => {
           expect.objectContaining({ currency: 'EUR' }),
         ],
       });
-      const american = await http().get('/v1/catalog/offers?market=US').set(runtime()).expect(200);
+      const american = await http()
+        .get('/v1/catalog/products?market=US')
+        .set(runtime())
+        .expect(200);
       expect(american.body.items).toEqual([
         expect.objectContaining({
           key: 'invoice-stock',
@@ -3265,8 +3273,8 @@ describe('Platform API', () => {
           prices: [expect.objectContaining({ amount: 3500, currency: 'USD', market: 'US' })],
         }),
       ]);
-      await http().get('/v1/catalog/offers/enterprise?market=US').set(runtime()).expect(404);
-      await http().get('/v1/catalog/offers?market=XX').set(runtime()).expect(404);
+      await http().get('/v1/catalog/products/enterprise?market=US').set(runtime()).expect(404);
+      await http().get('/v1/catalog/products?market=XX').set(runtime()).expect(404);
     });
   });
 
@@ -3274,7 +3282,7 @@ describe('Platform API', () => {
     it('rates usage, consumes plan credits and reports included meter quantities', async () => {
       const x = await organizationOf('Ada', '203.0.113.95');
       await setUpUsage();
-      await createOffer({
+      await createProduct({
         key: 'PRO',
         kind: 'plan',
         name: 'Pro',
@@ -3293,7 +3301,7 @@ describe('Platform API', () => {
       await http()
         .post(`/v1/admin/organizations/${x.organizationId}/subscriptions`)
         .set(admin)
-        .send({ offerKey: 'PRO', priceId: monthly.id })
+        .send({ productKey: 'PRO', priceId: monthly.id })
         .expect(201);
 
       // After the subscription started: counted in its period.
@@ -3550,7 +3558,7 @@ describe('Platform API', () => {
     it('imports a purchased credit pack once, repaying the debt first', async () => {
       const z = await organizationOf('Cid', '203.0.113.98');
       await setUpUsage();
-      await createOffer({
+      await createProduct({
         key: 'credits-5000',
         kind: 'add_on',
         name: '5 000 credits',
@@ -3567,7 +3575,7 @@ describe('Platform API', () => {
       await http()
         .post(`/v1/admin/organizations/${z.organizationId}/purchases`)
         .set(admin)
-        .send({ offerKey: 'credits-5000', priceId: pack.id })
+        .send({ productKey: 'credits-5000', priceId: pack.id })
         .expect(201);
       for (const _ of [1, 2, 3]) {
         const credits = await http()
@@ -3931,7 +3939,7 @@ describe('Platform API', () => {
       expect(rows[0]?.api_secret).not.toContain('sk_test_acme');
       expect(JSON.stringify(configured.body)).not.toContain('sk_test_acme');
 
-      await createOffer({
+      await createProduct({
         key: 'PRO',
         kind: 'plan',
         name: 'Pro',
@@ -4349,7 +4357,7 @@ describe('Platform API', () => {
       await setUpUsage();
       // 200 000 large-model tokens at 0.004: 800 credits of debt.
       await reportUsage(z.organizationId, usageTokens('before-pack', 200_000)).expect(201);
-      await createOffer({
+      await createProduct({
         key: 'credits-5000',
         kind: 'add_on',
         name: '5 000 credits',
@@ -4401,7 +4409,7 @@ describe('Platform API', () => {
         id: expect.stringMatching(/^chk_/),
         status: 'PENDING',
         url: 'https://checkout.stripe.test/cs_test_1',
-        offerName: '5 000 credits',
+        productName: '5 000 credits',
         amount: 2000,
         currency: 'EUR',
       });
@@ -4487,7 +4495,7 @@ describe('Platform API', () => {
         expect.objectContaining({
           id: created.body.id,
           status: 'PAID',
-          offerName: '5 000 credits',
+          productName: '5 000 credits',
           amount: 2000,
           currency: 'EUR',
           externalSessionId: 'cs_test_1',
@@ -4554,7 +4562,7 @@ describe('Platform API', () => {
       });
       // The browser comes back before the provider confirms: nothing changes.
       await http().get(`${checkouts}/${created.body.id}`).set(z.owner.as()).expect(200);
-      expect(await primaryOffer(z)).toBe('FREE');
+      expect(await primaryProduct(z)).toBe('FREE');
       subscriptions.set('sub_test_1', stripeSubscription('sub_test_1', period, plan));
       Object.assign(sessions.get('cs_test_1')!, {
         status: 'complete',
@@ -4572,7 +4580,7 @@ describe('Platform API', () => {
       const z = await organizationOf('Kim', '203.0.113.103');
       const pro = await setUpPaidPlans();
       // 1. FREE by default.
-      expect(await primaryOffer(z)).toBe('FREE');
+      expect(await primaryProduct(z)).toBe('FREE');
       expect(await creditGrants(z.organizationId)).toEqual([500]);
 
       // 2-6. Checkout, return, payment: one billing subscription, PRO managed by billing, one
@@ -4590,17 +4598,17 @@ describe('Platform API', () => {
         currentPeriodEnd: new Date(unix(first.end) * 1000).toISOString(),
         cancelAtPeriodEnd: false,
       });
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
       // The admin organizations list shows it (#189).
       expect(await commerceInAdminList(z.organizationId)).toEqual({
         status: 'SUBSCRIBED',
-        primaryOffer: { key: 'PRO', name: expect.any(String) },
+        primaryProduct: { key: 'PRO', name: expect.any(String) },
         mrr: [{ currency: 'EUR', amount: 2900 }],
       });
       expect(await commerceInAdminList(z.organizationId, 'FREE')).toBeNull();
       const owned = await commerce(z.organizationId);
       const paid = owned.subscriptions.find(
-        (candidate: { offer: { key: string } }) => candidate.offer.key === 'PRO',
+        (candidate: { product: { key: string } }) => candidate.product.key === 'PRO',
       );
       expect(paid).toMatchObject({ status: 'active', management: 'BILLING' });
       // The admin sees its MRR and payment provider (#215).
@@ -4631,7 +4639,7 @@ describe('Platform API', () => {
       await deliverEvent('evt_d3_failed', 'invoice.payment_failed', invoiceOf('sub_test_1'));
       await processed();
       expect((await billingSubscriptions(z))[0].status).toBe('PAST_DUE');
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
       expect(await commerceInAdminList(z.organizationId, 'AT_RISK')).toMatchObject({
         status: 'AT_RISK',
       });
@@ -4671,7 +4679,7 @@ describe('Platform API', () => {
         () => billingSubscriptions(z),
         (items) => items[0].cancelAtPeriodEnd === true,
       );
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
 
       // 15-16. The provider ends it at the period end: the catalog gives FREE back.
       subscriptions.get('sub_test_1')!.status = 'canceled';
@@ -4684,7 +4692,7 @@ describe('Platform API', () => {
         status: 'ENDED',
         endReason: 'USER_CANCELLED',
       });
-      expect(await primaryOffer(z)).toBe('FREE');
+      expect(await primaryProduct(z)).toBe('FREE');
       const inbox = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
       expect(
         inbox.body.items.every((event: { status: string }) => event.status === 'PROCESSED'),
@@ -4760,7 +4768,7 @@ describe('Platform API', () => {
         end: new Date(Date.now() - 4 * DAY_MS),
       };
       await subscribeToPro(z, pro.id, first);
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
       subscriptions.get('sub_test_1')!.status = 'past_due';
       await deliverEvent('evt_d3_failed', 'invoice.payment_failed', invoiceOf('sub_test_1'));
       await processed();
@@ -4771,7 +4779,7 @@ describe('Platform API', () => {
       );
       expect(ended.endReason).toBe('PAYMENT_FAILURE');
       expect(subscriptions.get('sub_test_1')!.status).toBe('canceled');
-      expect(await primaryOffer(z)).toBe('FREE');
+      expect(await primaryProduct(z)).toBe('FREE');
       expect((await pool.query('select status from billing_scheduled_actions')).rows).toEqual([
         { status: 'DONE' },
       ]);
@@ -4857,7 +4865,7 @@ describe('Platform API', () => {
       expect(converted.body).toMatchObject({ id: z.organizationId, kind: 'TEAM', name: 'Acme' });
       // The same tenant: nothing moved.
       expect(await ownership()).toEqual(before);
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
       await invite().expect(201);
       // One-way.
       expect(
@@ -4920,7 +4928,7 @@ describe('Platform API', () => {
           ).rows[0].n,
         (n) => n >= 1,
       );
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
       expect(await creditGrants(z.organizationId)).toEqual([500, 10_000]);
 
       // Paid: TEAM now, the differential once.
@@ -4931,7 +4939,7 @@ describe('Platform API', () => {
         (items) => items[0].priceId === team.id,
       );
       expect(changed).toMatchObject({ priceId: team.id, quantity: 1, pendingChange: null });
-      expect(await primaryOffer(z)).toBe('TEAM');
+      expect(await primaryProduct(z)).toBe('TEAM');
       await deliverEvent('evt_d4_updated', 'customer.subscription.updated', {
         id: 'sub_test_1',
         object: 'subscription',
@@ -4950,7 +4958,7 @@ describe('Platform API', () => {
         end: new Date(Date.now() - 60_000),
       };
       await subscribeToPro(z, team.id, first, { price: 'price_team', quantity: 1 });
-      expect(await primaryOffer(z)).toBe('TEAM');
+      expect(await primaryProduct(z)).toBe('TEAM');
       const [subscription] = await billingSubscriptions(z);
       // A downgrade follows the catalog policy: at the renewal.
       const requested = await http()
@@ -4970,13 +4978,13 @@ describe('Platform API', () => {
         object: 'subscription',
       });
       await processed();
-      expect(await primaryOffer(z)).toBe('TEAM');
+      expect(await primaryProduct(z)).toBe('TEAM');
 
       // Stripe renews on PRO.
       renewed('sub_test_1', { start: first.end, end: new Date(first.end.getTime() + 30 * DAY_MS) });
       await deliverEvent('evt_d4_renewed', 'invoice.paid', invoiceOf('sub_test_1'));
       await processed();
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
       expect((await billingSubscriptions(z))[0]).toMatchObject({
         priceId: pro.id,
         pendingChange: null,
@@ -5030,7 +5038,7 @@ describe('Platform API', () => {
       });
       await processed();
       expect((await billingSubscriptions(z))[0].cancelAtPeriodEnd).toBe(true);
-      expect(await primaryOffer(z)).toBe('PRO');
+      expect(await primaryProduct(z)).toBe('PRO');
       subscriptions.get('sub_test_1')!.status = 'canceled';
       await deliverEvent('evt_d5_deleted', 'customer.subscription.deleted', {
         id: 'sub_test_1',
@@ -5041,7 +5049,7 @@ describe('Platform API', () => {
         status: 'ENDED',
         endReason: 'PROVIDER_CANCELLED',
       });
-      expect(await primaryOffer(z)).toBe('FREE');
+      expect(await primaryProduct(z)).toBe('FREE');
       const member = await signUpAs('Leo', '203.0.113.109');
       await http()
         .post(`/v1/organizations/${z.organizationId}/billing/portal`)
@@ -5526,7 +5534,7 @@ describe('Platform API', () => {
         `/v1/organizations/${organizationId}/projects`,
         `/v1/organizations/${organizationId}/credits`,
         `/v1/organizations/${organizationId}/entitlements`,
-        '/v1/catalog/offers',
+        '/v1/catalog/products',
       ]) {
         // oxlint-disable-next-line no-await-in-loop
         const response = await http()
@@ -5559,12 +5567,12 @@ describe('Platform API', () => {
 
     it('refuses an expired key (401), like a revoked one', async () => {
       const key = await keyWith(['catalog.read'], new Date(Date.now() + 3_600_000).toISOString());
-      await http().get('/v1/catalog/offers').set(key.bearer).expect(200);
+      await http().get('/v1/catalog/products').set(key.bearer).expect(200);
       await pool.query(
         `update api_keys set expires_at = now() - interval '1 second' where id = $1`,
         [key.id],
       );
-      const expired = await http().get('/v1/catalog/offers').set(key.bearer).expect(401);
+      const expired = await http().get('/v1/catalog/products').set(key.bearer).expect(401);
       expect(expired.body.code).toBe('UNAUTHENTICATED');
     });
 
@@ -5588,7 +5596,7 @@ describe('Platform API', () => {
     it('grants nothing to a key without scopes: never every scope', async () => {
       const key = await keyWith(['catalog.read']);
       await pool.query(`update api_keys set scopes = '{}' where id = $1`, [key.id]);
-      await http().get('/v1/catalog/offers').set(key.bearer).expect(403);
+      await http().get('/v1/catalog/products').set(key.bearer).expect(403);
       await http()
         .post('/v1/auth/email-check')
         .set({ ...key.bearer, 'x-client-ip': '203.0.113.52' })

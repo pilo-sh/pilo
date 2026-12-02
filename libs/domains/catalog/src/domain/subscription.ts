@@ -16,7 +16,7 @@ export function assertQuantity(quantity: number): number {
   return quantity;
 }
 
-// An organization's recurring access to an offer, at a price. Exists without payment: the
+// An organization's recurring access to a product, at a price. Exists without payment: the
 // admin API creates it today, a payment provider later.
 export class Subscription {
   private constructor(private state: SubscriptionState) {}
@@ -24,7 +24,7 @@ export class Subscription {
   static start(input: {
     id: string;
     organizationId: string;
-    offerId: string;
+    productId: string;
     revisionId: string;
     priceId: string;
     cadence: BillingCadence;
@@ -34,7 +34,7 @@ export class Subscription {
     return new Subscription({
       id: input.id,
       organizationId: input.organizationId,
-      offerId: input.offerId,
+      productId: input.productId,
       revisionId: input.revisionId,
       priceId: input.priceId,
       quantity: assertQuantity(input.quantity),
@@ -59,7 +59,7 @@ export class Subscription {
   static startForBilling(input: {
     id: string;
     organizationId: string;
-    offerId: string;
+    productId: string;
     revisionId: string;
     priceId: string;
     quantity: number;
@@ -74,7 +74,7 @@ export class Subscription {
     return new Subscription({
       id: input.id,
       organizationId: input.organizationId,
-      offerId: input.offerId,
+      productId: input.productId,
       revisionId: input.revisionId,
       priceId: input.priceId,
       quantity: assertQuantity(input.quantity),
@@ -138,7 +138,7 @@ export class Subscription {
     }
     this.state = {
       ...this.state,
-      offerId: change.offerId,
+      productId: change.productId,
       revisionId: change.revisionId,
       priceId: change.priceId,
       quantity: assertQuantity(change.quantity),
@@ -177,7 +177,7 @@ export class Subscription {
         previous.interval !== next.interval || previous.intervalCount !== next.intervalCount;
       this.state = {
         ...this.state,
-        offerId: change.offerId,
+        productId: change.productId,
         revisionId: change.revisionId,
         priceId: change.priceId,
         quantity: change.quantity,
@@ -205,7 +205,7 @@ export class Subscription {
     return boundary(this.state.billingAnchor, cadence.interval, cadence.intervalCount, index);
   }
 
-  // Changes offer, revision or price now. The allocation anchor stays; the billing period
+  // Changes product, revision or price now. The allocation anchor stays; the billing period
   // restarts only when the price cadence changes.
   changeNow(
     change: Omit<PendingChange, 'effectiveAt'>,
@@ -220,7 +220,7 @@ export class Subscription {
         cadence.previous.intervalCount !== cadence.next.intervalCount);
     this.state = {
       ...this.state,
-      offerId: change.offerId,
+      productId: change.productId,
       revisionId: change.revisionId,
       priceId: change.priceId,
       quantity: assertQuantity(change.quantity),
@@ -289,8 +289,8 @@ export class Subscription {
     return this.state.endsAt;
   }
 
-  get offerId(): string {
-    return this.state.offerId;
+  get productId(): string {
+    return this.state.productId;
   }
 
   get revisionId(): string {

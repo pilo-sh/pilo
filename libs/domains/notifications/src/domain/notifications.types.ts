@@ -19,7 +19,7 @@ export interface EmailTemplateState extends EmailTemplateContent {
 export interface EmailSettingsState {
   smtpHost: string;
   smtpPort: number;
-  // true: TLS from the first byte (port 465); false: STARTTLS when the server offers it.
+  // true: TLS from the first byte (port 465); false: STARTTLS when the server products it.
   smtpSecure: boolean;
   smtpUsername: string | null;
   // Encrypted by the application layer: the domain never sees the clear password.

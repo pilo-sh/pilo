@@ -16,7 +16,7 @@ import type {
   PendingChange,
 } from '../domain/catalog.types.js';
 import { effectiveEntitlements } from '../domain/entitlements.js';
-import type { OfferRevision } from '../domain/offer-revision.js';
+import type { ProductRevision } from '../domain/product-revision.js';
 import type { Price } from '../domain/price.js';
 import type { Purchase } from '../domain/purchase.js';
 import { Subscription } from '../domain/subscription.js';
@@ -25,12 +25,12 @@ import { INSTANT_MS } from './catalog.constants.js';
 import type {
   OrganizationCatalogView,
   OrganizationCommerce,
-  PrimaryOffer,
+  PrimaryProduct,
   PurchaseView,
   SubscriptionView,
 } from './catalog.types.js';
 import { GroupAlreadyActiveError } from '../domain/errors.js';
-import type { Offer } from '../domain/offer.js';
+import type { Product } from '../domain/product.js';
 
 function cadenceOf(price: Price): BillingCadence {
   if (price.interval === null) {
@@ -59,46 +59,47 @@ function monthlyAmount(price: Price): number {
 }
 
 // The shared rules of the catalog's commercial life: lazy renewal, group exclusivity, default
-// offers, effective entitlements, changes applied now with an allocation differential.
+// products, effective entitlements, changes applied now with an allocation differential.
 export class CommerceEngine {
   // Reads through the organization's transaction (CatalogLookups).
   reader(commerce: OrganizationCommerce): CatalogReader {
     return new CatalogReader(commerce.lookups);
   }
 
-  // Offers effectively active for the organization: live subscriptions and active purchases.
-  private async activeOffers(
+  // Products effectively active for the organization: live subscriptions and active purchases.
+  private async activeProducts(
     commerce: OrganizationCommerce,
     reader: CatalogReader,
     ignoreSubscriptionId?: string,
-  ): Promise<Offer[]> {
+  ): Promise<Product[]> {
     const subscriptions = (await commerce.subscriptions()).filter(
       (subscription) => subscription.isLive && subscription.id !== ignoreSubscriptionId,
     );
     const purchases = (await commerce.purchases()).filter((purchase) => purchase.isActive);
     return Promise.all(
-      [...subscriptions.map((item) => item.offerId), ...purchases.map((item) => item.offerId)].map(
-        (id) => reader.offer(id),
-      ),
+      [
+        ...subscriptions.map((item) => item.productId),
+        ...purchases.map((item) => item.productId),
+      ].map((id) => reader.product(id)),
     );
   }
 
-  // A SINGLE group allows one effectively active offer per organization, whatever its origin
+  // A SINGLE group allows one effectively active product per organization, whatever its origin
   // (subscription or purchase). Purchase history is never touched.
   async assertGroupAvailable(
     commerce: OrganizationCommerce,
     reader: CatalogReader,
-    offer: Offer,
+    product: Product,
     ignoreSubscriptionId?: string,
   ): Promise<void> {
-    if (offer.groupId === null) {
+    if (product.groupId === null) {
       return;
     }
-    const group = await reader.group(offer.groupId);
+    const group = await reader.group(product.groupId);
     if (!group.isExclusive) {
       return;
     }
-    const active = await this.activeOffers(commerce, reader, ignoreSubscriptionId);
+    const active = await this.activeProducts(commerce, reader, ignoreSubscriptionId);
     if (active.some((candidate) => candidate.groupId === group.id)) {
       throw new GroupAlreadyActiveError(group.key);
     }
@@ -126,18 +127,18 @@ export class CommerceEngine {
     await this.syncSubscription(commerce, reader, subscription, now);
   }
 
-  // The live autonomous subscription to the default offer of an offer's SINGLE group, which a
+  // The live autonomous subscription to the default product of a product's SINGLE group, which a
   // paid subscription replaces.
   async replaceableDefault(
     commerce: OrganizationCommerce,
     reader: CatalogReader,
-    offer: Offer,
+    product: Product,
   ): Promise<Subscription | null> {
-    if (offer.groupId === null) {
+    if (product.groupId === null) {
       return null;
     }
-    const group = await reader.group(offer.groupId);
-    const fallback = group.defaultOffer;
+    const group = await reader.group(product.groupId);
+    const fallback = group.defaultProduct;
     if (!group.isExclusive || !fallback) {
       return null;
     }
@@ -146,7 +147,7 @@ export class CommerceEngine {
         (subscription) =>
           subscription.isLive &&
           !subscription.isBillingManaged &&
-          subscription.offerId === fallback.offerId,
+          subscription.productId === fallback.productId,
       ) ?? null
     );
   }
@@ -204,18 +205,18 @@ export class CommerceEngine {
     reader: CatalogReader,
     input: {
       organizationId: string;
-      revision: OfferRevision;
+      revision: ProductRevision;
       price: Price;
       quantity: number;
       now: Date;
     },
   ): Promise<Subscription> {
-    const offer = await reader.offer(input.revision.offerId);
-    await this.assertGroupAvailable(commerce, reader, offer);
+    const product = await reader.product(input.revision.productId);
+    await this.assertGroupAvailable(commerce, reader, product);
     const subscription = Subscription.start({
       id: generateId(SUBSCRIPTION_ID_PREFIX),
       organizationId: input.organizationId,
-      offerId: offer.id,
+      productId: product.id,
       revisionId: input.revision.id,
       priceId: input.price.id,
       cadence: cadenceOf(input.price),
@@ -238,45 +239,50 @@ export class CommerceEngine {
     return subscription;
   }
 
-  // Gives each SINGLE group's default offer to an organization with nothing active in it.
-  async ensureDefaultOffers(
+  // Gives each SINGLE group's default product to an organization with nothing active in it.
+  async ensureDefaultProducts(
     commerce: OrganizationCommerce,
     reader: CatalogReader,
     organizationId: string,
     now: Date,
   ) {
     const groups = (await commerce.lookups.groups.list()).filter(
-      (group) => group.defaultOffer !== null,
+      (group) => group.defaultProduct !== null,
     );
     if (groups.length === 0) {
       return;
     }
-    const active = await this.activeOffers(commerce, reader);
+    const active = await this.activeProducts(commerce, reader);
     // Sequential: each default subscription changes what is active, in the same transaction.
     // oxlint-disable no-await-in-loop
     for (const group of groups) {
-      const fallback = group.defaultOffer!;
-      if (active.some((offer) => offer.groupId === group.id)) {
+      const fallback = group.defaultProduct!;
+      if (active.some((product) => product.groupId === group.id)) {
         continue;
       }
-      const offer = await reader.offer(fallback.offerId);
+      const product = await reader.product(fallback.productId);
       const revision = await commerce.lookups.revisions.findByNumber(
-        offer.id,
-        offer.currentRevision,
+        product.id,
+        product.currentRevision,
       );
       const price = await reader.price(fallback.priceId);
-      if (!revision || !price.active || price.type !== 'recurring' || offer.groupId !== group.id) {
+      if (
+        !revision ||
+        !price.active ||
+        price.type !== 'recurring' ||
+        product.groupId !== group.id
+      ) {
         continue;
       }
       await this.start(commerce, reader, { organizationId, revision, price, quantity: 1, now });
-      active.push(offer);
+      active.push(product);
     }
   }
 
   async isUpgrade(
     reader: CatalogReader,
     current: { revisionId: string; priceId: string; quantity: number },
-    next: { revision: OfferRevision; price: Price; quantity: number },
+    next: { revision: ProductRevision; price: Price; quantity: number },
   ): Promise<boolean> {
     const currentRevision = await reader.revision(current.revisionId);
     const currentPrice = await reader.price(current.priceId);
@@ -352,12 +358,12 @@ export class CommerceEngine {
     const pending = subscription.pendingChange;
     return {
       subscription,
-      offer: await reader.offer(subscription.offerId),
+      product: await reader.product(subscription.productId),
       revision: await reader.revision(subscription.revisionId),
       price: await reader.priceView(subscription.priceId),
       pendingChange: pending
         ? {
-            offer: await reader.offer(pending.offerId),
+            product: await reader.product(pending.productId),
             revision: await reader.revision(pending.revisionId),
             price: await reader.priceView(pending.priceId),
           }
@@ -390,34 +396,38 @@ export class CommerceEngine {
   async purchaseView(reader: CatalogReader, purchase: Purchase): Promise<PurchaseView> {
     return {
       purchase,
-      offer: await reader.offer(purchase.offerId),
+      product: await reader.product(purchase.productId),
       revision: await reader.revision(purchase.revisionId),
       price: await reader.priceView(purchase.priceId),
     };
   }
 
-  private async primaryOffer(
+  private async primaryProduct(
     commerce: OrganizationCommerce,
     subscriptions: SubscriptionView[],
     purchases: PurchaseView[],
-  ): Promise<PrimaryOffer | null> {
+  ): Promise<PrimaryProduct | null> {
     const primaryGroupId = (await commerce.lookups.settings.get()).primaryGroupId;
     if (primaryGroupId === null) {
       return null;
     }
-    const subscription = subscriptions.find((view) => view.offer.groupId === primaryGroupId);
+    const subscription = subscriptions.find((view) => view.product.groupId === primaryGroupId);
     if (subscription) {
-      return { offer: subscription.offer, revision: subscription.revision, origin: 'subscription' };
+      return {
+        product: subscription.product,
+        revision: subscription.revision,
+        origin: 'subscription',
+      };
     }
     const purchase = purchases.find(
-      (view) => view.purchase.isActive && view.offer.groupId === primaryGroupId,
+      (view) => view.purchase.isActive && view.product.groupId === primaryGroupId,
     );
     return purchase
-      ? { offer: purchase.offer, revision: purchase.revision, origin: 'purchase' }
+      ? { product: purchase.product, revision: purchase.revision, origin: 'purchase' }
       : null;
   }
 
-  // The organization's commercial state now, after renewal and default offers.
+  // The organization's commercial state now, after renewal and default products.
   async describe(
     commerce: OrganizationCommerce,
     reader: CatalogReader,
@@ -425,7 +435,7 @@ export class CommerceEngine {
     now: Date,
   ): Promise<OrganizationCatalogView> {
     await this.sync(commerce, reader, now);
-    await this.ensureDefaultOffers(commerce, reader, organizationId, now);
+    await this.ensureDefaultProducts(commerce, reader, organizationId, now);
     const subscriptions = await Promise.all(
       (await commerce.subscriptions())
         .filter((subscription) => subscription.isLive)
@@ -455,7 +465,7 @@ export class CommerceEngine {
     );
     return {
       entitlements: effectiveEntitlements(grants),
-      primaryOffer: await this.primaryOffer(commerce, subscriptions, purchases),
+      primaryProduct: await this.primaryProduct(commerce, subscriptions, purchases),
       subscriptions,
       purchases,
       allocations,

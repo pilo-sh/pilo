@@ -34,9 +34,9 @@ import { toAllocation, toPurchase, toSubscription, toSubscriptionRow } from './c
 import { catalogAllocations, purchases, subscriptions } from './catalog.schema.js';
 import { PostgresCatalogSettingsRepository } from './postgres-catalog-settings.repository.js';
 import { PostgresMarketRepository } from './postgres-market.repository.js';
-import { PostgresOfferGroupRepository } from './postgres-offer-group.repository.js';
-import { PostgresOfferRevisionRepository } from './postgres-offer-revision.repository.js';
-import { PostgresOfferRepository } from './postgres-offer.repository.js';
+import { PostgresProductGroupRepository } from './postgres-product-group.repository.js';
+import { PostgresProductRevisionRepository } from './postgres-product-revision.repository.js';
+import { PostgresProductRepository } from './postgres-product.repository.js';
 import { PostgresPriceRepository } from './postgres-price.repository.js';
 
 export class PostgresCommerceStore implements CommerceStore {
@@ -170,10 +170,10 @@ export class PostgresCommerceStore implements CommerceStore {
   private commerce(tx: DatabaseTransaction, organizationId: string): OrganizationCommerce {
     return {
       lookups: {
-        offers: new PostgresOfferRepository(tx),
-        revisions: new PostgresOfferRevisionRepository(tx),
+        products: new PostgresProductRepository(tx),
+        revisions: new PostgresProductRevisionRepository(tx),
         prices: new PostgresPriceRepository(tx),
-        groups: new PostgresOfferGroupRepository(tx),
+        groups: new PostgresProductGroupRepository(tx),
         markets: new PostgresMarketRepository(tx),
         settings: new PostgresCatalogSettingsRepository(tx),
       },
@@ -252,13 +252,13 @@ function counted(condition: SQL | undefined) {
   return sql<number>`(count(*) filter (where ${condition}))::int`;
 }
 
-// The offer and organizations a Sales list is restricted to.
+// The product and organizations a Sales list is restricted to.
 function salesScope(
   table: typeof subscriptions | typeof purchases,
   scope: SalesScope,
 ): SQL | undefined {
   return and(
-    scope.offerId === undefined ? undefined : eq(table.offerId, scope.offerId),
+    scope.productId === undefined ? undefined : eq(table.productId, scope.productId),
     scope.organizationIds === undefined
       ? undefined
       : scope.organizationIds.length === 0

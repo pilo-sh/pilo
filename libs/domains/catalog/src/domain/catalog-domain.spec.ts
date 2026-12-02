@@ -7,10 +7,10 @@ import {
 import type { AllocationDefinition, AllocationState } from './catalog.types.js';
 import { effectiveEntitlements } from './entitlements.js';
 import { CatalogInvalidError } from './errors.js';
-import { OfferRevision } from './offer-revision.js';
+import { ProductRevision } from './product-revision.js';
 import { boundary, periodAt } from './periods.js';
 import { Market } from './market.js';
-import { OfferTranslation, resolveTranslation } from './offer-translation.js';
+import { ProductTranslation, resolveTranslation } from './product-translation.js';
 import { Price } from './price.js';
 import { resolvePrices } from './pricing.js';
 import { Subscription } from './subscription.js';
@@ -70,10 +70,10 @@ describe('effectiveEntitlements', () => {
   });
 });
 
-const createRevision = (overrides: Partial<Parameters<typeof OfferRevision.create>[0]>) =>
-  OfferRevision.create({
-    id: 'orv_1',
-    offerId: 'off_1',
+const createRevision = (overrides: Partial<Parameters<typeof ProductRevision.create>[0]>) =>
+  ProductRevision.create({
+    id: 'prv_1',
+    productId: 'prd_1',
     number: 1,
     entitlements: [],
     allocations: [],
@@ -82,7 +82,7 @@ const createRevision = (overrides: Partial<Parameters<typeof OfferRevision.creat
     ...overrides,
   });
 
-describe('OfferRevision', () => {
+describe('ProductRevision', () => {
   it('validates entitlements and allocations', () => {
     expect(() =>
       createRevision({
@@ -138,7 +138,7 @@ describe('Price', () => {
     expect(() =>
       Price.create({
         id: 'prc_1',
-        offerId: 'off_1',
+        productId: 'prd_1',
         marketId: null,
         type: 'one_time',
         amount: 19900,
@@ -150,7 +150,7 @@ describe('Price', () => {
     expect(() =>
       Price.create({
         id: 'prc_1',
-        offerId: 'off_1',
+        productId: 'prd_1',
         marketId: null,
         type: 'recurring',
         amount: 2900,
@@ -169,8 +169,8 @@ describe('Subscription', () => {
     Subscription.start({
       id: 'sub_1',
       organizationId: 'org_1',
-      offerId: 'off_pro',
-      revisionId: 'orv_1',
+      productId: 'prd_pro',
+      revisionId: 'prv_1',
       priceId: 'prc_monthly',
       cadence: monthly,
       quantity: 1,
@@ -180,13 +180,13 @@ describe('Subscription', () => {
   it('applies a scheduled change at the end of the period', () => {
     const subscription = start();
     subscription.scheduleChange(
-      { offerId: 'off_free', revisionId: 'orv_9', priceId: 'prc_yearly', quantity: 1 },
+      { productId: 'prd_free', revisionId: 'prv_9', priceId: 'prc_yearly', quantity: 1 },
       at('2026-01-20T00:00:00Z'),
     );
     subscription.advance((priceId) => (priceId === 'prc_yearly' ? yearly : monthly));
     expect(subscription.toState()).toMatchObject({
-      offerId: 'off_free',
-      revisionId: 'orv_9',
+      productId: 'prd_free',
+      revisionId: 'prv_9',
       currentPeriodStart: at('2026-02-12T00:00:00Z'),
       currentPeriodEnd: at('2027-02-12T00:00:00Z'),
       pendingChange: null,
@@ -289,8 +289,8 @@ describe('allocations', () => {
 });
 
 function translationIn(locale: string) {
-  return OfferTranslation.write({
-    revisionId: 'orv_1',
+  return ProductTranslation.write({
+    revisionId: 'prv_1',
     locale,
     content: { name: locale, shortDescription: null, description: null, highlights: [] },
     now: at('2026-10-05T10:00:00Z'),
@@ -335,7 +335,7 @@ describe('resolvePrices', () => {
   ) =>
     Price.create({
       id,
-      offerId: 'off_1',
+      productId: 'prd_1',
       marketId,
       type: 'recurring',
       amount: 1000,

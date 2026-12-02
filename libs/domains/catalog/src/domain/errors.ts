@@ -5,30 +5,30 @@ export class CatalogInvalidError extends Error {
   }
 }
 
-export class OfferNotFoundError extends Error {
+export class ProductNotFoundError extends Error {
   constructor() {
-    super('Offer not found');
-    this.name = 'OfferNotFoundError';
+    super('Product not found');
+    this.name = 'ProductNotFoundError';
   }
 }
 
-export class OfferKeyTakenError extends Error {
+export class ProductKeyTakenError extends Error {
   constructor() {
-    super('An offer with this key already exists');
-    this.name = 'OfferKeyTakenError';
+    super('A product with this key already exists');
+    this.name = 'ProductKeyTakenError';
   }
 }
 
-export class OfferInUseError extends Error {
+export class ProductInUseError extends Error {
   constructor() {
-    super('This offer was sold: deactivate it instead');
-    this.name = 'OfferInUseError';
+    super('This product was sold: deactivate it instead');
+    this.name = 'ProductInUseError';
   }
 }
 
 export class RevisionNotFoundError extends Error {
   constructor() {
-    super('Offer revision not found');
+    super('Product revision not found');
     this.name = 'RevisionNotFoundError';
   }
 }
@@ -57,30 +57,30 @@ export class PurchaseNotFoundError extends Error {
 export class GroupAlreadyActiveError extends Error {
   constructor(readonly groupKey: string) {
     super(
-      `This organization already has an active offer of the group "${groupKey}": change it instead`,
+      `This organization already has an active product of the group "${groupKey}": change it instead`,
     );
     this.name = 'GroupAlreadyActiveError';
   }
 }
 
-export class OfferGroupNotFoundError extends Error {
+export class ProductGroupNotFoundError extends Error {
   constructor() {
-    super('Offer group not found');
-    this.name = 'OfferGroupNotFoundError';
+    super('Product group not found');
+    this.name = 'ProductGroupNotFoundError';
   }
 }
 
-export class OfferGroupKeyTakenError extends Error {
+export class ProductGroupKeyTakenError extends Error {
   constructor() {
-    super('An offer group with this key already exists');
-    this.name = 'OfferGroupKeyTakenError';
+    super('A product group with this key already exists');
+    this.name = 'ProductGroupKeyTakenError';
   }
 }
 
-export class OfferGroupInUseError extends Error {
+export class ProductGroupInUseError extends Error {
   constructor() {
-    super('This group still has offers');
-    this.name = 'OfferGroupInUseError';
+    super('This group still has products');
+    this.name = 'ProductGroupInUseError';
   }
 }
 
@@ -100,7 +100,9 @@ export class MarketKeyTakenError extends Error {
 
 export class PriceCadenceTakenError extends Error {
   constructor() {
-    super('An active price already exists for this offer, market and cadence: deactivate it first');
+    super(
+      'An active price already exists for this product, market and cadence: deactivate it first',
+    );
     this.name = 'PriceCadenceTakenError';
   }
 }

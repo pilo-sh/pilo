@@ -7,7 +7,7 @@ import type {
   OrganizationLifetimeRevenue,
 } from '@pilo/organizations';
 
-// Connects the admin organizations list and customer detail to catalog (status, primary offer)
+// Connects the admin organizations list and customer detail to catalog (status, primary product)
 // and billing (MRR, revenue collected).
 export class CommerceOrganizationDirectory implements OrganizationCommerceDirectory {
   constructor(
@@ -24,7 +24,7 @@ export class CommerceOrganizationDirectory implements OrganizationCommerceDirect
     for (const customer of customers) {
       commerce.set(customer.organizationId, {
         status: customer.status,
-        primaryOffer: customer.primaryOffer,
+        primaryProduct: customer.primaryProduct,
         mrr: amounts
           .filter((amount) => amount.organizationId === customer.organizationId)
           .map(({ currency, amount }) => ({ currency, amount })),

@@ -1,41 +1,41 @@
 import { generateId } from '@pilo/ids';
-import { OFFER_REVISION_ID_PREFIX } from '../domain/catalog.constants.js';
-import { OfferNotFoundError } from '../domain/errors.js';
-import { OfferRevision } from '../domain/offer-revision.js';
+import { PRODUCT_REVISION_ID_PREFIX } from '../domain/catalog.constants.js';
+import { ProductNotFoundError } from '../domain/errors.js';
+import { ProductRevision } from '../domain/product-revision.js';
 import type {
   Clock,
-  OfferInput,
-  OfferRepository,
-  OfferRevisionRepository,
+  ProductInput,
+  ProductRepository,
+  ProductRevisionRepository,
 } from './catalog.types.js';
 
 // A new revision is offered to new customers; existing ones keep theirs until migrated.
 export class PublishRevision {
   constructor(
-    private readonly offers: OfferRepository,
-    private readonly revisions: OfferRevisionRepository,
+    private readonly products: ProductRepository,
+    private readonly revisions: ProductRevisionRepository,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(input: OfferInput & { offerKey: string }): Promise<OfferRevision> {
-    const offer = await this.offers.findByKey(input.offerKey);
-    if (!offer) {
-      throw new OfferNotFoundError();
+  async execute(input: ProductInput & { productKey: string }): Promise<ProductRevision> {
+    const product = await this.products.findByKey(input.productKey);
+    if (!product) {
+      throw new ProductNotFoundError();
     }
     const now = this.clock();
-    const existing = await this.revisions.listForOffer(offer.id);
+    const existing = await this.revisions.listForProduct(product.id);
     const knownTypes = await this.revisions.entitlementTypes();
-    const revision = OfferRevision.create({
-      id: generateId(OFFER_REVISION_ID_PREFIX),
-      offerId: offer.id,
+    const revision = ProductRevision.create({
+      id: generateId(PRODUCT_REVISION_ID_PREFIX),
+      productId: product.id,
       number: Math.max(0, ...existing.map((candidate) => candidate.number)) + 1,
       entitlements: input.entitlements,
       allocations: input.allocations,
       knownTypes,
       now,
     });
-    offer.publishRevision(revision.number, now);
-    await this.revisions.publish(offer, revision);
+    product.publishRevision(revision.number, now);
+    await this.revisions.publish(product, revision);
     return revision;
   }
 }

@@ -14,7 +14,7 @@ Each instance has its own hostname, chosen by Pilo (for example `https://api.pil
 
 ```text
 /v1/admin/*   admin API: instance configuration (API keys, catalogs, settings)
-/v1/*         runtime API: the customer's product
+/v1/*         runtime API: the customer's application
 /health/*     public health checks (unversioned)
 ```
 
@@ -55,13 +55,13 @@ prj_   project
 pmb_   project member
 pinv_  project invitation
 pacr_  project access request
-off_   offer
-orv_   offer revision
+off_   product
+orv_   product revision
 prc_   price
 sub_   subscription
 pur_   purchase
 alc_   allocation
-grp_   offer group
+grp_   product group
 mkt_   market
 uev_   usage event
 grt_   credit grant
@@ -172,7 +172,7 @@ All credentials use `Authorization: Bearer <credential>`:
 
 Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Platform's logs.
 
-Public routes of the customer's product (early access, contact…) act for anonymous visitors: the customer's backend forwards the visitor's IP address in `X-Client-IP`. It is trusted only because the request carries a valid API key, and is used for rate limiting.
+Public routes of the customer's application (early access, contact…) act for anonymous visitors: the customer's backend forwards the visitor's IP address in `X-Client-IP`. It is trusted only because the request carries a valid API key, and is used for rate limiting.
 
 Authorization remains in application/domain logic, not only in HTTP guards.
 
@@ -181,7 +181,7 @@ The issuer's side of this contract (how Pilo's STS proves a person's rights befo
 Admin scopes by area (ADR-013 § 4):
 
 ```text
-admin.catalog.read / write            catalog, markets, offers, prices, groups, translations
+admin.catalog.read / write            catalog, markets, products, prices, groups, translations
 admin.billing.read / configure        billing provider and credentials, settings, price mappings
 admin.subscriptions.read / manage     commerce of an organization, subscriptions, purchases, webhook events
 admin.identity.read / write           identity settings, OAuth providers, accounts, roles, permissions
@@ -211,7 +211,7 @@ Creating a key delegates runtime authority: the admin token needs `admin.api-key
 
 Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per collection: `data.<collection>.read` / `data.<collection>.write`, delegated with `admin.api-keys.grant.data.<collection>.read|write`. A key receives one only if the collection exists and is not deprecated, otherwise `400 INVALID_REQUEST` and nothing is created; the admin token's issuer never vouches for a collection. A key never gains the scope of a collection defined after it. The records routes that require these scopes come with the last slice of D12 (#103).
 
-A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its product uses; a worker that only reports usage holds `usage.write`.
+A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
 
 Target (ADR-013, before the first paying customer):
 - `ADMIN_SECRET` is removed once the delegation issuer exists: admin tokens only;

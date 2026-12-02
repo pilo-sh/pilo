@@ -14,8 +14,8 @@ import {
   MAX_ALLOCATIONS_PER_REVISION,
   MAX_HIGHLIGHTS,
   MAX_ENTITLEMENTS_PER_REVISION,
-  OFFER_KINDS,
-  OFFER_NAME_MAX_LENGTH,
+  PRODUCT_KINDS,
+  PRODUCT_NAME_MAX_LENGTH,
   PRICE_INTERVALS,
   PRICE_TYPES,
   PURCHASE_ID_PREFIX,
@@ -30,7 +30,7 @@ import {
   GROUP_KEY_EXAMPLE,
   LOCALE_EXAMPLE,
   MARKET_KEY_EXAMPLE,
-  OFFER_KEY_EXAMPLE,
+  PRODUCT_KEY_EXAMPLE,
   ORGANIZATION_ID_EXAMPLE,
   PRICE_ID_EXAMPLE,
   PURCHASE_ID_EXAMPLE,
@@ -72,13 +72,13 @@ const revisionContentSchema = {
   allocations: z.array(allocationSchema).max(MAX_ALLOCATIONS_PER_REVISION).default([]),
 };
 
-export const createOfferSchema = z.strictObject({
-  key: z.string().min(1).max(50).meta({ example: OFFER_KEY_EXAMPLE }),
-  kind: z.enum(OFFER_KINDS).meta({
+export const createProductSchema = z.strictObject({
+  key: z.string().min(1).max(50).meta({ example: PRODUCT_KEY_EXAMPLE }),
+  kind: z.enum(PRODUCT_KINDS).meta({
     description:
-      'Descriptive only (plan, module or add-on, service). How offers combine is set by their group.',
+      'Descriptive only (plan, module or add-on, service). How products combine is set by their group.',
   }),
-  name: z.string().trim().min(1).max(OFFER_NAME_MAX_LENGTH).meta({
+  name: z.string().trim().min(1).max(PRODUCT_NAME_MAX_LENGTH).meta({
     description: 'Internal name; customers see translations.',
     example: 'Pro',
   }),
@@ -86,9 +86,9 @@ export const createOfferSchema = z.strictObject({
   ...revisionContentSchema,
 });
 
-export const updateOfferSchema = z
+export const updateProductSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(OFFER_NAME_MAX_LENGTH).optional(),
+    name: z.string().trim().min(1).max(PRODUCT_NAME_MAX_LENGTH).optional(),
     active: z
       .boolean()
       .optional()
@@ -98,7 +98,7 @@ export const updateOfferSchema = z
       .min(1)
       .nullable()
       .optional()
-      .meta({ description: 'Offers never sold only.' }),
+      .meta({ description: 'Products never sold only.' }),
   })
   .refine((body) => Object.keys(body).length > 0, {
     message: 'name, active or groupKey is required',
@@ -142,7 +142,7 @@ export const setPriceActiveSchema = z.strictObject({ active: z.boolean() });
 export const catalogSettingsSchema = z
   .strictObject({
     primaryGroupKey: z.string().min(1).nullable().optional().meta({
-      description: "Group whose active offer is the organization's primary offer.",
+      description: "Group whose active product is the organization's primary product.",
       example: GROUP_KEY_EXAMPLE,
     }),
     defaultLocale: z.string().min(2).max(10).optional().meta({ example: LOCALE_EXAMPLE }),
@@ -158,18 +158,18 @@ export const catalogSettingsSchema = z
 
 export const createGroupSchema = z.strictObject({
   key: z.string().min(1).max(50).meta({ example: GROUP_KEY_EXAMPLE }),
-  name: z.string().trim().min(1).max(OFFER_NAME_MAX_LENGTH).meta({ example: 'Main plan' }),
+  name: z.string().trim().min(1).max(PRODUCT_NAME_MAX_LENGTH).meta({ example: 'Main plan' }),
   selection: z.enum(GROUP_SELECTIONS).meta({
     description:
-      '`SINGLE`: one active offer of the group per organization (subscription or purchase); `MULTIPLE`: any.',
+      '`SINGLE`: one active product of the group per organization (subscription or purchase); `MULTIPLE`: any.',
   }),
 });
 
 export const updateGroupSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(OFFER_NAME_MAX_LENGTH).optional(),
-    defaultOffer: z
-      .strictObject({ offerKey: z.string().min(1), priceId: z.string().min(1) })
+    name: z.string().trim().min(1).max(PRODUCT_NAME_MAX_LENGTH).optional(),
+    defaultProduct: z
+      .strictObject({ productKey: z.string().min(1), priceId: z.string().min(1) })
       .nullable()
       .optional()
       .meta({
@@ -177,11 +177,13 @@ export const updateGroupSchema = z
           'SINGLE groups: given to organizations with nothing active in the group; null removes it.',
       }),
   })
-  .refine((body) => Object.keys(body).length > 0, { message: 'name or defaultOffer is required' });
+  .refine((body) => Object.keys(body).length > 0, {
+    message: 'name or defaultProduct is required',
+  });
 
 export const createMarketSchema = z.strictObject({
   key: z.string().min(1).max(32).meta({ example: MARKET_KEY_EXAMPLE }),
-  name: z.string().trim().min(1).max(OFFER_NAME_MAX_LENGTH).meta({ example: 'France' }),
+  name: z.string().trim().min(1).max(PRODUCT_NAME_MAX_LENGTH).meta({ example: 'France' }),
   countries: z
     .array(z.string().length(2))
     .meta({ description: 'ISO 3166-1 alpha-2.', example: ['FR'] }),
@@ -193,7 +195,7 @@ export const createMarketSchema = z.strictObject({
 
 export const updateMarketSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(OFFER_NAME_MAX_LENGTH).optional(),
+    name: z.string().trim().min(1).max(PRODUCT_NAME_MAX_LENGTH).optional(),
     countries: z.array(z.string().length(2)).optional(),
     active: z.boolean().optional(),
   })
@@ -218,7 +220,7 @@ export const browseCatalogQuerySchema = z.strictObject({
 });
 
 export const subscribeSchema = z.strictObject({
-  offerKey: z.string().min(1).meta({ example: OFFER_KEY_EXAMPLE }),
+  productKey: z.string().min(1).meta({ example: PRODUCT_KEY_EXAMPLE }),
   priceId: z.string().min(1).meta({ example: PRICE_ID_EXAMPLE }),
   quantity: z
     .number()
@@ -230,7 +232,7 @@ export const subscribeSchema = z.strictObject({
 
 export const changeSubscriptionSchema = z
   .strictObject({
-    offerKey: z.string().min(1).optional(),
+    productKey: z.string().min(1).optional(),
     priceId: z.string().min(1).optional(),
     quantity: z.number().int().positive().optional(),
     effective: z.enum(CHANGE_TIMINGS).optional().meta({
@@ -239,9 +241,9 @@ export const changeSubscriptionSchema = z
   })
   .refine(
     (body) =>
-      body.offerKey !== undefined || body.priceId !== undefined || body.quantity !== undefined,
+      body.productKey !== undefined || body.priceId !== undefined || body.quantity !== undefined,
     {
-      message: 'offerKey, priceId or quantity is required',
+      message: 'productKey, priceId or quantity is required',
     },
   );
 
@@ -293,11 +295,11 @@ const revisionResponseSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
-export const offerResponseSchema = z.object({
+export const productResponseSchema = z.object({
   id: z.string(),
-  key: z.string().meta({ example: OFFER_KEY_EXAMPLE }),
+  key: z.string().meta({ example: PRODUCT_KEY_EXAMPLE }),
   name: z.string(),
-  kind: z.enum(OFFER_KINDS),
+  kind: z.enum(PRODUCT_KINDS),
   group: z.string().nullable().meta({ description: 'Group key.' }),
   active: z.boolean(),
   currentRevision: z.number().int().meta({ description: 'Revision offered to new customers.' }),
@@ -307,7 +309,7 @@ export const offerResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-export const offerListResponseSchema = z.object({ items: z.array(offerResponseSchema) });
+export const productListResponseSchema = z.object({ items: z.array(productResponseSchema) });
 export const revisionResultSchema = revisionResponseSchema;
 export const priceResultSchema = priceResponseSchema;
 export const migrationResultSchema = z.object({
@@ -319,7 +321,7 @@ export const groupResponseSchema = z.object({
   key: z.string().meta({ example: GROUP_KEY_EXAMPLE }),
   name: z.string(),
   selection: z.enum(GROUP_SELECTIONS),
-  defaultOffer: z.object({ offerKey: z.string(), priceId: z.string() }).nullable(),
+  defaultProduct: z.object({ productKey: z.string(), priceId: z.string() }).nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -340,8 +342,8 @@ export const marketListResponseSchema = z.object({ items: z.array(marketResponse
 export const translationResultSchema = translationResponseSchema;
 
 export const catalogEntrySchema = z.object({
-  key: z.string().meta({ example: OFFER_KEY_EXAMPLE }),
-  kind: z.enum(OFFER_KINDS),
+  key: z.string().meta({ example: PRODUCT_KEY_EXAMPLE }),
+  kind: z.enum(PRODUCT_KINDS),
   group: z.object({ key: z.string(), selection: z.enum(GROUP_SELECTIONS) }).nullable(),
   revision: z.number().int(),
   locale: z
@@ -370,16 +372,16 @@ export const catalogSettingsResponseSchema = z.object({
   updatedAt: z.iso.datetime().nullable(),
 });
 
-const offerSummarySchema = z.object({
+const productSummarySchema = z.object({
   key: z.string(),
   name: z.string(),
-  kind: z.enum(OFFER_KINDS),
+  kind: z.enum(PRODUCT_KINDS),
 });
 
 export const subscriptionResponseSchema = z.object({
   id: z.string().meta({ example: SUBSCRIPTION_ID_EXAMPLE }),
   organizationId: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-  offer: offerSummarySchema,
+  product: productSummarySchema,
   revision: z.number().int(),
   price: priceResponseSchema,
   quantity: z.number().int(),
@@ -392,7 +394,7 @@ export const subscriptionResponseSchema = z.object({
   currentPeriod: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
   pendingChange: z
     .object({
-      offer: offerSummarySchema,
+      product: productSummarySchema,
       revision: z.number().int(),
       price: priceResponseSchema,
       quantity: z.number().int(),
@@ -406,7 +408,7 @@ export const subscriptionResponseSchema = z.object({
 export const purchaseResponseSchema = z.object({
   id: z.string().meta({ example: PURCHASE_ID_EXAMPLE }),
   organizationId: z.string(),
-  offer: offerSummarySchema,
+  product: productSummarySchema,
   revision: z.number().int(),
   price: priceResponseSchema,
   quantity: z.number().int(),
@@ -431,7 +433,7 @@ export const allocationResponseSchema = z.object({
   purchaseId: z.string().nullable(),
 });
 
-const primaryOfferSchema = z
+const primaryProductSchema = z
   .object({
     key: z.string(),
     name: z.string(),
@@ -439,13 +441,13 @@ const primaryOfferSchema = z
     origin: z.enum(['subscription', 'purchase']),
   })
   .nullable()
-  .meta({ description: "Active offer of the instance's primary group." });
+  .meta({ description: "Active product of the instance's primary group." });
 
 export const entitlementsResponseSchema = z.object({
   entitlements: z.record(z.string(), entitlementValueSchema).meta({
     example: { 'projects.max': 20, 'members.max': 5, custom_domain: true },
   }),
-  primaryOffer: primaryOfferSchema,
+  primaryProduct: primaryProductSchema,
 });
 
 export const subscriptionListResponseSchema = z.object({
@@ -472,7 +474,7 @@ export const adminSubscriptionResponseSchema = subscriptionResponseSchema.extend
 
 export const commerceResponseSchema = z.object({
   entitlements: entitlementsResponseSchema.shape.entitlements,
-  primaryOffer: primaryOfferSchema,
+  primaryProduct: primaryProductSchema,
   subscriptions: z.array(adminSubscriptionResponseSchema),
   purchases: z.array(purchaseResponseSchema),
   allocations: z.array(allocationResponseSchema),
@@ -480,7 +482,7 @@ export const commerceResponseSchema = z.object({
 
 export const salesSubscriptionQuerySchema = z.strictObject({
   status: z.enum(SALES_SUBSCRIPTION_STATUSES).optional(),
-  offer: z.string().min(1).max(64).optional().meta({ example: OFFER_KEY_EXAMPLE }),
+  product: z.string().min(1).max(64).optional().meta({ example: PRODUCT_KEY_EXAMPLE }),
   q: z.string().trim().min(1).max(254).optional().meta({
     description:
       'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
@@ -552,7 +554,7 @@ export const salesSubscriptionListResponseSchema = z.object({
       ended: z.number().int(),
       endedRecently: z.number().int().meta({ description: 'Ended in the last 30 days.' }),
     })
-    .meta({ description: 'For the same offer and search, whatever the status filter.' }),
+    .meta({ description: 'For the same product and search, whatever the status filter.' }),
 });
 
 export const salesPurchaseResponseSchema = purchaseResponseSchema
@@ -576,11 +578,11 @@ export const salesPurchaseListResponseSchema = z.object({
         .int()
         .meta({ description: 'Purchased in the last 30 days, refunded or not.' }),
     })
-    .meta({ description: 'For the same offer and search, whatever the status filter.' }),
+    .meta({ description: 'For the same product and search, whatever the status filter.' }),
 });
 
-export const CREATE_OFFER_OPENAPI = toOpenApiSchema(createOfferSchema, 'input');
-export const UPDATE_OFFER_OPENAPI = toOpenApiSchema(updateOfferSchema, 'input');
+export const CREATE_PRODUCT_OPENAPI = toOpenApiSchema(createProductSchema, 'input');
+export const UPDATE_PRODUCT_OPENAPI = toOpenApiSchema(updateProductSchema, 'input');
 export const PUBLISH_REVISION_OPENAPI = toOpenApiSchema(publishRevisionSchema, 'input');
 export const MIGRATE_REVISION_OPENAPI = toOpenApiSchema(migrateRevisionSchema, 'input');
 export const ADD_PRICE_OPENAPI = toOpenApiSchema(addPriceSchema, 'input');
@@ -589,8 +591,8 @@ export const CATALOG_SETTINGS_OPENAPI = toOpenApiSchema(catalogSettingsSchema, '
 export const SUBSCRIBE_OPENAPI = toOpenApiSchema(subscribeSchema, 'input');
 export const CHANGE_SUBSCRIPTION_OPENAPI = toOpenApiSchema(changeSubscriptionSchema, 'input');
 export const CANCEL_SUBSCRIPTION_OPENAPI = toOpenApiSchema(cancelSubscriptionSchema, 'input');
-export const OFFER_RESPONSE_OPENAPI = toOpenApiSchema(offerResponseSchema);
-export const OFFER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(offerListResponseSchema);
+export const PRODUCT_RESPONSE_OPENAPI = toOpenApiSchema(productResponseSchema);
+export const PRODUCT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(productListResponseSchema);
 export const REVISION_RESPONSE_OPENAPI = toOpenApiSchema(revisionResultSchema);
 export const PRICE_RESPONSE_OPENAPI = toOpenApiSchema(priceResultSchema);
 export const MIGRATION_RESPONSE_OPENAPI = toOpenApiSchema(migrationResultSchema);

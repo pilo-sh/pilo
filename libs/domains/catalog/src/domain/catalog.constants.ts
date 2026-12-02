@@ -1,19 +1,19 @@
-export const OFFER_ID_PREFIX = 'off';
-export const OFFER_REVISION_ID_PREFIX = 'orv';
+export const PRODUCT_ID_PREFIX = 'prd';
+export const PRODUCT_REVISION_ID_PREFIX = 'prv';
 export const PRICE_ID_PREFIX = 'prc';
 export const SUBSCRIPTION_ID_PREFIX = 'sub';
 export const PURCHASE_ID_PREFIX = 'pur';
 export const ALLOCATION_ID_PREFIX = 'alc';
-export const OFFER_GROUP_ID_PREFIX = 'grp';
+export const PRODUCT_GROUP_ID_PREFIX = 'grp';
 export const MARKET_ID_PREFIX = 'mkt';
 
-// Descriptive only: how offers combine is set by their group, never by their kind.
-export const OFFER_KINDS = ['plan', 'add_on', 'service'] as const;
-// SINGLE: at most one effectively active offer of the group per organization; MULTIPLE: any.
+// Descriptive only: how products combine is set by their group, never by their kind.
+export const PRODUCT_KINDS = ['plan', 'add_on', 'service'] as const;
+// SINGLE: at most one effectively active product of the group per organization; MULTIPLE: any.
 export const GROUP_SELECTIONS = ['SINGLE', 'MULTIPLE'] as const;
 export const GROUP_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,49}$/;
-export const OFFER_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$/;
-export const OFFER_NAME_MAX_LENGTH = 100;
+export const PRODUCT_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$/;
+export const PRODUCT_NAME_MAX_LENGTH = 100;
 
 export const PRICE_TYPES = ['recurring', 'one_time'] as const;
 export const PRICE_INTERVALS = ['month', 'year'] as const;
@@ -62,7 +62,7 @@ export const MARKET_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
 export const COUNTRY_PATTERN = /^[A-Z]{2}$/;
 export const MAX_COUNTRIES_PER_MARKET = 250;
 
-// Editorial descriptions, per offer revision and locale.
+// Editorial descriptions, per product revision and locale.
 export const LOCALE_PATTERN = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 export const LOCALE_SEPARATOR = '-';
 export const TRANSLATION_NAME_MAX_LENGTH = 100;

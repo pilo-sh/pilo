@@ -7,7 +7,7 @@ import {
 import type { PriceInterval, PriceState, PriceType } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 
-// How much an offer costs, on a market (or by default): a commercial decision, never a
+// How much a product costs, on a market (or by default): a commercial decision, never a
 // currency conversion. Catalog data only, no payment is implemented. Immutable except its
 // availability: a subscription keeps the price it was taken at.
 export class Price {
@@ -15,7 +15,7 @@ export class Price {
 
   static create(input: {
     id: string;
-    offerId: string;
+    productId: string;
     marketId: string | null;
     type: PriceType;
     amount: number;
@@ -44,7 +44,7 @@ export class Price {
     }
     return new Price({
       id: input.id,
-      offerId: input.offerId,
+      productId: input.productId,
       marketId: input.marketId,
       type: input.type,
       amount: input.amount,
@@ -69,8 +69,8 @@ export class Price {
     return this.state.id;
   }
 
-  get offerId(): string {
-    return this.state.offerId;
+  get productId(): string {
+    return this.state.productId;
   }
 
   get marketId(): string | null {

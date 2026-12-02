@@ -8,11 +8,11 @@ function moreGenerous(a: EntitlementValue, b: EntitlementValue): EntitlementValu
   return Math.max(Number(a), Number(b));
 }
 
-// Effective entitlements of an organization from the grants of its active offers, each
+// Effective entitlements of an organization from the grants of its active products, each
 // counted `quantity` times (docs/CATALOG.md → Droits):
 // 1. boolean: true when at least one SET true;
 // 2. limit: the most generous SET (unlimited wins), 0 without SET, plus every INCREMENT;
-// 3. keys absent from every offer are not returned.
+// 3. keys absent from every product are not returned.
 export function effectiveEntitlements(
   grants: { grant: EntitlementGrant; quantity: number }[],
 ): Record<string, EntitlementValue> {

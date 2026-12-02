@@ -9,7 +9,7 @@ import type {
 } from './catalog.types.js';
 
 // The commercial state of customers for the admin organizations list (#189): status and primary
-// offer, for a page of organizations, or the organizations of one status.
+// product, for a page of organizations, or the organizations of one status.
 export class DescribeCustomersCommerce {
   constructor(
     private readonly reader: CustomerCommerceReader,
@@ -23,13 +23,13 @@ export class DescribeCustomersCommerce {
       return [];
     }
     const now = this.clock();
-    const [statuses, offers] = await Promise.all([
+    const [statuses, products] = await Promise.all([
       this.statuses(now, ids),
-      this.reader.primaryOffers(ids, now),
+      this.reader.primaryProducts(ids, now),
     ]);
-    const primary = new Map<string, CustomerCommerce['primaryOffer']>();
+    const primary = new Map<string, CustomerCommerce['primaryProduct']>();
     // A subscription first, then the latest.
-    for (const line of offers.toSorted(
+    for (const line of products.toSorted(
       (a, b) =>
         Number(a.origin === 'purchase') - Number(b.origin === 'purchase') ||
         b.since.getTime() - a.since.getTime(),
@@ -41,7 +41,7 @@ export class DescribeCustomersCommerce {
     return ids.map((organizationId) => ({
       organizationId,
       status: statuses.get(organizationId) ?? 'FREE',
-      primaryOffer: primary.get(organizationId) ?? null,
+      primaryProduct: primary.get(organizationId) ?? null,
     }));
   }
 

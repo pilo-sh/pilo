@@ -1,26 +1,26 @@
-import type { Offer } from '../domain/offer.js';
+import type { Product } from '../domain/product.js';
 import type {
   MarketRepository,
-  OfferGroupRepository,
-  OfferRevisionRepository,
-  OfferTranslationRepository,
-  OfferView,
+  ProductGroupRepository,
+  ProductRevisionRepository,
+  ProductTranslationRepository,
+  ProductView,
   PriceRepository,
 } from './catalog.types.js';
 
-// Describes offers for the admin: group, revisions, translations and prices with markets.
-export class OfferViews {
+// Describes products for the admin: group, revisions, translations and prices with markets.
+export class ProductViews {
   constructor(
     private readonly repositories: {
-      revisions: OfferRevisionRepository;
+      revisions: ProductRevisionRepository;
       prices: PriceRepository;
-      groups: OfferGroupRepository;
+      groups: ProductGroupRepository;
       markets: MarketRepository;
-      translations: OfferTranslationRepository;
+      translations: ProductTranslationRepository;
     },
   ) {}
 
-  async describe(offers: Offer[]): Promise<OfferView[]> {
+  async describe(products: Product[]): Promise<ProductView[]> {
     const markets = new Map(
       (await this.repositories.markets.list()).map((market) => [market.id, market]),
     );
@@ -28,17 +28,17 @@ export class OfferViews {
       (await this.repositories.groups.list()).map((group) => [group.id, group]),
     );
     return Promise.all(
-      offers.map(async (offer) => {
+      products.map(async (product) => {
         const [revisions, prices] = await Promise.all([
-          this.repositories.revisions.listForOffer(offer.id),
-          this.repositories.prices.listForOffer(offer.id),
+          this.repositories.revisions.listForProduct(product.id),
+          this.repositories.prices.listForProduct(product.id),
         ]);
         const translations = await this.repositories.translations.listForRevisions(
           revisions.map((revision) => revision.id),
         );
         return {
-          offer,
-          group: offer.groupId ? (groups.get(offer.groupId) ?? null) : null,
+          product,
+          group: product.groupId ? (groups.get(product.groupId) ?? null) : null,
           revisions,
           translations,
           prices: prices.map((price) => ({

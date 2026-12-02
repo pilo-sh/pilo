@@ -58,7 +58,7 @@ export class CreditsAdminController {
   @Post('credit-grants')
   @HttpCode(201)
   @ApiOperation({
-    summary: 'Offer credits by hand',
+    summary: 'Product credits by hand',
     description:
       'Commercial gesture, early access…, with or without expiry. They repay the debt first.',
   })

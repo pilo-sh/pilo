@@ -60,8 +60,8 @@ export class CreateCheckout {
       mode: sale.type === 'recurring' ? 'subscription' : 'payment',
       sale: {
         catalogPriceId: sale.priceId,
-        offerRevisionId: sale.revisionId,
-        offerName: sale.offerName,
+        productRevisionId: sale.revisionId,
+        productName: sale.productName,
         externalPriceId: mapping.toState().externalPriceId,
         amount: sale.amount * quantity,
         currency: sale.currency,

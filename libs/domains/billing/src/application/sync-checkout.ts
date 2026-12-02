@@ -179,7 +179,7 @@ export class SyncCheckout {
     const sale = settled.checkout.toState();
     const { purchaseId } = await catalog.record({
       organizationId,
-      revisionId: sale.offerRevisionId,
+      revisionId: sale.productRevisionId,
       priceId: sale.catalogPriceId,
       quantity: sale.quantity,
       reference: settled.purchase.id,

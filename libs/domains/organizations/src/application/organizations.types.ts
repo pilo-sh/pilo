@@ -60,7 +60,7 @@ export type CommerceStatus = (typeof COMMERCE_STATUSES)[number];
 
 export interface OrganizationCommerce {
   status: CommerceStatus;
-  primaryOffer: { key: string; name: string } | null;
+  primaryProduct: { key: string; name: string } | null;
   // Now, per currency, never converted.
   mrr: { currency: string; amount: number }[];
 }

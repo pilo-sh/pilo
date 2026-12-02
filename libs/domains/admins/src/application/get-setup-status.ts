@@ -1,6 +1,6 @@
 import type { AdminRepository } from './admins.types.js';
 
-// Whether the console offers the first-run setup: only while the instance has no admin.
+// Whether the console products the first-run setup: only while the instance has no admin.
 export class GetSetupStatus {
   constructor(private readonly admins: AdminRepository) {}
 

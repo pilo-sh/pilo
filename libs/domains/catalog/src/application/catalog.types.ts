@@ -1,7 +1,7 @@
 import type { CatalogSettings } from '../domain/catalog-settings.js';
 import type { Market } from '../domain/market.js';
-import type { OfferGroup } from '../domain/offer-group.js';
-import type { OfferTranslation } from '../domain/offer-translation.js';
+import type { ProductGroup } from '../domain/product-group.js';
+import type { ProductTranslation } from '../domain/product-translation.js';
 import type {
   AllocationDefinition,
   AllocationState,
@@ -12,7 +12,7 @@ import type {
   EntitlementType,
   EntitlementValue,
   GroupSelection,
-  OfferKind,
+  ProductKind,
   Person,
   PriceInterval,
   PriceType,
@@ -21,50 +21,50 @@ import type {
   SubscriptionManagement,
   TranslationContent,
 } from '../domain/catalog.types.js';
-import type { OfferRevision } from '../domain/offer-revision.js';
-import type { Offer } from '../domain/offer.js';
+import type { ProductRevision } from '../domain/product-revision.js';
+import type { Product } from '../domain/product.js';
 import type { Price } from '../domain/price.js';
 import type { Purchase } from '../domain/purchase.js';
 import type { Subscription } from '../domain/subscription.js';
 
 // Ports implemented by the infrastructure layer.
 
-export interface OfferRepository {
-  list(): Promise<Offer[]>;
-  findByKey(key: string): Promise<Offer | null>;
-  findById(id: string): Promise<Offer | null>;
-  // 'key_taken' when another offer has the key.
-  insert(offer: Offer, firstRevision: OfferRevision): Promise<'saved' | 'key_taken'>;
-  save(offer: Offer): Promise<void>;
-  // Whether a subscription or purchase ever referenced the offer (across organizations).
-  isSold(offerId: string): Promise<boolean>;
-  delete(offerId: string): Promise<void>;
+export interface ProductRepository {
+  list(): Promise<Product[]>;
+  findByKey(key: string): Promise<Product | null>;
+  findById(id: string): Promise<Product | null>;
+  // 'key_taken' when another product has the key.
+  insert(product: Product, firstRevision: ProductRevision): Promise<'saved' | 'key_taken'>;
+  save(product: Product): Promise<void>;
+  // Whether a subscription or purchase ever referenced the product (across organizations).
+  isSold(productId: string): Promise<boolean>;
+  delete(productId: string): Promise<void>;
 }
 
-export interface OfferRevisionRepository {
-  findById(id: string): Promise<OfferRevision | null>;
-  findByNumber(offerId: string, number: number): Promise<OfferRevision | null>;
-  listForOffer(offerId: string): Promise<OfferRevision[]>;
-  // Publishes a new revision and makes it the offer's current one atomically.
-  publish(offer: Offer, revision: OfferRevision): Promise<void>;
+export interface ProductRevisionRepository {
+  findById(id: string): Promise<ProductRevision | null>;
+  findByNumber(productId: string, number: number): Promise<ProductRevision | null>;
+  listForProduct(productId: string): Promise<ProductRevision[]>;
+  // Publishes a new revision and makes it the product's current one atomically.
+  publish(product: Product, revision: ProductRevision): Promise<void>;
   // Type of every entitlement key used in the catalog.
   entitlementTypes(): Promise<Map<string, EntitlementType>>;
 }
 
 export interface PriceRepository {
   findById(id: string): Promise<Price | null>;
-  listForOffer(offerId: string): Promise<Price[]>;
+  listForProduct(productId: string): Promise<Price[]>;
   insert(price: Price): Promise<void>;
   save(price: Price): Promise<void>;
 }
 
-export interface OfferGroupRepository {
-  list(): Promise<OfferGroup[]>;
-  findByKey(key: string): Promise<OfferGroup | null>;
-  findById(id: string): Promise<OfferGroup | null>;
-  insert(group: OfferGroup): Promise<'saved' | 'key_taken'>;
-  save(group: OfferGroup): Promise<void>;
-  hasOffers(groupId: string): Promise<boolean>;
+export interface ProductGroupRepository {
+  list(): Promise<ProductGroup[]>;
+  findByKey(key: string): Promise<ProductGroup | null>;
+  findById(id: string): Promise<ProductGroup | null>;
+  insert(group: ProductGroup): Promise<'saved' | 'key_taken'>;
+  save(group: ProductGroup): Promise<void>;
+  hasProducts(groupId: string): Promise<boolean>;
   delete(groupId: string): Promise<void>;
 }
 
@@ -76,10 +76,10 @@ export interface MarketRepository {
   save(market: Market): Promise<void>;
 }
 
-export interface OfferTranslationRepository {
-  listForRevisions(revisionIds: string[]): Promise<OfferTranslation[]>;
+export interface ProductTranslationRepository {
+  listForRevisions(revisionIds: string[]): Promise<ProductTranslation[]>;
   // Creates or replaces the translation of a revision in a locale.
-  put(translation: OfferTranslation): Promise<void>;
+  put(translation: ProductTranslation): Promise<void>;
   // false when there was none.
   delete(revisionId: string, locale: string): Promise<boolean>;
 }
@@ -93,10 +93,10 @@ export interface CatalogSettingsRepository {
 // second pooled connection (which could deadlock the pool while every connection waits for
 // the lock).
 export interface CatalogLookups {
-  offers: Pick<OfferRepository, 'findById' | 'findByKey'>;
-  revisions: Pick<OfferRevisionRepository, 'findById' | 'findByNumber'>;
+  products: Pick<ProductRepository, 'findById' | 'findByKey'>;
+  revisions: Pick<ProductRevisionRepository, 'findById' | 'findByNumber'>;
   prices: Pick<PriceRepository, 'findById'>;
-  groups: Pick<OfferGroupRepository, 'findById' | 'list'>;
+  groups: Pick<ProductGroupRepository, 'findById' | 'list'>;
   markets: Pick<MarketRepository, 'findById'>;
   settings: Pick<CatalogSettingsRepository, 'get'>;
 }
@@ -151,9 +151,9 @@ export interface OrganizationMembership {
   permissions: string[] | null;
 }
 
-// What a Sales list is restricted to: an offer, the organizations a search found.
+// What a Sales list is restricted to: a product, the organizations a search found.
 export interface SalesScope {
-  offerId?: string;
+  productId?: string;
   // Only these organizations (a search); undefined for every organization.
   organizationIds?: string[];
 }
@@ -200,7 +200,7 @@ export interface PaymentHealth {
 
 export interface ListSalesSubscriptionsInput {
   status?: SalesSubscriptionStatus;
-  offerKey?: string;
+  productKey?: string;
   query?: string;
   before?: string;
   limit?: number;
@@ -229,7 +229,7 @@ export type PurchaseSalesCounts = Record<PurchaseStatus, number> & {
 
 export interface ListSalesPurchasesInput {
   status?: PurchaseStatus;
-  offerKey?: string;
+  productKey?: string;
   query?: string;
   before?: string;
   limit?: number;
@@ -245,14 +245,14 @@ export interface SalesPurchaseView extends PurchaseView {
 export interface SalesPurchasePage {
   items: SalesPurchaseView[];
   next: string | null;
-  // For the same offer and search, whatever the status.
+  // For the same product and search, whatever the status.
   counts: PurchaseSalesCounts;
 }
 
 export interface SalesSubscriptionPage {
   items: SalesSubscriptionView[];
   next: string | null;
-  // For the same offer and search, whatever the status.
+  // For the same product and search, whatever the status.
   counts: SubscriptionSalesCounts;
 }
 
@@ -266,14 +266,14 @@ export type Clock = () => Date;
 
 // Use case inputs and results.
 
-export interface OfferInput {
+export interface ProductInput {
   entitlements: EntitlementGrant[];
   allocations: AllocationDefinition[];
 }
 
-export interface CreateOfferInput extends OfferInput {
+export interface CreateProductInput extends ProductInput {
   key: string;
-  kind: OfferKind;
+  kind: ProductKind;
   name: string;
   groupKey?: string | null;
 }
@@ -283,21 +283,21 @@ export interface PriceView {
   market: Market | null;
 }
 
-export interface OfferView {
-  offer: Offer;
-  group: OfferGroup | null;
-  revisions: OfferRevision[];
-  translations: OfferTranslation[];
+export interface ProductView {
+  product: Product;
+  group: ProductGroup | null;
+  revisions: ProductRevision[];
+  translations: ProductTranslation[];
   prices: PriceView[];
 }
 
-// One offer as a pricing page shows it: its current revision, resolved description and the
+// One product as a pricing page shows it: its current revision, resolved description and the
 // prices resolved for the market.
 export interface CatalogEntry {
-  offer: Offer;
-  group: OfferGroup | null;
-  revision: OfferRevision;
-  translation: OfferTranslation | null;
+  product: Product;
+  group: ProductGroup | null;
+  revision: ProductRevision;
+  translation: ProductTranslation | null;
   prices: PriceView[];
 }
 
@@ -306,16 +306,16 @@ export interface BrowseCatalogInput {
   marketKey?: string;
 }
 
-export interface CreateOfferGroupInput {
+export interface CreateProductGroupInput {
   key: string;
   name: string;
   selection: GroupSelection;
 }
 
-export interface UpdateOfferGroupInput {
+export interface UpdateProductGroupInput {
   groupKey: string;
   name?: string;
-  defaultOffer?: { offerKey: string; priceId: string } | null;
+  defaultProduct?: { productKey: string; priceId: string } | null;
 }
 
 export interface CreateMarketInput {
@@ -333,13 +333,13 @@ export interface UpdateMarketInput {
 }
 
 export interface TranslationInput {
-  offerKey: string;
+  productKey: string;
   revision: number;
   locale: string;
 }
 
 export interface AddPriceInput {
-  offerKey: string;
+  productKey: string;
   marketKey?: string | null;
   type: PriceType;
   amount: number;
@@ -349,7 +349,7 @@ export interface AddPriceInput {
 }
 
 export interface MigrateRevisionInput {
-  offerKey: string;
+  productKey: string;
   toRevision: number;
   fromRevisions: number[];
   effective: ChangeTiming;
@@ -362,14 +362,14 @@ export interface MigrationResult {
 
 export interface SubscribeInput {
   organizationId: string;
-  offerKey: string;
+  productKey: string;
   priceId: string;
   quantity?: number;
 }
 
 export interface ChangeSubscriptionInput {
   subscriptionId: string;
-  offerKey?: string;
+  productKey?: string;
   priceId?: string;
   quantity?: number;
   effective?: ChangeTiming;
@@ -382,29 +382,29 @@ export interface CancelSubscriptionInput {
 
 export interface SubscriptionView {
   subscription: Subscription;
-  offer: Offer;
-  revision: OfferRevision;
+  product: Product;
+  revision: ProductRevision;
   price: PriceView;
-  pendingChange: { offer: Offer; revision: OfferRevision; price: PriceView } | null;
+  pendingChange: { product: Product; revision: ProductRevision; price: PriceView } | null;
 }
 
 export interface PurchaseView {
   purchase: Purchase;
-  offer: Offer;
-  revision: OfferRevision;
+  product: Product;
+  revision: ProductRevision;
   price: PriceView;
 }
 
-// The active offer of the instance's primary group, from a subscription or a purchase.
-export interface PrimaryOffer {
-  offer: Offer;
-  revision: OfferRevision;
+// The active product of the instance's primary group, from a subscription or a purchase.
+export interface PrimaryProduct {
+  product: Product;
+  revision: ProductRevision;
   origin: 'subscription' | 'purchase';
 }
 
 export interface OrganizationCatalogView {
   entitlements: Record<string, EntitlementValue>;
-  primaryOffer: PrimaryOffer | null;
+  primaryProduct: PrimaryProduct | null;
   subscriptions: SubscriptionView[];
   purchases: PurchaseView[];
   // Allocations in force now (not expired, current period).
@@ -431,8 +431,8 @@ export type TranslationWrite = TranslationInput & { content: TranslationContent 
 export type BillingSale =
   | {
       sellable: true;
-      offerId: string;
-      offerName: string;
+      productId: string;
+      productName: string;
       revisionId: string;
       priceId: string;
       type: PriceType;
@@ -444,7 +444,7 @@ export type BillingSale =
   | { sellable: false; reason: 'PRICE_NOT_FOUND' | 'NOT_SELLABLE' | 'GROUP_ALREADY_ACTIVE' };
 
 // A plan billing applies: the revision sold when billing knows it, otherwise the current
-// revision of the price's offer (a change made at the provider).
+// revision of the price's product (a change made at the provider).
 export interface BillingPlan {
   revisionId?: string;
   priceId: string;
@@ -454,7 +454,7 @@ export interface BillingPlan {
 export type BillingChange =
   | {
       allowed: true;
-      offerName: string;
+      productName: string;
       revisionId: string;
       priceId: string;
       quantity: number;
@@ -494,14 +494,14 @@ export interface StartBillingSubscriptionInput {
 }
 
 // A customer's commercial state for the admin organizations list (#189): subscribed to a paid
-// (billing-managed) offer, at risk (past due, or ending at its period end), or free.
+// (billing-managed) product, at risk (past due, or ending at its period end), or free.
 export type CustomerCommerceStatus = 'SUBSCRIBED' | 'AT_RISK' | 'FREE';
 
 export interface CustomerCommerce {
   organizationId: string;
   status: CustomerCommerceStatus;
-  // The offer of the primary group, from a live subscription, else an active purchase.
-  primaryOffer: { key: string; name: string } | null;
+  // The product of the primary group, from a live subscription, else an active purchase.
+  primaryProduct: { key: string; name: string } | null;
 }
 
 // The organizations of a status: these ones, or every organization but these ones (FREE).
@@ -516,7 +516,7 @@ export interface PaidSubscriptionLine {
   endsAt: Date | null;
 }
 
-export interface PrimaryOfferLine {
+export interface PrimaryProductLine {
   organizationId: string;
   key: string;
   name: string;
@@ -528,8 +528,8 @@ export interface PrimaryOfferLine {
 export interface CustomerCommerceReader {
   // Billing-managed subscriptions not ended at `now`, of these organizations (all if undefined).
   paidSubscriptions(now: Date, organizationIds?: string[]): Promise<PaidSubscriptionLine[]>;
-  // Live subscriptions and active purchases of the primary group's offers.
-  primaryOffers(organizationIds: string[], now: Date): Promise<PrimaryOfferLine[]>;
+  // Live subscriptions and active purchases of the primary group's products.
+  primaryProducts(organizationIds: string[], now: Date): Promise<PrimaryProductLine[]>;
 }
 
 // Billing's payment provider of an organization's paid subscriptions (apps/api bridge).

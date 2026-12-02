@@ -4,7 +4,7 @@ import {
   SubscriptionNotFoundError,
 } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
-import { sellableOffer } from './sellable-offer.js';
+import { sellableProduct } from './sellable-product.js';
 import type {
   ChangeSubscriptionInput,
   Clock,
@@ -12,7 +12,7 @@ import type {
   SubscriptionView,
 } from './catalog.types.js';
 
-// Admin: changes the offer (within its SINGLE group), price or quantity of a subscription,
+// Admin: changes the product (within its SINGLE group), price or quantity of a subscription,
 // now (allocation differential) or at the end of the period, following the instance's
 // policies by default.
 export class ChangeSubscription {
@@ -43,21 +43,21 @@ export class ChangeSubscription {
       if (subscription.isBillingManaged) {
         throw new SubscriptionBillingManagedError();
       }
-      const currentOffer = await reader.offer(subscription.offerId);
-      const offerKey = input.offerKey ?? currentOffer.key;
-      const offerChanges = offerKey !== currentOffer.key;
-      const target = offerChanges
-        ? await sellableOffer(commerce.lookups, {
-            offerKey,
+      const currentProduct = await reader.product(subscription.productId);
+      const productKey = input.productKey ?? currentProduct.key;
+      const productChanges = productKey !== currentProduct.key;
+      const target = productChanges
+        ? await sellableProduct(commerce.lookups, {
+            productKey,
             priceId: input.priceId ?? '',
             priceType: 'recurring',
           })
         : null;
       if (target) {
-        const group = currentOffer.groupId ? await reader.group(currentOffer.groupId) : null;
-        if (!group?.isExclusive || target.offer.groupId !== group.id) {
+        const group = currentProduct.groupId ? await reader.group(currentProduct.groupId) : null;
+        if (!group?.isExclusive || target.product.groupId !== group.id) {
           throw new CatalogInvalidError(
-            'An offer changes for another offer of the same SINGLE group',
+            'A product changes for another product of the same SINGLE group',
           );
         }
       }
@@ -67,14 +67,14 @@ export class ChangeSubscription {
         (input.priceId === undefined || input.priceId === subscription.priceId
           ? await reader.price(subscription.priceId)
           : (
-              await sellableOffer(commerce.lookups, {
-                offerKey,
+              await sellableProduct(commerce.lookups, {
+                productKey,
                 priceId: input.priceId,
                 priceType: 'recurring',
               })
             ).price);
       const change = {
-        offerId: revision.offerId,
+        productId: revision.productId,
         revisionId: revision.id,
         priceId: price.id,
         quantity: input.quantity ?? subscription.quantity,

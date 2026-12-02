@@ -6,7 +6,7 @@ import type {
   SalesSubscriptionPage,
   CatalogSettingsView,
   MigrationResult,
-  OfferView,
+  ProductView,
   AdminCommerceView,
   OrganizationCatalogView,
   PriceView,
@@ -14,8 +14,8 @@ import type {
   SubscriptionView,
 } from '../../application/catalog.types.js';
 import type { Market } from '../../domain/market.js';
-import type { OfferGroup } from '../../domain/offer-group.js';
-import type { OfferTranslation } from '../../domain/offer-translation.js';
+import type { ProductGroup } from '../../domain/product-group.js';
+import type { ProductTranslation } from '../../domain/product-translation.js';
 import {
   PRICE_ID_PREFIX,
   PURCHASE_ID_PREFIX,
@@ -28,12 +28,12 @@ import {
   GroupAlreadyActiveError,
   MarketKeyTakenError,
   MarketNotFoundError,
-  OfferGroupInUseError,
-  OfferGroupKeyTakenError,
-  OfferGroupNotFoundError,
-  OfferInUseError,
-  OfferKeyTakenError,
-  OfferNotFoundError,
+  ProductGroupInUseError,
+  ProductGroupKeyTakenError,
+  ProductGroupNotFoundError,
+  ProductInUseError,
+  ProductKeyTakenError,
+  ProductNotFoundError,
   OrganizationNotFoundError,
   PermissionDeniedError,
   PersonNotAuthenticatedError,
@@ -46,8 +46,8 @@ import {
   SubscriptionNotFoundError,
   TranslationNotFoundError,
 } from '../../domain/errors.js';
-import type { OfferRevision } from '../../domain/offer-revision.js';
-import type { Offer } from '../../domain/offer.js';
+import type { ProductRevision } from '../../domain/product-revision.js';
+import type { Product } from '../../domain/product.js';
 import { CATALOG_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './catalog.constants.js';
 import type {
   AllocationResponse,
@@ -61,7 +61,7 @@ import type {
   CommerceResponse,
   EntitlementsResponse,
   MigrationResponse,
-  OfferResponse,
+  ProductResponse,
   PriceResponse,
   PurchaseResponse,
   RevisionResponse,
@@ -84,7 +84,7 @@ export function toPriceResponse(view: PriceView): PriceResponse {
   };
 }
 
-export function toTranslationResponse(translation: OfferTranslation): TranslationResponse {
+export function toTranslationResponse(translation: ProductTranslation): TranslationResponse {
   const { locale, name, shortDescription, description, highlights, updatedAt } =
     translation.toState();
   return {
@@ -98,8 +98,8 @@ export function toTranslationResponse(translation: OfferTranslation): Translatio
 }
 
 export function toRevisionResponse(
-  revision: OfferRevision,
-  translations: OfferTranslation[] = [],
+  revision: ProductRevision,
+  translations: ProductTranslation[] = [],
 ): RevisionResponse {
   const { number, entitlements, allocations, createdAt } = revision.toState();
   return {
@@ -113,9 +113,9 @@ export function toRevisionResponse(
   };
 }
 
-export function toOfferResponse(view: OfferView): OfferResponse {
+export function toProductResponse(view: ProductView): ProductResponse {
   const { id, key, name, kind, active, currentRevision, createdAt, updatedAt } =
-    view.offer.toState();
+    view.product.toState();
   return {
     id,
     key,
@@ -148,16 +148,22 @@ export function toCatalogSettingsResponse(view: CatalogSettingsView): CatalogSet
   };
 }
 
-export function toGroupResponse(group: OfferGroup, offerKeys: Map<string, string>): GroupResponse {
-  const { key, name, selection, defaultOfferId, defaultPriceId, createdAt, updatedAt } =
+export function toGroupResponse(
+  group: ProductGroup,
+  productKeys: Map<string, string>,
+): GroupResponse {
+  const { key, name, selection, defaultProductId, defaultPriceId, createdAt, updatedAt } =
     group.toState();
   return {
     key,
     name,
     selection,
-    defaultOffer:
-      defaultOfferId && defaultPriceId
-        ? { offerKey: offerKeys.get(defaultOfferId) ?? defaultOfferId, priceId: defaultPriceId }
+    defaultProduct:
+      defaultProductId && defaultPriceId
+        ? {
+            productKey: productKeys.get(defaultProductId) ?? defaultProductId,
+            priceId: defaultPriceId,
+          }
         : null,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
@@ -181,12 +187,12 @@ export function toCatalogEntryResponse(entry: CatalogEntry): CatalogEntryRespons
   const translation = entry.translation?.toState() ?? null;
   const { entitlements, allocations } = entry.revision.toState();
   return {
-    key: entry.offer.key,
-    kind: entry.offer.kind,
+    key: entry.product.key,
+    kind: entry.product.kind,
     group: entry.group ? { key: entry.group.key, selection: entry.group.selection } : null,
     revision: entry.revision.number,
     locale: translation?.locale ?? null,
-    name: translation?.name ?? entry.offer.toState().name,
+    name: translation?.name ?? entry.product.toState().name,
     shortDescription: translation?.shortDescription ?? null,
     description: translation?.description ?? null,
     highlights: translation?.highlights ?? [],
@@ -196,8 +202,8 @@ export function toCatalogEntryResponse(entry: CatalogEntry): CatalogEntryRespons
   };
 }
 
-function offerSummary(offer: Offer) {
-  const { key, name, kind } = offer.toState();
+function productSummary(product: Product) {
+  const { key, name, kind } = product.toState();
   return { key, name, kind };
 }
 
@@ -206,7 +212,7 @@ export function toSubscriptionResponse(view: SubscriptionView): SubscriptionResp
   return {
     id: state.id,
     organizationId: state.organizationId,
-    offer: offerSummary(view.offer),
+    product: productSummary(view.product),
     revision: view.revision.number,
     price: toPriceResponse(view.price),
     quantity: state.quantity,
@@ -220,7 +226,7 @@ export function toSubscriptionResponse(view: SubscriptionView): SubscriptionResp
     pendingChange:
       view.pendingChange && state.pendingChange
         ? {
-            offer: offerSummary(view.pendingChange.offer),
+            product: productSummary(view.pendingChange.product),
             revision: view.pendingChange.revision.number,
             price: toPriceResponse(view.pendingChange.price),
             quantity: state.pendingChange.quantity,
@@ -271,7 +277,7 @@ export function toPurchaseResponse(view: PurchaseView): PurchaseResponse {
   return {
     id: state.id,
     organizationId: state.organizationId,
-    offer: offerSummary(view.offer),
+    product: productSummary(view.product),
     revision: view.revision.number,
     price: toPriceResponse(view.price),
     quantity: state.quantity,
@@ -298,13 +304,13 @@ export function toAllocationResponse(allocation: AllocationState): AllocationRes
 }
 
 export function toEntitlementsResponse(view: OrganizationCatalogView): EntitlementsResponse {
-  const primary = view.primaryOffer;
+  const primary = view.primaryProduct;
   return {
     entitlements: view.entitlements,
-    primaryOffer: primary
+    primaryProduct: primary
       ? {
-          key: primary.offer.key,
-          name: primary.offer.toState().name,
+          key: primary.product.key,
+          name: primary.product.toState().name,
           revision: primary.revision.number,
           origin: primary.origin,
         }
@@ -360,9 +366,9 @@ export function toCatalogHttpError(error: unknown): unknown {
     [PersonNotAuthenticatedError, 401, CATALOG_ERROR_CODES.sessionInvalid],
     [AccessPendingError, 403, CATALOG_ERROR_CODES.accessPending],
     [OrganizationNotFoundError, 404, CATALOG_ERROR_CODES.organizationNotFound],
-    [OfferNotFoundError, 404, CATALOG_ERROR_CODES.offerNotFound],
-    [OfferKeyTakenError, 409, CATALOG_ERROR_CODES.offerKeyTaken],
-    [OfferInUseError, 409, CATALOG_ERROR_CODES.offerInUse],
+    [ProductNotFoundError, 404, CATALOG_ERROR_CODES.productNotFound],
+    [ProductKeyTakenError, 409, CATALOG_ERROR_CODES.productKeyTaken],
+    [ProductInUseError, 409, CATALOG_ERROR_CODES.productInUse],
     [RevisionNotFoundError, 404, CATALOG_ERROR_CODES.revisionNotFound],
     [PriceNotFoundError, 404, CATALOG_ERROR_CODES.priceNotFound],
     [SubscriptionNotFoundError, 404, CATALOG_ERROR_CODES.subscriptionNotFound],
@@ -370,9 +376,9 @@ export function toCatalogHttpError(error: unknown): unknown {
     [SubscriptionBillingManagedError, 409, CATALOG_ERROR_CODES.subscriptionBillingManaged],
     [PurchaseNotFoundError, 404, CATALOG_ERROR_CODES.purchaseNotFound],
     [GroupAlreadyActiveError, 409, CATALOG_ERROR_CODES.groupAlreadyActive],
-    [OfferGroupNotFoundError, 404, CATALOG_ERROR_CODES.groupNotFound],
-    [OfferGroupKeyTakenError, 409, CATALOG_ERROR_CODES.groupKeyTaken],
-    [OfferGroupInUseError, 409, CATALOG_ERROR_CODES.groupInUse],
+    [ProductGroupNotFoundError, 404, CATALOG_ERROR_CODES.groupNotFound],
+    [ProductGroupKeyTakenError, 409, CATALOG_ERROR_CODES.groupKeyTaken],
+    [ProductGroupInUseError, 409, CATALOG_ERROR_CODES.groupInUse],
     [MarketNotFoundError, 404, CATALOG_ERROR_CODES.marketNotFound],
     [MarketKeyTakenError, 409, CATALOG_ERROR_CODES.marketKeyTaken],
     [PriceCadenceTakenError, 409, CATALOG_ERROR_CODES.priceCadenceTaken],

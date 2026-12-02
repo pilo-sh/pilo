@@ -733,7 +733,7 @@
                   "properties": {
                     "required": {
                       "type": "boolean",
-                      "description": "True while the instance has no admin: the console offers the first run."
+                      "description": "True while the instance has no admin: the console products the first run."
                     }
                   },
                   "required": [
@@ -19533,7 +19533,7 @@
     },
     "/v1/admin/organizations": {
       "get": {
-        "description": "`q` is an organization id, an owner’s email address (both exact), or part of a name; `commerce` keeps one commercial status. Each item has its commercial state: status, primary offer and MRR per currency. Deleted organizations are left out.",
+        "description": "`q` is an organization id, an owner’s email address (both exact), or part of a name; `commerce` keeps one commercial status. Each item has its commercial state: status, primary product and MRR per currency. Deleted organizations are left out.",
         "operationId": "OrganizationsAdminController_organizations",
         "parameters": [
           {
@@ -19661,7 +19661,7 @@
                                   "FREE"
                                 ]
                               },
-                              "primaryOffer": {
+                              "primaryProduct": {
                                 "anyOf": [
                                   {
                                     "type": "object",
@@ -19684,7 +19684,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "The offer of the catalog’s primary group, from a live subscription or an active purchase."
+                                "description": "The product of the catalog’s primary group, from a live subscription or an active purchase."
                               },
                               "mrr": {
                                 "type": "array",
@@ -19712,7 +19712,7 @@
                             },
                             "required": [
                               "status",
-                              "primaryOffer",
+                              "primaryProduct",
                               "mrr"
                             ],
                             "additionalProperties": false
@@ -21605,7 +21605,7 @@
                             "FREE"
                           ]
                         },
-                        "primaryOffer": {
+                        "primaryProduct": {
                           "anyOf": [
                             {
                               "type": "object",
@@ -21628,7 +21628,7 @@
                               "type": "null"
                             }
                           ],
-                          "description": "The offer of the catalog’s primary group, from a live subscription or an active purchase."
+                          "description": "The product of the catalog’s primary group, from a live subscription or an active purchase."
                         },
                         "mrr": {
                           "type": "array",
@@ -21656,7 +21656,7 @@
                       },
                       "required": [
                         "status",
-                        "primaryOffer",
+                        "primaryProduct",
                         "mrr"
                       ],
                       "additionalProperties": false
@@ -29482,7 +29482,7 @@
         ]
       }
     },
-    "/v1/admin/catalog/offers": {
+    "/v1/admin/catalog/products": {
       "post": {
         "operationId": "CatalogAdminController_create",
         "parameters": [],
@@ -29506,7 +29506,7 @@
                       "add_on",
                       "service"
                     ],
-                    "description": "Descriptive only (plan, module or add-on, service). How offers combine is set by their group."
+                    "description": "Descriptive only (plan, module or add-on, service). How products combine is set by their group."
                   },
                   "name": {
                     "type": "string",
@@ -30147,7 +30147,7 @@
             ]
           }
         ],
-        "summary": "Create an offer (plan or add-on) with its first revision",
+        "summary": "Create a product (plan or add-on) with its first revision",
         "tags": [
           "Admin · Catalog"
         ]
@@ -30575,13 +30575,13 @@
             ]
           }
         ],
-        "summary": "List offers with their revisions and prices",
+        "summary": "List products with their revisions and prices",
         "tags": [
           "Admin · Catalog"
         ]
       }
     },
-    "/v1/admin/catalog/offers/{key}": {
+    "/v1/admin/catalog/products/{key}": {
       "get": {
         "operationId": "CatalogAdminController_get",
         "parameters": [
@@ -31041,7 +31041,7 @@
             ]
           }
         ],
-        "summary": "An offer with its revisions and prices",
+        "summary": "A product with its revisions and prices",
         "tags": [
           "Admin · Catalog"
         ]
@@ -31076,7 +31076,7 @@
                     "type": "boolean"
                   },
                   "groupKey": {
-                    "description": "Offers never sold only.",
+                    "description": "Products never sold only.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -31577,7 +31577,7 @@
             ]
           }
         ],
-        "summary": "Rename an offer or stop offering it (existing customers keep it)",
+        "summary": "Rename a product or stop offering it (existing customers keep it)",
         "tags": [
           "Admin · Catalog"
         ]
@@ -31597,7 +31597,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Offer deleted."
+            "description": "Product deleted."
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
@@ -31759,15 +31759,15 @@
             ]
           }
         ],
-        "summary": "Delete an offer never sold (`OFFER_IN_USE` otherwise: deactivate it)",
+        "summary": "Delete a product never sold (`PRODUCT_IN_USE` otherwise: deactivate it)",
         "tags": [
           "Admin · Catalog"
         ]
       }
     },
-    "/v1/admin/catalog/offers/{key}/revisions": {
+    "/v1/admin/catalog/products/{key}/revisions": {
       "post": {
-        "description": "Offered to new customers; existing customers keep their revision until migrated.",
+        "description": "Producted to new customers; existing customers keep their revision until migrated.",
         "operationId": "CatalogAdminController_publish",
         "parameters": [
           {
@@ -32263,13 +32263,13 @@
             ]
           }
         ],
-        "summary": "Publish a new revision of an offer",
+        "summary": "Publish a new revision of a product",
         "tags": [
           "Admin · Catalog"
         ]
       }
     },
-    "/v1/admin/catalog/offers/{key}/revisions/{number}/migrate": {
+    "/v1/admin/catalog/products/{key}/revisions/{number}/migrate": {
       "post": {
         "description": "Immediately (allocation differential: never extra credits) or at the end of each subscription period. One-time purchases move only with IMMEDIATE.",
         "operationId": "CatalogAdminController_migrate",
@@ -32525,7 +32525,7 @@
         ]
       }
     },
-    "/v1/admin/catalog/offers/{key}/prices": {
+    "/v1/admin/catalog/products/{key}/prices": {
       "post": {
         "description": "Catalog data (no payment). Prices are immutable: add a new one and deactivate the old one.",
         "operationId": "CatalogAdminController_price",
@@ -32850,7 +32850,7 @@
             ]
           }
         ],
-        "summary": "Add a price to an offer",
+        "summary": "Add a price to a product",
         "tags": [
           "Admin · Catalog"
         ]
@@ -33127,7 +33127,7 @@
             ]
           }
         ],
-        "summary": "Offer or withdraw a price (existing subscriptions keep it)",
+        "summary": "Product or withdraw a price (existing subscriptions keep it)",
         "tags": [
           "Admin · Catalog"
         ]
@@ -33300,7 +33300,7 @@
                 "type": "object",
                 "properties": {
                   "primaryGroupKey": {
-                    "description": "Group whose active offer is the organization's primary offer.",
+                    "description": "Group whose active product is the organization's primary product.",
                     "example": "main-plan",
                     "anyOf": [
                       {
@@ -33582,8 +33582,8 @@
     },
     "/v1/admin/catalog/groups": {
       "post": {
-        "description": "SINGLE: one effectively active offer per organization, from a subscription or a purchase. MULTIPLE: any.",
-        "operationId": "CatalogStructureAdminController_createOfferGroup",
+        "description": "SINGLE: one effectively active product per organization, from a subscription or a purchase. MULTIPLE: any.",
+        "operationId": "CatalogStructureAdminController_createProductGroup",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -33610,7 +33610,7 @@
                       "SINGLE",
                       "MULTIPLE"
                     ],
-                    "description": "`SINGLE`: one active offer of the group per organization (subscription or purchase); `MULTIPLE`: any."
+                    "description": "`SINGLE`: one active product of the group per organization (subscription or purchase); `MULTIPLE`: any."
                   }
                 },
                 "required": [
@@ -33645,12 +33645,12 @@
                         "MULTIPLE"
                       ]
                     },
-                    "defaultOffer": {
+                    "defaultProduct": {
                       "anyOf": [
                         {
                           "type": "object",
                           "properties": {
-                            "offerKey": {
+                            "productKey": {
                               "type": "string"
                             },
                             "priceId": {
@@ -33658,7 +33658,7 @@
                             }
                           },
                           "required": [
-                            "offerKey",
+                            "productKey",
                             "priceId"
                           ],
                           "additionalProperties": false
@@ -33683,7 +33683,7 @@
                     "key",
                     "name",
                     "selection",
-                    "defaultOffer",
+                    "defaultProduct",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -33852,7 +33852,7 @@
             ]
           }
         ],
-        "summary": "Create an offer group",
+        "summary": "Create a product group",
         "tags": [
           "Admin · Catalog"
         ]
@@ -33887,12 +33887,12 @@
                               "MULTIPLE"
                             ]
                           },
-                          "defaultOffer": {
+                          "defaultProduct": {
                             "anyOf": [
                               {
                                 "type": "object",
                                 "properties": {
-                                  "offerKey": {
+                                  "productKey": {
                                     "type": "string"
                                   },
                                   "priceId": {
@@ -33900,7 +33900,7 @@
                                   }
                                 },
                                 "required": [
-                                  "offerKey",
+                                  "productKey",
                                   "priceId"
                                 ],
                                 "additionalProperties": false
@@ -33925,7 +33925,7 @@
                           "key",
                           "name",
                           "selection",
-                          "defaultOffer",
+                          "defaultProduct",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -34025,7 +34025,7 @@
             ]
           }
         ],
-        "summary": "List offer groups",
+        "summary": "List product groups",
         "tags": [
           "Admin · Catalog"
         ]
@@ -34033,7 +34033,7 @@
     },
     "/v1/admin/catalog/groups/{key}": {
       "patch": {
-        "operationId": "CatalogStructureAdminController_updateOfferGroup",
+        "operationId": "CatalogStructureAdminController_updateProductGroup",
         "parameters": [
           {
             "name": "key",
@@ -34057,13 +34057,13 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
-                  "defaultOffer": {
+                  "defaultProduct": {
                     "description": "SINGLE groups: given to organizations with nothing active in the group; null removes it.",
                     "anyOf": [
                       {
                         "type": "object",
                         "properties": {
-                          "offerKey": {
+                          "productKey": {
                             "type": "string",
                             "minLength": 1
                           },
@@ -34073,7 +34073,7 @@
                           }
                         },
                         "required": [
-                          "offerKey",
+                          "productKey",
                           "priceId"
                         ],
                         "additionalProperties": false
@@ -34111,12 +34111,12 @@
                         "MULTIPLE"
                       ]
                     },
-                    "defaultOffer": {
+                    "defaultProduct": {
                       "anyOf": [
                         {
                           "type": "object",
                           "properties": {
-                            "offerKey": {
+                            "productKey": {
                               "type": "string"
                             },
                             "priceId": {
@@ -34124,7 +34124,7 @@
                             }
                           },
                           "required": [
-                            "offerKey",
+                            "productKey",
                             "priceId"
                           ],
                           "additionalProperties": false
@@ -34149,7 +34149,7 @@
                     "key",
                     "name",
                     "selection",
-                    "defaultOffer",
+                    "defaultProduct",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -34318,13 +34318,13 @@
             ]
           }
         ],
-        "summary": "Rename a group or set its default offer (SINGLE groups)",
+        "summary": "Rename a group or set its default product (SINGLE groups)",
         "tags": [
           "Admin · Catalog"
         ]
       },
       "delete": {
-        "operationId": "CatalogStructureAdminController_deleteOfferGroup",
+        "operationId": "CatalogStructureAdminController_deleteProductGroup",
         "parameters": [
           {
             "name": "key",
@@ -34500,7 +34500,7 @@
             ]
           }
         ],
-        "summary": "Delete an empty group (`OFFER_GROUP_IN_USE` otherwise)",
+        "summary": "Delete an empty group (`PRODUCT_GROUP_IN_USE` otherwise)",
         "tags": [
           "Admin · Catalog"
         ]
@@ -35196,7 +35196,7 @@
         ]
       }
     },
-    "/v1/admin/catalog/offers/{key}/revisions/{number}/translations/{locale}": {
+    "/v1/admin/catalog/products/{key}/revisions/{number}/translations/{locale}": {
       "put": {
         "description": "Editorial content: correcting it needs no new revision and no customer migration.",
         "operationId": "CatalogStructureAdminController_translate",
@@ -35716,7 +35716,7 @@
                         "custom_domain": true
                       }
                     },
-                    "primaryOffer": {
+                    "primaryProduct": {
                       "anyOf": [
                         {
                           "type": "object",
@@ -35752,7 +35752,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Active offer of the instance's primary group."
+                      "description": "Active product of the instance's primary group."
                     },
                     "subscriptions": {
                       "type": "array",
@@ -35767,7 +35767,7 @@
                             "type": "string",
                             "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                           },
-                          "offer": {
+                          "product": {
                             "type": "object",
                             "properties": {
                               "key": {
@@ -35918,7 +35918,7 @@
                               {
                                 "type": "object",
                                 "properties": {
-                                  "offer": {
+                                  "product": {
                                     "type": "object",
                                     "properties": {
                                       "key": {
@@ -36030,7 +36030,7 @@
                                   }
                                 },
                                 "required": [
-                                  "offer",
+                                  "product",
                                   "revision",
                                   "price",
                                   "quantity",
@@ -36106,7 +36106,7 @@
                         "required": [
                           "id",
                           "organizationId",
-                          "offer",
+                          "product",
                           "revision",
                           "price",
                           "quantity",
@@ -36135,7 +36135,7 @@
                           "organizationId": {
                             "type": "string"
                           },
-                          "offer": {
+                          "product": {
                             "type": "object",
                             "properties": {
                               "key": {
@@ -36276,7 +36276,7 @@
                         "required": [
                           "id",
                           "organizationId",
-                          "offer",
+                          "product",
                           "revision",
                           "price",
                           "quantity",
@@ -36372,7 +36372,7 @@
                   },
                   "required": [
                     "entitlements",
-                    "primaryOffer",
+                    "primaryProduct",
                     "subscriptions",
                     "purchases",
                     "allocations"
@@ -36532,7 +36532,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "offerKey": {
+                  "productKey": {
                     "type": "string",
                     "minLength": 1,
                     "example": "PRO"
@@ -36551,7 +36551,7 @@
                   }
                 },
                 "required": [
-                  "offerKey",
+                  "productKey",
                   "priceId"
                 ],
                 "additionalProperties": false
@@ -36575,7 +36575,7 @@
                       "type": "string",
                       "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                     },
-                    "offer": {
+                    "product": {
                       "type": "object",
                       "properties": {
                         "key": {
@@ -36726,7 +36726,7 @@
                         {
                           "type": "object",
                           "properties": {
-                            "offer": {
+                            "product": {
                               "type": "object",
                               "properties": {
                                 "key": {
@@ -36838,7 +36838,7 @@
                             }
                           },
                           "required": [
-                            "offer",
+                            "product",
                             "revision",
                             "price",
                             "quantity",
@@ -36879,7 +36879,7 @@
                   "required": [
                     "id",
                     "organizationId",
-                    "offer",
+                    "product",
                     "revision",
                     "price",
                     "quantity",
@@ -37094,7 +37094,7 @@
             ]
           }
         ],
-        "summary": "Subscribe an organization to an offer at a recurring price",
+        "summary": "Subscribe an organization to a product at a recurring price",
         "tags": [
           "Admin · Subscriptions"
         ]
@@ -37122,7 +37122,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "offerKey": {
+                  "productKey": {
                     "type": "string",
                     "minLength": 1
                   },
@@ -37165,7 +37165,7 @@
                       "type": "string",
                       "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                     },
-                    "offer": {
+                    "product": {
                       "type": "object",
                       "properties": {
                         "key": {
@@ -37316,7 +37316,7 @@
                         {
                           "type": "object",
                           "properties": {
-                            "offer": {
+                            "product": {
                               "type": "object",
                               "properties": {
                                 "key": {
@@ -37428,7 +37428,7 @@
                             }
                           },
                           "required": [
-                            "offer",
+                            "product",
                             "revision",
                             "price",
                             "quantity",
@@ -37469,7 +37469,7 @@
                   "required": [
                     "id",
                     "organizationId",
-                    "offer",
+                    "product",
                     "revision",
                     "price",
                     "quantity",
@@ -37684,7 +37684,7 @@
             ]
           }
         ],
-        "summary": "Change the offer, price or quantity of a subscription",
+        "summary": "Change the product, price or quantity of a subscription",
         "tags": [
           "Admin · Subscriptions"
         ]
@@ -37741,7 +37741,7 @@
                       "type": "string",
                       "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                     },
-                    "offer": {
+                    "product": {
                       "type": "object",
                       "properties": {
                         "key": {
@@ -37892,7 +37892,7 @@
                         {
                           "type": "object",
                           "properties": {
-                            "offer": {
+                            "product": {
                               "type": "object",
                               "properties": {
                                 "key": {
@@ -38004,7 +38004,7 @@
                             }
                           },
                           "required": [
-                            "offer",
+                            "product",
                             "revision",
                             "price",
                             "quantity",
@@ -38045,7 +38045,7 @@
                   "required": [
                     "id",
                     "organizationId",
-                    "offer",
+                    "product",
                     "revision",
                     "price",
                     "quantity",
@@ -38288,7 +38288,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "offerKey": {
+                  "productKey": {
                     "type": "string",
                     "minLength": 1,
                     "example": "PRO"
@@ -38307,7 +38307,7 @@
                   }
                 },
                 "required": [
-                  "offerKey",
+                  "productKey",
                   "priceId"
                 ],
                 "additionalProperties": false
@@ -38330,7 +38330,7 @@
                     "organizationId": {
                       "type": "string"
                     },
-                    "offer": {
+                    "product": {
                       "type": "object",
                       "properties": {
                         "key": {
@@ -38471,7 +38471,7 @@
                   "required": [
                     "id",
                     "organizationId",
-                    "offer",
+                    "product",
                     "revision",
                     "price",
                     "quantity",
@@ -38680,7 +38680,7 @@
                     "organizationId": {
                       "type": "string"
                     },
-                    "offer": {
+                    "product": {
                       "type": "object",
                       "properties": {
                         "key": {
@@ -38821,7 +38821,7 @@
                   "required": [
                     "id",
                     "organizationId",
-                    "offer",
+                    "product",
                     "revision",
                     "price",
                     "quantity",
@@ -39027,7 +39027,7 @@
             }
           },
           {
-            "name": "offer",
+            "name": "product",
             "required": false,
             "in": "query",
             "schema": {
@@ -39081,7 +39081,7 @@
                             "type": "string",
                             "example": "sub_01jbz3k6w0q8m2v4t6y8a0c2e4"
                           },
-                          "offer": {
+                          "product": {
                             "type": "object",
                             "properties": {
                               "key": {
@@ -39224,7 +39224,7 @@
                               {
                                 "type": "object",
                                 "properties": {
-                                  "offer": {
+                                  "product": {
                                     "type": "object",
                                     "properties": {
                                       "key": {
@@ -39336,7 +39336,7 @@
                                   }
                                 },
                                 "required": [
-                                  "offer",
+                                  "product",
                                   "revision",
                                   "price",
                                   "quantity",
@@ -39441,7 +39441,7 @@
                         },
                         "required": [
                           "id",
-                          "offer",
+                          "product",
                           "revision",
                           "price",
                           "quantity",
@@ -39513,7 +39513,7 @@
                         "endedRecently"
                       ],
                       "additionalProperties": false,
-                      "description": "For the same offer and search, whatever the status filter."
+                      "description": "For the same product and search, whatever the status filter."
                     }
                   },
                   "required": [
@@ -39680,7 +39680,7 @@
             }
           },
           {
-            "name": "offer",
+            "name": "product",
             "required": false,
             "in": "query",
             "schema": {
@@ -39732,7 +39732,7 @@
                             "type": "string",
                             "example": "pur_01jbz3k6w0q8m2v4t6y8a0c2e4"
                           },
-                          "offer": {
+                          "product": {
                             "type": "object",
                             "properties": {
                               "key": {
@@ -39901,7 +39901,7 @@
                         },
                         "required": [
                           "id",
-                          "offer",
+                          "product",
                           "revision",
                           "price",
                           "quantity",
@@ -39956,7 +39956,7 @@
                         "purchasedRecently"
                       ],
                       "additionalProperties": false,
-                      "description": "For the same offer and search, whatever the status filter."
+                      "description": "For the same product and search, whatever the status filter."
                     }
                   },
                   "required": [
@@ -40097,9 +40097,9 @@
         ]
       }
     },
-    "/v1/catalog/offers": {
+    "/v1/catalog/products": {
       "get": {
-        "description": "Prices resolve per cadence: the market price, else the default price in the market currency. Offers without any resolved price are left out.",
+        "description": "Prices resolve per cadence: the market price, else the default price in the market currency. Products without any resolved price are left out.",
         "operationId": "CatalogController_list",
         "parameters": [
           {
@@ -40579,13 +40579,13 @@
             ]
           }
         ],
-        "summary": "Active offers available on a market, described in a locale",
+        "summary": "Active products available on a market, described in a locale",
         "tags": [
           "Catalog"
         ]
       }
     },
-    "/v1/catalog/offers/{key}": {
+    "/v1/catalog/products/{key}": {
       "get": {
         "operationId": "CatalogController_get",
         "parameters": [
@@ -41063,7 +41063,7 @@
             ]
           }
         ],
-        "summary": "One offer as available on a market, described in a locale",
+        "summary": "One product as available on a market, described in a locale",
         "tags": [
           "Catalog"
         ]
@@ -41128,7 +41128,7 @@
                         "custom_domain": true
                       }
                     },
-                    "primaryOffer": {
+                    "primaryProduct": {
                       "anyOf": [
                         {
                           "type": "object",
@@ -41164,12 +41164,12 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Active offer of the instance's primary group."
+                      "description": "Active product of the instance's primary group."
                     }
                   },
                   "required": [
                     "entitlements",
-                    "primaryOffer"
+                    "primaryProduct"
                   ],
                   "additionalProperties": false
                 }
@@ -41348,7 +41348,7 @@
                             "type": "string",
                             "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
                           },
-                          "offer": {
+                          "product": {
                             "type": "object",
                             "properties": {
                               "key": {
@@ -41499,7 +41499,7 @@
                               {
                                 "type": "object",
                                 "properties": {
-                                  "offer": {
+                                  "product": {
                                     "type": "object",
                                     "properties": {
                                       "key": {
@@ -41611,7 +41611,7 @@
                                   }
                                 },
                                 "required": [
-                                  "offer",
+                                  "product",
                                   "revision",
                                   "price",
                                   "quantity",
@@ -41652,7 +41652,7 @@
                         "required": [
                           "id",
                           "organizationId",
-                          "offer",
+                          "product",
                           "revision",
                           "price",
                           "quantity",
@@ -41847,7 +41847,7 @@
                           "organizationId": {
                             "type": "string"
                           },
-                          "offer": {
+                          "product": {
                             "type": "object",
                             "properties": {
                               "key": {
@@ -41988,7 +41988,7 @@
                         "required": [
                           "id",
                           "organizationId",
-                          "offer",
+                          "product",
                           "revision",
                           "price",
                           "quantity",
@@ -45599,7 +45599,7 @@
             ]
           }
         ],
-        "summary": "Offer credits by hand",
+        "summary": "Product credits by hand",
         "tags": [
           "Admin · Usage"
         ]
@@ -52284,7 +52284,7 @@
                   "priceId": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "A catalog price: Platform resolves the offer, its revision, the provider price and the amount."
+                    "description": "A catalog price: Platform resolves the product, its revision, the provider price and the amount."
                   },
                   "quantity": {
                     "type": "integer",
@@ -52340,7 +52340,7 @@
                         "null"
                       ]
                     },
-                    "offerName": {
+                    "productName": {
                       "type": "string"
                     },
                     "catalogPriceId": {
@@ -52377,7 +52377,7 @@
                     "mode",
                     "status",
                     "url",
-                    "offerName",
+                    "productName",
                     "catalogPriceId",
                     "quantity",
                     "amount",
@@ -52743,7 +52743,7 @@
                         "null"
                       ]
                     },
-                    "offerName": {
+                    "productName": {
                       "type": "string"
                     },
                     "catalogPriceId": {
@@ -52780,7 +52780,7 @@
                     "mode",
                     "status",
                     "url",
-                    "offerName",
+                    "productName",
                     "catalogPriceId",
                     "quantity",
                     "amount",
@@ -53008,7 +53008,7 @@
                             ],
                             "description": "PAID only once the provider confirmed the payment; the return page grants nothing."
                           },
-                          "offerName": {
+                          "productName": {
                             "type": "string"
                           },
                           "catalogPriceId": {
@@ -53086,7 +53086,7 @@
                           "id",
                           "mode",
                           "status",
-                          "offerName",
+                          "productName",
                           "catalogPriceId",
                           "quantity",
                           "amount",
@@ -54480,7 +54480,7 @@
                   "priceId": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "A recurring catalog price of the same offer, or of an offer of the same SINGLE group."
+                    "description": "A recurring catalog price of the same product, or of a product of the same SINGLE group."
                   },
                   "quantity": {
                     "description": "Unchanged when left out.",
@@ -54886,7 +54886,7 @@
             ]
           }
         ],
-        "summary": "Change the offer, price or quantity of a paid subscription",
+        "summary": "Change the product, price or quantity of a paid subscription",
         "tags": [
           "Organizations · Billing"
         ]
@@ -55664,7 +55664,7 @@
     },
     {
       "name": "Admin · Catalog",
-      "description": "Offers, prices, groups, markets, translations. `admin.catalog.read` / `admin.catalog.write`."
+      "description": "Products, prices, groups, markets, translations. `admin.catalog.read` / `admin.catalog.write`."
     },
     {
       "name": "Admin · Billing",

@@ -1,6 +1,6 @@
-# Platform — Billing : paiement des offres
+# Platform — Billing : paiement des produits
 
-> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements d'offre, de prix ou de quantité ; **D5 implémentée** (Issue #57) : portail client du prestataire. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements de produit, de prix ou de quantité ; **D5 implémentée** (Issue #57) : portail client du prestataire. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
 
@@ -36,7 +36,7 @@ Usage                    ce qu'elle consomme : crédits, ledger
 - **Billing est un domaine à part entière**, même petit. Le prestataire parle de `checkout_session`, `invoice`, `payment_intent`, retries, refunds, disputes ; le catalogue n'en connaît rien.
 - **Un abonnement chez le prestataire n'est pas un abonnement du catalogue** : ils sont liés, pas confondus.
 - **Le prestataire ne crée jamais de droits.** Le catalogue ne change qu'après un état financier confirmé, par ses cas d'usage publics.
-- **Le catalogue reste la source de vérité commerciale** (offres, prix, droits) ; billing garde les correspondances avec le prestataire.
+- **Le catalogue reste la source de vérité commerciale** (produits, prix, droits) ; billing garde les correspondances avec le prestataire.
 - Platform fournit les mécanismes ; chaque instance choisit ses politiques (échec de paiement, annulation, URLs de retour).
 
 ## 2. Modes de prestataire
@@ -118,7 +118,7 @@ GET    /v1/admin/billing/prices
 
 ```text
 BFF ── POST /v1/organizations/{id}/checkouts { priceId, quantity? } ──▶ Billing     (session, billing.manage)
-          vérifie le prix du catalogue, l'offre, sa révision, la correspondance, le groupe
+          vérifie le prix du catalogue, le produit, sa révision, la correspondance, le groupe
           crée BillingCheckout PENDING (instantané de la vente), puis la session chez le prestataire
      ◀── { id, url } ── le front redirige                     [aucun droit ici, ni au retour]
 Prestataire ── webhook ──▶ inbox ──▶ worker
@@ -133,7 +133,7 @@ Invariants :
 
 1. **Aucun droit depuis le navigateur** : ni la réponse du checkout ni l'URL de retour n'accordent quoi que ce soit ; seul un paiement confirmé chez le prestataire, traité par le worker, crée l'achat.
 2. **Un checkout terminé n'est pas un checkout payé** : la session relue doit être payée (un moyen de paiement asynchrone peut terminer la session avant le paiement).
-3. **L'intention commerciale ne vient jamais du client** : le navigateur donne un prix du catalogue (et une quantité) ; Platform résout l'offre, la révision, la correspondance et le montant. Jamais de prix du prestataire, de montant ni de crédits envoyés par le client.
+3. **L'intention commerciale ne vient jamais du client** : le navigateur donne un prix du catalogue (et une quantité) ; Platform résout le produit, la révision, la correspondance et le montant. Jamais de prix du prestataire, de montant ni de crédits envoyés par le client.
 4. **Instantané de la vente** : le checkout retient prix et révision du catalogue, montant, devise, configuration et prix du prestataire. Un prix modifié entre le checkout et le paiement ne change pas ce qui a été vendu.
 5. **Deux niveaux d'idempotence** : le webhook (configuration, événement) ; le métier, avec un `BillingCheckout` unique par (configuration, session du prestataire) et un `BillingPurchase` unique par checkout, par (configuration, paiement du prestataire) et par achat du catalogue. Plusieurs événements sur un même paiement créent au plus un achat ; deux checkouts réellement payés sont deux achats.
 6. **Achat du catalogue idempotent** par une référence (l'id du `BillingPurchase`) : un crash entre l'achat et son enregistrement côté billing ne crée pas de second achat au rejeu.
@@ -167,7 +167,7 @@ période ouverte, pas encore encaissée    → rien ne bouge (Stripe ouvre la p�
 - **Abonnement du catalogue géré par billing** (`management: BILLING`, changement additif ; `AUTONOMOUS` pour les autres) : il reçoit les allocations de sa période payée à mesure que le temps passe, mais sa période n'avance que lorsque billing confirme la suivante, jamais parce que sa date est arrivée. Pas de crédits du mois suivant sans paiement, pas deux horloges concurrentes. Les abonnements attribués par l'admin et gratuits gardent leur renouvellement paresseux autonome.
 - Chaque effet est idempotent par référence opaque (l'id de l'abonnement de billing) : démarrer, avancer jusqu'à une fin de période, terminer. Un événement rejoué ou reçu dans le désordre converge vers le même état.
 - L'admin ne modifie ni n'annule un abonnement géré par billing (`409 SUBSCRIPTION_BILLING_MANAGED`) : tout passe par le prestataire d'abord (§ 5.4, § 5.5).
-- Offre d'un groupe `SINGLE` : si l'organisation a l'offre par défaut du groupe (non gérée), le paiement la **remplace** ; si elle a déjà une offre payée du groupe, le checkout est refusé (`GROUP_ALREADY_ACTIVE`) : on passe par un changement (§ 5.5).
+- Produit d'un groupe `SINGLE` : si l'organisation a le produit par défaut du groupe (non géré), le paiement le **remplace** ; si elle a déjà un produit payé du groupe, le checkout est refusé (`GROUP_ALREADY_ACTIVE`) : on passe par un changement (§ 5.5).
 
 ### 5.3 Échec de paiement — D3
 
@@ -178,13 +178,13 @@ paiement récupéré avant        → ACTIVE, la période avance ; l'action devi
 grâce expirée                  → relire le prestataire : récupéré ou terminé entre-temps ? sinon
                                → lui demander de terminer l'abonnement → sa réponse confirmée
                                → BillingSubscription ENDED (PAYMENT_FAILURE) → l'abonnement du catalogue se termine
-                               → le catalogue choisit seul son repli (offre par défaut du groupe)
+                               → le catalogue choisit seul son repli (produit par défaut du groupe)
 ```
 
 - Un premier échec ne retire rien : le prestataire réessaie (recouvrement) ; les droits restent.
 - Pendant la grâce, aucune allocation de la période impayée n'est accordée (l'abonnement géré n'avance pas).
 - **L'action planifiée est la vérité métier** ; le job pg-boss différé (`startAfter`, `singletonKey`) ne fait que la réveiller. Une action déjà `DONE` ou `CANCELLED` ne fait rien : un job en retard, rejoué ou arrivé après une récupération est sans effet. Une seule action par période échouée (clé de déduplication).
-- Billing ne décide pas d'un repli : il termine l'abonnement, et les règles du groupe du catalogue (offre par défaut) décident de la suite. Il n'y a donc pas de politique `CANCEL` / `DOWNGRADE_TO_DEFAULT` : elles auraient le même effet.
+- Billing ne décide pas d'un repli : il termine l'abonnement, et les règles du groupe du catalogue (produit par défaut) décident de la suite. Il n'y a donc pas de politique `CANCEL` / `DOWNGRADE_TO_DEFAULT` : elles auraient le même effet.
 - `SUSPEND` (droits coupés, abonnement conservé) attend qu'un SaaS en ait besoin : il soulève trop de questions (droits, allocations, add-ons, paiement tardif) pour un état du catalogue créé seulement pour résoudre un problème de billing.
 
 ### 5.4 Annulation — D3
@@ -198,7 +198,7 @@ POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/cancel { atPe
 - Jamais l'inverse : le catalogue ne change pas tant que le prestataire n'a pas confirmé. Une fin décidée chez le prestataire (tableau de bord) suit le même chemin (`PROVIDER_CANCELLED`).
 - Le motif de fin (`USER_CANCELLED`, `PAYMENT_FAILURE`, `PROVIDER_CANCELLED`) sert l'audit ; il ne change pas ce que fait le catalogue.
 
-### 5.5 Changement d'offre, de prix ou de quantité — D4
+### 5.5 Changement de produit, de prix ou de quantité — D4
 
 ```text
 POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/change { priceId, quantity?, effective? }   → 202
@@ -208,7 +208,7 @@ Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce
 
 ```text
 1. billing.manage ; abonnement ACTIVE et sans fin demandée        sinon 422 CHANGE_NOT_ALLOWED (PAST_DUE, ENDING)
-2. le catalogue dit si et comment (PrepareBillingChange)          même offre ou offre du même groupe SINGLE, vendable,
+2. le catalogue dit si et comment (PrepareBillingChange)          même produit ou produit du même groupe SINGLE, vendable,
                                                                   différente du plan actuel ; montée ou descente ;
                                                                   moment par défaut : upgradeTiming / downgradeTiming
 3. prix associé dans la configuration de l'abonnement             sinon PRICE_NOT_MAPPED
@@ -222,7 +222,7 @@ Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce
    changé au renouvellement     → le catalogue avance à la nouvelle période avec le nouveau plan (pas de différentiel)
 ```
 
-- La révision appliquée est celle vendue au moment de la demande quand le prestataire facture ce qui a été demandé ; sinon (tableau de bord du prestataire, portail en D5), la révision courante de l'offre du prix. Un changement fait ailleurs converge donc de la même façon.
+- La révision appliquée est celle vendue au moment de la demande quand le prestataire facture ce qui a été demandé ; sinon (tableau de bord du prestataire, portail en D5), la révision courante du produit du prix. Un changement fait ailleurs converge donc de la même façon.
 - Un prix facturé sans correspondance échoue visiblement dans l'inbox (`FAILED`), puis réussit au retry une fois le prix associé.
 - La réponse (`202`) expose `pendingChange` jusqu'à ce que le prestataire applique le changement ; une facture de prorata impayée ne change rien, et la demande s'éteint au renouvellement suivant.
 - Le prorata financier appartient au prestataire ; le différentiel de crédits au catalogue. Aucun des deux ne calcule l'autre.
@@ -247,7 +247,7 @@ POST /v1/organizations/{id}/billing/portal   (session, billing.manage)   → 200
 - Volontairement petit : Platform ne construit ni éditeur de carte ni visionneuse de factures ; le prestataire le fait. L'URL est courte durée, rendue à l'application, rien n'est stocké.
 - Client de facturation de l'organisation dans la configuration de son abonnement payé, sinon la configuration active ; retour vers `portalReturnUrlTemplate` (`{organizationId}` remplacé). `422 BILLING_PORTAL_NOT_CONFIGURED` tant qu'il n'est pas posé, `409 NO_BILLING_CUSTOMER` si l'organisation n'a jamais commencé à payer.
 - **Le portail ne contourne jamais billing** : ce qui s'y fait arrive en événements du prestataire (webhook → inbox → billing → catalogue), comme toute autre modification ; le retour depuis le portail ne produit aucun état métier. Une résiliation faite dans le portail se termine en `PROVIDER_CANCELLED` (Platform ne l'a pas demandée).
-- **Configuration propre à Platform**, jamais celle du compte par défaut : l'adapter Stripe crée puis réutilise une configuration reconnue par ses métadonnées (une par mode de résiliation, selon `cancellationTiming`) : moyens de paiement, factures, coordonnées de facturation, résiliation ; **pas de changement d'offre**. Si le compte n'avait encore aucune configuration de portail, Stripe fait de la première celle par défaut du compte (constaté sur le sandbox) : les liens de portail générés depuis le tableau de bord n'offrent alors pas non plus de changement d'offre, ce qui va dans le même sens. Les changements passent par `/change` (§ 5.5), pour que les règles du catalogue (groupe `SINGLE`, révisions, moment, différentiel) s'appliquent toujours : le prestataire ne permet jamais une transition que le catalogue refuserait.
+- **Configuration propre à Platform**, jamais celle du compte par défaut : l'adapter Stripe crée puis réutilise une configuration reconnue par ses métadonnées (une par mode de résiliation, selon `cancellationTiming`) : moyens de paiement, factures, coordonnées de facturation, résiliation ; **pas de changement de produit**. Si le compte n'avait encore aucune configuration de portail, Stripe fait de la première celle par défaut du compte (constaté sur le sandbox) : les liens de portail générés depuis le tableau de bord n'offrent alors pas non plus de changement de produit, ce qui va dans le même sens. Les changements passent par `/change` (§ 5.5), pour que les règles du catalogue (groupe `SINGLE`, révisions, moment, différentiel) s'appliquent toujours : le prestataire ne permet jamais une transition que le catalogue refuserait.
 - Plusieurs prestataires par organisation (routage par marché, #58) feront du portail une ressource par relation financière plutôt que par organisation.
 
 ### 5.8 Journal des revenus (#181)
@@ -390,10 +390,10 @@ interface BillingProvider {
 ```
 
 - Le port suit les parcours que Platform supporte, pas l'union imaginaire de tous les prestataires. Un seul adapter réel tant qu'un client n'en demande pas un autre.
-- Aucun contrat de billing ne suppose que le compte marchand appartient à un prestataire tiers : une future offre de paiement de Pilo serait un `BillingProvider` comme un autre, sans changer le catalogue ni l'usage.
+- Aucun contrat de billing ne suppose que le compte marchand appartient à un prestataire tiers : un futur service de paiement de Pilo serait un `BillingProvider` comme un autre, sans changer le catalogue ni l'usage.
 - L'usage d'un SDK du prestataire est une décision d'infrastructure de l'adapter, pas un principe du domaine. Pour Stripe, le SDK officiel est préféré (signatures, encodage, erreurs, versions d'API, clés d'idempotence) ; il vit dans l'adapter Stripe (`libs/domains/billing/src/infrastructure/stripe`), dans le processus de Platform (ADR-016).
 - **Adapter dans le processus (ADR-016)** : chaque prestataire est un adapter de `libs/domains/billing` (infrastructure) derrière le port `BillingProvider` ; les cas d'usage ne connaissent que le port. Aucune variable d'environnement : le SaaS connecte son compte depuis la console. Prestataire injoignable : `502 PROVIDER_UNAVAILABLE` sur les parcours, job réessayé dans le worker.
-- Ports vers le catalogue (`PurchaseOffer`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
+- Ports vers le catalogue (`PurchaseProduct`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
 
 ## 10. Sous-étapes
 
@@ -447,7 +447,7 @@ Usage facturé en argent, coupons, essais, facturation par siège, devis, factur
 prestataire            le compte Stripe de Pilo (PAYMENT_PROCESSOR), branché sur l'instance pilo
 prix associés          PRO et TEAM mensuels (et annuels), packs de crédits
 groupe main            FREE par défaut, remplacé au premier paiement
-échec de paiement      grâce de quelques jours, puis fin de l'abonnement ; FREE reprend (offre par défaut)
+échec de paiement      grâce de quelques jours, puis fin de l'abonnement ; FREE reprend (produit par défaut)
 annulation             END_OF_PERIOD
 ```
 
@@ -458,9 +458,9 @@ annulation             END_OF_PERIOD
 2. Deux objets distincts ; abonnement du catalogue **géré par billing** (provenance `BILLING`) : sa période n'avance qu'après paiement confirmé (ADR-009 § 5). C'est le seul changement du catalogue que demande billing.
 3. Correspondance des prix **déclarée par l'admin et vérifiée** chez le prestataire (type, devise, montant, intervalle, nombre d'intervalles, actif) ; clients et correspondances rattachés à une configuration du prestataire.
 4. Le checkout est demandé par un membre ayant `billing.manage` (clé API + session) ; les URLs de retour viennent des modèles de l'instance.
-5. Le premier paiement d'une offre d'un groupe `SINGLE` remplace l'offre par défaut gratuite ; une offre payée du groupe se change, elle ne se souscrit pas une seconde fois.
+5. Le premier paiement d'un produit d'un groupe `SINGLE` remplace le produit par défaut gratuit ; un produit payé du groupe se change, il ne se souscrit pas une seconde fois.
 6. Échec de paiement : après la grâce, billing termine l'abonnement (prestataire d'abord) et le catalogue choisit son repli ; `SUSPEND` reporté jusqu'à un besoin réel.
 7. Billing observe tous les remboursements ; seul un remboursement intégral peut, selon la politique de l'instance, rembourser l'achat du catalogue ; pas de révocation des crédits.
 8. SDK du prestataire : décision d'infrastructure de l'adapter (SDK officiel Stripe préféré), hors contrat du domaine.
 9. Ordre de livraison D1 → D5, le pack de crédits avant les abonnements.
-10. Aucun contrat ne suppose un prestataire tiers : une offre de paiement Pilo pourrait devenir un `BillingProvider` comme un autre.
+10. Aucun contrat ne suppose un prestataire tiers : un produit de paiement Pilo pourrait devenir un `BillingProvider` comme un autre.

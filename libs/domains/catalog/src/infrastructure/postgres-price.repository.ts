@@ -13,11 +13,11 @@ export class PostgresPriceRepository implements PriceRepository {
     return row ? toPrice(row) : null;
   }
 
-  async listForOffer(offerId: string): Promise<Price[]> {
+  async listForProduct(productId: string): Promise<Price[]> {
     const rows = await this.db
       .select()
       .from(catalogPrices)
-      .where(eq(catalogPrices.offerId, offerId))
+      .where(eq(catalogPrices.productId, productId))
       .orderBy(asc(catalogPrices.createdAt));
     return rows.map(toPrice);
   }

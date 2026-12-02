@@ -252,7 +252,7 @@ export const OPENAPI_TAG_GROUPS = [
       {
         name: 'Admin · Catalog',
         description:
-          'Offers, prices, groups, markets, translations. `admin.catalog.read` / `admin.catalog.write`.',
+          'Products, prices, groups, markets, translations. `admin.catalog.read` / `admin.catalog.write`.',
       },
       {
         name: 'Admin · Billing',

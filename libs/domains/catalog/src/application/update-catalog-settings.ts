@@ -1,17 +1,17 @@
-import { OfferGroupNotFoundError } from '../domain/errors.js';
+import { ProductGroupNotFoundError } from '../domain/errors.js';
 import type {
   CatalogSettingsInput,
   CatalogSettingsRepository,
   CatalogSettingsView,
   Clock,
-  OfferGroupRepository,
+  ProductGroupRepository,
 } from './catalog.types.js';
 
 // Fields left out keep their value.
 export class UpdateCatalogSettings {
   constructor(
     private readonly settings: CatalogSettingsRepository,
-    private readonly groups: OfferGroupRepository,
+    private readonly groups: ProductGroupRepository,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
@@ -24,7 +24,7 @@ export class UpdateCatalogSettings {
     } else if (primaryGroupKey !== undefined) {
       const group = await this.groups.findByKey(primaryGroupKey);
       if (!group) {
-        throw new OfferGroupNotFoundError();
+        throw new ProductGroupNotFoundError();
       }
       primaryGroupId = group.id;
     }

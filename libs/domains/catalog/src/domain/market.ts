@@ -3,16 +3,16 @@ import {
   CURRENCY_PATTERN,
   MARKET_KEY_PATTERN,
   MAX_COUNTRIES_PER_MARKET,
-  OFFER_NAME_MAX_LENGTH,
+  PRODUCT_NAME_MAX_LENGTH,
 } from './catalog.constants.js';
 import type { MarketState } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 
 function assertContent(input: { name: string; countries: string[]; currency: string }) {
   const name = input.name.trim();
-  if (name.length === 0 || name.length > OFFER_NAME_MAX_LENGTH) {
+  if (name.length === 0 || name.length > PRODUCT_NAME_MAX_LENGTH) {
     throw new CatalogInvalidError(
-      `name must contain between 1 and ${OFFER_NAME_MAX_LENGTH} characters`,
+      `name must contain between 1 and ${PRODUCT_NAME_MAX_LENGTH} characters`,
     );
   }
   const countries = [...new Set(input.countries)];

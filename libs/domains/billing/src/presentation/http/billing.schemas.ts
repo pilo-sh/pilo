@@ -186,7 +186,7 @@ export const webhookEventResponseSchema = z.object({
 export const createCheckoutSchema = z.strictObject({
   priceId: z.string().min(1).meta({
     description:
-      'A catalog price: Platform resolves the offer, its revision, the provider price and the amount.',
+      'A catalog price: Platform resolves the product, its revision, the provider price and the amount.',
   }),
   quantity: z.number().int().min(1).max(MAX_CHECKOUT_QUANTITY).optional(),
 });
@@ -202,7 +202,7 @@ export const checkoutResponseSchema = z.object({
       'PAID only once the provider confirmed the payment; the return page grants nothing.',
   }),
   url: z.string().nullable().meta({ description: "The provider's payment page." }),
-  offerName: z.string(),
+  productName: z.string(),
   catalogPriceId: z.string(),
   quantity: z.number().int(),
   amount: z.number().int().meta({ description: 'Minor units, for the whole quantity.' }),
@@ -221,7 +221,7 @@ export const cancelSubscriptionSchema = z.strictObject({
 export const changeSubscriptionSchema = z.strictObject({
   priceId: z.string().min(1).meta({
     description:
-      'A recurring catalog price of the same offer, or of an offer of the same SINGLE group.',
+      'A recurring catalog price of the same product, or of a product of the same SINGLE group.',
   }),
   quantity: z.number().int().min(1).optional().meta({ description: 'Unchanged when left out.' }),
   effective: z.enum(PLAN_CHANGE_TIMINGS).optional().meta({

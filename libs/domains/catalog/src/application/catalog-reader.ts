@@ -1,14 +1,14 @@
 import {
   MarketNotFoundError,
-  OfferGroupNotFoundError,
-  OfferNotFoundError,
+  ProductGroupNotFoundError,
+  ProductNotFoundError,
   PriceNotFoundError,
   RevisionNotFoundError,
 } from '../domain/errors.js';
 import type { Market } from '../domain/market.js';
-import type { OfferGroup } from '../domain/offer-group.js';
-import type { OfferRevision } from '../domain/offer-revision.js';
-import type { Offer } from '../domain/offer.js';
+import type { ProductGroup } from '../domain/product-group.js';
+import type { ProductRevision } from '../domain/product-revision.js';
+import type { Product } from '../domain/product.js';
 import type { Price } from '../domain/price.js';
 import type { CatalogLookups, PriceView } from './catalog.types.js';
 
@@ -25,23 +25,25 @@ function memoized<T>(
 
 // Reads catalog objects referenced by subscriptions and purchases, memoized for one use case.
 export class CatalogReader {
-  private readonly offers = new Map<string, Promise<Offer | null>>();
-  private readonly revisions = new Map<string, Promise<OfferRevision | null>>();
+  private readonly products = new Map<string, Promise<Product | null>>();
+  private readonly revisions = new Map<string, Promise<ProductRevision | null>>();
   private readonly prices = new Map<string, Promise<Price | null>>();
-  private readonly groups = new Map<string, Promise<OfferGroup | null>>();
+  private readonly groups = new Map<string, Promise<ProductGroup | null>>();
   private readonly markets = new Map<string, Promise<Market | null>>();
 
   constructor(private readonly repositories: CatalogLookups) {}
 
-  async offer(id: string): Promise<Offer> {
-    const offer = await memoized(this.offers, id, () => this.repositories.offers.findById(id));
-    if (!offer) {
-      throw new OfferNotFoundError();
+  async product(id: string): Promise<Product> {
+    const product = await memoized(this.products, id, () =>
+      this.repositories.products.findById(id),
+    );
+    if (!product) {
+      throw new ProductNotFoundError();
     }
-    return offer;
+    return product;
   }
 
-  async revision(id: string): Promise<OfferRevision> {
+  async revision(id: string): Promise<ProductRevision> {
     const revision = await memoized(this.revisions, id, () =>
       this.repositories.revisions.findById(id),
     );
@@ -59,10 +61,10 @@ export class CatalogReader {
     return price;
   }
 
-  async group(id: string): Promise<OfferGroup> {
+  async group(id: string): Promise<ProductGroup> {
     const group = await memoized(this.groups, id, () => this.repositories.groups.findById(id));
     if (!group) {
-      throw new OfferGroupNotFoundError();
+      throw new ProductGroupNotFoundError();
     }
     return group;
   }

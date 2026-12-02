@@ -92,13 +92,13 @@ describe('usage ingestion benchmark', () => {
         scopes: ['users.act', 'usage.write', 'usage.read', 'billing.read'],
       });
     apiKey = key.body.secret;
-    // Every event goes through the catalog (renewal, default offer) and the credits lock.
+    // Every event goes through the catalog (renewal, default product) and the credits lock.
     await http()
       .post('/v1/admin/catalog/groups')
       .set(admin)
       .send({ key: 'main', name: 'Main', selection: 'SINGLE' });
     await http()
-      .post('/v1/admin/catalog/offers')
+      .post('/v1/admin/catalog/products')
       .set(admin)
       .send({
         key: 'FREE',
@@ -110,13 +110,13 @@ describe('usage ingestion benchmark', () => {
         ],
       });
     const price = await http()
-      .post('/v1/admin/catalog/offers/FREE/prices')
+      .post('/v1/admin/catalog/products/FREE/prices')
       .set(admin)
       .send({ type: 'recurring', amount: 0, currency: 'EUR', interval: 'month' });
     await http()
       .patch('/v1/admin/catalog/groups/main')
       .set(admin)
-      .send({ defaultOffer: { offerKey: 'FREE', priceId: price.body.id } });
+      .send({ defaultProduct: { productKey: 'FREE', priceId: price.body.id } });
     await http()
       .post('/v1/admin/usage/meters')
       .set(admin)

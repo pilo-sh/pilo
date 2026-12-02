@@ -193,8 +193,8 @@ export const billingCheckouts = pgTable(
     mode: text('mode').$type<CheckoutMode>().notNull().default('payment'),
     // The sale's snapshot.
     catalogPriceId: text('catalog_price_id').notNull(),
-    offerRevisionId: text('offer_revision_id').notNull(),
-    offerName: text('offer_name').notNull(),
+    productRevisionId: text('product_revision_id').notNull(),
+    productName: text('product_name').notNull(),
     externalPriceId: text('external_price_id').notNull(),
     amount: integer('amount').notNull(),
     currency: text('currency').notNull(),
