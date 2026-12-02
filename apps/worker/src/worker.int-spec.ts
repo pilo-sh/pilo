@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+import { createHmac } from 'node:crypto';
+import { createServer, type IncomingHttpHeaders } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { INestApplicationContext } from '@nestjs/common';
 import { loadWorkerConfig } from '@pilo/config';
 import { AesGcmSecretCipher } from '@pilo/encryption';
@@ -77,4 +80,65 @@ describe('worker', () => {
     });
     expect(await receivedEmailText(mailpit, email?.ID ?? '')).toContain('&lt;b&gt;Hi&lt;/b&gt;');
   });
+  it('delivers outbox events to the endpoints, signed (ADR-018)', async () => {
+    const received: { headers: IncomingHttpHeaders; body: string }[] = [];
+    const server = createServer((request, response) => {
+      let body = '';
+      request.on('data', (chunk: Buffer) => {
+        body += chunk.toString();
+      });
+      request.on('end', () => {
+        received.push({ headers: request.headers, body });
+        response.writeHead(204).end();
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    const secret = `whsec_${Buffer.alloc(32, 7).toString('base64')}`;
+    try {
+      // A developer testing locally: private addresses allowed.
+      await pool.query(
+        `insert into webhook_settings (id, allow_private_addresses, updated_at) values (1, true, now())`,
+      );
+      await pool.query(
+        `insert into webhook_endpoints (id, url, event_types, secret_encrypted, enabled, created_at, updated_at)
+         values ('whe_local', $1, '{purchase.completed}', $2, true, now(), now())`,
+        [`http://127.0.0.1:${port}/events`, new AesGcmSecretCipher(ENCRYPTION_KEY).encrypt(secret)],
+      );
+      await pool.query(
+        `insert into webhook_events (id, type, data, occurred_at)
+         values ('evt_local', 'purchase.completed', '{"purchaseId":"pur_1"}', now())`,
+      );
+
+      const deadline = Date.now() + 30_000;
+      while (received.length === 0 && Date.now() < deadline) {
+        // oxlint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      expect(received).toHaveLength(1);
+      const [{ headers, body }] = received as [(typeof received)[number]];
+      expect(headers['webhook-id']).toBe('evt_local');
+      const expected = createHmac('sha256', Buffer.alloc(32, 7))
+        .update(`evt_local.${String(headers['webhook-timestamp'])}.${body}`)
+        .digest('base64');
+      expect(headers['webhook-signature']).toBe(`v1,${expected}`);
+      expect(JSON.parse(body)).toMatchObject({
+        type: 'purchase.completed',
+        data: { purchaseId: 'pur_1' },
+      });
+
+      await expect
+        .poll(async () => {
+          const { rows } = await pool.query(
+            `select d.status, a.http_status from webhook_deliveries d
+             join webhook_delivery_attempts a on a.delivery_id = d.id`,
+          );
+          return rows;
+        })
+        .toEqual([{ status: 'SUCCEEDED', http_status: 204 }]);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }, 40_000);
 });

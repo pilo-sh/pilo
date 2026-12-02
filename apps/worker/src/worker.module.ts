@@ -6,6 +6,7 @@ import { JobsModule } from '@pilo/jobs';
 import { NotificationsWorkerModule } from '@pilo/notifications';
 import { BillingWorkerModule } from '@pilo/billing';
 import { CatalogWorkerModule } from '@pilo/catalog';
+import { WebhooksWorkerModule } from '@pilo/webhooks';
 import { WorkerBridgesModule } from './bridges/worker-bridges.module.js';
 
 // Composition root of the worker process: infrastructure plus each domain's worker module,
@@ -23,6 +24,7 @@ export class WorkerModule {
         CatalogWorkerModule,
         WorkerBridgesModule,
         BillingWorkerModule,
+        WebhooksWorkerModule,
       ],
     };
   }

@@ -313,7 +313,9 @@ Owns transactional product notifications such as:
 
 ### webhooks
 
-Outbound events (ADR-018): the HTTPS endpoints an admin registers, the event types each one subscribes to (no wildcard), their Standard Webhooks signing secrets (encrypted, shown once) and the instance's setting for private addresses. Delivery (transactional outbox, worker fan-out, retries, delivery log) comes next, tracked in #186.
+Outbound events (ADR-018): the HTTPS endpoints an admin registers, the event types each one subscribes to (no wildcard), their Standard Webhooks signing secrets (encrypted, shown once) and the instance's setting for private addresses. 
+
+Delivery: emitting domains write events into the outbox (`webhook_events`) through `PostgresWebhookOutbox`, in their own transaction, from `apps/*/bridges`. Every 10 seconds the worker's tick fans undispatched events out to the enabled endpoints subscribed to their type (one `webhook_deliveries` row each), claims the due deliveries and enqueues one `webhooks.deliver` job per attempt; it also purges what is older than 30 days. Locks and claims make several workers safe. A failed attempt is tried again after 1 min, 5 min, 30 min, 2 h, 6 h, 12 h, 24 h and 24 h (about 3 days); an endpoint failing for 5 days in a row is disabled (`FAILING`). Emitting the events from catalog and billing, and the delivery log in the admin API, come next (#186).
 
 ## Project status
 

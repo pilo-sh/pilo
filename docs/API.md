@@ -257,6 +257,19 @@ domain
 
 and back.
 
+## Outbound events (webhooks)
+
+Platform sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks`, ADR-018). Each request is a `POST` with a JSON body:
+
+```json
+{ "type": "purchase.completed", "timestamp": "2026-12-02T10:00:00.000Z", "data": { "...": "ids" } }
+```
+
+- **Headers**: [Standard Webhooks](https://www.standardwebhooks.com/): `webhook-id`, `webhook-timestamp`, `webhook-signature`. Verify them with any Standard Webhooks library and the endpoint's secret (`whsec_…`).
+- **At least once, unordered**: deduplicate on `webhook-id`, and read the current state from the API rather than relying on order.
+- **Success** is any 2xx answer within 10 seconds; redirects are not followed. Failed attempts are retried for about three days, and an endpoint failing for five days in a row is disabled.
+- `data` carries ids and the few fields needed to route the event, never personal data beyond ids. The payload of each type is listed with its emission (#186).
+
 ## Deprecation
 
 Deprecated endpoints or fields must be explicitly documented and given a migration path before removal when consumers depend on them.

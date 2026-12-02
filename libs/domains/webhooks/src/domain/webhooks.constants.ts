@@ -49,3 +49,29 @@ export const PRIVATE_IPV4_RANGES: readonly (readonly [string, number])[] = [
 export const IPV4_BITS = 32;
 export const IPV6_GROUPS = 8;
 export const HEX_RADIX = 16;
+
+// Delivery (ADR-018 § 3).
+export const WEBHOOK_EVENT_ID_PREFIX = 'evt';
+export const WEBHOOK_DELIVERY_ID_PREFIX = 'whd';
+export const WEBHOOK_ATTEMPT_ID_PREFIX = 'wha';
+export const WEBHOOK_DELIVERY_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED'] as const;
+// Why an attempt got no HTTP answer. Response bodies are never kept.
+export const WEBHOOK_ATTEMPT_ERRORS = [
+  'ADDRESS_REFUSED',
+  'UNRESOLVED',
+  'TIMEOUT',
+  'TLS_FAILED',
+  'CONNECTION_FAILED',
+  'ENDPOINT_DISABLED',
+] as const;
+// Waits after each failed attempt: 9 attempts over about 2.8 days.
+export const WEBHOOK_RETRY_DELAYS_SECONDS = [
+  60, 300, 1_800, 7_200, 21_600, 43_200, 86_400, 86_400,
+] as const;
+export const WEBHOOK_ATTEMPT_TIMEOUT_MS = 10_000;
+export const WEBHOOK_FAILING_DISABLE_AFTER_MS = 5 * 24 * 60 * 60 * 1000;
+export const WEBHOOK_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+export const WEBHOOK_SIGNATURE_VERSION = 'v1';
+export const MS_PER_SECOND = 1000;
+export const HTTP_SUCCESS_MIN = 200;
+export const HTTP_SUCCESS_MAX = 299;

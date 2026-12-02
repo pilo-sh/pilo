@@ -197,7 +197,9 @@ Platform sends signed events to HTTPS endpoints an admin registers (`/v1/admin/w
 - **Signing secret**: Standard Webhooks format (`whsec_` and 32 random bytes), one per endpoint. It is returned only at creation and at rotation, and encrypted with `ENCRYPTION_KEY` like the secrets above, since signing needs it. Rotating replaces it at once.
 - **SSRF guard at registration**: the URL must use HTTPS and carry no credentials. Private, loopback, link-local (cloud metadata), unique-local, multicast and reserved addresses are refused, including IPv4 written as one number or in hexadecimal, and IPv4 inside IPv6 (mapped, NAT64). So are `localhost`, `*.localhost`, `*.local`, `*.internal` and single-label names (`WEBHOOK_URL_REFUSED`).
 - **Private addresses** are allowed only when the admin turns on `allowPrivateAddresses` (`PUT /v1/admin/webhooks/settings`), for local testing; plain HTTP is then accepted too. It is off by default.
-- Delivery (next step of #186) resolves names again at each attempt, refuses private addresses then, and follows no redirect: a public name pointing to a private address is refused at that point.
+- **At each delivery** the worker resolves the name again and connects to the address it checked: a name resolving to a private address, even one among public ones, or rebinding to one, is refused (`ADDRESS_REFUSED`). Plain HTTP is refused there too unless private addresses are allowed. Redirects are not followed (a 3xx is a failed attempt), and an attempt gives up after 10 seconds.
+- **Signature**: `webhook-id` (the event's id), `webhook-timestamp` and `webhook-signature` (`v1,` and the base64 HMAC-SHA256 of `id.timestamp.body`, keyed with the secret's decoded bytes). The secret is decrypted in the worker for one attempt only, and appears in neither job payloads nor logs.
+- **Delivery log**: time, HTTP status or error class, duration. Response bodies are never read or kept. Events, deliveries and attempts are deleted after 30 days.
 - Every change goes to the security audit log through the admin audit interceptor.
 
 ## Billing
