@@ -30,6 +30,8 @@ import type { SalesSubscriptionStatus } from '../domain/catalog.types.js';
 import type { Purchase } from '../domain/purchase.js';
 import type { Subscription } from '../domain/subscription.js';
 import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
+import { purchaseEvents, subscriptionEvents } from '../domain/catalog-events.js';
+import type { CatalogEventWriter } from './catalog.types.js';
 import { toAllocation, toPurchase, toSubscription, toSubscriptionRow } from './catalog.mapping.js';
 import { catalogAllocations, purchases, subscriptions } from './catalog.schema.js';
 import { PostgresCatalogSettingsRepository } from './postgres-catalog-settings.repository.js';
@@ -39,8 +41,14 @@ import { PostgresProductRevisionRepository } from './postgres-product-revision.r
 import { PostgresProductRepository } from './postgres-product.repository.js';
 import { PostgresPriceRepository } from './postgres-price.repository.js';
 
+// Saving a subscription or a purchase also writes the events its transition reports, in the
+// same transaction (ADR-018 § 3).
 export class PostgresCommerceStore implements CommerceStore {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly events: CatalogEventWriter,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
 
   // Organization context, and a transaction-scoped advisory lock on the organization.
   forOrganization<T>(
@@ -213,17 +221,40 @@ export class PostgresCommerceStore implements CommerceStore {
       },
       insertSubscription: async (subscription) => {
         await tx.insert(subscriptions).values(toSubscriptionRow(subscription));
+        await this.events.record(
+          tx,
+          subscriptionEvents(null, subscription.toState(), this.clock()),
+        );
       },
       saveSubscription: async (subscription) => {
         const { id, ...row } = toSubscriptionRow(subscription);
+        const [before] = await tx.select().from(subscriptions).where(eq(subscriptions.id, id));
         await tx.update(subscriptions).set(row).where(eq(subscriptions.id, id));
+        if (before) {
+          await this.events.record(
+            tx,
+            subscriptionEvents(
+              toSubscription(before).toState(),
+              subscription.toState(),
+              this.clock(),
+            ),
+          );
+        }
       },
       insertPurchase: async (purchase) => {
         await tx.insert(purchases).values(purchase.toState());
+        await this.events.record(tx, purchaseEvents(null, purchase.toState(), this.clock()));
       },
       savePurchase: async (purchase) => {
         const { id, ...state } = purchase.toState();
+        const [before] = await tx.select().from(purchases).where(eq(purchases.id, id));
         await tx.update(purchases).set(state).where(eq(purchases.id, id));
+        if (before) {
+          await this.events.record(
+            tx,
+            purchaseEvents(toPurchase(before).toState(), purchase.toState(), this.clock()),
+          );
+        }
       },
       grant: async (owner, allocations, now) => {
         if (allocations.length === 0) {

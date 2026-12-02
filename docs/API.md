@@ -268,7 +268,16 @@ Platform sends events to the HTTPS endpoints an admin registers (`/v1/admin/webh
 - **Headers**: [Standard Webhooks](https://www.standardwebhooks.com/): `webhook-id`, `webhook-timestamp`, `webhook-signature`. Verify them with any Standard Webhooks library and the endpoint's secret (`whsec_…`).
 - **At least once, unordered**: deduplicate on `webhook-id`, and read the current state from the API rather than relying on order.
 - **Success** is any 2xx answer within 10 seconds; redirects are not followed. Failed attempts are retried for about three days, and an endpoint failing for five days in a row is disabled.
-- `data` carries ids and the few fields needed to route the event, never personal data beyond ids. The payload of each type is listed with its emission (#186).
+- `data` carries ids and the few fields needed to route the event, never personal data beyond ids. `timestamp` is when Platform recorded the change; the dates of the change itself are in `data`.
+- **Subscriptions** (any subscription: paid through billing, granted by an admin, or a default product). `data`: `subscriptionId`, `organizationId`, `productId`, `revisionId`, `priceId`, `quantity`, `status` (`active`, `canceled`, `ended`), `management` (`AUTONOMOUS`, `BILLING`), `currentPeriodStart`, `currentPeriodEnd`, `canceledAt`, `endsAt`.
+  - `subscription.started`: a subscription was created.
+  - `subscription.renewed`: it entered a new period (one event even when several periods passed).
+  - `subscription.changed`: its product, revision, price or quantity changed; `data.previous` holds the former `productId`, `revisionId`, `priceId` and `quantity`. A change applied at a renewal sends both events.
+  - `subscription.canceled`: it was canceled and runs until `endsAt`.
+  - `subscription.ended`: it ended (at once, at the end of a canceled period, or replaced by another plan).
+- **Purchases**. `data`: `purchaseId`, `organizationId`, `productId`, `revisionId`, `priceId`, `quantity`, `status` (`completed`, `refunded`), `purchasedAt`, `refundedAt`.
+  - `purchase.completed`, `purchase.refunded`.
+- `subscription.past_due` and `checkout.expired` come from billing (#186).
 - **Delivery log** (admin, kept 30 days): `GET /v1/admin/webhooks/endpoints/{id}/deliveries` lists an endpoint's deliveries, newest first (`status`, `cursor`, `limit`), each with its latest attempt; `GET /v1/admin/webhooks/deliveries/{id}` adds the body sent and every attempt (time, HTTP status or error class, duration; never the response body).
 - **Resend**: `POST /v1/admin/webhooks/deliveries/{id}/resend` sends one delivery again once it has succeeded or failed (`409 WEBHOOK_DELIVERY_PENDING` while it is being tried); `POST /v1/admin/webhooks/endpoints/{id}/resend-failed` with `{ "from", "to" }` sends again the endpoint's failed deliveries created in that period. Both need the endpoint on (`409 WEBHOOK_ENDPOINT_DISABLED`), keep the event id (`webhook-id`) and restart the retry schedule.
 

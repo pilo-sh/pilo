@@ -2970,6 +2970,27 @@ describe('Platform API', () => {
         (await http().get('/v1/admin/sales/subscriptions').query(query).set(admin).expect(200))
           .body;
 
+      // Each change wrote its event in its own transaction (ADR-018).
+      const { rows: events } = await pool.query(
+        `select type, data from webhook_events where data->>'subscriptionId' = $1 order by type desc`,
+        [ending.id],
+      );
+      expect(events).toEqual([
+        {
+          type: 'subscription.started',
+          data: expect.objectContaining({
+            subscriptionId: ending.id,
+            organizationId: y.organizationId,
+            priceId: monthly.id,
+            status: 'active',
+          }),
+        },
+        {
+          type: 'subscription.canceled',
+          data: expect.objectContaining({ status: 'canceled', endsAt: expect.any(String) }),
+        },
+      ]);
+
       const all = await sales();
       expect(all.counts).toEqual({ active: 1, past_due: 0, ending: 1, ended: 0, endedRecently: 0 });
       expect(all.pageInfo).toEqual({ nextCursor: null });
@@ -3021,6 +3042,15 @@ describe('Platform API', () => {
       await http().post(`/v1/admin/purchases/${refunded.id}/refund`).set(admin).expect(200);
       const sales = async (query: Record<string, string> = {}) =>
         (await http().get('/v1/admin/sales/purchases').query(query).set(admin).expect(200)).body;
+
+      const { rows: events } = await pool.query(
+        `select type, data->>'organizationId' as "organizationId" from webhook_events where data->>'purchaseId' = $1 order by type`,
+        [refunded.id],
+      );
+      expect(events).toEqual([
+        { type: 'purchase.completed', organizationId: y.organizationId },
+        { type: 'purchase.refunded', organizationId: y.organizationId },
+      ]);
 
       const all = await sales();
       expect(all.counts).toEqual({ completed: 1, refunded: 1, purchasedRecently: 2 });

@@ -71,3 +71,15 @@ export const DESCRIPTION_MAX_LENGTH = 5000;
 export const MAX_HIGHLIGHTS = 20;
 export const HIGHLIGHT_MAX_LENGTH = 200;
 export const MAX_SUPPORTED_LOCALES = 50;
+
+// What the catalog tells the customer's systems (ADR-018 § 2): its subscriptions and purchases,
+// whatever sold or granted them. Billing reports what only it sees (past due, expired checkouts).
+export const CATALOG_EVENT_TYPES = [
+  'subscription.started',
+  'subscription.renewed',
+  'subscription.canceled',
+  'subscription.ended',
+  'subscription.changed',
+  'purchase.completed',
+  'purchase.refunded',
+] as const;

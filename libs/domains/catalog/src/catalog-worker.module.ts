@@ -9,6 +9,8 @@ import { ChangeBillingSubscription } from './application/change-billing-subscrip
 import { EndBillingSubscription } from './application/end-billing-subscription.js';
 import { RecordBillingPurchase } from './application/record-billing-purchase.js';
 import { StartBillingSubscription } from './application/start-billing-subscription.js';
+import { CATALOG_EVENT_WRITER } from './infrastructure/catalog.constants.js';
+import type { CatalogEventWriter } from './infrastructure/catalog.types.js';
 import { PostgresCommerceStore } from './infrastructure/postgres-commerce.store.js';
 import { PostgresPriceRepository } from './infrastructure/postgres-price.repository.js';
 
@@ -21,8 +23,9 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
   providers: [
     {
       provide: COMMERCE_STORE,
-      useFactory: (db: Database) => new PostgresCommerceStore(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: CatalogEventWriter) =>
+        new PostgresCommerceStore(db, events),
+      inject: [DATABASE, CATALOG_EVENT_WRITER],
     },
     {
       provide: PRICE_REPOSITORY,
