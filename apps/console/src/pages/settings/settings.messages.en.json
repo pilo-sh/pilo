@@ -14,10 +14,10 @@
   },
   "organizations": {
     "organization": {
-      "lead": "The pages of your product that invitations and access requests lead to."
+      "lead": "The pages of your app that invitations and access requests lead to."
     },
     "project": {
-      "lead": "New projects, and the pages of your product that their invitations and access requests lead to."
+      "lead": "New projects, and the pages of your app that their invitations and access requests lead to."
     },
     "firstVisit": {
       "nameLabel": "Name of the team organization"
