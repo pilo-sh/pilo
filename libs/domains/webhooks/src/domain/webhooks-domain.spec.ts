@@ -94,6 +94,9 @@ describe('WebhookEndpoint', () => {
     });
     expect(() => create([])).toThrow(WebhooksInvalidError);
     expect(() => create(['subscription.*'])).toThrow(/Unknown event types: subscription\.\*/);
+    expect(() => create(['subscription.*'])).toThrow(
+      expect.objectContaining({ field: 'eventTypes' }),
+    );
   });
 
   it('turns off by hand, and back on with its failures cleared', () => {

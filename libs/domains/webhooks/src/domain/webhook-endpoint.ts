@@ -93,6 +93,7 @@ function normalizeDescription(description: string | null): string | null {
   if (trimmed.length > WEBHOOK_DESCRIPTION_MAX_LENGTH) {
     throw new WebhooksInvalidError(
       `description must contain at most ${WEBHOOK_DESCRIPTION_MAX_LENGTH} characters`,
+      'description',
     );
   }
   return trimmed === '' ? null : trimmed;
@@ -101,11 +102,11 @@ function normalizeDescription(description: string | null): string | null {
 // At least one type, each known, each once; kept in the catalog's order.
 function assertEventTypes(eventTypes: string[]): WebhookEventType[] {
   if (eventTypes.length === 0) {
-    throw new WebhooksInvalidError('eventTypes must name at least one event type');
+    throw new WebhooksInvalidError('eventTypes must name at least one event type', 'eventTypes');
   }
   const unknown = eventTypes.filter((type) => !isEventType(type));
   if (unknown.length > 0) {
-    throw new WebhooksInvalidError(`Unknown event types: ${unknown.join(', ')}`);
+    throw new WebhooksInvalidError(`Unknown event types: ${unknown.join(', ')}`, 'eventTypes');
   }
   return WEBHOOK_EVENT_TYPES.filter((type) => eventTypes.includes(type));
 }

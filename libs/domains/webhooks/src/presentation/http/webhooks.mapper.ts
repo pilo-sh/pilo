@@ -48,10 +48,14 @@ export function toWebhookSettingsResponse(settings: WebhookSettingsState): Webho
 
 export function toWebhooksHttpError(error: unknown): unknown {
   if (error instanceof WebhooksInvalidError) {
-    return new HttpError(400, WEBHOOKS_ERROR_CODES.invalidRequest, error.message);
+    return new HttpError(400, WEBHOOKS_ERROR_CODES.invalidRequest, error.message, {
+      details: { fields: [{ path: error.field, message: error.message }] },
+    });
   }
   if (error instanceof WebhookUrlRefusedError) {
-    return new HttpError(422, WEBHOOKS_ERROR_CODES.urlRefused, error.message);
+    return new HttpError(422, WEBHOOKS_ERROR_CODES.urlRefused, error.message, {
+      details: { fields: [{ path: error.field, message: error.message }] },
+    });
   }
   if (error instanceof WebhookEndpointNotFoundError) {
     return new HttpError(404, WEBHOOKS_ERROR_CODES.endpointNotFound, error.message);

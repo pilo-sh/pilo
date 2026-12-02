@@ -1,5 +1,9 @@
+// `field` names the invalid input, so that a client can attach the message to it.
 export class WebhooksInvalidError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly field: string,
+  ) {
     super(message);
     this.name = 'WebhooksInvalidError';
   }
@@ -7,6 +11,8 @@ export class WebhooksInvalidError extends Error {
 
 // The endpoint's address could make Platform call its own network (ADR-018 § 4).
 export class WebhookUrlRefusedError extends Error {
+  readonly field = 'url';
+
   constructor(reason: string) {
     super(`The endpoint URL is refused: ${reason}`);
     this.name = 'WebhookUrlRefusedError';
