@@ -1,23 +1,18 @@
-import {
-  TagsInput,
-  TagsInputInput,
-  TagsInputItem,
-  TagsInputItemDelete,
-  TagsInputItemText,
-} from '@shadcnstack/react/components/tags-input';
+import { Badge } from '@shadcnstack/react/components/badge';
+import { X } from 'lucide-react';
+import { useMemo } from 'react';
 import { useI18n } from '@/i18n/i18n';
-import { COUNTRY_SEPARATOR_KEYS, MAX_COUNTRIES_PER_MARKET } from '../catalog.constants';
+import { CodePicker } from '../CodePicker';
+import { MAX_COUNTRIES_PER_MARKET } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
-import { splitCountries } from '../catalog.rules';
+import { countryOptions } from '../catalog.rules';
 
-// A market's countries as codes: what is typed (« gb ie », pasted lists too) is added on Enter,
-// space, comma or leaving the field; Backspace in an empty field removes the last one. A code the
-// browser does not know as a country stays typed, and the form says which.
+// A market's countries: the chosen ones as removable chips (name and code), then a list to add
+// one more, searched by name or code. Only countries not chosen yet are offered.
 export function CountriesInput({
   id,
   countries,
   onChange,
-  typed,
   onTyped,
   invalid,
   describedBy,
@@ -25,7 +20,7 @@ export function CountriesInput({
   id: string;
   countries: readonly string[];
   onChange: (countries: string[]) => void;
-  // What is typed and not yet a code: the form flushes it before sending.
+  // Kept for the form, which sends what is typed and not picked: a pick leaves nothing typed.
   typed: string;
   onTyped: (typed: string) => void;
   invalid?: boolean;
@@ -33,44 +28,45 @@ export function CountriesInput({
 }) {
   const { t, locale } = useI18n();
   const format = useCatalogFormat();
-
-  const flush = () => {
-    const { known, unknown } = splitCountries(typed, locale);
-    if (known.length) {
-      onChange([...new Set([...countries, ...known])].slice(0, MAX_COUNTRIES_PER_MARKET));
-    }
-    onTyped(unknown.join(' '));
-  };
+  const all = useMemo(() => countryOptions(locale), [locale]);
+  const left = useMemo(() => all.filter((one) => !countries.includes(one.code)), [all, countries]);
 
   return (
-    <TagsInput value={[...countries]} onValueChange={onChange} aria-invalid={invalid}>
-      {countries.map((code) => (
-        <TagsInputItem key={code} value={code} title={format.country(code)}>
-          <TagsInputItemText className="font-mono" />
-          <TagsInputItemDelete
-            aria-label={t('marketSheet.removeCountry', { country: format.country(code) })}
-          />
-        </TagsInputItem>
-      ))}
-      <TagsInputInput
-        id={id}
-        value={typed}
-        onChange={(event) => onTyped(event.target.value)}
-        onBlur={flush}
-        onKeyDown={(event) => {
-          if (COUNTRY_SEPARATOR_KEYS.includes(event.key)) {
-            event.preventDefault();
-            flush();
-          } else if (event.key === 'Backspace' && !typed) {
-            event.preventDefault();
-            onChange(countries.slice(0, -1));
-          }
-        }}
-        spellCheck={false}
-        placeholder={t('marketSheet.addCountry')}
-        aria-invalid={invalid}
-        aria-describedby={describedBy}
-      />
-    </TagsInput>
+    <div className="flex flex-col gap-2">
+      {countries.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {countries.map((code) => (
+            <li key={code}>
+              <Badge variant="outline" className="gap-1.5 py-1 pr-1 pl-2 text-sm font-normal">
+                {format.country(code)}
+                <span className="font-mono text-xs text-foreground-secondary">{code}</span>
+                <button
+                  type="button"
+                  onClick={() => onChange(countries.filter((one) => one !== code))}
+                  className="rounded-sm p-0.5 text-foreground-secondary hover:bg-muted hover:text-foreground"
+                  aria-label={t('marketSheet.removeCountry', { country: format.country(code) })}
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+      {countries.length < MAX_COUNTRIES_PER_MARKET && (
+        <CodePicker
+          id={id}
+          options={left}
+          keepEmpty
+          onChange={(code) => {
+            onChange([...countries, code]);
+            onTyped('');
+          }}
+          placeholder={t('marketSheet.addCountry')}
+          invalid={invalid}
+          describedBy={describedBy}
+        />
+      )}
+    </div>
   );
 }

@@ -4,9 +4,11 @@ import {
   COUNTRY_PATTERN,
   LOCALE_PATTERN,
   MAX_SUPPORTED_LOCALES,
+  NOT_COUNTRIES,
   UNKNOWN_REGION,
 } from './catalog.constants';
 import type {
+  CodeOption,
   CatalogGroup,
   CatalogMarket,
   CatalogOffer,
@@ -289,4 +291,47 @@ export function languageProblems(defaultLocale: string, supported: readonly stri
       ? ['defaultOutside']
       : []),
   ];
+}
+
+// Every country the browser can name (ISO 3166-1 alpha-2), by name in the console's language.
+export function countryOptions(locale: string): CodeOption[] {
+  const names = new Intl.DisplayNames([locale], { type: 'region', fallback: 'none' });
+  const options: CodeOption[] = [];
+  for (let first = 65; first <= 90; first += 1) {
+    for (let second = 65; second <= 90; second += 1) {
+      const code = String.fromCharCode(first, second);
+      if (code === UNKNOWN_REGION || NOT_COUNTRIES.has(code)) continue;
+      const name = names.of(code);
+      if (name && name !== code) options.push({ code, name });
+    }
+  }
+  return options.toSorted((a, b) => a.name.localeCompare(b.name, locale));
+}
+
+// Every currency the browser knows (ISO 4217), by name in the console's language.
+export function currencyOptions(locale: string): CodeOption[] {
+  const names = new Intl.DisplayNames([locale], { type: 'currency', fallback: 'none' });
+  return Intl.supportedValuesOf('currency')
+    .map((code) => ({ code, name: names.of(code) ?? code }))
+    .toSorted((a, b) => a.name.localeCompare(b.name, locale));
+}
+
+// Text without accents or case, to compare a query with a name.
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+// The options whose name or code holds the query, accents and case aside (« etats » finds
+// « États-Unis », « usd » finds the dollar).
+export function matchOptions(options: readonly CodeOption[], query: string): CodeOption[] {
+  const wanted = fold(query.trim());
+  if (!wanted) return [...options];
+  return options
+    .filter((one) => one.code.toLowerCase() === wanted || fold(one.name).includes(wanted))
+    .toSorted(
+      (a, b) => Number(b.code.toLowerCase() === wanted) - Number(a.code.toLowerCase() === wanted),
+    );
 }

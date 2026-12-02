@@ -120,3 +120,33 @@ export const LOCALE_PATTERN = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 export const MAX_SUPPORTED_LOCALES = 50;
 // The primary group select's value for « no primary offer ».
 export const NO_PRIMARY_GROUP = '';
+
+// Region codes the browser names that are not countries a market can hold: groupings, test
+// codes, and retired or reserved codes it maps to a current country (DD for Germany, UK for GB…).
+export const NOT_COUNTRIES: ReadonlySet<string> = new Set([
+  'EU',
+  'EZ',
+  'UN',
+  'QO',
+  'XA',
+  'XB',
+  'AN',
+  'BU',
+  'CS',
+  'DD',
+  'DY',
+  'FX',
+  'HV',
+  'NH',
+  'RH',
+  'SU',
+  'TP',
+  'UK',
+  'VD',
+  'YD',
+  'YU',
+  'ZR',
+]);
+
+// How many options a country or currency list shows at once before the search narrows it.
+export const PICKER_MAX_SHOWN = 80;

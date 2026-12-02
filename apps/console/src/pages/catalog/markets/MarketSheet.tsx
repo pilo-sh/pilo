@@ -2,7 +2,7 @@ import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
 import { Input } from '@shadcnstack/react/components/input';
 import { Switch } from '@shadcnstack/react/components/switch';
 import { CircleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { FormSheet } from '@/components/patterns/FormSheet';
 import { useI18n } from '@/i18n/i18n';
@@ -13,8 +13,9 @@ import { MAX_COUNTRIES_PER_MARKET, OFFER_NAME_MAX_LENGTH } from '../catalog.cons
 import { useCatalogFormat } from '../catalog.format';
 import { marketProblems } from '../catalog.forms';
 import { useCreateMarket, useUpdateMarket } from '../catalog.queries';
-import { countryClashes, splitCountries } from '../catalog.rules';
+import { countryClashes, currencyOptions, splitCountries } from '../catalog.rules';
 import type { CatalogMarket, MarketEditInput } from '../catalog.types';
+import { CodePicker } from '../CodePicker';
 import { CountriesInput } from './CountriesInput';
 
 // A market's sheet, over the markets. A new one: its key and currency (both fixed), its name and
@@ -42,6 +43,7 @@ export function MarketSheet({
   const [countries, setCountries] = useState<string[]>(() => [...(stored?.countries ?? [])]);
   const [typed, setTyped] = useState('');
   const [currency, setCurrency] = useState('');
+  const currencies = useMemo(() => currencyOptions(locale), [locale]);
   const [active, setActive] = useState(stored?.active ?? true);
   const [problems, setProblems] = useState<string[]>([]);
   const [unknownCodes, setUnknownCodes] = useState<string[]>([]);
@@ -185,16 +187,13 @@ export function MarketSheet({
           label={t('marketSheet.currency')}
           description={t('marketSheet.currencyHint')}
         >
-          <Input
+          <CodePicker
             id="market-currency"
-            value={currency}
-            onChange={(event) => setCurrency(event.target.value.toUpperCase())}
-            className="font-mono uppercase"
-            maxLength={3}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="GBP"
-            aria-invalid={invalid('currency')}
+            options={currencies}
+            value={currency || undefined}
+            onChange={setCurrency}
+            placeholder={t('catalogPicker.currency')}
+            invalid={invalid('currency')}
           />
         </FormRow>
       )}

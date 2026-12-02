@@ -1450,7 +1450,7 @@
     "name": "Nom",
     "keyHint": "Elle ne change plus ensuite.",
     "countries": "Pays",
-    "addCountry": "Ajouter un pays (GB, IE…)",
+    "addCountry": "Ajouter un pays…",
     "removeCountry": "Retirer {country}",
     "countriesHint": "Un pays appartient à un seul marché actif.",
     "clash": "{country} est déjà dans {market} ({key}). Retirez-le d’abord de ce marché, ou laissez-le de côté ici.",
@@ -2087,5 +2087,10 @@
     },
     "copy": "Copier",
     "copied": "Copié"
+  },
+  "catalogPicker": {
+    "currency": "Choisir une devise…",
+    "none": "Aucun résultat.",
+    "open": "Ouvrir la liste"
   }
 }
