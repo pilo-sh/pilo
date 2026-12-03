@@ -34,5 +34,141 @@
       "active": "Actifs",
       "inactive": "Inactifs"
     }
+  },
+  "discounts": {
+    "title": "Remises",
+    "lead": "Ce qu’un acheteur économise avec un code promo : un pourcentage ou un montant, une fois, pendant quelques mois ou tant que l’abonnement dure.",
+    "add": "Ajouter une remise",
+    "statusFilter": "Statut des remises",
+    "filters": {
+      "ACTIVE": "Actives",
+      "ARCHIVED": "Archivées",
+      "all": "Toutes"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archivée",
+      "EXPIRED": "Expirée"
+    },
+    "columns": {
+      "discount": "Remise",
+      "products": "S’applique à",
+      "codes": "Codes actifs",
+      "expires": "Expire le",
+      "status": "Statut"
+    },
+    "durations": {
+      "ONCE": "Une fois",
+      "FOREVER": "Pour toujours",
+      "months": "{count} mois | {count} mois"
+    },
+    "allProducts": "Tous les produits",
+    "productCount": "{count} produit | {count} produits",
+    "noLimit": "Sans limite",
+    "noExpiry": "Jamais",
+    "empty": {
+      "title": "Aucune remise pour l’instant",
+      "lead": "Créez une remise, puis donnez-lui un ou plusieurs codes promo que les acheteurs saisissent au paiement.",
+      "filteredTitle": "Aucune remise avec ce statut",
+      "filteredLead": "Choisissez un autre statut pour voir les autres remises."
+    },
+    "edit": "Modifier",
+    "more": "Plus d’actions",
+    "archive": "Archiver la remise",
+    "archivedLead": "Cette remise est archivée : aucun paiement ne la prend plus, et elle ne reçoit plus de nouveau code.",
+    "archiveDialog": {
+      "title": "Archiver cette remise ?",
+      "lead": "« {name} » et ses codes ne s’appliquent plus aux nouveaux paiements. Les abonnements qui l’ont déjà la gardent. Une remise archivée ne peut pas être rétablie.",
+      "submit": "Archiver"
+    },
+    "appliesTo": "S’applique à",
+    "appliesToAll": "Tous les produits du catalogue, y compris ceux ajoutés plus tard.",
+    "unknownProduct": "Un produit qui n’est plus au catalogue",
+    "details": {
+      "title": "Détails",
+      "id": "ID de la remise",
+      "value": "Valeur",
+      "duration": "Durée",
+      "maxRedemptions": "Limite",
+      "expires": "Expire le",
+      "created": "Créée le",
+      "archived": "Archivée le"
+    },
+    "codes": {
+      "title": "Codes promo",
+      "lead": "Ce que les acheteurs saisissent au paiement. Chaque code a sa propre limite et sa propre expiration, dans celles de la remise.",
+      "add": "Ajouter un code",
+      "more": "Actions pour {code}",
+      "edit": "Modifier",
+      "archive": "Archiver le code",
+      "columns": {
+        "code": "Code",
+        "maxRedemptions": "Limite",
+        "expires": "Expire le",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "emptyTitle": "Aucun code promo pour l’instant",
+      "emptyLead": "Ajoutez un code pour que les acheteurs puissent utiliser cette remise.",
+      "emptyArchived": "Cette remise a été archivée sans code.",
+      "archiveDialog": {
+        "title": "Archiver ce code ?",
+        "lead": "Aucun nouveau paiement ne prend plus « {code} ». Son texte reste pris : il ne peut pas servir à un autre code.",
+        "submit": "Archiver"
+      }
+    }
+  },
+  "discountSheet": {
+    "newTitle": "Ajouter une remise",
+    "newLead": "Sa valeur et sa durée sont fixées à la création ; son nom, ses produits, sa limite et son expiration peuvent changer.",
+    "editLead": "{value} · {duration}. La valeur et la durée ne changent jamais.",
+    "create": "Ajouter la remise",
+    "save": "Enregistrer",
+    "name": "Nom",
+    "nameHint": "Visible des admins seulement. Les acheteurs voient le code qu’ils saisissent.",
+    "namePlaceholder": "Offre de lancement",
+    "kind": "Type",
+    "kinds": {
+      "percent": "Pourcentage",
+      "amount": "Montant fixe"
+    },
+    "percent": "Pourcentage de remise",
+    "percentHint": "De 1 à 100.",
+    "amount": "Montant de la remise",
+    "currency": "Devise",
+    "duration": "Durée",
+    "durations": {
+      "ONCE": "Une fois",
+      "REPEATING": "Plusieurs mois",
+      "FOREVER": "Pour toujours"
+    },
+    "durationHints": {
+      "ONCE": "S’applique au premier paiement seulement.",
+      "REPEATING": "S’applique à chaque paiement pendant le nombre de mois ci-dessous.",
+      "FOREVER": "S’applique à chaque paiement tant que l’abonnement dure."
+    },
+    "months": "Nombre de mois",
+    "products": "Produits",
+    "allProducts": "Tous les produits",
+    "allProductsHint": "Désactivez pour choisir les produits auxquels cette remise s’applique.",
+    "productsRequired": "Choisissez au moins un produit, ou appliquez-la à tous les produits.",
+    "productsUnknown": "Un de ces produits n’est plus au catalogue. Choisissez à nouveau.",
+    "maxRedemptions": "Limite",
+    "maxRedemptionsHint": "Nombre de paiements où elle peut servir, tous codes confondus.",
+    "expiresOn": "Expire le",
+    "expiresOnHint": "Aucun nouveau paiement ne la prend après ce jour.",
+    "optional": " (facultatif)"
+  },
+  "codeSheet": {
+    "newTitle": "Ajouter un code promo",
+    "newLead": "Un code pour « {name} ».",
+    "editLead": "Un code pour « {name} ». Son texte ne change jamais.",
+    "create": "Ajouter le code",
+    "save": "Enregistrer",
+    "code": "Code",
+    "codeHint": "3 à 40 lettres, chiffres, - ou _. Unique dans l’instance, majuscules ou non.",
+    "generate": "Proposer",
+    "maxRedemptionsHint": "Nombre de paiements où ce code peut servir.",
+    "expiresOnHint": "Aucun nouveau paiement ne prend ce code après ce jour."
   }
 }

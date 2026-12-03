@@ -44,6 +44,7 @@
       "products": "Produits",
       "groups": "Groupes",
       "markets": "Marchés",
+      "discounts": "Remises",
       "catalogSettings": "Catalogue",
       "meters": "Compteurs",
       "sources": "Sources",
@@ -270,7 +271,12 @@
     "webhookEndpointsLimit": "Cette instance a déjà 20 endpoints, le maximum. Supprimez-en un avant d'en ajouter un autre.",
     "webhookEndpointDisabled": "Cet endpoint est désactivé : activez-le avant de lui renvoyer des événements.",
     "webhookDeliveryNotFound": "Cette livraison n’existe plus : les livraisons sont conservées 30 jours.",
-    "webhookDeliveryPending": "Cette livraison est encore en cours de tentatives : elle pourra être renvoyée ensuite."
+    "webhookDeliveryPending": "Cette livraison est encore en cours de tentatives : elle pourra être renvoyée ensuite.",
+    "discountNotFound": "Cette remise n’existe plus.",
+    "discountArchived": "Cette remise est archivée : elle ne peut plus changer ni recevoir de nouveau code.",
+    "promotionCodeNotFound": "Ce code promo n’existe plus.",
+    "promotionCodeArchived": "Ce code promo est archivé : il ne peut plus changer.",
+    "promotionCodeTaken": "Ce code est déjà pris, majuscules ou non (un code archivé garde le sien). Choisissez-en un autre."
   },
   "auth": {
     "rule": "12 caractères au moins"
