@@ -10,7 +10,9 @@ import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
 import {
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_OFFERS,
   BILLING_CATALOG_PRODUCTS,
+  CHECKOUT_LINK_REPOSITORY,
   DISCOUNT_REPOSITORY,
   BILLING_CATALOG_SALES,
   BILLING_CUSTOMER_DIRECTORY,
@@ -37,9 +39,15 @@ import type {
   PriceMappingRepository,
   ProviderConfigurationRepository,
   WebhookEventRepository,
+  CatalogOffers,
   CatalogProducts,
+  CheckoutLinkRepository,
   DiscountRepository,
 } from './application/billing.types.js';
+import { CheckoutLinks } from './application/checkout-links.js';
+import { ResolveCheckoutLink } from './application/resolve-checkout-link.js';
+import { CheckoutLinksAdminController } from './presentation/http/checkout-links-admin.controller.js';
+import { CheckoutLinksController } from './presentation/http/checkout-links.controller.js';
 import { BillingAccess } from './application/billing-access.js';
 import { CancelBillingSubscription } from './application/cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from './application/change-subscription-plan.js';
@@ -88,6 +96,8 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
     BillingSubscriptionsController,
     BillingPortalController,
     DiscountsAdminController,
+    CheckoutLinksAdminController,
+    CheckoutLinksController,
   ],
   providers: [
     ...billingInfrastructureProviders(),
@@ -279,6 +289,30 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
       useFactory: (discounts: DiscountRepository, products: CatalogProducts) =>
         new Discounts(discounts, products),
       inject: [DISCOUNT_REPOSITORY, BILLING_CATALOG_PRODUCTS],
+    },
+    {
+      provide: CheckoutLinks,
+      useFactory: (
+        links: CheckoutLinkRepository,
+        discounts: DiscountRepository,
+        offers: CatalogOffers,
+        settings: BillingSettingsRepository,
+      ) => new CheckoutLinks({ links, discounts, offers, settings }),
+      inject: [
+        CHECKOUT_LINK_REPOSITORY,
+        DISCOUNT_REPOSITORY,
+        BILLING_CATALOG_OFFERS,
+        BILLING_SETTINGS_REPOSITORY,
+      ],
+    },
+    {
+      provide: ResolveCheckoutLink,
+      useFactory: (
+        links: CheckoutLinkRepository,
+        discounts: DiscountRepository,
+        offers: CatalogOffers,
+      ) => new ResolveCheckoutLink({ links, discounts, offers }),
+      inject: [CHECKOUT_LINK_REPOSITORY, DISCOUNT_REPOSITORY, BILLING_CATALOG_OFFERS],
     },
     {
       provide: ListPriceMappings,

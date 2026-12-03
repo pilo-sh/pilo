@@ -4,6 +4,8 @@ import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSettings } from '../domain/billing-settings.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
 import { Checkout } from '../domain/checkout.js';
+import { CheckoutLink } from '../domain/checkout-link.js';
+import type { CheckoutLinkState } from '../domain/billing.types.js';
 import type {
   BillingProviderName,
   BillingSettingsState,
@@ -48,6 +50,9 @@ import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import type {
+  CatalogOffer,
+  CatalogOffers,
+  CheckoutLinkRepository,
   BillingProvider,
   BillingProvidersRegistry,
   CheckoutSalesCriteria,
@@ -1041,5 +1046,41 @@ export class InMemoryCatalogProducts implements CatalogProducts {
 
   async existing(productIds: string[]) {
     return productIds.filter((id) => this.ids.has(id));
+  }
+}
+
+export class InMemoryCheckoutLinks implements CheckoutLinkRepository {
+  readonly rows = new Map<string, CheckoutLinkState>();
+
+  async list() {
+    return [...this.rows.values()]
+      .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((state) => CheckoutLink.restore(state));
+  }
+
+  async find(id: string) {
+    const state = this.rows.get(id);
+    return state ? CheckoutLink.restore(state) : null;
+  }
+
+  async findByToken(token: string) {
+    const state = [...this.rows.values()].find((row) => row.token === token);
+    return state ? CheckoutLink.restore(state) : null;
+  }
+
+  async insert(link: CheckoutLink) {
+    this.rows.set(link.id, link.toState());
+  }
+
+  async save(link: CheckoutLink) {
+    this.rows.set(link.id, link.toState());
+  }
+}
+
+export class InMemoryCatalogOffers implements CatalogOffers {
+  readonly offers = new Map<string, CatalogOffer>();
+
+  async describe(priceId: string) {
+    return this.offers.get(priceId) ?? null;
   }
 }

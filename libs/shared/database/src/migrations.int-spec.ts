@@ -38,6 +38,7 @@ describe('runMigrations', () => {
       'auth_verifications',
       'authentication_attempts',
       'auto_created_organizations',
+      'billing_checkout_links',
       'billing_checkouts',
       'billing_coupon_mappings',
       'billing_customers',
