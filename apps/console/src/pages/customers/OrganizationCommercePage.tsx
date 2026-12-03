@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { BrandMark } from '@/components/patterns/BrandMark';
 import { Section } from '@/components/patterns/Page';
+import { SubscriptionDiscountNote } from './SubscriptionDiscountNote';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { QueryState } from '@/components/patterns/QueryState';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
@@ -144,7 +145,12 @@ function CommerceContent({
     {
       id: 'price',
       header: t('organizationCommerce.columns.price'),
-      cell: (one) => <span className="whitespace-nowrap">{priceLabel(t, locale, one.price)}</span>,
+      cell: (one) => (
+        <div className="flex flex-col items-end gap-0.5">
+          <span className="whitespace-nowrap">{priceLabel(t, locale, one.price)}</span>
+          <SubscriptionDiscountNote discount={one.discount} />
+        </div>
+      ),
       numeric: true,
     },
     {

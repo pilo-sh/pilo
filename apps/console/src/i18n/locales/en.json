@@ -2109,5 +2109,11 @@
     "currency": "Choose a currency…",
     "none": "No match.",
     "open": "Open the list"
+  },
+  "subscriptionDiscount": {
+    "value": "−{value}",
+    "until": "until {date}",
+    "forever": "forever",
+    "over": "discount over"
   }
 }

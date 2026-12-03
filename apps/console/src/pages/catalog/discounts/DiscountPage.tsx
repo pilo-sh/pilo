@@ -24,7 +24,7 @@ import { useCan } from '@/lib/roles';
 import { ObjectTile } from '../CatalogParts';
 import { useProducts } from '../catalog.queries';
 import { DiscountSheet } from './DiscountSheet';
-import { DiscountStatusBadge, useDiscountLabels } from './DiscountParts';
+import { DiscountStatusBadge, RedemptionsCell, useDiscountLabels } from './DiscountParts';
 import { PromotionCodeSheet } from './PromotionCodeSheet';
 import { useArchiveDiscount, useArchivePromotionCode, useDiscount } from './discounts.queries';
 import type { Discount, DiscountSheet as SheetName, PromotionCode } from './discounts.types';
@@ -108,9 +108,15 @@ function DiscountView({
     { id: 'value', label: t('discounts.details.value'), value: labels.value(discount) },
     { id: 'duration', label: t('discounts.details.duration'), value: labels.duration(discount) },
     {
-      id: 'max',
-      label: t('discounts.details.maxRedemptions'),
-      value: labels.limit(discount.maxRedemptions),
+      id: 'redemptions',
+      label: t('discounts.details.redemptions'),
+      value: (
+        <RedemptionsCell
+          redemptions={discount.redemptions}
+          max={discount.maxRedemptions}
+          align="start"
+        />
+      ),
     },
     {
       id: 'expires',
@@ -154,14 +160,10 @@ function DiscountView({
       ),
     },
     {
-      id: 'max',
-      header: t('discounts.codes.columns.maxRedemptions'),
-      className: 'hidden sm:table-cell',
-      cell: (one) => (
-        <span className="text-foreground-secondary tabular-nums">
-          {labels.limit(one.maxRedemptions)}
-        </span>
-      ),
+      id: 'redemptions',
+      header: t('discounts.codes.columns.redemptions'),
+      numeric: true,
+      cell: (one) => <RedemptionsCell redemptions={one.redemptions} max={one.maxRedemptions} />,
     },
     {
       id: 'expires',

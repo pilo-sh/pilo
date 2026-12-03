@@ -156,6 +156,19 @@ export interface CustomerSubscription {
   mrr: { currency: string; amount: number } | null;
   // The payment provider of a BILLING subscription ('stripe'), else null.
   provider: string | null;
+  discount: SubscriptionDiscount | null;
+}
+
+// The discount a subscription carries (ADR-017): its value, the code typed at checkout, and when
+// it ends (null: forever). `active`: it applies to the current period.
+export interface SubscriptionDiscount {
+  discountId: string;
+  promotionCode: string | null;
+  percentOff: number | null;
+  amountOff: number | null;
+  currency: string | null;
+  endsAt: string | null;
+  active: boolean;
 }
 
 export type PurchaseStatus = 'completed' | 'refunded';
