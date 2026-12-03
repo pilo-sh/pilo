@@ -21,7 +21,7 @@ import { GetProduct } from '../../application/get-product.js';
 import { ListProducts } from '../../application/list-products.js';
 import { MigrateRevision } from '../../application/migrate-revision.js';
 import { PublishRevision } from '../../application/publish-revision.js';
-import { SetPriceActive } from '../../application/set-price-active.js';
+import { UpdatePrice } from '../../application/update-price.js';
 import { UpdateCatalogSettings } from '../../application/update-catalog-settings.js';
 import { UpdateProduct } from '../../application/update-product.js';
 import { PRODUCT_KEY_EXAMPLE, PRICE_ID_EXAMPLE } from './catalog.constants.js';
@@ -51,8 +51,8 @@ import {
   PUBLISH_REVISION_OPENAPI,
   publishRevisionSchema,
   REVISION_RESPONSE_OPENAPI,
-  SET_PRICE_ACTIVE_OPENAPI,
-  setPriceActiveSchema,
+  UPDATE_PRICE_OPENAPI,
+  updatePriceSchema,
   UPDATE_PRODUCT_OPENAPI,
   updateProductSchema,
 } from './catalog.schemas.js';
@@ -67,7 +67,7 @@ import type {
   PriceResponse,
   PublishRevisionBody,
   RevisionResponse,
-  SetPriceActiveBody,
+  UpdatePriceBody,
   UpdateProductBody,
 } from './catalog.types.js';
 
@@ -84,7 +84,7 @@ export class CatalogAdminController {
     @Inject(PublishRevision) private readonly publishRevision: PublishRevision,
     @Inject(MigrateRevision) private readonly migrateRevision: MigrateRevision,
     @Inject(AddPrice) private readonly addPrice: AddPrice,
-    @Inject(SetPriceActive) private readonly setPriceActive: SetPriceActive,
+    @Inject(UpdatePrice) private readonly updatePrice: UpdatePrice,
     @Inject(GetCatalogSettings) private readonly getSettings: GetCatalogSettings,
     @Inject(UpdateCatalogSettings) private readonly updateSettings: UpdateCatalogSettings,
   ) {}
@@ -231,18 +231,21 @@ export class CatalogAdminController {
   }
 
   @Patch('prices/:id')
-  @ApiOperation({ summary: 'Product or withdraw a price (existing subscriptions keep it)' })
+  @ApiOperation({
+    summary: 'Offer or withdraw a price, or replace its metadata',
+    description: 'Existing subscriptions keep a withdrawn price. The amount never changes.',
+  })
   @ApiParam({ name: 'id', type: String, example: PRICE_ID_EXAMPLE })
-  @ApiBody({ schema: SET_PRICE_ACTIVE_OPENAPI })
+  @ApiBody({ schema: UPDATE_PRICE_OPENAPI })
   @ApiResponse({ status: 200, schema: PRICE_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 404)
   async setActive(
     @Param('id') priceId: string,
-    @Body(new ZodValidationPipe(setPriceActiveSchema)) body: SetPriceActiveBody,
+    @Body(new ZodValidationPipe(updatePriceSchema)) body: UpdatePriceBody,
   ): Promise<PriceResponse> {
     assertId('price', priceId);
     try {
-      return toPriceResponse(await this.setPriceActive.execute({ priceId, ...body }));
+      return toPriceResponse(await this.updatePrice.execute({ priceId, ...body }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }

@@ -63,6 +63,8 @@ export interface ProductState {
   groupId: string | null;
   currentRevision: number;
   active: boolean;
+  // The SaaS's own data, returned as is (#239).
+  metadata: Metadata;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -87,6 +89,7 @@ export interface PriceState {
   interval: PriceInterval | null;
   intervalCount: number;
   active: boolean;
+  metadata: Metadata;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -247,3 +250,6 @@ export interface CatalogEvent {
   data: Record<string, unknown>;
   occurredAt: Date;
 }
+
+// String keys and values only; limits in catalog.constants (#239).
+export type Metadata = Record<string, string>;

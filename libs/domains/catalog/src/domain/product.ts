@@ -1,6 +1,7 @@
 import { PRODUCT_KEY_PATTERN, PRODUCT_NAME_MAX_LENGTH } from './catalog.constants.js';
-import type { ProductKind, ProductState } from './catalog.types.js';
+import type { Metadata, ProductKind, ProductState } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
+import { assertMetadata } from './metadata.js';
 
 function normalizeName(name: string): string {
   const trimmed = name.trim();
@@ -23,6 +24,7 @@ export class Product {
     name: string;
     kind: ProductKind;
     groupId: string | null;
+    metadata?: Metadata;
     now: Date;
   }): Product {
     if (!PRODUCT_KEY_PATTERN.test(input.key)) {
@@ -38,6 +40,7 @@ export class Product {
       groupId: input.groupId,
       currentRevision: 1,
       active: true,
+      metadata: assertMetadata(input.metadata ?? {}),
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -47,11 +50,13 @@ export class Product {
     return new Product({ ...state });
   }
 
-  change(input: { name?: string; active?: boolean }, now: Date): void {
+  // Metadata given replaces the whole map.
+  change(input: { name?: string; active?: boolean; metadata?: Metadata }, now: Date): void {
     this.state = {
       ...this.state,
       name: input.name === undefined ? this.state.name : normalizeName(input.name),
       active: input.active ?? this.state.active,
+      metadata: input.metadata === undefined ? this.state.metadata : assertMetadata(input.metadata),
       updatedAt: now,
     };
   }

@@ -26,6 +26,7 @@ import type {
   AllocationDefinition,
   EntitlementGrant,
   SubscriptionManagement,
+  Metadata,
 } from '../domain/catalog.types.js';
 import {
   CATALOG_CONSTRAINTS,
@@ -100,6 +101,7 @@ export const catalogProducts = pgTable(
     groupId: text('group_id'),
     currentRevision: integer('current_revision').notNull(),
     active: boolean('active').notNull(),
+    metadata: jsonb('metadata').$type<Metadata>().notNull().default({}),
     ...timestamps,
   },
   (table) => [
@@ -145,6 +147,7 @@ export const catalogPrices = pgTable(
     interval: text('interval'),
     intervalCount: integer('interval_count').notNull(),
     active: boolean('active').notNull(),
+    metadata: jsonb('metadata').$type<Metadata>().notNull().default({}),
     ...timestamps,
   },
   (table) => [

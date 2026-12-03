@@ -14,6 +14,9 @@ import {
   MAX_ALLOCATIONS_PER_REVISION,
   MAX_HIGHLIGHTS,
   MAX_ENTITLEMENTS_PER_REVISION,
+  METADATA_KEY_PATTERN,
+  METADATA_KEYS_MAX,
+  METADATA_VALUE_MAX_LENGTH,
   PRODUCT_KINDS,
   PRODUCT_NAME_MAX_LENGTH,
   PRICE_INTERVALS,
@@ -72,6 +75,20 @@ const revisionContentSchema = {
   allocations: z.array(allocationSchema).max(MAX_ALLOCATIONS_PER_REVISION).default([]),
 };
 
+const metadataSchema = z
+  .record(z.string().regex(METADATA_KEY_PATTERN), z.string().max(METADATA_VALUE_MAX_LENGTH))
+  .refine((metadata) => Object.keys(metadata).length <= METADATA_KEYS_MAX, {
+    message: `metadata holds at most ${METADATA_KEYS_MAX} keys`,
+  })
+  .meta({
+    description:
+      'Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.',
+    example: { icon: 'rocket', cmsId: '4821' },
+  });
+const metadataResponseSchema = z
+  .record(z.string(), z.string())
+  .meta({ description: 'Your own key-value pairs, as you set them.' });
+
 export const createProductSchema = z.strictObject({
   key: z.string().min(1).max(50).meta({ example: PRODUCT_KEY_EXAMPLE }),
   kind: z.enum(PRODUCT_KINDS).meta({
@@ -83,6 +100,7 @@ export const createProductSchema = z.strictObject({
     example: 'Pro',
   }),
   groupKey: z.string().min(1).nullable().optional().meta({ example: GROUP_KEY_EXAMPLE }),
+  metadata: metadataSchema.optional(),
   ...revisionContentSchema,
 });
 
@@ -99,9 +117,10 @@ export const updateProductSchema = z
       .nullable()
       .optional()
       .meta({ description: 'Products never sold only.' }),
+    metadata: metadataSchema.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
-    message: 'name, active or groupKey is required',
+    message: 'name, active, groupKey or metadata is required',
   });
 
 export const publishRevisionSchema = z.strictObject(revisionContentSchema);
@@ -135,9 +154,18 @@ export const addPriceSchema = z.strictObject({
     .optional()
     .meta({ description: 'Recurring prices only.' }),
   intervalCount: z.number().int().positive().optional().meta({ example: 1 }),
+  metadata: metadataSchema.optional(),
 });
 
-export const setPriceActiveSchema = z.strictObject({ active: z.boolean() });
+export const updatePriceSchema = z
+  .strictObject({
+    active: z
+      .boolean()
+      .optional()
+      .meta({ description: 'false: withdrawn; existing subscriptions keep it.' }),
+    metadata: metadataSchema.optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { message: 'active or metadata is required' });
 
 export const catalogSettingsSchema = z
   .strictObject({
@@ -260,6 +288,7 @@ const priceResponseSchema = z.object({
   interval: z.enum(PRICE_INTERVALS).nullable(),
   intervalCount: z.number().int(),
   active: z.boolean(),
+  metadata: metadataResponseSchema,
   createdAt: z.iso.datetime(),
 });
 
@@ -303,6 +332,7 @@ export const productResponseSchema = z.object({
   group: z.string().nullable().meta({ description: 'Group key.' }),
   active: z.boolean(),
   currentRevision: z.number().int().meta({ description: 'Revision offered to new customers.' }),
+  metadata: metadataResponseSchema,
   revisions: z.array(revisionResponseSchema),
   prices: z.array(priceResponseSchema),
   createdAt: z.iso.datetime(),
@@ -356,6 +386,7 @@ export const catalogEntrySchema = z.object({
   highlights: z.array(z.string()),
   entitlements: revisionResponseSchema.shape.entitlements,
   allocations: revisionResponseSchema.shape.allocations,
+  metadata: metadataResponseSchema,
   prices: z
     .array(priceResponseSchema)
     .meta({ description: 'One per cadence, resolved for the market.' }),
@@ -603,7 +634,7 @@ export const UPDATE_PRODUCT_OPENAPI = toOpenApiSchema(updateProductSchema, 'inpu
 export const PUBLISH_REVISION_OPENAPI = toOpenApiSchema(publishRevisionSchema, 'input');
 export const MIGRATE_REVISION_OPENAPI = toOpenApiSchema(migrateRevisionSchema, 'input');
 export const ADD_PRICE_OPENAPI = toOpenApiSchema(addPriceSchema, 'input');
-export const SET_PRICE_ACTIVE_OPENAPI = toOpenApiSchema(setPriceActiveSchema, 'input');
+export const UPDATE_PRICE_OPENAPI = toOpenApiSchema(updatePriceSchema, 'input');
 export const CATALOG_SETTINGS_OPENAPI = toOpenApiSchema(catalogSettingsSchema, 'input');
 export const SUBSCRIBE_OPENAPI = toOpenApiSchema(subscribeSchema, 'input');
 export const CHANGE_SUBSCRIPTION_OPENAPI = toOpenApiSchema(changeSubscriptionSchema, 'input');

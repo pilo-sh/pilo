@@ -27,7 +27,11 @@ export class PostgresPriceRepository implements PriceRepository {
   }
 
   async save(price: Price): Promise<void> {
-    const { id, active, updatedAt } = price.toState();
-    await this.db.update(catalogPrices).set({ active, updatedAt }).where(eq(catalogPrices.id, id));
+    // Only what may change: the amount and the cadence never do.
+    const { id, active, metadata, updatedAt } = price.toState();
+    await this.db
+      .update(catalogPrices)
+      .set({ active, metadata, updatedAt })
+      .where(eq(catalogPrices.id, id));
   }
 }

@@ -29527,6 +29527,22 @@
                       }
                     ]
                   },
+                  "metadata": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "example": {
+                      "icon": "rocket",
+                      "cmsId": "4821"
+                    }
+                  },
                   "entitlements": {
                     "default": [],
                     "maxItems": 100,
@@ -29704,6 +29720,16 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
                       "description": "Revision offered to new customers."
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Your own key-value pairs, as you set them."
                     },
                     "revisions": {
                       "type": "array",
@@ -29938,6 +29964,16 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "metadata": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Your own key-value pairs, as you set them."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -29953,6 +29989,7 @@
                           "interval",
                           "intervalCount",
                           "active",
+                          "metadata",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -29977,6 +30014,7 @@
                     "group",
                     "active",
                     "currentRevision",
+                    "metadata",
                     "revisions",
                     "prices",
                     "createdAt",
@@ -30201,6 +30239,16 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991,
                             "description": "Revision offered to new customers."
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Your own key-value pairs, as you set them."
                           },
                           "revisions": {
                             "type": "array",
@@ -30435,6 +30483,16 @@
                                 "active": {
                                   "type": "boolean"
                                 },
+                                "metadata": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "description": "Your own key-value pairs, as you set them."
+                                },
                                 "createdAt": {
                                   "type": "string",
                                   "format": "date-time",
@@ -30450,6 +30508,7 @@
                                 "interval",
                                 "intervalCount",
                                 "active",
+                                "metadata",
                                 "createdAt"
                               ],
                               "additionalProperties": false
@@ -30474,6 +30533,7 @@
                           "group",
                           "active",
                           "currentRevision",
+                          "metadata",
                           "revisions",
                           "prices",
                           "createdAt",
@@ -30636,6 +30696,16 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
                       "description": "Revision offered to new customers."
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Your own key-value pairs, as you set them."
                     },
                     "revisions": {
                       "type": "array",
@@ -30870,6 +30940,16 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "metadata": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Your own key-value pairs, as you set them."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -30885,6 +30965,7 @@
                           "interval",
                           "intervalCount",
                           "active",
+                          "metadata",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -30909,6 +30990,7 @@
                     "group",
                     "active",
                     "currentRevision",
+                    "metadata",
                     "revisions",
                     "prices",
                     "createdAt",
@@ -31086,6 +31168,22 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "example": {
+                      "icon": "rocket",
+                      "cmsId": "4821"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -31134,6 +31232,16 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
                       "description": "Revision offered to new customers."
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Your own key-value pairs, as you set them."
                     },
                     "revisions": {
                       "type": "array",
@@ -31368,6 +31476,16 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "metadata": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Your own key-value pairs, as you set them."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -31383,6 +31501,7 @@
                           "interval",
                           "intervalCount",
                           "active",
+                          "metadata",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -31407,6 +31526,7 @@
                     "group",
                     "active",
                     "currentRevision",
+                    "metadata",
                     "revisions",
                     "prices",
                     "createdAt",
@@ -32600,6 +32720,22 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "example": {
+                      "icon": "rocket",
+                      "cmsId": "4821"
+                    }
                   }
                 },
                 "required": [
@@ -32668,6 +32804,16 @@
                     "active": {
                       "type": "boolean"
                     },
+                    "metadata": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Your own key-value pairs, as you set them."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -32683,6 +32829,7 @@
                     "interval",
                     "intervalCount",
                     "active",
+                    "metadata",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -32858,6 +33005,7 @@
     },
     "/v1/admin/catalog/prices/{id}": {
       "patch": {
+        "description": "Existing subscriptions keep a withdrawn price. The amount never changes.",
         "operationId": "CatalogAdminController_setActive",
         "parameters": [
           {
@@ -32878,12 +33026,26 @@
                 "type": "object",
                 "properties": {
                   "active": {
+                    "description": "false: withdrawn; existing subscriptions keep it.",
                     "type": "boolean"
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "example": {
+                      "icon": "rocket",
+                      "cmsId": "4821"
+                    }
                   }
                 },
-                "required": [
-                  "active"
-                ],
                 "additionalProperties": false
               }
             }
@@ -32945,6 +33107,16 @@
                     "active": {
                       "type": "boolean"
                     },
+                    "metadata": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Your own key-value pairs, as you set them."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -32960,6 +33132,7 @@
                     "interval",
                     "intervalCount",
                     "active",
+                    "metadata",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -33127,7 +33300,7 @@
             ]
           }
         ],
-        "summary": "Product or withdraw a price (existing subscriptions keep it)",
+        "summary": "Offer or withdraw a price, or replace its metadata",
         "tags": [
           "Admin · Catalog"
         ]
@@ -35848,6 +36021,16 @@
                               "active": {
                                 "type": "boolean"
                               },
+                              "metadata": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Your own key-value pairs, as you set them."
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -35863,6 +36046,7 @@
                               "interval",
                               "intervalCount",
                               "active",
+                              "metadata",
                               "createdAt"
                             ],
                             "additionalProperties": false
@@ -35999,6 +36183,16 @@
                                       "active": {
                                         "type": "boolean"
                                       },
+                                      "metadata": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "description": "Your own key-value pairs, as you set them."
+                                      },
                                       "createdAt": {
                                         "type": "string",
                                         "format": "date-time",
@@ -36014,6 +36208,7 @@
                                       "interval",
                                       "intervalCount",
                                       "active",
+                                      "metadata",
                                       "createdAt"
                                     ],
                                     "additionalProperties": false
@@ -36297,6 +36492,16 @@
                               "active": {
                                 "type": "boolean"
                               },
+                              "metadata": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Your own key-value pairs, as you set them."
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -36312,6 +36517,7 @@
                               "interval",
                               "intervalCount",
                               "active",
+                              "metadata",
                               "createdAt"
                             ],
                             "additionalProperties": false
@@ -36737,6 +36943,16 @@
                         "active": {
                           "type": "boolean"
                         },
+                        "metadata": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "Your own key-value pairs, as you set them."
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -36752,6 +36968,7 @@
                         "interval",
                         "intervalCount",
                         "active",
+                        "metadata",
                         "createdAt"
                       ],
                       "additionalProperties": false
@@ -36888,6 +37105,16 @@
                                 "active": {
                                   "type": "boolean"
                                 },
+                                "metadata": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "description": "Your own key-value pairs, as you set them."
+                                },
                                 "createdAt": {
                                   "type": "string",
                                   "format": "date-time",
@@ -36903,6 +37130,7 @@
                                 "interval",
                                 "intervalCount",
                                 "active",
+                                "metadata",
                                 "createdAt"
                               ],
                               "additionalProperties": false
@@ -37327,6 +37555,16 @@
                         "active": {
                           "type": "boolean"
                         },
+                        "metadata": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "Your own key-value pairs, as you set them."
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -37342,6 +37580,7 @@
                         "interval",
                         "intervalCount",
                         "active",
+                        "metadata",
                         "createdAt"
                       ],
                       "additionalProperties": false
@@ -37478,6 +37717,16 @@
                                 "active": {
                                   "type": "boolean"
                                 },
+                                "metadata": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "description": "Your own key-value pairs, as you set them."
+                                },
                                 "createdAt": {
                                   "type": "string",
                                   "format": "date-time",
@@ -37493,6 +37742,7 @@
                                 "interval",
                                 "intervalCount",
                                 "active",
+                                "metadata",
                                 "createdAt"
                               ],
                               "additionalProperties": false
@@ -37903,6 +38153,16 @@
                         "active": {
                           "type": "boolean"
                         },
+                        "metadata": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "Your own key-value pairs, as you set them."
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -37918,6 +38178,7 @@
                         "interval",
                         "intervalCount",
                         "active",
+                        "metadata",
                         "createdAt"
                       ],
                       "additionalProperties": false
@@ -38054,6 +38315,16 @@
                                 "active": {
                                   "type": "boolean"
                                 },
+                                "metadata": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "description": "Your own key-value pairs, as you set them."
+                                },
                                 "createdAt": {
                                   "type": "string",
                                   "format": "date-time",
@@ -38069,6 +38340,7 @@
                                 "interval",
                                 "intervalCount",
                                 "active",
+                                "metadata",
                                 "createdAt"
                               ],
                               "additionalProperties": false
@@ -38492,6 +38764,16 @@
                         "active": {
                           "type": "boolean"
                         },
+                        "metadata": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "Your own key-value pairs, as you set them."
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -38507,6 +38789,7 @@
                         "interval",
                         "intervalCount",
                         "active",
+                        "metadata",
                         "createdAt"
                       ],
                       "additionalProperties": false
@@ -38842,6 +39125,16 @@
                         "active": {
                           "type": "boolean"
                         },
+                        "metadata": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "Your own key-value pairs, as you set them."
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -38857,6 +39150,7 @@
                         "interval",
                         "intervalCount",
                         "active",
+                        "metadata",
                         "createdAt"
                       ],
                       "additionalProperties": false
@@ -39243,6 +39537,16 @@
                               "active": {
                                 "type": "boolean"
                               },
+                              "metadata": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Your own key-value pairs, as you set them."
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -39258,6 +39562,7 @@
                               "interval",
                               "intervalCount",
                               "active",
+                              "metadata",
                               "createdAt"
                             ],
                             "additionalProperties": false
@@ -39386,6 +39691,16 @@
                                       "active": {
                                         "type": "boolean"
                                       },
+                                      "metadata": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "description": "Your own key-value pairs, as you set them."
+                                      },
                                       "createdAt": {
                                         "type": "string",
                                         "format": "date-time",
@@ -39401,6 +39716,7 @@
                                       "interval",
                                       "intervalCount",
                                       "active",
+                                      "metadata",
                                       "createdAt"
                                     ],
                                     "additionalProperties": false
@@ -39975,6 +40291,16 @@
                               "active": {
                                 "type": "boolean"
                               },
+                              "metadata": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Your own key-value pairs, as you set them."
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -39990,6 +40316,7 @@
                               "interval",
                               "intervalCount",
                               "active",
+                              "metadata",
                               "createdAt"
                             ],
                             "additionalProperties": false
@@ -40480,6 +40807,16 @@
                               "additionalProperties": false
                             }
                           },
+                          "metadata": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Your own key-value pairs, as you set them."
+                          },
                           "prices": {
                             "type": "array",
                             "items": {
@@ -40533,6 +40870,16 @@
                                 "active": {
                                   "type": "boolean"
                                 },
+                                "metadata": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "description": "Your own key-value pairs, as you set them."
+                                },
                                 "createdAt": {
                                   "type": "string",
                                   "format": "date-time",
@@ -40548,6 +40895,7 @@
                                 "interval",
                                 "intervalCount",
                                 "active",
+                                "metadata",
                                 "createdAt"
                               ],
                               "additionalProperties": false
@@ -40567,6 +40915,7 @@
                           "highlights",
                           "entitlements",
                           "allocations",
+                          "metadata",
                           "prices"
                         ],
                         "additionalProperties": false
@@ -40971,6 +41320,16 @@
                         "additionalProperties": false
                       }
                     },
+                    "metadata": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Your own key-value pairs, as you set them."
+                    },
                     "prices": {
                       "type": "array",
                       "items": {
@@ -41024,6 +41383,16 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "metadata": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Your own key-value pairs, as you set them."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -41039,6 +41408,7 @@
                           "interval",
                           "intervalCount",
                           "active",
+                          "metadata",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -41058,6 +41428,7 @@
                     "highlights",
                     "entitlements",
                     "allocations",
+                    "metadata",
                     "prices"
                   ],
                   "additionalProperties": false
@@ -41591,6 +41962,16 @@
                               "active": {
                                 "type": "boolean"
                               },
+                              "metadata": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Your own key-value pairs, as you set them."
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -41606,6 +41987,7 @@
                               "interval",
                               "intervalCount",
                               "active",
+                              "metadata",
                               "createdAt"
                             ],
                             "additionalProperties": false
@@ -41742,6 +42124,16 @@
                                       "active": {
                                         "type": "boolean"
                                       },
+                                      "metadata": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "description": "Your own key-value pairs, as you set them."
+                                      },
                                       "createdAt": {
                                         "type": "string",
                                         "format": "date-time",
@@ -41757,6 +42149,7 @@
                                       "interval",
                                       "intervalCount",
                                       "active",
+                                      "metadata",
                                       "createdAt"
                                     ],
                                     "additionalProperties": false
@@ -42090,6 +42483,16 @@
                               "active": {
                                 "type": "boolean"
                               },
+                              "metadata": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Your own key-value pairs, as you set them."
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -42105,6 +42508,7 @@
                               "interval",
                               "intervalCount",
                               "active",
+                              "metadata",
                               "createdAt"
                             ],
                             "additionalProperties": false

@@ -35,7 +35,7 @@ import { PublishRevision } from './application/publish-revision.js';
 import { PurchaseProduct } from './application/purchase-product.js';
 import { PutProductTranslation } from './application/put-product-translation.js';
 import { RefundPurchase } from './application/refund-purchase.js';
-import { SetPriceActive } from './application/set-price-active.js';
+import { UpdatePrice } from './application/update-price.js';
 import { Subscribe } from './application/subscribe.js';
 import { UpdateCatalogSettings } from './application/update-catalog-settings.js';
 import { UpdateMarket } from './application/update-market.js';
@@ -224,9 +224,9 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [PRODUCT_REPOSITORY, PRICE_REPOSITORY, MARKET_REPOSITORY],
     },
     {
-      provide: SetPriceActive,
+      provide: UpdatePrice,
       useFactory: (prices: PriceRepository, markets: MarketRepository) =>
-        new SetPriceActive(prices, markets),
+        new UpdatePrice(prices, markets),
       inject: [PRICE_REPOSITORY, MARKET_REPOSITORY],
     },
     {

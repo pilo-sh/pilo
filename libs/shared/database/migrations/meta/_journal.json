@@ -302,6 +302,13 @@
       "when": 1796332919043,
       "tag": "0042_billing_checkout_links",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796339241546,
+      "tag": "0043_catalog_metadata",
+      "breakpoints": true
     }
   ]
 }

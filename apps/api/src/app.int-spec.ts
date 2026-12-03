@@ -3403,11 +3403,12 @@ describe('Platform API', () => {
           { key: 'stock.enabled', type: 'boolean', value: true },
         ],
       });
-      await addPrice('invoice-stock', {
+      const monthly = await addPrice('invoice-stock', {
         type: 'recurring',
         amount: 2900,
         currency: 'EUR',
         interval: 'month',
+        metadata: { badge: 'popular' },
       });
       await addPrice('invoice-stock', {
         type: 'recurring',
@@ -3530,6 +3531,35 @@ describe('Platform API', () => {
       ]);
       await http().get('/v1/catalog/products/enterprise?market=US').set(runtime()).expect(404);
       await http().get('/v1/catalog/products?market=XX').set(runtime()).expect(404);
+
+      // The SaaS's own metadata, returned as is (#239).
+      const tagged = await http()
+        .patch('/v1/admin/catalog/products/invoice-stock')
+        .set(admin)
+        .send({ metadata: { icon: 'rocket', 'cms.id': '4821' } })
+        .expect(200);
+      expect(tagged.body.metadata).toEqual({ icon: 'rocket', 'cms.id': '4821' });
+      const bad = await http()
+        .patch('/v1/admin/catalog/products/invoice-stock')
+        .set(admin)
+        .send({ metadata: { icon: 3 } })
+        .expect(400);
+      expect(bad.body.code).toBe('INVALID_REQUEST');
+      const retagged = await http()
+        .patch(`/v1/admin/catalog/prices/${monthly.id}`)
+        .set(admin)
+        .send({ metadata: { badge: 'best value' } })
+        .expect(200);
+      expect(retagged.body).toMatchObject({ active: true, metadata: { badge: 'best value' } });
+      const read = await http()
+        .get('/v1/catalog/products/invoice-stock?market=FR')
+        .set(runtime())
+        .expect(200);
+      expect(read.body.metadata).toEqual({ icon: 'rocket', 'cms.id': '4821' });
+      expect(read.body.prices).toEqual([
+        expect.objectContaining({ id: monthly.id, metadata: { badge: 'best value' } }),
+        expect.objectContaining({ interval: 'year', metadata: {} }),
+      ]);
     });
   });
 
