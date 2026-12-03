@@ -130,9 +130,11 @@ function DeliveryView({
         <SheetDescription className="text-[13px] text-foreground-secondary">
           {delivery.attempts === 0 && delivery.attemptLog.length > 0
             ? t('webhooks.delivery.leadResent')
-            : t('webhooks.delivery.lead', delivery.attempts, {
-                count: formatNumber(locale, delivery.attempts),
-              })}
+            : delivery.attempts === 0 && delivery.status === 'FAILED'
+              ? t('webhooks.delivery.leadNeverTried')
+              : t('webhooks.delivery.lead', delivery.attempts, {
+                  count: formatNumber(locale, delivery.attempts),
+                })}
         </SheetDescription>
       </SheetHeader>
 
@@ -160,7 +162,13 @@ function DeliveryView({
             {t('webhooks.delivery.attempts')}
           </h2>
           {attempts.length === 0 ? (
-            <p className="text-sm text-foreground-secondary">{t('webhooks.delivery.noAttempt')}</p>
+            <p className="text-sm text-foreground-secondary">
+              {t(
+                delivery.status === 'FAILED'
+                  ? 'webhooks.delivery.noAttemptFailed'
+                  : 'webhooks.delivery.noAttempt',
+              )}
+            </p>
           ) : (
             <ol className="flex flex-col divide-y divide-border">
               {attempts.map((attempt, index) => (

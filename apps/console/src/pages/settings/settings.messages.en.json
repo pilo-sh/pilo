@@ -251,8 +251,7 @@
         "UNRESOLVED": "DNS unresolved",
         "TIMEOUT": "Timed out",
         "TLS_FAILED": "TLS failed",
-        "CONNECTION_FAILED": "Connection failed",
-        "ENDPOINT_DISABLED": "Endpoint disabled"
+        "CONNECTION_FAILED": "Connection failed"
       },
       "resendFailed": "Resend failed",
       "resendOff": "Enable the endpoint to send events again.",
@@ -276,10 +275,12 @@
       "title": "Delivery",
       "lead": "Not tried yet. | 1 attempt since it was created or last resent. | {count} attempts since it was created or last resent.",
       "leadResent": "Resent: not tried again yet.",
+      "leadNeverTried": "Never tried: its endpoint was turned off first.",
       "resent": "Sent again: the first attempt comes within seconds.",
       "nextAttempt": "Next attempt {at}.",
       "attempts": "Attempts",
       "noAttempt": "No attempt yet: the first one comes within seconds.",
+      "noAttemptFailed": "No attempt: its endpoint was turned off before the first one. Enable it, then resend this delivery.",
       "duration": "{ms} ms",
       "details": "Details",
       "eventId": "Event ID",

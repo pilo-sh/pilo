@@ -251,8 +251,7 @@
         "UNRESOLVED": "DNS introuvable",
         "TIMEOUT": "Délai dépassé",
         "TLS_FAILED": "Échec TLS",
-        "CONNECTION_FAILED": "Connexion impossible",
-        "ENDPOINT_DISABLED": "Endpoint désactivé"
+        "CONNECTION_FAILED": "Connexion impossible"
       },
       "resendFailed": "Renvoyer les échecs",
       "resendOff": "Activez l’endpoint pour lui renvoyer des événements.",
@@ -276,10 +275,12 @@
       "title": "Livraison",
       "lead": "Pas encore tentée. | 1 tentative depuis sa création ou son dernier renvoi. | {count} tentatives depuis sa création ou son dernier renvoi.",
       "leadResent": "Renvoyée : pas encore retentée.",
+      "leadNeverTried": "Jamais tentée : son endpoint a été désactivé avant.",
       "resent": "Renvoyée : la première tentative arrive sous quelques secondes.",
       "nextAttempt": "Prochaine tentative le {at}.",
       "attempts": "Tentatives",
       "noAttempt": "Aucune tentative pour l’instant : la première arrive sous quelques secondes.",
+      "noAttemptFailed": "Aucune tentative : son endpoint a été désactivé avant la première. Activez-le, puis renvoyez cette livraison.",
       "duration": "{ms} ms",
       "details": "Détails",
       "eventId": "ID de l’événement",
