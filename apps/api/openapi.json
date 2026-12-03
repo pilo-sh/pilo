@@ -57411,8 +57411,7 @@
                                           "UNRESOLVED",
                                           "TIMEOUT",
                                           "TLS_FAILED",
-                                          "CONNECTION_FAILED",
-                                          "ENDPOINT_DISABLED"
+                                          "CONNECTION_FAILED"
                                         ]
                                       },
                                       {
@@ -58045,8 +58044,7 @@
                                     "UNRESOLVED",
                                     "TIMEOUT",
                                     "TLS_FAILED",
-                                    "CONNECTION_FAILED",
-                                    "ENDPOINT_DISABLED"
+                                    "CONNECTION_FAILED"
                                   ]
                                 },
                                 {
@@ -58147,8 +58145,7 @@
                                   "UNRESOLVED",
                                   "TIMEOUT",
                                   "TLS_FAILED",
-                                  "CONNECTION_FAILED",
-                                  "ENDPOINT_DISABLED"
+                                  "CONNECTION_FAILED"
                                 ]
                               },
                               {
@@ -58446,8 +58443,7 @@
                                     "UNRESOLVED",
                                     "TIMEOUT",
                                     "TLS_FAILED",
-                                    "CONNECTION_FAILED",
-                                    "ENDPOINT_DISABLED"
+                                    "CONNECTION_FAILED"
                                   ]
                                 },
                                 {
@@ -58548,8 +58544,7 @@
                                   "UNRESOLVED",
                                   "TIMEOUT",
                                   "TLS_FAILED",
-                                  "CONNECTION_FAILED",
-                                  "ENDPOINT_DISABLED"
+                                  "CONNECTION_FAILED"
                                 ]
                               },
                               {
