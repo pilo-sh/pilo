@@ -5,13 +5,14 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
-import type { RevenueEntryState } from '../domain/billing.types.js';
+import type { BillingOutboundEvent, RevenueEntryState } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { PostgresProviderConfigurationRepository } from './postgres-provider-configuration.repository.js';
 import { PostgresRevenueReader } from './postgres-revenue.reader.js';
+import type { BillingEventWriter } from './billing.types.js';
 import { PostgresSalesStore } from './postgres-sales.store.js';
 import { PostgresWebhookEventRepository } from './postgres-webhook-event.repository.js';
 
@@ -34,7 +35,17 @@ const configuration = (id: string) =>
 
 const ids = (checkouts: Checkout[]) => checkouts.map((checkout) => checkout.toState().id);
 
+// Keeps the events the store writes (the webhooks outbox is another domain's).
+class RecordingEvents implements BillingEventWriter {
+  readonly events: BillingOutboundEvent[] = [];
+
+  async record(_tx: unknown, events: BillingOutboundEvent[]) {
+    this.events.push(...events);
+  }
+}
+
 describe('billing persistence', () => {
+  const outbound = new RecordingEvents();
   const admin = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
   const restrictedPool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
   restrictedPool.on('connect', (client) => {
@@ -71,7 +82,10 @@ describe('billing persistence', () => {
       grant select, insert, update, delete on all tables in schema public to ${APP_ROLE};
     `);
   });
-  beforeEach(() => truncateAllTables(admin.pool));
+  beforeEach(async () => {
+    await truncateAllTables(admin.pool);
+    outbound.events.length = 0;
+  });
   afterAll(async () => {
     await restrictedPool.end();
     await admin.pool.end();
@@ -143,7 +157,7 @@ describe('billing persistence', () => {
 
   it('keeps one purchase per checkout and payment, whatever the events', async () => {
     await configurations.activate(configuration('bpc_a'), now);
-    const sales = new PostgresSalesStore(db);
+    const sales = new PostgresSalesStore(db, outbound);
     const checkout = Checkout.open({
       id: 'chk_1',
       organizationId: 'org_a',
@@ -195,7 +209,7 @@ describe('billing persistence', () => {
 
   it('keeps one subscription per checkout and provider subscription, and plans each action once', async () => {
     await configurations.activate(configuration('bpc_a'), now);
-    const sales = new PostgresSalesStore(db);
+    const sales = new PostgresSalesStore(db, outbound);
     const checkout = Checkout.open({
       id: 'chk_1',
       organizationId: 'org_a',
@@ -338,7 +352,7 @@ describe('billing persistence', () => {
 
   it('reads checkouts across organizations for the admin’s Sales list', async () => {
     await configurations.activate(configuration('bpc_a'), now);
-    const sales = new PostgresSalesStore(db);
+    const sales = new PostgresSalesStore(db, outbound);
     const open = (id: string, organizationId: string) =>
       Checkout.open({
         id,
@@ -364,22 +378,57 @@ describe('billing persistence', () => {
         organization.insertCheckout(checkout),
       );
     }
+    // An expiry is reported once, however often the provider repeats it.
+    for (const _ of [1, 2]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await sales.forOrganization('org_a', async (organization) => {
+        const checkout = (await organization.findCheckout('chk_3'))!;
+        checkout.converge(
+          {
+            externalSessionId: 'cs_3',
+            reference: 'chk_3',
+            status: 'EXPIRED',
+            paymentStatus: 'UNPAID',
+            externalPaymentId: null,
+            externalSubscriptionId: null,
+            amountTotal: null,
+            currency: null,
+          },
+          now,
+        );
+        await organization.saveCheckout(checkout);
+      });
+    }
+    expect(outbound.events).toMatchObject([
+      {
+        type: 'checkout.expired',
+        data: {
+          checkoutId: 'chk_3',
+          organizationId: 'org_a',
+          accountId: 'usr_ada',
+          priceId: 'prc_pack',
+          amount: 2000,
+          currency: 'EUR',
+        },
+      },
+    ]);
     expect(ids(await sales.salesCheckouts({ limit: 10 }))).toEqual(['chk_3', 'chk_2', 'chk_1']);
     expect(ids(await sales.salesCheckouts({ limit: 10, before: 'chk_3' }))).toEqual([
       'chk_2',
       'chk_1',
     ]);
     expect(ids(await sales.salesCheckouts({ limit: 10, status: 'FAILED' }))).toEqual(['chk_2']);
+    expect(ids(await sales.salesCheckouts({ limit: 10, status: 'EXPIRED' }))).toEqual(['chk_3']);
     expect(ids(await sales.salesCheckouts({ limit: 10, organizationIds: ['org_a'] }))).toEqual([
       'chk_3',
       'chk_1',
     ]);
     expect(await sales.salesCheckouts({ limit: 10, organizationIds: [] })).toEqual([]);
     await expect(sales.salesCheckoutCounts({})).resolves.toEqual({
-      pending: 2,
+      pending: 1,
       paid: 0,
       failed: 1,
-      expired: 0,
+      expired: 1,
     });
     await expect(sales.salesCheckoutCounts({ organizationIds: ['org_b'] })).resolves.toEqual({
       pending: 0,
@@ -391,7 +440,7 @@ describe('billing persistence', () => {
 
   it('appends to the revenue journal once per key, isolated per organization', async () => {
     await configurations.activate(configuration('bpc_a'), now);
-    const sales = new PostgresSalesStore(db);
+    const sales = new PostgresSalesStore(db, outbound);
     const entry = (id: string, key: string) => ({
       id,
       organizationId: 'org_a',
@@ -426,7 +475,7 @@ describe('billing persistence', () => {
 
   it('aggregates the revenue journal and the checkouts for the admin analytics', async () => {
     await configurations.activate(configuration('bpc_a'), now);
-    const sales = new PostgresSalesStore(db);
+    const sales = new PostgresSalesStore(db, outbound);
     const reader = new PostgresRevenueReader(db);
     const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000);
     const entry = (

@@ -1,3 +1,5 @@
+import type { DatabaseTransaction } from '@pilo/database';
+import type { BillingOutboundEvent } from '../domain/billing.types.js';
 import type { PendingPlanChange } from '../domain/billing.types.js';
 import type {
   billingCheckouts,
@@ -21,3 +23,9 @@ export type StoredPendingPlanChange = Omit<PendingPlanChange, 'requestedAt'> & {
   requestedAt: string;
 };
 export type BillingSubscriptionRow = typeof billingSubscriptions.$inferSelect;
+
+// Writes billing's events into the outbox, in the transaction of the change they report
+// (ADR-018 § 3). apps/* implements it with the webhooks domain.
+export interface BillingEventWriter {
+  record(tx: DatabaseTransaction, events: BillingOutboundEvent[]): Promise<void>;
+}

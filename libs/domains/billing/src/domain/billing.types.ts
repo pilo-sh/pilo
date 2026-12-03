@@ -15,6 +15,7 @@ import type {
   SUBSCRIPTION_END_REASONS,
   PLAN_CHANGE_TIMINGS,
   REVENUE_ENTRY_KINDS,
+  BILLING_OUTBOUND_EVENT_TYPES,
 } from './billing.constants.js';
 
 export type BillingProviderName = (typeof BILLING_PROVIDERS)[number];
@@ -301,4 +302,13 @@ export interface BillingPurchaseState {
   // null until the catalog recorded it (a retry completes it).
   catalogPurchaseId: string | null;
   paidAt: Date;
+}
+
+export type BillingOutboundEventType = (typeof BILLING_OUTBOUND_EVENT_TYPES)[number];
+
+// An event for the outbox: ids and the few routing fields, never personal data (ADR-018 § 2).
+export interface BillingOutboundEvent {
+  type: BillingOutboundEventType;
+  data: Record<string, unknown>;
+  occurredAt: Date;
 }

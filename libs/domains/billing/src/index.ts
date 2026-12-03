@@ -8,6 +8,9 @@ export {
   BILLING_ORGANIZATION_DIRECTORY,
   BILLING_PERSON_RESOLVER,
 } from './application/billing.constants.js';
+export { BILLING_EVENT_WRITER } from './infrastructure/billing.constants.js';
+export type { BillingEventWriter } from './infrastructure/billing.types.js';
+export type { BillingOutboundEvent } from './domain/billing.types.js';
 export { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
 export { ListOrganizationMrr } from './application/list-organization-mrr.js';
 export { ListSubscriptionProviders } from './application/list-subscription-providers.js';

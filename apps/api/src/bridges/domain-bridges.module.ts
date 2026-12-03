@@ -5,6 +5,7 @@ import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo/api-keys';
 import { DataModule, FindUsableCollections } from '@pilo/data';
 import {
   BILLING_CATALOG_PRICES,
+  BILLING_EVENT_WRITER,
   BILLING_CATALOG_SALES,
   BILLING_CUSTOMER_DIRECTORY,
   BILLING_ORGANIZATION_DIRECTORY,
@@ -79,7 +80,7 @@ import { BillingPaymentHealth } from './billing-payment-health.js';
 import { BillingSubscriptionProviders } from './billing-subscription-providers.js';
 import { CommerceOrganizationDirectory } from './commerce-organization-directory.js';
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
-import { WebhooksCatalogEvents } from './webhooks-catalog-events.js';
+import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
 // composition root implements it with another domain's public API. Domains never import
@@ -88,10 +89,14 @@ import { WebhooksCatalogEvents } from './webhooks-catalog-events.js';
 @Module({
   imports: [NotificationsModule, ApiKeysModule, DataModule],
   providers: [
+    { provide: PostgresWebhookOutbox, useFactory: () => new PostgresWebhookOutbox() },
     {
-      provide: CATALOG_EVENT_WRITER,
-      useFactory: () => new WebhooksCatalogEvents(new PostgresWebhookOutbox()),
+      provide: WebhooksDomainEvents,
+      useFactory: (outbox: PostgresWebhookOutbox) => new WebhooksDomainEvents(outbox),
+      inject: [PostgresWebhookOutbox],
     },
+    { provide: CATALOG_EVENT_WRITER, useExisting: WebhooksDomainEvents },
+    { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },
     {
       provide: API_KEY_DATA_SCOPES,
       useFactory: (usableCollections: FindUsableCollections) =>
@@ -250,6 +255,7 @@ import { WebhooksCatalogEvents } from './webhooks-catalog-events.js';
   ],
   exports: [
     CATALOG_EVENT_WRITER,
+    BILLING_EVENT_WRITER,
     API_KEY_DATA_SCOPES,
     CONTACT_TEAM_NOTIFIER,
     ACCOUNT_REFERENCES,
