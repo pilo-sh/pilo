@@ -271,7 +271,7 @@ Platform sends events to the HTTPS endpoints an admin registers (`/v1/admin/webh
 - `data` carries ids and the few fields needed to route the event, never personal data beyond ids. `timestamp` is when Platform recorded the change; the dates of the change itself are in `data`.
 - **Subscriptions** (any subscription: paid through billing, granted by an admin, or a default product). `data`: `subscriptionId`, `organizationId`, `productId`, `revisionId`, `priceId`, `quantity`, `status` (`active`, `canceled`, `ended`), `management` (`AUTONOMOUS`, `BILLING`), `currentPeriodStart`, `currentPeriodEnd`, `canceledAt`, `endsAt`.
   - `subscription.started`: a subscription was created.
-  - `subscription.renewed`: it entered a new period (one event even when several periods passed).
+  - `subscription.renewed`: it entered a new period (one event even when several periods passed). A subscription the catalog renews itself (`AUTONOMOUS`) moves within about a minute of its period end, even when nothing reads it; its end at the close of a canceled period too.
   - `subscription.changed`: its product, revision, price or quantity changed; `data.previous` holds the former `productId`, `revisionId`, `priceId` and `quantity`. A change applied at a renewal sends both events.
   - `subscription.canceled`: it was canceled and runs until `endsAt` (a subscription paid through a provider: from billing, below).
   - `subscription.ended`: it ended (at once, at the end of a canceled period, or replaced by another plan).

@@ -27,6 +27,7 @@ export { PrepareBillingChange } from './application/prepare-billing-change.js';
 export { PrepareBillingSale } from './application/prepare-billing-sale.js';
 export { ChangeBillingSubscription } from './application/change-billing-subscription.js';
 export { AdvanceBillingSubscription } from './application/advance-billing-subscription.js';
+export { RenewDueSubscriptions } from './application/renew-due-subscriptions.js';
 export { EndBillingSubscription } from './application/end-billing-subscription.js';
 export { RecordBillingPurchase } from './application/record-billing-purchase.js';
 export { StartBillingSubscription } from './application/start-billing-subscription.js';

@@ -32,6 +32,7 @@ import { AdvanceBillingSubscription } from './advance-billing-subscription.js';
 import { EndBillingSubscription } from './end-billing-subscription.js';
 import { PutProductTranslation } from './put-product-translation.js';
 import { RefundPurchase } from './refund-purchase.js';
+import { RenewDueSubscriptions } from './renew-due-subscriptions.js';
 import { ListSalesPurchases } from './list-sales-purchases.js';
 import { ListSalesSubscriptions } from './list-sales-subscriptions.js';
 import { Subscribe } from './subscribe.js';
@@ -145,6 +146,9 @@ function setup() {
     changeBilling: new ChangeBillingSubscription(store, engine, clock),
     refund: new RefundPurchase(store, engine, clock),
     migrate: new MigrateRevision(products, revisions, store, engine, clock),
+    sweep: new RenewDueSubscriptions(store, engine, clock),
+    clock,
+    engine,
     providers,
     describe: describeCommerce,
     mine: new GetMyOrganizationCommerce(organizations, organizations, describeCommerce),
@@ -1131,5 +1135,82 @@ describe('Price.monthlyAmount', () => {
       currency: 'EUR',
     });
     expect(pack.price.monthlyAmount(1)).toBeNull();
+  });
+});
+
+// PRO for org_x (renewing) and org_y (canceled at the end of its period).
+async function twoOrganizations(context: Context) {
+  const prices = await pro(context);
+  const renewing = await context.subscribe.execute({
+    organizationId: 'org_x',
+    productKey: 'PRO',
+    priceId: prices.monthly.id,
+  });
+  const ending = await context.subscribe.execute({
+    organizationId: 'org_y',
+    productKey: 'PRO',
+    priceId: prices.monthly.id,
+  });
+  await context.cancel.execute({
+    subscriptionId: ending.subscription.id,
+    effective: 'END_OF_PERIOD',
+  });
+  return { renewing: renewing.subscription.id, ending: ending.subscription.id };
+}
+
+describe('RenewDueSubscriptions', () => {
+  it('renews and ends due autonomous subscriptions without a read', async () => {
+    const context = setup();
+    const { renewing, ending } = await twoOrganizations(context);
+    expect(await context.sweep.execute()).toEqual({ synced: 0, failed: [] });
+
+    context.travel(31);
+    expect(await context.sweep.execute()).toEqual({ synced: 2, failed: [] });
+    expect(context.store.subscriptions.get(renewing)).toMatchObject({
+      status: 'active',
+      currentPeriodStart: new Date('2026-02-12T00:00:00Z'),
+      currentPeriodEnd: new Date('2026-03-12T00:00:00Z'),
+    });
+    expect(context.store.subscriptions.get(ending)).toMatchObject({ status: 'ended' });
+    expect(await context.sweep.execute()).toEqual({ synced: 0, failed: [] });
+  });
+
+  it('gives the group default product once a canceled subscription ends', async () => {
+    const context = setup();
+    const { ending } = await twoOrganizations(context);
+    const free = await productIn(context, 'FREE', 'main', 0, 0);
+    await context.updateGroup.execute({
+      groupKey: 'main',
+      defaultProduct: { productKey: 'FREE', priceId: free.id },
+    });
+    context.travel(31);
+    await context.sweep.execute();
+    const live = [...context.store.subscriptions.values()].filter(
+      (state) => state.organizationId === 'org_y' && state.status !== 'ended',
+    );
+    expect(context.store.subscriptions.get(ending)).toMatchObject({ status: 'ended' });
+    expect(live).toEqual([expect.objectContaining({ priceId: free.id })]);
+  });
+
+  it('keeps sweeping the other organizations when one fails', async () => {
+    const context = setup();
+    const { ending } = await twoOrganizations(context);
+    context.travel(31);
+    const failure = new Error('locked');
+    const store = Object.assign(Object.create(context.store) as typeof context.store, {
+      forOrganization: <T>(
+        organizationId: string,
+        work: Parameters<typeof context.store.forOrganization<T>>[1],
+      ) =>
+        organizationId === 'org_x'
+          ? Promise.reject(failure)
+          : context.store.forOrganization(organizationId, work),
+    });
+    const sweep = new RenewDueSubscriptions(store, context.engine, context.clock);
+    expect(await sweep.execute()).toEqual({
+      synced: 1,
+      failed: [{ organizationId: 'org_x', error: failure }],
+    });
+    expect(context.store.subscriptions.get(ending)).toMatchObject({ status: 'ended' });
   });
 });

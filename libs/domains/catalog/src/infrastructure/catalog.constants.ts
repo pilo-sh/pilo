@@ -19,6 +19,7 @@ export const CATALOG_CONSTRAINTS = {
   subscriptionStatusCheck: 'subscriptions_status_check',
   subscriptionOrganizationIndex: 'subscriptions_organization_idx',
   subscriptionRevisionIndex: 'subscriptions_revision_idx',
+  subscriptionPeriodEndIndex: 'subscriptions_current_period_end_idx',
   purchaseProductForeignKey: 'purchases_product_fk',
   purchaseRevisionForeignKey: 'purchases_revision_fk',
   purchasePriceForeignKey: 'purchases_price_fk',

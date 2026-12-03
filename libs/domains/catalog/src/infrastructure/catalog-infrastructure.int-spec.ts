@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CommerceEngine } from '../application/commerce-engine.js';
+import { RenewDueSubscriptions } from '../application/renew-due-subscriptions.js';
 import { ProductGroup } from '../domain/product-group.js';
 import { ProductRevision } from '../domain/product-revision.js';
 import { ProductTranslation } from '../domain/product-translation.js';
@@ -191,6 +192,55 @@ describe('catalog persistence', () => {
     expect(view.subscriptions.map((item) => item.subscription.organizationId)).toEqual(['org_a']);
     expect(view.entitlements).toEqual({ 'projects.max': 20 });
     expect(view.allocations.map((allocation) => allocation.amount)).toEqual([10_000]);
+  });
+
+  it('sweeps organizations with a due autonomous subscription, the longest overdue first', async () => {
+    const { revision, price } = await proPlan();
+    const subscribe = (organizationId: string) =>
+      store.forOrganization(organizationId, (commerce) =>
+        engine.start(commerce, engine.reader(commerce), {
+          organizationId,
+          revision,
+          price,
+          quantity: 1,
+          now,
+        }),
+      );
+    await subscribe('org_a');
+    const earlier = await subscribe('org_b');
+    const ended = await subscribe('org_c');
+    const billing = await subscribe('org_d');
+    await subscribe('org_e');
+    await admin.pool.query(
+      `update subscriptions set current_period_end = current_period_end - interval '1 day',
+         billing_anchor = billing_anchor - interval '1 day' where id = $1`,
+      [earlier.id],
+    );
+    await admin.pool.query(`update subscriptions set status = 'ended' where id = $1`, [ended.id]);
+    await admin.pool.query(`update subscriptions set management = 'BILLING' where id = $1`, [
+      billing.id,
+    ]);
+    await admin.pool.query(
+      `update subscriptions set current_period_end = current_period_end + interval '1 year'
+         where organization_id = 'org_e'`,
+    );
+
+    await expect(store.organizationsWithDueSubscriptions(now, 10)).resolves.toEqual([]);
+    const later = new Date(now.getTime() + 40 * 24 * 60 * 60 * 1000);
+    await expect(store.organizationsWithDueSubscriptions(later, 10)).resolves.toEqual([
+      'org_b',
+      'org_a',
+    ]);
+    await expect(store.organizationsWithDueSubscriptions(later, 1)).resolves.toEqual(['org_b']);
+
+    events.events.length = 0;
+    const sweep = new RenewDueSubscriptions(store, engine, () => later);
+    await expect(sweep.execute()).resolves.toEqual({ synced: 2, failed: [] });
+    expect(events.events.map((event) => event.type)).toEqual([
+      'subscription.renewed',
+      'subscription.renewed',
+    ]);
+    await expect(store.organizationsWithDueSubscriptions(later, 10)).resolves.toEqual([]);
   });
 
   it('lists subscriptions across organizations for the Sales list, with exclusive statuses', async () => {

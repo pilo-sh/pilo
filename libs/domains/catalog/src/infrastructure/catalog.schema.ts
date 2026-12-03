@@ -254,6 +254,8 @@ export const subscriptions = pgTable(
     ),
     index(CATALOG_CONSTRAINTS.subscriptionOrganizationIndex).on(table.organizationId),
     index(CATALOG_CONSTRAINTS.subscriptionRevisionIndex).on(table.revisionId),
+    // The worker's sweep of autonomous subscriptions whose period is over.
+    index(CATALOG_CONSTRAINTS.subscriptionPeriodEndIndex).on(table.currentPeriodEnd),
     pgPolicy(CATALOG_POLICIES.subscriptions, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
