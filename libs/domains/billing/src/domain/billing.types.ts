@@ -1,5 +1,7 @@
 import type {
   BILLING_PROVIDERS,
+  DISCOUNT_DURATIONS,
+  DISCOUNT_STATUSES,
   CANCELLATION_TIMINGS,
   PROVIDER_MODES,
   WEBHOOK_SOURCES,
@@ -311,4 +313,52 @@ export interface BillingOutboundEvent {
   type: BillingOutboundEventType;
   data: Record<string, unknown>;
   occurredAt: Date;
+}
+
+export type DiscountDuration = (typeof DISCOUNT_DURATIONS)[number];
+export type DiscountStatus = (typeof DISCOUNT_STATUSES)[number];
+
+// A percentage or a fixed amount in one currency, never both.
+export type DiscountValue =
+  | { percentOff: number; amountOff: null; currency: null }
+  | { percentOff: null; amountOff: number; currency: string };
+
+export type DiscountState = DiscountValue & {
+  id: string;
+  name: string;
+  duration: DiscountDuration;
+  // REPEATING only.
+  durationMonths: number | null;
+  // Catalog products it applies to; empty: every product.
+  productIds: string[];
+  maxRedemptions: number | null;
+  expiresAt: Date | null;
+  archivedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export interface DiscountChanges {
+  name?: string;
+  productIds?: string[];
+  maxRedemptions?: number | null;
+  expiresAt?: Date | null;
+}
+
+export interface PromotionCodeState {
+  id: string;
+  discountId: string;
+  // As the admin wrote it; `codeKey` (upper case) is what is compared.
+  code: string;
+  codeKey: string;
+  maxRedemptions: number | null;
+  expiresAt: Date | null;
+  archivedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PromotionCodeChanges {
+  maxRedemptions?: number | null;
+  expiresAt?: Date | null;
 }

@@ -8,7 +8,9 @@ import type {
   RetiredProviderConfiguration,
   Analytics,
   SalesCheckoutPage,
+  DiscountView,
 } from '../../application/billing.types.js';
+import type { PromotionCode } from '../../domain/promotion-code.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
 import {
   AccessPendingError,
@@ -31,6 +33,12 @@ import {
   ConfigurationRetiredError,
   PriceMappingNotFoundError,
   PriceMismatchError,
+  DiscountNotFoundError,
+  DiscountArchivedError,
+  DiscountProductNotFoundError,
+  PromotionCodeNotFoundError,
+  PromotionCodeArchivedError,
+  PromotionCodeTakenError,
   ProviderCredentialsRejectedError,
   ProviderCredentialsInsufficientError,
   WebhookUrlRejectedError,
@@ -53,6 +61,8 @@ import type {
   AnalyticsResponse,
   SalesCheckoutListResponse,
   WebhookEventResponse,
+  DiscountResponse,
+  PromotionCodeResponse,
 } from './billing.types.js';
 
 export function toProviderResponse(view: ProviderView): ProviderResponse {
@@ -186,6 +196,11 @@ export function toBillingHttpError(error: unknown): unknown {
       details: { permission: error.permission },
     });
   }
+  if (error instanceof DiscountProductNotFoundError) {
+    return new HttpError(422, BILLING_ERROR_CODES.productNotFound, error.message, {
+      details: { productIds: error.productIds },
+    });
+  }
   if (error instanceof PriceMismatchError) {
     return new HttpError(422, BILLING_ERROR_CODES.priceMismatch, error.message, {
       details: { fields: error.fields },
@@ -222,6 +237,11 @@ export function toBillingHttpError(error: unknown): unknown {
     [PersonNotAuthenticatedError, 401, BILLING_ERROR_CODES.sessionInvalid],
     [AccessPendingError, 403, BILLING_ERROR_CODES.accessPending],
     [OrganizationNotFoundError, 404, BILLING_ERROR_CODES.organizationNotFound],
+    [DiscountNotFoundError, 404, BILLING_ERROR_CODES.discountNotFound],
+    [DiscountArchivedError, 409, BILLING_ERROR_CODES.discountArchived],
+    [PromotionCodeNotFoundError, 404, BILLING_ERROR_CODES.promotionCodeNotFound],
+    [PromotionCodeArchivedError, 409, BILLING_ERROR_CODES.promotionCodeArchived],
+    [PromotionCodeTakenError, 409, BILLING_ERROR_CODES.promotionCodeTaken],
     [BillingInvalidError, 400, BILLING_ERROR_CODES.invalidRequest],
   ];
   const match = statuses.find(([type]) => error instanceof type);
@@ -235,5 +255,34 @@ export function toAnalyticsResponse(analytics: Analytics): AnalyticsResponse {
     to: analytics.to.toISOString(),
     previousFrom: analytics.previousFrom.toISOString(),
     series: analytics.series.map((point) => ({ ...point, start: point.start.toISOString() })),
+  };
+}
+
+function isoOrNull(date: Date | null): string | null {
+  return date === null ? null : date.toISOString();
+}
+
+export function toPromotionCodeResponse(code: PromotionCode): PromotionCodeResponse {
+  const { codeKey: _codeKey, ...state } = code.toState();
+  return {
+    ...state,
+    expiresAt: isoOrNull(state.expiresAt),
+    status: state.archivedAt === null ? 'ACTIVE' : 'ARCHIVED',
+    archivedAt: isoOrNull(state.archivedAt),
+    createdAt: state.createdAt.toISOString(),
+    updatedAt: state.updatedAt.toISOString(),
+  };
+}
+
+export function toDiscountResponse(view: DiscountView): DiscountResponse {
+  const state = view.discount.toState();
+  return {
+    ...state,
+    expiresAt: isoOrNull(state.expiresAt),
+    status: view.discount.status,
+    archivedAt: isoOrNull(state.archivedAt),
+    createdAt: state.createdAt.toISOString(),
+    updatedAt: state.updatedAt.toISOString(),
+    codes: view.codes.map(toPromotionCodeResponse),
   };
 }

@@ -31,6 +31,10 @@ import {
   WebhookUrlRejectedError,
 } from '../domain/errors.js';
 import { PriceMapping } from '../domain/price-mapping.js';
+import { Discount } from '../domain/discount.js';
+import { PromotionCode } from '../domain/promotion-code.js';
+import type { DiscountState, PromotionCodeState } from '../domain/billing.types.js';
+import type { CatalogProducts, DiscountRepository } from './billing.types.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
@@ -853,5 +857,62 @@ export class InMemoryPeople implements PersonResolver, OrganizationDirectory {
 
   async membership(organizationId: string, accountId: string) {
     return { permissions: this.memberships.get(`${organizationId}:${accountId}`) ?? null };
+  }
+}
+
+export class InMemoryDiscounts implements DiscountRepository {
+  readonly discounts = new Map<string, DiscountState>();
+  readonly promotionCodes = new Map<string, PromotionCodeState>();
+
+  async list() {
+    return [...this.discounts.values()]
+      .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((state) => Discount.restore(state));
+  }
+
+  async find(id: string) {
+    const state = this.discounts.get(id);
+    return state ? Discount.restore(state) : null;
+  }
+
+  async insert(discount: Discount) {
+    this.discounts.set(discount.id, discount.toState());
+  }
+
+  async save(discount: Discount) {
+    this.discounts.set(discount.id, discount.toState());
+  }
+
+  async codes(discountIds: string[]) {
+    return [...this.promotionCodes.values()]
+      .filter((state) => discountIds.includes(state.discountId))
+      .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((state) => PromotionCode.restore(state));
+  }
+
+  async findCode(id: string) {
+    const state = this.promotionCodes.get(id);
+    return state ? PromotionCode.restore(state) : null;
+  }
+
+  async insertCode(code: PromotionCode) {
+    const state = code.toState();
+    if ([...this.promotionCodes.values()].some((other) => other.codeKey === state.codeKey)) {
+      return 'code_taken' as const;
+    }
+    this.promotionCodes.set(state.id, state);
+    return 'saved' as const;
+  }
+
+  async saveCode(code: PromotionCode) {
+    this.promotionCodes.set(code.id, code.toState());
+  }
+}
+
+export class InMemoryCatalogProducts implements CatalogProducts {
+  readonly ids = new Set<string>();
+
+  async existing(productIds: string[]) {
+    return productIds.filter((id) => this.ids.has(id));
   }
 }

@@ -1,0 +1,75 @@
+import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { type Database, uniqueViolationConstraint } from '@pilo/database';
+import type { DiscountRepository } from '../application/billing.types.js';
+import type { DiscountState } from '../domain/billing.types.js';
+import { Discount } from '../domain/discount.js';
+import { PromotionCode } from '../domain/promotion-code.js';
+import { BILLING_CONSTRAINTS } from './billing.constants.js';
+import { billingDiscounts, billingPromotionCodes } from './billing.schema.js';
+
+function toDiscount(row: typeof billingDiscounts.$inferSelect): Discount {
+  return Discount.restore(row as DiscountState);
+}
+
+export class PostgresDiscountRepository implements DiscountRepository {
+  constructor(private readonly db: Database) {}
+
+  async list(): Promise<Discount[]> {
+    const rows = await this.db
+      .select()
+      .from(billingDiscounts)
+      .orderBy(desc(billingDiscounts.createdAt), desc(billingDiscounts.id));
+    return rows.map(toDiscount);
+  }
+
+  async find(id: string): Promise<Discount | null> {
+    const [row] = await this.db.select().from(billingDiscounts).where(eq(billingDiscounts.id, id));
+    return row ? toDiscount(row) : null;
+  }
+
+  async insert(discount: Discount): Promise<void> {
+    await this.db.insert(billingDiscounts).values(discount.toState());
+  }
+
+  async save(discount: Discount): Promise<void> {
+    const { id, ...state } = discount.toState();
+    await this.db.update(billingDiscounts).set(state).where(eq(billingDiscounts.id, id));
+  }
+
+  async codes(discountIds: string[]): Promise<PromotionCode[]> {
+    if (discountIds.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select()
+      .from(billingPromotionCodes)
+      .where(inArray(billingPromotionCodes.discountId, discountIds))
+      .orderBy(asc(billingPromotionCodes.createdAt), asc(billingPromotionCodes.id));
+    return rows.map((row) => PromotionCode.restore(row));
+  }
+
+  async findCode(id: string): Promise<PromotionCode | null> {
+    const [row] = await this.db
+      .select()
+      .from(billingPromotionCodes)
+      .where(eq(billingPromotionCodes.id, id));
+    return row ? PromotionCode.restore(row) : null;
+  }
+
+  async insertCode(code: PromotionCode): Promise<'saved' | 'code_taken'> {
+    try {
+      await this.db.insert(billingPromotionCodes).values(code.toState());
+      return 'saved';
+    } catch (error) {
+      if (uniqueViolationConstraint(error) === BILLING_CONSTRAINTS.uniquePromotionCode) {
+        return 'code_taken';
+      }
+      throw error;
+    }
+  }
+
+  async saveCode(code: PromotionCode): Promise<void> {
+    const { id, ...state } = code.toState();
+    await this.db.update(billingPromotionCodes).set(state).where(eq(billingPromotionCodes.id, id));
+  }
+}

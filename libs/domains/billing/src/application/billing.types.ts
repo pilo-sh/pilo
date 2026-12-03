@@ -21,9 +21,12 @@ import type {
   CancellationTiming,
   RevenueEntryKind,
   RevenueEntryState,
+  DiscountDuration,
 } from '../domain/billing.types.js';
 import type { ANALYTICS_PERIODS } from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
+import type { Discount } from '../domain/discount.js';
+import type { PromotionCode } from '../domain/promotion-code.js';
 import type { ProviderConfiguration } from '../domain/provider-configuration.js';
 import type { WebhookEvent } from '../domain/webhook-event.js';
 
@@ -262,6 +265,50 @@ export interface BillingProvidersRegistry {
 }
 
 // The catalog domain.
+// Discounts and their promotion codes (ADR-017), instance data like price mappings.
+export interface DiscountRepository {
+  // Newest first, archived ones included.
+  list(): Promise<Discount[]>;
+  find(id: string): Promise<Discount | null>;
+  insert(discount: Discount): Promise<void>;
+  save(discount: Discount): Promise<void>;
+  // Every discount's codes, oldest first.
+  codes(discountIds: string[]): Promise<PromotionCode[]>;
+  findCode(id: string): Promise<PromotionCode | null>;
+  // 'code_taken' when a code with the same text, without case, exists.
+  insertCode(code: PromotionCode): Promise<'saved' | 'code_taken'>;
+  saveCode(code: PromotionCode): Promise<void>;
+}
+
+export interface DiscountView {
+  discount: Discount;
+  codes: PromotionCode[];
+}
+
+export interface CreateDiscountInput {
+  name: string;
+  percentOff?: number;
+  amountOff?: number;
+  currency?: string;
+  duration: DiscountDuration;
+  durationMonths?: number;
+  productIds?: string[];
+  maxRedemptions?: number;
+  expiresAt?: Date;
+}
+
+export interface CreatePromotionCodeInput {
+  discountId: string;
+  code: string;
+  maxRedemptions?: number;
+  expiresAt?: Date;
+}
+
+// The catalog products that exist among these ids (a discount may name only those).
+export interface CatalogProducts {
+  existing(productIds: string[]): Promise<string[]>;
+}
+
 export interface CatalogPrices {
   // null when the price does not exist.
   find(priceId: string): Promise<ComparablePrice | null>;

@@ -8,6 +8,8 @@ export const BILLING_PURCHASE_ID_PREFIX = 'bpu';
 export const BILLING_SUBSCRIPTION_ID_PREFIX = 'bsb';
 export const SCHEDULED_ACTION_ID_PREFIX = 'bsa';
 export const REVENUE_ENTRY_ID_PREFIX = 'bre';
+export const DISCOUNT_ID_PREFIX = 'dsc';
+export const PROMOTION_CODE_ID_PREFIX = 'pco';
 
 export const CHECKOUT_MODES = ['payment', 'subscription'] as const;
 // IMMEDIATE: prorated and invoiced now, applied once paid; NEXT_PERIOD: at the renewal.
@@ -104,3 +106,18 @@ export const BILLING_OUTBOUND_EVENT_TYPES = [
   'subscription.canceled',
   'checkout.expired',
 ] as const;
+
+// Discounts and promotion codes (ADR-017 § 1). The value and duration of a discount never change
+// once created; its name, limit, expiry and products do.
+export const DISCOUNT_DURATIONS = ['ONCE', 'REPEATING', 'FOREVER'] as const;
+export const DISCOUNT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
+export const DISCOUNT_NAME_MAX_LENGTH = 100;
+export const DISCOUNT_PERCENT_RANGE = { min: 1, max: 100 } as const;
+// Minor units, like a catalog price.
+export const DISCOUNT_AMOUNT_MAX = 100_000_000_00;
+export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+export const DISCOUNT_REPEATING_MONTHS_MAX = 120;
+export const DISCOUNT_PRODUCTS_MAX = 100;
+export const REDEMPTION_LIMIT_MAX = 1_000_000;
+// What a buyer types: compared without case, unique in the instance.
+export const PROMOTION_CODE_PATTERN = /^[A-Za-z0-9_-]{3,40}$/;

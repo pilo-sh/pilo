@@ -4344,6 +4344,138 @@ describe('Platform API', () => {
     });
   });
 
+  it('manages discounts and their promotion codes (ADR-017)', async () => {
+    const product = (
+      await createProduct({
+        key: 'DISCOUNTED',
+        kind: 'plan',
+        name: 'Discounted',
+        entitlements: [],
+        allocations: [],
+      })
+    ).body as { id: string };
+    const unknown = await http()
+      .post('/v1/admin/billing/discounts')
+      .set(admin)
+      .send({
+        name: 'Launch',
+        percentOff: 20,
+        duration: 'ONCE',
+        productIds: [product.id, 'prd_00000000000000000000000000'],
+      })
+      .expect(422);
+    expect(unknown.body).toMatchObject({
+      code: 'PRODUCT_NOT_FOUND',
+      details: { productIds: ['prd_00000000000000000000000000'] },
+    });
+    const both = await http()
+      .post('/v1/admin/billing/discounts')
+      .set(admin)
+      .send({ name: 'Both', percentOff: 20, amountOff: 500, currency: 'EUR', duration: 'ONCE' })
+      .expect(400);
+    expect(both.body.code).toBe('INVALID_REQUEST');
+
+    const created = await http()
+      .post('/v1/admin/billing/discounts')
+      .set(admin)
+      .send({
+        name: 'Launch',
+        percentOff: 20,
+        duration: 'REPEATING',
+        durationMonths: 3,
+        productIds: [product.id],
+        maxRedemptions: 100,
+      })
+      .expect(201);
+    expect(created.body).toMatchObject({
+      id: expect.stringMatching(/^dsc_/),
+      percentOff: 20,
+      amountOff: null,
+      duration: 'REPEATING',
+      durationMonths: 3,
+      productIds: [product.id],
+      maxRedemptions: 100,
+      expiresAt: null,
+      status: 'ACTIVE',
+      codes: [],
+    });
+    const discountId = created.body.id as string;
+
+    const code = await http()
+      .post(`/v1/admin/billing/discounts/${discountId}/codes`)
+      .set(admin)
+      .send({ code: 'Spring25', expiresAt: '2099-01-01T00:00:00Z' })
+      .expect(201);
+    expect(code.body).toMatchObject({
+      id: expect.stringMatching(/^pco_/),
+      discountId,
+      code: 'Spring25',
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      status: 'ACTIVE',
+    });
+    expect(code.body).not.toHaveProperty('codeKey');
+    const taken = await http()
+      .post(`/v1/admin/billing/discounts/${discountId}/codes`)
+      .set(admin)
+      .send({ code: 'SPRING25' })
+      .expect(409);
+    expect(taken.body.code).toBe('PROMOTION_CODE_TAKEN');
+
+    const updated = await http()
+      .patch(`/v1/admin/billing/discounts/${discountId}`)
+      .set(admin)
+      .send({ name: 'Spring', maxRedemptions: null })
+      .expect(200);
+    expect(updated.body).toMatchObject({ name: 'Spring', maxRedemptions: null, percentOff: 20 });
+    await http()
+      .patch(`/v1/admin/billing/discounts/${discountId}`)
+      .set(admin)
+      .send({ percentOff: 50 })
+      .expect(400);
+    const limited = await http()
+      .patch(`/v1/admin/billing/promotion-codes/${code.body.id}`)
+      .set(admin)
+      .send({ maxRedemptions: 10, expiresAt: null })
+      .expect(200);
+    expect(limited.body).toMatchObject({ maxRedemptions: 10, expiresAt: null });
+
+    const listed = await http().get('/v1/admin/billing/discounts').set(admin).expect(200);
+    expect(listed.body.items).toEqual([
+      expect.objectContaining({
+        id: discountId,
+        codes: [expect.objectContaining({ code: 'Spring25', maxRedemptions: 10 })],
+      }),
+    ]);
+
+    await http()
+      .post(`/v1/admin/billing/promotion-codes/${code.body.id}/archive`)
+      .set(admin)
+      .expect(200);
+    const archived = await http()
+      .post(`/v1/admin/billing/discounts/${discountId}/archive`)
+      .set(admin)
+      .expect(200);
+    expect(archived.body).toMatchObject({
+      status: 'ARCHIVED',
+      codes: [expect.objectContaining({ status: 'ARCHIVED' })],
+    });
+    const late = await http()
+      .post(`/v1/admin/billing/discounts/${discountId}/codes`)
+      .set(admin)
+      .send({ code: 'LATE' })
+      .expect(409);
+    expect(late.body.code).toBe('DISCOUNT_ARCHIVED');
+    await http()
+      .get('/v1/admin/billing/discounts/dsc_00000000000000000000000000')
+      .set(admin)
+      .expect(404);
+    await http()
+      .patch('/v1/admin/billing/promotion-codes/pco_00000000000000000000000000')
+      .set(admin)
+      .send({})
+      .expect(404);
+  });
+
   describe('billing (D2, D3)', () => {
     const realFetch = globalThis.fetch;
     // The fake Stripe account's checkout sessions and subscriptions, as Stripe would return them.

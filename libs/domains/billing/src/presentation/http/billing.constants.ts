@@ -25,6 +25,12 @@ export const BILLING_ERROR_CODES = {
   forbidden: 'FORBIDDEN',
   organizationNotFound: 'ORGANIZATION_NOT_FOUND',
   webhookSignatureInvalid: 'WEBHOOK_SIGNATURE_INVALID',
+  discountNotFound: 'DISCOUNT_NOT_FOUND',
+  discountArchived: 'DISCOUNT_ARCHIVED',
+  promotionCodeNotFound: 'PROMOTION_CODE_NOT_FOUND',
+  promotionCodeArchived: 'PROMOTION_CODE_ARCHIVED',
+  promotionCodeTaken: 'PROMOTION_CODE_TAKEN',
+  productNotFound: 'PRODUCT_NOT_FOUND',
 } as const;
 
 export const PROVIDER_EXAMPLE = 'stripe';
@@ -36,3 +42,6 @@ export const SUBSCRIPTION_ID_EXAMPLE = 'bsb_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ORGANIZATION_ID_PREFIX = 'org';
 export const CATALOG_PRICE_ID_EXAMPLE = 'prc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const EXTERNAL_PRICE_ID_EXAMPLE = 'price_1Q2w3E4r5T6y7U8i';
+export const DISCOUNT_ID_EXAMPLE = 'dsc_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const PROMOTION_CODE_ID_EXAMPLE = 'pco_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const PRODUCT_ID_EXAMPLE = 'prd_01jbz3k6w0q8m2v4t6y8a0c2e4';

@@ -196,3 +196,41 @@ export class ConfigurationRetiredError extends Error {
     super('This provider configuration is retired');
   }
 }
+
+export class DiscountNotFoundError extends Error {
+  constructor() {
+    super('Discount not found');
+  }
+}
+
+export class PromotionCodeNotFoundError extends Error {
+  constructor() {
+    super('Promotion code not found');
+  }
+}
+
+// Codes are compared without case: `SPRING` and `spring` are the same code.
+export class PromotionCodeTakenError extends Error {
+  constructor() {
+    super('A promotion code with this text already exists');
+  }
+}
+
+export class DiscountArchivedError extends Error {
+  constructor() {
+    super('The discount is archived');
+  }
+}
+
+export class PromotionCodeArchivedError extends Error {
+  constructor() {
+    super('The promotion code is archived');
+  }
+}
+
+// Catalog products a discount names that do not exist; `productIds` lists them.
+export class DiscountProductNotFoundError extends Error {
+  constructor(readonly productIds: string[]) {
+    super(`Catalog products not found: ${productIds.join(', ')}`);
+  }
+}

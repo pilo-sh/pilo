@@ -280,6 +280,13 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
   - **Devises** : chaque montant est une liste `{ currency, amount }` sans conversion. `currencies` liste les devises de l'instance.
   - **Agrégation** en base, jamais ligne par ligne.
 
+### 5.9 Remises et codes promo (ADR-017, #184)
+
+- Une **remise** est une donnée de billing gérée par l'admin : un nom, une valeur (`percentOff` de 1 à 100, ou `amountOff` en unités mineures avec sa `currency`), une durée (`ONCE`, `REPEATING` pendant `durationMonths` mois, `FOREVER`), et en option des produits du catalogue (`productIds` ; aucun : tous), une limite d'utilisations et une expiration.
+- La valeur et la durée ne changent jamais ; le nom, les produits, la limite et l'expiration restent modifiables. Une remise est archivée, jamais supprimée : archivée, elle ne prend plus de nouvelle utilisation ni de nouveau code.
+- Un **code promo** est ce que tape l'acheteur : unique dans l'instance sans tenir compte de la casse, il pointe vers une remise et a sa propre limite et sa propre expiration. Son texte ne change jamais ; il peut être archivé, et son texte reste pris.
+- Étapes suivantes : validation et gel au checkout (`promotionCode`), limites comptées sur les paiements avec réservation des checkouts en attente, coupons Stripe créés par l'adapter (permission `coupons`), remise portée par l'abonnement.
+
 ## 6. Webhooks
 
 ```text
@@ -358,6 +365,8 @@ Admin
 PUT|GET|DELETE /v1/admin/billing/provider · PUT|GET /v1/admin/billing/settings
 GET  /v1/admin/billing/provider-configurations · POST …/provider-configurations/{id}/retire
 PUT|DELETE|GET /v1/admin/billing/prices…
+GET|POST /v1/admin/billing/discounts · GET|PATCH …/discounts/{id} · POST …/discounts/{id}/archive
+POST /v1/admin/billing/discounts/{id}/codes · PATCH …/promotion-codes/{id} · POST …/promotion-codes/{id}/archive
 GET  /v1/admin/organizations/{id}/billing
 GET  /v1/admin/billing/webhook-events?status=FAILED
 POST /v1/admin/billing/payments/{id}/refund   { amount? }
@@ -367,7 +376,7 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 
 ```text
 billing_provider_configurations (secrets chiffrés), billing_settings,                 
-billing_price_mappings                                                        données d'instance
+billing_price_mappings, billing_discounts, billing_promotion_codes             données d'instance
 billing_customers, billing_checkouts, billing_purchases,
 billing_subscriptions, billing_scheduled_actions, billing_payments,
 billing_revenue_entries                                                       par organisation (RLS forcée)

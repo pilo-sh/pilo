@@ -5,6 +5,7 @@ import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo/api-keys';
 import { DataModule, FindUsableCollections } from '@pilo/data';
 import {
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_PRODUCTS,
   BILLING_EVENT_WRITER,
   BILLING_CATALOG_SALES,
   BILLING_CUSTOMER_DIRECTORY,
@@ -22,6 +23,7 @@ import {
   DescribeCustomersCommerce,
   CATALOG_PERSON_RESOLVER,
   FindPrice,
+  FindProducts,
   ListOrganizationAllocations,
   PrepareBillingChange,
   PrepareBillingSale,
@@ -66,6 +68,7 @@ import { DataScopeDirectory } from './data-scope-directory.js';
 import { OrganizationsAccountReferences } from './organizations-account-references.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';
 import { CatalogBillingPrices } from './catalog-billing-prices.js';
+import { CatalogBillingProducts } from './catalog-billing-products.js';
 import { CatalogBillingSales } from './catalog-billing-sales.js';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
@@ -236,6 +239,11 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       inject: [FindPrice],
     },
     {
+      provide: BILLING_CATALOG_PRODUCTS,
+      useFactory: (findProducts: FindProducts) => new CatalogBillingProducts(findProducts),
+      inject: [FindProducts],
+    },
+    {
       provide: BILLING_CATALOG_SALES,
       useFactory: (prepareSale: PrepareBillingSale, prepareChange: PrepareBillingChange) =>
         new CatalogBillingSales(prepareSale, prepareChange),
@@ -280,6 +288,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     ALLOCATION_SOURCE,
     USAGE_CREDENTIAL_DIRECTORY,
     BILLING_CATALOG_PRICES,
+    BILLING_CATALOG_PRODUCTS,
     BILLING_CATALOG_SALES,
     BILLING_PERSON_RESOLVER,
     BILLING_ORGANIZATION_DIRECTORY,
