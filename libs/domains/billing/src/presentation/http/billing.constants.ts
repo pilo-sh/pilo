@@ -33,6 +33,7 @@ export const BILLING_ERROR_CODES = {
   promotionCodeInvalid: 'PROMOTION_CODE_INVALID',
   checkoutLinkNotFound: 'CHECKOUT_LINK_NOT_FOUND',
   checkoutLinkArchived: 'CHECKOUT_LINK_ARCHIVED',
+  checkoutLinkUnusable: 'CHECKOUT_LINK_UNUSABLE',
   productNotFound: 'PRODUCT_NOT_FOUND',
 } as const;
 

@@ -5153,6 +5153,59 @@ describe('Platform API', () => {
         .expect(200);
       expect(counted.body.redemptions).toEqual({ redeemed: 1, reserved: 0 });
       expect(counted.body.codes[0].redemptions).toEqual({ redeemed: 1, reserved: 0 });
+
+      // A checkout link sells its price and quantity with its code (ADR-017 § 4).
+      const linkCode = await http()
+        .post(`/v1/admin/billing/discounts/${discount.body.id}/codes`)
+        .set(admin)
+        .send({ code: 'LINK25' })
+        .expect(201);
+      const link = await http()
+        .post('/v1/admin/billing/checkout-links')
+        .set(admin)
+        .send({
+          name: 'Partners',
+          priceId: pack.id,
+          quantity: 2,
+          promotionCodeId: linkCode.body.id,
+        })
+        .expect(201);
+      const both = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ priceId: pack.id, checkoutLink: link.body.token })
+        .expect(400);
+      expect(both.body.code).toBe('INVALID_REQUEST');
+      const fromLink = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ checkoutLink: link.body.token })
+        .expect(201);
+      expect(fromLink.body).toMatchObject({
+        quantity: 2,
+        amount: 3000,
+        discountAmount: 1000,
+        promotionCode: 'LINK25',
+      });
+      await http()
+        .post(`/v1/admin/billing/checkout-links/${link.body.id}/archive`)
+        .set(admin)
+        .expect(200);
+      const archivedLink = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ checkoutLink: link.body.token })
+        .expect(422);
+      expect(archivedLink.body).toMatchObject({
+        code: 'CHECKOUT_LINK_UNUSABLE',
+        details: { reason: 'ARCHIVED' },
+      });
+      const missing = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ checkoutLink: 'unknown' })
+        .expect(404);
+      expect(missing.body.code).toBe('CHECKOUT_LINK_NOT_FOUND');
     });
 
     // Stripe renews, on the plan its schedule planned for the new period if any; `invoice` is the

@@ -117,7 +117,18 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
         catalog: CatalogSales,
         store: SalesStore,
         discounts: DiscountRepository,
-      ) => new CreateCheckout({ access, providers, settings, mappings, catalog, store, discounts }),
+        links: CheckoutLinkRepository,
+      ) =>
+        new CreateCheckout({
+          access,
+          providers,
+          settings,
+          mappings,
+          catalog,
+          store,
+          discounts,
+          links,
+        }),
       inject: [
         BillingAccess,
         ProviderAccess,
@@ -126,6 +137,7 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
         BILLING_CATALOG_SALES,
         SALES_STORE,
         DISCOUNT_REPOSITORY,
+        CHECKOUT_LINK_REPOSITORY,
       ],
     },
     {

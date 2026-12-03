@@ -45,6 +45,7 @@ import {
   PromotionCodeTakenError,
   CheckoutLinkArchivedError,
   CheckoutLinkNotFoundError,
+  CheckoutLinkUnusableError,
   ProviderCredentialsRejectedError,
   ProviderCredentialsInsufficientError,
   WebhookUrlRejectedError,
@@ -218,6 +219,11 @@ export function toBillingHttpError(error: unknown): unknown {
   }
   if (error instanceof PromotionCodeInvalidError) {
     return new HttpError(422, BILLING_ERROR_CODES.promotionCodeInvalid, error.message, {
+      details: { reason: error.reason },
+    });
+  }
+  if (error instanceof CheckoutLinkUnusableError) {
+    return new HttpError(422, BILLING_ERROR_CODES.checkoutLinkUnusable, error.message, {
       details: { reason: error.reason },
     });
   }

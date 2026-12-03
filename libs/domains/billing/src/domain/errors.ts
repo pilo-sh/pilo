@@ -1,4 +1,4 @@
-import type { PromotionCodeRefusal } from './billing.types.js';
+import type { CheckoutLinkRefusal, PromotionCodeRefusal } from './billing.types.js';
 
 export class BillingInvalidError extends Error {}
 
@@ -253,5 +253,12 @@ export class CheckoutLinkNotFoundError extends Error {
 export class CheckoutLinkArchivedError extends Error {
   constructor() {
     super('The checkout link is archived');
+  }
+}
+
+// A link that may not start a checkout now (ADR-017 § 4).
+export class CheckoutLinkUnusableError extends Error {
+  constructor(readonly reason: CheckoutLinkRefusal) {
+    super(`The checkout link may not be used: ${reason}`);
   }
 }
