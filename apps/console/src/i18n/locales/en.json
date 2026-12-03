@@ -915,6 +915,7 @@
       "checkout_sessions": "Checkout sessions",
       "subscriptions": "Subscriptions",
       "subscription_schedules": "Subscription schedules",
+      "coupons": "Coupons",
       "customer_portal": "Customer portal",
       "webhook_endpoints": "Webhook endpoints"
     },

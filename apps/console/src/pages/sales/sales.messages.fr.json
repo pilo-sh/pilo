@@ -44,7 +44,8 @@
         "pending": "pas encore payés",
         "failed": "paiement refusé"
       },
-      "updatedAt": "Mis à jour le {date}"
+      "updatedAt": "Mis à jour le {date}",
+      "discount": "{amount} de remise · {code}"
     },
     "subscriptions": {
       "captions": {

@@ -94,9 +94,12 @@ export interface SalesCheckout {
   productName: string;
   catalogPriceId: string;
   quantity: number;
-  // Minor units, for the whole quantity.
+  // Minor units, for the whole quantity: what is charged, after the discount.
   amount: number;
   currency: string;
+  // The promotion code as the admin wrote it, and what it took off (minor units, 0 without).
+  promotionCode: string | null;
+  discountAmount: number;
   createdAt: string;
   updatedAt: string;
   organization: SalesOrganization;

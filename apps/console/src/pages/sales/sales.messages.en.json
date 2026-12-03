@@ -44,7 +44,8 @@
         "pending": "not paid yet",
         "failed": "payment declined"
       },
-      "updatedAt": "Updated {date}"
+      "updatedAt": "Updated {date}",
+      "discount": "{amount} off · {code}"
     },
     "subscriptions": {
       "captions": {
