@@ -1,11 +1,15 @@
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { type Database, uniqueViolationConstraint } from '@pilo/database';
-import type { DiscountRepository } from '../application/billing.types.js';
+import type { CouponMappingState, DiscountRepository } from '../application/billing.types.js';
 import type { DiscountState } from '../domain/billing.types.js';
 import { Discount } from '../domain/discount.js';
 import { PromotionCode } from '../domain/promotion-code.js';
 import { BILLING_CONSTRAINTS } from './billing.constants.js';
-import { billingDiscounts, billingPromotionCodes } from './billing.schema.js';
+import {
+  billingCouponMappings,
+  billingDiscounts,
+  billingPromotionCodes,
+} from './billing.schema.js';
 
 function toDiscount(row: typeof billingDiscounts.$inferSelect): Discount {
   return Discount.restore(row as DiscountState);
@@ -71,5 +75,31 @@ export class PostgresDiscountRepository implements DiscountRepository {
   async saveCode(code: PromotionCode): Promise<void> {
     const { id, ...state } = code.toState();
     await this.db.update(billingPromotionCodes).set(state).where(eq(billingPromotionCodes.id, id));
+  }
+
+  async findCodeByText(code: string): Promise<PromotionCode | null> {
+    const [row] = await this.db
+      .select()
+      .from(billingPromotionCodes)
+      .where(eq(billingPromotionCodes.codeKey, PromotionCode.keyOf(code)));
+    return row ? PromotionCode.restore(row) : null;
+  }
+
+  async coupon(discountId: string, providerConfigurationId: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ externalCouponId: billingCouponMappings.externalCouponId })
+      .from(billingCouponMappings)
+      .where(
+        and(
+          eq(billingCouponMappings.discountId, discountId),
+          eq(billingCouponMappings.providerConfigurationId, providerConfigurationId),
+        ),
+      );
+    return row?.externalCouponId ?? null;
+  }
+
+  async insertCoupon(mapping: CouponMappingState): Promise<string> {
+    await this.db.insert(billingCouponMappings).values(mapping).onConflictDoNothing();
+    return (await this.coupon(mapping.discountId, mapping.providerConfigurationId))!;
   }
 }

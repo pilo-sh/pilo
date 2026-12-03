@@ -36,6 +36,7 @@ import {
   DiscountNotFoundError,
   DiscountArchivedError,
   DiscountProductNotFoundError,
+  PromotionCodeInvalidError,
   PromotionCodeNotFoundError,
   PromotionCodeArchivedError,
   PromotionCodeTakenError,
@@ -121,6 +122,8 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
     quantity: state.quantity,
     amount: state.amount,
     currency: state.currency,
+    promotionCode: state.promotionCode,
+    discountAmount: state.discountAmount,
     createdAt: state.createdAt.toISOString(),
     updatedAt: state.updatedAt.toISOString(),
   };
@@ -194,6 +197,11 @@ export function toBillingHttpError(error: unknown): unknown {
   if (error instanceof PermissionDeniedError) {
     return new HttpError(403, BILLING_ERROR_CODES.forbidden, error.message, {
       details: { permission: error.permission },
+    });
+  }
+  if (error instanceof PromotionCodeInvalidError) {
+    return new HttpError(422, BILLING_ERROR_CODES.promotionCodeInvalid, error.message, {
+      details: { reason: error.reason },
     });
   }
   if (error instanceof DiscountProductNotFoundError) {

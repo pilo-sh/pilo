@@ -1,3 +1,5 @@
+import type { PromotionCodeRefusal } from './billing.types.js';
+
 export class BillingInvalidError extends Error {}
 
 export class BillingNotConfiguredError extends Error {
@@ -232,5 +234,12 @@ export class PromotionCodeArchivedError extends Error {
 export class DiscountProductNotFoundError extends Error {
   constructor(readonly productIds: string[]) {
     super(`Catalog products not found: ${productIds.join(', ')}`);
+  }
+}
+
+// A promotion code the checkout refuses (ADR-017 § 1); no checkout is created.
+export class PromotionCodeInvalidError extends Error {
+  constructor(readonly reason: PromotionCodeRefusal) {
+    super(`Promotion code refused: ${reason}`);
   }
 }

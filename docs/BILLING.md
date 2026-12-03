@@ -117,7 +117,7 @@ GET    /v1/admin/billing/prices
 ### 5.1 Achat unique (pack de crédits) — D2
 
 ```text
-BFF ── POST /v1/organizations/{id}/checkouts { priceId, quantity? } ──▶ Billing     (session, billing.manage)
+BFF ── POST /v1/organizations/{id}/checkouts { priceId, quantity?, promotionCode? } ──▶ Billing     (session, billing.manage)
           vérifie le prix du catalogue, le produit, sa révision, la correspondance, le groupe
           crée BillingCheckout PENDING (instantané de la vente), puis la session chez le prestataire
      ◀── { id, url } ── le front redirige                     [aucun droit ici, ni au retour]
@@ -285,7 +285,11 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - Une **remise** est une donnée de billing gérée par l'admin : un nom, une valeur (`percentOff` de 1 à 100, ou `amountOff` en unités mineures avec sa `currency`), une durée (`ONCE`, `REPEATING` pendant `durationMonths` mois, `FOREVER`), et en option des produits du catalogue (`productIds` ; aucun : tous), une limite d'utilisations et une expiration.
 - La valeur et la durée ne changent jamais ; le nom, les produits, la limite et l'expiration restent modifiables. Une remise est archivée, jamais supprimée : archivée, elle ne prend plus de nouvelle utilisation ni de nouveau code.
 - Un **code promo** est ce que tape l'acheteur : unique dans l'instance sans tenir compte de la casse, il pointe vers une remise et a sa propre limite et sa propre expiration. Son texte ne change jamais ; il peut être archivé, et son texte reste pris.
-- Étapes suivantes : validation et gel au checkout (`promotionCode`), limites comptées sur les paiements avec réservation des checkouts en attente, coupons Stripe créés par l'adapter (permission `coupons`), remise portée par l'abonnement.
+- **Au checkout**, `promotionCode` est comparé sans tenir compte de la casse. Platform le valide avant toute session chez le prestataire : code et remise actifs, non expirés, sous leurs limites, produit du prix autorisé, devise du prix pour un montant fixe. Un code refusé donne `422 PROMOTION_CODE_INVALID`, sans checkout créé ; `details.reason` vaut `NOT_FOUND`, `ARCHIVED`, `EXPIRED`, `LIMIT_REACHED`, `PRODUCT_NOT_ELIGIBLE`, `CURRENCY_MISMATCH` ou `ZERO_AMOUNT` (un achat ponctuel que la remise rendrait gratuit : le prestataire ne prend pas de paiement nul ; un abonnement peut démarrer gratuit).
+- **Le checkout gèle la remise** avec la vente : `discountId`, le code tel que l'admin l'a écrit (`promotionCode`), `discountAmount` retiré du premier paiement, et `amount`, ce qui est facturé après la remise. Un pourcentage est arrondi à l'unité mineure ; le prestataire arrondit de son côté, donc un montant payé à une unité près du montant gelé est accepté, et c'est le montant payé qui est gardé.
+- **Les limites comptent les paiements, avec les checkouts en attente réservés.** La réservation se fait sous le verrou de la remise et de son code, dans la transaction qui crée le checkout : la dernière place va à un seul checkout. Un checkout payé garde sa place (`REDEEMED`) ; échoué ou expiré, il la libère. Les utilisations sont des données de l'instance (`billing_redemptions`), comptées toutes organisations confondues.
+- **Coupon du prestataire** (ADR-017 § 2). Au premier checkout d'une remise dans une configuration, l'adapter crée le coupon correspondant dans le compte du SaaS, puis Platform le garde (`billing_coupon_mappings`). Chez Stripe, son id est `platform_<id de la remise>` et ses métadonnées portent l'id de la remise ; si un coupon existe déjà avec cet id sans être celui de la remise, il n'est jamais utilisé. La session porte ce coupon et seulement lui : le champ de code promo de Stripe reste fermé. La clé restreinte doit pouvoir écrire les coupons (`coupons`, § 7).
+- Étape suivante : la remise portée par l'abonnement et sa date de fin, et le MRR après remise.
 
 ## 6. Webhooks
 
@@ -339,6 +343,7 @@ GET /v1/admin/billing/settings
   | `subscriptions` | Subscriptions | Écriture |
   | `subscription_schedules` | Subscription schedules | Écriture |
   | `customer_portal` | Customer portal | Écriture |
+  | `coupons` | Coupons | Écriture |
   | `webhook_endpoints` | Webhook Endpoints | Écriture |
 
 - **Déconnecter** (`DELETE /v1/admin/billing/provider`) arrête les nouveaux paiements : les checkouts répondent `BILLING_NOT_CONFIGURED`. La configuration reste opérationnelle pour ses relations (renouvellements, changements, annulations, portail, webhooks), avec sa clé et son endpoint. Rien à déconnecter n'est pas une erreur.
@@ -376,7 +381,8 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 
 ```text
 billing_provider_configurations (secrets chiffrés), billing_settings,                 
-billing_price_mappings, billing_discounts, billing_promotion_codes             données d'instance
+billing_price_mappings, billing_discounts, billing_promotion_codes,
+billing_coupon_mappings, billing_redemptions                                   données d'instance
 billing_customers, billing_checkouts, billing_purchases,
 billing_subscriptions, billing_scheduled_actions, billing_payments,
 billing_revenue_entries                                                       par organisation (RLS forcée)
@@ -387,6 +393,7 @@ billing_webhook_events                                                         i
 
 ```ts
 interface BillingProvider {
+  ensureCoupon(discount): Promise<{ externalCouponId }>;
   createCheckout(input): Promise<ProviderCheckout>;
   createPortalSession(input): Promise<{ url: string }>;
   cancelSubscription(input): Promise<void>;

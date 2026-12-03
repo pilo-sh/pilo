@@ -99,7 +99,7 @@ const usageTokens = (id: string, quantity: number, model = 'large') => ({
 
 // Fake Stripe responses and webhooks (billing).
 const STRIPE_PROBED_LISTS =
-  /^\/v1\/(customers|prices|checkout\/sessions|subscriptions|subscription_schedules|billing_portal\/configurations)$/;
+  /^\/v1\/(customers|prices|checkout\/sessions|subscriptions|subscription_schedules|billing_portal\/configurations|coupons)$/;
 const stripeError = (status: number, message: string) =>
   new Response(JSON.stringify({ error: { type: 'invalid_request_error', message } }), {
     status,
@@ -4486,6 +4486,8 @@ describe('Platform API', () => {
       price_pro: 2900,
       price_team: 9900,
     };
+    // Coupons the adapter created for Platform's discounts (ADR-017), by id.
+    const coupons = new Map<string, { id: string; percentOff: number; discountId: string }>();
     // Subscription schedules (changes at the renewal), by id.
     const schedules = new Map<string, Record<string, unknown>>();
     // Prorated invoices of immediate changes are declined: Stripe keeps the old price.
@@ -4557,9 +4559,12 @@ describe('Platform API', () => {
             payment_status: 'unpaid',
             payment_intent: null,
             subscription: null,
-            amount_total:
+            amount_total: Math.round(
               (PRICE_AMOUNTS[form.get('line_items[0][price]') ?? ''] ?? 0) *
-              Number(form.get('line_items[0][quantity]')),
+                Number(form.get('line_items[0][quantity]')) *
+                (1 - (coupons.get(form.get('discounts[0][coupon]') ?? '')?.percentOff ?? 0) / 100),
+            ),
+            allow_promotion_codes: form.get('allow_promotion_codes'),
             currency: 'eur',
             client_reference_id: form.get('client_reference_id'),
           };
@@ -4593,6 +4598,16 @@ describe('Platform API', () => {
             }
           }
           return json(subscription);
+        }
+        if (path === '/v1/coupons' && init?.method === 'POST') {
+          const form = new URLSearchParams(String(init.body));
+          const coupon = {
+            id: form.get('id')!,
+            percentOff: Number(form.get('percent_off')),
+            discountId: form.get('metadata[platform_discount]')!,
+          };
+          coupons.set(coupon.id, coupon);
+          return json({ id: coupon.id, object: 'coupon', metadata: {} });
         }
         // The customer portal: Platform's own configuration, then short-lived sessions.
         if (path === '/v1/billing_portal/configurations' && init?.method === 'POST') {
@@ -4745,6 +4760,7 @@ describe('Platform API', () => {
 
     beforeEach(() => {
       sessions.clear();
+      coupons.clear();
       subscriptions.clear();
       schedules.clear();
       declineProrations = false;
@@ -4914,6 +4930,110 @@ describe('Platform API', () => {
       await http().get('/v1/admin/sales/checkouts?status=OPEN').set(admin).expect(400);
       await http().get('/v1/admin/sales/checkouts?cursor=pur_x').set(admin).expect(400);
       await http().get('/v1/admin/sales/checkouts').set(z.owner.as()).expect(401);
+    });
+
+    it('applies a promotion code through a coupon Platform creates, and counts it once paid (ADR-017)', async () => {
+      const z = await organizationOf('Olga', '203.0.113.113');
+      await createProduct({
+        key: 'credits-promo',
+        kind: 'add_on',
+        name: '5 000 promo credits',
+        entitlements: [],
+        allocations: [{ unit: 'credits', amount: 5000, cadence: 'once', expiration: 'never' }],
+      });
+      const pack = await addPrice('credits-promo', {
+        type: 'one_time',
+        amount: 2000,
+        currency: 'EUR',
+      });
+      await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          key: 'stripe-main',
+          provider: 'stripe',
+          apiSecret: 'sk_test_acme',
+          webhookSecret: 'whsec_acme',
+        })
+        .expect(200);
+      await http()
+        .put(`/v1/admin/billing/prices/${pack.id}`)
+        .set(admin)
+        .send({ externalPriceId: 'price_pack' })
+        .expect(200);
+      await http()
+        .put('/v1/admin/billing/settings')
+        .set(admin)
+        .send({
+          successUrlTemplate: 'https://app.example.com/billing/done?checkout={checkoutId}',
+          cancelUrlTemplate: 'https://app.example.com/billing',
+        })
+        .expect(200);
+      const discount = await http()
+        .post('/v1/admin/billing/discounts')
+        .set(admin)
+        .send({ name: 'Partners', percentOff: 25, duration: 'ONCE' })
+        .expect(201);
+      await http()
+        .post(`/v1/admin/billing/discounts/${discount.body.id}/codes`)
+        .set(admin)
+        .send({ code: 'PARTNER25', maxRedemptions: 1 })
+        .expect(201);
+      const checkouts = `/v1/organizations/${z.organizationId}/checkouts`;
+
+      const unknown = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ priceId: pack.id, promotionCode: 'NOPE' })
+        .expect(422);
+      expect(unknown.body).toMatchObject({
+        code: 'PROMOTION_CODE_INVALID',
+        details: { reason: 'NOT_FOUND' },
+      });
+      expect(sessions.size).toBe(0);
+
+      const created = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ priceId: pack.id, promotionCode: 'partner25' })
+        .expect(201);
+      expect(created.body).toMatchObject({
+        amount: 1500,
+        discountAmount: 500,
+        promotionCode: 'PARTNER25',
+      });
+      // Platform's coupon on the session, and Stripe's own code field off.
+      expect([...coupons.values()]).toEqual([
+        { id: `platform_${discount.body.id}`, percentOff: 25, discountId: discount.body.id },
+      ]);
+      expect(sessions.get('cs_test_1')).toMatchObject({
+        amount_total: 1500,
+        allow_promotion_codes: null,
+      });
+      // The pending checkout holds the code's only place.
+      const full = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ priceId: pack.id, promotionCode: 'PARTNER25' })
+        .expect(422);
+      expect(full.body.details).toEqual({ reason: 'LIMIT_REACHED' });
+
+      Object.assign(sessions.get('cs_test_1')!, {
+        status: 'complete',
+        payment_status: 'paid',
+        payment_intent: 'pi_test_promo',
+      });
+      await deliverEvent('evt_promo_paid', 'checkout.session.completed', {
+        id: 'cs_test_1',
+        object: 'checkout.session',
+      });
+      await processed();
+      const paid = await http()
+        .get(`${checkouts}/${created.body.id}`)
+        .set(z.owner.as())
+        .expect(200);
+      expect(paid.body).toMatchObject({ status: 'PAID', amount: 1500 });
+      expect(await revenueOf(z.organizationId)).toEqual([['PURCHASE_PAID', 'EUR', 1500, 0]]);
     });
 
     // Stripe renews, on the plan its schedule planned for the new period if any; `invoice` is the

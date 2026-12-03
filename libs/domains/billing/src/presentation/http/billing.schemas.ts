@@ -36,6 +36,7 @@ import {
   ORGANIZATION_ID_EXAMPLE,
   PROVIDER_EXAMPLE,
   PRODUCT_ID_EXAMPLE,
+  PROMOTION_CODE_INPUT_MAX_LENGTH,
 } from './billing.constants.js';
 import {
   ANALYTICS_PERIODS,
@@ -195,6 +196,10 @@ export const createCheckoutSchema = z.strictObject({
       'A catalog price: Platform resolves the product, its revision, the provider price and the amount.',
   }),
   quantity: z.number().int().min(1).max(MAX_CHECKOUT_QUANTITY).optional(),
+  promotionCode: z.string().trim().min(1).max(PROMOTION_CODE_INPUT_MAX_LENGTH).optional().meta({
+    description:
+      'A code the buyer typed, compared without case. Refused with 422 PROMOTION_CODE_INVALID and the reason in details.reason.',
+  }),
 });
 
 export const checkoutResponseSchema = z.object({
@@ -211,8 +216,16 @@ export const checkoutResponseSchema = z.object({
   productName: z.string(),
   catalogPriceId: z.string(),
   quantity: z.number().int(),
-  amount: z.number().int().meta({ description: 'Minor units, for the whole quantity.' }),
+  amount: z.number().int().meta({
+    description: 'Minor units, for the whole quantity, after the discount: what is charged.',
+  }),
   currency: z.string(),
+  promotionCode: z.string().nullable().meta({
+    description: 'The promotion code applied, as the admin wrote it; null without one.',
+  }),
+  discountAmount: z.number().int().meta({
+    description: 'Minor units the discount took off this payment; 0 without one.',
+  }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

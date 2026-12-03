@@ -10,6 +10,7 @@ import type {
   CancellationTiming,
   CheckoutMode,
   ComparablePrice,
+  DiscountState,
   PlanChangeTiming,
   ProviderCheckout,
   ProviderSubscription,
@@ -23,6 +24,10 @@ import {
 } from '../../domain/errors.js';
 import {
   STRIPE_API_VERSION,
+  STRIPE_COUPON_DURATIONS,
+  STRIPE_COUPON_ID_PREFIX,
+  STRIPE_COUPON_METADATA_KEY,
+  STRIPE_COUPON_NAME_MAX_LENGTH,
   STRIPE_ENDED_STATUSES,
   STRIPE_EVENT_KINDS,
   STRIPE_INVOICE_EVENTS,
@@ -34,6 +39,7 @@ import {
   STRIPE_PORTAL_METADATA_KEY,
   STRIPE_PORTAL_NAME,
   STRIPE_PORTAL_VERSION,
+  STRIPE_RESOURCE_EXISTS,
   STRIPE_SIGNATURE_HEADER,
   STRIPE_TEST_KEY_PREFIXES,
   STRIPE_TIMEOUT_MS,
@@ -90,6 +96,7 @@ export class StripeBillingProvider implements BillingProvider {
         STRIPE_PERMISSIONS.customerPortal,
         () => this.stripe.billingPortal.configurations.list({ limit: 1 }),
       ],
+      [STRIPE_PERMISSIONS.coupons, () => this.stripe.coupons.list({ limit: 1 })],
     ];
     const results = await Promise.allSettled(probes.map(([, probe]) => probe()));
     const missing: string[] = account === null ? [STRIPE_PERMISSIONS.account] : [];
@@ -205,10 +212,52 @@ export class StripeBillingProvider implements BillingProvider {
   }
 
   // A Stripe Checkout Session, presented as a redirect.
+  // Created once per discount in this account under an id derived from the discount's: a
+  // second call finds it. A coupon with that id that is not Platform's is never used.
+  async ensureCoupon(discount: DiscountState): Promise<{ externalCouponId: string }> {
+    const id = `${STRIPE_COUPON_ID_PREFIX}${discount.id}`;
+    try {
+      const coupon = await this.stripe.coupons.create({
+        id,
+        name: discount.name.slice(0, STRIPE_COUPON_NAME_MAX_LENGTH),
+        ...(discount.percentOff === null
+          ? { amount_off: discount.amountOff, currency: discount.currency.toLowerCase() }
+          : { percent_off: discount.percentOff }),
+        duration: STRIPE_COUPON_DURATIONS[discount.duration],
+        ...(discount.durationMonths === null
+          ? {}
+          : { duration_in_months: discount.durationMonths }),
+        metadata: { [STRIPE_COUPON_METADATA_KEY]: discount.id },
+      });
+      return { externalCouponId: coupon.id };
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripePermissionError) {
+        throw new ProviderCredentialsInsufficientError([STRIPE_PERMISSIONS.coupons]);
+      }
+      if (
+        !(error instanceof Stripe.errors.StripeInvalidRequestError) ||
+        error.code !== STRIPE_RESOURCE_EXISTS
+      ) {
+        throw sanitized(error);
+      }
+    }
+    let existing: Stripe.Coupon;
+    try {
+      existing = await this.stripe.coupons.retrieve(id);
+    } catch (error) {
+      throw sanitized(error);
+    }
+    if (existing.metadata?.[STRIPE_COUPON_METADATA_KEY] !== discount.id) {
+      throw new ProviderUnavailableError('coupon_conflict');
+    }
+    return { externalCouponId: existing.id };
+  }
+
   async createCheckout(input: {
     mode: CheckoutMode;
     externalCustomerId: string;
     externalPriceId: string;
+    externalCouponId: string | null;
     quantity: number;
     reference: string;
     successUrl: string;
@@ -221,6 +270,8 @@ export class StripeBillingProvider implements BillingProvider {
           mode: input.mode,
           customer: input.externalCustomerId,
           line_items: [{ price: input.externalPriceId, quantity: input.quantity }],
+          // Platform's coupon only: Stripe's promotion-code field stays off.
+          ...(input.externalCouponId ? { discounts: [{ coupon: input.externalCouponId }] } : {}),
           client_reference_id: input.reference,
           metadata: { checkoutId: input.reference },
           ...(input.mode === 'subscription'

@@ -2,6 +2,8 @@ import type {
   BILLING_PROVIDERS,
   DISCOUNT_DURATIONS,
   DISCOUNT_STATUSES,
+  PROMOTION_CODE_REFUSALS,
+  REDEMPTION_STATUSES,
   CANCELLATION_TIMINGS,
   PROVIDER_MODES,
   WEBHOOK_SOURCES,
@@ -134,6 +136,12 @@ export interface SaleSnapshot {
   amount: number;
   currency: string;
   quantity: number;
+  // The discount a promotion code applied (ADR-017 § 1), frozen with the sale; `amount` is
+  // what is charged after it, `discountAmount` what it took off the first payment.
+  discountId: string | null;
+  promotionCodeId: string | null;
+  promotionCode: string | null;
+  discountAmount: number;
 }
 
 export interface CheckoutState extends SaleSnapshot {
@@ -316,6 +324,8 @@ export interface BillingOutboundEvent {
 }
 
 export type DiscountDuration = (typeof DISCOUNT_DURATIONS)[number];
+export type PromotionCodeRefusal = (typeof PROMOTION_CODE_REFUSALS)[number];
+export type RedemptionStatus = (typeof REDEMPTION_STATUSES)[number];
 export type DiscountStatus = (typeof DISCOUNT_STATUSES)[number];
 
 // A percentage or a fixed amount in one currency, never both.
@@ -361,4 +371,31 @@ export interface PromotionCodeState {
 export interface PromotionCodeChanges {
   maxRedemptions?: number | null;
   expiresAt?: Date | null;
+}
+
+// What a sale looks like to a promotion code's rules.
+export interface PromotionSale {
+  productId: string;
+  currency: string;
+  // Minor units, for the whole quantity, before the discount.
+  subtotal: number;
+  mode: CheckoutMode;
+}
+
+// Paid and pending redemptions, of the discount and of the code.
+export interface RedemptionUsage {
+  discount: number;
+  code: number;
+}
+
+// A place a checkout holds on a discount and its code (ADR-017 § 1).
+export interface RedemptionState {
+  id: string;
+  discountId: string;
+  promotionCodeId: string;
+  checkoutId: string;
+  organizationId: string;
+  status: RedemptionStatus;
+  createdAt: Date;
+  updatedAt: Date;
 }

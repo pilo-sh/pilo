@@ -21,6 +21,7 @@ import type {
   WebhookEventKind,
   WebhookEventStatus,
   CheckoutStatus,
+  RedemptionStatus,
   BillingSubscriptionStatus,
   CheckoutMode,
   ScheduledActionStatus,
@@ -177,6 +178,29 @@ export const billingPromotionCodes = pgTable(
   ],
 );
 
+// The provider's coupon of a discount, per configuration (ADR-017 § 2): created by the adapter at
+// the discount's first checkout, then reused.
+export const billingCouponMappings = pgTable(
+  'billing_coupon_mappings',
+  {
+    id: text('id').primaryKey(),
+    discountId: text('discount_id')
+      .notNull()
+      .references(() => billingDiscounts.id),
+    providerConfigurationId: text('provider_configuration_id')
+      .notNull()
+      .references(() => billingProviderConfigurations.id),
+    externalCouponId: text('external_coupon_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(BILLING_CONSTRAINTS.uniqueCouponMapping).on(
+      table.discountId,
+      table.providerConfigurationId,
+    ),
+  ],
+);
+
 export const billingCustomers = pgTable(
   'billing_customers',
   {
@@ -257,10 +281,19 @@ export const billingCheckouts = pgTable(
     externalSessionId: text('external_session_id'),
     url: text('url'),
     externalPaymentId: text('external_payment_id'),
+    // The discount a promotion code applied, frozen with the sale (ADR-017 § 1).
+    discountId: text('discount_id').references(() => billingDiscounts.id),
+    promotionCodeId: text('promotion_code_id').references(() => billingPromotionCodes.id),
+    promotionCode: text('promotion_code'),
+    discountAmount: integer('discount_amount').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    check(
+      BILLING_CONSTRAINTS.checkoutDiscountCheck,
+      sql`(${table.discountId} is null and ${table.promotionCodeId} is null and ${table.promotionCode} is null and ${table.discountAmount} = 0) or (${table.discountId} is not null and ${table.promotionCodeId} is not null and ${table.promotionCode} is not null and ${table.discountAmount} >= 0)`,
+    ),
     unique(BILLING_CONSTRAINTS.uniqueCheckoutSession).on(
       table.providerConfigurationId,
       table.externalSessionId,
@@ -270,6 +303,34 @@ export const billingCheckouts = pgTable(
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
     }),
+  ],
+);
+
+// A place a checkout holds on a discount and its code (ADR-017 § 1): reserved while the checkout
+// is pending, kept once it is paid, removed once it failed or expired. Instance data counted
+// across organizations, like the discounts.
+export const billingRedemptions = pgTable(
+  'billing_redemptions',
+  {
+    id: text('id').primaryKey(),
+    discountId: text('discount_id')
+      .notNull()
+      .references(() => billingDiscounts.id),
+    promotionCodeId: text('promotion_code_id')
+      .notNull()
+      .references(() => billingPromotionCodes.id),
+    checkoutId: text('checkout_id')
+      .notNull()
+      .references(() => billingCheckouts.id),
+    organizationId: text('organization_id').notNull(),
+    status: text('status').$type<RedemptionStatus>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(BILLING_CONSTRAINTS.uniqueRedemptionCheckout).on(table.checkoutId),
+    index(BILLING_CONSTRAINTS.redemptionDiscountIndex).on(table.discountId),
+    index(BILLING_CONSTRAINTS.redemptionPromotionCodeIndex).on(table.promotionCodeId),
   ],
 );
 

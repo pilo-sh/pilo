@@ -10,7 +10,7 @@ import type {
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
-import type { BillingCustomerState } from '../domain/billing.types.js';
+import type { BillingCustomerState, DiscountState } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
 import { billingSubscriptionEvents, checkoutEvents } from '../domain/outbound-events.js';
 import { SALES_LOCK_NAMESPACE } from './billing.constants.js';
@@ -18,7 +18,10 @@ import type { BillingEventWriter, BillingSubscriptionRow } from './billing.types
 import {
   billingCheckouts,
   billingCustomers,
+  billingDiscounts,
+  billingPromotionCodes,
   billingPurchases,
+  billingRedemptions,
   billingRevenueEntries,
   billingScheduledActions,
   billingSubscriptions,
@@ -201,6 +204,50 @@ export class PostgresSalesStore implements SalesStore {
         if (before) {
           await this.events.record(tx, checkoutEvents(before, checkout.toState(), this.clock()));
         }
+        // Its redemption: counted for good once paid, its place freed once failed or expired.
+        if (state.promotionCodeId !== null && state.status === 'PAID') {
+          await tx
+            .update(billingRedemptions)
+            .set({ status: 'REDEEMED', updatedAt: state.updatedAt })
+            .where(eq(billingRedemptions.checkoutId, id));
+        } else if (state.promotionCodeId !== null && state.status !== 'PENDING') {
+          await tx
+            .delete(billingRedemptions)
+            .where(
+              and(eq(billingRedemptions.checkoutId, id), eq(billingRedemptions.status, 'RESERVED')),
+            );
+        }
+      },
+      lockPromotion: async (discountId, promotionCodeId) => {
+        const [discount] = await tx
+          .select()
+          .from(billingDiscounts)
+          .where(eq(billingDiscounts.id, discountId))
+          .for('update');
+        const [code] = await tx
+          .select()
+          .from(billingPromotionCodes)
+          .where(eq(billingPromotionCodes.id, promotionCodeId))
+          .for('update');
+        if (!discount || !code) {
+          return null;
+        }
+        // Every redemption of the code is one of its discount's.
+        const [usage] = await tx
+          .select({
+            discount: sql<number>`count(*)::int`,
+            code: counted(eq(billingRedemptions.promotionCodeId, promotionCodeId)),
+          })
+          .from(billingRedemptions)
+          .where(eq(billingRedemptions.discountId, discountId));
+        return {
+          discount: discount as DiscountState,
+          code,
+          usage: { discount: usage?.discount ?? 0, code: usage?.code ?? 0 },
+        };
+      },
+      insertRedemption: async (redemption) => {
+        await tx.insert(billingRedemptions).values(redemption);
       },
       findCheckout: async (id) => {
         const [row] = await tx

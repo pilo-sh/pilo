@@ -121,3 +121,20 @@ export const DISCOUNT_PRODUCTS_MAX = 100;
 export const REDEMPTION_LIMIT_MAX = 1_000_000;
 // What a buyer types: compared without case, unique in the instance.
 export const PROMOTION_CODE_PATTERN = /^[A-Za-z0-9_-]{3,40}$/;
+// Why a promotion code was refused at checkout (`details.reason` of PROMOTION_CODE_INVALID).
+export const PROMOTION_CODE_REFUSALS = [
+  'NOT_FOUND',
+  'ARCHIVED',
+  'EXPIRED',
+  'LIMIT_REACHED',
+  'PRODUCT_NOT_ELIGIBLE',
+  'CURRENCY_MISMATCH',
+  'ZERO_AMOUNT',
+] as const;
+// A redemption holds a place while its checkout is pending, and counts once it is paid.
+export const REDEMPTION_STATUSES = ['RESERVED', 'REDEEMED'] as const;
+export const REDEMPTION_ID_PREFIX = 'rdm';
+export const COUPON_MAPPING_ID_PREFIX = 'cpm';
+// The provider rounds a percentage of the subtotal on its side; a paid amount within this many
+// minor units of the frozen one is the same sale.
+export const DISCOUNT_ROUNDING_TOLERANCE = 1;

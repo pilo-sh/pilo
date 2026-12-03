@@ -22,6 +22,10 @@ import type {
   RevenueEntryKind,
   RevenueEntryState,
   DiscountDuration,
+  DiscountState,
+  PromotionCodeState,
+  RedemptionState,
+  RedemptionUsage,
 } from '../domain/billing.types.js';
 import type { ANALYTICS_PERIODS } from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
@@ -118,6 +122,18 @@ export interface OrganizationSales {
   saveAction(action: ScheduledAction): Promise<void>;
   // Appends to the revenue journal; an entry whose deduplication key exists is skipped.
   recordRevenue(entries: RevenueEntryState[]): Promise<void>;
+  // Locks a discount and its code until the end of the transaction, and counts their paid and
+  // pending redemptions across organizations; null when either is gone.
+  lockPromotion(discountId: string, promotionCodeId: string): Promise<LockedPromotion | null>;
+  // Holds a place for a pending checkout. Saving the checkout settles it: kept as redeemed once
+  // paid, released once failed or expired.
+  insertRedemption(redemption: RedemptionState): Promise<void>;
+}
+
+export interface LockedPromotion {
+  discount: DiscountState;
+  code: PromotionCodeState;
+  usage: RedemptionUsage;
 }
 
 // A paid subscription whose renewal failed, while its grace runs (admin's Sales list).
@@ -211,12 +227,18 @@ export interface BillingProvider {
     organizationId: string;
     email: string | null;
   }): Promise<{ externalCustomerId: string }>;
+  // The provider's coupon for a discount Platform validated (ADR-017 § 2): created once in the
+  // account, marked as Platform's, and found again when it exists. Throws
+  // ProviderCredentialsInsufficientError when the key may not write coupons.
+  ensureCoupon(discount: DiscountState): Promise<{ externalCouponId: string }>;
   // A payment session (a one-time price) or a subscription session (a recurring one);
-  // `reference` is Platform's checkout id.
+  // `reference` is Platform's checkout id. The coupon, when given, is the only discount: the
+  // provider's own promotion-code field stays off.
   createCheckout(input: {
     mode: CheckoutMode;
     externalCustomerId: string;
     externalPriceId: string;
+    externalCouponId: string | null;
     quantity: number;
     reference: string;
     successUrl: string;
@@ -278,6 +300,20 @@ export interface DiscountRepository {
   // 'code_taken' when a code with the same text, without case, exists.
   insertCode(code: PromotionCode): Promise<'saved' | 'code_taken'>;
   saveCode(code: PromotionCode): Promise<void>;
+  // The code a buyer typed, compared without case.
+  findCodeByText(code: string): Promise<PromotionCode | null>;
+  // The provider's coupon of a discount in one configuration (ADR-017 § 2).
+  coupon(discountId: string, providerConfigurationId: string): Promise<string | null>;
+  // The stored coupon: the existing one when a concurrent checkout stored one first.
+  insertCoupon(mapping: CouponMappingState): Promise<string>;
+}
+
+export interface CouponMappingState {
+  id: string;
+  discountId: string;
+  providerConfigurationId: string;
+  externalCouponId: string;
+  createdAt: Date;
 }
 
 export interface DiscountView {
@@ -318,6 +354,7 @@ export interface CatalogPrices {
 export type CatalogSale =
   | {
       sellable: true;
+      productId: string;
       productName: string;
       revisionId: string;
       priceId: string;
@@ -501,6 +538,8 @@ export interface CreateCheckoutInput {
   organizationId: string;
   priceId: string;
   quantity?: number;
+  // A code the buyer typed (ADR-017 § 1).
+  promotionCode?: string;
 }
 
 export interface CheckoutInput {
