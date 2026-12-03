@@ -15,6 +15,7 @@ import { DeleteProductGroup } from './application/delete-product-group.js';
 import { DeleteProductTranslation } from './application/delete-product-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { FindPrice } from './application/find-price.js';
+import { FindProducts } from './application/find-products.js';
 import { ListSalesPurchases } from './application/list-sales-purchases.js';
 import { ListSalesSubscriptions } from './application/list-sales-subscriptions.js';
 import { PrepareBillingChange } from './application/prepare-billing-change.js';
@@ -413,6 +414,11 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       inject: [PRICE_REPOSITORY],
     },
     {
+      provide: FindProducts,
+      useFactory: (products: ProductRepository) => new FindProducts(products),
+      inject: [PRODUCT_REPOSITORY],
+    },
+    {
       provide: ListOrganizationAllocations,
       useFactory: (store: CommerceStore, engine: CommerceEngine) =>
         new ListOrganizationAllocations(store, engine),
@@ -527,6 +533,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     DescribeCustomersCommerce,
     ListOrganizationAllocations,
     FindPrice,
+    FindProducts,
     PrepareBillingChange,
     PrepareBillingSale,
     RecordBillingPurchase,

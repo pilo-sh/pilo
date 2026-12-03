@@ -22,6 +22,7 @@ export type { CatalogEvent } from './domain/catalog.types.js';
 export { CatalogModule } from './catalog.module.js';
 export { CatalogWorkerModule } from './catalog-worker.module.js';
 export { FindPrice } from './application/find-price.js';
+export { FindProducts } from './application/find-products.js';
 export { DescribeCustomersCommerce } from './application/describe-customers-commerce.js';
 export { PrepareBillingChange } from './application/prepare-billing-change.js';
 export { PrepareBillingSale } from './application/prepare-billing-sale.js';

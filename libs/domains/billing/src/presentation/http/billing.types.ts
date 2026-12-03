@@ -1,5 +1,11 @@
 import type { z } from 'zod';
 import type {
+  createDiscountSchema,
+  updateDiscountSchema,
+  createPromotionCodeSchema,
+  updatePromotionCodeSchema,
+  discountResponseSchema,
+  promotionCodeResponseSchema,
   billingSettingsResponseSchema,
   billingSettingsSchema,
   billingSubscriptionResponseSchema,
@@ -42,3 +48,10 @@ export type SalesCheckoutQuery = z.infer<typeof salesCheckoutQuerySchema>;
 export type SalesCheckoutListResponse = z.infer<typeof salesCheckoutListResponseSchema>;
 export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
 export type AnalyticsResponse = z.infer<typeof analyticsResponseSchema>;
+
+export type CreateDiscountBody = z.output<typeof createDiscountSchema>;
+export type UpdateDiscountBody = z.output<typeof updateDiscountSchema>;
+export type CreatePromotionCodeBody = z.output<typeof createPromotionCodeSchema>;
+export type UpdatePromotionCodeBody = z.output<typeof updatePromotionCodeSchema>;
+export type DiscountResponse = z.infer<typeof discountResponseSchema>;
+export type PromotionCodeResponse = z.infer<typeof promotionCodeResponseSchema>;

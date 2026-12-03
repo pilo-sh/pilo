@@ -27,6 +27,7 @@ import type {
   ScheduledActionType,
   SubscriptionEndReason,
   RevenueEntryKind,
+  DiscountDuration,
 } from '../domain/billing.types.js';
 import {
   BILLING_CONSTRAINTS,
@@ -120,6 +121,59 @@ export const billingPriceMappings = pgTable(
       name: BILLING_CONSTRAINTS.mappingPrimaryKey,
       columns: [table.catalogPriceId, table.providerConfigurationId],
     }),
+  ],
+);
+
+// Discounts and promotion codes (ADR-017): instance data, like price mappings, without tenant.
+export const billingDiscounts = pgTable(
+  'billing_discounts',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    percentOff: smallint('percent_off'),
+    amountOff: integer('amount_off'),
+    currency: text('currency'),
+    duration: text('duration').$type<DiscountDuration>().notNull(),
+    durationMonths: smallint('duration_months'),
+    productIds: jsonb('product_ids').$type<string[]>().notNull(),
+    maxRedemptions: integer('max_redemptions'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // A percentage, or an amount with its currency.
+    check(
+      BILLING_CONSTRAINTS.discountValueCheck,
+      sql`(${table.percentOff} is not null and ${table.amountOff} is null and ${table.currency} is null) or (${table.percentOff} is null and ${table.amountOff} is not null and ${table.currency} is not null)`,
+    ),
+    check(
+      BILLING_CONSTRAINTS.discountDurationCheck,
+      sql`(${table.duration} = 'REPEATING' and ${table.durationMonths} is not null) or (${table.duration} in ('ONCE', 'FOREVER') and ${table.durationMonths} is null)`,
+    ),
+  ],
+);
+
+export const billingPromotionCodes = pgTable(
+  'billing_promotion_codes',
+  {
+    id: text('id').primaryKey(),
+    discountId: text('discount_id')
+      .notNull()
+      .references(() => billingDiscounts.id),
+    code: text('code').notNull(),
+    // The code in upper case: codes are unique without case.
+    codeKey: text('code_key').notNull(),
+    maxRedemptions: integer('max_redemptions'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(BILLING_CONSTRAINTS.uniquePromotionCode).on(table.codeKey),
+    index(BILLING_CONSTRAINTS.promotionCodeDiscountIndex).on(table.discountId),
   ],
 );
 

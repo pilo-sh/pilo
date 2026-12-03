@@ -9,6 +9,8 @@ import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
 import {
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_PRODUCTS,
+  DISCOUNT_REPOSITORY,
   BILLING_CATALOG_SALES,
   BILLING_CUSTOMER_DIRECTORY,
   BILLING_ORGANIZATION_DIRECTORY,
@@ -34,6 +36,8 @@ import type {
   PriceMappingRepository,
   ProviderConfigurationRepository,
   WebhookEventRepository,
+  CatalogProducts,
+  DiscountRepository,
 } from './application/billing.types.js';
 import { BillingAccess } from './application/billing-access.js';
 import { CancelBillingSubscription } from './application/cancel-billing-subscription.js';
@@ -50,6 +54,8 @@ import { RetireProviderConfiguration } from './application/retire-provider-confi
 import { GetBillingProvider } from './application/get-billing-provider.js';
 import { GetBillingSettings } from './application/get-billing-settings.js';
 import { ListPriceMappings } from './application/list-price-mappings.js';
+import { Discounts } from './application/discounts.js';
+import { DiscountsAdminController } from './presentation/http/discounts-admin.controller.js';
 import { ListWebhookEvents } from './application/list-webhook-events.js';
 import { ProviderAccess } from './application/provider-access.js';
 import { PutPriceMapping } from './application/put-price-mapping.js';
@@ -80,6 +86,7 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
     AnalyticsAdminController,
     BillingSubscriptionsController,
     BillingPortalController,
+    DiscountsAdminController,
   ],
   providers: [
     ...billingInfrastructureProviders(),
@@ -263,6 +270,12 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
         mappings: PriceMappingRepository,
       ) => new DeletePriceMapping(configurations, mappings),
       inject: [PROVIDER_CONFIGURATION_REPOSITORY, PRICE_MAPPING_REPOSITORY],
+    },
+    {
+      provide: Discounts,
+      useFactory: (discounts: DiscountRepository, products: CatalogProducts) =>
+        new Discounts(discounts, products),
+      inject: [DISCOUNT_REPOSITORY, BILLING_CATALOG_PRODUCTS],
     },
     {
       provide: ListPriceMappings,

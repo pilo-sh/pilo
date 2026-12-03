@@ -2,6 +2,7 @@
 // apps/worker provide with the catalog, identity and organizations domains.
 export {
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_PRODUCTS,
   BILLING_CATALOG_FULFILMENT,
   BILLING_CATALOG_SALES,
   BILLING_CUSTOMER_DIRECTORY,
@@ -16,6 +17,7 @@ export { ListOrganizationMrr } from './application/list-organization-mrr.js';
 export { ListSubscriptionProviders } from './application/list-subscription-providers.js';
 export type {
   CatalogPrices as BillingCatalogPrices,
+  CatalogProducts as BillingCatalogProducts,
   CatalogFulfilment as BillingCatalogFulfilment,
   CatalogChange as BillingCatalogChange,
   CatalogSale as BillingCatalogSale,

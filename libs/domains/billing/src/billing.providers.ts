@@ -6,6 +6,7 @@ import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import {
   BILLING_PROVIDERS_REGISTRY,
   BILLING_SETTINGS_REPOSITORY,
+  DISCOUNT_REPOSITORY,
   PRICE_MAPPING_REPOSITORY,
   PROVIDER_CONFIGURATION_REPOSITORY,
   SALES_STORE,
@@ -18,6 +19,7 @@ import type {
 import { ProviderAccess } from './application/provider-access.js';
 import { InProcessBillingProviders } from './infrastructure/billing-providers.js';
 import { PostgresBillingSettingsRepository } from './infrastructure/postgres-billing-settings.repository.js';
+import { PostgresDiscountRepository } from './infrastructure/postgres-discount.repository.js';
 import { PostgresPriceMappingRepository } from './infrastructure/postgres-price-mapping.repository.js';
 import { PostgresProviderConfigurationRepository } from './infrastructure/postgres-provider-configuration.repository.js';
 import { PostgresSalesStore } from './infrastructure/postgres-sales.store.js';
@@ -39,6 +41,11 @@ export function billingInfrastructureProviders(): Provider[] {
     {
       provide: PRICE_MAPPING_REPOSITORY,
       useFactory: (db: Database) => new PostgresPriceMappingRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: DISCOUNT_REPOSITORY,
+      useFactory: (db: Database) => new PostgresDiscountRepository(db),
       inject: [DATABASE],
     },
     {

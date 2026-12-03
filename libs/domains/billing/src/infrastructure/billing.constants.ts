@@ -20,6 +20,10 @@ export const BILLING_CONSTRAINTS = {
   actionSubscriptionIndex: 'billing_scheduled_actions_subscription_idx',
   uniqueRevenueKey: 'billing_revenue_entries_key_unique',
   revenueOccurredIndex: 'billing_revenue_entries_occurred_idx',
+  discountValueCheck: 'billing_discounts_value_check',
+  discountDurationCheck: 'billing_discounts_duration_check',
+  uniquePromotionCode: 'billing_promotion_codes_code_key_unique',
+  promotionCodeDiscountIndex: 'billing_promotion_codes_discount_idx',
 } as const;
 
 export const BILLING_POLICIES = {

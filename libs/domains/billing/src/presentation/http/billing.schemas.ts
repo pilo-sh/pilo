@@ -2,6 +2,11 @@ import { toOpenApiSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
+  DISCOUNT_DURATIONS,
+  DISCOUNT_STATUSES,
+  DISCOUNT_NAME_MAX_LENGTH,
+  DISCOUNT_PRODUCTS_MAX,
+  PROMOTION_CODE_PATTERN,
   BILLING_PROVIDERS,
   CANCELLATION_TIMINGS,
   CONFIGURATION_KEY_PATTERN,
@@ -30,6 +35,7 @@ import {
   EXTERNAL_PRICE_ID_EXAMPLE,
   ORGANIZATION_ID_EXAMPLE,
   PROVIDER_EXAMPLE,
+  PRODUCT_ID_EXAMPLE,
 } from './billing.constants.js';
 import {
   ANALYTICS_PERIODS,
@@ -436,3 +442,104 @@ export const SALES_CHECKOUT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   salesCheckoutListResponseSchema,
 );
 export const ANALYTICS_RESPONSE_OPENAPI = toOpenApiSchema(analyticsResponseSchema);
+
+// Discounts and promotion codes (ADR-017 § 1).
+const discountNameSchema = z
+  .string()
+  .min(1)
+  .max(DISCOUNT_NAME_MAX_LENGTH)
+  .meta({ description: 'Shown to the admin.', example: 'Launch offer' });
+const productIdsSchema = z
+  .array(z.string().regex(ID_PATTERN))
+  .max(DISCOUNT_PRODUCTS_MAX)
+  .meta({
+    description: 'Catalog products it applies to; empty or absent: every product.',
+    example: [PRODUCT_ID_EXAMPLE],
+  });
+const redemptionLimitSchema = z
+  .int()
+  .positive()
+  .meta({ description: 'Paid checkouts it may be used for, at most.', example: 100 });
+const expirySchema = z.iso.datetime({ offset: true }).meta({
+  description: 'No new checkout uses it from this instant.',
+  example: '2027-01-01T00:00:00Z',
+});
+
+export const createDiscountSchema = z.strictObject({
+  name: discountNameSchema,
+  percentOff: z.int().optional().meta({ description: '1 to 100. Or amountOff.', example: 20 }),
+  amountOff: z
+    .int()
+    .optional()
+    .meta({ description: 'Minor units, with currency. Or percentOff.', example: 500 }),
+  currency: z.string().optional().meta({ description: 'With amountOff.', example: 'EUR' }),
+  duration: z.enum(DISCOUNT_DURATIONS).meta({
+    description:
+      'ONCE: the first payment; REPEATING: durationMonths months; FOREVER: as long as the subscription.',
+  }),
+  durationMonths: z.int().optional().meta({ description: 'REPEATING only.', example: 3 }),
+  productIds: productIdsSchema.optional(),
+  maxRedemptions: redemptionLimitSchema.optional(),
+  expiresAt: expirySchema.optional(),
+});
+
+export const updateDiscountSchema = z.strictObject({
+  name: discountNameSchema.optional(),
+  productIds: productIdsSchema.optional(),
+  maxRedemptions: redemptionLimitSchema.nullable().optional(),
+  expiresAt: expirySchema.nullable().optional(),
+});
+
+export const createPromotionCodeSchema = z.strictObject({
+  code: z.string().regex(PROMOTION_CODE_PATTERN).meta({
+    description: 'What a buyer types: 3 to 40 letters, digits, - or _; unique without case.',
+    example: 'SPRING25',
+  }),
+  maxRedemptions: redemptionLimitSchema.optional(),
+  expiresAt: expirySchema.optional(),
+});
+
+export const updatePromotionCodeSchema = z.strictObject({
+  maxRedemptions: redemptionLimitSchema.nullable().optional(),
+  expiresAt: expirySchema.nullable().optional(),
+});
+
+export const promotionCodeResponseSchema = z.object({
+  id: z.string(),
+  discountId: z.string(),
+  code: z.string(),
+  maxRedemptions: z.int().nullable(),
+  expiresAt: z.iso.datetime().nullable(),
+  status: z.enum(DISCOUNT_STATUSES),
+  archivedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const discountResponseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  percentOff: z.int().nullable(),
+  amountOff: z.int().nullable(),
+  currency: z.string().nullable(),
+  duration: z.enum(DISCOUNT_DURATIONS),
+  durationMonths: z.int().nullable(),
+  productIds: z.array(z.string()),
+  maxRedemptions: z.int().nullable(),
+  expiresAt: z.iso.datetime().nullable(),
+  status: z.enum(DISCOUNT_STATUSES),
+  archivedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  codes: z.array(promotionCodeResponseSchema),
+});
+
+export const CREATE_DISCOUNT_OPENAPI = toOpenApiSchema(createDiscountSchema, 'input');
+export const UPDATE_DISCOUNT_OPENAPI = toOpenApiSchema(updateDiscountSchema, 'input');
+export const CREATE_PROMOTION_CODE_OPENAPI = toOpenApiSchema(createPromotionCodeSchema, 'input');
+export const UPDATE_PROMOTION_CODE_OPENAPI = toOpenApiSchema(updatePromotionCodeSchema, 'input');
+export const DISCOUNT_RESPONSE_OPENAPI = toOpenApiSchema(discountResponseSchema);
+export const DISCOUNT_LIST_OPENAPI = toOpenApiSchema(
+  z.object({ items: z.array(discountResponseSchema) }),
+);
+export const PROMOTION_CODE_RESPONSE_OPENAPI = toOpenApiSchema(promotionCodeResponseSchema);
