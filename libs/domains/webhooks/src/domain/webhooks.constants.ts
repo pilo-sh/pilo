@@ -55,14 +55,14 @@ export const WEBHOOK_EVENT_ID_PREFIX = 'evt';
 export const WEBHOOK_DELIVERY_ID_PREFIX = 'whd';
 export const WEBHOOK_ATTEMPT_ID_PREFIX = 'wha';
 export const WEBHOOK_DELIVERY_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED'] as const;
-// Why an attempt got no HTTP answer. Response bodies are never kept.
+// Why an attempt got no HTTP answer. Response bodies are never kept. A delivery whose endpoint
+// was turned off before its attempt fails without one.
 export const WEBHOOK_ATTEMPT_ERRORS = [
   'ADDRESS_REFUSED',
   'UNRESOLVED',
   'TIMEOUT',
   'TLS_FAILED',
   'CONNECTION_FAILED',
-  'ENDPOINT_DISABLED',
 ] as const;
 // Waits after each failed attempt: 9 attempts over about 2.8 days.
 export const WEBHOOK_RETRY_DELAYS_SECONDS = [
