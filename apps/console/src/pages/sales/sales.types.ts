@@ -1,3 +1,4 @@
+import type { SubscriptionDiscount } from '@/pages/customers/customers.types';
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
   CatalogPrice,
@@ -36,6 +37,7 @@ export interface SalesSubscription {
   status: SalesSubscriptionStatus;
   renewsAt: string | null;
   graceEndsAt: string | null;
+  discount: SubscriptionDiscount | null;
 }
 
 export interface SalesSubscriptionCounts {

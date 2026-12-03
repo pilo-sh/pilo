@@ -2109,5 +2109,11 @@
     "currency": "Choisir une devise…",
     "none": "Aucun résultat.",
     "open": "Ouvrir la liste"
+  },
+  "subscriptionDiscount": {
+    "value": "−{value}",
+    "until": "jusqu’au {date}",
+    "forever": "pour toujours",
+    "over": "remise terminée"
   }
 }

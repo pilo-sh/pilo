@@ -54,6 +54,7 @@
       "discount": "Remise",
       "products": "S’applique à",
       "codes": "Codes actifs",
+      "redemptions": "Utilisations",
       "expires": "Expire le",
       "status": "Statut"
     },
@@ -64,7 +65,6 @@
     },
     "allProducts": "Tous les produits",
     "productCount": "{count} produit | {count} produits",
-    "noLimit": "Sans limite",
     "noExpiry": "Jamais",
     "empty": {
       "title": "Aucune remise pour l’instant",
@@ -89,7 +89,7 @@
       "id": "ID de la remise",
       "value": "Valeur",
       "duration": "Durée",
-      "maxRedemptions": "Limite",
+      "redemptions": "Utilisations",
       "expires": "Expire le",
       "created": "Créée le",
       "archived": "Archivée le"
@@ -103,7 +103,7 @@
       "archive": "Archiver le code",
       "columns": {
         "code": "Code",
-        "maxRedemptions": "Limite",
+        "redemptions": "Utilisations",
         "expires": "Expire le",
         "status": "Statut",
         "actions": "Actions"
@@ -116,6 +116,10 @@
         "lead": "Aucun nouveau paiement ne prend plus « {code} ». Son texte reste pris : il ne peut pas servir à un autre code.",
         "submit": "Archiver"
       }
+    },
+    "redemptions": {
+      "ofMax": "{count} / {max}",
+      "reserved": "+{count} en attente | +{count} en attente"
     }
   },
   "discountSheet": {

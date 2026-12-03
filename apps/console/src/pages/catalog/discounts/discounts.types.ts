@@ -15,9 +15,17 @@ export interface Discount {
   expiresAt: string | null;
   status: DiscountStatus;
   archivedAt: string | null;
+  // All its codes together.
+  redemptions: Redemptions;
   createdAt: string;
   updatedAt: string;
   codes: PromotionCode[];
+}
+
+// Paid checkouts that used it, and pending ones holding a place; a limit counts both.
+export interface Redemptions {
+  redeemed: number;
+  reserved: number;
 }
 
 // ONCE: the first payment; REPEATING: durationMonths months; FOREVER: as long as the subscription.
@@ -38,6 +46,7 @@ export interface PromotionCode {
   expiresAt: string | null;
   status: DiscountStatus;
   archivedAt: string | null;
+  redemptions: Redemptions;
   createdAt: string;
   updatedAt: string;
 }

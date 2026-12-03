@@ -13,7 +13,7 @@ import { formatNumber } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { NameCell, StatusCards } from '../CatalogParts';
 import { DiscountSheet } from './DiscountSheet';
-import { DiscountStatusBadge, useDiscountLabels } from './DiscountParts';
+import { DiscountStatusBadge, RedemptionsCell, useDiscountLabels } from './DiscountParts';
 import { useDiscounts } from './discounts.queries';
 import { activeCodeCount, filterDiscounts } from './discounts.rules';
 import type { Discount, DiscountFilter } from './discounts.types';
@@ -69,6 +69,12 @@ export function DiscountsPage({ creating }: { creating?: boolean }) {
       cell: (one) => (
         <span className="tabular-nums">{formatNumber(locale, activeCodeCount(one))}</span>
       ),
+    },
+    {
+      id: 'redemptions',
+      header: t('discounts.columns.redemptions'),
+      numeric: true,
+      cell: (one) => <RedemptionsCell redemptions={one.redemptions} max={one.maxRedemptions} />,
     },
     {
       id: 'expires',

@@ -54,6 +54,7 @@
       "discount": "Discount",
       "products": "Applies to",
       "codes": "Active codes",
+      "redemptions": "Uses",
       "expires": "Expires",
       "status": "Status"
     },
@@ -64,7 +65,6 @@
     },
     "allProducts": "All products",
     "productCount": "{count} product | {count} products",
-    "noLimit": "No limit",
     "noExpiry": "Never",
     "empty": {
       "title": "No discount yet",
@@ -89,7 +89,7 @@
       "id": "Discount ID",
       "value": "Value",
       "duration": "Duration",
-      "maxRedemptions": "Limit",
+      "redemptions": "Uses",
       "expires": "Expires",
       "created": "Created",
       "archived": "Archived"
@@ -103,7 +103,7 @@
       "archive": "Archive code",
       "columns": {
         "code": "Code",
-        "maxRedemptions": "Limit",
+        "redemptions": "Uses",
         "expires": "Expires",
         "status": "Status",
         "actions": "Actions"
@@ -116,6 +116,10 @@
         "lead": "No new checkout takes « {code} » any more. Its text stays taken: it cannot be used for another code.",
         "submit": "Archive"
       }
+    },
+    "redemptions": {
+      "ofMax": "{count} / {max}",
+      "reserved": "+{count} pending | +{count} pending"
     }
   },
   "discountSheet": {

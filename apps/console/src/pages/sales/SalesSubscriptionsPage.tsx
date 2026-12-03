@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { Page } from '@/components/patterns/Page';
+import { SubscriptionDiscountNote } from '@/pages/customers/SubscriptionDiscountNote';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
@@ -80,7 +81,12 @@ export function SalesSubscriptionsPage() {
     {
       id: 'price',
       header: t('sales.subscriptions.columns.price'),
-      cell: (one) => priceLabel(t, locale, one.price),
+      cell: (one) => (
+        <div className="flex flex-col items-end gap-0.5">
+          <span>{priceLabel(t, locale, one.price)}</span>
+          <SubscriptionDiscountNote discount={one.discount} />
+        </div>
+      ),
       numeric: true,
       className: 'whitespace-nowrap',
     },
