@@ -36092,7 +36092,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "BILLING and not ended: the price × quantity brought to a month (minor units), as in the analytics; null otherwise."
+                            "description": "BILLING and not ended: the price × quantity brought to a month (minor units), after its discount while it applies, as in the analytics; null otherwise."
                           },
                           "provider": {
                             "example": "stripe",
@@ -36101,6 +36101,86 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "discount": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "discountId": {
+                                    "type": "string"
+                                  },
+                                  "promotionCode": {
+                                    "description": "The code typed at checkout.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "percentOff": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "amountOff": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "currency": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "endsAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Periods starting from this date are billed in full; null: forever."
+                                  },
+                                  "active": {
+                                    "type": "boolean",
+                                    "description": "Whether it applies to the current period."
+                                  }
+                                },
+                                "required": [
+                                  "discountId",
+                                  "promotionCode",
+                                  "percentOff",
+                                  "amountOff",
+                                  "currency",
+                                  "endsAt",
+                                  "active"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The discount a BILLING subscription started with (ADR-017)."
                           }
                         },
                         "required": [
@@ -36118,7 +36198,8 @@
                           "canceledAt",
                           "endsAt",
                           "mrr",
-                          "provider"
+                          "provider",
+                          "discount"
                         ],
                         "additionalProperties": false
                       }
@@ -39437,6 +39518,86 @@
                               }
                             ],
                             "description": "Past due only: when the grace after the failed payment ends."
+                          },
+                          "discount": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "discountId": {
+                                    "type": "string"
+                                  },
+                                  "promotionCode": {
+                                    "description": "The code typed at checkout.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "percentOff": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "amountOff": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "currency": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "endsAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Periods starting from this date are billed in full; null: forever."
+                                  },
+                                  "active": {
+                                    "type": "boolean",
+                                    "description": "Whether it applies to the current period."
+                                  }
+                                },
+                                "required": [
+                                  "discountId",
+                                  "promotionCode",
+                                  "percentOff",
+                                  "amountOff",
+                                  "currency",
+                                  "endsAt",
+                                  "active"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The discount a BILLING subscription started with (ADR-017)."
                           }
                         },
                         "required": [
@@ -39454,7 +39615,8 @@
                           "organization",
                           "status",
                           "renewsAt",
-                          "graceEndsAt"
+                          "graceEndsAt",
+                          "discount"
                         ],
                         "additionalProperties": false
                       }
@@ -55980,6 +56142,29 @@
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
+                          "redemptions": {
+                            "type": "object",
+                            "properties": {
+                              "redeemed": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Paid checkouts that used it."
+                              },
+                              "reserved": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Pending checkouts holding a place; freed if they fail or expire."
+                              }
+                            },
+                            "required": [
+                              "redeemed",
+                              "reserved"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Across its codes; limits count both."
+                          },
                           "codes": {
                             "type": "array",
                             "items": {
@@ -56046,6 +56231,28 @@
                                   "type": "string",
                                   "format": "date-time",
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "redemptions": {
+                                  "type": "object",
+                                  "properties": {
+                                    "redeemed": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991,
+                                      "description": "Paid checkouts that used it."
+                                    },
+                                    "reserved": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991,
+                                      "description": "Pending checkouts holding a place; freed if they fail or expire."
+                                    }
+                                  },
+                                  "required": [
+                                    "redeemed",
+                                    "reserved"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -56057,7 +56264,8 @@
                                 "status",
                                 "archivedAt",
                                 "createdAt",
-                                "updatedAt"
+                                "updatedAt",
+                                "redemptions"
                               ],
                               "additionalProperties": false
                             }
@@ -56078,6 +56286,7 @@
                           "archivedAt",
                           "createdAt",
                           "updatedAt",
+                          "redemptions",
                           "codes"
                         ],
                         "additionalProperties": false
@@ -56393,6 +56602,29 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "redemptions": {
+                      "type": "object",
+                      "properties": {
+                        "redeemed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Paid checkouts that used it."
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Pending checkouts holding a place; freed if they fail or expire."
+                        }
+                      },
+                      "required": [
+                        "redeemed",
+                        "reserved"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Across its codes; limits count both."
+                    },
                     "codes": {
                       "type": "array",
                       "items": {
@@ -56459,6 +56691,28 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "redemptions": {
+                            "type": "object",
+                            "properties": {
+                              "redeemed": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Paid checkouts that used it."
+                              },
+                              "reserved": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Pending checkouts holding a place; freed if they fail or expire."
+                              }
+                            },
+                            "required": [
+                              "redeemed",
+                              "reserved"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -56470,7 +56724,8 @@
                           "status",
                           "archivedAt",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "redemptions"
                         ],
                         "additionalProperties": false
                       }
@@ -56491,6 +56746,7 @@
                     "archivedAt",
                     "createdAt",
                     "updatedAt",
+                    "redemptions",
                     "codes"
                   ],
                   "additionalProperties": false
@@ -56801,6 +57057,29 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "redemptions": {
+                      "type": "object",
+                      "properties": {
+                        "redeemed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Paid checkouts that used it."
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Pending checkouts holding a place; freed if they fail or expire."
+                        }
+                      },
+                      "required": [
+                        "redeemed",
+                        "reserved"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Across its codes; limits count both."
+                    },
                     "codes": {
                       "type": "array",
                       "items": {
@@ -56867,6 +57146,28 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "redemptions": {
+                            "type": "object",
+                            "properties": {
+                              "redeemed": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Paid checkouts that used it."
+                              },
+                              "reserved": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Pending checkouts holding a place; freed if they fail or expire."
+                              }
+                            },
+                            "required": [
+                              "redeemed",
+                              "reserved"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -56878,7 +57179,8 @@
                           "status",
                           "archivedAt",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "redemptions"
                         ],
                         "additionalProperties": false
                       }
@@ -56899,6 +57201,7 @@
                     "archivedAt",
                     "createdAt",
                     "updatedAt",
+                    "redemptions",
                     "codes"
                   ],
                   "additionalProperties": false
@@ -57230,6 +57533,29 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "redemptions": {
+                      "type": "object",
+                      "properties": {
+                        "redeemed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Paid checkouts that used it."
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Pending checkouts holding a place; freed if they fail or expire."
+                        }
+                      },
+                      "required": [
+                        "redeemed",
+                        "reserved"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Across its codes; limits count both."
+                    },
                     "codes": {
                       "type": "array",
                       "items": {
@@ -57296,6 +57622,28 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "redemptions": {
+                            "type": "object",
+                            "properties": {
+                              "redeemed": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Paid checkouts that used it."
+                              },
+                              "reserved": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Pending checkouts holding a place; freed if they fail or expire."
+                              }
+                            },
+                            "required": [
+                              "redeemed",
+                              "reserved"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -57307,7 +57655,8 @@
                           "status",
                           "archivedAt",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "redemptions"
                         ],
                         "additionalProperties": false
                       }
@@ -57328,6 +57677,7 @@
                     "archivedAt",
                     "createdAt",
                     "updatedAt",
+                    "redemptions",
                     "codes"
                   ],
                   "additionalProperties": false
@@ -57715,6 +58065,29 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "redemptions": {
+                      "type": "object",
+                      "properties": {
+                        "redeemed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Paid checkouts that used it."
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Pending checkouts holding a place; freed if they fail or expire."
+                        }
+                      },
+                      "required": [
+                        "redeemed",
+                        "reserved"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Across its codes; limits count both."
+                    },
                     "codes": {
                       "type": "array",
                       "items": {
@@ -57781,6 +58154,28 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "redemptions": {
+                            "type": "object",
+                            "properties": {
+                              "redeemed": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Paid checkouts that used it."
+                              },
+                              "reserved": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Pending checkouts holding a place; freed if they fail or expire."
+                              }
+                            },
+                            "required": [
+                              "redeemed",
+                              "reserved"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -57792,7 +58187,8 @@
                           "status",
                           "archivedAt",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "redemptions"
                         ],
                         "additionalProperties": false
                       }
@@ -57813,6 +58209,7 @@
                     "archivedAt",
                     "createdAt",
                     "updatedAt",
+                    "redemptions",
                     "codes"
                   ],
                   "additionalProperties": false
@@ -58068,6 +58465,28 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "redemptions": {
+                      "type": "object",
+                      "properties": {
+                        "redeemed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Paid checkouts that used it."
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Pending checkouts holding a place; freed if they fail or expire."
+                        }
+                      },
+                      "required": [
+                        "redeemed",
+                        "reserved"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -58079,7 +58498,8 @@
                     "status",
                     "archivedAt",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "redemptions"
                   ],
                   "additionalProperties": false
                 }
@@ -58415,6 +58835,28 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "redemptions": {
+                      "type": "object",
+                      "properties": {
+                        "redeemed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Paid checkouts that used it."
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Pending checkouts holding a place; freed if they fail or expire."
+                        }
+                      },
+                      "required": [
+                        "redeemed",
+                        "reserved"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -58426,7 +58868,8 @@
                     "status",
                     "archivedAt",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "redemptions"
                   ],
                   "additionalProperties": false
                 }
@@ -58720,6 +59163,28 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "redemptions": {
+                      "type": "object",
+                      "properties": {
+                        "redeemed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Paid checkouts that used it."
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Pending checkouts holding a place; freed if they fail or expire."
+                        }
+                      },
+                      "required": [
+                        "redeemed",
+                        "reserved"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -58731,7 +59196,8 @@
                     "status",
                     "archivedAt",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "redemptions"
                   ],
                   "additionalProperties": false
                 }

@@ -1,6 +1,10 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { type Database, uniqueViolationConstraint } from '@pilo/database';
-import type { CouponMappingState, DiscountRepository } from '../application/billing.types.js';
+import type {
+  CouponMappingState,
+  DiscountRepository,
+  RedemptionCounts,
+} from '../application/billing.types.js';
 import type { DiscountState } from '../domain/billing.types.js';
 import { Discount } from '../domain/discount.js';
 import { PromotionCode } from '../domain/promotion-code.js';
@@ -9,6 +13,7 @@ import {
   billingCouponMappings,
   billingDiscounts,
   billingPromotionCodes,
+  billingRedemptions,
 } from './billing.schema.js';
 
 function toDiscount(row: typeof billingDiscounts.$inferSelect): Discount {
@@ -83,6 +88,39 @@ export class PostgresDiscountRepository implements DiscountRepository {
       .from(billingPromotionCodes)
       .where(eq(billingPromotionCodes.codeKey, PromotionCode.keyOf(code)));
     return row ? PromotionCode.restore(row) : null;
+  }
+
+  async redemptions(discountIds: string[]): Promise<Map<string, RedemptionCounts>> {
+    const counts = new Map<string, RedemptionCounts>();
+    if (discountIds.length === 0) {
+      return counts;
+    }
+    const rows = await this.db
+      .select({
+        discountId: billingRedemptions.discountId,
+        promotionCodeId: billingRedemptions.promotionCodeId,
+        status: billingRedemptions.status,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(billingRedemptions)
+      .where(inArray(billingRedemptions.discountId, discountIds))
+      .groupBy(
+        billingRedemptions.discountId,
+        billingRedemptions.promotionCodeId,
+        billingRedemptions.status,
+      );
+    for (const row of rows) {
+      for (const id of [row.discountId, row.promotionCodeId]) {
+        const total = counts.get(id) ?? { redeemed: 0, reserved: 0 };
+        if (row.status === 'REDEEMED') {
+          total.redeemed += row.count;
+        } else {
+          total.reserved += row.count;
+        }
+        counts.set(id, total);
+      }
+    }
+    return counts;
   }
 
   async coupon(discountId: string, providerConfigurationId: string): Promise<string | null> {

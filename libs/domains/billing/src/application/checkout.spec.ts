@@ -20,6 +20,8 @@ import { CancelBillingSubscription } from './cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from './change-subscription-plan.js';
 import { ConfigureBillingProvider } from './configure-billing-provider.js';
 import { CreateCheckout } from './create-checkout.js';
+import { Discounts } from './discounts.js';
+import { ListSubscriptionDiscounts } from './list-subscription-discounts.js';
 import { ExpirePaymentGrace } from './expire-payment-grace.js';
 import { GetCheckout } from './get-checkout.js';
 import { ListBillingSubscriptions } from './list-billing-subscriptions.js';
@@ -34,6 +36,7 @@ import {
   FakeCipher,
   FakeProviderWorld,
   InMemoryBillingSettings,
+  InMemoryCatalogProducts,
   InMemoryCatalogPrices,
   InMemoryPeople,
   InMemoryPriceMappings,
@@ -223,6 +226,7 @@ async function setup() {
     subscriptionEvent: (externalSubscriptionId: string) =>
       syncSubscription.fromEvent(providerEvent(externalSubscriptionId, 'SUBSCRIPTION_UPDATED')),
     discounts,
+    catalogPrices,
     create: new CreateCheckout({
       access,
       providers,
@@ -985,6 +989,10 @@ describe('promotion codes at checkout (ADR-017)', () => {
     await context.event('cs_2');
     expect(context.store.redemptions.get(second.id)?.status).toBe('REDEEMED');
     expect(await refusal(context, { promotionCode: 'LAUNCH' })).toBe('LIMIT_REACHED');
+    // The admin sees the counts, of the discount and of its code.
+    const [view] = await new Discounts(context.discounts, new InMemoryCatalogProducts()).list();
+    expect(view?.redemptions.get(view.discount.id)).toEqual({ redeemed: 1, reserved: 0 });
+    expect(view?.redemptions.get(view.codes[0]!.id)).toEqual({ redeemed: 1, reserved: 0 });
   });
 
   it('starts a subscription a full discount makes free', async () => {
@@ -1034,6 +1042,22 @@ describe('discounted subscriptions (ADR-017 § 3)', () => {
       organizationId: 'org_1',
     });
     expect(subscription?.toState().discount?.discountId).toBe(discount.id);
+    // The admin's view: the code, the discount no longer applying, and the full MRR.
+    await expect(
+      new ListSubscriptionDiscounts(context.store, context.catalogPrices).execute([
+        subscription!.toState().catalogSubscriptionId!,
+        'sub_unknown',
+      ]),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        discountId: discount.id,
+        promotionCode: 'LAUNCH',
+        percentOff: 50,
+        endsAt: FIRST.end,
+        active: false,
+        mrr: { currency: 'EUR', amount: 2900 },
+      }),
+    ]);
   });
 
   it('starts a subscription without a code with no discount', async () => {

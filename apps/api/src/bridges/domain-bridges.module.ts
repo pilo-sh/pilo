@@ -13,12 +13,14 @@ import {
   BILLING_PERSON_RESOLVER,
   ListOrganizationMrr,
   ListPastDueSubscriptions,
+  ListSubscriptionDiscounts,
   ListSubscriptionProviders,
 } from '@pilo/billing';
 import {
   CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
+  CATALOG_SUBSCRIPTION_DISCOUNTS,
   CATALOG_SUBSCRIPTION_PROVIDERS,
   DescribeCustomersCommerce,
   CATALOG_PERSON_RESOLVER,
@@ -80,6 +82,7 @@ import { IdentityPersonResolver } from './identity-person-resolver.js';
 import { OrganizationsDirectory } from './organizations-directory.js';
 import { OrganizationsCustomerDirectory } from './organizations-customer-directory.js';
 import { BillingPaymentHealth } from './billing-payment-health.js';
+import { BillingSubscriptionDiscounts } from './billing-subscription-discounts.js';
 import { BillingSubscriptionProviders } from './billing-subscription-providers.js';
 import { CommerceOrganizationDirectory } from './commerce-organization-directory.js';
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
@@ -206,6 +209,12 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       inject: [ListSubscriptionProviders],
     },
     {
+      provide: CATALOG_SUBSCRIPTION_DISCOUNTS,
+      useFactory: (listDiscounts: ListSubscriptionDiscounts) =>
+        new BillingSubscriptionDiscounts(listDiscounts),
+      inject: [ListSubscriptionDiscounts],
+    },
+    {
       provide: ORGANIZATION_COMMERCE_DIRECTORY,
       useFactory: (customers: DescribeCustomersCommerce, mrr: ListOrganizationMrr) =>
         new CommerceOrganizationDirectory(customers, mrr),
@@ -283,6 +292,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     CATALOG_CUSTOMER_DIRECTORY,
     CATALOG_PAYMENT_HEALTH,
     CATALOG_SUBSCRIPTION_PROVIDERS,
+    CATALOG_SUBSCRIPTION_DISCOUNTS,
     USAGE_PERSON_RESOLVER,
     USAGE_ORGANIZATION_DIRECTORY,
     ALLOCATION_SOURCE,

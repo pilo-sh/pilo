@@ -10,8 +10,8 @@ import type {
   Analytics,
   SalesCheckoutPage,
   DiscountView,
+  PromotionCodeView,
 } from '../../application/billing.types.js';
-import type { PromotionCode } from '../../domain/promotion-code.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
 import {
   AccessPendingError,
@@ -281,10 +281,11 @@ function isoOrNull(date: Date | null): string | null {
   return date === null ? null : date.toISOString();
 }
 
-export function toPromotionCodeResponse(code: PromotionCode): PromotionCodeResponse {
-  const { codeKey: _codeKey, ...state } = code.toState();
+export function toPromotionCodeResponse(view: PromotionCodeView): PromotionCodeResponse {
+  const { codeKey: _codeKey, ...state } = view.code.toState();
   return {
     ...state,
+    redemptions: view.redemptions,
     expiresAt: isoOrNull(state.expiresAt),
     status: state.archivedAt === null ? 'ACTIVE' : 'ARCHIVED',
     archivedAt: isoOrNull(state.archivedAt),
@@ -302,6 +303,12 @@ export function toDiscountResponse(view: DiscountView): DiscountResponse {
     archivedAt: isoOrNull(state.archivedAt),
     createdAt: state.createdAt.toISOString(),
     updatedAt: state.updatedAt.toISOString(),
-    codes: view.codes.map(toPromotionCodeResponse),
+    redemptions: view.redemptions.get(state.id) ?? { redeemed: 0, reserved: 0 },
+    codes: view.codes.map((code) =>
+      toPromotionCodeResponse({
+        code,
+        redemptions: view.redemptions.get(code.id) ?? { redeemed: 0, reserved: 0 },
+      }),
+    ),
   };
 }

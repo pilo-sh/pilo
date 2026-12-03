@@ -215,6 +215,7 @@ export interface SalesSubscriptionView extends SubscriptionView {
   // The next renewal of an active or past due subscription.
   renewsAt: Date | null;
   graceEndsAt: Date | null;
+  discount: SubscriptionDiscount | null;
 }
 
 // The admin's Sales list of purchases, across organizations, newest first.
@@ -540,12 +541,40 @@ export interface SubscriptionProviders {
   providersOf(organizationId: string): Promise<{ subscriptionId: string; provider: string }[]>;
 }
 
-// The admin's view of a subscription (#215): its MRR and payment provider.
+// The billing domain: the discounts of paid subscriptions, across organizations (apps/api
+// bridge). Subscriptions without one are left out.
+export interface SubscriptionDiscounts {
+  discountsOf(subscriptionIds: string[]): Promise<SubscriptionDiscountLine[]>;
+}
+
+// A paid subscription's discount, as billing keeps it (ADR-017 § 3).
+export interface SubscriptionDiscount {
+  discountId: string;
+  // The code typed at checkout.
+  promotionCode: string | null;
+  percentOff: number | null;
+  amountOff: number | null;
+  currency: string | null;
+  // Periods starting from then are billed in full; null: forever.
+  endsAt: Date | null;
+  // Whether it applies to the current period.
+  active: boolean;
+}
+
+export interface SubscriptionDiscountLine extends SubscriptionDiscount {
+  subscriptionId: string;
+  // Billing's MRR after the discount; null once ended or when unknown.
+  mrr: { currency: string; amount: number } | null;
+}
+
+// The admin's view of a subscription (#215): its MRR, payment provider and discount.
 export interface AdminSubscriptionView extends SubscriptionView {
-  // Paid (BILLING) and not ended: the price brought to a month; null otherwise.
+  // Paid (BILLING) and not ended: the price brought to a month, after its discount while it
+  // applies; null otherwise.
   mrr: { currency: string; amount: number } | null;
   // The payment provider of a BILLING subscription; null otherwise.
   provider: string | null;
+  discount: SubscriptionDiscount | null;
 }
 
 export interface AdminCommerceView extends Omit<OrganizationCatalogView, 'subscriptions'> {

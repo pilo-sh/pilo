@@ -16,6 +16,7 @@ import type {
   CreatePromotionCodeInput,
   DiscountRepository,
   DiscountView,
+  PromotionCodeView,
 } from './billing.types.js';
 
 // Admin: the instance's discounts and their promotion codes (ADR-017 § 1). Platform is their
@@ -29,16 +30,25 @@ export class Discounts {
 
   async list(): Promise<DiscountView[]> {
     const discounts = await this.discounts.list();
-    const codes = await this.discounts.codes(discounts.map((discount) => discount.id));
+    const ids = discounts.map((discount) => discount.id);
+    const [codes, redemptions] = await Promise.all([
+      this.discounts.codes(ids),
+      this.discounts.redemptions(ids),
+    ]);
     return discounts.map((discount) => ({
       discount,
       codes: codes.filter((code) => code.discountId === discount.id),
+      redemptions,
     }));
   }
 
   async get(id: string): Promise<DiscountView> {
     const discount = await this.load(id);
-    return { discount, codes: await this.discounts.codes([id]) };
+    const [codes, redemptions] = await Promise.all([
+      this.discounts.codes([id]),
+      this.discounts.redemptions([id]),
+    ]);
+    return { discount, codes, redemptions };
   }
 
   async create(input: CreateDiscountInput): Promise<DiscountView> {
@@ -58,7 +68,7 @@ export class Discounts {
       now: this.clock(),
     });
     await this.discounts.insert(discount);
-    return { discount, codes: [] };
+    return { discount, codes: [], redemptions: new Map() };
   }
 
   async update(id: string, changes: DiscountChanges): Promise<DiscountView> {
@@ -78,7 +88,7 @@ export class Discounts {
     return this.get(id);
   }
 
-  async createCode(input: CreatePromotionCodeInput): Promise<PromotionCode> {
+  async createCode(input: CreatePromotionCodeInput): Promise<PromotionCodeView> {
     const discount = await this.load(input.discountId);
     discount.assertActive();
     const code = PromotionCode.create({
@@ -92,21 +102,26 @@ export class Discounts {
     if ((await this.discounts.insertCode(code)) === 'code_taken') {
       throw new PromotionCodeTakenError();
     }
-    return code;
+    return { code, redemptions: { redeemed: 0, reserved: 0 } };
   }
 
-  async updateCode(id: string, changes: PromotionCodeChanges): Promise<PromotionCode> {
+  async updateCode(id: string, changes: PromotionCodeChanges): Promise<PromotionCodeView> {
     const code = await this.loadCode(id);
     code.update(changes, this.clock());
     await this.discounts.saveCode(code);
-    return code;
+    return this.codeView(code);
   }
 
-  async archiveCode(id: string): Promise<PromotionCode> {
+  async archiveCode(id: string): Promise<PromotionCodeView> {
     const code = await this.loadCode(id);
     code.archive(this.clock());
     await this.discounts.saveCode(code);
-    return code;
+    return this.codeView(code);
+  }
+
+  private async codeView(code: PromotionCode): Promise<PromotionCodeView> {
+    const redemptions = await this.discounts.redemptions([code.discountId]);
+    return { code, redemptions: redemptions.get(code.id) ?? { redeemed: 0, reserved: 0 } };
   }
 
   private async load(id: string): Promise<Discount> {

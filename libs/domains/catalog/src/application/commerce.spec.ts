@@ -48,6 +48,7 @@ import {
   InMemoryPrices,
   InMemoryRevisions,
   InMemoryTranslations,
+  InMemorySubscriptionDiscounts,
   InMemorySubscriptionProviders,
 } from './testing.js';
 import { UpdateCatalogSettings } from './update-catalog-settings.js';
@@ -102,11 +103,13 @@ function setup() {
   const payments = new InMemoryPaymentHealth();
   const deps = { products, revisions, prices, store, engine, organizations, settings, clock };
   const providers = new InMemorySubscriptionProviders();
+  const subscriptionDiscounts = new InMemorySubscriptionDiscounts();
   const describeCommerce = new DescribeOrganizationCommerce(
     store,
     engine,
     organizations,
     providers,
+    subscriptionDiscounts,
     clock,
   );
   return {
@@ -161,8 +164,10 @@ function setup() {
       engine,
       customers,
       payments,
+      subscriptionDiscounts,
       clock,
     ),
+    subscriptionDiscounts,
     salesPurchases: new ListSalesPurchases(
       store,
       { products, revisions, prices, groups, markets, settings },
@@ -786,8 +791,33 @@ describe('subscriptions managed by billing', () => {
     expect(view.subscriptions[0]).toMatchObject({
       mrr: { currency: 'EUR', amount: 2900 },
       provider: 'stripe',
+      discount: null,
     });
     expect(credits(view)).toBe(10_000);
+    // With a discount, billing's MRR after it, and the discount, reach the admin (ADR-017).
+    const discount = {
+      discountId: 'dsc_1',
+      promotionCode: 'LAUNCH',
+      percentOff: 50,
+      amountOff: null,
+      currency: null,
+      endsAt: null,
+      active: true,
+    };
+    context.subscriptionDiscounts.lines.push({
+      subscriptionId: first.subscriptionId,
+      ...discount,
+      mrr: { currency: 'EUR', amount: 1450 },
+    });
+    expect(
+      (await context.describe.execute({ organizationId: 'org_x' })).subscriptions[0],
+    ).toMatchObject({ mrr: { currency: 'EUR', amount: 1450 }, discount });
+    expect(
+      (await context.sales.execute({})).items.find(
+        (item) => item.subscription.id === first.subscriptionId,
+      )?.discount,
+    ).toEqual(discount);
+    context.subscriptionDiscounts.lines.length = 0;
 
     // Months pass without payment: no new period, no new allocation, PRO stays (grace).
     context.travel(40);

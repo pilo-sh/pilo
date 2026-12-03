@@ -38,7 +38,12 @@ import type {
   PromotionCodeState,
   RedemptionState,
 } from '../domain/billing.types.js';
-import type { CatalogProducts, CouponMappingState, DiscountRepository } from './billing.types.js';
+import type {
+  CatalogProducts,
+  CouponMappingState,
+  DiscountRepository,
+  RedemptionCounts,
+} from './billing.types.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
@@ -526,7 +531,10 @@ export class RecordingQueue implements JobQueue {
 }
 
 export class InMemorySales implements SalesStore {
-  readonly redemptions = new Map<string, RedemptionState>();
+  // Kept with the discounts, which count them; by checkout id.
+  get redemptions(): Map<string, RedemptionState> {
+    return this.discounts.redemptionRows;
+  }
 
   // The discounts its checkouts redeem.
   constructor(readonly discounts: InMemoryDiscounts = new InMemoryDiscounts()) {}
@@ -710,6 +718,20 @@ export class InMemorySales implements SalesStore {
           subscription.externalSubscriptionId === externalSubscriptionId,
       )?.organizationId ?? null
     );
+  }
+
+  async discountedSubscriptions(catalogSubscriptionIds: string[]) {
+    return [...this.subscriptions.values()]
+      .filter(
+        (state) =>
+          state.discount !== null &&
+          state.catalogSubscriptionId !== null &&
+          catalogSubscriptionIds.includes(state.catalogSubscriptionId),
+      )
+      .map((state) => ({
+        subscription: BillingSubscription.restore(state),
+        promotionCode: this.checkouts.get(state.checkoutId)?.promotionCode ?? null,
+      }));
   }
 
   async pastDueSubscriptions() {
@@ -929,6 +951,22 @@ export class InMemoryPeople implements PersonResolver, OrganizationDirectory {
 
 export class InMemoryDiscounts implements DiscountRepository {
   readonly discounts = new Map<string, DiscountState>();
+  readonly redemptionRows = new Map<string, RedemptionState>();
+
+  async redemptions(discountIds: string[]) {
+    const counts = new Map<string, RedemptionCounts>();
+    for (const row of this.redemptionRows.values()) {
+      if (!discountIds.includes(row.discountId)) {
+        continue;
+      }
+      for (const id of [row.discountId, row.promotionCodeId]) {
+        const total = counts.get(id) ?? { redeemed: 0, reserved: 0 };
+        total[row.status === 'REDEEMED' ? 'redeemed' : 'reserved'] += 1;
+        counts.set(id, total);
+      }
+    }
+    return counts;
+  }
   readonly promotionCodes = new Map<string, PromotionCodeState>();
 
   async list() {

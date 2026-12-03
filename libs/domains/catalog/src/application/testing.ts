@@ -39,6 +39,8 @@ import type {
   OrganizationLabel,
   OrganizationMembership,
   PaymentHealth,
+  SubscriptionDiscountLine,
+  SubscriptionDiscounts,
   SubscriptionProviders,
   PersonResolver,
   PriceRepository,
@@ -482,6 +484,14 @@ export class InMemoryPaymentHealth implements PaymentHealth {
 }
 
 // Billing's payment providers of paid subscriptions, by catalog subscription id.
+export class InMemorySubscriptionDiscounts implements SubscriptionDiscounts {
+  readonly lines: SubscriptionDiscountLine[] = [];
+
+  async discountsOf(subscriptionIds: string[]) {
+    return this.lines.filter((line) => subscriptionIds.includes(line.subscriptionId));
+  }
+}
+
 export class InMemorySubscriptionProviders implements SubscriptionProviders {
   readonly providers = new Map<string, string>();
 

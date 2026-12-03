@@ -5034,6 +5034,13 @@ describe('Platform API', () => {
         .expect(200);
       expect(paid.body).toMatchObject({ status: 'PAID', amount: 1500 });
       expect(await revenueOf(z.organizationId)).toEqual([['PURCHASE_PAID', 'EUR', 1500, 0]]);
+      // The admin sees the redemption, on the discount and on its code.
+      const counted = await http()
+        .get(`/v1/admin/billing/discounts/${discount.body.id}`)
+        .set(admin)
+        .expect(200);
+      expect(counted.body.redemptions).toEqual({ redeemed: 1, reserved: 0 });
+      expect(counted.body.codes[0].redemptions).toEqual({ redeemed: 1, reserved: 0 });
     });
 
     // Stripe renews, on the plan its schedule planned for the new period if any; `invoice` is the
