@@ -50960,6 +50960,12 @@
                         "null"
                       ]
                     },
+                    "checkoutLinkUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "gracePeriodDays": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -50996,6 +51002,7 @@
                     "successUrlTemplate",
                     "cancelUrlTemplate",
                     "portalReturnUrlTemplate",
+                    "checkoutLinkUrlTemplate",
                     "gracePeriodDays",
                     "refundPolicy",
                     "cancellationTiming",
@@ -51142,6 +51149,18 @@
                       }
                     ]
                   },
+                  "checkoutLinkUrlTemplate": {
+                    "description": "Where a checkout link points in the SaaS's app; must contain `{token}`, which is replaced. Without it, the console shows a link's token only.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "gracePeriodDays": {
                     "description": "After a failed renewal, how long the paid subscription keeps its rights while the provider retries; then it ends and the catalog applies its group rules.",
                     "example": 7,
@@ -51195,6 +51214,12 @@
                         "null"
                       ]
                     },
+                    "checkoutLinkUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "gracePeriodDays": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -51231,6 +51256,7 @@
                     "successUrlTemplate",
                     "cancelUrlTemplate",
                     "portalReturnUrlTemplate",
+                    "checkoutLinkUrlTemplate",
                     "gracePeriodDays",
                     "refundPolicy",
                     "cancellationTiming",
@@ -59332,6 +59358,2032 @@
         ]
       }
     },
+    "/v1/admin/billing/checkout-links": {
+      "get": {
+        "operationId": "CheckoutLinksAdminController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "token": {
+                            "type": "string",
+                            "description": "Addresses the link; not a secret: whoever has it may see the offer.",
+                            "example": "q3Xh9vT2bKp8LmN4rS6wYz1A"
+                          },
+                          "url": {
+                            "description": "The link in the SaaS's app, from checkoutLinkUrlTemplate; null without it.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "priceId": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "promotionCodeId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promotionCode": {
+                            "description": "The text of its promotion code.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "successUrlTemplate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cancelUrlTemplate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "expiresAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "ARCHIVED"
+                            ]
+                          },
+                          "archivedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "token",
+                          "url",
+                          "name",
+                          "priceId",
+                          "quantity",
+                          "promotionCodeId",
+                          "promotionCode",
+                          "successUrlTemplate",
+                          "cancelUrlTemplate",
+                          "expiresAt",
+                          "status",
+                          "archivedAt",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.read"
+            ]
+          }
+        ],
+        "summary": "Every checkout link, newest first, archived ones included",
+        "tags": [
+          "Admin · Billing"
+        ]
+      },
+      "post": {
+        "description": "For one catalog price (`404 PRICE_NOT_FOUND`), with a default quantity, optionally a promotion code applied in advance, its own return addresses and an expiry. Share `url` (from the instance's checkoutLinkUrlTemplate) or the token.",
+        "operationId": "CheckoutLinksAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Shown to the admin.",
+                    "example": "Partner newsletter"
+                  },
+                  "priceId": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,5}_[0-9a-hjkmnp-tv-z]{26}$",
+                    "description": "The catalog price it sells; it never changes.",
+                    "example": "prc_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "The quantity a checkout from the link starts with.",
+                    "example": 1
+                  },
+                  "promotionCodeId": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,5}_[0-9a-hjkmnp-tv-z]{26}$",
+                    "description": "A promotion code applied in advance: it must suit the price (`422 PROMOTION_CODE_INVALID`); its limits are checked at each checkout.",
+                    "example": "pco_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                  },
+                  "successUrlTemplate": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Replaces the instance's successUrlTemplate for checkouts from this link; `{checkoutId}` is replaced."
+                  },
+                  "cancelUrlTemplate": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Replaces the instance's cancelUrlTemplate for checkouts from this link."
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "description": "No new checkout uses it from this instant.",
+                    "example": "2027-01-01T00:00:00Z"
+                  }
+                },
+                "required": [
+                  "name",
+                  "priceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Addresses the link; not a secret: whoever has it may see the offer.",
+                      "example": "q3Xh9vT2bKp8LmN4rS6wYz1A"
+                    },
+                    "url": {
+                      "description": "The link in the SaaS's app, from checkoutLinkUrlTemplate; null without it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceId": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "promotionCodeId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "promotionCode": {
+                      "description": "The text of its promotion code.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "successUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "token",
+                    "url",
+                    "name",
+                    "priceId",
+                    "quantity",
+                    "promotionCodeId",
+                    "promotionCode",
+                    "successUrlTemplate",
+                    "cancelUrlTemplate",
+                    "expiresAt",
+                    "status",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Create a checkout link",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/admin/billing/checkout-links/{id}": {
+      "get": {
+        "operationId": "CheckoutLinksAdminController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "cln_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Addresses the link; not a secret: whoever has it may see the offer.",
+                      "example": "q3Xh9vT2bKp8LmN4rS6wYz1A"
+                    },
+                    "url": {
+                      "description": "The link in the SaaS's app, from checkoutLinkUrlTemplate; null without it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceId": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "promotionCodeId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "promotionCode": {
+                      "description": "The text of its promotion code.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "successUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "token",
+                    "url",
+                    "name",
+                    "priceId",
+                    "quantity",
+                    "promotionCodeId",
+                    "promotionCode",
+                    "successUrlTemplate",
+                    "cancelUrlTemplate",
+                    "expiresAt",
+                    "status",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.read"
+            ]
+          }
+        ],
+        "summary": "A checkout link",
+        "tags": [
+          "Admin · Billing"
+        ]
+      },
+      "patch": {
+        "description": "Fields left out keep their value; null removes an optional one. The price never changes. An archived link is refused (`409 CHECKOUT_LINK_ARCHIVED`).",
+        "operationId": "CheckoutLinksAdminController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "cln_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Shown to the admin.",
+                    "example": "Partner newsletter"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "The quantity a checkout from the link starts with.",
+                    "example": 1
+                  },
+                  "promotionCodeId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z]{2,5}_[0-9a-hjkmnp-tv-z]{26}$",
+                        "description": "A promotion code applied in advance: it must suit the price (`422 PROMOTION_CODE_INVALID`); its limits are checked at each checkout.",
+                        "example": "pco_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "successUrlTemplate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "Replaces the instance's successUrlTemplate for checkouts from this link; `{checkoutId}` is replaced."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cancelUrlTemplate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "Replaces the instance's cancelUrlTemplate for checkouts from this link."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "expiresAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                        "description": "No new checkout uses it from this instant.",
+                        "example": "2027-01-01T00:00:00Z"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Addresses the link; not a secret: whoever has it may see the offer.",
+                      "example": "q3Xh9vT2bKp8LmN4rS6wYz1A"
+                    },
+                    "url": {
+                      "description": "The link in the SaaS's app, from checkoutLinkUrlTemplate; null without it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceId": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "promotionCodeId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "promotionCode": {
+                      "description": "The text of its promotion code.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "successUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "token",
+                    "url",
+                    "name",
+                    "priceId",
+                    "quantity",
+                    "promotionCodeId",
+                    "promotionCode",
+                    "successUrlTemplate",
+                    "cancelUrlTemplate",
+                    "expiresAt",
+                    "status",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Change a checkout link",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/admin/billing/checkout-links/{id}/archive": {
+      "post": {
+        "description": "No new checkout starts from it; idempotent.",
+        "operationId": "CheckoutLinksAdminController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "cln_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Addresses the link; not a secret: whoever has it may see the offer.",
+                      "example": "q3Xh9vT2bKp8LmN4rS6wYz1A"
+                    },
+                    "url": {
+                      "description": "The link in the SaaS's app, from checkoutLinkUrlTemplate; null without it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceId": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "promotionCodeId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "promotionCode": {
+                      "description": "The text of its promotion code.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "successUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelUrlTemplate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "token",
+                    "url",
+                    "name",
+                    "priceId",
+                    "quantity",
+                    "promotionCodeId",
+                    "promotionCode",
+                    "successUrlTemplate",
+                    "cancelUrlTemplate",
+                    "expiresAt",
+                    "status",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Archive a checkout link",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/checkout-links/{token}": {
+      "get": {
+        "description": "The offer, its price and market, the promotion code applied in advance with the amounts it gives, and `usable` with its `reason`. The token is not a secret; reading grants nothing.",
+        "operationId": "CheckoutLinksController_get",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "q3Xh9vT2bKp8LmN4rS6wYz1A",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string",
+                      "example": "q3Xh9vT2bKp8LmN4rS6wYz1A"
+                    },
+                    "usable": {
+                      "type": "boolean",
+                      "description": "Whether a checkout may start from it now."
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ARCHIVED",
+                            "EXPIRED",
+                            "NOT_SELLABLE",
+                            "PROMOTION_CODE_INVALID"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it may not: ARCHIVED, EXPIRED, NOT_SELLABLE (the product or the price is inactive or gone) or PROMOTION_CODE_INVALID (see promotionCodeReason)."
+                    },
+                    "promotionCodeReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NOT_FOUND",
+                            "ARCHIVED",
+                            "EXPIRED",
+                            "LIMIT_REACHED",
+                            "PRODUCT_NOT_ELIGIBLE",
+                            "CURRENCY_MISMATCH",
+                            "ZERO_AMOUNT"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "product": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string",
+                              "description": "Read GET /v1/catalog/products/{key} for its translated description."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "price": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "recurring",
+                                "one_time"
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Minor units, for one unit."
+                            },
+                            "currency": {
+                              "type": "string"
+                            },
+                            "interval": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "month",
+                                    "year"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "intervalCount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "market": {
+                              "description": "Its market key; null: the default price.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "amount",
+                            "currency",
+                            "interval",
+                            "intervalCount",
+                            "market"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "promotionCode": {
+                      "description": "Applied in advance.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "discount": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "percentOff": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amountOff": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "currency": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "duration": {
+                              "type": "string",
+                              "enum": [
+                                "ONCE",
+                                "REPEATING",
+                                "FOREVER"
+                              ]
+                            },
+                            "durationMonths": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "percentOff",
+                            "amountOff",
+                            "currency",
+                            "duration",
+                            "durationMonths"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "subtotal": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Minor units, for the quantity."
+                    },
+                    "discountAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Off the first payment; 0 when the code is refused."
+                    },
+                    "total": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What the first payment would charge."
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "usable",
+                    "reason",
+                    "promotionCodeReason",
+                    "product",
+                    "price",
+                    "quantity",
+                    "promotionCode",
+                    "discount",
+                    "subtotal",
+                    "discountAmount",
+                    "total"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "billing.read"
+            ]
+          }
+        ],
+        "summary": "What a checkout link sells, and whether a checkout may start from it",
+        "tags": [
+          "Checkout links"
+        ]
+      }
+    },
     "/v1/admin/webhooks/event-types": {
       "get": {
         "operationId": "WebhooksAdminController_eventTypes",
@@ -62875,6 +64927,10 @@
       "description": "The public catalog. `catalog.read`."
     },
     {
+      "name": "Checkout links",
+      "description": "Links an admin shares to buy one price, read by the SaaS app to start a checkout. `billing.read`."
+    },
+    {
       "name": "Organizations · Subscriptions",
       "description": "An organization's entitlements, subscriptions, purchases, allocations. `billing.read`."
     },
@@ -62995,6 +65051,7 @@
         "Projects · Access",
         "Project invitations",
         "Catalog",
+        "Checkout links",
         "Organizations · Subscriptions",
         "Organizations · Billing",
         "Organizations · Credits",

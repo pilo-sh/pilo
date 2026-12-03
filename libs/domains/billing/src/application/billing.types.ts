@@ -3,6 +3,7 @@ import type { BillingSubscription } from '../domain/billing-subscription.js';
 import type { ScheduledAction } from '../domain/scheduled-action.js';
 import type { BillingSettings } from '../domain/billing-settings.js';
 import type { Checkout } from '../domain/checkout.js';
+import type { CheckoutLink } from '../domain/checkout-link.js';
 import type {
   BillingCustomerState,
   BillingProviderName,
@@ -26,6 +27,8 @@ import type {
   PromotionCodeState,
   RedemptionState,
   RedemptionUsage,
+  CheckoutLinkRefusal,
+  PromotionCodeRefusal,
 } from '../domain/billing.types.js';
 import type { ANALYTICS_PERIODS } from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
@@ -350,6 +353,73 @@ export interface CreatePromotionCodeInput {
   code: string;
   maxRedemptions?: number;
   expiresAt?: Date;
+}
+
+// A catalog price as a checkout link describes it (ADR-017 § 4).
+export interface CatalogOffer {
+  priceId: string;
+  productId: string;
+  productKey: string;
+  // null: the product's default price.
+  marketKey: string | null;
+  type: 'recurring' | 'one_time';
+  // Minor units, for one unit.
+  amount: number;
+  currency: string;
+  interval: 'month' | 'year' | null;
+  intervalCount: number;
+  // The product and the price are active: a checkout may still be refused for the
+  // organization (a product of its group already active, for example).
+  available: boolean;
+}
+
+export interface CatalogOffers {
+  // null when the price does not exist.
+  describe(priceId: string): Promise<CatalogOffer | null>;
+}
+
+export interface CheckoutLinkRepository {
+  // Newest first, archived ones included.
+  list(): Promise<CheckoutLink[]>;
+  find(id: string): Promise<CheckoutLink | null>;
+  findByToken(token: string): Promise<CheckoutLink | null>;
+  insert(link: CheckoutLink): Promise<void>;
+  save(link: CheckoutLink): Promise<void>;
+}
+
+export interface CheckoutLinkView {
+  link: CheckoutLink;
+  // The text of its promotion code.
+  promotionCode: string | null;
+  // The link in the SaaS's app, from checkoutLinkUrlTemplate; null without it.
+  url: string | null;
+}
+
+export interface CreateCheckoutLinkInput {
+  name: string;
+  priceId: string;
+  quantity?: number;
+  promotionCodeId?: string;
+  successUrlTemplate?: string;
+  cancelUrlTemplate?: string;
+  expiresAt?: Date;
+}
+
+// What the SaaS's app shows for a link, and whether it may start a checkout now.
+export interface ResolvedCheckoutLink {
+  link: CheckoutLink;
+  // null when the price no longer exists.
+  offer: CatalogOffer | null;
+  promotionCode: string | null;
+  // The discount the code applies; null without a code.
+  discount: DiscountState | null;
+  // Minor units for the link's quantity, before and after the discount; null without an offer.
+  subtotal: number | null;
+  discountAmount: number;
+  total: number | null;
+  refusal: CheckoutLinkRefusal | null;
+  // Why its code is refused, when refusal is PROMOTION_CODE_INVALID.
+  promotionCodeRefusal: PromotionCodeRefusal | null;
 }
 
 // The catalog products that exist among these ids (a discount may name only those).

@@ -243,3 +243,15 @@ export class PromotionCodeInvalidError extends Error {
     super(`Promotion code refused: ${reason}`);
   }
 }
+
+export class CheckoutLinkNotFoundError extends Error {
+  constructor() {
+    super('Checkout link not found');
+  }
+}
+
+export class CheckoutLinkArchivedError extends Error {
+  constructor() {
+    super('The checkout link is archived');
+  }
+}

@@ -1,5 +1,6 @@
 import type {
   BILLING_PROVIDERS,
+  CHECKOUT_LINK_REFUSALS,
   DISCOUNT_DURATIONS,
   DISCOUNT_STATUSES,
   PROMOTION_CODE_REFUSALS,
@@ -71,6 +72,8 @@ export interface BillingSettingsState {
   successUrlTemplate: string | null;
   cancelUrlTemplate: string | null;
   portalReturnUrlTemplate: string | null;
+  // Where a checkout link points in the SaaS's app; `{token}` is replaced (ADR-017 § 4).
+  checkoutLinkUrlTemplate: string | null;
   gracePeriodDays: number;
   refundPolicy: RefundPolicy;
   cancellationTiming: CancellationTiming;
@@ -408,3 +411,38 @@ export interface RedemptionState {
   createdAt: Date;
   updatedAt: Date;
 }
+
+// A link an admin shares to buy one catalog price (ADR-017 § 4).
+export interface CheckoutLinkState {
+  id: string;
+  // Random, not a secret: whoever has the link may see the offer.
+  token: string;
+  name: string;
+  catalogPriceId: string;
+  // The quantity a checkout from the link starts with.
+  quantity: number;
+  // Applied in advance; the buyer types nothing.
+  promotionCodeId: string | null;
+  // Replace the instance's return addresses when set; `{checkoutId}` is replaced.
+  successUrlTemplate: string | null;
+  cancelUrlTemplate: string | null;
+  expiresAt: Date | null;
+  archivedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Fields left out keep their value; the price never changes.
+export type CheckoutLinkChanges = Partial<
+  Pick<
+    CheckoutLinkState,
+    | 'name'
+    | 'quantity'
+    | 'promotionCodeId'
+    | 'successUrlTemplate'
+    | 'cancelUrlTemplate'
+    | 'expiresAt'
+  >
+>;
+
+export type CheckoutLinkRefusal = (typeof CHECKOUT_LINK_REFUSALS)[number];

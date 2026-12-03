@@ -214,6 +214,11 @@ export const OPENAPI_TAG_GROUPS = [
       },
       { name: 'Catalog', description: 'The public catalog. `catalog.read`.' },
       {
+        name: 'Checkout links',
+        description:
+          'Links an admin shares to buy one price, read by the SaaS app to start a checkout. `billing.read`.',
+      },
+      {
         name: 'Organizations · Subscriptions',
         description:
           "An organization's entitlements, subscriptions, purchases, allocations. `billing.read`.",

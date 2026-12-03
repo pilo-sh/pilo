@@ -2,8 +2,11 @@ import { toOpenApiSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
+  CHECKOUT_LINK_NAME_MAX_LENGTH,
+  CHECKOUT_LINK_REFUSALS,
   DISCOUNT_DURATIONS,
   DISCOUNT_STATUSES,
+  PROMOTION_CODE_REFUSALS,
   DISCOUNT_NAME_MAX_LENGTH,
   DISCOUNT_PRODUCTS_MAX,
   PROMOTION_CODE_PATTERN,
@@ -37,6 +40,10 @@ import {
   PROVIDER_EXAMPLE,
   PRODUCT_ID_EXAMPLE,
   PROMOTION_CODE_INPUT_MAX_LENGTH,
+  CATALOG_PRICE_ID_EXAMPLE,
+  CHECKOUT_LINK_TOKEN_EXAMPLE,
+  CHECKOUT_LINK_TOKEN_MAX_LENGTH,
+  PROMOTION_CODE_ID_EXAMPLE,
 } from './billing.constants.js';
 import {
   ANALYTICS_PERIODS,
@@ -75,6 +82,9 @@ export const billingSettingsSchema = z.strictObject({
   cancelUrlTemplate: urlTemplate('Where the customer returns after giving up the payment.'),
   portalReturnUrlTemplate: urlTemplate(
     "Where the provider's customer portal sends back; `{organizationId}` is replaced. The portal is refused (BILLING_PORTAL_NOT_CONFIGURED) until it is set.",
+  ),
+  checkoutLinkUrlTemplate: urlTemplate(
+    "Where a checkout link points in the SaaS's app; must contain `{token}`, which is replaced. Without it, the console shows a link's token only.",
   ),
   gracePeriodDays: z.number().int().optional().meta({
     description:
@@ -161,6 +171,7 @@ export const billingSettingsResponseSchema = z.object({
   successUrlTemplate: z.string().nullable(),
   cancelUrlTemplate: z.string().nullable(),
   portalReturnUrlTemplate: z.string().nullable(),
+  checkoutLinkUrlTemplate: z.string().nullable(),
   gracePeriodDays: z.number().int(),
   refundPolicy: z.enum(REFUND_POLICIES),
   cancellationTiming: z.enum(CANCELLATION_TIMINGS),
@@ -583,3 +594,135 @@ export const DISCOUNT_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(discountResponseSchema) }),
 );
 export const PROMOTION_CODE_RESPONSE_OPENAPI = toOpenApiSchema(promotionCodeResponseSchema);
+
+// Checkout links (ADR-017 § 4).
+const checkoutLinkNameSchema = z
+  .string()
+  .min(1)
+  .max(CHECKOUT_LINK_NAME_MAX_LENGTH)
+  .meta({ description: 'Shown to the admin.', example: 'Partner newsletter' });
+const linkQuantitySchema = z
+  .int()
+  .min(1)
+  .max(MAX_CHECKOUT_QUANTITY)
+  .meta({ description: 'The quantity a checkout from the link starts with.', example: 1 });
+const linkPromotionCodeSchema = z.string().regex(ID_PATTERN).meta({
+  description:
+    'A promotion code applied in advance: it must suit the price (`422 PROMOTION_CODE_INVALID`); its limits are checked at each checkout.',
+  example: PROMOTION_CODE_ID_EXAMPLE,
+});
+const linkUrlTemplate = (description: string) =>
+  z.string().max(URL_TEMPLATE_MAX_LENGTH).meta({ description });
+const linkSuccessUrlSchema = linkUrlTemplate(
+  "Replaces the instance's successUrlTemplate for checkouts from this link; `{checkoutId}` is replaced.",
+);
+const linkCancelUrlSchema = linkUrlTemplate(
+  "Replaces the instance's cancelUrlTemplate for checkouts from this link.",
+);
+
+export const createCheckoutLinkSchema = z.strictObject({
+  name: checkoutLinkNameSchema,
+  priceId: z.string().regex(ID_PATTERN).meta({
+    description: 'The catalog price it sells; it never changes.',
+    example: CATALOG_PRICE_ID_EXAMPLE,
+  }),
+  quantity: linkQuantitySchema.optional(),
+  promotionCodeId: linkPromotionCodeSchema.optional(),
+  successUrlTemplate: linkSuccessUrlSchema.optional(),
+  cancelUrlTemplate: linkCancelUrlSchema.optional(),
+  expiresAt: expirySchema.optional(),
+});
+
+export const updateCheckoutLinkSchema = z.strictObject({
+  name: checkoutLinkNameSchema.optional(),
+  quantity: linkQuantitySchema.optional(),
+  promotionCodeId: linkPromotionCodeSchema.nullable().optional(),
+  successUrlTemplate: linkSuccessUrlSchema.nullable().optional(),
+  cancelUrlTemplate: linkCancelUrlSchema.nullable().optional(),
+  expiresAt: expirySchema.nullable().optional(),
+});
+
+export const checkoutLinkResponseSchema = z.object({
+  id: z.string(),
+  token: z.string().meta({
+    description: 'Addresses the link; not a secret: whoever has it may see the offer.',
+    example: CHECKOUT_LINK_TOKEN_EXAMPLE,
+  }),
+  url: z.string().nullable().meta({
+    description: "The link in the SaaS's app, from checkoutLinkUrlTemplate; null without it.",
+  }),
+  name: z.string(),
+  priceId: z.string(),
+  quantity: z.int(),
+  promotionCodeId: z.string().nullable(),
+  promotionCode: z.string().nullable().meta({ description: 'The text of its promotion code.' }),
+  successUrlTemplate: z.string().nullable(),
+  cancelUrlTemplate: z.string().nullable(),
+  expiresAt: z.iso.datetime().nullable(),
+  status: z.enum(DISCOUNT_STATUSES),
+  archivedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const checkoutLinkTokenSchema = z
+  .string()
+  .min(1)
+  .max(CHECKOUT_LINK_TOKEN_MAX_LENGTH)
+  .regex(/^[A-Za-z0-9_-]+$/);
+
+export const resolvedCheckoutLinkResponseSchema = z.object({
+  token: z.string().meta({ example: CHECKOUT_LINK_TOKEN_EXAMPLE }),
+  usable: z.boolean().meta({ description: 'Whether a checkout may start from it now.' }),
+  reason: z.enum(CHECKOUT_LINK_REFUSALS).nullable().meta({
+    description:
+      'Why it may not: ARCHIVED, EXPIRED, NOT_SELLABLE (the product or the price is inactive or gone) or PROMOTION_CODE_INVALID (see promotionCodeReason).',
+  }),
+  promotionCodeReason: z.enum(PROMOTION_CODE_REFUSALS).nullable(),
+  product: z
+    .object({
+      id: z.string(),
+      key: z.string().meta({
+        description: 'Read GET /v1/catalog/products/{key} for its translated description.',
+      }),
+    })
+    .nullable(),
+  price: z
+    .object({
+      id: z.string(),
+      type: z.enum(['recurring', 'one_time']),
+      amount: z.int().meta({ description: 'Minor units, for one unit.' }),
+      currency: z.string(),
+      interval: z.enum(['month', 'year']).nullable(),
+      intervalCount: z.int(),
+      market: z
+        .string()
+        .nullable()
+        .meta({ description: 'Its market key; null: the default price.' }),
+    })
+    .nullable(),
+  quantity: z.int(),
+  promotionCode: z.string().nullable().meta({ description: 'Applied in advance.' }),
+  discount: z
+    .object({
+      percentOff: z.int().nullable(),
+      amountOff: z.int().nullable(),
+      currency: z.string().nullable(),
+      duration: z.enum(DISCOUNT_DURATIONS),
+      durationMonths: z.int().nullable(),
+    })
+    .nullable(),
+  subtotal: z.int().nullable().meta({ description: 'Minor units, for the quantity.' }),
+  discountAmount: z
+    .int()
+    .meta({ description: 'Off the first payment; 0 when the code is refused.' }),
+  total: z.int().nullable().meta({ description: 'What the first payment would charge.' }),
+});
+
+export const CREATE_CHECKOUT_LINK_OPENAPI = toOpenApiSchema(createCheckoutLinkSchema, 'input');
+export const UPDATE_CHECKOUT_LINK_OPENAPI = toOpenApiSchema(updateCheckoutLinkSchema, 'input');
+export const CHECKOUT_LINK_RESPONSE_OPENAPI = toOpenApiSchema(checkoutLinkResponseSchema);
+export const CHECKOUT_LINK_LIST_OPENAPI = toOpenApiSchema(
+  z.object({ items: z.array(checkoutLinkResponseSchema) }),
+);
+export const RESOLVED_CHECKOUT_LINK_OPENAPI = toOpenApiSchema(resolvedCheckoutLinkResponseSchema);

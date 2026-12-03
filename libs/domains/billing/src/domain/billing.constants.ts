@@ -138,3 +138,18 @@ export const COUPON_MAPPING_ID_PREFIX = 'cpm';
 // The provider rounds a percentage of the subtotal on its side; a paid amount within this many
 // minor units of the frozen one is the same sale.
 export const DISCOUNT_ROUNDING_TOLERANCE = 1;
+
+// Checkout links (ADR-017 § 4): records the SaaS's app resolves, never pages.
+export const CHECKOUT_LINK_ID_PREFIX = 'cln';
+// Random bytes of a link's token, written in base64url.
+export const CHECKOUT_LINK_TOKEN_BYTES = 18;
+export const CHECKOUT_LINK_NAME_MAX_LENGTH = 100;
+// Replaced by a link's token in checkoutLinkUrlTemplate.
+export const CHECKOUT_LINK_TOKEN_PLACEHOLDER = '{token}';
+// Why a link may not start a checkout now (`reason` of its read).
+export const CHECKOUT_LINK_REFUSALS = [
+  'ARCHIVED',
+  'EXPIRED',
+  'NOT_SELLABLE',
+  'PROMOTION_CODE_INVALID',
+] as const;

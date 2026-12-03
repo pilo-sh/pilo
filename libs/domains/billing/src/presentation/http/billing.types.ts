@@ -3,6 +3,10 @@ import type {
   createDiscountSchema,
   updateDiscountSchema,
   createPromotionCodeSchema,
+  checkoutLinkResponseSchema,
+  createCheckoutLinkSchema,
+  resolvedCheckoutLinkResponseSchema,
+  updateCheckoutLinkSchema,
   updatePromotionCodeSchema,
   discountResponseSchema,
   promotionCodeResponseSchema,
@@ -55,3 +59,8 @@ export type CreatePromotionCodeBody = z.output<typeof createPromotionCodeSchema>
 export type UpdatePromotionCodeBody = z.output<typeof updatePromotionCodeSchema>;
 export type DiscountResponse = z.infer<typeof discountResponseSchema>;
 export type PromotionCodeResponse = z.infer<typeof promotionCodeResponseSchema>;
+
+export type CreateCheckoutLinkBody = z.output<typeof createCheckoutLinkSchema>;
+export type UpdateCheckoutLinkBody = z.output<typeof updateCheckoutLinkSchema>;
+export type CheckoutLinkResponse = z.infer<typeof checkoutLinkResponseSchema>;
+export type ResolvedCheckoutLinkResponse = z.infer<typeof resolvedCheckoutLinkResponseSchema>;

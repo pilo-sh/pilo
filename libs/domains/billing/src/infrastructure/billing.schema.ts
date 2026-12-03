@@ -90,6 +90,7 @@ export const billingSettings = pgTable(
     successUrlTemplate: text('success_url_template'),
     cancelUrlTemplate: text('cancel_url_template'),
     portalReturnUrlTemplate: text('portal_return_url_template'),
+    checkoutLinkUrlTemplate: text('checkout_link_url_template'),
     gracePeriodDays: integer('grace_period_days').notNull(),
     // Unused since D3 (a paid subscription simply ends after grace); kept for the instances
     // still running an older version during an upgrade, dropped later.
@@ -176,6 +177,27 @@ export const billingPromotionCodes = pgTable(
     unique(BILLING_CONSTRAINTS.uniquePromotionCode).on(table.codeKey),
     index(BILLING_CONSTRAINTS.promotionCodeDiscountIndex).on(table.discountId),
   ],
+);
+
+// Links an admin shares to buy one catalog price (ADR-017 § 4). The price is the catalog's: no
+// foreign key across domains.
+export const billingCheckoutLinks = pgTable(
+  'billing_checkout_links',
+  {
+    id: text('id').primaryKey(),
+    token: text('token').notNull(),
+    name: text('name').notNull(),
+    catalogPriceId: text('catalog_price_id').notNull(),
+    quantity: integer('quantity').notNull(),
+    promotionCodeId: text('promotion_code_id').references(() => billingPromotionCodes.id),
+    successUrlTemplate: text('success_url_template'),
+    cancelUrlTemplate: text('cancel_url_template'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [unique(BILLING_CONSTRAINTS.uniqueCheckoutLinkToken).on(table.token)],
 );
 
 // The provider's coupon of a discount, per configuration (ADR-017 § 2): created by the adapter at

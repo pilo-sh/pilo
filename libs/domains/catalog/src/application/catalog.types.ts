@@ -430,6 +430,22 @@ export interface CatalogSettingsInput {
 
 export type TranslationWrite = TranslationInput & { content: TranslationContent };
 
+// A price as a checkout link describes it to the SaaS's app (ADR-017 § 4).
+export interface OfferDescription {
+  priceId: string;
+  productId: string;
+  productKey: string;
+  // null: the product's default price.
+  marketKey: string | null;
+  type: PriceType;
+  amount: number;
+  currency: string;
+  interval: PriceInterval | null;
+  intervalCount: number;
+  // The product and the price are active.
+  available: boolean;
+}
+
 // What billing may sell, as the catalog declares it now (billing keeps it as the sale's
 // snapshot).
 export type BillingSale =

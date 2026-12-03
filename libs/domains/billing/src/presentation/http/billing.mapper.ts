@@ -11,6 +11,8 @@ import type {
   SalesCheckoutPage,
   DiscountView,
   PromotionCodeView,
+  CheckoutLinkView,
+  ResolvedCheckoutLink,
 } from '../../application/billing.types.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
 import {
@@ -41,6 +43,8 @@ import {
   PromotionCodeNotFoundError,
   PromotionCodeArchivedError,
   PromotionCodeTakenError,
+  CheckoutLinkArchivedError,
+  CheckoutLinkNotFoundError,
   ProviderCredentialsRejectedError,
   ProviderCredentialsInsufficientError,
   WebhookUrlRejectedError,
@@ -65,6 +69,8 @@ import type {
   WebhookEventResponse,
   DiscountResponse,
   PromotionCodeResponse,
+  CheckoutLinkResponse,
+  ResolvedCheckoutLinkResponse,
 } from './billing.types.js';
 
 export function toProviderResponse(view: ProviderView): ProviderResponse {
@@ -261,6 +267,8 @@ export function toBillingHttpError(error: unknown): unknown {
     [PromotionCodeNotFoundError, 404, BILLING_ERROR_CODES.promotionCodeNotFound],
     [PromotionCodeArchivedError, 409, BILLING_ERROR_CODES.promotionCodeArchived],
     [PromotionCodeTakenError, 409, BILLING_ERROR_CODES.promotionCodeTaken],
+    [CheckoutLinkNotFoundError, 404, BILLING_ERROR_CODES.checkoutLinkNotFound],
+    [CheckoutLinkArchivedError, 409, BILLING_ERROR_CODES.checkoutLinkArchived],
     [BillingInvalidError, 400, BILLING_ERROR_CODES.invalidRequest],
   ];
   const match = statuses.find(([type]) => error instanceof type);
@@ -291,6 +299,60 @@ export function toPromotionCodeResponse(view: PromotionCodeView): PromotionCodeR
     archivedAt: isoOrNull(state.archivedAt),
     createdAt: state.createdAt.toISOString(),
     updatedAt: state.updatedAt.toISOString(),
+  };
+}
+
+export function toCheckoutLinkResponse(view: CheckoutLinkView): CheckoutLinkResponse {
+  const { catalogPriceId, ...state } = view.link.toState();
+  return {
+    ...state,
+    priceId: catalogPriceId,
+    url: view.url,
+    promotionCode: view.promotionCode,
+    expiresAt: isoOrNull(state.expiresAt),
+    status: state.archivedAt === null ? 'ACTIVE' : 'ARCHIVED',
+    archivedAt: isoOrNull(state.archivedAt),
+    createdAt: state.createdAt.toISOString(),
+    updatedAt: state.updatedAt.toISOString(),
+  };
+}
+
+export function toResolvedCheckoutLinkResponse(
+  resolved: ResolvedCheckoutLink,
+): ResolvedCheckoutLinkResponse {
+  const { offer, discount } = resolved;
+  const { token, quantity } = resolved.link.toState();
+  return {
+    token,
+    usable: resolved.refusal === null,
+    reason: resolved.refusal,
+    promotionCodeReason: resolved.promotionCodeRefusal,
+    product: offer ? { id: offer.productId, key: offer.productKey } : null,
+    price: offer
+      ? {
+          id: offer.priceId,
+          type: offer.type,
+          amount: offer.amount,
+          currency: offer.currency,
+          interval: offer.interval,
+          intervalCount: offer.intervalCount,
+          market: offer.marketKey,
+        }
+      : null,
+    quantity,
+    promotionCode: resolved.promotionCode,
+    discount: discount
+      ? {
+          percentOff: discount.percentOff,
+          amountOff: discount.amountOff,
+          currency: discount.currency,
+          duration: discount.duration,
+          durationMonths: discount.durationMonths,
+        }
+      : null,
+    subtotal: resolved.subtotal,
+    discountAmount: resolved.discountAmount,
+    total: resolved.total,
   };
 }
 

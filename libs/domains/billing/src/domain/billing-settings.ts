@@ -2,11 +2,12 @@ import {
   CANCELLATION_TIMINGS,
   DEFAULT_GRACE_PERIOD_DAYS,
   MAX_GRACE_PERIOD_DAYS,
+  CHECKOUT_LINK_TOKEN_PLACEHOLDER,
   REFUND_POLICIES,
-  URL_TEMPLATE_MAX_LENGTH,
 } from './billing.constants.js';
 import type { BillingSettingsInput, BillingSettingsState } from './billing.types.js';
 import { BillingInvalidError } from './errors.js';
+import { assertUrlTemplate } from './url-template.js';
 
 // The instance's billing policies: return URLs and what happens after payment failures,
 // refunds and cancellations. Platform imposes none (ADR-009 § 7). Settings left out keep
@@ -19,6 +20,7 @@ export class BillingSettings {
       successUrlTemplate: null,
       cancelUrlTemplate: null,
       portalReturnUrlTemplate: null,
+      checkoutLinkUrlTemplate: null,
       gracePeriodDays: DEFAULT_GRACE_PERIOD_DAYS,
       refundPolicy: 'FULL_REFUND_REFUNDS_PURCHASE',
       cancellationTiming: 'END_OF_PERIOD',
@@ -39,8 +41,17 @@ export class BillingSettings {
       'successUrlTemplate',
       'cancelUrlTemplate',
       'portalReturnUrlTemplate',
+      'checkoutLinkUrlTemplate',
     ] as const) {
       assertUrlTemplate(field, next[field]);
+    }
+    if (
+      next.checkoutLinkUrlTemplate !== null &&
+      !next.checkoutLinkUrlTemplate.includes(CHECKOUT_LINK_TOKEN_PLACEHOLDER)
+    ) {
+      throw new BillingInvalidError(
+        `checkoutLinkUrlTemplate must contain ${CHECKOUT_LINK_TOKEN_PLACEHOLDER}`,
+      );
     }
     if (
       !Number.isInteger(next.gracePeriodDays) ||
@@ -56,26 +67,6 @@ export class BillingSettings {
 
   toState(): BillingSettingsState {
     return { ...this.state };
-  }
-}
-
-// Return URLs come from the instance, never from the caller: no open redirect.
-function assertUrlTemplate(field: string, value: string | null): void {
-  if (value === null) {
-    return;
-  }
-  let url: URL | null = null;
-  try {
-    url = new URL(value.replaceAll('{', '').replaceAll('}', ''));
-  } catch {
-    url = null;
-  }
-  if (
-    !url ||
-    !['https:', 'http:'].includes(url.protocol) ||
-    value.length > URL_TEMPLATE_MAX_LENGTH
-  ) {
-    throw new BillingInvalidError(`${field} must be an absolute http(s) URL`);
   }
 }
 

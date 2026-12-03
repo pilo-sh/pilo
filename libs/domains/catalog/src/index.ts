@@ -25,6 +25,7 @@ export type { CatalogEvent } from './domain/catalog.types.js';
 export { CatalogModule } from './catalog.module.js';
 export { CatalogWorkerModule } from './catalog-worker.module.js';
 export { FindPrice } from './application/find-price.js';
+export { DescribeOffer } from './application/describe-offer.js';
 export { FindProducts } from './application/find-products.js';
 export { DescribeCustomersCommerce } from './application/describe-customers-commerce.js';
 export { PrepareBillingChange } from './application/prepare-billing-change.js';
@@ -38,6 +39,7 @@ export { StartBillingSubscription } from './application/start-billing-subscripti
 export type {
   BillingChange as CatalogBillingChange,
   BillingSale as CatalogBillingSale,
+  OfferDescription as CatalogOfferDescription,
   CustomerCommerce as CatalogCustomerCommerce,
   CustomerCommerceScope as CatalogCustomerCommerceScope,
   CustomerCommerceStatus as CatalogCustomerCommerceStatus,

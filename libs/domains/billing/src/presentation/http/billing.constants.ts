@@ -31,6 +31,8 @@ export const BILLING_ERROR_CODES = {
   promotionCodeArchived: 'PROMOTION_CODE_ARCHIVED',
   promotionCodeTaken: 'PROMOTION_CODE_TAKEN',
   promotionCodeInvalid: 'PROMOTION_CODE_INVALID',
+  checkoutLinkNotFound: 'CHECKOUT_LINK_NOT_FOUND',
+  checkoutLinkArchived: 'CHECKOUT_LINK_ARCHIVED',
   productNotFound: 'PRODUCT_NOT_FOUND',
 } as const;
 
@@ -46,6 +48,10 @@ export const EXTERNAL_PRICE_ID_EXAMPLE = 'price_1Q2w3E4r5T6y7U8i';
 export const DISCOUNT_ID_EXAMPLE = 'dsc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PROMOTION_CODE_ID_EXAMPLE = 'pco_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PRODUCT_ID_EXAMPLE = 'prd_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const CHECKOUT_LINK_ID_EXAMPLE = 'cln_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const CHECKOUT_LINK_TOKEN_EXAMPLE = 'q3Xh9vT2bKp8LmN4rS6wYz1A';
+// A token is base64url; anything longer is no token.
+export const CHECKOUT_LINK_TOKEN_MAX_LENGTH = 64;
 
 // A typed promotion code longer than this is refused as input; a shorter unknown one is
 // PROMOTION_CODE_INVALID (NOT_FOUND).

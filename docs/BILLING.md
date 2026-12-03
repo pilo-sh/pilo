@@ -64,6 +64,7 @@ ProviderConfiguration      (le compte du SaaS chez son prestataire)
 
 BillingSettings            (politiques de l'instance)
 - checkout URLs            successUrlTemplate, cancelUrlTemplate, portalReturnUrlTemplate
+- checkoutLinkUrlTemplate  où pointe un lien de paiement dans l'app du SaaS ; contient {token}
 - gracePeriodDays          jours de grâce après un renouvellement échoué ; ensuite l'abonnement payé se termine
 - refundPolicy             FULL_REFUND_REFUNDS_PURCHASE | RECORD_ONLY
 - cancellationTiming       END_OF_PERIOD | IMMEDIATE      (par défaut END_OF_PERIOD)
@@ -293,6 +294,14 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - **Abonnements** (ADR-017 § 3). Un abonnement payé avec un code garde la remise : sa valeur et la date où elle cesse (`discount.endsAt`). Elle s'applique aux périodes qui commencent avant cette date : `ONCE` couvre la première période, `REPEATING` les périodes qui commencent pendant ses mois, à compter du début de l'abonnement, `FOREVER` toutes (`endsAt` null). Un changement de plan la garde pour la durée qui lui reste, comme Stripe, sans revérifier les produits autorisés. La réponse d'un abonnement l'expose (`discount`, avec `active` pour la période en cours). Les vues admin du catalogue (Ventes › Abonnements, commerce d'une organisation) la montrent aussi, avec le code tapé au checkout, et leur `mrr` est celui d'après la remise, comme dans les analytics.
 - **Utilisations** : chaque remise et chaque code de l'API admin donnent `redemptions: { redeemed, reserved }`, les checkouts payés et ceux qui attendent en gardant une place. Les limites comptent les deux. Un achat ponctuel utilise la remise une fois, quelle que soit sa durée.
 
+### 5.10 Liens de paiement (ADR-017 § 4, #185)
+
+- Un **lien de paiement** est un enregistrement, pas une page : l'admin le crée pour un prix du catalogue, avec une quantité par défaut et, en option, un code promo appliqué d'avance, ses propres adresses de retour (`successUrlTemplate`, `cancelUrlTemplate`, qui remplacent celles de l'instance) et une expiration. Le prix ne change jamais ; le reste se modifie, jusqu'à l'archivage.
+- Il est adressé par un **jeton** aléatoire (18 octets en base64url). Ce n'est pas un secret : qui a le lien voit l'offre et son prix, comme sur une page de tarifs.
+- **Le code** doit convenir au prix à la création et à chaque modification de la quantité ou du code (`422 PROMOTION_CODE_INVALID`, mêmes raisons qu'au checkout) ; ses limites sont vérifiées à chaque checkout.
+- **Où pointe le lien** : le réglage `checkoutLinkUrlTemplate`, par exemple `https://app.example.com/buy/{token}`. L'API admin renvoie alors `url` ; sans lui, `url` est null et la console ne montre que le jeton.
+- **L'app du SaaS lit le lien** avec sa clé API (`GET /v1/checkout-links/{token}`, `billing.read`) : le produit (id, clé, pour lire sa description traduite dans le catalogue), le prix et son marché, la quantité, le code et la remise, avec `subtotal`, `discountAmount` et `total` du premier paiement. `usable` dit si un checkout peut partir du lien, sinon `reason` : `ARCHIVED`, `EXPIRED`, `NOT_SELLABLE` (produit ou prix inactif) ou `PROMOTION_CODE_INVALID` (le détail dans `promotionCodeReason`, limites comprises ; la remise n'est alors pas comptée). Un jeton inconnu donne `404 CHECKOUT_LINK_NOT_FOUND`. La lecture n'accorde rien ; l'organisation peut encore être refusée au checkout.
+
 ## 6. Webhooks
 
 ```text
@@ -365,6 +374,9 @@ POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel   → 202         
 POST /v1/organizations/{id}/billing/subscriptions/{id}/change   → 202                     (D4)
 GET  /v1/organizations/{id}/billing                         compte, abonnements payés, paiements récents
 
+Runtime (clé API, billing.read)
+GET  /v1/checkout-links/{token}                             offre, prix, remise, usable (ADR-017 § 4)
+
 Public
 POST /v1/billing/webhooks/{provider}
 
@@ -374,6 +386,7 @@ GET  /v1/admin/billing/provider-configurations · POST …/provider-configuratio
 PUT|DELETE|GET /v1/admin/billing/prices…
 GET|POST /v1/admin/billing/discounts · GET|PATCH …/discounts/{id} · POST …/discounts/{id}/archive
 POST /v1/admin/billing/discounts/{id}/codes · PATCH …/promotion-codes/{id} · POST …/promotion-codes/{id}/archive
+GET|POST /v1/admin/billing/checkout-links · GET|PATCH …/checkout-links/{id} · POST …/checkout-links/{id}/archive
 GET  /v1/admin/organizations/{id}/billing
 GET  /v1/admin/billing/webhook-events?status=FAILED
 POST /v1/admin/billing/payments/{id}/refund   { amount? }

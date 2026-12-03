@@ -4476,6 +4476,118 @@ describe('Platform API', () => {
       .expect(404);
   });
 
+  it('manages checkout links, read with the API key (ADR-017 § 4)', async () => {
+    const product = (
+      await createProduct({
+        key: 'LINKED',
+        kind: 'plan',
+        name: 'Linked',
+        entitlements: [],
+        allocations: [],
+      })
+    ).body as { id: string };
+    const price = await addPrice('LINKED', {
+      type: 'recurring',
+      amount: 4000,
+      currency: 'EUR',
+      interval: 'month',
+    });
+    const discount = await http()
+      .post('/v1/admin/billing/discounts')
+      .set(admin)
+      .send({ name: 'Linked', percentOff: 25, duration: 'FOREVER', productIds: [product.id] })
+      .expect(201);
+    const code = await http()
+      .post(`/v1/admin/billing/discounts/${discount.body.id}/codes`)
+      .set(admin)
+      .send({ code: 'LINKED25' })
+      .expect(201);
+    await http()
+      .post('/v1/admin/billing/checkout-links')
+      .set(admin)
+      .send({ name: 'Gone', priceId: 'prc_00000000000000000000000000' })
+      .expect(404);
+
+    const created = await http()
+      .post('/v1/admin/billing/checkout-links')
+      .set(admin)
+      .send({ name: 'Newsletter', priceId: price.id, quantity: 2, promotionCodeId: code.body.id })
+      .expect(201);
+    expect(created.body).toMatchObject({
+      name: 'Newsletter',
+      priceId: price.id,
+      quantity: 2,
+      promotionCode: 'LINKED25',
+      url: null,
+      status: 'ACTIVE',
+    });
+    const token = created.body.token as string;
+    await http()
+      .put('/v1/admin/billing/settings')
+      .set(admin)
+      .send({ checkoutLinkUrlTemplate: 'https://app.example.com/buy/{token}' })
+      .expect(200);
+    const listed = await http().get('/v1/admin/billing/checkout-links').set(admin).expect(200);
+    expect(listed.body.items).toContainEqual(
+      expect.objectContaining({
+        id: created.body.id,
+        url: `https://app.example.com/buy/${token}`,
+      }),
+    );
+
+    // The SaaS's app reads it with its API key, never with the admin token.
+    await http().get(`/v1/checkout-links/${token}`).expect(401);
+    const read = await http().get(`/v1/checkout-links/${token}`).set(runtime()).expect(200);
+    expect(read.body).toEqual({
+      token,
+      usable: true,
+      reason: null,
+      promotionCodeReason: null,
+      product: { id: product.id, key: 'LINKED' },
+      price: {
+        id: price.id,
+        type: 'recurring',
+        amount: 4000,
+        currency: 'EUR',
+        interval: 'month',
+        intervalCount: 1,
+        market: null,
+      },
+      quantity: 2,
+      promotionCode: 'LINKED25',
+      discount: {
+        percentOff: 25,
+        amountOff: null,
+        currency: null,
+        duration: 'FOREVER',
+        durationMonths: null,
+      },
+      subtotal: 8000,
+      discountAmount: 2000,
+      total: 6000,
+    });
+    await http().get('/v1/checkout-links/unknown').set(runtime()).expect(404);
+    await http().get('/v1/checkout-links/not%20a%20token').set(runtime()).expect(404);
+
+    await http()
+      .post(`/v1/admin/billing/checkout-links/${created.body.id}/archive`)
+      .set(admin)
+      .expect(200);
+    const archived = await http().get(`/v1/checkout-links/${token}`).set(runtime()).expect(200);
+    expect(archived.body).toMatchObject({ usable: false, reason: 'ARCHIVED' });
+    const refused = await http()
+      .patch(`/v1/admin/billing/checkout-links/${created.body.id}`)
+      .set(admin)
+      .send({ name: 'Later' })
+      .expect(409);
+    expect(refused.body.code).toBe('CHECKOUT_LINK_ARCHIVED');
+    await http()
+      .put('/v1/admin/billing/settings')
+      .set(admin)
+      .send({ checkoutLinkUrlTemplate: null })
+      .expect(200);
+  });
+
   describe('billing (D2, D3)', () => {
     const realFetch = globalThis.fetch;
     // The fake Stripe account's checkout sessions and subscriptions, as Stripe would return them.
