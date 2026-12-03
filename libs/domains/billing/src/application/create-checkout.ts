@@ -3,16 +3,28 @@ import {
   BILLING_CUSTOMER_ID_PREFIX,
   CHECKOUT_ID_PLACEHOLDER,
   CHECKOUT_ID_PREFIX,
+  COUPON_MAPPING_ID_PREFIX,
+  REDEMPTION_ID_PREFIX,
 } from '../domain/billing.constants.js';
+import type { PromotionSale } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
-import { BillingNotConfiguredError, NotPayableError } from '../domain/errors.js';
+import type { Discount } from '../domain/discount.js';
+import {
+  BillingNotConfiguredError,
+  NotPayableError,
+  PromotionCodeInvalidError,
+} from '../domain/errors.js';
+import type { PromotionCode } from '../domain/promotion-code.js';
+import { discountAmountOf, promotionRefusal } from '../domain/promotion.js';
 import type { BillingAccess } from './billing-access.js';
 import type { ProviderAccess } from './provider-access.js';
 import type {
+  BillingProvider,
   BillingSettingsRepository,
   CatalogSales,
   Clock,
   CreateCheckoutInput,
+  DiscountRepository,
   PriceMappingRepository,
   SalesStore,
 } from './billing.types.js';
@@ -20,7 +32,8 @@ import type {
 // Starts paying for a one-time price (a purchase, docs/BILLING.md § 5.1) or a recurring one (a
 // subscription, § 5.2). The browser only names a catalog
 // price; Platform resolves what is sold and freezes it in the checkout before the provider's
-// session exists. Nothing is granted here: only a payment the provider confirms will.
+// session exists, with the discount of a promotion code it validated (ADR-017). Nothing is
+// granted here: only a payment the provider confirms will.
 export class CreateCheckout {
   constructor(
     private readonly deps: {
@@ -30,6 +43,7 @@ export class CreateCheckout {
       mappings: PriceMappingRepository;
       catalog: CatalogSales;
       store: SalesStore;
+      discounts: DiscountRepository;
       clock?: Clock;
     },
   ) {}
@@ -52,27 +66,67 @@ export class CreateCheckout {
     }
     const now = this.deps.clock?.() ?? new Date();
     const quantity = input.quantity ?? 1;
+    const mode = sale.type === 'recurring' ? 'subscription' : 'payment';
+    const subtotal = sale.amount * quantity;
+    const promotionSale: PromotionSale = {
+      productId: sale.productId,
+      currency: sale.currency,
+      subtotal,
+      mode,
+    };
+    const promotion =
+      input.promotionCode === undefined
+        ? null
+        : await this.promotion(input.promotionCode, promotionSale, now);
+    const discountAmount = promotion ? discountAmountOf(promotion.discount.toState(), subtotal) : 0;
     const checkout = Checkout.open({
       id: generateId(CHECKOUT_ID_PREFIX),
       organizationId: input.organizationId,
       providerConfigurationId: configuration.id,
       accountId: person.accountId,
-      mode: sale.type === 'recurring' ? 'subscription' : 'payment',
+      mode,
       sale: {
         catalogPriceId: sale.priceId,
         productRevisionId: sale.revisionId,
         productName: sale.productName,
         externalPriceId: mapping.toState().externalPriceId,
-        amount: sale.amount * quantity,
+        amount: subtotal - discountAmount,
         currency: sale.currency,
         quantity,
+        discountId: promotion?.discount.id ?? null,
+        promotionCodeId: promotion?.code.id ?? null,
+        promotionCode: promotion?.code.toState().code ?? null,
+        discountAmount,
       },
       now,
     });
     // The customer and the checkout exist before the provider's session: the session carries
     // the checkout id, never the other way round.
     const externalCustomerId = await store.forOrganization(input.organizationId, async (sales) => {
-      await sales.insertCheckout(checkout);
+      if (promotion) {
+        // Checked again under the discount's lock, now with its redemptions: the last place
+        // goes to one checkout only.
+        const locked = await sales.lockPromotion(promotion.discount.id, promotion.code.id);
+        const refusal = locked
+          ? promotionRefusal({ ...locked, sale: promotionSale, now })
+          : 'NOT_FOUND';
+        if (refusal) {
+          throw new PromotionCodeInvalidError(refusal);
+        }
+        await sales.insertCheckout(checkout);
+        await sales.insertRedemption({
+          id: generateId(REDEMPTION_ID_PREFIX),
+          discountId: promotion.discount.id,
+          promotionCodeId: promotion.code.id,
+          checkoutId: checkout.id,
+          organizationId: input.organizationId,
+          status: 'RESERVED',
+          createdAt: now,
+          updatedAt: now,
+        });
+      } else {
+        await sales.insertCheckout(checkout);
+      }
       return (await sales.customer(configuration.id))?.externalCustomerId ?? null;
     });
     let customerId = externalCustomerId;
@@ -96,10 +150,14 @@ export class CreateCheckout {
           )
         ).externalCustomerId;
       }
+      const externalCouponId = promotion
+        ? await this.coupon(provider, configuration.id, promotion.discount, now)
+        : null;
       const session = await provider.createCheckout({
         mode: checkout.mode,
         externalCustomerId: customerId,
         externalPriceId: mapping.toState().externalPriceId,
+        externalCouponId,
         quantity,
         reference: checkout.id,
         successUrl: successUrlTemplate.replaceAll(CHECKOUT_ID_PLACEHOLDER, checkout.id),
@@ -113,5 +171,52 @@ export class CreateCheckout {
     }
     await store.forOrganization(input.organizationId, (sales) => sales.saveCheckout(checkout));
     return checkout;
+  }
+
+  // The typed code and its discount, refused early on every rule but the limits.
+  private async promotion(
+    text: string,
+    sale: PromotionSale,
+    now: Date,
+  ): Promise<{ discount: Discount; code: PromotionCode }> {
+    const { discounts } = this.deps;
+    const code = await discounts.findCodeByText(text);
+    const discount = code ? await discounts.find(code.discountId) : null;
+    if (!code || !discount) {
+      throw new PromotionCodeInvalidError('NOT_FOUND');
+    }
+    const refusal = promotionRefusal({
+      discount: discount.toState(),
+      code: code.toState(),
+      sale,
+      usage: null,
+      now,
+    });
+    if (refusal) {
+      throw new PromotionCodeInvalidError(refusal);
+    }
+    return { discount, code };
+  }
+
+  // The provider's coupon of the discount in this configuration, created at its first use.
+  private async coupon(
+    provider: BillingProvider,
+    providerConfigurationId: string,
+    discount: Discount,
+    now: Date,
+  ): Promise<string> {
+    const { discounts } = this.deps;
+    const known = await discounts.coupon(discount.id, providerConfigurationId);
+    if (known) {
+      return known;
+    }
+    const { externalCouponId } = await provider.ensureCoupon(discount.toState());
+    return discounts.insertCoupon({
+      id: generateId(COUPON_MAPPING_ID_PREFIX),
+      discountId: discount.id,
+      providerConfigurationId,
+      externalCouponId,
+      createdAt: now,
+    });
   }
 }

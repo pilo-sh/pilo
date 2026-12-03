@@ -52252,7 +52252,7 @@
     },
     "/v1/organizations/{id}/checkouts": {
       "post": {
-        "description": "Send only the catalog price: Platform resolves what is sold and freezes it. Redirect the person to `url`; the provider sends them back to the instance's return URLs.",
+        "description": "Send only the catalog price, and the promotion code the buyer typed if any: Platform resolves what is sold, validates the code and freezes both. Redirect the person to `url`; the provider sends them back to the instance's return URLs.",
         "operationId": "CheckoutsController_create",
         "parameters": [
           {
@@ -52290,6 +52290,12 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100
+                  },
+                  "promotionCode": {
+                    "description": "A code the buyer typed, compared without case. Refused with 422 PROMOTION_CODE_INVALID and the reason in details.reason.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -52355,10 +52361,23 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
-                      "description": "Minor units, for the whole quantity."
+                      "description": "Minor units, for the whole quantity, after the discount: what is charged."
                     },
                     "currency": {
                       "type": "string"
+                    },
+                    "promotionCode": {
+                      "description": "The promotion code applied, as the admin wrote it; null without one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "discountAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Minor units the discount took off this payment; 0 without one."
                     },
                     "createdAt": {
                       "type": "string",
@@ -52382,6 +52401,8 @@
                     "quantity",
                     "amount",
                     "currency",
+                    "promotionCode",
+                    "discountAmount",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -52758,10 +52779,23 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
-                      "description": "Minor units, for the whole quantity."
+                      "description": "Minor units, for the whole quantity, after the discount: what is charged."
                     },
                     "currency": {
                       "type": "string"
+                    },
+                    "promotionCode": {
+                      "description": "The promotion code applied, as the admin wrote it; null without one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "discountAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Minor units the discount took off this payment; 0 without one."
                     },
                     "createdAt": {
                       "type": "string",
@@ -52785,6 +52819,8 @@
                     "quantity",
                     "amount",
                     "currency",
+                    "promotionCode",
+                    "discountAmount",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -53023,10 +53059,23 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991,
-                            "description": "Minor units, for the whole quantity."
+                            "description": "Minor units, for the whole quantity, after the discount: what is charged."
                           },
                           "currency": {
                             "type": "string"
+                          },
+                          "promotionCode": {
+                            "description": "The promotion code applied, as the admin wrote it; null without one.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "discountAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Minor units the discount took off this payment; 0 without one."
                           },
                           "createdAt": {
                             "type": "string",
@@ -53091,6 +53140,8 @@
                           "quantity",
                           "amount",
                           "currency",
+                          "promotionCode",
+                          "discountAmount",
                           "createdAt",
                           "updatedAt",
                           "organization",

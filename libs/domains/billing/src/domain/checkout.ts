@@ -1,4 +1,4 @@
-import { MAX_CHECKOUT_QUANTITY } from './billing.constants.js';
+import { DISCOUNT_ROUNDING_TOLERANCE, MAX_CHECKOUT_QUANTITY } from './billing.constants.js';
 import type {
   CheckoutMode,
   CheckoutState,
@@ -69,10 +69,8 @@ export class Checkout {
     if (provider.reference !== null && provider.reference !== this.state.id) {
       throw new CheckoutMismatchError('reference');
     }
-    if (provider.paymentStatus === 'PAID' && provider.status === 'COMPLETE') {
-      if (provider.amountTotal !== this.state.amount) {
-        throw new CheckoutMismatchError('amount');
-      }
+    if (this.settledAtProvider(provider)) {
+      const amount = this.paidAmount(provider.amountTotal);
       if (provider.currency?.toUpperCase() !== this.state.currency) {
         throw new CheckoutMismatchError('currency');
       }
@@ -85,6 +83,9 @@ export class Checkout {
       this.state = {
         ...this.state,
         status: 'PAID',
+        // The provider rounded the discount its own way: what it charged is what was paid.
+        discountAmount: this.state.discountAmount + this.state.amount - amount,
+        amount,
         externalPaymentId: provider.externalPaymentId,
         updatedAt: now,
       };
@@ -94,6 +95,34 @@ export class Checkout {
       this.state = { ...this.state, status: 'EXPIRED', updatedAt: now };
     }
     return false;
+  }
+
+  // Paid, or a subscription a discount made free to start.
+  private settledAtProvider(provider: ProviderCheckout): boolean {
+    if (provider.status !== 'COMPLETE') {
+      return false;
+    }
+    return (
+      provider.paymentStatus === 'PAID' ||
+      (provider.paymentStatus === 'NO_PAYMENT_REQUIRED' &&
+        this.state.mode === 'subscription' &&
+        this.state.amount === 0)
+    );
+  }
+
+  // The frozen amount, or within the rounding of a discount's percentage.
+  private paidAmount(amountTotal: number | null): number {
+    if (amountTotal === this.state.amount) {
+      return amountTotal;
+    }
+    if (
+      amountTotal !== null &&
+      this.state.discountAmount > 0 &&
+      Math.abs(amountTotal - this.state.amount) <= DISCOUNT_ROUNDING_TOLERANCE
+    ) {
+      return amountTotal;
+    }
+    throw new CheckoutMismatchError('amount');
   }
 
   // An asynchronous payment the provider reports as failed.
@@ -113,6 +142,10 @@ export class Checkout {
 
   get status(): CheckoutState['status'] {
     return this.state.status;
+  }
+
+  get promotionCodeId(): string | null {
+    return this.state.promotionCodeId;
   }
 
   toState(): CheckoutState {

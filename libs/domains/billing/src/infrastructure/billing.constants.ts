@@ -24,6 +24,11 @@ export const BILLING_CONSTRAINTS = {
   discountDurationCheck: 'billing_discounts_duration_check',
   uniquePromotionCode: 'billing_promotion_codes_code_key_unique',
   promotionCodeDiscountIndex: 'billing_promotion_codes_discount_idx',
+  uniqueCouponMapping: 'billing_coupon_mappings_discount_configuration_unique',
+  uniqueRedemptionCheckout: 'billing_redemptions_checkout_unique',
+  redemptionDiscountIndex: 'billing_redemptions_discount_idx',
+  redemptionPromotionCodeIndex: 'billing_redemptions_promotion_code_idx',
+  checkoutDiscountCheck: 'billing_checkouts_discount_check',
 } as const;
 
 export const BILLING_POLICIES = {

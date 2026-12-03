@@ -30,6 +30,7 @@ export const BILLING_ERROR_CODES = {
   promotionCodeNotFound: 'PROMOTION_CODE_NOT_FOUND',
   promotionCodeArchived: 'PROMOTION_CODE_ARCHIVED',
   promotionCodeTaken: 'PROMOTION_CODE_TAKEN',
+  promotionCodeInvalid: 'PROMOTION_CODE_INVALID',
   productNotFound: 'PRODUCT_NOT_FOUND',
 } as const;
 
@@ -45,3 +46,7 @@ export const EXTERNAL_PRICE_ID_EXAMPLE = 'price_1Q2w3E4r5T6y7U8i';
 export const DISCOUNT_ID_EXAMPLE = 'dsc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PROMOTION_CODE_ID_EXAMPLE = 'pco_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PRODUCT_ID_EXAMPLE = 'prd_01jbz3k6w0q8m2v4t6y8a0c2e4';
+
+// A typed promotion code longer than this is refused as input; a shorter unknown one is
+// PROMOTION_CODE_INVALID (NOT_FOUND).
+export const PROMOTION_CODE_INPUT_MAX_LENGTH = 100;

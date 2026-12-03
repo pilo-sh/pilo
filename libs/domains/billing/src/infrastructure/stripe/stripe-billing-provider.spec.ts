@@ -7,6 +7,7 @@ import {
   WebhookSignatureError,
   WebhookUrlRejectedError,
 } from '../../domain/errors.js';
+import type { DiscountState } from '../../domain/billing.types.js';
 import { StripeBillingProvider } from './stripe-billing-provider.js';
 import { STRIPE_API_VERSION } from './stripe.constants.js';
 
@@ -15,6 +16,22 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 afterEach(() => vi.restoreAllMocks());
+
+const DISCOUNT: DiscountState = {
+  id: 'dsc_1',
+  name: 'A launch offer for the first partners, valid three months',
+  percentOff: 20,
+  amountOff: null,
+  currency: null,
+  duration: 'REPEATING',
+  durationMonths: 3,
+  productIds: [],
+  maxRedemptions: null,
+  expiresAt: null,
+  archivedAt: null,
+  createdAt: new Date('2026-12-01T10:00:00Z'),
+  updatedAt: new Date('2026-12-01T10:00:00Z'),
+};
 
 // A Stripe subscription whose latest invoice is `invoice`.
 const subscription = (invoice: unknown) => ({
@@ -81,7 +98,7 @@ describe('Stripe behind the BillingProvider port', () => {
   });
 
   it('lists every permission a restricted key lacks, at once', async () => {
-    account(['/v1/account', '/v1/subscription_schedules', '/v1/billing_portal']);
+    account(['/v1/account', '/v1/subscription_schedules', '/v1/billing_portal', '/v1/coupons']);
     const error = await new StripeBillingProvider(credentials)
       .verifyCredentials()
       .catch((caught: unknown) => caught);
@@ -90,8 +107,80 @@ describe('Stripe behind the BillingProvider port', () => {
       'account',
       'subscription_schedules',
       'customer_portal',
+      'coupons',
     ]);
     expect((error as Error).message).not.toContain('rk_test_');
+  });
+
+  it("creates a discount's coupon once, finds it again, and never uses another's", async () => {
+    const coupon = (metadata: Record<string, string>) =>
+      json({ id: 'platform_dsc_1', object: 'coupon', metadata });
+    const exists = () =>
+      json(
+        {
+          error: {
+            type: 'invalid_request_error',
+            code: 'resource_already_exists',
+            message: 'Coupon already exists.',
+          },
+        },
+        400,
+      );
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(coupon({}));
+    const provider = new StripeBillingProvider(credentials);
+    await expect(provider.ensureCoupon(DISCOUNT)).resolves.toEqual({
+      externalCouponId: 'platform_dsc_1',
+    });
+    const body = new URLSearchParams(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(Object.fromEntries(body.entries())).toEqual({
+      id: 'platform_dsc_1',
+      // Stripe keeps 40 characters of a name.
+      name: 'A launch offer for the first partners, v',
+      percent_off: '20',
+      duration: 'repeating',
+      duration_in_months: '3',
+      'metadata[platform_discount]': 'dsc_1',
+    });
+    // Already created (a retry): the coupon found under the same id, when it is this discount's.
+    fetch
+      .mockResolvedValueOnce(exists())
+      .mockResolvedValueOnce(coupon({ platform_discount: 'dsc_1' }));
+    await expect(provider.ensureCoupon(DISCOUNT)).resolves.toEqual({
+      externalCouponId: 'platform_dsc_1',
+    });
+    fetch.mockResolvedValueOnce(exists()).mockResolvedValueOnce(coupon({}));
+    await expect(provider.ensureCoupon(DISCOUNT)).rejects.toThrow(ProviderUnavailableError);
+    fetch.mockResolvedValueOnce(
+      json({ error: { type: 'invalid_request_error', message: 'forbidden' } }, 403),
+    );
+    const refused = await provider.ensureCoupon(DISCOUNT).catch((caught: unknown) => caught);
+    expect((refused as ProviderCredentialsInsufficientError).permissions).toEqual(['coupons']);
+  });
+
+  it("opens a session with Platform's coupon only", async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () =>
+        json({ id: 'cs_1', object: 'checkout.session', url: 'https://pay.test/cs_1' }),
+      );
+    const session = {
+      mode: 'payment' as const,
+      externalCustomerId: 'cus_1',
+      externalPriceId: 'price_1',
+      quantity: 1,
+      reference: 'chk_1',
+      successUrl: 'https://app.test/done',
+      cancelUrl: 'https://app.test/cancel',
+    };
+    const provider = new StripeBillingProvider(credentials);
+    await provider.createCheckout({ ...session, externalCouponId: 'platform_dsc_1' });
+    await provider.createCheckout({ ...session, externalCouponId: null });
+    const [discounted, plain] = fetch.mock.calls.map(
+      (call) => new URLSearchParams(String(call[1]?.body)),
+    );
+    expect(discounted?.get('discounts[0][coupon]')).toBe('platform_dsc_1');
+    expect(discounted?.has('allow_promotion_codes')).toBe(false);
+    expect([...(plain?.keys() ?? [])].some((name) => name.startsWith('discounts'))).toBe(false);
   });
 
   it('creates its webhook endpoint for the events it translates, and keeps the secret', async () => {

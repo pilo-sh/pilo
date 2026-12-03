@@ -54,7 +54,21 @@ export const STRIPE_PERMISSIONS = {
   subscriptions: 'subscriptions',
   subscriptionSchedules: 'subscription_schedules',
   customerPortal: 'customer_portal',
+  coupons: 'coupons',
   webhookEndpoints: 'webhook_endpoints',
+} as const;
+
+// The coupons this adapter creates for Platform's discounts (ADR-017 § 2): one per discount in
+// an account, with an id derived from the discount's and recognised by this metadata. Stripe
+// limits a coupon's name to 40 characters.
+export const STRIPE_COUPON_ID_PREFIX = 'platform_';
+export const STRIPE_COUPON_METADATA_KEY = 'platform_discount';
+export const STRIPE_COUPON_NAME_MAX_LENGTH = 40;
+export const STRIPE_RESOURCE_EXISTS = 'resource_already_exists';
+export const STRIPE_COUPON_DURATIONS = {
+  ONCE: 'once',
+  REPEATING: 'repeating',
+  FOREVER: 'forever',
 } as const;
 
 // Recognises the endpoints this adapter creates; it never changes one it did not create.

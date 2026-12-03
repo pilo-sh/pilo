@@ -55,10 +55,10 @@ export class SyncCheckout {
     }
     const provider = providerFor(registry, cipher, configuration);
     const current = await provider.retrieveCheckout(sessionId);
-    // A paid subscription session: its subscription as the provider confirms it, read before
-    // billing's lock.
+    // A paid subscription session (or one a discount made free): its subscription as the
+    // provider confirms it, read before billing's lock.
     const providerSubscription =
-      current.paymentStatus === 'PAID' && current.externalSubscriptionId
+      current.paymentStatus !== 'UNPAID' && current.externalSubscriptionId
         ? await provider.retrieveSubscription(current.externalSubscriptionId)
         : null;
     const now = this.deps.clock?.() ?? new Date();

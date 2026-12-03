@@ -281,6 +281,13 @@
       "when": 1796321304137,
       "tag": "0039_billing_discounts",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796322813492,
+      "tag": "0040_checkout_promotion_codes",
+      "breakpoints": true
     }
   ]
 }

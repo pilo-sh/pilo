@@ -8,9 +8,12 @@ import {
   CheckoutMismatchError,
   NotPayableError,
   PermissionDeniedError,
+  PromotionCodeInvalidError,
   SubscriptionNotFoundError,
 } from '../domain/errors.js';
 import type { WebhookEventKind } from '../domain/billing.types.js';
+import { Discount } from '../domain/discount.js';
+import { PromotionCode } from '../domain/promotion-code.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { BillingAccess } from './billing-access.js';
 import { CancelBillingSubscription } from './cancel-billing-subscription.js';
@@ -35,6 +38,7 @@ import {
   InMemoryPeople,
   InMemoryPriceMappings,
   InMemoryProviderConfigurations,
+  InMemoryDiscounts,
   InMemorySales,
   RecordingQueue,
 } from './testing.js';
@@ -54,6 +58,7 @@ const PACK = {
 };
 const SALE = {
   sellable: true as const,
+  productId: 'prd_pack',
   productName: '5000 credits',
   revisionId: 'prv_pack_1',
   priceId: 'prc_pack',
@@ -71,6 +76,7 @@ const PRO_MONTHLY = {
 };
 const PRO_SALE = {
   sellable: true as const,
+  productId: 'prd_pro',
   productName: 'Pro',
   revisionId: 'prv_pro_1',
   priceId: 'prc_pro',
@@ -102,7 +108,8 @@ async function setup() {
     .set('prc_team', TEAM_MONTHLY);
   const catalog = new FakeCatalogSales();
   catalog.sales.set('prc_pack', SALE).set('prc_pro', PRO_SALE);
-  const store = new InMemorySales();
+  const discounts = new InMemoryDiscounts();
+  const store = new InMemorySales(discounts);
   const people = new InMemoryPeople();
   people.people.set('ada', { accountId: 'usr_ada', email: 'ada@x.test', hasAccess: true });
   people.people.set('bob', { accountId: 'usr_bob', email: 'bob@x.test', hasAccess: true });
@@ -214,6 +221,7 @@ async function setup() {
     // A provider event about a subscription (renewal, failure, end), as the inbox keeps it.
     subscriptionEvent: (externalSubscriptionId: string) =>
       syncSubscription.fromEvent(providerEvent(externalSubscriptionId, 'SUBSCRIPTION_UPDATED')),
+    discounts,
     create: new CreateCheckout({
       access,
       providers,
@@ -221,6 +229,7 @@ async function setup() {
       mappings,
       catalog,
       store,
+      discounts,
       clock,
     }),
     get: new GetCheckout(access, store),
@@ -862,5 +871,130 @@ describe('customer portal (D5)', () => {
     expect(context.queue.jobs.filter((job) => job.name === 'billing.sync-subscription')).toEqual(
       [],
     );
+  });
+});
+
+// A discount and one code for it, as the admin would create them.
+async function offer(
+  context: Awaited<ReturnType<typeof setup>>,
+  discount: Partial<Parameters<typeof Discount.create>[0]>,
+  code: Partial<Parameters<typeof PromotionCode.create>[0]> = {},
+) {
+  const created = Discount.create({
+    id: `dsc_${context.discounts.discounts.size + 1}`,
+    name: 'Launch',
+    percentOff: 25,
+    amountOff: null,
+    currency: null,
+    duration: 'ONCE',
+    durationMonths: null,
+    productIds: [],
+    maxRedemptions: null,
+    expiresAt: null,
+    now,
+    ...discount,
+  });
+  await context.discounts.insert(created);
+  const promotion = PromotionCode.create({
+    id: `pco_${context.discounts.promotionCodes.size + 1}`,
+    discountId: created.id,
+    code: 'LAUNCH',
+    maxRedemptions: null,
+    expiresAt: null,
+    now,
+    ...code,
+  });
+  await context.discounts.insertCode(promotion);
+  return { discount: created, code: promotion };
+}
+
+async function refusal(context: Awaited<ReturnType<typeof setup>>, input: object) {
+  const error = await context.create.execute({ ...buy, ...input }).catch((caught) => caught);
+  expect(error).toBeInstanceOf(PromotionCodeInvalidError);
+  return (error as PromotionCodeInvalidError).reason;
+}
+
+describe('promotion codes at checkout (ADR-017)', () => {
+  it('freezes the discount, applies it through a coupon made once, and redeems it once paid', async () => {
+    const context = await setup();
+    const { discount } = await offer(context, {});
+    // Typed without case.
+    const checkout = await context.create.execute({ ...buy, promotionCode: 'launch' });
+    expect(checkout.toState()).toMatchObject({
+      amount: 1500,
+      discountAmount: 500,
+      discountId: discount.id,
+      promotionCode: 'LAUNCH',
+    });
+    expect(context.world.sessions.get('cs_1')?.amountTotal).toBe(1500);
+    expect([...context.world.coupons.keys()]).toEqual([`co_${discount.id}`]);
+    expect([...context.store.redemptions.values()]).toEqual([
+      expect.objectContaining({ checkoutId: checkout.id, status: 'RESERVED' }),
+    ]);
+
+    context.world.pay('cs_1');
+    await context.event('cs_1');
+    expect(context.store.checkouts.get(checkout.id)?.status).toBe('PAID');
+    expect([...context.store.purchases.values()]).toEqual([
+      expect.objectContaining({ amount: 1500 }),
+    ]);
+    expect(context.store.redemptions.get(checkout.id)?.status).toBe('REDEEMED');
+
+    // The coupon is remembered for the configuration: a second checkout asks for none.
+    await context.create.execute({ ...buy, promotionCode: 'LAUNCH' });
+    expect(context.world.couponRequests).toEqual([`co_${discount.id}`]);
+    expect(context.world.sessions.get('cs_2')?.amountTotal).toBe(1500);
+  });
+
+  it('refuses a code that may not apply, and creates no checkout', async () => {
+    const context = await setup();
+    expect(await refusal(context, { promotionCode: 'NOPE' })).toBe('NOT_FOUND');
+    const archived = await offer(context, {}, { code: 'OLD' });
+    archived.code.archive(now);
+    await context.discounts.saveCode(archived.code);
+    expect(await refusal(context, { promotionCode: 'OLD' })).toBe('ARCHIVED');
+    const ended = await offer(context, { expiresAt: day('2026-10-06') }, { code: 'ENDED' });
+    current = day('2026-10-07');
+    expect(await refusal(context, { promotionCode: ended.code.toState().code })).toBe('EXPIRED');
+    current = now;
+    await offer(context, { productIds: ['prd_pro'] }, { code: 'PROONLY' });
+    expect(await refusal(context, { promotionCode: 'PROONLY' })).toBe('PRODUCT_NOT_ELIGIBLE');
+    await offer(context, { percentOff: null, amountOff: 500, currency: 'USD' }, { code: 'DOLLAR' });
+    expect(await refusal(context, { promotionCode: 'DOLLAR' })).toBe('CURRENCY_MISMATCH');
+    // The provider takes no free one-time payment.
+    await offer(context, { percentOff: 100 }, { code: 'FREE' });
+    expect(await refusal(context, { promotionCode: 'FREE' })).toBe('ZERO_AMOUNT');
+    expect(context.store.checkouts.size).toBe(0);
+    expect(context.store.redemptions.size).toBe(0);
+    expect(context.world.sessions.size).toBe(0);
+  });
+
+  it('counts pending checkouts against the limits, and frees the place of an expired one', async () => {
+    const context = await setup();
+    await offer(context, { maxRedemptions: 5 }, { maxRedemptions: 1 });
+    const first = await context.create.execute({ ...buy, promotionCode: 'LAUNCH' });
+    expect(await refusal(context, { promotionCode: 'LAUNCH' })).toBe('LIMIT_REACHED');
+
+    context.world.sessions.get('cs_1')!.status = 'EXPIRED';
+    await context.event('cs_1');
+    expect(context.store.checkouts.get(first.id)?.status).toBe('EXPIRED');
+    expect(context.store.redemptions.size).toBe(0);
+    const second = await context.create.execute({ ...buy, promotionCode: 'LAUNCH' });
+    context.world.pay('cs_2');
+    await context.event('cs_2');
+    expect(context.store.redemptions.get(second.id)?.status).toBe('REDEEMED');
+    expect(await refusal(context, { promotionCode: 'LAUNCH' })).toBe('LIMIT_REACHED');
+  });
+
+  it('starts a subscription a full discount makes free', async () => {
+    const context = await setup();
+    await offer(context, { percentOff: 100, duration: 'REPEATING', durationMonths: 3 });
+    const checkout = await context.create.execute({ ...subscribe, promotionCode: 'LAUNCH' });
+    expect(checkout.toState()).toMatchObject({ amount: 0, discountAmount: 2900 });
+    context.world.pay('cs_1', FIRST);
+    expect(context.world.sessions.get('cs_1')?.paymentStatus).toBe('NO_PAYMENT_REQUIRED');
+    await context.event('cs_1');
+    expect(context.store.checkouts.get(checkout.id)?.status).toBe('PAID');
+    expect(context.store.subscriptions.size).toBe(1);
   });
 });

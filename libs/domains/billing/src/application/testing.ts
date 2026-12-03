@@ -33,8 +33,12 @@ import {
 import { PriceMapping } from '../domain/price-mapping.js';
 import { Discount } from '../domain/discount.js';
 import { PromotionCode } from '../domain/promotion-code.js';
-import type { DiscountState, PromotionCodeState } from '../domain/billing.types.js';
-import type { CatalogProducts, DiscountRepository } from './billing.types.js';
+import type {
+  DiscountState,
+  PromotionCodeState,
+  RedemptionState,
+} from '../domain/billing.types.js';
+import type { CatalogProducts, CouponMappingState, DiscountRepository } from './billing.types.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
@@ -225,6 +229,16 @@ export class InMemoryWebhookEvents implements WebhookEventRepository {
 
 // A provider whose account, prices and webhook signatures the test controls. A webhook body is
 // `{ id, type, objectId }`, its `x-fake-signature` header `signed:<webhookSecret>`.
+// What the provider charges with a coupon: its own rounding of a percentage.
+function discounted(subtotal: number, coupon: DiscountState | undefined): number {
+  if (!coupon) {
+    return subtotal;
+  }
+  return coupon.percentOff === null
+    ? Math.max(0, subtotal - coupon.amountOff)
+    : subtotal - Math.round((subtotal * coupon.percentOff) / 100);
+}
+
 export class FakeProvider implements BillingProvider {
   constructor(
     private readonly world: FakeProviderWorld,
@@ -272,10 +286,18 @@ export class FakeProvider implements BillingProvider {
     return { externalCustomerId: `cus_${this.world.customers.length}` };
   }
 
+  async ensureCoupon(discount: DiscountState) {
+    const id = `co_${discount.id}`;
+    this.world.couponRequests.push(id);
+    this.world.coupons.set(id, discount);
+    return { externalCouponId: id };
+  }
+
   async createCheckout(input: {
     mode: CheckoutMode;
     externalCustomerId: string;
     externalPriceId: string;
+    externalCouponId: string | null;
     quantity: number;
     reference: string;
     successUrl: string;
@@ -290,7 +312,10 @@ export class FakeProvider implements BillingProvider {
       paymentStatus: 'UNPAID',
       externalPaymentId: null,
       externalSubscriptionId: null,
-      amountTotal: (price?.amount ?? 0) * input.quantity,
+      amountTotal: discounted(
+        (price?.amount ?? 0) * input.quantity,
+        input.externalCouponId ? this.world.coupons.get(input.externalCouponId) : undefined,
+      ),
       currency: price?.currency.toLowerCase() ?? null,
     });
     this.world.modes.set(id, input.mode);
@@ -377,6 +402,9 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly prices = new Map<string, ComparablePrice>();
   readonly customers: { organizationId: string; email: string | null }[] = [];
   readonly sessions = new Map<string, ProviderCheckout>();
+  // Coupons the adapter created, by id.
+  readonly coupons = new Map<string, DiscountState>();
+  readonly couponRequests: string[] = [];
   readonly successUrls: string[] = [];
   readonly modes = new Map<string, CheckoutMode>();
   readonly subscriptions = new Map<string, ProviderSubscription>();
@@ -403,7 +431,8 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   pay(sessionId: string, period?: { start: Date; end: Date }) {
     const session = this.sessions.get(sessionId)!;
     session.status = 'COMPLETE';
-    session.paymentStatus = 'PAID';
+    // A subscription a discount made free starts without a payment.
+    session.paymentStatus = session.amountTotal === 0 ? 'NO_PAYMENT_REQUIRED' : 'PAID';
     if (this.modes.get(sessionId) === 'subscription') {
       const id = `sub_${sessionId}`;
       session.externalSubscriptionId = id;
@@ -497,6 +526,11 @@ export class RecordingQueue implements JobQueue {
 }
 
 export class InMemorySales implements SalesStore {
+  readonly redemptions = new Map<string, RedemptionState>();
+
+  // The discounts its checkouts redeem.
+  constructor(readonly discounts: InMemoryDiscounts = new InMemoryDiscounts()) {}
+
   readonly customers: BillingCustomerState[] = [];
   readonly checkouts = new Map<string, CheckoutState>();
   readonly purchases = new Map<string, BillingPurchaseState>();
@@ -504,6 +538,19 @@ export class InMemorySales implements SalesStore {
   readonly actions = new Map<string, ScheduledActionState>();
   // The revenue journal, by deduplication key.
   readonly revenue = new Map<string, RevenueEntryState>();
+
+  // Paid: the place counts for good; failed or expired: the place is freed.
+  private settleRedemption(checkout: CheckoutState) {
+    const redemption = this.redemptions.get(checkout.id);
+    if (!redemption) {
+      return;
+    }
+    if (checkout.status === 'PAID') {
+      redemption.status = 'REDEEMED';
+    } else if (checkout.status !== 'PENDING') {
+      this.redemptions.delete(checkout.id);
+    }
+  }
 
   forOrganization<T>(organizationId: string, work: (sales: OrganizationSales) => Promise<T>) {
     const ofOrganization = (state: { organizationId: string } | undefined) =>
@@ -532,6 +579,26 @@ export class InMemorySales implements SalesStore {
       },
       saveCheckout: async (checkout) => {
         this.checkouts.set(checkout.id, checkout.toState());
+        this.settleRedemption(checkout.toState());
+      },
+      lockPromotion: async (discountId, promotionCodeId) => {
+        const discount = this.discounts.discounts.get(discountId);
+        const code = this.discounts.promotionCodes.get(promotionCodeId);
+        if (!discount || !code) {
+          return null;
+        }
+        const redemptions = [...this.redemptions.values()];
+        return {
+          discount: structuredClone(discount),
+          code: { ...code },
+          usage: {
+            discount: redemptions.filter((r) => r.discountId === discountId).length,
+            code: redemptions.filter((r) => r.promotionCodeId === promotionCodeId).length,
+          },
+        };
+      },
+      insertRedemption: async (redemption) => {
+        this.redemptions.set(redemption.checkoutId, { ...redemption });
       },
       findCheckout: async (id) => {
         const state = this.checkouts.get(id);
@@ -906,6 +973,28 @@ export class InMemoryDiscounts implements DiscountRepository {
 
   async saveCode(code: PromotionCode) {
     this.promotionCodes.set(code.id, code.toState());
+  }
+
+  async findCodeByText(code: string) {
+    const key = PromotionCode.keyOf(code);
+    const state = [...this.promotionCodes.values()].find((other) => other.codeKey === key);
+    return state ? PromotionCode.restore(state) : null;
+  }
+
+  readonly coupons = new Map<string, CouponMappingState>();
+
+  async coupon(discountId: string, providerConfigurationId: string) {
+    return this.coupons.get(`${discountId}:${providerConfigurationId}`)?.externalCouponId ?? null;
+  }
+
+  async insertCoupon(mapping: CouponMappingState) {
+    const key = `${mapping.discountId}:${mapping.providerConfigurationId}`;
+    const existing = this.coupons.get(key);
+    if (existing) {
+      return existing.externalCouponId;
+    }
+    this.coupons.set(key, mapping);
+    return mapping.externalCouponId;
   }
 }
 

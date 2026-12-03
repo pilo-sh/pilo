@@ -29,6 +29,7 @@ export class CatalogBillingSales implements BillingCatalogSales {
     }
     return {
       sellable: true,
+      productId: sale.productId,
       productName: sale.productName,
       revisionId: sale.revisionId,
       priceId: sale.priceId,
