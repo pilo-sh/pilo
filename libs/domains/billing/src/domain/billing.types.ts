@@ -271,9 +271,18 @@ export interface BillingSubscriptionState {
   endRequestedFor: SubscriptionEndReason | null;
   endReason: SubscriptionEndReason | null;
   endedAt: Date | null;
+  // The discount it started with (ADR-017 § 3), kept through plan changes until it ends.
+  discount: SubscriptionDiscount | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+// A discount on a subscription: its value, and when it stops applying (null: FOREVER). It
+// applies to the periods that start before `endsAt`.
+export type SubscriptionDiscount = DiscountValue & {
+  discountId: string;
+  endsAt: Date | null;
+};
 
 // What a convergence asks the catalog and the scheduler to do, outside billing's lock.
 export interface SubscriptionEffects {

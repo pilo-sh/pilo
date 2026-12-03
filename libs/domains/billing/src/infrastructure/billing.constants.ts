@@ -29,6 +29,7 @@ export const BILLING_CONSTRAINTS = {
   redemptionDiscountIndex: 'billing_redemptions_discount_idx',
   redemptionPromotionCodeIndex: 'billing_redemptions_promotion_code_idx',
   checkoutDiscountCheck: 'billing_checkouts_discount_check',
+  subscriptionDiscountCheck: 'billing_subscriptions_discount_check',
 } as const;
 
 export const BILLING_POLICIES = {

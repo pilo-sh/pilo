@@ -393,10 +393,21 @@ export const billingSubscriptions = pgTable(
     endRequestedFor: text('end_requested_for').$type<SubscriptionEndReason>(),
     endReason: text('end_reason').$type<SubscriptionEndReason>(),
     endedAt: timestamp('ended_at', { withTimezone: true }),
+    // The discount it started with (ADR-017 § 3): its value, and when it stops applying (null:
+    // FOREVER).
+    discountId: text('discount_id').references(() => billingDiscounts.id),
+    discountPercentOff: smallint('discount_percent_off'),
+    discountAmountOff: integer('discount_amount_off'),
+    discountCurrency: text('discount_currency'),
+    discountEndsAt: timestamp('discount_ends_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    check(
+      BILLING_CONSTRAINTS.subscriptionDiscountCheck,
+      sql`(${table.discountId} is null and ${table.discountPercentOff} is null and ${table.discountAmountOff} is null and ${table.discountCurrency} is null and ${table.discountEndsAt} is null) or (${table.discountId} is not null and ((${table.discountPercentOff} is not null and ${table.discountAmountOff} is null and ${table.discountCurrency} is null) or (${table.discountPercentOff} is null and ${table.discountAmountOff} is not null and ${table.discountCurrency} is not null)))`,
+    ),
     unique(BILLING_CONSTRAINTS.uniqueSubscriptionCheckout).on(table.checkoutId),
     unique(BILLING_CONSTRAINTS.uniqueSubscriptionExternal).on(
       table.providerConfigurationId,

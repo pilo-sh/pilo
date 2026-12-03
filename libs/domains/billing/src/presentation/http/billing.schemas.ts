@@ -270,6 +270,22 @@ export const billingSubscriptionResponseSchema = z.object({
   cancelAtPeriodEnd: z.boolean(),
   endReason: z.enum(SUBSCRIPTION_END_REASONS).nullable(),
   endedAt: z.iso.datetime().nullable(),
+  discount: z
+    .object({
+      discountId: z.string(),
+      percentOff: z.number().int().nullable(),
+      amountOff: z.number().int().nullable(),
+      currency: z.string().nullable(),
+      endsAt: z.iso.datetime().nullable().meta({
+        description: 'Periods starting from this date are billed in full; null: FOREVER.',
+      }),
+      active: z.boolean().meta({ description: 'Whether it applies to the current period.' }),
+    })
+    .nullable()
+    .meta({
+      description:
+        'The discount the subscription started with, kept through plan changes until it ends.',
+    }),
   createdAt: z.iso.datetime(),
 });
 

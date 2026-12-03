@@ -1,3 +1,4 @@
+import { discountApplies } from '../../domain/revenue.js';
 import { HttpError } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import type { BillingSubscription } from '../../domain/billing-subscription.js';
@@ -172,6 +173,16 @@ export function toBillingSubscriptionResponse(
     cancelAtPeriodEnd: state.cancelAtPeriodEnd,
     endReason: state.endReason,
     endedAt: state.endedAt?.toISOString() ?? null,
+    discount: state.discount
+      ? {
+          discountId: state.discount.discountId,
+          percentOff: state.discount.percentOff,
+          amountOff: state.discount.amountOff,
+          currency: state.discount.currency,
+          endsAt: state.discount.endsAt?.toISOString() ?? null,
+          active: discountApplies(state),
+        }
+      : null,
     createdAt: state.createdAt.toISOString(),
   };
 }

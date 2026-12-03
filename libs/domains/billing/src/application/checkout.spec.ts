@@ -150,6 +150,7 @@ async function setup() {
     catalog,
     lifecycle,
     prices: catalogPrices,
+    discounts,
     clock,
   });
   const syncSubscription = new SyncSubscription({
@@ -996,5 +997,48 @@ describe('promotion codes at checkout (ADR-017)', () => {
     await context.event('cs_1');
     expect(context.store.checkouts.get(checkout.id)?.status).toBe('PAID');
     expect(context.store.subscriptions.size).toBe(1);
+  });
+});
+
+describe('discounted subscriptions (ADR-017 § 3)', () => {
+  it('keeps the discount until its months end, and counts MRR after it', async () => {
+    const context = await setup();
+    const { discount } = await offer(context, {
+      percentOff: 50,
+      duration: 'REPEATING',
+      durationMonths: 1,
+    });
+    await context.create.execute({ ...subscribe, promotionCode: 'LAUNCH' });
+    context.world.pay('cs_1', FIRST);
+    await context.event('cs_1');
+    const [started] = [...context.store.subscriptions.values()];
+    expect(started?.discount).toEqual({
+      discountId: discount.id,
+      percentOff: 50,
+      amountOff: null,
+      currency: null,
+      endsAt: FIRST.end,
+    });
+    // The renewal the discount no longer covers is billed in full: the MRR goes back up once.
+    current = SECOND.start;
+    context.world.renew('sub_cs_1', SECOND);
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    expect(journal(context)).toEqual([
+      ['SUBSCRIPTION_STARTED', 'EUR', 1450, 1450],
+      ['SUBSCRIPTION_CHANGED', 'EUR', 0, 1450],
+      ['SUBSCRIPTION_PAID', 'EUR', 2900, 0],
+    ]);
+    const [subscription] = await context.list.execute({
+      sessionToken: 'ada',
+      organizationId: 'org_1',
+    });
+    expect(subscription?.toState().discount?.discountId).toBe(discount.id);
+  });
+
+  it('starts a subscription without a code with no discount', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    expect(subscription.toState().discount).toBeNull();
   });
 });

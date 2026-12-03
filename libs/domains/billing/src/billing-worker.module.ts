@@ -6,6 +6,7 @@ import {
   BILLING_CATALOG_PRICES,
   BILLING_PROVIDERS_REGISTRY,
   BILLING_SETTINGS_REPOSITORY,
+  DISCOUNT_REPOSITORY,
   PAYMENT_GRACE_JOB,
   PRICE_MAPPING_REPOSITORY,
   PROCESS_WEBHOOK_EVENT_JOB,
@@ -19,6 +20,7 @@ import type {
   BillingSettingsRepository,
   CatalogFulfilment,
   CatalogPrices,
+  DiscountRepository,
   PriceMappingRepository,
   ProviderConfigurationRepository,
   SalesStore,
@@ -57,8 +59,18 @@ import { billingInfrastructureProviders } from './billing.providers.js';
         catalog: CatalogFulfilment,
         lifecycle: SubscriptionLifecycle,
         prices: CatalogPrices,
+        discounts: DiscountRepository,
       ) =>
-        new SyncCheckout({ configurations, registry, cipher, store, catalog, lifecycle, prices }),
+        new SyncCheckout({
+          configurations,
+          registry,
+          cipher,
+          store,
+          catalog,
+          lifecycle,
+          prices,
+          discounts,
+        }),
       inject: [
         PROVIDER_CONFIGURATION_REPOSITORY,
         BILLING_PROVIDERS_REGISTRY,
@@ -67,6 +79,7 @@ import { billingInfrastructureProviders } from './billing.providers.js';
         BILLING_CATALOG_FULFILMENT,
         SubscriptionLifecycle,
         BILLING_CATALOG_PRICES,
+        DISCOUNT_REPOSITORY,
       ],
     },
     {
