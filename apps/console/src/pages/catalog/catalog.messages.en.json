@@ -34,5 +34,141 @@
       "active": "Active",
       "inactive": "Inactive"
     }
+  },
+  "discounts": {
+    "title": "Discounts",
+    "lead": "What a buyer saves with a promotion code: a percentage or an amount, once, for a few months or for as long as the subscription runs.",
+    "add": "Add discount",
+    "statusFilter": "Discount status",
+    "filters": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived",
+      "all": "All"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived",
+      "EXPIRED": "Expired"
+    },
+    "columns": {
+      "discount": "Discount",
+      "products": "Applies to",
+      "codes": "Active codes",
+      "expires": "Expires",
+      "status": "Status"
+    },
+    "durations": {
+      "ONCE": "Once",
+      "FOREVER": "Forever",
+      "months": "{count} month | {count} months"
+    },
+    "allProducts": "All products",
+    "productCount": "{count} product | {count} products",
+    "noLimit": "No limit",
+    "noExpiry": "Never",
+    "empty": {
+      "title": "No discount yet",
+      "lead": "Create a discount, then give it one or more promotion codes that buyers type at checkout.",
+      "filteredTitle": "No discount with this status",
+      "filteredLead": "Choose another status to see the other discounts."
+    },
+    "edit": "Edit",
+    "more": "More actions",
+    "archive": "Archive discount",
+    "archivedLead": "This discount is archived: no checkout takes it any more, and it gets no new code.",
+    "archiveDialog": {
+      "title": "Archive this discount?",
+      "lead": "« {name} » and its codes stop applying to new checkouts. Subscriptions that already have it keep it. An archived discount cannot be restored.",
+      "submit": "Archive"
+    },
+    "appliesTo": "Applies to",
+    "appliesToAll": "Every product of the catalog, including those added later.",
+    "unknownProduct": "A product no longer in the catalog",
+    "details": {
+      "title": "Details",
+      "id": "Discount ID",
+      "value": "Value",
+      "duration": "Duration",
+      "maxRedemptions": "Limit",
+      "expires": "Expires",
+      "created": "Created",
+      "archived": "Archived"
+    },
+    "codes": {
+      "title": "Promotion codes",
+      "lead": "What buyers type at checkout. Each code has its own limit and expiry, within the discount's.",
+      "add": "Add code",
+      "more": "Actions for {code}",
+      "edit": "Edit",
+      "archive": "Archive code",
+      "columns": {
+        "code": "Code",
+        "maxRedemptions": "Limit",
+        "expires": "Expires",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "emptyTitle": "No promotion code yet",
+      "emptyLead": "Add a code so buyers can use this discount.",
+      "emptyArchived": "This discount was archived without a code.",
+      "archiveDialog": {
+        "title": "Archive this code?",
+        "lead": "No new checkout takes « {code} » any more. Its text stays taken: it cannot be used for another code.",
+        "submit": "Archive"
+      }
+    }
+  },
+  "discountSheet": {
+    "newTitle": "Add discount",
+    "newLead": "Its value and duration are fixed once it is created; its name, products, limit and expiry can change.",
+    "editLead": "{value} · {duration}. The value and duration never change.",
+    "create": "Add discount",
+    "save": "Save",
+    "name": "Name",
+    "nameHint": "Shown to admins only. Buyers see the code they type.",
+    "namePlaceholder": "Launch offer",
+    "kind": "Type",
+    "kinds": {
+      "percent": "Percentage",
+      "amount": "Fixed amount"
+    },
+    "percent": "Percentage off",
+    "percentHint": "From 1 to 100.",
+    "amount": "Amount off",
+    "currency": "Currency",
+    "duration": "Duration",
+    "durations": {
+      "ONCE": "Once",
+      "REPEATING": "Several months",
+      "FOREVER": "Forever"
+    },
+    "durationHints": {
+      "ONCE": "Applies to the first payment only.",
+      "REPEATING": "Applies to each payment for the number of months below.",
+      "FOREVER": "Applies to each payment for as long as the subscription runs."
+    },
+    "months": "Number of months",
+    "products": "Products",
+    "allProducts": "All products",
+    "allProductsHint": "Turn it off to choose the products this discount applies to.",
+    "productsRequired": "Choose at least one product, or apply it to all products.",
+    "productsUnknown": "One of these products is no longer in the catalog. Choose again.",
+    "maxRedemptions": "Limit",
+    "maxRedemptionsHint": "Paid checkouts it may be used for, all codes together.",
+    "expiresOn": "Expires on",
+    "expiresOnHint": "No new checkout takes it after this day.",
+    "optional": " (optional)"
+  },
+  "codeSheet": {
+    "newTitle": "Add promotion code",
+    "newLead": "A code for « {name} ».",
+    "editLead": "A code for « {name} ». Its text never changes.",
+    "create": "Add code",
+    "save": "Save",
+    "code": "Code",
+    "codeHint": "3 to 40 letters, digits, - or _. Unique in the instance, whatever its case.",
+    "generate": "Suggest",
+    "maxRedemptionsHint": "Paid checkouts this code may be used for.",
+    "expiresOnHint": "No new checkout takes this code after this day."
   }
 }

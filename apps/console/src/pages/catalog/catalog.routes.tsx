@@ -1,5 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
+import { DiscountPage } from './discounts/DiscountPage';
+import { DiscountsPage } from './discounts/DiscountsPage';
 import { GroupsPage } from './groups/GroupsPage';
 import { MarketsPage } from './markets/MarketsPage';
 import { ProductPage } from './products/ProductPage';
@@ -29,5 +31,11 @@ export const catalogRoutes: RouteObject[] = [
   { path: ROUTES.marketNew, element: <MarketsPage tab="markets" sheet="new" /> },
   { path: ROUTES.market, element: <MarketsPage tab="markets" sheet="edit" /> },
   { path: ROUTES.marketCoverage, element: <MarketsPage tab="coverage" /> },
+  { path: ROUTES.discounts, element: <DiscountsPage /> },
+  { path: ROUTES.discountNew, element: <DiscountsPage creating /> },
+  { path: ROUTES.discount, element: <DiscountPage /> },
+  { path: ROUTES.discountEdit, element: <DiscountPage sheet="edit" /> },
+  { path: ROUTES.discountCodeNew, element: <DiscountPage sheet="newCode" /> },
+  { path: ROUTES.discountCode, element: <DiscountPage sheet="editCode" /> },
   { path: ROUTES.catalogSettings, element: <CatalogSettingsPage /> },
 ];
