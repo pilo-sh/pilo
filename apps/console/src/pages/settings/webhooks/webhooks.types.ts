@@ -65,14 +65,13 @@ export type WebhookDeliveryStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED';
 // The status filter above the deliveries: one status, or all of them.
 export type WebhookDeliveryFilter = WebhookDeliveryStatus | 'all';
 
-// Why an attempt got no HTTP answer; ENDPOINT_DISABLED when its endpoint was turned off first.
+// Why an attempt got no HTTP answer.
 export type WebhookAttemptError =
   | 'ADDRESS_REFUSED'
   | 'UNRESOLVED'
   | 'TIMEOUT'
   | 'TLS_FAILED'
-  | 'CONNECTION_FAILED'
-  | 'ENDPOINT_DISABLED';
+  | 'CONNECTION_FAILED';
 
 // What an attempt got: the endpoint's HTTP status, or why none came. Never the response body.
 export interface WebhookAttemptResult {
