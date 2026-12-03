@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BillingInvalidError,
+  CheckoutLinkNotFoundError,
+  CheckoutLinkUnusableError,
   BillingPortalNotConfiguredError,
   NoBillingCustomerError,
   ChangeNotAllowedError,
@@ -19,6 +21,7 @@ import { BillingAccess } from './billing-access.js';
 import { CancelBillingSubscription } from './cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from './change-subscription-plan.js';
 import { ConfigureBillingProvider } from './configure-billing-provider.js';
+import { CheckoutLink } from '../domain/checkout-link.js';
 import { CreateCheckout } from './create-checkout.js';
 import { Discounts } from './discounts.js';
 import { ListSubscriptionDiscounts } from './list-subscription-discounts.js';
@@ -37,6 +40,7 @@ import {
   FakeProviderWorld,
   InMemoryBillingSettings,
   InMemoryCatalogProducts,
+  InMemoryCheckoutLinks,
   InMemoryCatalogPrices,
   InMemoryPeople,
   InMemoryPriceMappings,
@@ -112,6 +116,7 @@ async function setup() {
   const catalog = new FakeCatalogSales();
   catalog.sales.set('prc_pack', SALE).set('prc_pro', PRO_SALE);
   const discounts = new InMemoryDiscounts();
+  const links = new InMemoryCheckoutLinks();
   const store = new InMemorySales(discounts);
   const people = new InMemoryPeople();
   people.people.set('ada', { accountId: 'usr_ada', email: 'ada@x.test', hasAccess: true });
@@ -226,6 +231,7 @@ async function setup() {
     subscriptionEvent: (externalSubscriptionId: string) =>
       syncSubscription.fromEvent(providerEvent(externalSubscriptionId, 'SUBSCRIPTION_UPDATED')),
     discounts,
+    links,
     catalogPrices,
     create: new CreateCheckout({
       access,
@@ -235,6 +241,7 @@ async function setup() {
       catalog,
       store,
       discounts,
+      links,
       clock,
     }),
     get: new GetCheckout(access, store),
@@ -1064,5 +1071,104 @@ describe('discounted subscriptions (ADR-017 § 3)', () => {
     const context = await setup();
     const subscription = await subscribed(context);
     expect(subscription.toState().discount).toBeNull();
+  });
+});
+
+// A link as the admin would create it.
+async function link(
+  context: Awaited<ReturnType<typeof setup>>,
+  input: Partial<Parameters<typeof CheckoutLink.create>[0]> = {},
+) {
+  const created = CheckoutLink.create({
+    id: `cln_${context.links.rows.size + 1}`,
+    name: 'Newsletter',
+    catalogPriceId: 'prc_pack',
+    quantity: 1,
+    promotionCodeId: null,
+    successUrlTemplate: null,
+    cancelUrlTemplate: null,
+    expiresAt: null,
+    now,
+    ...input,
+  });
+  await context.links.insert(created);
+  return created.toState().token;
+}
+
+describe('checkouts from a checkout link (ADR-017 § 4)', () => {
+  const fromLink = { sessionToken: 'ada', organizationId: 'org_1' };
+
+  it("sells the link's price and quantity with its code and its return address", async () => {
+    const context = await setup();
+    const { code } = await offer(context, {});
+    const token = await link(context, {
+      quantity: 2,
+      promotionCodeId: code.id,
+      successUrlTemplate: 'https://partner.test/thanks/{checkoutId}',
+    });
+    const checkout = await context.create.execute({ ...fromLink, checkoutLink: token });
+    expect(checkout.toState()).toMatchObject({
+      catalogPriceId: 'prc_pack',
+      quantity: 2,
+      amount: 3000,
+      discountAmount: 1000,
+      promotionCode: 'LAUNCH',
+    });
+    expect(context.world.successUrls).toEqual([`https://partner.test/thanks/${checkout.id}`]);
+    expect(context.store.redemptions.get(checkout.id)?.status).toBe('RESERVED');
+  });
+
+  it('lets the buyer change the quantity and type another code', async () => {
+    const context = await setup();
+    const { code } = await offer(context, {});
+    await offer(context, { percentOff: 50 }, { code: 'HALF' });
+    const token = await link(context, { quantity: 2, promotionCodeId: code.id });
+    const checkout = await context.create.execute({
+      ...fromLink,
+      checkoutLink: token,
+      quantity: 1,
+      promotionCode: 'half',
+    });
+    expect(checkout.toState()).toMatchObject({ quantity: 1, amount: 1000, promotionCode: 'HALF' });
+    expect(context.world.successUrls[0]).toContain('https://app.test/billing/done');
+  });
+
+  it('refuses an unknown, archived or expired link, and a code past its limit', async () => {
+    const context = await setup();
+    await expect(context.create.execute({ ...fromLink, checkoutLink: 'unknown' })).rejects.toThrow(
+      CheckoutLinkNotFoundError,
+    );
+    const archived = CheckoutLink.restore({
+      ...CheckoutLink.create({
+        id: 'cln_old',
+        name: 'Old',
+        catalogPriceId: 'prc_pack',
+        quantity: 1,
+        promotionCodeId: null,
+        successUrlTemplate: null,
+        cancelUrlTemplate: null,
+        expiresAt: null,
+        now,
+      }).toState(),
+      archivedAt: now,
+    });
+    await context.links.insert(archived);
+    await expect(
+      context.create.execute({ ...fromLink, checkoutLink: archived.toState().token }),
+    ).rejects.toMatchObject(new CheckoutLinkUnusableError('ARCHIVED'));
+    const ending = await link(context, { expiresAt: day('2026-10-06') });
+    current = day('2026-10-07');
+    await expect(
+      context.create.execute({ ...fromLink, checkoutLink: ending }),
+    ).rejects.toMatchObject(new CheckoutLinkUnusableError('EXPIRED'));
+    current = now;
+
+    const { code } = await offer(context, {}, { maxRedemptions: 1 });
+    const limited = await link(context, { promotionCodeId: code.id });
+    await context.create.execute({ ...fromLink, checkoutLink: limited });
+    await expect(
+      context.create.execute({ ...fromLink, checkoutLink: limited }),
+    ).rejects.toMatchObject(new PromotionCodeInvalidError('LIMIT_REACHED'));
+    await expect(context.create.execute({ ...fromLink })).rejects.toThrow(BillingInvalidError);
   });
 });

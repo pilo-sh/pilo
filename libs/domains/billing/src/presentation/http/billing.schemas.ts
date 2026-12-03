@@ -201,17 +201,34 @@ export const webhookEventResponseSchema = z.object({
   processedAt: z.iso.datetime().nullable(),
 });
 
-export const createCheckoutSchema = z.strictObject({
-  priceId: z.string().min(1).meta({
-    description:
-      'A catalog price: Platform resolves the product, its revision, the provider price and the amount.',
-  }),
-  quantity: z.number().int().min(1).max(MAX_CHECKOUT_QUANTITY).optional(),
-  promotionCode: z.string().trim().min(1).max(PROMOTION_CODE_INPUT_MAX_LENGTH).optional().meta({
-    description:
-      'A code the buyer typed, compared without case. Refused with 422 PROMOTION_CODE_INVALID and the reason in details.reason.',
-  }),
-});
+export const checkoutLinkTokenSchema = z
+  .string()
+  .min(1)
+  .max(CHECKOUT_LINK_TOKEN_MAX_LENGTH)
+  .regex(/^[A-Za-z0-9_-]+$/);
+
+export const createCheckoutSchema = z
+  .strictObject({
+    priceId: z.string().min(1).optional().meta({
+      description:
+        'A catalog price: Platform resolves the product, its revision, the provider price and the amount. Or checkoutLink.',
+    }),
+    checkoutLink: checkoutLinkTokenSchema.optional().meta({
+      description:
+        "A checkout link's token, in place of priceId: its price, its quantity, its promotion code and its return addresses apply. 404 CHECKOUT_LINK_NOT_FOUND; 422 CHECKOUT_LINK_UNUSABLE with details.reason ARCHIVED or EXPIRED.",
+      example: CHECKOUT_LINK_TOKEN_EXAMPLE,
+    }),
+    quantity: z.number().int().min(1).max(MAX_CHECKOUT_QUANTITY).optional().meta({
+      description: "Replaces a link's quantity; 1 when left out without a link.",
+    }),
+    promotionCode: z.string().trim().min(1).max(PROMOTION_CODE_INPUT_MAX_LENGTH).optional().meta({
+      description:
+        "A code the buyer typed, compared without case; it replaces a link's code. Refused with 422 PROMOTION_CODE_INVALID and the reason in details.reason.",
+    }),
+  })
+  .refine((body) => (body.priceId === undefined) !== (body.checkoutLink === undefined), {
+    message: 'Give priceId or checkoutLink, not both',
+  });
 
 export const checkoutResponseSchema = z.object({
   id: z.string().meta({ example: CHECKOUT_ID_EXAMPLE }),
@@ -664,12 +681,6 @@ export const checkoutLinkResponseSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
-
-export const checkoutLinkTokenSchema = z
-  .string()
-  .min(1)
-  .max(CHECKOUT_LINK_TOKEN_MAX_LENGTH)
-  .regex(/^[A-Za-z0-9_-]+$/);
 
 export const resolvedCheckoutLinkResponseSchema = z.object({
   token: z.string().meta({ example: CHECKOUT_LINK_TOKEN_EXAMPLE }),

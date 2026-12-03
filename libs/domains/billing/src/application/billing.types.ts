@@ -618,9 +618,12 @@ export interface ProcessWebhookEventJob {
 export interface CreateCheckoutInput {
   sessionToken: string;
   organizationId: string;
-  priceId: string;
+  // A catalog price, or a checkout link's token (ADR-017 § 4): one of the two.
+  priceId?: string;
+  checkoutLink?: string;
+  // The link's quantity when left out, else 1.
   quantity?: number;
-  // A code the buyer typed (ADR-017 § 1).
+  // A code the buyer typed (ADR-017 § 1); it replaces a link's code.
   promotionCode?: string;
 }
 

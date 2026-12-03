@@ -52440,7 +52440,7 @@
     },
     "/v1/organizations/{id}/checkouts": {
       "post": {
-        "description": "Send only the catalog price, and the promotion code the buyer typed if any: Platform resolves what is sold, validates the code and freezes both. Redirect the person to `url`; the provider sends them back to the instance's return URLs.",
+        "description": "Send only the catalog price, or a checkout link's token, and the promotion code the buyer typed if any: Platform resolves what is sold, validates the code and freezes both. Redirect the person to `url`; the provider sends them back to the link's or the instance's return URLs.",
         "operationId": "CheckoutsController_create",
         "parameters": [
           {
@@ -52470,25 +52470,31 @@
                 "type": "object",
                 "properties": {
                   "priceId": {
+                    "description": "A catalog price: Platform resolves the product, its revision, the provider price and the amount. Or checkoutLink.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "checkoutLink": {
+                    "description": "A checkout link's token, in place of priceId: its price, its quantity, its promotion code and its return addresses apply. 404 CHECKOUT_LINK_NOT_FOUND; 422 CHECKOUT_LINK_UNUSABLE with details.reason ARCHIVED or EXPIRED.",
+                    "example": "q3Xh9vT2bKp8LmN4rS6wYz1A",
                     "type": "string",
                     "minLength": 1,
-                    "description": "A catalog price: Platform resolves the product, its revision, the provider price and the amount."
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z0-9_-]+$"
                   },
                   "quantity": {
+                    "description": "Replaces a link's quantity; 1 when left out without a link.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100
                   },
                   "promotionCode": {
-                    "description": "A code the buyer typed, compared without case. Refused with 422 PROMOTION_CODE_INVALID and the reason in details.reason.",
+                    "description": "A code the buyer typed, compared without case; it replaces a link's code. Refused with 422 PROMOTION_CODE_INVALID and the reason in details.reason.",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
                   }
                 },
-                "required": [
-                  "priceId"
-                ],
                 "additionalProperties": false
               }
             }

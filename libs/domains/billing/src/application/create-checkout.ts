@@ -6,11 +6,14 @@ import {
   COUPON_MAPPING_ID_PREFIX,
   REDEMPTION_ID_PREFIX,
 } from '../domain/billing.constants.js';
-import type { PromotionSale } from '../domain/billing.types.js';
+import type { CheckoutLinkState, PromotionSale } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
 import type { Discount } from '../domain/discount.js';
 import {
+  BillingInvalidError,
   BillingNotConfiguredError,
+  CheckoutLinkNotFoundError,
+  CheckoutLinkUnusableError,
   NotPayableError,
   PromotionCodeInvalidError,
 } from '../domain/errors.js';
@@ -22,6 +25,7 @@ import type {
   BillingProvider,
   BillingSettingsRepository,
   CatalogSales,
+  CheckoutLinkRepository,
   Clock,
   CreateCheckoutInput,
   DiscountRepository,
@@ -44,6 +48,7 @@ export class CreateCheckout {
       catalog: CatalogSales;
       store: SalesStore;
       discounts: DiscountRepository;
+      links: CheckoutLinkRepository;
       clock?: Clock;
     },
   ) {}
@@ -51,12 +56,21 @@ export class CreateCheckout {
   async execute(input: CreateCheckoutInput): Promise<Checkout> {
     const { access, providers, settings, mappings, catalog, store } = this.deps;
     const person = await access.assertBillingManager(input.sessionToken, input.organizationId);
-    const { successUrlTemplate, cancelUrlTemplate } = (await settings.get()).toState();
+    const now = this.deps.clock?.() ?? new Date();
+    const link = input.checkoutLink === undefined ? null : await this.link(input.checkoutLink, now);
+    const priceId = link?.catalogPriceId ?? input.priceId;
+    if (priceId === undefined) {
+      throw new BillingInvalidError('Give priceId or checkoutLink');
+    }
+    // A link's own return addresses replace the instance's (ADR-017 § 4).
+    const instance = (await settings.get()).toState();
+    const successUrlTemplate = link?.successUrlTemplate ?? instance.successUrlTemplate;
+    const cancelUrlTemplate = link?.cancelUrlTemplate ?? instance.cancelUrlTemplate;
     if (!successUrlTemplate || !cancelUrlTemplate) {
       throw new BillingNotConfiguredError();
     }
     const { configuration, provider } = await providers.active();
-    const sale = await catalog.prepare(input.organizationId, input.priceId);
+    const sale = await catalog.prepare(input.organizationId, priceId);
     if (!sale.sellable) {
       throw new NotPayableError(sale.reason);
     }
@@ -64,8 +78,7 @@ export class CreateCheckout {
     if (!mapping) {
       throw new NotPayableError('PRICE_NOT_MAPPED');
     }
-    const now = this.deps.clock?.() ?? new Date();
-    const quantity = input.quantity ?? 1;
+    const quantity = input.quantity ?? link?.quantity ?? 1;
     const mode = sale.type === 'recurring' ? 'subscription' : 'payment';
     const subtotal = sale.amount * quantity;
     const promotionSale: PromotionSale = {
@@ -74,10 +87,15 @@ export class CreateCheckout {
       subtotal,
       mode,
     };
-    const promotion =
-      input.promotionCode === undefined
-        ? null
-        : await this.promotion(input.promotionCode, promotionSale, now);
+    // The code the buyer typed, else the one the link applies in advance.
+    const typed = input.promotionCode;
+    const code =
+      typed !== undefined
+        ? this.deps.discounts.findCodeByText(typed)
+        : link?.promotionCodeId
+          ? this.deps.discounts.findCode(link.promotionCodeId)
+          : null;
+    const promotion = code === null ? null : await this.promotion(await code, promotionSale, now);
     const discountAmount = promotion ? discountAmountOf(promotion.discount.toState(), subtotal) : 0;
     const checkout = Checkout.open({
       id: generateId(CHECKOUT_ID_PREFIX),
@@ -173,14 +191,26 @@ export class CreateCheckout {
     return checkout;
   }
 
-  // The typed code and its discount, refused early on every rule but the limits.
+  // A link that may start a checkout now, by its token.
+  private async link(token: string, now: Date): Promise<CheckoutLinkState> {
+    const link = await this.deps.links.findByToken(token);
+    if (!link) {
+      throw new CheckoutLinkNotFoundError();
+    }
+    const refusal = link.refusal(now);
+    if (refusal) {
+      throw new CheckoutLinkUnusableError(refusal);
+    }
+    return link.toState();
+  }
+
+  // The code and its discount, refused early on every rule but the limits.
   private async promotion(
-    text: string,
+    code: PromotionCode | null,
     sale: PromotionSale,
     now: Date,
   ): Promise<{ discount: Discount; code: PromotionCode }> {
     const { discounts } = this.deps;
-    const code = await discounts.findCodeByText(text);
     const discount = code ? await discounts.find(code.discountId) : null;
     if (!code || !discount) {
       throw new PromotionCodeInvalidError('NOT_FOUND');
