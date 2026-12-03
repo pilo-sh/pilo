@@ -23,6 +23,7 @@ const subscription: BillingSubscriptionState = {
   endRequestedFor: null,
   endReason: null,
   endedAt: null,
+  discount: null,
   createdAt: start,
   updatedAt: start,
 };

@@ -3,11 +3,33 @@ import type {
   BillingPlan,
   BillingSubscriptionState,
   CatalogPlan,
+  DiscountState,
   PendingPlanChange,
   ProviderSubscription,
   SubscriptionEffects,
+  SubscriptionDiscount,
   SubscriptionEndReason,
 } from './billing.types.js';
+
+// When a discount stops applying, from the subscription's first period: ONCE covers the first
+// invoice, REPEATING the invoices of its months, FOREVER every invoice.
+function subscriptionDiscount(
+  discount: DiscountState,
+  first: Pick<ProviderSubscription, 'currentPeriodStart' | 'currentPeriodEnd'>,
+): SubscriptionDiscount {
+  const value =
+    discount.percentOff === null
+      ? { percentOff: null, amountOff: discount.amountOff, currency: discount.currency }
+      : { percentOff: discount.percentOff, amountOff: null, currency: null };
+  let endsAt: Date | null = null;
+  if (discount.duration === 'ONCE') {
+    endsAt = first.currentPeriodEnd;
+  } else if (discount.duration === 'REPEATING') {
+    endsAt = new Date(first.currentPeriodStart);
+    endsAt.setUTCMonth(endsAt.getUTCMonth() + discount.durationMonths!);
+  }
+  return { discountId: discount.id, ...value, endsAt };
+}
 
 // A paid subscription at the provider (docs/BILLING.md § 5.2-5.4). It converges to what the
 // provider says when re-read; billing is the clock: only a period the provider confirms paid
@@ -24,6 +46,8 @@ export class BillingSubscription {
     provider: ProviderSubscription;
     // What was sold (the checkout's snapshot).
     plan: BillingPlan;
+    // The discount the checkout applied, if any.
+    discount?: DiscountState | null;
     now: Date;
   }): BillingSubscription {
     return new BillingSubscription({
@@ -43,6 +67,7 @@ export class BillingSubscription {
       endRequestedFor: null,
       endReason: null,
       endedAt: null,
+      discount: input.discount ? subscriptionDiscount(input.discount, input.provider) : null,
       createdAt: input.now,
       updatedAt: input.now,
     });

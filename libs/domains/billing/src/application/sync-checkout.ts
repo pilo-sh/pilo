@@ -6,7 +6,7 @@ import {
   BILLING_PURCHASE_ID_PREFIX,
   BILLING_SUBSCRIPTION_ID_PREFIX,
 } from '../domain/billing.constants.js';
-import { monthlyAmount } from '../domain/revenue.js';
+import { subscriptionMrr } from '../domain/revenue.js';
 import { providerFor } from './provider-for.js';
 import { pricesOf, revenueEntries } from './revenue-journal.js';
 import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
@@ -16,6 +16,7 @@ import type {
   CatalogFulfilment,
   CatalogPrices,
   Clock,
+  DiscountRepository,
   ProviderConfigurationRepository,
   SalesStore,
 } from './billing.types.js';
@@ -35,6 +36,7 @@ export class SyncCheckout {
       catalog: CatalogFulfilment;
       lifecycle: SubscriptionLifecycle;
       prices: CatalogPrices;
+      discounts: DiscountRepository;
       clock?: Clock;
     },
   ) {}
@@ -69,6 +71,9 @@ export class SyncCheckout {
         )
       : null;
     const priceOf = await pricesOf(this.deps.prices, [sold?.toState().catalogPriceId]);
+    // The discount the subscription starts with (its value and duration never change).
+    const soldDiscountId = sold?.toState().discountId;
+    const discount = soldDiscountId ? await this.deps.discounts.find(soldDiscountId) : null;
 
     // 1. Converge the checkout; on PAID, record the payment once, and its revenue.
     const settled = await store.forOrganization(organizationId, async (sales) => {
@@ -102,6 +107,7 @@ export class SyncCheckout {
             catalogPriceId: checkout.toState().catalogPriceId,
             quantity: checkout.toState().quantity,
           },
+          discount: discount?.toState() ?? null,
           now,
         });
         await sales.insertSubscription(subscription);
@@ -119,7 +125,9 @@ export class SyncCheckout {
               // The first period, paid through the checkout.
               collected: sale.amount,
               mrrChange:
-                price && price.currency === sale.currency ? monthlyAmount(price, sale.quantity) : 0,
+                price && price.currency === sale.currency
+                  ? subscriptionMrr(price, subscription.toState())
+                  : 0,
               externalInvoiceId: null,
               deduplicationKey: `started:${subscription.id}`,
               occurredAt: now,

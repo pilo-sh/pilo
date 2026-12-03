@@ -10,7 +10,11 @@ import type {
 import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
-import type { BillingCustomerState, DiscountState } from '../domain/billing.types.js';
+import type {
+  BillingCustomerState,
+  DiscountState,
+  SubscriptionDiscount,
+} from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
 import { billingSubscriptionEvents, checkoutEvents } from '../domain/outbound-events.js';
 import { SALES_LOCK_NAMESPACE } from './billing.constants.js';
@@ -408,23 +412,49 @@ function checkoutScope(scope: Pick<CheckoutSalesCriteria, 'organizationIds'>): S
     : inArray(billingCheckouts.organizationId, scope.organizationIds);
 }
 
-// The pending change is stored as jsonb: its date as an ISO string.
+// The pending change is stored as jsonb: its date as an ISO string. The discount is stored in
+// columns.
 function toSubscriptionRow(subscription: BillingSubscription) {
-  const { pendingChange, ...state } = subscription.toState();
+  const { pendingChange, discount, ...state } = subscription.toState();
   return {
     ...state,
     pendingChange: pendingChange
       ? { ...pendingChange, requestedAt: pendingChange.requestedAt.toISOString() }
       : null,
+    discountId: discount?.discountId ?? null,
+    discountPercentOff: discount?.percentOff ?? null,
+    discountAmountOff: discount?.amountOff ?? null,
+    discountCurrency: discount?.currency ?? null,
+    discountEndsAt: discount?.endsAt ?? null,
   };
 }
 
+function toSubscriptionDiscount(row: BillingSubscriptionRow): SubscriptionDiscount | null {
+  if (row.discountId === null) {
+    return null;
+  }
+  const value =
+    row.discountPercentOff === null
+      ? { percentOff: null, amountOff: row.discountAmountOff!, currency: row.discountCurrency! }
+      : { percentOff: row.discountPercentOff, amountOff: null, currency: null };
+  return { discountId: row.discountId, ...value, endsAt: row.discountEndsAt };
+}
+
 function toBillingSubscription(row: BillingSubscriptionRow): BillingSubscription {
-  const { pendingChange, ...state } = row;
+  const {
+    pendingChange,
+    discountId: _discountId,
+    discountPercentOff: _percentOff,
+    discountAmountOff: _amountOff,
+    discountCurrency: _currency,
+    discountEndsAt: _endsAt,
+    ...state
+  } = row;
   return BillingSubscription.restore({
     ...state,
     pendingChange: pendingChange
       ? { ...pendingChange, requestedAt: new Date(pendingChange.requestedAt) }
       : null,
+    discount: toSubscriptionDiscount(row),
   });
 }

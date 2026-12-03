@@ -262,11 +262,12 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 | `PURCHASE_PAID` | montant du checkout | 0 | `purchase:<achat billing>` |
 | `SUBSCRIPTION_STARTED` | première période, payée par le checkout | + MRR du plan | `started:<abonnement>` |
 | `SUBSCRIPTION_PAID` | montant payé de la facture (renouvellement, changement facturé tout de suite) | 0 | `invoice:<facture du prestataire>` |
-| `SUBSCRIPTION_CHANGED` | 0 | MRR après − MRR avant (deux lignes si la devise change) | `changed:<abonnement>:<instant>` |
+| `SUBSCRIPTION_CHANGED` | 0 | MRR après − MRR avant (deux lignes si la devise change) | `changed:<abonnement>:<instant>`, ou `discount-ended:<abonnement>` à la fin d'une remise |
 | `SUBSCRIPTION_CANCELED` | 0 | 0 : l'abonnement court jusqu'à la fin de sa période | `canceled:<abonnement>:<fin de période>` |
 | `SUBSCRIPTION_ENDED` | 0 | − MRR du plan | `ended:<abonnement>` |
 
 - **MRR d'un plan** : le prix du catalogue × la quantité, ramené au mois : un prix mensuel compte tel quel, un prix annuel est divisé par 12, un prix tous les N mois par N. Le résultat est en unités mineures par mois, arrondi. Un abonnement en retard de paiement garde son MRR pendant sa grâce, jusqu'à sa fin.
+- **MRR après remise** (ADR-017) : tant que la remise d'un abonnement s'applique à sa période en cours, son MRR est celui du plan moins la remise. Un pourcentage s'applique au MRR du plan ; un montant fixe est ramené au mois comme le prix, sans descendre sous zéro. Au premier renouvellement que la remise ne couvre plus, une ligne `SUBSCRIPTION_CHANGED` remonte le MRR une seule fois, comptée en expansion. Une remise `FOREVER` le baisse tant que l'abonnement dure.
 - **Devises** : chaque ligne porte sa devise ISO 4217 et aucun montant n'est converti.
 - **Hors journal** : les achats et abonnements attribués par l'admin sans paiement. Les remboursements chez le prestataire n'y sont pas encore, puisque billing ne les observe pas encore (§ 5.6) ; ils y entreront avec cette observation.
 - **Lecture** : `GET /v1/admin/analytics?period=today|7d|30d|3m|12m` (domaine `billing`, `30d` par défaut) calcule les métriques de #181 à partir du journal et des checkouts.
@@ -289,7 +290,7 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - **Le checkout gèle la remise** avec la vente : `discountId`, le code tel que l'admin l'a écrit (`promotionCode`), `discountAmount` retiré du premier paiement, et `amount`, ce qui est facturé après la remise. Un pourcentage est arrondi à l'unité mineure ; le prestataire arrondit de son côté, donc un montant payé à une unité près du montant gelé est accepté, et c'est le montant payé qui est gardé.
 - **Les limites comptent les paiements, avec les checkouts en attente réservés.** La réservation se fait sous le verrou de la remise et de son code, dans la transaction qui crée le checkout : la dernière place va à un seul checkout. Un checkout payé garde sa place (`REDEEMED`) ; échoué ou expiré, il la libère. Les utilisations sont des données de l'instance (`billing_redemptions`), comptées toutes organisations confondues.
 - **Coupon du prestataire** (ADR-017 § 2). Au premier checkout d'une remise dans une configuration, l'adapter crée le coupon correspondant dans le compte du SaaS, puis Platform le garde (`billing_coupon_mappings`). Chez Stripe, son id est `platform_<id de la remise>` et ses métadonnées portent l'id de la remise ; si un coupon existe déjà avec cet id sans être celui de la remise, il n'est jamais utilisé. La session porte ce coupon et seulement lui : le champ de code promo de Stripe reste fermé. La clé restreinte doit pouvoir écrire les coupons (`coupons`, § 7).
-- Étape suivante : la remise portée par l'abonnement et sa date de fin, et le MRR après remise.
+- **Abonnements** (ADR-017 § 3). Un abonnement payé avec un code garde la remise : sa valeur et la date où elle cesse (`discount.endsAt`). Elle s'applique aux périodes qui commencent avant cette date : `ONCE` couvre la première période, `REPEATING` les périodes qui commencent pendant ses mois, à compter du début de l'abonnement, `FOREVER` toutes (`endsAt` null). Un changement de plan la garde pour la durée qui lui reste, comme Stripe, sans revérifier les produits autorisés. La réponse d'un abonnement l'expose (`discount`, avec `active` pour la période en cours). Un achat ponctuel utilise la remise une fois, quelle que soit sa durée.
 
 ## 6. Webhooks
 

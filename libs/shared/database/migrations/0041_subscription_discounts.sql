@@ -1,0 +1,7 @@
+ALTER TABLE "billing_subscriptions" ADD COLUMN "discount_id" text;--> statement-breakpoint
+ALTER TABLE "billing_subscriptions" ADD COLUMN "discount_percent_off" smallint;--> statement-breakpoint
+ALTER TABLE "billing_subscriptions" ADD COLUMN "discount_amount_off" integer;--> statement-breakpoint
+ALTER TABLE "billing_subscriptions" ADD COLUMN "discount_currency" text;--> statement-breakpoint
+ALTER TABLE "billing_subscriptions" ADD COLUMN "discount_ends_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "billing_subscriptions" ADD CONSTRAINT "billing_subscriptions_discount_id_billing_discounts_id_fk" FOREIGN KEY ("discount_id") REFERENCES "public"."billing_discounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "billing_subscriptions" ADD CONSTRAINT "billing_subscriptions_discount_check" CHECK (("billing_subscriptions"."discount_id" is null and "billing_subscriptions"."discount_percent_off" is null and "billing_subscriptions"."discount_amount_off" is null and "billing_subscriptions"."discount_currency" is null and "billing_subscriptions"."discount_ends_at" is null) or ("billing_subscriptions"."discount_id" is not null and (("billing_subscriptions"."discount_percent_off" is not null and "billing_subscriptions"."discount_amount_off" is null and "billing_subscriptions"."discount_currency" is null) or ("billing_subscriptions"."discount_percent_off" is null and "billing_subscriptions"."discount_amount_off" is not null and "billing_subscriptions"."discount_currency" is not null))));

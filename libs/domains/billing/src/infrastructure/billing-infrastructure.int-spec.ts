@@ -7,9 +7,11 @@ import { BillingPurchase } from '../domain/billing-purchase.js';
 import { BillingSubscription } from '../domain/billing-subscription.js';
 import type { BillingOutboundEvent, RevenueEntryState } from '../domain/billing.types.js';
 import { Checkout } from '../domain/checkout.js';
+import { Discount } from '../domain/discount.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
+import { PostgresDiscountRepository } from './postgres-discount.repository.js';
 import { PostgresProviderConfigurationRepository } from './postgres-provider-configuration.repository.js';
 import { PostgresRevenueReader } from './postgres-revenue.reader.js';
 import type { BillingEventWriter } from './billing.types.js';
@@ -209,6 +211,82 @@ describe('billing persistence', () => {
       organization.purchaseOfCheckout('chk_1'),
     );
     expect(stored?.id).toBe('bpu_1');
+  });
+
+  it("keeps a subscription's discount and when it ends (ADR-017 § 3)", async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const discount = Discount.create({
+      id: 'dsc_1',
+      name: 'Launch',
+      percentOff: null,
+      amountOff: 500,
+      currency: 'EUR',
+      duration: 'REPEATING',
+      durationMonths: 3,
+      productIds: [],
+      maxRedemptions: null,
+      expiresAt: null,
+      now,
+    });
+    await new PostgresDiscountRepository(db).insert(discount);
+    const sales = new PostgresSalesStore(db, outbound);
+    const checkout = Checkout.open({
+      id: 'chk_1',
+      organizationId: 'org_a',
+      providerConfigurationId: 'bpc_a',
+      accountId: 'usr_ada',
+      mode: 'subscription',
+      sale: {
+        catalogPriceId: 'prc_pro',
+        productRevisionId: 'prv_pro_1',
+        productName: 'Pro',
+        discountId: null,
+        promotionCodeId: null,
+        promotionCode: null,
+        discountAmount: 0,
+        externalPriceId: 'price_pro',
+        amount: 2900,
+        currency: 'EUR',
+        quantity: 1,
+      },
+      now,
+    });
+    const subscription = BillingSubscription.started({
+      id: 'bsb_1',
+      organizationId: 'org_a',
+      checkoutId: 'chk_1',
+      providerConfigurationId: 'bpc_a',
+      provider: {
+        externalSubscriptionId: 'sub_1',
+        status: 'active',
+        currentPeriodStart: now,
+        currentPeriodEnd: new Date('2026-11-05T10:00:00.000Z'),
+        cancelAtPeriodEnd: false,
+        externalPriceId: 'price_pro',
+        quantity: 1,
+        currentPeriodPaid: true,
+        latestInvoice: null,
+      },
+      plan: { catalogPriceId: 'prc_pro', quantity: 1 },
+      discount: discount.toState(),
+      now,
+    });
+    await sales.forOrganization('org_a', async (organization) => {
+      await organization.insertCheckout(checkout);
+      await organization.insertSubscription(subscription);
+    });
+    const stored = await sales.forOrganization('org_a', (organization) =>
+      organization.findSubscription('bsb_1'),
+    );
+    const endsAt = new Date(now);
+    endsAt.setUTCMonth(endsAt.getUTCMonth() + 3);
+    expect(stored?.toState().discount).toEqual({
+      discountId: 'dsc_1',
+      percentOff: null,
+      amountOff: 500,
+      currency: 'EUR',
+      endsAt,
+    });
   });
 
   it('keeps one subscription per checkout and provider subscription, and plans each action once', async () => {

@@ -15,6 +15,30 @@ export function monthlyAmount(price: ComparablePrice, quantity: number): number 
   return Math.round((price.amount * quantity) / months);
 }
 
+// Whether a subscription's discount applies to its current period.
+export function discountApplies(state: BillingSubscriptionState): boolean {
+  const { discount } = state;
+  return (
+    discount !== null && (discount.endsAt === null || state.currentPeriodStart < discount.endsAt)
+  );
+}
+
+// A subscription's MRR: what its plan bills a month, after its discount while it applies
+// (ADR-017, #181). A fixed amount is spread over the months of the price's interval.
+export function subscriptionMrr(price: ComparablePrice, state: BillingSubscriptionState): number {
+  const base = monthlyAmount(price, state.quantity ?? 1);
+  if (!discountApplies(state)) {
+    return base;
+  }
+  const discount = state.discount!;
+  if (discount.percentOff !== null) {
+    return base - Math.round((base * discount.percentOff) / 100);
+  }
+  const months =
+    (price.interval === 'year' ? MONTHS_PER_YEAR : 1) * Math.max(price.intervalCount, 1);
+  return Math.max(0, base - Math.round(discount.amountOff / months));
+}
+
 // What a subscription's convergence adds to the revenue journal: its plan change, the invoice
 // paid with a renewal or an immediate change, a cancellation asked at the provider, its end.
 // `priceOf` gives the catalog price of a plan, null when unknown (no MRR is recorded then).
@@ -44,14 +68,19 @@ export function subscriptionRevenue(input: {
   });
   const entries: RevenueEntryDraft[] = [];
   const previous = priceOf(before.catalogPriceId);
-  const previousMrr = previous ? monthlyAmount(previous, before.quantity ?? 1) : 0;
+  const previousMrr = previous ? subscriptionMrr(previous, before) : 0;
 
   const planChanged =
-    before.catalogPriceId !== after.catalogPriceId || before.quantity !== after.quantity;
-  if ((effects.change || effects.advance?.plan) && planChanged) {
+    (effects.change !== null || effects.advance?.plan) &&
+    (before.catalogPriceId !== after.catalogPriceId || before.quantity !== after.quantity);
+  // A renewal into a period the discount no longer covers: the MRR goes back up.
+  const discountEnded = discountApplies(before) && !discountApplies(after) && !effects.end;
+  if (planChanged || discountEnded) {
     const next = priceOf(after.catalogPriceId);
-    const nextMrr = next ? monthlyAmount(next, after.quantity ?? 1) : 0;
-    const key = `changed:${after.id}:${now.toISOString()}`;
+    const nextMrr = next ? subscriptionMrr(next, after) : 0;
+    const key = planChanged
+      ? `changed:${after.id}:${now.toISOString()}`
+      : `discount-ended:${after.id}`;
     if (previous && next && previous.currency !== next.currency) {
       entries.push(
         entry({
