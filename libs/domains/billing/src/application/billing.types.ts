@@ -448,7 +448,8 @@ export type CatalogSale =
 
 // The API side: what may be sold.
 export interface CatalogSales {
-  prepare(organizationId: string, priceId: string): Promise<CatalogSale>;
+  // viaLink: the sale starts from a checkout link, the only way to buy a private product.
+  prepare(organizationId: string, priceId: string, viaLink: boolean): Promise<CatalogSale>;
   // Whether the catalog subscription billed under `reference` may move to this plan.
   prepareChange(input: {
     organizationId: string;

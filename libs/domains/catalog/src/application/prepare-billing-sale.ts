@@ -24,7 +24,12 @@ export class PrepareBillingSale {
     },
   ) {}
 
-  async execute(input: { organizationId: string; priceId: string }): Promise<BillingSale> {
+  // viaLink: the sale starts from a checkout link, the only way to buy a private product.
+  async execute(input: {
+    organizationId: string;
+    priceId: string;
+    viaLink?: boolean;
+  }): Promise<BillingSale> {
     const { products, revisions, prices, store, engine } = this.deps;
     const price = await prices.findById(input.priceId);
     if (!price) {
@@ -36,6 +41,9 @@ export class PrepareBillingSale {
       : null;
     if (!product?.active || !price.active || !revision) {
       return { sellable: false, reason: 'NOT_SELLABLE' };
+    }
+    if (product.isPrivate && !input.viaLink) {
+      return { sellable: false, reason: 'PRIVATE' };
     }
     const now = this.deps.clock?.() ?? new Date();
     try {

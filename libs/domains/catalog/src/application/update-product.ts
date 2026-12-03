@@ -3,7 +3,7 @@ import {
   ProductInUseError,
   ProductNotFoundError,
 } from '../domain/errors.js';
-import type { Metadata } from '../domain/catalog.types.js';
+import type { Metadata, ProductVisibility } from '../domain/catalog.types.js';
 import type { Product } from '../domain/product.js';
 import type { Clock, ProductGroupRepository, ProductRepository } from './catalog.types.js';
 
@@ -22,6 +22,7 @@ export class UpdateProduct {
     active?: boolean;
     groupKey?: string | null;
     metadata?: Metadata;
+    visibility?: ProductVisibility;
   }): Promise<Product> {
     const product = await this.products.findByKey(input.productKey);
     if (!product) {

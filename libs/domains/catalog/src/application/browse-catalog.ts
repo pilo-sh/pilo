@@ -15,7 +15,7 @@ import type {
 } from './catalog.types.js';
 
 // The catalog as a pricing page shows it (machine to machine, no person): active products
-// available on the market, with their description resolved for the locale and their prices
+// available on the market (a private one only by its key, for a checkout link's page), with their description resolved for the locale and their prices
 // resolved per cadence. The locale never affects prices.
 export class BrowseCatalog {
   constructor(
@@ -31,7 +31,9 @@ export class BrowseCatalog {
   ) {}
 
   async list(input: BrowseCatalogInput): Promise<CatalogEntry[]> {
-    const products = (await this.repositories.products.list()).filter((product) => product.active);
+    const products = (await this.repositories.products.list()).filter(
+      (product) => product.active && !product.isPrivate,
+    );
     const entries = await this.entries(products, input);
     return entries.filter((entry) => entry.prices.length > 0);
   }

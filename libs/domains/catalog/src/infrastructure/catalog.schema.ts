@@ -18,6 +18,7 @@ import {
 import {
   GROUP_SELECTIONS,
   PRODUCT_KINDS,
+  PRODUCT_VISIBILITIES,
   PRICE_TYPES,
   PURCHASE_STATUSES,
   SUBSCRIPTION_STATUSES,
@@ -25,6 +26,7 @@ import {
 import type {
   AllocationDefinition,
   EntitlementGrant,
+  ProductVisibility,
   SubscriptionManagement,
   Metadata,
 } from '../domain/catalog.types.js';
@@ -102,11 +104,16 @@ export const catalogProducts = pgTable(
     currentRevision: integer('current_revision').notNull(),
     active: boolean('active').notNull(),
     metadata: jsonb('metadata').$type<Metadata>().notNull().default({}),
+    visibility: text('visibility').$type<ProductVisibility>().notNull().default('PUBLIC'),
     ...timestamps,
   },
   (table) => [
     unique(CATALOG_CONSTRAINTS.uniqueProductKey).on(table.key),
     check(CATALOG_CONSTRAINTS.productKindCheck, sql`${table.kind} in (${inList(PRODUCT_KINDS)})`),
+    check(
+      CATALOG_CONSTRAINTS.productVisibilityCheck,
+      sql`${table.visibility} in (${inList(PRODUCT_VISIBILITIES)})`,
+    ),
     foreignKey({
       name: CATALOG_CONSTRAINTS.productGroupForeignKey,
       columns: [table.groupId],

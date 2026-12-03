@@ -116,8 +116,18 @@ export function toRevisionResponse(
 }
 
 export function toProductResponse(view: ProductView): ProductResponse {
-  const { id, key, name, kind, active, currentRevision, metadata, createdAt, updatedAt } =
-    view.product.toState();
+  const {
+    id,
+    key,
+    name,
+    kind,
+    active,
+    visibility,
+    currentRevision,
+    metadata,
+    createdAt,
+    updatedAt,
+  } = view.product.toState();
   return {
     id,
     key,
@@ -125,6 +135,7 @@ export function toProductResponse(view: ProductView): ProductResponse {
     kind,
     group: view.group?.key ?? null,
     active,
+    visibility,
     currentRevision,
     metadata,
     revisions: view.revisions.map((revision) => toRevisionResponse(revision, view.translations)),

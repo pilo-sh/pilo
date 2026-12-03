@@ -21,6 +21,7 @@ import type {
   SubscriptionManagement,
   TranslationContent,
   Metadata,
+  ProductVisibility,
 } from '../domain/catalog.types.js';
 import type { ProductRevision } from '../domain/product-revision.js';
 import type { Product } from '../domain/product.js';
@@ -282,6 +283,7 @@ export interface CreateProductInput extends ProductInput {
   name: string;
   groupKey?: string | null;
   metadata?: Metadata;
+  visibility?: ProductVisibility;
 }
 
 export interface PriceView {
@@ -464,7 +466,10 @@ export type BillingSale =
       interval: PriceInterval | null;
       intervalCount: number;
     }
-  | { sellable: false; reason: 'PRICE_NOT_FOUND' | 'NOT_SELLABLE' | 'GROUP_ALREADY_ACTIVE' };
+  | {
+      sellable: false;
+      reason: 'PRICE_NOT_FOUND' | 'NOT_SELLABLE' | 'PRIVATE' | 'GROUP_ALREADY_ACTIVE';
+    };
 
 // A plan billing applies: the revision sold when billing knows it, otherwise the current
 // revision of the price's product (a change made at the provider).
@@ -492,6 +497,7 @@ export type BillingChange =
         | 'PRICE_NOT_FOUND'
         | 'NOT_SELLABLE'
         | 'NOT_SAME_GROUP'
+        | 'PRIVATE'
         | 'NO_CHANGE';
     };
 

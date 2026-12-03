@@ -922,7 +922,13 @@ export class FakeCatalogSales implements CatalogSales, CatalogFulfilment {
     this.subscriptions.get(input.reference)!.ended = true;
   }
 
-  async prepare(_organizationId: string, priceId: string) {
+  // Prices of private products: sold through a checkout link only.
+  readonly privatePrices = new Set<string>();
+
+  async prepare(_organizationId: string, priceId: string, viaLink: boolean) {
+    if (this.privatePrices.has(priceId) && !viaLink) {
+      return { sellable: false as const, reason: 'PRIVATE' };
+    }
     return this.sales.get(priceId) ?? { sellable: false as const, reason: 'PRICE_NOT_FOUND' };
   }
 

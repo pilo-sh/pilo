@@ -46,6 +46,10 @@ export class PrepareBillingChange {
         if (!group?.isExclusive || product.groupId !== group.id) {
           return { allowed: false, reason: 'NOT_SAME_GROUP' };
         }
+        // A private product is reached through a checkout link or the admin, never a change.
+        if (product.isPrivate) {
+          return { allowed: false, reason: 'PRIVATE' };
+        }
       }
       const quantity = input.quantity ?? subscription.quantity;
       if (price.id === subscription.priceId && quantity === subscription.quantity) {

@@ -34,6 +34,7 @@ export class CreateProduct {
       kind: input.kind,
       groupId: group?.id ?? null,
       metadata: input.metadata,
+      visibility: input.visibility,
       now,
     });
     const revision = ProductRevision.create({

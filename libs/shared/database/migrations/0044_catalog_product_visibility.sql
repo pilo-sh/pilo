@@ -1,0 +1,2 @@
+ALTER TABLE "catalog_products" ADD COLUMN "visibility" text DEFAULT 'PUBLIC' NOT NULL;--> statement-breakpoint
+ALTER TABLE "catalog_products" ADD CONSTRAINT "catalog_products_visibility_check" CHECK ("catalog_products"."visibility" in ('PUBLIC', 'PRIVATE'));

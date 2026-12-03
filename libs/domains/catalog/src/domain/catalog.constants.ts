@@ -9,6 +9,9 @@ export const MARKET_ID_PREFIX = 'mkt';
 
 // Descriptive only: how products combine is set by their group, never by their kind.
 export const PRODUCT_KINDS = ['plan', 'add_on', 'service'] as const;
+// PUBLIC: listed for a pricing page. PRIVATE: unlisted, sold through a checkout link or by the
+// admin only (#239).
+export const PRODUCT_VISIBILITIES = ['PUBLIC', 'PRIVATE'] as const;
 // SINGLE: at most one effectively active product of the group per organization; MULTIPLE: any.
 export const GROUP_SELECTIONS = ['SINGLE', 'MULTIPLE'] as const;
 export const GROUP_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,49}$/;

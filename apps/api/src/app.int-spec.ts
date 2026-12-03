@@ -5236,6 +5236,37 @@ describe('Platform API', () => {
         .send({ checkoutLink: 'unknown' })
         .expect(404);
       expect(missing.body.code).toBe('CHECKOUT_LINK_NOT_FOUND');
+
+      // A private product is sold through a checkout link only (#239).
+      await http()
+        .patch('/v1/admin/catalog/products/credits-promo')
+        .set(admin)
+        .send({ visibility: 'PRIVATE' })
+        .expect(200);
+      const direct = await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ priceId: pack.id })
+        .expect(422);
+      expect(direct.body).toMatchObject({
+        code: 'PRICE_NOT_PAYABLE',
+        details: { reason: 'PRIVATE' },
+      });
+      const privateLink = await http()
+        .post('/v1/admin/billing/checkout-links')
+        .set(admin)
+        .send({ name: 'Private', priceId: pack.id })
+        .expect(201);
+      await http()
+        .post(checkouts)
+        .set(z.owner.as())
+        .send({ checkoutLink: privateLink.body.token })
+        .expect(201);
+      const listedCatalog = await http().get('/v1/catalog/products').set(runtime()).expect(200);
+      expect(listedCatalog.body.items.map((item: { key: string }) => item.key)).not.toContain(
+        'credits-promo',
+      );
+      await http().get('/v1/catalog/products/credits-promo').set(runtime()).expect(200);
     });
 
     // Stripe renews, on the plan its schedule planned for the new period if any; `invoice` is the
