@@ -57,6 +57,7 @@ export const PAYMENT_PERMISSION_ACCESS: Readonly<Record<string, PaymentPermissio
   checkout_sessions: 'write',
   subscriptions: 'write',
   subscription_schedules: 'write',
+  coupons: 'write',
   customer_portal: 'write',
   webhook_endpoints: 'write',
 };

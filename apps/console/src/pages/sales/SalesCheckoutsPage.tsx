@@ -63,7 +63,20 @@ export function SalesCheckoutsPage() {
     {
       id: 'amount',
       header: t('sales.checkouts.columns.amount'),
-      cell: (one) => formatMoney(locale, one.amount, one.currency),
+      // What it charges; under it, what a promotion code took off.
+      cell: (one) => (
+        <div className="flex flex-col items-end gap-0.5">
+          <span>{formatMoney(locale, one.amount, one.currency)}</span>
+          {one.promotionCode && (
+            <span className="text-xs text-foreground-secondary">
+              {t('sales.checkouts.discount', {
+                amount: formatMoney(locale, one.discountAmount, one.currency),
+                code: one.promotionCode,
+              })}
+            </span>
+          )}
+        </div>
+      ),
       numeric: true,
       className: 'whitespace-nowrap',
     },
