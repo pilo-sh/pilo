@@ -175,6 +175,25 @@ export class PostgresCommerceStore implements CommerceStore {
     });
   }
 
+  async organizationsWithDueSubscriptions(now: Date, limit: number): Promise<string[]> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const rows = await tx
+        .select({ organizationId: subscriptions.organizationId })
+        .from(subscriptions)
+        .where(
+          and(
+            lte(subscriptions.currentPeriodEnd, now),
+            eq(subscriptions.management, 'AUTONOMOUS'),
+            not(eq(subscriptions.status, 'ended')),
+          ),
+        )
+        .groupBy(subscriptions.organizationId)
+        .orderBy(sql`min(${subscriptions.currentPeriodEnd})`, asc(subscriptions.organizationId))
+        .limit(limit);
+      return rows.map((row) => row.organizationId);
+    });
+  }
+
   private commerce(tx: DatabaseTransaction, organizationId: string): OrganizationCommerce {
     return {
       lookups: {

@@ -1,12 +1,25 @@
-import { Global, Module } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
+import { safeErrorMessage } from '@pilo/redaction';
 import { CommerceEngine } from './application/commerce-engine.js';
-import { COMMERCE_STORE, PRICE_REPOSITORY } from './application/catalog.constants.js';
+import {
+  COMMERCE_STORE,
+  PRICE_REPOSITORY,
+  SUBSCRIPTION_SWEEP_INTERVAL_MS,
+} from './application/catalog.constants.js';
 import type { CommerceStore, PriceRepository } from './application/catalog.types.js';
 import { FindPrice } from './application/find-price.js';
 import { AdvanceBillingSubscription } from './application/advance-billing-subscription.js';
 import { ChangeBillingSubscription } from './application/change-billing-subscription.js';
 import { EndBillingSubscription } from './application/end-billing-subscription.js';
+import { RenewDueSubscriptions } from './application/renew-due-subscriptions.js';
 import { RecordBillingPurchase } from './application/record-billing-purchase.js';
 import { StartBillingSubscription } from './application/start-billing-subscription.js';
 import { CATALOG_EVENT_WRITER } from './infrastructure/catalog.constants.js';
@@ -16,7 +29,7 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
 
 // What the worker needs from the catalog: recording the purchases and subscriptions billing
 // confirmed paid, moving billing-managed subscriptions, and the prices billing's revenue journal
-// measures.
+// measures; and the sweep that renews or ends due autonomous subscriptions on time.
 // Global, so that the apps/worker bridges can use it.
 @Global()
 @Module({
@@ -68,6 +81,12 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
         new EndBillingSubscription(store, engine),
       inject: [COMMERCE_STORE, CommerceEngine],
     },
+    {
+      provide: RenewDueSubscriptions,
+      useFactory: (store: CommerceStore, engine: CommerceEngine) =>
+        new RenewDueSubscriptions(store, engine),
+      inject: [COMMERCE_STORE, CommerceEngine],
+    },
   ],
   exports: [
     FindPrice,
@@ -78,4 +97,45 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
     EndBillingSubscription,
   ],
 })
-export class CatalogWorkerModule {}
+export class CatalogWorkerModule implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger(CatalogWorkerModule.name);
+  private timer: NodeJS.Timeout | undefined;
+  private running: Promise<void> | undefined;
+
+  constructor(@Inject(RenewDueSubscriptions) private readonly sweep: RenewDueSubscriptions) {}
+
+  onApplicationBootstrap(): void {
+    this.timer = setInterval(() => this.runSweep(), SUBSCRIPTION_SWEEP_INTERVAL_MS);
+    this.timer.unref();
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    clearInterval(this.timer);
+    await this.running;
+  }
+
+  // One sweep at a time per worker; replicas may overlap, the organization lock serializes them
+  // and a sweep of an up-to-date organization changes nothing.
+  private runSweep(): void {
+    if (this.running) {
+      return;
+    }
+    this.running = this.sweep
+      .execute()
+      .then(({ failed }) => {
+        for (const { organizationId, error } of failed) {
+          this.logger.error({
+            message: 'Subscription sweep failed for an organization',
+            organizationId,
+            error: safeErrorMessage(error),
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        this.logger.error({ message: 'Subscription sweep failed', error: safeErrorMessage(error) });
+      })
+      .finally(() => {
+        this.running = undefined;
+      });
+  }
+}

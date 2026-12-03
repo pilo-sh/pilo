@@ -395,6 +395,18 @@ export class InMemoryCommerce implements CommerceStore {
       ),
     ];
   }
+
+  async organizationsWithDueSubscriptions(now: Date, limit: number) {
+    const due = [...this.subscriptions.values()]
+      .filter(
+        (state) =>
+          state.status !== 'ended' &&
+          state.management === 'AUTONOMOUS' &&
+          state.currentPeriodEnd <= now,
+      )
+      .toSorted((a, b) => a.currentPeriodEnd.getTime() - b.currentPeriodEnd.getTime());
+    return [...new Set(due.map((state) => state.organizationId))].slice(0, limit);
+  }
 }
 
 // The product and organizations a Sales list is restricted to.

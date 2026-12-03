@@ -28,3 +28,8 @@ export const BILLING_PERMISSION = 'billing.manage';
 // One millisecond: allocation periods starting before a boundary belong to the revision in
 // force before it.
 export const INSTANT_MS = 1;
+
+// The worker renews or ends due autonomous subscriptions on time, so their events leave even
+// when nobody reads them (ADR-018): a sweep every minute, a bounded batch of organizations each.
+export const SUBSCRIPTION_SWEEP_INTERVAL_MS = 60_000;
+export const SUBSCRIPTION_SWEEP_BATCH = 100;

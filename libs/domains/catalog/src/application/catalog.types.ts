@@ -140,6 +140,9 @@ export interface CommerceStore {
   salesPurchaseCounts(filter: SalesScope, recentSince: Date): Promise<PurchaseSalesCounts>;
   // Organizations holding subscriptions or purchases of these revisions (revision migration).
   organizationsWithRevisions(revisionIds: string[]): Promise<string[]>;
+  // Organizations holding a live autonomous subscription whose period ended at `now` or before,
+  // the longest overdue first (the worker's sweep).
+  organizationsWithDueSubscriptions(now: Date, limit: number): Promise<string[]>;
 }
 
 export interface PersonResolver {
@@ -547,4 +550,11 @@ export interface AdminSubscriptionView extends SubscriptionView {
 
 export interface AdminCommerceView extends Omit<OrganizationCatalogView, 'subscriptions'> {
   subscriptions: AdminSubscriptionView[];
+}
+
+// One run of the worker's sweep: organizations brought up to date, and those that failed (the
+// next run tries them again).
+export interface DueSubscriptionsSweep {
+  synced: number;
+  failed: { organizationId: string; error: unknown }[];
 }
