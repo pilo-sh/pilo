@@ -198,6 +198,9 @@ export interface SalesStore {
   salesCheckoutCounts(
     scope: Pick<CheckoutSalesCriteria, 'organizationIds'>,
   ): Promise<CheckoutSalesCounts>;
+  // Cross-organization read for the admin: the discounted ones among these catalog
+  // subscriptions.
+  discountedSubscriptions(catalogSubscriptionIds: string[]): Promise<DiscountedSubscription[]>;
   // Cross-organization read for the worker, which only knows the provider's session.
   organizationOfSession(
     providerConfigurationId: string,
@@ -302,6 +305,8 @@ export interface DiscountRepository {
   saveCode(code: PromotionCode): Promise<void>;
   // The code a buyer typed, compared without case.
   findCodeByText(code: string): Promise<PromotionCode | null>;
+  // Redemptions of these discounts and of their codes, by id; none counts as zero.
+  redemptions(discountIds: string[]): Promise<Map<string, RedemptionCounts>>;
   // The provider's coupon of a discount in one configuration (ADR-017 § 2).
   coupon(discountId: string, providerConfigurationId: string): Promise<string | null>;
   // The stored coupon: the existing one when a concurrent checkout stored one first.
@@ -319,6 +324,13 @@ export interface CouponMappingState {
 export interface DiscountView {
   discount: Discount;
   codes: PromotionCode[];
+  // Of the discount and of each code, by id; none counts as zero.
+  redemptions: Map<string, RedemptionCounts>;
+}
+
+export interface PromotionCodeView {
+  code: PromotionCode;
+  redemptions: RedemptionCounts;
 }
 
 export interface CreateDiscountInput {
@@ -617,6 +629,34 @@ export interface RevenueReader {
 export interface SubscriptionProvider {
   catalogSubscriptionId: string;
   provider: string;
+}
+
+// A subscription's discount as the admin sees it (ADR-017 § 3), with its MRR after it.
+export interface SubscriptionDiscountView {
+  catalogSubscriptionId: string;
+  discountId: string;
+  // The code typed at checkout, as the admin wrote it.
+  promotionCode: string | null;
+  percentOff: number | null;
+  amountOff: number | null;
+  currency: string | null;
+  endsAt: Date | null;
+  // Whether it applies to the current period.
+  active: boolean;
+  // The subscription's MRR after the discount; null once ended or when its price is unknown.
+  mrr: Money | null;
+}
+
+// A discounted subscription across organizations, with the code its checkout used.
+export interface DiscountedSubscription {
+  subscription: BillingSubscription;
+  promotionCode: string | null;
+}
+
+// Paid and pending redemptions of a discount or a code (ADR-017 § 1).
+export interface RedemptionCounts {
+  redeemed: number;
+  reserved: number;
 }
 
 export interface OrganizationRevenue extends Money {

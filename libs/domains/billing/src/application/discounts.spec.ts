@@ -141,11 +141,12 @@ describe('Discounts', () => {
     const first = await discounts.create(launch);
     later(1);
     const second = await discounts.create({ ...launch, name: 'Other' });
-    const code = await discounts.createCode({
+    const { code, redemptions } = await discounts.createCode({
       discountId: first.discount.id,
       code: 'Spring25',
       maxRedemptions: 50,
     });
+    expect(redemptions).toEqual({ redeemed: 0, reserved: 0 });
     expect(code.toState()).toMatchObject({
       discountId: first.discount.id,
       code: 'Spring25',
@@ -177,8 +178,11 @@ describe('Discounts', () => {
   it('edits and archives a promotion code', async () => {
     const { discounts } = setup();
     const created = await discounts.create(launch);
-    const code = await discounts.createCode({ discountId: created.discount.id, code: 'PARTNER' });
-    const updated = await discounts.updateCode(code.id, {
+    const { code } = await discounts.createCode({
+      discountId: created.discount.id,
+      code: 'PARTNER',
+    });
+    const { code: updated } = await discounts.updateCode(code.id, {
       maxRedemptions: 5,
       expiresAt: new Date('2027-01-01T00:00:00Z'),
     });
@@ -186,7 +190,7 @@ describe('Discounts', () => {
       maxRedemptions: 5,
       expiresAt: new Date('2027-01-01T00:00:00Z'),
     });
-    const archived = await discounts.archiveCode(code.id);
+    const { code: archived } = await discounts.archiveCode(code.id);
     expect(archived.isArchived).toBe(true);
     await expect(discounts.updateCode(code.id, { maxRedemptions: 1 })).rejects.toThrow(
       PromotionCodeArchivedError,

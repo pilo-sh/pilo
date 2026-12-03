@@ -5,6 +5,7 @@ export {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
   CATALOG_PERSON_RESOLVER,
+  CATALOG_SUBSCRIPTION_DISCOUNTS,
   CATALOG_SUBSCRIPTION_PROVIDERS,
 } from './application/catalog.constants.js';
 export type {
@@ -15,6 +16,8 @@ export type {
   OrganizationMembership as CatalogOrganizationMembership,
   PersonResolver as CatalogPersonResolver,
   SubscriptionProviders as CatalogSubscriptionProviders,
+  SubscriptionDiscounts as CatalogSubscriptionDiscounts,
+  SubscriptionDiscountLine as CatalogSubscriptionDiscountLine,
 } from './application/catalog.types.js';
 export { CATALOG_EVENT_WRITER } from './infrastructure/catalog.constants.js';
 export type { CatalogEventWriter } from './infrastructure/catalog.types.js';

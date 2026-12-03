@@ -45,6 +45,7 @@ import {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
   CUSTOMER_COMMERCE_READER,
+  CATALOG_SUBSCRIPTION_DISCOUNTS,
   CATALOG_SUBSCRIPTION_PROVIDERS,
   CATALOG_PERSON_RESOLVER,
   CATALOG_SETTINGS_REPOSITORY,
@@ -68,6 +69,7 @@ import type {
   OrganizationDirectory,
   PaymentHealth,
   CustomerCommerceReader,
+  SubscriptionDiscounts,
   SubscriptionProviders,
   PersonResolver,
   PriceRepository,
@@ -448,6 +450,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         engine: CommerceEngine,
         customers: CustomerDirectory,
         payments: PaymentHealth,
+        discounts: SubscriptionDiscounts,
       ) =>
         new ListSalesSubscriptions(
           store,
@@ -455,6 +458,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
           engine,
           customers,
           payments,
+          discounts,
         ),
       inject: [
         COMMERCE_STORE,
@@ -467,6 +471,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         CommerceEngine,
         CATALOG_CUSTOMER_DIRECTORY,
         CATALOG_PAYMENT_HEALTH,
+        CATALOG_SUBSCRIPTION_DISCOUNTS,
       ],
     },
     {
@@ -507,12 +512,14 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         engine: CommerceEngine,
         organizations: OrganizationDirectory,
         providers: SubscriptionProviders,
-      ) => new DescribeOrganizationCommerce(store, engine, organizations, providers),
+        discounts: SubscriptionDiscounts,
+      ) => new DescribeOrganizationCommerce(store, engine, organizations, providers, discounts),
       inject: [
         COMMERCE_STORE,
         CommerceEngine,
         CATALOG_ORGANIZATION_DIRECTORY,
         CATALOG_SUBSCRIPTION_PROVIDERS,
+        CATALOG_SUBSCRIPTION_DISCOUNTS,
       ],
     },
     {

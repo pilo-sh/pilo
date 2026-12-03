@@ -458,18 +458,34 @@ export const allocationListResponseSchema = z.object({
   items: z.array(allocationResponseSchema).meta({ description: 'Allocations in force now.' }),
 });
 
+const subscriptionDiscountSchema = z
+  .object({
+    discountId: z.string(),
+    promotionCode: z.string().nullable().meta({ description: 'The code typed at checkout.' }),
+    percentOff: z.int().nullable(),
+    amountOff: z.int().nullable(),
+    currency: z.string().nullable(),
+    endsAt: z.iso.datetime().nullable().meta({
+      description: 'Periods starting from this date are billed in full; null: forever.',
+    }),
+    active: z.boolean().meta({ description: 'Whether it applies to the current period.' }),
+  })
+  .nullable()
+  .meta({ description: 'The discount a BILLING subscription started with (ADR-017).' });
+
 export const adminSubscriptionResponseSchema = subscriptionResponseSchema.extend({
   mrr: z
     .object({ currency: z.string().meta({ example: 'EUR' }), amount: z.number().int() })
     .nullable()
     .meta({
       description:
-        'BILLING and not ended: the price × quantity brought to a month (minor units), as in the analytics; null otherwise.',
+        'BILLING and not ended: the price × quantity brought to a month (minor units), after its discount while it applies, as in the analytics; null otherwise.',
     }),
   provider: z
     .string()
     .nullable()
     .meta({ example: 'stripe', description: 'The payment provider of a BILLING subscription.' }),
+  discount: subscriptionDiscountSchema,
 });
 
 export const commerceResponseSchema = z.object({
@@ -536,6 +552,7 @@ export const salesSubscriptionResponseSchema = subscriptionResponseSchema
       .datetime()
       .nullable()
       .meta({ description: 'Past due only: when the grace after the failed payment ends.' }),
+    discount: subscriptionDiscountSchema,
   });
 
 export const salesSubscriptionListResponseSchema = z.object({

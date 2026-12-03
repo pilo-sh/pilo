@@ -11,6 +11,7 @@ import type {
   OrganizationCatalogView,
   PriceView,
   PurchaseView,
+  SubscriptionDiscount,
   SubscriptionView,
 } from '../../application/catalog.types.js';
 import type { Market } from '../../domain/market.js';
@@ -254,6 +255,7 @@ export function toSalesSubscriptionListResponse(
         status: view.status,
         renewsAt: view.renewsAt?.toISOString() ?? null,
         graceEndsAt: view.graceEndsAt?.toISOString() ?? null,
+        discount: toSubscriptionDiscountResponse(view.discount),
       };
     }),
     pageInfo: { nextCursor: page.next },
@@ -318,6 +320,10 @@ export function toEntitlementsResponse(view: OrganizationCatalogView): Entitleme
   };
 }
 
+function toSubscriptionDiscountResponse(discount: SubscriptionDiscount | null) {
+  return discount ? { ...discount, endsAt: discount.endsAt?.toISOString() ?? null } : null;
+}
+
 export function toCommerceResponse(view: AdminCommerceView): CommerceResponse {
   return {
     ...toEntitlementsResponse(view),
@@ -325,6 +331,7 @@ export function toCommerceResponse(view: AdminCommerceView): CommerceResponse {
       Object.assign(toSubscriptionResponse(subscription), {
         mrr: subscription.mrr,
         provider: subscription.provider,
+        discount: toSubscriptionDiscountResponse(subscription.discount),
       }),
     ),
     purchases: view.purchases.map(toPurchaseResponse),

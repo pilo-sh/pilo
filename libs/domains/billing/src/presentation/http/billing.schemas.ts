@@ -533,6 +533,13 @@ export const updatePromotionCodeSchema = z.strictObject({
   expiresAt: expirySchema.nullable().optional(),
 });
 
+const redemptionCountsSchema = z.object({
+  redeemed: z.int().meta({ description: 'Paid checkouts that used it.' }),
+  reserved: z.int().meta({
+    description: 'Pending checkouts holding a place; freed if they fail or expire.',
+  }),
+});
+
 export const promotionCodeResponseSchema = z.object({
   id: z.string(),
   discountId: z.string(),
@@ -543,6 +550,7 @@ export const promotionCodeResponseSchema = z.object({
   archivedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  redemptions: redemptionCountsSchema,
 });
 
 export const discountResponseSchema = z.object({
@@ -560,6 +568,9 @@ export const discountResponseSchema = z.object({
   archivedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  redemptions: redemptionCountsSchema.meta({
+    description: 'Across its codes; limits count both.',
+  }),
   codes: z.array(promotionCodeResponseSchema),
 });
 

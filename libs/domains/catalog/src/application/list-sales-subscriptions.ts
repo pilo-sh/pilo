@@ -13,13 +13,14 @@ import type {
   ListSalesSubscriptionsInput,
   PaymentHealth,
   SalesSubscriptionPage,
+  SubscriptionDiscounts,
   SubscriptionSalesFilter,
 } from './catalog.types.js';
 import type { CommerceEngine } from './commerce-engine.js';
 
 // Admin: every subscription of the instance, newest first, a page at a time, with counts per
-// status for the same product and search. Past due comes from billing, organization names from
-// the organizations domain (apps/api bridges).
+// status for the same product and search. Past due and discounts come from billing, organization
+// names from the organizations domain (apps/api bridges).
 export class ListSalesSubscriptions {
   constructor(
     private readonly store: CommerceStore,
@@ -27,6 +28,7 @@ export class ListSalesSubscriptions {
     private readonly engine: CommerceEngine,
     private readonly customers: CustomerDirectory,
     private readonly payments: PaymentHealth,
+    private readonly discounts: SubscriptionDiscounts,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
@@ -67,6 +69,11 @@ export class ListSalesSubscriptions {
         label,
       ]),
     );
+    const discounts = new Map(
+      (await this.discounts.discountsOf(page.map((one) => one.id))).map(
+        ({ subscriptionId, mrr: _mrr, ...discount }) => [subscriptionId, discount],
+      ),
+    );
     const reader = new CatalogReader(this.lookups);
     const items = await Promise.all(
       page.map(async (subscription) => {
@@ -92,6 +99,7 @@ export class ListSalesSubscriptions {
               ? await this.engine.nextRenewal(reader, subscription, now)
               : null,
           graceEndsAt: pastDue.get(subscription.id) ?? null,
+          discount: discounts.get(subscription.id) ?? null,
         } as const;
       }),
     );

@@ -3,6 +3,7 @@ import { type Database, type DatabaseTransaction, withTenantContext } from '@pil
 import type {
   CheckoutSalesCounts,
   CheckoutSalesCriteria,
+  DiscountedSubscription,
   OrganizationSales,
   PastDueSubscription,
   SalesStore,
@@ -111,6 +112,31 @@ export class PostgresSalesStore implements SalesStore {
           ]
         : [],
     );
+  }
+
+  discountedSubscriptions(catalogSubscriptionIds: string[]): Promise<DiscountedSubscription[]> {
+    if (catalogSubscriptionIds.length === 0) {
+      return Promise.resolve([]);
+    }
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const rows = await tx
+        .select({
+          subscription: billingSubscriptions,
+          promotionCode: billingCheckouts.promotionCode,
+        })
+        .from(billingSubscriptions)
+        .innerJoin(billingCheckouts, eq(billingCheckouts.id, billingSubscriptions.checkoutId))
+        .where(
+          and(
+            inArray(billingSubscriptions.catalogSubscriptionId, catalogSubscriptionIds),
+            isNotNull(billingSubscriptions.discountId),
+          ),
+        );
+      return rows.map((row) => ({
+        subscription: toBillingSubscription(row.subscription),
+        promotionCode: row.promotionCode,
+      }));
+    });
   }
 
   salesCheckouts(criteria: CheckoutSalesCriteria): Promise<Checkout[]> {
