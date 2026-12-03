@@ -107,6 +107,7 @@ DELETE /v1/admin/catalog/products/{key}/revisions/{n}/translations/{locale}
 - Locales de l'instance (réglages) : `defaultLocale`, `supportedLocales` (liste vide : toute locale bien formée est acceptée ; sinon les traductions ne s'écrivent que dans ces locales).
 - Repli **déterministe** : la locale demandée, puis sa langue (`fr` exact, sinon le premier `fr-*` par ordre alphabétique), puis la locale par défaut et sa langue ; à défaut, le nom interne du produit sans description.
 - Catalog stocke, valide, résout et sert les traductions ; il ne les génère pas (pas de traduction automatique).
+- **Métadonnées** (#239) : des paires clé-valeur libres sur un produit (`metadata` à la création ou par `PATCH /v1/admin/catalog/products/{key}`) et sur un prix (à l'ajout ou par `PATCH /v1/admin/catalog/prices/{id}`, qui ne change jamais le montant). Le front du SaaS y accroche ses propres données (une clé d'icône, un id de CMS) sans que Platform devienne un CMS : Platform ne les lit jamais et les rend telles quelles, dans l'API admin et dans le catalogue runtime. Au plus 50 clés de 1 à 40 lettres, chiffres, `_`, `.` ou `-`, des valeurs chaînes de 500 caractères au plus ; une map donnée remplace la précédente en entier.
 
 ## 5. Prix et marchés
 

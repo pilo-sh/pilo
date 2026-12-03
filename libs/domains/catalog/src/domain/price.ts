@@ -4,12 +4,13 @@ import {
   MONTHS_PER_YEAR,
   PRICE_AMOUNT_MAX,
 } from './catalog.constants.js';
-import type { PriceInterval, PriceState, PriceType } from './catalog.types.js';
+import type { Metadata, PriceInterval, PriceState, PriceType } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
+import { assertMetadata } from './metadata.js';
 
 // How much a product costs, on a market (or by default): a commercial decision, never a
 // currency conversion. Catalog data only, no payment is implemented. Immutable except its
-// availability: a subscription keeps the price it was taken at.
+// availability and its metadata: a subscription keeps the price it was taken at.
 export class Price {
   private constructor(private state: PriceState) {}
 
@@ -22,6 +23,7 @@ export class Price {
     currency: string;
     interval?: PriceInterval | null;
     intervalCount?: number;
+    metadata?: Metadata;
     now: Date;
   }): Price {
     if (!Number.isInteger(input.amount) || input.amount < 0 || input.amount > PRICE_AMOUNT_MAX) {
@@ -52,6 +54,7 @@ export class Price {
       interval,
       intervalCount,
       active: true,
+      metadata: assertMetadata(input.metadata ?? {}),
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -63,6 +66,11 @@ export class Price {
 
   setActive(active: boolean, now: Date): void {
     this.state = { ...this.state, active, updatedAt: now };
+  }
+
+  // Replaces the whole map.
+  setMetadata(metadata: Metadata, now: Date): void {
+    this.state = { ...this.state, metadata: assertMetadata(metadata), updatedAt: now };
   }
 
   get id(): string {

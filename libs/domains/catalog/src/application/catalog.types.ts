@@ -20,6 +20,7 @@ import type {
   SalesSubscriptionStatus,
   SubscriptionManagement,
   TranslationContent,
+  Metadata,
 } from '../domain/catalog.types.js';
 import type { ProductRevision } from '../domain/product-revision.js';
 import type { Product } from '../domain/product.js';
@@ -280,6 +281,7 @@ export interface CreateProductInput extends ProductInput {
   kind: ProductKind;
   name: string;
   groupKey?: string | null;
+  metadata?: Metadata;
 }
 
 export interface PriceView {
@@ -350,6 +352,7 @@ export interface AddPriceInput {
   currency: string;
   interval?: PriceInterval | null;
   intervalCount?: number;
+  metadata?: Metadata;
 }
 
 export interface MigrateRevisionInput {

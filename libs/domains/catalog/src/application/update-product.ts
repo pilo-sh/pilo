@@ -3,11 +3,12 @@ import {
   ProductInUseError,
   ProductNotFoundError,
 } from '../domain/errors.js';
+import type { Metadata } from '../domain/catalog.types.js';
 import type { Product } from '../domain/product.js';
 import type { Clock, ProductGroupRepository, ProductRepository } from './catalog.types.js';
 
-// Renames a product, stops offering it (existing customers keep it), or moves a product never
-// sold to another group.
+// Renames a product, stops offering it (existing customers keep it), replaces its metadata, or
+// moves a product never sold to another group.
 export class UpdateProduct {
   constructor(
     private readonly products: ProductRepository,
@@ -20,6 +21,7 @@ export class UpdateProduct {
     name?: string;
     active?: boolean;
     groupKey?: string | null;
+    metadata?: Metadata;
   }): Promise<Product> {
     const product = await this.products.findByKey(input.productKey);
     if (!product) {

@@ -70,7 +70,7 @@ import type {
 } from './catalog.types.js';
 
 export function toPriceResponse(view: PriceView): PriceResponse {
-  const { id, type, amount, currency, interval, intervalCount, active, createdAt } =
+  const { id, type, amount, currency, interval, intervalCount, active, metadata, createdAt } =
     view.price.toState();
   return {
     id,
@@ -81,6 +81,7 @@ export function toPriceResponse(view: PriceView): PriceResponse {
     interval,
     intervalCount,
     active,
+    metadata,
     createdAt: createdAt.toISOString(),
   };
 }
@@ -115,7 +116,7 @@ export function toRevisionResponse(
 }
 
 export function toProductResponse(view: ProductView): ProductResponse {
-  const { id, key, name, kind, active, currentRevision, createdAt, updatedAt } =
+  const { id, key, name, kind, active, currentRevision, metadata, createdAt, updatedAt } =
     view.product.toState();
   return {
     id,
@@ -125,6 +126,7 @@ export function toProductResponse(view: ProductView): ProductResponse {
     group: view.group?.key ?? null,
     active,
     currentRevision,
+    metadata,
     revisions: view.revisions.map((revision) => toRevisionResponse(revision, view.translations)),
     prices: view.prices.map(toPriceResponse),
     createdAt: createdAt.toISOString(),
@@ -199,6 +201,7 @@ export function toCatalogEntryResponse(entry: CatalogEntry): CatalogEntryRespons
     highlights: translation?.highlights ?? [],
     entitlements,
     allocations,
+    metadata: entry.product.toState().metadata,
     prices: entry.prices.map(toPriceResponse),
   };
 }

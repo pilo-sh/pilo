@@ -30,7 +30,7 @@ import type {
   publishRevisionSchema,
   purchaseResponseSchema,
   revisionResultSchema,
-  setPriceActiveSchema,
+  updatePriceSchema,
   subscribeSchema,
   subscriptionResponseSchema,
   updateProductSchema,
@@ -41,7 +41,7 @@ export type UpdateProductBody = z.output<typeof updateProductSchema>;
 export type PublishRevisionBody = z.output<typeof publishRevisionSchema>;
 export type MigrateRevisionBody = z.output<typeof migrateRevisionSchema>;
 export type AddPriceBody = z.output<typeof addPriceSchema>;
-export type SetPriceActiveBody = z.output<typeof setPriceActiveSchema>;
+export type UpdatePriceBody = z.output<typeof updatePriceSchema>;
 export type CatalogSettingsBody = z.output<typeof catalogSettingsSchema>;
 export type SubscribeBody = z.output<typeof subscribeSchema>;
 export type ChangeSubscriptionBody = z.output<typeof changeSubscriptionSchema>;

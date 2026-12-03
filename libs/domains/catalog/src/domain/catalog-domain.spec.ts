@@ -12,6 +12,7 @@ import { boundary, periodAt } from './periods.js';
 import { Market } from './market.js';
 import { ProductTranslation, resolveTranslation } from './product-translation.js';
 import { Price } from './price.js';
+import { Product } from './product.js';
 import { resolvePrices } from './pricing.js';
 import { Subscription } from './subscription.js';
 
@@ -159,6 +160,52 @@ describe('Price', () => {
         now: at('2026-10-05T10:00:00Z'),
       }),
     ).toThrow(CatalogInvalidError);
+  });
+});
+
+describe('metadata (#239)', () => {
+  const now = at('2026-10-05T10:00:00Z');
+  const product = (metadata: Record<string, string>) =>
+    Product.create({
+      id: 'prd_1',
+      key: 'PRO',
+      name: 'Pro',
+      kind: 'plan',
+      groupId: null,
+      metadata,
+      now,
+    });
+
+  it('keeps string pairs within the limits, and replaces the whole map', () => {
+    expect(product({}).toState().metadata).toEqual({});
+    const created = product({ icon: 'rocket', 'cms.id': '4821' });
+    expect(created.toState().metadata).toEqual({ icon: 'rocket', 'cms.id': '4821' });
+    created.change({ metadata: { icon: 'star' } }, now);
+    expect(created.toState().metadata).toEqual({ icon: 'star' });
+    created.change({ name: 'Pro+' }, now);
+    expect(created.toState().metadata).toEqual({ icon: 'star' });
+
+    const price = Price.create({
+      id: 'prc_1',
+      productId: 'prd_1',
+      marketId: null,
+      type: 'one_time',
+      amount: 100,
+      currency: 'EUR',
+      metadata: { tier: 'a' },
+      now,
+    });
+    price.setMetadata({}, now);
+    expect(price.toState().metadata).toEqual({});
+  });
+
+  it('refuses too many keys, bad keys and long values', () => {
+    const many = Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`k${i}`, 'v']));
+    expect(() => product(many)).toThrow(CatalogInvalidError);
+    expect(() => product({ 'with space': 'v' })).toThrow(CatalogInvalidError);
+    expect(() => product({ ['k'.repeat(41)]: 'v' })).toThrow(CatalogInvalidError);
+    expect(() => product({ long: 'v'.repeat(501) })).toThrow(CatalogInvalidError);
+    expect(() => product({ count: 3 as unknown as string })).toThrow(CatalogInvalidError);
   });
 });
 
