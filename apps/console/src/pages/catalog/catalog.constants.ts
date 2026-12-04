@@ -94,6 +94,8 @@ export const ALLOCATION_EXPIRATIONS: readonly AllocationExpiration[] = [
 export const PRICE_TYPES: readonly PriceType[] = ['recurring', 'one_time'];
 export const PRICE_INTERVALS: readonly PriceInterval[] = ['month', 'year'];
 export const INTERVAL_COUNT_MAX = 12;
+// A free trial lasts 1 to 365 days.
+export const TRIAL_DAYS_MAX = 365;
 export const PRICE_AMOUNT_MAX = 100_000_000_00;
 export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 

@@ -1279,9 +1279,10 @@
       "offerAgainNamed": "Offer {price} again",
       "withdrawFirst": "Withdraw {price} first",
       "add": "Add a price",
-      "metadata": "Metadata",
-      "metadataCount": "Metadata · {count} | Metadata · {count}",
-      "metadataNamed": "Metadata of {price}"
+      "edit": "Edit",
+      "editNamed": "Edit {price}",
+      "trial": "{count}-day trial | {count}-day trial",
+      "pairs": "{count} metadata pair | {count} metadata pairs"
     },
     "translations": {
       "title": "Translations of revision {number}",
@@ -1325,6 +1326,9 @@
       "year": "Year"
     },
     "everyHint": "3 months makes a quarterly price.",
+    "trial": "Free trial",
+    "trialUnit": "days",
+    "trialHint": "Up to 365 days, for recurring prices. Changing it only affects later sales; an organization gets one trial per product.",
     "taken": {
       "title": "An active {cadence} price already exists for {market}",
       "lead": "Withdraw {price} first, then add this one. Its customers keep the old price."
@@ -1332,8 +1336,8 @@
     "cancel": "Cancel",
     "add": "Add the price"
   },
-  "priceMetadata": {
-    "title": "Price metadata",
+  "priceEdit": {
+    "title": "Edit price",
     "save": "Save"
   },
   "revisionNew": {

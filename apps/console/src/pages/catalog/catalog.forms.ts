@@ -23,6 +23,7 @@ import {
   PRICE_AMOUNT_MAX,
   SHORT_DESCRIPTION_MAX_LENGTH,
   TRANSLATION_NAME_MAX_LENGTH,
+  TRIAL_DAYS_MAX,
   UNLIMITED,
 } from './catalog.constants';
 import { activeTwin } from './catalog.rules';
@@ -260,6 +261,7 @@ export function emptyPriceForm(product: CatalogProduct): PriceForm {
     currency: product.prices.find((price) => price.market === null)?.currency ?? '',
     intervalCount: '1',
     interval: 'month',
+    trialDays: '',
     metadata: [],
   };
 }
@@ -280,6 +282,7 @@ export function priceInput(form: PriceForm, markets: readonly CatalogMarket[]): 
     currency,
     interval: recurring ? form.interval : null,
     intervalCount: recurring ? Number(form.intervalCount.trim()) : 1,
+    ...(recurring && form.trialDays.trim() ? { trialDays: Number(form.trialDays.trim()) } : {}),
     metadata: metadataRecord(form.metadata),
   };
 }
@@ -294,7 +297,17 @@ export function priceProblems(input: PriceInput): string[] {
     input.intervalCount <= INTERVAL_COUNT_MAX
       ? []
       : ['intervalCount']),
+    ...(input.trialDays === undefined || validTrialDays(input.trialDays) ? [] : ['trialDays']),
   ];
+}
+
+// A trial as typed: '' for none, else the days.
+export function trialDaysValue(text: string): number | null {
+  return text.trim() ? Number(text.trim()) : null;
+}
+
+export function validTrialDays(days: number | null): boolean {
+  return days === null || (Number.isInteger(days) && days >= 1 && days <= TRIAL_DAYS_MAX);
 }
 
 // The active price the new one would sit beside (same market and cadence): the API refuses it

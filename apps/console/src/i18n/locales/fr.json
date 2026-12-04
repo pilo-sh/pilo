@@ -1279,9 +1279,10 @@
       "offerAgainNamed": "Proposer à nouveau {price}",
       "withdrawFirst": "Retirez d’abord {price}",
       "add": "Ajouter un prix",
-      "metadata": "Métadonnées",
-      "metadataCount": "Métadonnées · {count} | Métadonnées · {count}",
-      "metadataNamed": "Métadonnées de {price}"
+      "edit": "Modifier",
+      "editNamed": "Modifier {price}",
+      "trial": "essai de {count} jour | essai de {count} jours",
+      "pairs": "{count} métadonnée | {count} métadonnées"
     },
     "translations": {
       "title": "Traductions de la révision {number}",
@@ -1325,6 +1326,9 @@
       "year": "Ans"
     },
     "everyHint": "3 mois donnent un prix trimestriel.",
+    "trial": "Essai gratuit",
+    "trialUnit": "jours",
+    "trialHint": "Jusqu’à 365 jours, pour les prix récurrents. Un changement ne vaut que pour les ventes suivantes ; une organisation n’a droit qu’à un essai par produit.",
     "taken": {
       "title": "Un prix {cadence} actif existe déjà pour {market}",
       "lead": "Retirez d’abord {price}, puis ajoutez celui-ci. Ses clients gardent l’ancien prix."
@@ -1332,8 +1336,8 @@
     "cancel": "Annuler",
     "add": "Ajouter le prix"
   },
-  "priceMetadata": {
-    "title": "Métadonnées du prix",
+  "priceEdit": {
+    "title": "Modifier le prix",
     "save": "Enregistrer"
   },
   "revisionNew": {

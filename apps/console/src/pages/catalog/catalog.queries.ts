@@ -22,7 +22,7 @@ import type {
   Items,
   MarketEditInput,
   MarketInput,
-  Metadata,
+  PriceEditInput,
   MigrationInput,
   MigrationResult,
   PriceInput,
@@ -143,11 +143,11 @@ export function useSetPriceActive() {
   });
 }
 
-// A price's metadata, the only thing about it that changes; the given map replaces the old one.
-export function useSetPriceMetadata() {
+// What changes on a price: its trial (later sales only) and its metadata, which replaces the old.
+export function useUpdatePrice() {
   return useMutation({
-    mutationFn: ({ id, metadata }: { id: string; metadata: Metadata }) =>
-      patch<CatalogPrice>(`${CATALOG_API.prices}/${encodeURIComponent(id)}`, { metadata }),
+    mutationFn: ({ id, input }: { id: string; input: PriceEditInput }) =>
+      patch<CatalogPrice>(`${CATALOG_API.prices}/${encodeURIComponent(id)}`, input),
     onSuccess: refreshProducts,
   });
 }
