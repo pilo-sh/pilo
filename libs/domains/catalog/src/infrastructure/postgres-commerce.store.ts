@@ -162,6 +162,37 @@ export class PostgresCommerceStore implements CommerceStore {
     return row?.organizationId ?? null;
   }
 
+  async holdingsOfRevisions(
+    revisionIds: string[],
+  ): Promise<{ subscriptions: Subscription[]; purchases: Purchase[] }> {
+    if (revisionIds.length === 0) {
+      return { subscriptions: [], purchases: [] };
+    }
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const [subscriptionRows, purchaseRows] = await Promise.all([
+        tx
+          .select()
+          .from(subscriptions)
+          .where(
+            and(
+              inArray(subscriptions.revisionId, revisionIds),
+              not(eq(subscriptions.status, 'ended')),
+            ),
+          )
+          .orderBy(asc(subscriptions.id)),
+        tx
+          .select()
+          .from(purchases)
+          .where(and(inArray(purchases.revisionId, revisionIds), eq(purchases.status, 'completed')))
+          .orderBy(asc(purchases.id)),
+      ]);
+      return {
+        subscriptions: subscriptionRows.map(toSubscription),
+        purchases: purchaseRows.map(toPurchase),
+      };
+    });
+  }
+
   async organizationsWithRevisions(revisionIds: string[]): Promise<string[]> {
     if (revisionIds.length === 0) {
       return [];

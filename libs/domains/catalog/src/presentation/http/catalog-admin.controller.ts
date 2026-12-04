@@ -12,7 +12,13 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
+import {
+  AdminRoute,
+  AdminScope,
+  ApiErrorResponses,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo/http';
 import { AddPrice } from '../../application/add-price.js';
 import { CreateProduct } from '../../application/create-product.js';
 import { DeleteProduct } from '../../application/delete-product.js';
@@ -21,6 +27,7 @@ import { GetProduct } from '../../application/get-product.js';
 import { GetProductCustomers } from '../../application/get-product-customers.js';
 import { ListProducts } from '../../application/list-products.js';
 import { MigrateRevision } from '../../application/migrate-revision.js';
+import { PreviewRevisionMigration } from '../../application/preview-revision-migration.js';
 import { PublishRevision } from '../../application/publish-revision.js';
 import { UpdatePrice } from '../../application/update-price.js';
 import { UpdateCatalogSettings } from '../../application/update-catalog-settings.js';
@@ -30,6 +37,7 @@ import {
   assertId,
   toCatalogHttpError,
   toCatalogSettingsResponse,
+  toMigrationPreviewResponse,
   toMigrationResponse,
   toProductCustomersResponse,
   toProductResponse,
@@ -45,6 +53,7 @@ import {
   CREATE_PRODUCT_OPENAPI,
   createProductSchema,
   MIGRATE_REVISION_OPENAPI,
+  MIGRATION_PREVIEW_RESPONSE_OPENAPI,
   MIGRATION_RESPONSE_OPENAPI,
   migrateRevisionSchema,
   PRODUCT_CUSTOMERS_RESPONSE_OPENAPI,
@@ -65,6 +74,7 @@ import type {
   CatalogSettingsResponse,
   CreateProductBody,
   MigrateRevisionBody,
+  MigrationPreviewResponse,
   MigrationResponse,
   ProductCustomersResponse,
   ProductResponse,
@@ -88,6 +98,8 @@ export class CatalogAdminController {
     @Inject(DeleteProduct) private readonly deleteProduct: DeleteProduct,
     @Inject(PublishRevision) private readonly publishRevision: PublishRevision,
     @Inject(MigrateRevision) private readonly migrateRevision: MigrateRevision,
+    @Inject(PreviewRevisionMigration)
+    private readonly previewMigration: PreviewRevisionMigration,
     @Inject(AddPrice) private readonly addPrice: AddPrice,
     @Inject(UpdatePrice) private readonly updatePrice: UpdatePrice,
     @Inject(GetCatalogSettings) private readonly getSettings: GetCatalogSettings,
@@ -224,6 +236,33 @@ export class CatalogAdminController {
     try {
       return toMigrationResponse(
         await this.migrateRevision.execute({ productKey, toRevision, ...body }),
+      );
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
+  }
+
+  @Post('products/:key/revisions/:number/migrate/preview')
+  @HttpCode(200)
+  @AdminScope(ADMIN_AREAS.catalog.read)
+  @ApiOperation({
+    summary: 'Preview a revision migration: who moves, from which revision, what changes',
+    description:
+      'The same body as migrate; nothing is written. The subscriptions and purchases migrate would move now, with their organization, source revision, price, quantity and effective date (at most 1 000, the counts stay exact), and per source revision the entitlements and allocations that differ from the target.',
+  })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
+  @ApiParam({ name: 'number', type: Number, example: 2 })
+  @ApiBody({ schema: MIGRATE_REVISION_OPENAPI })
+  @ApiResponse({ status: 200, schema: MIGRATION_PREVIEW_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404)
+  async previewMigrate(
+    @Param('key') productKey: string,
+    @Param('number', ParseIntPipe) toRevision: number,
+    @Body(new ZodValidationPipe(migrateRevisionSchema)) body: MigrateRevisionBody,
+  ): Promise<MigrationPreviewResponse> {
+    try {
+      return toMigrationPreviewResponse(
+        await this.previewMigration.execute({ productKey, toRevision, ...body }),
       );
     } catch (error) {
       throw toCatalogHttpError(error);

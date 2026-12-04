@@ -36,3 +36,6 @@ export const INSTANT_MS = 1;
 // when nobody reads them (ADR-018): a sweep every minute, a bounded batch of organizations each.
 export const SUBSCRIPTION_SWEEP_INTERVAL_MS = 60_000;
 export const SUBSCRIPTION_SWEEP_BATCH = 100;
+
+// A migration preview lists at most this many moves (#218); its counts stay exact.
+export const MIGRATION_PREVIEW_MAX_MOVES = 1000;

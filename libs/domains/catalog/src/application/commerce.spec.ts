@@ -24,6 +24,7 @@ import { DescribeOrganizationCommerce } from './describe-organization-commerce.j
 import { GetMyOrganizationCommerce } from './get-my-organization-commerce.js';
 import { GetProductCustomers } from './get-product-customers.js';
 import { MigrateRevision } from './migrate-revision.js';
+import { PreviewRevisionMigration } from './preview-revision-migration.js';
 import { PublishRevision } from './publish-revision.js';
 import { PrepareBillingSale } from './prepare-billing-sale.js';
 import { PurchaseProduct } from './purchase-product.js';
@@ -152,6 +153,7 @@ function setup() {
     refund: new RefundPurchase(store, engine, clock),
     migrate: new MigrateRevision(products, revisions, store, engine, clock),
     productCustomers: new GetProductCustomers(products, revisions, prices, store, clock),
+    previewMigration: new PreviewRevisionMigration(products, revisions, store, customers, clock),
     sweep: new RenewDueSubscriptions(store, engine, clock),
     clock,
     engine,
@@ -450,6 +452,137 @@ describe('GetProductCustomers (#218)', () => {
     expect(view.prices.map(({ price: _price, ...counts }) => counts)).toEqual([
       { subscriptions: 0, purchases: 2, quantity: 2 },
     ]);
+  });
+});
+
+describe('PreviewRevisionMigration (#218)', () => {
+  it('shows who would move, from which revision and what changes, writing nothing', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    context.customers.labelsById.set('org_x', {
+      id: 'org_x',
+      name: 'Acme',
+      ownerEmail: 'ada@acme.test',
+    });
+    const x = await context.subscribe.execute({
+      organizationId: 'org_x',
+      productKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    await context.subscribe.execute({
+      organizationId: 'org_y',
+      productKey: 'PRO',
+      priceId: prices.yearly.id,
+      quantity: 2,
+    });
+    await context.publish.execute({
+      productKey: 'PRO',
+      entitlements: [
+        { key: 'projects.max', type: 'limit', mode: 'SET', value: 50 },
+        { key: 'members.max', type: 'limit', mode: 'SET', value: 5 },
+        { key: 'api_access', type: 'boolean', mode: 'SET', value: true },
+      ],
+      allocations: [monthlyCredits(20_000)],
+    });
+    const input = {
+      productKey: 'PRO',
+      toRevision: 2,
+      fromRevisions: [1],
+      effective: 'NEXT_PERIOD' as const,
+    };
+    const preview = await context.previewMigration.execute(input);
+    expect(preview).toMatchObject({
+      toRevision: 2,
+      effective: 'NEXT_PERIOD',
+      subscriptions: 2,
+      purchases: 0,
+      truncated: false,
+    });
+    // Ids of the same millisecond: find each move by organization.
+    const moveOf = (organizationId: string) =>
+      preview.moves.find((move) => move.organization.id === organizationId);
+    expect(moveOf('org_x')).toEqual({
+      kind: 'subscription',
+      id: x.subscription.id,
+      organization: { id: 'org_x', name: 'Acme', ownerEmail: 'ada@acme.test' },
+      fromRevision: 1,
+      priceId: prices.monthly.id,
+      quantity: 1,
+      effectiveAt: x.subscription.toState().currentPeriodEnd,
+      replaces: null,
+    });
+    expect(moveOf('org_y')).toMatchObject({
+      organization: { id: 'org_y', name: null },
+      quantity: 2,
+    });
+    // members.max is the same; custom_domain goes, api_access comes, projects.max grows.
+    expect(preview.differences).toEqual([
+      {
+        fromRevision: 1,
+        entitlements: [
+          {
+            key: 'projects.max',
+            from: { key: 'projects.max', type: 'limit', mode: 'SET', value: 20 },
+            to: { key: 'projects.max', type: 'limit', mode: 'SET', value: 50 },
+          },
+          {
+            key: 'custom_domain',
+            from: { key: 'custom_domain', type: 'boolean', mode: 'SET', value: true },
+            to: null,
+          },
+          {
+            key: 'api_access',
+            from: null,
+            to: { key: 'api_access', type: 'boolean', mode: 'SET', value: true },
+          },
+        ],
+        allocations: [
+          {
+            unit: 'credits',
+            cadence: 'month',
+            from: monthlyCredits(10_000),
+            to: monthlyCredits(20_000),
+          },
+        ],
+      },
+    ]);
+    // Nothing was written: the subscriptions keep their revision, nothing is scheduled.
+    const view = await context.describe.execute({ organizationId: 'org_x' });
+    expect(view.subscriptions[0]?.subscription.pendingChange).toBeNull();
+    // The real migration moves exactly what the preview showed.
+    await expect(context.migrate.execute(input)).resolves.toEqual({
+      subscriptions: 2,
+      purchases: 0,
+    });
+    // Previewed again, each subscription now replaces its scheduled change.
+    const again = await context.previewMigration.execute(input);
+    expect(again.moves.map((move) => move.replaces?.revisionId !== undefined)).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it('moves purchases only when immediate, never from the target revision', async () => {
+    const context = setup();
+    await threePurchases(context);
+    await context.publish.execute({ productKey: 'PACK', entitlements: [], allocations: [] });
+    const input = { productKey: 'PACK', toRevision: 2, fromRevisions: [1, 2] };
+    const later = await context.previewMigration.execute({ ...input, effective: 'NEXT_PERIOD' });
+    expect([later.purchases, later.moves]).toEqual([0, []]);
+    const now = await context.previewMigration.execute({ ...input, effective: 'IMMEDIATE' });
+    expect(now.purchases).toBe(2);
+    // Ids of the same millisecond: compare by organization.
+    expect(
+      now.moves.map((move) => [move.kind, move.organization.id, move.fromRevision]).toSorted(),
+    ).toEqual([
+      ['purchase', 'org_b', 1],
+      ['purchase', 'org_c', 1],
+    ]);
+    // Revision 2 is the target: no difference listed for it.
+    expect(now.differences.map((difference) => difference.fromRevision)).toEqual([1]);
+    await expect(
+      context.previewMigration.execute({ ...input, toRevision: 9, effective: 'IMMEDIATE' }),
+    ).rejects.toThrow('Product revision not found');
   });
 });
 

@@ -454,6 +454,56 @@ describe('catalog persistence', () => {
     });
   });
 
+  it('reads the holdings of revisions across organizations, for a migration preview (#218)', async () => {
+    const { product, revision, price } = await proPlan();
+    const subscribe = (organizationId: string) =>
+      store.forOrganization(organizationId, (commerce) =>
+        engine.start(commerce, engine.reader(commerce), {
+          organizationId,
+          revision,
+          price,
+          quantity: 1,
+          now,
+        }),
+      );
+    const kept = await subscribe('org_a');
+    const ended = await subscribe('org_b');
+    await admin.pool.query(
+      `update subscriptions set status = 'ended', ends_at = $1 where id = $2`,
+      [now, ended.id],
+    );
+    const purchases = ['org_c', 'org_d'].map((organizationId) =>
+      Purchase.complete({
+        id: generateId('pur'),
+        organizationId,
+        productId: product.id,
+        revisionId: revision.id,
+        priceId: price.id,
+        quantity: 1,
+        reference: null,
+        now,
+      }),
+    );
+    purchases[1]?.refund(now);
+    for (const purchase of purchases) {
+      await store.forOrganization(purchase.organizationId, (commerce) =>
+        commerce.insertPurchase(purchase),
+      );
+    }
+
+    const held = await store.holdingsOfRevisions([revision.id]);
+    expect(held.subscriptions.map((subscription) => subscription.id)).toEqual([kept.id]);
+    expect(held.purchases.map((purchase) => purchase.organizationId)).toEqual(['org_c']);
+    await expect(store.holdingsOfRevisions([])).resolves.toEqual({
+      subscriptions: [],
+      purchases: [],
+    });
+    await expect(store.holdingsOfRevisions(['prv_none'])).resolves.toEqual({
+      subscriptions: [],
+      purchases: [],
+    });
+  });
+
   it('renews allocations once, even under concurrent reads', async () => {
     const { revision, price } = await proPlan();
     await store.forOrganization('org_a', (commerce) =>

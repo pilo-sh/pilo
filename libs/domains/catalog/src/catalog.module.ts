@@ -31,6 +31,7 @@ import { ListProductGroups } from './application/list-product-groups.js';
 import { ListProducts } from './application/list-products.js';
 import { GetProductCustomers } from './application/get-product-customers.js';
 import { MigrateRevision } from './application/migrate-revision.js';
+import { PreviewRevisionMigration } from './application/preview-revision-migration.js';
 import { ProductViews } from './application/product-views.js';
 import { PublishRevision } from './application/publish-revision.js';
 import { PurchaseProduct } from './application/purchase-product.js';
@@ -214,6 +215,21 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       useFactory: (products: ProductRepository, revisions: ProductRevisionRepository) =>
         new PublishRevision(products, revisions),
       inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY],
+    },
+    {
+      provide: PreviewRevisionMigration,
+      useFactory: (
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        store: CommerceStore,
+        customers: CustomerDirectory,
+      ) => new PreviewRevisionMigration(products, revisions, store, customers),
+      inject: [
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
+        COMMERCE_STORE,
+        CATALOG_CUSTOMER_DIRECTORY,
+      ],
     },
     {
       provide: MigrateRevision,

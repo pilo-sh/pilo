@@ -391,6 +391,19 @@ export class InMemoryCommerce implements CommerceStore {
     return this.purchases.get(purchaseId)?.organizationId ?? null;
   }
 
+  async holdingsOfRevisions(revisionIds: string[]) {
+    return {
+      subscriptions: [...this.subscriptions.values()]
+        .filter((state) => revisionIds.includes(state.revisionId) && state.status !== 'ended')
+        .toSorted((a, b) => a.id.localeCompare(b.id))
+        .map((state) => Subscription.restore(state)),
+      purchases: [...this.purchases.values()]
+        .filter((state) => revisionIds.includes(state.revisionId) && state.status === 'completed')
+        .toSorted((a, b) => a.id.localeCompare(b.id))
+        .map((state) => Purchase.restore(state)),
+    };
+  }
+
   async organizationsWithRevisions(revisionIds: string[]) {
     return [
       ...new Set(
