@@ -18,7 +18,17 @@ export interface CatalogPrice {
   interval: PriceInterval | null;
   intervalCount: number;
   active: boolean;
+  // Your own key-value pairs; the admin catalog returns them, other reads may not.
+  metadata?: Metadata;
   createdAt?: string;
+}
+
+// Key-value pairs of the instance's own (an icon key, a CMS id…), returned as is with the catalog.
+export type Metadata = Record<string, string>;
+// One pair as typed; a row left empty is dropped.
+export interface MetadataRow {
+  key: string;
+  value: string;
 }
 
 // What a revision grants (libs/domains/catalog, product-revision.ts): an entitlement is a boolean
@@ -63,6 +73,8 @@ export interface CatalogRevision {
 }
 
 export type ProductKind = 'plan' | 'add_on' | 'service';
+// PRIVATE: left out of the runtime catalog list and sold only through a checkout link.
+export type ProductVisibility = 'PUBLIC' | 'PRIVATE';
 export interface CatalogProduct {
   id: string;
   key: string;
@@ -70,6 +82,8 @@ export interface CatalogProduct {
   kind: ProductKind;
   group: string | null;
   active: boolean;
+  visibility: ProductVisibility;
+  metadata: Metadata;
   currentRevision: number;
   revisions: CatalogRevision[];
   prices: CatalogPrice[];
@@ -183,6 +197,8 @@ export interface ProductForm extends GrantsForm {
   name: string;
   kind: ProductKind;
   group: string;
+  visibility: ProductVisibility;
+  metadata: MetadataRow[];
 }
 
 // What a revision gives, as the API takes it.
@@ -195,11 +211,15 @@ export interface ProductInput extends RevisionInput {
   name: string;
   kind: ProductKind;
   groupKey: string | null;
+  visibility: ProductVisibility;
+  metadata: Metadata;
 }
 export interface ProductEditInput {
   name?: string;
   groupKey?: string | null;
   active?: boolean;
+  visibility?: ProductVisibility;
+  metadata?: Metadata;
 }
 // A published revision, and how many of the copied translations failed.
 export interface PublishedRevision {
@@ -215,6 +235,7 @@ export interface PriceForm {
   currency: string;
   intervalCount: string;
   interval: PriceInterval;
+  metadata: MetadataRow[];
 }
 export interface PriceInput {
   marketKey: string | null;
@@ -223,6 +244,7 @@ export interface PriceInput {
   currency: string;
   interval: PriceInterval | null;
   intervalCount: number;
+  metadata: Metadata;
 }
 // A product's prices under one heading: the default ones (no market) or one market's.
 export interface PriceSection {

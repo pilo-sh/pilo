@@ -10,15 +10,23 @@ import { currencyOptions } from '../catalog.rules';
 import { useI18n } from '@/i18n/i18n';
 import { invalidFields } from '@/lib/errors';
 import { FormProblem, SegmentedChoice } from '../CatalogParts';
+import { MetadataFields } from '../MetadataFields';
 import { INTERVAL_COUNT_MAX, PRICE_INTERVALS, PRICE_TYPES } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
-import { cadenceTaken, emptyPriceForm, priceInput, priceProblems } from '../catalog.forms';
+import {
+  cadenceTaken,
+  emptyPriceForm,
+  isMetadataProblem,
+  metadataProblems,
+  priceInput,
+  priceProblems,
+} from '../catalog.forms';
 import { useAddPrice, useMarkets } from '../catalog.queries';
 import type { CatalogProduct, PriceForm, PriceInterval } from '../catalog.types';
 
 // Adding a price to a product, over its prices: a market (or none, the default price), recurring
 // or one time, the amount, the currency (the market's, or chosen for a default price) and how
-// often it is billed. A price never changes afterwards. When an active price already has this
+// often it is billed, and its metadata. Only its metadata changes afterwards. When an active price already has this
 // market and cadence, the sheet says to withdraw it first, as the API would refuse it.
 export function PriceSheet({
   product,
@@ -46,7 +54,7 @@ export function PriceSheet({
 
   const submit = () => {
     add.reset();
-    const found = priceProblems(input);
+    const found = [...priceProblems(input), ...metadataProblems(form.metadata)];
     setProblems(found);
     if (found.length || taken) return;
     add.mutate(input, { onSuccess: onClose });
@@ -63,7 +71,13 @@ export function PriceSheet({
       error={add.error}
       onSubmit={submit}
     >
-      <FormProblem message={problems.length ? t('errors.invalid') : undefined} />
+      <FormProblem
+        message={
+          problems.length
+            ? t(problems.some(isMetadataProblem) ? 'metadata.invalid' : 'errors.invalid')
+            : undefined
+        }
+      />
       <FormRow
         id="price-market"
         label={t('priceNew.market')}
@@ -173,6 +187,12 @@ export function PriceSheet({
           </AlertDescription>
         </Alert>
       )}
+      <MetadataFields
+        rows={form.metadata}
+        onChange={(metadata) => set({ metadata })}
+        refused={[...refused]}
+        lead={t('metadata.priceLead')}
+      />
     </FormSheet>
   );
 }

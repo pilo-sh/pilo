@@ -12,8 +12,8 @@ import {
 import type {
   CatalogGroup,
   CatalogMarket,
-  CatalogProduct,
   CatalogPrice,
+  CatalogProduct,
   CatalogRevision,
   CatalogSettings,
   CatalogSettingsInput,
@@ -22,12 +22,13 @@ import type {
   Items,
   MarketEditInput,
   MarketInput,
+  Metadata,
   MigrationInput,
   MigrationResult,
-  ProductEditInput,
-  ProductInput,
   PriceInput,
   PriceMapping,
+  ProductEditInput,
+  ProductInput,
   PublishedRevision,
   RevisionInput,
   TranslationInput,
@@ -138,6 +139,15 @@ export function useSetPriceActive() {
   return useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       patch<CatalogPrice>(`${CATALOG_API.prices}/${encodeURIComponent(id)}`, { active }),
+    onSuccess: refreshProducts,
+  });
+}
+
+// A price's metadata, the only thing about it that changes; the given map replaces the old one.
+export function useSetPriceMetadata() {
+  return useMutation({
+    mutationFn: ({ id, metadata }: { id: string; metadata: Metadata }) =>
+      patch<CatalogPrice>(`${CATALOG_API.prices}/${encodeURIComponent(id)}`, { metadata }),
     onSuccess: refreshProducts,
   });
 }

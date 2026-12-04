@@ -77,6 +77,9 @@ export function ProductsPage({ creating = false }: { creating?: boolean }) {
               >
                 {product.name}
               </Link>
+              {product.visibility === 'PRIVATE' && (
+                <StatusBadge tone="neutral">{t('products.visibilities.PRIVATE')}</StatusBadge>
+              )}
               {!product.active && (
                 <StatusBadge tone="neutral">{t('products.inactive')}</StatusBadge>
               )}

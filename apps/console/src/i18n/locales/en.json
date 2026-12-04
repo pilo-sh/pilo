@@ -1135,6 +1135,10 @@
       "add_on": "Add-on",
       "service": "Service"
     },
+    "visibilities": {
+      "PUBLIC": "Public",
+      "PRIVATE": "Private"
+    },
     "active": "Active",
     "inactive": "Inactive"
   },
@@ -1148,6 +1152,9 @@
     "nameHint": "Internal: customers read the translations.",
     "kind": "Kind",
     "kindHint": "Descriptive only. It cannot change later.",
+    "visibility": "Visibility",
+    "publicHint": "Listed in your app’s catalog and sold like any other product.",
+    "privateHint": "Left out of your app’s catalog and sold only through a checkout link.",
     "group": "Group",
     "groupHint": "Can change only while the product was never sold.",
     "noGroup": "No group",
@@ -1247,7 +1254,7 @@
     },
     "prices": {
       "title": "Prices",
-      "lead": "A price never changes: add the new one, then withdraw the old one. One active price per market and cadence.",
+      "lead": "A price’s amount and cadence never change: add the new one, then withdraw the old one. One active price per market and cadence.",
       "empty": "No price yet: the product cannot be bought until it has one.",
       "default": "Default price",
       "defaultLead": "Used where no market price exists, when its currency matches",
@@ -1271,7 +1278,10 @@
       "withdrawNamed": "Withdraw {price}",
       "offerAgainNamed": "Offer {price} again",
       "withdrawFirst": "Withdraw {price} first",
-      "add": "Add a price"
+      "add": "Add a price",
+      "metadata": "Metadata",
+      "metadataCount": "Metadata · {count} | Metadata · {count}",
+      "metadataNamed": "Metadata of {price}"
     },
     "translations": {
       "title": "Translations of revision {number}",
@@ -1321,6 +1331,10 @@
     },
     "cancel": "Cancel",
     "add": "Add the price"
+  },
+  "priceMetadata": {
+    "title": "Price metadata",
+    "save": "Save"
   },
   "revisionNew": {
     "title": "Publish revision {number}",
@@ -2115,5 +2129,21 @@
     "until": "until {date}",
     "forever": "forever",
     "over": "discount over"
+  },
+  "metadata": {
+    "title": "Metadata",
+    "optional": " (optional)",
+    "productLead": "Key-value pairs of your own, returned as is with the catalog: an icon key, a CMS id…",
+    "priceLead": "Key-value pairs of your own, returned as is with the price.",
+    "row": "Pair {number}",
+    "key": "Key",
+    "value": "Value",
+    "keyPlaceholder": "icon",
+    "valuePlaceholder": "rocket",
+    "keyHint": "Keys: up to 40 letters, digits, dots, dashes or underscores, each used once. Values: up to 500 characters.",
+    "remove": "Remove pair {number}",
+    "add": "Add a pair",
+    "none": "None",
+    "invalid": "Check the highlighted pairs: a key is malformed or used twice, or a value is too long."
   }
 }

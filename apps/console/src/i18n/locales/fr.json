@@ -1135,6 +1135,10 @@
       "add_on": "Option",
       "service": "Service"
     },
+    "visibilities": {
+      "PUBLIC": "Public",
+      "PRIVATE": "Privé"
+    },
     "active": "Actif",
     "inactive": "Inactif"
   },
@@ -1148,6 +1152,9 @@
     "nameHint": "Interne : vos clients lisent les traductions.",
     "kind": "Type",
     "kindHint": "Descriptif seulement. Il ne change plus ensuite.",
+    "visibility": "Visibilité",
+    "publicHint": "Affiché dans le catalogue de votre application et vendu comme les autres produits.",
+    "privateHint": "Absent du catalogue de votre application et vendu seulement par un lien de paiement.",
     "group": "Groupe",
     "groupHint": "Modifiable seulement tant que le produit n’a jamais été vendu.",
     "noGroup": "Sans groupe",
@@ -1247,7 +1254,7 @@
     },
     "prices": {
       "title": "Prix",
-      "lead": "Un prix ne change jamais : ajoutez le nouveau, puis retirez l’ancien. Un seul prix actif par marché et par rythme.",
+      "lead": "Le montant et le rythme d’un prix ne changent jamais : ajoutez le nouveau, puis retirez l’ancien. Un seul prix actif par marché et par rythme.",
       "empty": "Aucun prix pour l’instant : le produit ne peut pas être acheté sans prix.",
       "default": "Prix par défaut",
       "defaultLead": "Utilisé là où aucun prix de marché n’existe, si sa devise correspond",
@@ -1271,7 +1278,10 @@
       "withdrawNamed": "Retirer {price}",
       "offerAgainNamed": "Proposer à nouveau {price}",
       "withdrawFirst": "Retirez d’abord {price}",
-      "add": "Ajouter un prix"
+      "add": "Ajouter un prix",
+      "metadata": "Métadonnées",
+      "metadataCount": "Métadonnées · {count} | Métadonnées · {count}",
+      "metadataNamed": "Métadonnées de {price}"
     },
     "translations": {
       "title": "Traductions de la révision {number}",
@@ -1321,6 +1331,10 @@
     },
     "cancel": "Annuler",
     "add": "Ajouter le prix"
+  },
+  "priceMetadata": {
+    "title": "Métadonnées du prix",
+    "save": "Enregistrer"
   },
   "revisionNew": {
     "title": "Publier la révision {number}",
@@ -2115,5 +2129,21 @@
     "until": "jusqu’au {date}",
     "forever": "pour toujours",
     "over": "remise terminée"
+  },
+  "metadata": {
+    "title": "Métadonnées",
+    "optional": " (facultatif)",
+    "productLead": "Des paires clé-valeur à vous, renvoyées telles quelles avec le catalogue : une clé d’icône, un identifiant CMS…",
+    "priceLead": "Des paires clé-valeur à vous, renvoyées telles quelles avec le prix.",
+    "row": "Paire {number}",
+    "key": "Clé",
+    "value": "Valeur",
+    "keyPlaceholder": "icon",
+    "valuePlaceholder": "rocket",
+    "keyHint": "Clés : jusqu’à 40 lettres, chiffres, points, tirets ou tirets bas, chacune une seule fois. Valeurs : jusqu’à 500 caractères.",
+    "remove": "Retirer la paire {number}",
+    "add": "Ajouter une paire",
+    "none": "Aucune",
+    "invalid": "Vérifiez les paires signalées : une clé est mal formée ou utilisée deux fois, ou une valeur est trop longue."
   }
 }
