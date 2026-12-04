@@ -70,8 +70,18 @@ import type {
 } from './catalog.types.js';
 
 export function toPriceResponse(view: PriceView): PriceResponse {
-  const { id, type, amount, currency, interval, intervalCount, active, metadata, createdAt } =
-    view.price.toState();
+  const {
+    id,
+    type,
+    amount,
+    currency,
+    interval,
+    intervalCount,
+    trialDays,
+    active,
+    metadata,
+    createdAt,
+  } = view.price.toState();
   return {
     id,
     market: view.market?.key ?? null,
@@ -80,6 +90,7 @@ export function toPriceResponse(view: PriceView): PriceResponse {
     currency,
     interval,
     intervalCount,
+    trialDays,
     active,
     metadata,
     createdAt: createdAt.toISOString(),

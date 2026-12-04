@@ -91,6 +91,8 @@ export interface PriceState {
   currency: string;
   interval: PriceInterval | null;
   intervalCount: number;
+  // Days of free trial before the first paid period; null: none (recurring prices only).
+  trialDays: number | null;
   active: boolean;
   metadata: Metadata;
   createdAt: Date;

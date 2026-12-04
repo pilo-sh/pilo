@@ -34,6 +34,7 @@ export class DescribeOffer {
       currency: state.currency,
       interval: state.interval,
       intervalCount: state.intervalCount,
+      trialDays: state.trialDays,
       available: product.active && state.active,
     };
   }

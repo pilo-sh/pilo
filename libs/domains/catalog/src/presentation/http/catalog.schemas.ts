@@ -28,6 +28,7 @@ import {
   SUBSCRIPTION_ID_PREFIX,
   SUBSCRIPTION_MANAGEMENTS,
   SUBSCRIPTION_STATUSES,
+  TRIAL_DAYS_MAX,
   UNLIMITED,
 } from '../../domain/catalog.constants.js';
 import {
@@ -89,6 +90,11 @@ const metadataSchema = z
 const metadataResponseSchema = z
   .record(z.string(), z.string())
   .meta({ description: 'Your own key-value pairs, as you set them.' });
+const trialDaysSchema = z.number().int().min(1).max(TRIAL_DAYS_MAX).nullable().meta({
+  description:
+    'Days of free trial before the first paid period, recurring prices only; null: none. An organization gets one trial per product: a former subscriber starts paid. Changing it only affects later sales.',
+  example: 14,
+});
 const productVisibilitySchema = z.enum(PRODUCT_VISIBILITIES).meta({
   description:
     'PUBLIC (default): listed by the runtime catalog. PRIVATE: left out of the list (still readable by its key), sold through a checkout link or assigned by the admin only.',
@@ -161,6 +167,7 @@ export const addPriceSchema = z.strictObject({
     .optional()
     .meta({ description: 'Recurring prices only.' }),
   intervalCount: z.number().int().positive().optional().meta({ example: 1 }),
+  trialDays: trialDaysSchema.optional(),
   metadata: metadataSchema.optional(),
 });
 
@@ -170,9 +177,12 @@ export const updatePriceSchema = z
       .boolean()
       .optional()
       .meta({ description: 'false: withdrawn; existing subscriptions keep it.' }),
+    trialDays: trialDaysSchema.optional(),
     metadata: metadataSchema.optional(),
   })
-  .refine((body) => Object.keys(body).length > 0, { message: 'active or metadata is required' });
+  .refine((body) => Object.keys(body).length > 0, {
+    message: 'active, trialDays or metadata is required',
+  });
 
 export const catalogSettingsSchema = z
   .strictObject({
@@ -294,6 +304,7 @@ const priceResponseSchema = z.object({
   currency: z.string(),
   interval: z.enum(PRICE_INTERVALS).nullable(),
   intervalCount: z.number().int(),
+  trialDays: z.number().int().nullable(),
   active: z.boolean(),
   metadata: metadataResponseSchema,
   createdAt: z.iso.datetime(),

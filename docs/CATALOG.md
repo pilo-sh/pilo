@@ -126,14 +126,15 @@ Price
 - currency         ISO 4217
 - interval         month | year | null (one_time)
 - interval_count   1 par défaut (3 + month = trimestriel)
+- trial_days       jours d'essai gratuit avant la première période payée, ou null (recurring seulement)
 - active
 ```
 
 ```text
 POST  /v1/admin/catalog/markets   { key, name, countries, currency }
 GET   /v1/admin/catalog/markets · PATCH /v1/admin/catalog/markets/{key}   { name, countries, active }
-POST  /v1/admin/catalog/products/{key}/prices   { marketKey?, type, amount, currency, interval?, intervalCount? }
-PATCH /v1/admin/catalog/prices/{id}           { active }
+POST  /v1/admin/catalog/products/{key}/prices   { marketKey?, type, amount, currency, interval?, intervalCount?, trialDays?, metadata? }
+PATCH /v1/admin/catalog/prices/{id}           { active?, trialDays?, metadata? }
 ```
 
 - **Locale, marché et devise sont indépendants** : une personne en France peut lire l'interface en anglais et payer le prix français. Le marché ne se déduit jamais de la langue, et la locale n'affecte jamais le prix.
@@ -141,6 +142,7 @@ PATCH /v1/admin/catalog/prices/{id}           { active }
 - Les prix par marché sont des **décisions commerciales**, jamais des conversions de devise.
 - Un SaaS peut n'utiliser que des prix par défaut, sans configurer de marché.
 - Un prix est immuable une fois créé (on en crée un nouveau, on désactive l'ancien) : un abonnement garde le prix auquel il a été pris. Un seul prix actif par produit, marché (ou défaut) et cadence.
+- **Essai gratuit** (#240) : un prix récurrent peut porter `trialDays` (1 à 365). Le catalogue l'offre une fois par organisation et par produit : une organisation qui a déjà eu un abonnement à ce produit (essai ou payé, même terminé) l'achète sans essai. Changer `trialDays` ne touche que les ventes suivantes ; c'est la seule donnée commerciale d'un prix qui change après sa création. L'essai passe par billing (docs/BILLING.md).
 - Montant et devise sont des données de catalogue ; aucun paiement, aucune taxe (TVA, HT/TTC) : c'est l'affaire du futur billing.
 
 **Résolution**, indépendamment pour chaque cadence (achat unique, mensuel, annuel…) :

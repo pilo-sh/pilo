@@ -161,6 +161,36 @@ describe('Price', () => {
       }),
     ).toThrow(CatalogInvalidError);
   });
+
+  it('gives a free trial to recurring prices only, of 1 to 365 days (#240)', () => {
+    const price = (type: 'one_time' | 'recurring', trialDays: number | null) =>
+      Price.create({
+        id: 'prc_1',
+        productId: 'prd_1',
+        marketId: null,
+        type,
+        amount: 2900,
+        currency: 'EUR',
+        interval: type === 'recurring' ? 'month' : null,
+        trialDays,
+        now: at('2026-10-05T10:00:00Z'),
+      });
+    expect(price('recurring', null).trialDays).toBeNull();
+    expect(() => price('one_time', 14)).toThrow(CatalogInvalidError);
+    expect(() => price('recurring', 0)).toThrow(CatalogInvalidError);
+    expect(() => price('recurring', 366)).toThrow(CatalogInvalidError);
+    expect(() => price('recurring', 1.5)).toThrow(CatalogInvalidError);
+    const trial = price('recurring', 14);
+    expect(trial.trialDays).toBe(14);
+    trial.setTrialDays(null, at('2026-10-06T10:00:00Z'));
+    expect(trial.toState()).toMatchObject({
+      trialDays: null,
+      updatedAt: at('2026-10-06T10:00:00Z'),
+    });
+    expect(() => price('one_time', null).setTrialDays(7, at('2026-10-06T10:00:00Z'))).toThrow(
+      CatalogInvalidError,
+    );
+  });
 });
 
 describe('metadata (#239)', () => {

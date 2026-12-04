@@ -3,14 +3,29 @@ import {
   INTERVAL_COUNT_MAX,
   MONTHS_PER_YEAR,
   PRICE_AMOUNT_MAX,
+  TRIAL_DAYS_MAX,
 } from './catalog.constants.js';
 import type { Metadata, PriceInterval, PriceState, PriceType } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 import { assertMetadata } from './metadata.js';
 
+// A free trial precedes the first paid period of a subscription: recurring prices only.
+function assertTrialDays(type: PriceType, trialDays: number | null): number | null {
+  if (trialDays === null) {
+    return null;
+  }
+  if (type !== 'recurring') {
+    throw new CatalogInvalidError('Only a recurring price has a free trial');
+  }
+  if (!Number.isInteger(trialDays) || trialDays < 1 || trialDays > TRIAL_DAYS_MAX) {
+    throw new CatalogInvalidError(`trialDays must be between 1 and ${TRIAL_DAYS_MAX}`);
+  }
+  return trialDays;
+}
+
 // How much a product costs, on a market (or by default): a commercial decision, never a
 // currency conversion. Catalog data only, no payment is implemented. Immutable except its
-// availability and its metadata: a subscription keeps the price it was taken at.
+// availability, its metadata and its trial: a subscription keeps the price it was taken at.
 export class Price {
   private constructor(private state: PriceState) {}
 
@@ -23,6 +38,7 @@ export class Price {
     currency: string;
     interval?: PriceInterval | null;
     intervalCount?: number;
+    trialDays?: number | null;
     metadata?: Metadata;
     now: Date;
   }): Price {
@@ -53,6 +69,7 @@ export class Price {
       currency: input.currency,
       interval,
       intervalCount,
+      trialDays: assertTrialDays(input.type, input.trialDays ?? null),
       active: true,
       metadata: assertMetadata(input.metadata ?? {}),
       createdAt: input.now,
@@ -66,6 +83,15 @@ export class Price {
 
   setActive(active: boolean, now: Date): void {
     this.state = { ...this.state, active, updatedAt: now };
+  }
+
+  // A trial changes only the sales that follow: a subscription keeps the trial it started with.
+  setTrialDays(trialDays: number | null, now: Date): void {
+    this.state = {
+      ...this.state,
+      trialDays: assertTrialDays(this.state.type, trialDays),
+      updatedAt: now,
+    };
   }
 
   // Replaces the whole map.
@@ -106,6 +132,10 @@ export class Price {
 
   get intervalCount(): number {
     return this.state.intervalCount;
+  }
+
+  get trialDays(): number | null {
+    return this.state.trialDays;
   }
 
   get active(): boolean {

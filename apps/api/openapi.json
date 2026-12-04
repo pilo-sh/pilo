@@ -29976,6 +29976,18 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "trialDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -30003,6 +30015,7 @@
                           "currency",
                           "interval",
                           "intervalCount",
+                          "trialDays",
                           "active",
                           "metadata",
                           "createdAt"
@@ -30503,6 +30516,18 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "trialDays": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "active": {
                                   "type": "boolean"
                                 },
@@ -30530,6 +30555,7 @@
                                 "currency",
                                 "interval",
                                 "intervalCount",
+                                "trialDays",
                                 "active",
                                 "metadata",
                                 "createdAt"
@@ -30968,6 +30994,18 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "trialDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -30995,6 +31033,7 @@
                           "currency",
                           "interval",
                           "intervalCount",
+                          "trialDays",
                           "active",
                           "metadata",
                           "createdAt"
@@ -31520,6 +31559,18 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "trialDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -31547,6 +31598,7 @@
                           "currency",
                           "interval",
                           "intervalCount",
+                          "trialDays",
                           "active",
                           "metadata",
                           "createdAt"
@@ -32769,6 +32821,20 @@
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991
                   },
+                  "trialDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Days of free trial before the first paid period, recurring prices only; null: none. An organization gets one trial per product: a former subscriber starts paid. Changing it only affects later sales.",
+                    "example": 14
+                  },
                   "metadata": {
                     "type": "object",
                     "propertyNames": {
@@ -32849,6 +32915,18 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "trialDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "active": {
                       "type": "boolean"
                     },
@@ -32876,6 +32954,7 @@
                     "currency",
                     "interval",
                     "intervalCount",
+                    "trialDays",
                     "active",
                     "metadata",
                     "createdAt"
@@ -33077,6 +33156,20 @@
                     "description": "false: withdrawn; existing subscriptions keep it.",
                     "type": "boolean"
                   },
+                  "trialDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Days of free trial before the first paid period, recurring prices only; null: none. An organization gets one trial per product: a former subscriber starts paid. Changing it only affects later sales.",
+                    "example": 14
+                  },
                   "metadata": {
                     "type": "object",
                     "propertyNames": {
@@ -33152,6 +33245,18 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "trialDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "active": {
                       "type": "boolean"
                     },
@@ -33179,6 +33284,7 @@
                     "currency",
                     "interval",
                     "intervalCount",
+                    "trialDays",
                     "active",
                     "metadata",
                     "createdAt"
@@ -36066,6 +36172,18 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "trialDays": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "active": {
                                 "type": "boolean"
                               },
@@ -36093,6 +36211,7 @@
                               "currency",
                               "interval",
                               "intervalCount",
+                              "trialDays",
                               "active",
                               "metadata",
                               "createdAt"
@@ -36228,6 +36347,18 @@
                                         "minimum": -9007199254740991,
                                         "maximum": 9007199254740991
                                       },
+                                      "trialDays": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
                                       "active": {
                                         "type": "boolean"
                                       },
@@ -36255,6 +36386,7 @@
                                       "currency",
                                       "interval",
                                       "intervalCount",
+                                      "trialDays",
                                       "active",
                                       "metadata",
                                       "createdAt"
@@ -36537,6 +36669,18 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "trialDays": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "active": {
                                 "type": "boolean"
                               },
@@ -36564,6 +36708,7 @@
                               "currency",
                               "interval",
                               "intervalCount",
+                              "trialDays",
                               "active",
                               "metadata",
                               "createdAt"
@@ -36988,6 +37133,18 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "trialDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "active": {
                           "type": "boolean"
                         },
@@ -37015,6 +37172,7 @@
                         "currency",
                         "interval",
                         "intervalCount",
+                        "trialDays",
                         "active",
                         "metadata",
                         "createdAt"
@@ -37150,6 +37308,18 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "trialDays": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "active": {
                                   "type": "boolean"
                                 },
@@ -37177,6 +37347,7 @@
                                 "currency",
                                 "interval",
                                 "intervalCount",
+                                "trialDays",
                                 "active",
                                 "metadata",
                                 "createdAt"
@@ -37600,6 +37771,18 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "trialDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "active": {
                           "type": "boolean"
                         },
@@ -37627,6 +37810,7 @@
                         "currency",
                         "interval",
                         "intervalCount",
+                        "trialDays",
                         "active",
                         "metadata",
                         "createdAt"
@@ -37762,6 +37946,18 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "trialDays": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "active": {
                                   "type": "boolean"
                                 },
@@ -37789,6 +37985,7 @@
                                 "currency",
                                 "interval",
                                 "intervalCount",
+                                "trialDays",
                                 "active",
                                 "metadata",
                                 "createdAt"
@@ -38198,6 +38395,18 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "trialDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "active": {
                           "type": "boolean"
                         },
@@ -38225,6 +38434,7 @@
                         "currency",
                         "interval",
                         "intervalCount",
+                        "trialDays",
                         "active",
                         "metadata",
                         "createdAt"
@@ -38360,6 +38570,18 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "trialDays": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "active": {
                                   "type": "boolean"
                                 },
@@ -38387,6 +38609,7 @@
                                 "currency",
                                 "interval",
                                 "intervalCount",
+                                "trialDays",
                                 "active",
                                 "metadata",
                                 "createdAt"
@@ -38809,6 +39032,18 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "trialDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "active": {
                           "type": "boolean"
                         },
@@ -38836,6 +39071,7 @@
                         "currency",
                         "interval",
                         "intervalCount",
+                        "trialDays",
                         "active",
                         "metadata",
                         "createdAt"
@@ -39170,6 +39406,18 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "trialDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "active": {
                           "type": "boolean"
                         },
@@ -39197,6 +39445,7 @@
                         "currency",
                         "interval",
                         "intervalCount",
+                        "trialDays",
                         "active",
                         "metadata",
                         "createdAt"
@@ -39582,6 +39831,18 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "trialDays": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "active": {
                                 "type": "boolean"
                               },
@@ -39609,6 +39870,7 @@
                               "currency",
                               "interval",
                               "intervalCount",
+                              "trialDays",
                               "active",
                               "metadata",
                               "createdAt"
@@ -39736,6 +39998,18 @@
                                         "minimum": -9007199254740991,
                                         "maximum": 9007199254740991
                                       },
+                                      "trialDays": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
                                       "active": {
                                         "type": "boolean"
                                       },
@@ -39763,6 +40037,7 @@
                                       "currency",
                                       "interval",
                                       "intervalCount",
+                                      "trialDays",
                                       "active",
                                       "metadata",
                                       "createdAt"
@@ -40336,6 +40611,18 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "trialDays": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "active": {
                                 "type": "boolean"
                               },
@@ -40363,6 +40650,7 @@
                               "currency",
                               "interval",
                               "intervalCount",
+                              "trialDays",
                               "active",
                               "metadata",
                               "createdAt"
@@ -40915,6 +41203,18 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "trialDays": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "active": {
                                   "type": "boolean"
                                 },
@@ -40942,6 +41242,7 @@
                                 "currency",
                                 "interval",
                                 "intervalCount",
+                                "trialDays",
                                 "active",
                                 "metadata",
                                 "createdAt"
@@ -41428,6 +41729,18 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "trialDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -41455,6 +41768,7 @@
                           "currency",
                           "interval",
                           "intervalCount",
+                          "trialDays",
                           "active",
                           "metadata",
                           "createdAt"
@@ -42007,6 +42321,18 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "trialDays": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "active": {
                                 "type": "boolean"
                               },
@@ -42034,6 +42360,7 @@
                               "currency",
                               "interval",
                               "intervalCount",
+                              "trialDays",
                               "active",
                               "metadata",
                               "createdAt"
@@ -42169,6 +42496,18 @@
                                         "minimum": -9007199254740991,
                                         "maximum": 9007199254740991
                                       },
+                                      "trialDays": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
                                       "active": {
                                         "type": "boolean"
                                       },
@@ -42196,6 +42535,7 @@
                                       "currency",
                                       "interval",
                                       "intervalCount",
+                                      "trialDays",
                                       "active",
                                       "metadata",
                                       "createdAt"
@@ -42528,6 +42868,18 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "trialDays": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "active": {
                                 "type": "boolean"
                               },
@@ -42555,6 +42907,7 @@
                               "currency",
                               "interval",
                               "intervalCount",
+                              "trialDays",
                               "active",
                               "metadata",
                               "createdAt"

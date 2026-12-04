@@ -1,0 +1,1 @@
+ALTER TABLE "catalog_prices" ADD COLUMN "trial_days" integer;
