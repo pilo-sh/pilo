@@ -1,24 +1,35 @@
-import { Controller, Get, Inject, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Controller, Get, Header, Inject, Query } from '@nestjs/common';
+import { ApiOperation, ApiProduces, ApiResponse } from '@nestjs/swagger';
 import {
   ADMIN_AREAS,
   AdminRoute,
   ApiErrorResponses,
+  CSV_CONTENT_TYPE,
   ZodValidationPipe,
   ApiQueryParams,
 } from '@pilo/http';
 import { ListSalesPurchases } from '../../application/list-sales-purchases.js';
 import { ListSalesSubscriptions } from '../../application/list-sales-subscriptions.js';
-import { toSalesPurchaseListResponse, toSalesSubscriptionListResponse } from './catalog.mapper.js';
+import {
+  toCatalogHttpError,
+  toSalesPurchaseListResponse,
+  toSalesPurchasesCsv,
+  toSalesSubscriptionListResponse,
+  toSalesSubscriptionsCsv,
+} from './catalog.mapper.js';
 import {
   SALES_PURCHASE_LIST_RESPONSE_OPENAPI,
   SALES_SUBSCRIPTION_LIST_RESPONSE_OPENAPI,
+  salesPurchaseExportQuerySchema,
   salesPurchaseQuerySchema,
+  salesSubscriptionExportQuerySchema,
   salesSubscriptionQuerySchema,
 } from './catalog.schemas.js';
 import type {
+  SalesPurchaseExportQuery,
   SalesPurchaseListResponse,
   SalesPurchaseQuery,
+  SalesSubscriptionExportQuery,
   SalesSubscriptionListResponse,
   SalesSubscriptionQuery,
 } from './catalog.types.js';
@@ -57,6 +68,37 @@ export class SalesAdminController {
     );
   }
 
+  @Get('subscriptions/export')
+  @Header('Content-Type', CSV_CONTENT_TYPE)
+  @Header('Content-Disposition', 'attachment; filename="subscriptions.csv"')
+  @ApiOperation({
+    summary: 'Export the subscriptions the filters keep, as CSV',
+    description:
+      'The filters of the list, without paging: every row, newest first. 422 SALES_EXPORT_TOO_LARGE beyond 10 000 rows (narrow the dates). Text that a spreadsheet would run as a formula is prefixed with an apostrophe.',
+  })
+  @ApiQueryParams(salesSubscriptionExportQuerySchema)
+  @ApiProduces('text/csv')
+  @ApiResponse({ status: 200, schema: { type: 'string' } })
+  @ApiErrorResponses(400, 401, 422)
+  async exportSubscriptions(
+    @Query(new ZodValidationPipe(salesSubscriptionExportQuerySchema))
+    query: SalesSubscriptionExportQuery,
+  ): Promise<string> {
+    try {
+      return toSalesSubscriptionsCsv(
+        await this.listSubscriptions.export({
+          status: query.status,
+          productKey: query.product,
+          query: query.q,
+          from: query.from,
+          to: query.to,
+        }),
+      );
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
+  }
+
   @Get('purchases')
   @ApiOperation({
     summary: 'List every purchase of the instance, newest first, with counts per status',
@@ -80,5 +122,35 @@ export class SalesAdminController {
         limit: query.limit,
       }),
     );
+  }
+
+  @Get('purchases/export')
+  @Header('Content-Type', CSV_CONTENT_TYPE)
+  @Header('Content-Disposition', 'attachment; filename="purchases.csv"')
+  @ApiOperation({
+    summary: 'Export the purchases the filters keep, as CSV',
+    description:
+      'The filters of the list, without paging: every row, newest first. 422 SALES_EXPORT_TOO_LARGE beyond 10 000 rows (narrow the dates). Text that a spreadsheet would run as a formula is prefixed with an apostrophe.',
+  })
+  @ApiQueryParams(salesPurchaseExportQuerySchema)
+  @ApiProduces('text/csv')
+  @ApiResponse({ status: 200, schema: { type: 'string' } })
+  @ApiErrorResponses(400, 401, 422)
+  async exportPurchases(
+    @Query(new ZodValidationPipe(salesPurchaseExportQuerySchema)) query: SalesPurchaseExportQuery,
+  ): Promise<string> {
+    try {
+      return toSalesPurchasesCsv(
+        await this.listPurchases.export({
+          status: query.status,
+          productKey: query.product,
+          query: query.q,
+          from: query.from,
+          to: query.to,
+        }),
+      );
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
   }
 }

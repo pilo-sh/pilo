@@ -27,6 +27,7 @@ import type {
   analyticsQuerySchema,
   analyticsResponseSchema,
   salesCheckoutListResponseSchema,
+  salesCheckoutExportQuerySchema,
   salesCheckoutQuerySchema,
   webhookEventResponseSchema,
   webhookEventsQuerySchema,
@@ -49,6 +50,7 @@ export type BillingSubscriptionResponse = z.infer<typeof billingSubscriptionResp
 export type ChangeSubscriptionBody = z.output<typeof changeSubscriptionSchema>;
 export type BillingPortalResponse = z.infer<typeof billingPortalResponseSchema>;
 export type SalesCheckoutQuery = z.infer<typeof salesCheckoutQuerySchema>;
+export type SalesCheckoutExportQuery = z.infer<typeof salesCheckoutExportQuerySchema>;
 export type SalesCheckoutListResponse = z.infer<typeof salesCheckoutListResponseSchema>;
 export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
 export type AnalyticsResponse = z.infer<typeof analyticsResponseSchema>;

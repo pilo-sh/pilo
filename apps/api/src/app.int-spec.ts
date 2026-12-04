@@ -5120,6 +5120,46 @@ describe('Platform API', () => {
       await http().get('/v1/admin/sales/checkouts?status=OPEN').set(admin).expect(400);
       await http().get('/v1/admin/sales/checkouts?cursor=pur_x').set(admin).expect(400);
       await http().get('/v1/admin/sales/checkouts').set(z.owner.as()).expect(401);
+
+      // The CSV exports (#217): the list's filters, every row, a file a spreadsheet opens.
+      const csv = await http()
+        .get('/v1/admin/sales/checkouts/export')
+        .query({ q: z.organizationId, from: '2026-01-01' })
+        .set(admin)
+        .expect(200);
+      expect(csv.headers['content-type']).toBe('text/csv; charset=utf-8');
+      expect(csv.headers['content-disposition']).toBe('attachment; filename="checkouts.csv"');
+      const lines = csv.text.split('\r\n');
+      expect(lines[0]).toMatch(/^\uFEFFid,organizationId,organizationName,ownerEmail,status,/);
+      expect(lines).toHaveLength(3);
+      expect(lines[1]).toContain(`${created.body.id},${z.organizationId},Ines,`);
+      expect(lines[1]).toContain(',PAID,payment,5 000 credits,');
+      expect(lines[1]).toContain(',cs_test_1,pi_test_1,');
+      expect(csv.text).not.toContain('https://');
+      const purchases = await http()
+        .get('/v1/admin/sales/purchases/export')
+        .query({ q: z.organizationId })
+        .set(admin)
+        .expect(200);
+      expect(purchases.headers['content-disposition']).toBe('attachment; filename="purchases.csv"');
+      expect(purchases.text.split('\r\n')[1]).toMatch(
+        new RegExp(`^pur_\\w+,${z.organizationId},Ines,.*,completed,BILLING,`),
+      );
+      const subscriptionsCsv = await http()
+        .get('/v1/admin/sales/subscriptions/export')
+        .query({ q: z.organizationId })
+        .set(admin)
+        .expect(200);
+      expect(subscriptionsCsv.text.split('\r\n')).toEqual([
+        expect.stringMatching(/^\uFEFFid,organizationId,.*,discountEndsAt$/),
+        '',
+      ]);
+      await http()
+        .get('/v1/admin/sales/purchases/export?from=2026-02-01&to=2026-01-01')
+        .set(admin)
+        .expect(400);
+      await http().get('/v1/admin/sales/checkouts/export?limit=5').set(admin).expect(400);
+      await http().get('/v1/admin/sales/subscriptions/export').set(z.owner.as()).expect(401);
     });
 
     it('applies a promotion code through a coupon Platform creates, and counts it once paid (ADR-017)', async () => {

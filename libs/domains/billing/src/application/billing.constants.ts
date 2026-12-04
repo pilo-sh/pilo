@@ -58,6 +58,8 @@ export const BILLING_CUSTOMER_DIRECTORY = Symbol('BILLING_CUSTOMER_DIRECTORY');
 // The admin's Sales list of checkouts: page size, and how many organizations a search names at
 // most (a broader one is refined by the admin), like the catalog's Sales lists.
 export const SALES_CHECKOUT_LIST_LIMITS = { default: 50, max: 100 } as const;
+// A Sales export holds at most this many rows (#217): narrow the dates beyond.
+export const SALES_EXPORT_MAX_ROWS = 10_000;
 export const SALES_ORGANIZATION_SEARCH_LIMIT = 100;
 export const SALES_STORE = Symbol('SALES_STORE');
 export const REVENUE_READER = Symbol('REVENUE_READER');

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { SalesExportTooLargeError } from '../domain/errors.js';
+import { SALES_EXPORT_MAX_ROWS } from './billing.constants.js';
 import type { CheckoutState, CheckoutStatus } from '../domain/billing.types.js';
 import { ListSalesCheckouts } from './list-sales-checkouts.js';
 import { FakeCustomerDirectory, InMemorySales } from './testing.js';
@@ -97,6 +99,27 @@ describe('ListSalesCheckouts', () => {
     });
     expect(page.items.map((item) => item.checkout.toState().id)).toEqual(['chk_3', 'chk_2']);
     expect(page.counts).toEqual({ pending: 0, paid: 0, failed: 1, expired: 1 });
+  });
+
+  it('exports every checkout the filters keep, without paging (#217)', async () => {
+    const list = setup();
+    const all = await list.export({ query: 'acme' });
+    expect(all.map((item) => item.checkout.toState().id)).toEqual(['chk_4', 'chk_3', 'chk_1']);
+    expect(all[0]?.organization.name).toBe('Acme');
+    const dated = await list.export({ status: 'EXPIRED', to: new Date('2026-12-03T00:00:00Z') });
+    expect(dated.map((item) => item.checkout.toState().id)).toEqual(['chk_2']);
+  });
+
+  it('refuses an export beyond its row cap rather than cutting it short (#217)', async () => {
+    const sales = new InMemorySales();
+    for (let index = 0; index <= SALES_EXPORT_MAX_ROWS; index += 1) {
+      const id = `chk_${String(index).padStart(6, '0')}`;
+      sales.checkouts.set(id, checkout(id, 'org_acme', 'PAID'));
+    }
+    const list = new ListSalesCheckouts(sales, new FakeCustomerDirectory());
+    await expect(list.export({})).rejects.toBeInstanceOf(SalesExportTooLargeError);
+    sales.checkouts.delete('chk_000000');
+    await expect(list.export({})).resolves.toHaveLength(SALES_EXPORT_MAX_ROWS);
   });
 
   it('finds nothing when the search names no organization', async () => {

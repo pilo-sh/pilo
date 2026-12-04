@@ -346,34 +346,42 @@ export const BILLING_SUBSCRIPTION_OPENAPI = toOpenApiSchema(billingSubscriptionR
 export const BILLING_SUBSCRIPTION_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(billingSubscriptionResponseSchema) }),
 );
-export const salesCheckoutQuerySchema = z
-  .strictObject({
-    status: z.enum(CHECKOUT_STATUSES).optional(),
-    from: dateQueryParam('Created at or after this date or instant.').optional(),
-    to: dateQueryParam(
-      'Created before this date or instant (2026-12-01: up to November 30 included).',
-    ).optional(),
-    q: z.string().trim().min(1).max(254).optional().meta({
-      description:
-        'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
-      example: 'acme',
-    }),
-    cursor: z
-      .string()
-      .refine(
-        (value) => value.startsWith(`${CHECKOUT_ID_PREFIX}_`) && ID_PATTERN.test(value),
-        'Expected a checkout id.',
-      )
-      .optional()
-      .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
-    limit: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(SALES_CHECKOUT_LIST_LIMITS.max)
-      .optional()
-      .meta({ description: `Default ${SALES_CHECKOUT_LIST_LIMITS.default}.` }),
-  })
+const salesCheckoutQueryObject = z.strictObject({
+  status: z.enum(CHECKOUT_STATUSES).optional(),
+  from: dateQueryParam('Created at or after this date or instant.').optional(),
+  to: dateQueryParam(
+    'Created before this date or instant (2026-12-01: up to November 30 included).',
+  ).optional(),
+  q: z.string().trim().min(1).max(254).optional().meta({
+    description:
+      'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
+    example: 'acme',
+  }),
+  cursor: z
+    .string()
+    .refine(
+      (value) => value.startsWith(`${CHECKOUT_ID_PREFIX}_`) && ID_PATTERN.test(value),
+      'Expected a checkout id.',
+    )
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(SALES_CHECKOUT_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${SALES_CHECKOUT_LIST_LIMITS.default}.` }),
+});
+
+export const salesCheckoutQuerySchema = salesCheckoutQueryObject.refine(isOrderedRange, {
+  message: 'from must be before to',
+  path: ['to'],
+});
+
+// The same filters, without paging: an export holds every row they keep (#217).
+export const salesCheckoutExportQuerySchema = salesCheckoutQueryObject
+  .omit({ cursor: true, limit: true })
   .refine(isOrderedRange, { message: 'from must be before to', path: ['to'] });
 
 export const salesCheckoutResponseSchema = checkoutResponseSchema

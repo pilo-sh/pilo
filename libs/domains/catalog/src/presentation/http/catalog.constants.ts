@@ -21,7 +21,54 @@ export const CATALOG_ERROR_CODES = {
   marketKeyTaken: 'MARKET_KEY_TAKEN',
   priceCadenceTaken: 'PRICE_CADENCE_TAKEN',
   translationNotFound: 'TRANSLATION_NOT_FOUND',
+  salesExportTooLarge: 'SALES_EXPORT_TOO_LARGE',
 } as const;
+
+// The columns of the Sales CSV exports (#217), in order.
+export const SALES_SUBSCRIPTION_CSV_COLUMNS = [
+  'id',
+  'organizationId',
+  'organizationName',
+  'ownerEmail',
+  'product',
+  'productName',
+  'status',
+  'management',
+  'priceId',
+  'amount',
+  'currency',
+  'interval',
+  'intervalCount',
+  'quantity',
+  'startedAt',
+  'currentPeriodStart',
+  'currentPeriodEnd',
+  'renewsAt',
+  'trialEndsAt',
+  'canceledAt',
+  'endsAt',
+  'graceEndsAt',
+  'promotionCode',
+  'discountPercentOff',
+  'discountAmountOff',
+  'discountEndsAt',
+] as const;
+export const SALES_PURCHASE_CSV_COLUMNS = [
+  'id',
+  'organizationId',
+  'organizationName',
+  'ownerEmail',
+  'product',
+  'productName',
+  'status',
+  'management',
+  'priceId',
+  'amount',
+  'currency',
+  'quantity',
+  'purchasedAt',
+  'refundedAt',
+] as const;
 
 export const ORGANIZATION_ID_PREFIX = 'org';
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';

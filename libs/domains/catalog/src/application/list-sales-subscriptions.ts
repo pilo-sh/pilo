@@ -1,6 +1,9 @@
 import { DAY_IN_MS } from '../domain/catalog.constants.js';
+import { SalesExportTooLargeError } from '../domain/errors.js';
+import type { Subscription } from '../domain/subscription.js';
 import { CatalogReader } from './catalog-reader.js';
 import {
+  SALES_EXPORT_MAX_ROWS,
   SALES_LIST_LIMITS,
   SALES_ORGANIZATION_SEARCH_LIMIT,
   SALES_RECENT_DAYS,
@@ -13,14 +16,16 @@ import type {
   ListSalesSubscriptionsInput,
   PaymentHealth,
   SalesSubscriptionPage,
+  SalesSubscriptionView,
   SubscriptionDiscounts,
   SubscriptionSalesFilter,
 } from './catalog.types.js';
 import type { CommerceEngine } from './commerce-engine.js';
 
 // Admin: every subscription of the instance, newest first, a page at a time, with counts per
-// status for the same product and search. Past due and discounts come from billing, organization
-// names from the organizations domain (apps/api bridges).
+// status for the same product and search, or all of them at once for an export (#217). Past due
+// and discounts come from billing, organization names from the organizations domain (apps/api
+// bridges).
 export class ListSalesSubscriptions {
   constructor(
     private readonly store: CommerceStore,
@@ -35,6 +40,60 @@ export class ListSalesSubscriptions {
   async execute(input: ListSalesSubscriptionsInput): Promise<SalesSubscriptionPage> {
     const now = this.clock();
     const limit = Math.min(input.limit ?? SALES_LIST_LIMITS.default, SALES_LIST_LIMITS.max);
+    const scoped = await this.filter(input, now);
+    if (!scoped) {
+      return {
+        items: [],
+        next: null,
+        counts: { trialing: 0, active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 },
+      };
+    }
+    const [subscriptions, counts] = await Promise.all([
+      this.store.salesSubscriptions({
+        ...scoped.filter,
+        status: input.status,
+        before: input.before,
+        limit: limit + 1,
+      }),
+      this.store.salesSubscriptionCounts(
+        scoped.filter,
+        new Date(now.getTime() - SALES_RECENT_DAYS * DAY_IN_MS),
+      ),
+    ]);
+    const page = subscriptions.slice(0, limit);
+    return {
+      items: await this.views(page, scoped.pastDue, now),
+      next: subscriptions.length > limit ? (page.at(-1)?.id ?? null) : null,
+      counts,
+    };
+  }
+
+  // Every subscription the filters keep, newest first; refused beyond SALES_EXPORT_MAX_ROWS
+  // rather than cut short.
+  async export(
+    input: Omit<ListSalesSubscriptionsInput, 'before' | 'limit'>,
+  ): Promise<SalesSubscriptionView[]> {
+    const now = this.clock();
+    const scoped = await this.filter(input, now);
+    if (!scoped) {
+      return [];
+    }
+    const subscriptions = await this.store.salesSubscriptions({
+      ...scoped.filter,
+      status: input.status,
+      limit: SALES_EXPORT_MAX_ROWS + 1,
+    });
+    if (subscriptions.length > SALES_EXPORT_MAX_ROWS) {
+      throw new SalesExportTooLargeError(SALES_EXPORT_MAX_ROWS);
+    }
+    return this.views(subscriptions, scoped.pastDue, now);
+  }
+
+  // The filter of the input; null when it names an unknown product.
+  private async filter(
+    input: ListSalesSubscriptionsInput,
+    now: Date,
+  ): Promise<{ filter: SubscriptionSalesFilter; pastDue: Map<string, Date | null> } | null> {
     const pastDue = new Map(
       (await this.payments.pastDue()).map((entry) => [entry.subscriptionId, entry.graceEndsAt]),
     );
@@ -47,7 +106,7 @@ export class ListSalesSubscriptions {
     if (input.productKey) {
       const product = await this.lookups.products.findByKey(input.productKey);
       if (!product) {
-        return this.empty();
+        return null;
       }
       filter.productId = product.id;
     }
@@ -55,33 +114,28 @@ export class ListSalesSubscriptions {
     if (query) {
       filter.organizationIds = await this.customers.search(query, SALES_ORGANIZATION_SEARCH_LIMIT);
     }
-    const [subscriptions, counts] = await Promise.all([
-      this.store.salesSubscriptions({
-        ...filter,
-        status: input.status,
-        before: input.before,
-        limit: limit + 1,
-      }),
-      this.store.salesSubscriptionCounts(
-        filter,
-        new Date(now.getTime() - SALES_RECENT_DAYS * DAY_IN_MS),
-      ),
-    ]);
-    const page = subscriptions.slice(0, limit);
+    return { filter, pastDue };
+  }
+
+  private async views(
+    subscriptions: Subscription[],
+    pastDue: Map<string, Date | null>,
+    now: Date,
+  ): Promise<SalesSubscriptionView[]> {
     const labels = new Map(
-      (await this.customers.labels(page.map((one) => one.organizationId))).map((label) => [
+      (await this.customers.labels(subscriptions.map((one) => one.organizationId))).map((label) => [
         label.id,
         label,
       ]),
     );
     const discounts = new Map(
-      (await this.discounts.discountsOf(page.map((one) => one.id))).map(
+      (await this.discounts.discountsOf(subscriptions.map((one) => one.id))).map(
         ({ subscriptionId, mrr: _mrr, ...discount }) => [subscriptionId, discount],
       ),
     );
     const reader = new CatalogReader(this.lookups);
-    const items = await Promise.all(
-      page.map(async (subscription) => {
+    return Promise.all(
+      subscriptions.map(async (subscription) => {
         const ended =
           !subscription.isLive || (subscription.endsAt !== null && subscription.endsAt <= now);
         const status = ended
@@ -110,18 +164,5 @@ export class ListSalesSubscriptions {
         } as const;
       }),
     );
-    return {
-      items,
-      next: subscriptions.length > limit ? (page.at(-1)?.id ?? null) : null,
-      counts,
-    };
-  }
-
-  private empty(): SalesSubscriptionPage {
-    return {
-      items: [],
-      next: null,
-      counts: { trialing: 0, active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 },
-    };
   }
 }

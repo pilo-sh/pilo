@@ -1177,6 +1177,18 @@ describe('ListSalesSubscriptions', () => {
     expect(later.items).toEqual([]);
     expect(later.counts).toMatchObject({ active: 0, ending: 0, past_due: 0, ended: 0 });
   });
+
+  it('exports every subscription the filters keep, without paging (#217)', async () => {
+    const context = setup();
+    await fourSubscriptions(context);
+    const page = await context.sales.execute({});
+    const all = await context.sales.export({});
+    expect(all.map((item) => [item.subscription.id, item.status])).toEqual(
+      page.items.map((item) => [item.subscription.id, item.status]),
+    );
+    expect(await context.sales.export({ productKey: 'UNKNOWN' })).toEqual([]);
+    expect(await context.sales.export({ from: new Date('2026-01-13T00:00:00Z') })).toEqual([]);
+  });
 });
 
 // org_a bought in the console then was refunded, org_b paid through billing, and org_c bought
@@ -1280,6 +1292,18 @@ describe('ListSalesPurchases', () => {
     expect(late.counts).toMatchObject({ completed: 1, refunded: 0 });
     const early = await context.salesPurchases.execute({ to: february });
     expect(early.items.map((item) => item.organization.id).toSorted()).toEqual(['org_a', 'org_b']);
+  });
+
+  it('exports every purchase the filters keep, without paging (#217)', async () => {
+    const context = setup();
+    await threePurchases(context);
+    const all = await context.salesPurchases.export({});
+    expect(all.map((item) => item.organization.id).toSorted()).toEqual(['org_a', 'org_b', 'org_c']);
+    const refunded = await context.salesPurchases.export({ status: 'refunded', query: 'acme' });
+    expect(refunded.map((item) => [item.organization.name, item.management])).toEqual([
+      ['Acme Studio', 'AUTONOMOUS'],
+    ]);
+    expect(await context.salesPurchases.export({ productKey: 'UNKNOWN' })).toEqual([]);
   });
 });
 

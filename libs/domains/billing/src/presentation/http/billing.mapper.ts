@@ -1,5 +1,5 @@
 import { discountApplies } from '../../domain/revenue.js';
-import { HttpError } from '@pilo/http';
+import { HttpError, toCsv } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import type { BillingSubscription } from '../../domain/billing-subscription.js';
 import type { Checkout } from '../../domain/checkout.js';
@@ -9,6 +9,7 @@ import type {
   RetiredProviderConfiguration,
   Analytics,
   SalesCheckoutPage,
+  SalesCheckoutView,
   DiscountView,
   PromotionCodeView,
   CheckoutLinkView,
@@ -20,6 +21,7 @@ import {
   BillingInvalidError,
   CheckoutNotFoundError,
   NotPayableError,
+  SalesExportTooLargeError,
   ChangeNotAllowedError,
   OrganizationNotFoundError,
   PermissionDeniedError,
@@ -56,7 +58,11 @@ import {
 } from '../../domain/errors.js';
 import type { PriceMapping } from '../../domain/price-mapping.js';
 import type { WebhookEvent } from '../../domain/webhook-event.js';
-import { BILLING_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './billing.constants.js';
+import {
+  BILLING_ERROR_CODES,
+  ORGANIZATION_ID_PREFIX,
+  SALES_CHECKOUT_CSV_COLUMNS,
+} from './billing.constants.js';
 import type {
   BillingSettingsResponse,
   BillingSubscriptionResponse,
@@ -140,6 +146,39 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
   };
 }
 
+// The Sales checkouts as a CSV file (#217): one row per checkout, in the list's order. The
+// payment URL never leaves the API.
+export function toSalesCheckoutsCsv(views: SalesCheckoutView[]): string {
+  return toCsv(
+    SALES_CHECKOUT_CSV_COLUMNS,
+    views.map(({ checkout, organization }) => {
+      const state = checkout.toState();
+      return [
+        state.id,
+        organization.id,
+        organization.name,
+        organization.ownerEmail,
+        state.status,
+        state.mode,
+        state.productName,
+        state.catalogPriceId,
+        state.interval,
+        state.intervalCount,
+        state.quantity,
+        state.amount,
+        state.currency,
+        state.promotionCode,
+        state.discountAmount,
+        state.trialDays,
+        state.externalSessionId,
+        state.externalPaymentId,
+        state.createdAt.toISOString(),
+        state.updatedAt.toISOString(),
+      ];
+    }),
+  );
+}
+
 export function toSalesCheckoutListResponse(page: SalesCheckoutPage): SalesCheckoutListResponse {
   return {
     items: page.items.map(({ checkout, organization }) => {
@@ -206,6 +245,11 @@ export function assertOrganizationId(id: string): void {
 }
 
 export function toBillingHttpError(error: unknown): unknown {
+  if (error instanceof SalesExportTooLargeError) {
+    return new HttpError(422, BILLING_ERROR_CODES.salesExportTooLarge, error.message, {
+      details: { max: error.max },
+    });
+  }
   if (error instanceof ChangeNotAllowedError) {
     return new HttpError(422, BILLING_ERROR_CODES.changeNotAllowed, error.message, {
       details: { reason: error.reason },

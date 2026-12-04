@@ -18,6 +18,8 @@ export const CATALOG_SUBSCRIPTION_DISCOUNTS = Symbol('CATALOG_SUBSCRIPTION_DISCO
 
 // The admin's Sales lists.
 export const SALES_LIST_LIMITS = { default: 50, max: 100 } as const;
+// A Sales export holds at most this many rows (#217): narrow the dates beyond.
+export const SALES_EXPORT_MAX_ROWS = 10_000;
 // A search names at most this many organizations; a broader one is refined by the admin.
 export const SALES_ORGANIZATION_SEARCH_LIMIT = 100;
 // « Ended » stat of the Sales list: ended within these last days.
