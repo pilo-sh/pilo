@@ -3,7 +3,7 @@ import { assertCadenceFree } from './price-cadence.js';
 import type { Metadata } from '../domain/catalog.types.js';
 import type { Clock, MarketRepository, PriceRepository, PriceView } from './catalog.types.js';
 
-// Prices are immutable: only their availability and their metadata change.
+// Prices are immutable: only their availability, their metadata and their trial change.
 export class UpdatePrice {
   constructor(
     private readonly prices: PriceRepository,
@@ -14,6 +14,7 @@ export class UpdatePrice {
   async execute(input: {
     priceId: string;
     active?: boolean;
+    trialDays?: number | null;
     metadata?: Metadata;
   }): Promise<PriceView> {
     const price = await this.prices.findById(input.priceId);
@@ -26,6 +27,9 @@ export class UpdatePrice {
     }
     if (input.active !== undefined) {
       price.setActive(input.active, now);
+    }
+    if (input.trialDays !== undefined) {
+      price.setTrialDays(input.trialDays, now);
     }
     if (input.metadata !== undefined) {
       price.setMetadata(input.metadata, now);

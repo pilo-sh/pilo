@@ -3548,17 +3548,31 @@ describe('Platform API', () => {
       const retagged = await http()
         .patch(`/v1/admin/catalog/prices/${monthly.id}`)
         .set(admin)
-        .send({ metadata: { badge: 'best value' } })
+        .send({ metadata: { badge: 'best value' }, trialDays: 14 })
         .expect(200);
-      expect(retagged.body).toMatchObject({ active: true, metadata: { badge: 'best value' } });
+      expect(retagged.body).toMatchObject({
+        active: true,
+        trialDays: 14,
+        metadata: { badge: 'best value' },
+      });
+      // A trial of more than a year is refused (#240).
+      await http()
+        .patch(`/v1/admin/catalog/prices/${monthly.id}`)
+        .set(admin)
+        .send({ trialDays: 400 })
+        .expect(400);
       const read = await http()
         .get('/v1/catalog/products/invoice-stock?market=FR')
         .set(runtime())
         .expect(200);
       expect(read.body.metadata).toEqual({ icon: 'rocket', 'cms.id': '4821' });
       expect(read.body.prices).toEqual([
-        expect.objectContaining({ id: monthly.id, metadata: { badge: 'best value' } }),
-        expect.objectContaining({ interval: 'year', metadata: {} }),
+        expect.objectContaining({
+          id: monthly.id,
+          trialDays: 14,
+          metadata: { badge: 'best value' },
+        }),
+        expect.objectContaining({ interval: 'year', trialDays: null, metadata: {} }),
       ]);
     });
   });

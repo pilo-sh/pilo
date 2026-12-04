@@ -114,6 +114,7 @@ function setup() {
   );
   return {
     products,
+    prices,
     store,
     travel: (days: number) => {
       now = new Date(now.getTime() + days * DAY);
@@ -716,6 +717,31 @@ describe('sales confirmed by billing', () => {
     product.change({ visibility: 'PUBLIC' }, new Date());
     await context.products.save(product);
     expect((await context.browse.list({})).map((entry) => entry.product.key)).toContain('VIP');
+  });
+
+  it('offers the trial of the price once per organization and product (#240)', async () => {
+    const context = setup();
+    const trial = await productIn(context, 'TRIAL', null);
+    const plan = (await context.prices.findById(trial.id))!;
+    plan.setTrialDays(14, new Date());
+    await context.prices.save(plan);
+    const sale = () => context.prepareSale.execute({ organizationId: 'org_x', priceId: trial.id });
+    await expect(sale()).resolves.toMatchObject({ sellable: true, trialDays: 14 });
+
+    const taken = await context.subscribe.execute({
+      organizationId: 'org_x',
+      productKey: 'TRIAL',
+      priceId: trial.id,
+    });
+    await context.cancel.execute({
+      subscriptionId: taken.subscription.id,
+      effective: 'IMMEDIATE',
+    });
+    // A former subscriber starts paid; another organization still gets the trial.
+    await expect(sale()).resolves.toMatchObject({ sellable: true, trialDays: null });
+    await expect(
+      context.prepareSale.execute({ organizationId: 'org_y', priceId: trial.id }),
+    ).resolves.toMatchObject({ sellable: true, trialDays: 14 });
   });
 
   it('records a paid sale once per reference, at the revision that was sold', async () => {

@@ -24,6 +24,8 @@ export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 // Amounts in minor units (2900 = 29.00).
 export const PRICE_AMOUNT_MAX = 100_000_000_00;
 export const INTERVAL_COUNT_MAX = 12;
+// A free trial lasts at most a year.
+export const TRIAL_DAYS_MAX = 365;
 
 export const ENTITLEMENT_TYPES = ['boolean', 'limit'] as const;
 export const ENTITLEMENT_MODES = ['SET', 'INCREMENT'] as const;

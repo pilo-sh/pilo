@@ -46,6 +46,7 @@ export class PrepareBillingSale {
       return { sellable: false, reason: 'PRIVATE' };
     }
     const now = this.deps.clock?.() ?? new Date();
+    let trialDays = price.trialDays;
     try {
       await store.forOrganization(input.organizationId, async (commerce) => {
         const reader = engine.reader(commerce);
@@ -56,6 +57,15 @@ export class PrepareBillingSale {
             ? await engine.replaceableDefault(commerce, reader, product)
             : null;
         await engine.assertGroupAvailable(commerce, reader, product, replaceable?.id);
+        // One trial per organization and product: a former subscriber starts paid.
+        if (
+          trialDays !== null &&
+          (await commerce.subscriptions()).some(
+            (subscription) => subscription.productId === product.id,
+          )
+        ) {
+          trialDays = null;
+        }
       });
     } catch (error) {
       if (error instanceof GroupAlreadyActiveError) {
@@ -75,6 +85,7 @@ export class PrepareBillingSale {
       currency: state.currency,
       interval: state.interval,
       intervalCount: state.intervalCount,
+      trialDays,
     };
   }
 }

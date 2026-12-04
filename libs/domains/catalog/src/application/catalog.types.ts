@@ -354,6 +354,7 @@ export interface AddPriceInput {
   currency: string;
   interval?: PriceInterval | null;
   intervalCount?: number;
+  trialDays?: number | null;
   metadata?: Metadata;
 }
 
@@ -447,6 +448,7 @@ export interface OfferDescription {
   currency: string;
   interval: PriceInterval | null;
   intervalCount: number;
+  trialDays: number | null;
   // The product and the price are active.
   available: boolean;
 }
@@ -465,6 +467,9 @@ export type BillingSale =
       currency: string;
       interval: PriceInterval | null;
       intervalCount: number;
+      // The trial this organization gets: null when the price has none, or when it already had
+      // a subscription to the product (one trial per organization and product).
+      trialDays: number | null;
     }
   | {
       sellable: false;

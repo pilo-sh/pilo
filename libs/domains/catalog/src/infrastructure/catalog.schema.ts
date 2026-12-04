@@ -153,6 +153,7 @@ export const catalogPrices = pgTable(
     currency: text('currency').notNull(),
     interval: text('interval'),
     intervalCount: integer('interval_count').notNull(),
+    trialDays: integer('trial_days'),
     active: boolean('active').notNull(),
     metadata: jsonb('metadata').$type<Metadata>().notNull().default({}),
     ...timestamps,
