@@ -41,8 +41,11 @@ export function SalesSubscriptionsPage() {
     : undefined;
   const filtered = status !== 'all' || product !== '' || q !== '';
 
-  // « Renews 14 Dec », « Grace ends 5 Dec », « Ends 1 Dec », « Ended 3 Nov ».
+  // « Trial until 18 Dec », « Renews 14 Dec », « Grace ends 5 Dec », « Ends 1 Dec », « Ended 3 Nov ».
   const horizon = (one: SalesSubscription): string => {
+    if (one.status === 'trialing' && one.trialEndsAt) {
+      return t('sales.subscriptions.trialUntil', { date: shortDay(locale, one.trialEndsAt) });
+    }
     if (one.status === 'past_due' && one.graceEndsAt) {
       return t('sales.subscriptions.graceEnds', { date: shortDay(locale, one.graceEndsAt) });
     }

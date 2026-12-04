@@ -113,6 +113,7 @@ export const METRIC_IDS: readonly MetricId[] = [
   'newSubscriptions',
   'churnRate',
   'checkoutConversion',
+  'trialConversion',
 ];
 
 // The KPIs drawn as chart cards (two per row); the rates sit beside the figures they come from:
@@ -131,6 +132,7 @@ export const METRIC_ROUTES: Partial<Readonly<Record<MetricId, RouteName>>> = {
   activeSubscriptions: 'salesSubscriptions',
   newSubscriptions: 'salesSubscriptions',
   checkoutConversion: 'salesCheckouts',
+  trialConversion: 'salesSubscriptions',
 };
 
 // Rates as percentages: one decimal at most.

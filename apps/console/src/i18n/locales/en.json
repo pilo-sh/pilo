@@ -1885,7 +1885,8 @@
     "change": {
       "action": "Change",
       "one": "Change {name}"
-    }
+    },
+    "trialUntil": "Trial until {date}"
   },
   "commerceSheet": {
     "close": "Close",
@@ -2048,6 +2049,7 @@
       "status": {
         "all": "All",
         "active": "Active",
+        "trialing": "Trialing",
         "past_due": "Past due",
         "ending": "Ending",
         "ended": "Ended"
@@ -2067,6 +2069,7 @@
         "started": "Started",
         "horizon": "Renews or ends"
       },
+      "trialUntil": "Trial until {date}",
       "renews": "Renews {date}",
       "graceEnds": "Grace ends {date}",
       "ends": "Ends {date}",

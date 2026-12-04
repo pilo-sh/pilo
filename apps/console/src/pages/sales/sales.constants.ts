@@ -24,12 +24,14 @@ export const SALES_KEYS = {
 // in the order of its chips.
 export const SALES_SUBSCRIPTION_STATUSES: readonly SalesSubscriptionStatus[] = [
   'active',
+  'trialing',
   'past_due',
   'ending',
   'ended',
 ];
 export const SALES_SUBSCRIPTION_TONES: Readonly<Record<SalesSubscriptionStatus, StatusTone>> = {
   active: 'success',
+  trialing: 'info',
   past_due: 'danger',
   ending: 'warning',
   ended: 'neutral',
@@ -48,6 +50,7 @@ export const SALES_TONE_DOTS: Readonly<Record<StatusTone, string>> = {
 export const SALES_SUBSCRIPTION_CAPTIONS: Readonly<
   Partial<Record<SalesSubscriptionStatus, string>>
 > = {
+  trialing: 'sales.subscriptions.captions.trialing',
   past_due: 'sales.subscriptions.captions.past_due',
   ending: 'sales.subscriptions.captions.ending',
 };

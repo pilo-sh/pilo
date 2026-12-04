@@ -28,6 +28,7 @@ import {
   periodLabel,
   priceLabel,
   providerName,
+  runningTrialEnd,
   subscriptionState,
 } from './customers.helpers';
 import { useCommerce } from './customers.queries';
@@ -135,10 +136,18 @@ function CommerceContent({
       header: t('organizationCommerce.columns.status'),
       cell: (one) => {
         const state = subscriptionState(one);
+        const trialEnd = runningTrialEnd(one);
         return (
-          <StatusBadge tone={SUBSCRIPTION_STATE_TONES[state]}>
-            {t(`organizationCommerce.status.${state}`, { date: formatDate(locale, one.endsAt) })}
-          </StatusBadge>
+          <div className="flex flex-col items-start gap-0.5">
+            <StatusBadge tone={SUBSCRIPTION_STATE_TONES[state]}>
+              {t(`organizationCommerce.status.${state}`, { date: formatDate(locale, one.endsAt) })}
+            </StatusBadge>
+            {trialEnd && (
+              <span className="text-xs whitespace-nowrap text-foreground-secondary">
+                {t('organizationCommerce.trialUntil', { date: formatDate(locale, trialEnd) })}
+              </span>
+            )}
+          </div>
         );
       },
     },

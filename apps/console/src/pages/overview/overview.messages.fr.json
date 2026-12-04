@@ -68,6 +68,12 @@
       "notCollected": "Non encaissé",
       "conversion": "Conversion"
     },
+    "trials": {
+      "title": "Essais gratuits",
+      "started": "Commencés",
+      "converted": "Convertis",
+      "conversion": "Conversion"
+    },
     "empty": {
       "title": "Aucune vente pour l’instant",
       "description": "Le chiffre d’affaires, les abonnements et les checkouts s’affichent ici dès que des clients achètent.",

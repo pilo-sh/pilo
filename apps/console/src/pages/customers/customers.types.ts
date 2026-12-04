@@ -156,6 +156,8 @@ export interface CustomerSubscription {
   mrr: { currency: string; amount: number } | null;
   // The payment provider of a BILLING subscription ('stripe'), else null.
   provider: string | null;
+  // When its free trial ends, null without one; the status stays active during it.
+  trialEndsAt: string | null;
   discount: SubscriptionDiscount | null;
 }
 
