@@ -9,6 +9,7 @@ import type {
   ENTITLEMENT_TYPES,
   GROUP_SELECTIONS,
   PRODUCT_KINDS,
+  PRODUCT_VISIBILITIES,
   PRICE_INTERVALS,
   PRICE_TYPES,
   PURCHASE_STATUSES,
@@ -19,6 +20,7 @@ import type {
 } from './catalog.constants.js';
 
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
+export type ProductVisibility = (typeof PRODUCT_VISIBILITIES)[number];
 export type GroupSelection = (typeof GROUP_SELECTIONS)[number];
 export type PriceType = (typeof PRICE_TYPES)[number];
 export type PriceInterval = (typeof PRICE_INTERVALS)[number];
@@ -65,6 +67,7 @@ export interface ProductState {
   active: boolean;
   // The SaaS's own data, returned as is (#239).
   metadata: Metadata;
+  visibility: ProductVisibility;
   createdAt: Date;
   updatedAt: Date;
 }

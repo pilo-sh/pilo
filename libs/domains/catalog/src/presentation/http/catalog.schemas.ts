@@ -18,6 +18,7 @@ import {
   METADATA_KEYS_MAX,
   METADATA_VALUE_MAX_LENGTH,
   PRODUCT_KINDS,
+  PRODUCT_VISIBILITIES,
   PRODUCT_NAME_MAX_LENGTH,
   PRICE_INTERVALS,
   PRICE_TYPES,
@@ -88,6 +89,10 @@ const metadataSchema = z
 const metadataResponseSchema = z
   .record(z.string(), z.string())
   .meta({ description: 'Your own key-value pairs, as you set them.' });
+const productVisibilitySchema = z.enum(PRODUCT_VISIBILITIES).meta({
+  description:
+    'PUBLIC (default): listed by the runtime catalog. PRIVATE: left out of the list (still readable by its key), sold through a checkout link or assigned by the admin only.',
+});
 
 export const createProductSchema = z.strictObject({
   key: z.string().min(1).max(50).meta({ example: PRODUCT_KEY_EXAMPLE }),
@@ -101,6 +106,7 @@ export const createProductSchema = z.strictObject({
   }),
   groupKey: z.string().min(1).nullable().optional().meta({ example: GROUP_KEY_EXAMPLE }),
   metadata: metadataSchema.optional(),
+  visibility: productVisibilitySchema.optional(),
   ...revisionContentSchema,
 });
 
@@ -118,9 +124,10 @@ export const updateProductSchema = z
       .optional()
       .meta({ description: 'Products never sold only.' }),
     metadata: metadataSchema.optional(),
+    visibility: productVisibilitySchema.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
-    message: 'name, active, groupKey or metadata is required',
+    message: 'name, active, groupKey, metadata or visibility is required',
   });
 
 export const publishRevisionSchema = z.strictObject(revisionContentSchema);
@@ -331,6 +338,7 @@ export const productResponseSchema = z.object({
   kind: z.enum(PRODUCT_KINDS),
   group: z.string().nullable().meta({ description: 'Group key.' }),
   active: z.boolean(),
+  visibility: z.enum(PRODUCT_VISIBILITIES),
   currentRevision: z.number().int().meta({ description: 'Revision offered to new customers.' }),
   metadata: metadataResponseSchema,
   revisions: z.array(revisionResponseSchema),

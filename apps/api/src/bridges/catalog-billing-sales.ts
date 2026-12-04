@@ -22,8 +22,12 @@ export class CatalogBillingSales implements BillingCatalogSales {
     return this.prepareBillingChange.execute(input);
   }
 
-  async prepare(organizationId: string, priceId: string): Promise<BillingCatalogSale> {
-    const sale = await this.prepareSale.execute({ organizationId, priceId });
+  async prepare(
+    organizationId: string,
+    priceId: string,
+    viaLink: boolean,
+  ): Promise<BillingCatalogSale> {
+    const sale = await this.prepareSale.execute({ organizationId, priceId, viaLink });
     if (!sale.sellable) {
       return sale;
     }

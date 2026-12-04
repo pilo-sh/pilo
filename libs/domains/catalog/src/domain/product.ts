@@ -1,5 +1,5 @@
 import { PRODUCT_KEY_PATTERN, PRODUCT_NAME_MAX_LENGTH } from './catalog.constants.js';
-import type { Metadata, ProductKind, ProductState } from './catalog.types.js';
+import type { Metadata, ProductKind, ProductState, ProductVisibility } from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 import { assertMetadata } from './metadata.js';
 
@@ -25,6 +25,7 @@ export class Product {
     kind: ProductKind;
     groupId: string | null;
     metadata?: Metadata;
+    visibility?: ProductVisibility;
     now: Date;
   }): Product {
     if (!PRODUCT_KEY_PATTERN.test(input.key)) {
@@ -41,6 +42,7 @@ export class Product {
       currentRevision: 1,
       active: true,
       metadata: assertMetadata(input.metadata ?? {}),
+      visibility: input.visibility ?? 'PUBLIC',
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -51,12 +53,21 @@ export class Product {
   }
 
   // Metadata given replaces the whole map.
-  change(input: { name?: string; active?: boolean; metadata?: Metadata }, now: Date): void {
+  change(
+    input: {
+      name?: string;
+      active?: boolean;
+      metadata?: Metadata;
+      visibility?: ProductVisibility;
+    },
+    now: Date,
+  ): void {
     this.state = {
       ...this.state,
       name: input.name === undefined ? this.state.name : normalizeName(input.name),
       active: input.active ?? this.state.active,
       metadata: input.metadata === undefined ? this.state.metadata : assertMetadata(input.metadata),
+      visibility: input.visibility ?? this.state.visibility,
       updatedAt: now,
     };
   }
@@ -97,6 +108,11 @@ export class Product {
 
   get active(): boolean {
     return this.state.active;
+  }
+
+  // Unlisted: sold through a checkout link or by the admin only (#239).
+  get isPrivate(): boolean {
+    return this.state.visibility === 'PRIVATE';
   }
 
   toState(): ProductState {

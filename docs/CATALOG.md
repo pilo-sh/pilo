@@ -289,6 +289,7 @@ GET /v1/catalog/products/{key}?locale=en-US&market=FR
 ```
 
 - Lecture **machine à machine** (clé API, sans session, sans état d'organisation) : un endpoint runtime, pas un endpoint public non authentifié. Ouvrir un jour l'accès direct depuis un navigateur (landing statique) serait un autre choix de sécurité (CORS).
+- **Visibilité** (#239) : un produit `PUBLIC` (par défaut) est listé ; un produit `PRIVATE` (offre négociée, client particulier) est absent de la liste mais reste lisible par sa clé, pour que l'app du SaaS affiche la page d'un lien de paiement. Il ne s'achète que par un lien de paiement (ADR-017) ou par l'admin : un checkout direct par `priceId` est refusé (`422 PRICE_NOT_PAYABLE`, `details.reason: PRIVATE`), comme un changement de plan vers lui. Il compte partout ailleurs (droits, abonnements, analytics). `visibility` se pose à la création ou par `PATCH /v1/admin/catalog/products/{key}`.
 - Seuls les produits actifs et disponibles sur le marché, avec la révision courante, la description résolue pour la locale (`locale` indique celle retournée), les droits et allocations, et les prix résolus par cadence.
 
 ## 12. Réglages

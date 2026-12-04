@@ -1171,4 +1171,13 @@ describe('checkouts from a checkout link (ADR-017 § 4)', () => {
     ).rejects.toMatchObject(new PromotionCodeInvalidError('LIMIT_REACHED'));
     await expect(context.create.execute({ ...fromLink })).rejects.toThrow(BillingInvalidError);
   });
+
+  it('sells a private product through its link only (#239)', async () => {
+    const context = await setup();
+    context.catalog.privatePrices.add('prc_pack');
+    await expect(context.create.execute(buy)).rejects.toMatchObject(new NotPayableError('PRIVATE'));
+    const token = await link(context);
+    const checkout = await context.create.execute({ ...fromLink, checkoutLink: token });
+    expect(checkout.toState().catalogPriceId).toBe('prc_pack');
+  });
 });

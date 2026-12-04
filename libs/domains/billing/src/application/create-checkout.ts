@@ -70,7 +70,7 @@ export class CreateCheckout {
       throw new BillingNotConfiguredError();
     }
     const { configuration, provider } = await providers.active();
-    const sale = await catalog.prepare(input.organizationId, priceId);
+    const sale = await catalog.prepare(input.organizationId, priceId, link !== null);
     if (!sale.sellable) {
       throw new NotPayableError(sale.reason);
     }

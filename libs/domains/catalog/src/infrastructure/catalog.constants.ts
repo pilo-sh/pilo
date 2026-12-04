@@ -8,6 +8,7 @@ export const CATALOG_CONSTRAINTS = {
   translationPrimaryKey: 'catalog_product_translations_pk',
   translationRevisionForeignKey: 'catalog_product_translations_revision_fk',
   productKindCheck: 'catalog_products_kind_check',
+  productVisibilityCheck: 'catalog_products_visibility_check',
   uniqueRevisionNumber: 'catalog_product_revisions_product_number_unique',
   revisionProductForeignKey: 'catalog_product_revisions_product_fk',
   priceProductForeignKey: 'catalog_prices_product_fk',

@@ -685,6 +685,39 @@ describe('sales confirmed by billing', () => {
     ).resolves.toEqual({ sellable: false, reason: 'GROUP_ALREADY_ACTIVE' });
   });
 
+  it('sells a private product through a checkout link only, and leaves it out of the list (#239)', async () => {
+    const context = setup();
+    await context.createProduct.execute({
+      key: 'VIP',
+      kind: 'add_on',
+      name: 'VIP',
+      visibility: 'PRIVATE',
+      entitlements: [],
+      allocations: [],
+    });
+    const vip = (
+      await context.addPrice.execute({
+        productKey: 'VIP',
+        type: 'one_time',
+        amount: 50_000,
+        currency: 'EUR',
+      })
+    ).price;
+    await expect(
+      context.prepareSale.execute({ organizationId: 'org_x', priceId: vip.id }),
+    ).resolves.toEqual({ sellable: false, reason: 'PRIVATE' });
+    await expect(
+      context.prepareSale.execute({ organizationId: 'org_x', priceId: vip.id, viaLink: true }),
+    ).resolves.toMatchObject({ sellable: true, amount: 50_000 });
+    expect((await context.browse.list({})).map((entry) => entry.product.key)).not.toContain('VIP');
+    expect((await context.browse.get({ productKey: 'VIP' })).product.key).toBe('VIP');
+
+    const product = (await context.products.findByKey('VIP'))!;
+    product.change({ visibility: 'PUBLIC' }, new Date());
+    await context.products.save(product);
+    expect((await context.browse.list({})).map((entry) => entry.product.key)).toContain('VIP');
+  });
+
   it('records a paid sale once per reference, at the revision that was sold', async () => {
     const context = setup();
     await context.createProduct.execute({
@@ -892,6 +925,12 @@ describe('billing plan changes (D4)', () => {
       allowed: false,
       reason: 'NOT_SAME_GROUP',
     });
+    // A private product of the group is reached through a link or the admin, never a change.
+    const hidden = await productIn(context, 'HIDDEN', 'main', 0, 4900);
+    const hiddenProduct = (await context.products.findByKey('HIDDEN'))!;
+    hiddenProduct.change({ visibility: 'PRIVATE' }, new Date());
+    await context.products.save(hiddenProduct);
+    await expect(prepare(hidden.id)).resolves.toEqual({ allowed: false, reason: 'PRIVATE' });
     await expect(prepare('prc_none')).resolves.toEqual({
       allowed: false,
       reason: 'PRICE_NOT_FOUND',

@@ -29543,6 +29543,14 @@
                       "cmsId": "4821"
                     }
                   },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "PUBLIC",
+                      "PRIVATE"
+                    ],
+                    "description": "PUBLIC (default): listed by the runtime catalog. PRIVATE: left out of the list (still readable by its key), sold through a checkout link or assigned by the admin only."
+                  },
                   "entitlements": {
                     "default": [],
                     "maxItems": 100,
@@ -29714,6 +29722,13 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "PUBLIC",
+                        "PRIVATE"
+                      ]
                     },
                     "currentRevision": {
                       "type": "integer",
@@ -30013,6 +30028,7 @@
                     "kind",
                     "group",
                     "active",
+                    "visibility",
                     "currentRevision",
                     "metadata",
                     "revisions",
@@ -30233,6 +30249,13 @@
                           },
                           "active": {
                             "type": "boolean"
+                          },
+                          "visibility": {
+                            "type": "string",
+                            "enum": [
+                              "PUBLIC",
+                              "PRIVATE"
+                            ]
                           },
                           "currentRevision": {
                             "type": "integer",
@@ -30532,6 +30555,7 @@
                           "kind",
                           "group",
                           "active",
+                          "visibility",
                           "currentRevision",
                           "metadata",
                           "revisions",
@@ -30690,6 +30714,13 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "PUBLIC",
+                        "PRIVATE"
+                      ]
                     },
                     "currentRevision": {
                       "type": "integer",
@@ -30989,6 +31020,7 @@
                     "kind",
                     "group",
                     "active",
+                    "visibility",
                     "currentRevision",
                     "metadata",
                     "revisions",
@@ -31184,6 +31216,14 @@
                       "icon": "rocket",
                       "cmsId": "4821"
                     }
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "PUBLIC",
+                      "PRIVATE"
+                    ],
+                    "description": "PUBLIC (default): listed by the runtime catalog. PRIVATE: left out of the list (still readable by its key), sold through a checkout link or assigned by the admin only."
                   }
                 },
                 "additionalProperties": false
@@ -31226,6 +31266,13 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "PUBLIC",
+                        "PRIVATE"
+                      ]
                     },
                     "currentRevision": {
                       "type": "integer",
@@ -31525,6 +31572,7 @@
                     "kind",
                     "group",
                     "active",
+                    "visibility",
                     "currentRevision",
                     "metadata",
                     "revisions",
