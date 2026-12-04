@@ -56,6 +56,7 @@ import type {
   BillingProvider,
   BillingProvidersRegistry,
   CheckoutSalesCriteria,
+  CheckoutSalesScope,
   CustomerDirectory,
   CustomerLabel,
   BillingSettingsRepository,
@@ -786,7 +787,7 @@ export class InMemorySales implements SalesStore {
       .map((checkout) => Checkout.restore(checkout));
   }
 
-  async salesCheckoutCounts(scope: Pick<CheckoutSalesCriteria, 'organizationIds'>) {
+  async salesCheckoutCounts(scope: CheckoutSalesScope) {
     const scoped = [...this.checkouts.values()].filter((checkout) =>
       inCheckoutScope(checkout, scope),
     );
@@ -811,12 +812,12 @@ export class InMemorySales implements SalesStore {
   }
 }
 
-function inCheckoutScope(
-  checkout: CheckoutState,
-  scope: Pick<CheckoutSalesCriteria, 'organizationIds'>,
-): boolean {
+function inCheckoutScope(checkout: CheckoutState, scope: CheckoutSalesScope): boolean {
   return (
-    scope.organizationIds === undefined || scope.organizationIds.includes(checkout.organizationId)
+    (scope.organizationIds === undefined ||
+      scope.organizationIds.includes(checkout.organizationId)) &&
+    (scope.from === undefined || checkout.createdAt >= scope.from) &&
+    (scope.to === undefined || checkout.createdAt < scope.to)
   );
 }
 

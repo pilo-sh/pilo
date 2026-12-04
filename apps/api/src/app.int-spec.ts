@@ -5076,6 +5076,8 @@ describe('Platform API', () => {
           id: created.body.id,
           status: 'PAID',
           productName: '5 000 credits',
+          interval: null,
+          intervalCount: null,
           amount: 2000,
           currency: 'EUR',
           externalSessionId: 'cs_test_1',
@@ -5091,6 +5093,30 @@ describe('Platform API', () => {
         .set(admin)
         .expect(200);
       expect(pending.body.items).toEqual([]);
+      // Created in [from, to) (#217): a UTC day or an instant with its offset.
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+      const dated = await http()
+        .get('/v1/admin/sales/checkouts')
+        .query({ q: z.organizationId, from: '2026-01-01', to: tomorrow })
+        .set(admin)
+        .expect(200);
+      expect(dated.body.items).toHaveLength(1);
+      const before = await http()
+        .get('/v1/admin/sales/checkouts')
+        .query({ q: z.organizationId, to: '2026-01-01T00:00:00+01:00' })
+        .set(admin)
+        .expect(200);
+      expect(before.body.counts).toEqual({ pending: 0, paid: 0, failed: 0, expired: 0 });
+      await http()
+        .get('/v1/admin/sales/checkouts?from=2026-02-01&to=2026-01-01')
+        .set(admin)
+        .expect(400);
+      await http().get('/v1/admin/sales/checkouts?from=yesterday').set(admin).expect(400);
+      await http()
+        .get('/v1/admin/sales/subscriptions?from=2026-02-01&to=2026-01-01')
+        .set(admin)
+        .expect(400);
+      await http().get('/v1/admin/sales/purchases?to=2026-01-01').set(admin).expect(200);
       await http().get('/v1/admin/sales/checkouts?status=OPEN').set(admin).expect(400);
       await http().get('/v1/admin/sales/checkouts?cursor=pur_x').set(admin).expect(400);
       await http().get('/v1/admin/sales/checkouts').set(z.owner.as()).expect(401);

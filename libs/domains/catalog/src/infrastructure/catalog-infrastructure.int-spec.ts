@@ -308,6 +308,10 @@ describe('catalog persistence', () => {
       await organizationsOf({ status: 'active', organizationIds: ['org_a', 'org_b'] }),
     ).toEqual(['org_a']);
     expect(await organizationsOf({ organizationIds: [] })).toEqual([]);
+    // Created in [from, to) (#217).
+    expect(await organizationsOf({ from: later })).toEqual([]);
+    expect(await organizationsOf({ to: now })).toEqual([]);
+    expect(await organizationsOf({ from: now, to: later })).toHaveLength(6);
     expect(await organizationsOf({ productId: 'prd_other' })).toEqual([]);
     expect(await organizationsOf({ productId: product.id })).toHaveLength(6);
     // Newest first, then the next page before the last id.

@@ -117,6 +117,8 @@ export class CreateCheckout {
         amount: trialDays === null ? subtotal - discountAmount : 0,
         currency: sale.currency,
         quantity,
+        interval: mode === 'subscription' ? sale.interval : null,
+        intervalCount: mode === 'subscription' ? sale.intervalCount : null,
         discountId: promotion?.discount.id ?? null,
         promotionCodeId: promotion?.code.id ?? null,
         promotionCode: promotion?.code.toState().code ?? null,

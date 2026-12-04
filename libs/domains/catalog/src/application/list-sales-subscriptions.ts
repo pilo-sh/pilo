@@ -38,7 +38,12 @@ export class ListSalesSubscriptions {
     const pastDue = new Map(
       (await this.payments.pastDue()).map((entry) => [entry.subscriptionId, entry.graceEndsAt]),
     );
-    const filter: SubscriptionSalesFilter = { pastDueIds: [...pastDue.keys()], now };
+    const filter: SubscriptionSalesFilter = {
+      pastDueIds: [...pastDue.keys()],
+      now,
+      from: input.from,
+      to: input.to,
+    };
     if (input.productKey) {
       const product = await this.lookups.products.findByKey(input.productKey);
       if (!product) {

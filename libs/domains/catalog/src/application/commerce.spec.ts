@@ -1164,6 +1164,19 @@ describe('ListSalesSubscriptions', () => {
     expect(second.items).toHaveLength(1);
     expect(second.next).toBeNull();
   });
+
+  it('keeps the subscriptions created in [from, to), counts included (#217)', async () => {
+    const context = setup();
+    await fourSubscriptions(context);
+    const created = {
+      from: new Date('2026-01-12T00:00:00Z'),
+      to: new Date('2026-01-13T00:00:00Z'),
+    };
+    expect((await context.sales.execute(created)).items).toHaveLength(4);
+    const later = await context.sales.execute({ from: created.to });
+    expect(later.items).toEqual([]);
+    expect(later.counts).toMatchObject({ active: 0, ending: 0, past_due: 0, ended: 0 });
+  });
 });
 
 // org_a bought in the console then was refunded, org_b paid through billing, and org_c bought
@@ -1256,6 +1269,17 @@ describe('ListSalesPurchases', () => {
       [...first.items, ...second.items].map((item) => item.organization.id).toSorted(),
     ).toEqual(['org_a', 'org_b', 'org_c']);
     expect(second.next).toBeNull();
+  });
+
+  it('keeps the purchases created in [from, to), counts included (#217)', async () => {
+    const context = setup();
+    await threePurchases(context);
+    const february = new Date('2026-02-01T00:00:00Z');
+    const late = await context.salesPurchases.execute({ from: february });
+    expect(late.items.map((item) => item.organization.id)).toEqual(['org_c']);
+    expect(late.counts).toMatchObject({ completed: 1, refunded: 0 });
+    const early = await context.salesPurchases.execute({ to: february });
+    expect(early.items.map((item) => item.organization.id).toSorted()).toEqual(['org_a', 'org_b']);
   });
 });
 

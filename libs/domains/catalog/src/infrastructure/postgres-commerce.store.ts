@@ -304,7 +304,7 @@ function counted(condition: SQL | undefined) {
   return sql<number>`(count(*) filter (where ${condition}))::int`;
 }
 
-// The product and organizations a Sales list is restricted to.
+// The product, organizations and creation dates a Sales list is restricted to.
 function salesScope(
   table: typeof subscriptions | typeof purchases,
   scope: SalesScope,
@@ -316,6 +316,8 @@ function salesScope(
       : scope.organizationIds.length === 0
         ? sql`false`
         : inArray(table.organizationId, scope.organizationIds),
+    scope.from === undefined ? undefined : gte(table.createdAt, scope.from),
+    scope.to === undefined ? undefined : lt(table.createdAt, scope.to),
   );
 }
 

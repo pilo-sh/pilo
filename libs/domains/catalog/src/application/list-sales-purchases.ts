@@ -30,7 +30,7 @@ export class ListSalesPurchases {
 
   async execute(input: ListSalesPurchasesInput): Promise<SalesPurchasePage> {
     const limit = Math.min(input.limit ?? SALES_LIST_LIMITS.default, SALES_LIST_LIMITS.max);
-    const scope: SalesScope = {};
+    const scope: SalesScope = { from: input.from, to: input.to };
     if (input.productKey) {
       const product = await this.lookups.products.findByKey(input.productKey);
       if (!product) {

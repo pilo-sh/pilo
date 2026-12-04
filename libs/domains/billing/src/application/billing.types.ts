@@ -152,10 +152,16 @@ export interface CheckoutSalesCriteria {
   status?: CheckoutStatus;
   // Restricted to these organizations (a search); none matches an empty list.
   organizationIds?: string[];
+  // Created in [from, to) (#217).
+  from?: Date;
+  to?: Date;
   // Older than this checkout id (the cursor).
   before?: string;
   limit: number;
 }
+
+// What a Sales list of checkouts and its counts are restricted to.
+export type CheckoutSalesScope = Pick<CheckoutSalesCriteria, 'organizationIds' | 'from' | 'to'>;
 
 export interface CheckoutSalesCounts {
   pending: number;
@@ -168,6 +174,9 @@ export interface ListSalesCheckoutsInput {
   status?: CheckoutStatus;
   // Finds organizations like the admin organizations list.
   query?: string;
+  // Created in [from, to).
+  from?: Date;
+  to?: Date;
   before?: string;
   limit?: number;
 }
@@ -198,9 +207,7 @@ export interface SalesStore {
   pastDueSubscriptions(): Promise<PastDueSubscription[]>;
   // Cross-organization reads for the admin's Sales list of checkouts.
   salesCheckouts(criteria: CheckoutSalesCriteria): Promise<Checkout[]>;
-  salesCheckoutCounts(
-    scope: Pick<CheckoutSalesCriteria, 'organizationIds'>,
-  ): Promise<CheckoutSalesCounts>;
+  salesCheckoutCounts(scope: CheckoutSalesScope): Promise<CheckoutSalesCounts>;
   // Cross-organization read for the admin: the discounted ones among these catalog
   // subscriptions.
   discountedSubscriptions(catalogSubscriptionIds: string[]): Promise<DiscountedSubscription[]>;
@@ -447,6 +454,9 @@ export type CatalogSale =
       type: 'recurring' | 'one_time';
       amount: number;
       currency: string;
+      // A recurring price's billing interval (null: one-time).
+      interval: 'month' | 'year' | null;
+      intervalCount: number;
       // The free trial this organization gets (#240); null: none.
       trialDays: number | null;
     }

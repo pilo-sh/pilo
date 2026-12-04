@@ -52,7 +52,7 @@ export {
   RuntimeScope,
 } from './route-audience.js';
 export { ApiSessionTokenHeader, SessionToken } from './session-token.js';
-export { toOpenApiSchema, ZodValidationPipe } from './zod.js';
+export { dateQueryParam, isOrderedRange, toOpenApiSchema, ZodValidationPipe } from './zod.js';
 export {
   dataScopeCollection,
   grantableRuntimeScopes,

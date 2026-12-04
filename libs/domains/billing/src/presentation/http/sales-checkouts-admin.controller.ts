@@ -38,6 +38,8 @@ export class SalesCheckoutsAdminController {
       await this.listCheckouts.execute({
         status: query.status,
         query: query.q,
+        from: query.from,
+        to: query.to,
         before: query.cursor,
         limit: query.limit,
       }),

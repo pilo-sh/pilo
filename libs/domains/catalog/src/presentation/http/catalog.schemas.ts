@@ -1,5 +1,5 @@
 import { ID_PATTERN } from '@pilo/ids';
-import { toOpenApiSchema } from '@pilo/http';
+import { dateQueryParam, isOrderedRange, toOpenApiSchema } from '@pilo/http';
 import { SALES_LIST_LIMITS } from '../../application/catalog.constants.js';
 import { z } from 'zod';
 import {
@@ -549,9 +549,13 @@ export const commerceResponseSchema = z.object({
   allocations: z.array(allocationResponseSchema),
 });
 
-export const salesSubscriptionQuerySchema = z.strictObject({
+const salesSubscriptionQueryObject = z.strictObject({
   status: z.enum(SALES_SUBSCRIPTION_STATUSES).optional(),
   product: z.string().min(1).max(64).optional().meta({ example: PRODUCT_KEY_EXAMPLE }),
+  from: dateQueryParam('Created at or after this date or instant.').optional(),
+  to: dateQueryParam(
+    'Created before this date or instant (2026-12-01: up to November 30 included).',
+  ).optional(),
   q: z.string().trim().min(1).max(254).optional().meta({
     description:
       'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
@@ -574,17 +578,24 @@ export const salesSubscriptionQuerySchema = z.strictObject({
     .meta({ description: `Default ${SALES_LIST_LIMITS.default}.` }),
 });
 
-export const salesPurchaseQuerySchema = salesSubscriptionQuerySchema.extend({
-  status: z.enum(PURCHASE_STATUSES).optional(),
-  cursor: z
-    .string()
-    .refine(
-      (value) => value.startsWith(`${PURCHASE_ID_PREFIX}_`) && ID_PATTERN.test(value),
-      'Expected a purchase id.',
-    )
-    .optional()
-    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+export const salesSubscriptionQuerySchema = salesSubscriptionQueryObject.refine(isOrderedRange, {
+  message: 'from must be before to',
+  path: ['to'],
 });
+
+export const salesPurchaseQuerySchema = salesSubscriptionQueryObject
+  .extend({
+    status: z.enum(PURCHASE_STATUSES).optional(),
+    cursor: z
+      .string()
+      .refine(
+        (value) => value.startsWith(`${PURCHASE_ID_PREFIX}_`) && ID_PATTERN.test(value),
+        'Expected a purchase id.',
+      )
+      .optional()
+      .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  })
+  .refine(isOrderedRange, { message: 'from must be before to', path: ['to'] });
 
 export const salesOrganizationSchema = z.object({
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
