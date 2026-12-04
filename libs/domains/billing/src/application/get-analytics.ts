@@ -133,6 +133,21 @@ export class GetAnalytics {
         current: ratio(sums.current.churned, activeAtFrom),
         previous: ratio(sums.previous.churned, activeAtPreviousFrom),
       },
+      trialsStarted: { current: sums.current.trialsStarted, previous: sums.previous.trialsStarted },
+      trialConversions: {
+        current: sums.current.trialsConverted,
+        previous: sums.previous.trialsConverted,
+      },
+      trialConversionRate: {
+        current: ratio(
+          sums.current.trialsConverted,
+          sums.current.trialsConverted + sums.current.trialsEnded,
+        ),
+        previous: ratio(
+          sums.previous.trialsConverted,
+          sums.previous.trialsConverted + sums.previous.trialsEnded,
+        ),
+      },
       checkoutsStarted: { current: checkoutsNow.started, previous: checkoutsBefore.started },
       checkoutsPaid: { current: checkoutsNow.paid, previous: checkoutsBefore.paid },
       checkoutConversion: {
@@ -215,6 +230,9 @@ class PeriodSums {
   started = 0;
   canceled = 0;
   churned = 0;
+  trialsStarted = 0;
+  trialsConverted = 0;
+  trialsEnded = 0;
 
   add(row: RevenueBucketTotal): void {
     this.revenue.add(row.currency, row.collected);
@@ -229,6 +247,12 @@ class PeriodSums {
     } else if (row.kind === 'SUBSCRIPTION_ENDED') {
       this.churned += row.count;
       this.churnedMrr.add(row.currency, row.mrrDown);
+    } else if (row.kind === 'TRIAL_STARTED') {
+      this.trialsStarted += row.count;
+    } else if (row.kind === 'TRIAL_CONVERTED') {
+      this.trialsConverted += row.count;
+    } else if (row.kind === 'TRIAL_ENDED') {
+      this.trialsEnded += row.count;
     }
   }
 

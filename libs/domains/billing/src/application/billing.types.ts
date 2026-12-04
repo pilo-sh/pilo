@@ -488,6 +488,8 @@ export interface CatalogFulfilment {
     reference: string;
     periodStart: Date;
     periodEnd: Date;
+    // Its first period is a free trial ending then (#240).
+    trialEndsAt: Date | null;
   }): Promise<{ subscriptionId: string }>;
   advanceSubscription(input: {
     organizationId: string;
@@ -790,6 +792,11 @@ export interface Analytics {
   churnedSubscriptions: Comparison<number>;
   // Churned during the period ÷ active at its start; null without any active.
   churnRate: Comparison<number | null>;
+  // Free trials (#240) started, converted by a first payment, and converted ÷ settled (converted
+  // or ended unpaid) during the period; null without any settled.
+  trialsStarted: Comparison<number>;
+  trialConversions: Comparison<number>;
+  trialConversionRate: Comparison<number | null>;
   checkoutsStarted: Comparison<number>;
   checkoutsPaid: Comparison<number>;
   checkoutConversion: Comparison<number | null>;

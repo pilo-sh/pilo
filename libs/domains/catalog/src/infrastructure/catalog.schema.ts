@@ -240,6 +240,8 @@ export const subscriptions = pgTable(
     pendingChange: jsonb('pending_change').$type<StoredPendingChange>(),
     canceledAt: timestamp('canceled_at', { withTimezone: true }),
     endsAt: timestamp('ends_at', { withTimezone: true }),
+    // The end of the free trial it started with (#240).
+    trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
     ...timestamps,
   },
   (table) => [

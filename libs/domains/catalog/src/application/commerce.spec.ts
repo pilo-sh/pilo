@@ -1082,6 +1082,7 @@ describe('ListSalesSubscriptions', () => {
       org_w: 'ended',
     });
     expect(page.counts).toEqual({
+      trialing: 0,
       active: 1,
       past_due: 1,
       ending: 1,
@@ -1097,6 +1098,47 @@ describe('ListSalesSubscriptions', () => {
     });
     // The counts ignore the status filter.
     expect(pastDue.counts).toEqual(page.counts);
+  });
+
+  it('shows a subscription in its free trial as trialing, until the trial ends (#240)', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    context.organizations.organizations.add('org_t');
+    const sale = await context.prepareSale.execute({
+      organizationId: 'org_t',
+      priceId: prices.monthly.id,
+    });
+    if (!sale.sellable) {
+      throw new Error('expected a sellable price');
+    }
+    const trialEndsAt = new Date('2026-01-26T00:00:00Z');
+    await context.startBilling.execute({
+      organizationId: 'org_t',
+      revisionId: sale.revisionId,
+      priceId: sale.priceId,
+      quantity: 1,
+      reference: 'bsu_t',
+      periodStart: new Date('2026-01-12T00:00:00Z'),
+      periodEnd: trialEndsAt,
+      trialEndsAt,
+    });
+    const page = await context.sales.execute({ status: 'trialing' });
+    expect(statuses(page)).toEqual({ org_t: 'trialing' });
+    expect(page.counts).toMatchObject({ trialing: 1, active: 0 });
+    expect(page.items[0]?.subscription.toState().trialEndsAt).toEqual(trialEndsAt);
+    // Rights and credits from the start of the trial.
+    const view = await context.describe.execute({ organizationId: 'org_t' });
+    expect(view.primaryProduct?.product.key).toBe('PRO');
+    expect(credits(view)).toBe(10_000);
+    // Once its first period is paid (billing advances it), it is active.
+    await context.advanceBilling.execute({
+      organizationId: 'org_t',
+      reference: 'bsu_t',
+      periodStart: trialEndsAt,
+      periodEnd: new Date('2026-02-26T00:00:00Z'),
+    });
+    context.travel(15);
+    expect(statuses(await context.sales.execute({}))).toEqual({ org_t: 'active' });
   });
 
   it('projects lazy renewals and ends', async () => {

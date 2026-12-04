@@ -3,6 +3,7 @@ import {
   asc,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -99,6 +100,7 @@ export class PostgresCommerceStore implements CommerceStore {
       const status = salesStatus(filter);
       const [row] = await tx
         .select({
+          trialing: counted(status.trialing),
           active: counted(status.active),
           past_due: counted(status.past_due),
           ending: counted(status.ending),
@@ -112,7 +114,7 @@ export class PostgresCommerceStore implements CommerceStore {
         })
         .from(subscriptions)
         .where(salesScope(subscriptions, filter));
-      return row ?? { active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 };
+      return row ?? { trialing: 0, active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 };
     });
   }
 
@@ -318,7 +320,7 @@ function salesScope(
 }
 
 // The Sales statuses, exclusive: ended (also a cancelled subscription past its end, before its
-// lazy renewal records it), then past due, ending, active.
+// lazy renewal records it), then past due, ending, trialing (#240), active.
 function salesStatus(
   filter: SubscriptionSalesFilter,
 ): Record<SalesSubscriptionStatus, SQL | undefined> {
@@ -330,10 +332,15 @@ function salesStatus(
     filter.pastDueIds.length === 0 ? sql`false` : inArray(subscriptions.id, filter.pastDueIds);
   const notEnded = not(ended ?? sql`false`);
   const live = and(notEnded, not(pastDue));
+  const trial = and(
+    isNotNull(subscriptions.trialEndsAt),
+    gt(subscriptions.trialEndsAt, filter.now),
+  );
   return {
     ended,
     past_due: and(notEnded, pastDue),
     ending: and(live, isNotNull(subscriptions.endsAt)),
-    active: and(live, isNull(subscriptions.endsAt)),
+    trialing: and(live, isNull(subscriptions.endsAt), trial),
+    active: and(live, isNull(subscriptions.endsAt), not(trial ?? sql`false`)),
   };
 }

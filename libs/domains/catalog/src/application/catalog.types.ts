@@ -525,6 +525,8 @@ export interface StartBillingSubscriptionInput {
   reference: string;
   periodStart: Date;
   periodEnd: Date;
+  // The first period is a free trial ending then (#240).
+  trialEndsAt?: Date | null;
 }
 
 // A customer's commercial state for the admin organizations list (#189): subscribed to a paid

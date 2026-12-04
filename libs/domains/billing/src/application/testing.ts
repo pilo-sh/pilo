@@ -869,6 +869,7 @@ export class FakeCatalogSales implements CatalogSales, CatalogFulfilment {
     reference: string;
     periodStart: Date;
     periodEnd: Date;
+    trialEndsAt: Date | null;
   }) {
     if (!this.subscriptions.has(input.reference)) {
       this.subscriptions.set(input.reference, {

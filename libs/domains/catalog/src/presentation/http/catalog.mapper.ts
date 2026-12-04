@@ -261,6 +261,7 @@ export function toSubscriptionResponse(view: SubscriptionView): SubscriptionResp
         : null,
     canceledAt: state.canceledAt?.toISOString() ?? null,
     endsAt: state.endsAt?.toISOString() ?? null,
+    trialEndsAt: state.trialEndsAt?.toISOString() ?? null,
   };
 }
 

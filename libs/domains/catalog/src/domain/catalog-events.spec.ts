@@ -24,6 +24,7 @@ const subscription: SubscriptionState = {
   pendingChange: null,
   canceledAt: null,
   endsAt: null,
+  trialEndsAt: null,
   createdAt: start,
   updatedAt: start,
 };

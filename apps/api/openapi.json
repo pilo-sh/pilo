@@ -36442,6 +36442,19 @@
                               }
                             ]
                           },
+                          "trialEndsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "End of the free trial it started with (its first period); null: none."
+                          },
                           "mrr": {
                             "anyOf": [
                               {
@@ -36572,6 +36585,7 @@
                           "pendingChange",
                           "canceledAt",
                           "endsAt",
+                          "trialEndsAt",
                           "mrr",
                           "provider",
                           "discount"
@@ -37402,6 +37416,19 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "trialEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "End of the free trial it started with (its first period); null: none."
                     }
                   },
                   "required": [
@@ -37417,7 +37444,8 @@
                     "currentPeriod",
                     "pendingChange",
                     "canceledAt",
-                    "endsAt"
+                    "endsAt",
+                    "trialEndsAt"
                   ],
                   "additionalProperties": false
                 }
@@ -38040,6 +38068,19 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "trialEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "End of the free trial it started with (its first period); null: none."
                     }
                   },
                   "required": [
@@ -38055,7 +38096,8 @@
                     "currentPeriod",
                     "pendingChange",
                     "canceledAt",
-                    "endsAt"
+                    "endsAt",
+                    "trialEndsAt"
                   ],
                   "additionalProperties": false
                 }
@@ -38664,6 +38706,19 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "trialEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "End of the free trial it started with (its first period); null: none."
                     }
                   },
                   "required": [
@@ -38679,7 +38734,8 @@
                     "currentPeriod",
                     "pendingChange",
                     "canceledAt",
-                    "endsAt"
+                    "endsAt",
+                    "trialEndsAt"
                   ],
                   "additionalProperties": false
                 }
@@ -39728,6 +39784,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "trialing",
                 "active",
                 "past_due",
                 "ending",
@@ -40093,6 +40150,19 @@
                               }
                             ]
                           },
+                          "trialEndsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "End of the free trial it started with (its first period); null: none."
+                          },
                           "organization": {
                             "type": "object",
                             "properties": {
@@ -40125,6 +40195,7 @@
                           "status": {
                             "type": "string",
                             "enum": [
+                              "trialing",
                               "active",
                               "past_due",
                               "ending",
@@ -40251,6 +40322,7 @@
                           "pendingChange",
                           "canceledAt",
                           "endsAt",
+                          "trialEndsAt",
                           "organization",
                           "status",
                           "renewsAt",
@@ -40279,6 +40351,12 @@
                     "counts": {
                       "type": "object",
                       "properties": {
+                        "trialing": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "In a free trial."
+                        },
                         "active": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -40307,6 +40385,7 @@
                         }
                       },
                       "required": [
+                        "trialing",
                         "active",
                         "past_due",
                         "ending",
@@ -42590,6 +42669,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "trialEndsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "End of the free trial it started with (its first period); null: none."
                           }
                         },
                         "required": [
@@ -42605,7 +42697,8 @@
                           "currentPeriod",
                           "pendingChange",
                           "canceledAt",
-                          "endsAt"
+                          "endsAt",
+                          "trialEndsAt"
                         ],
                         "additionalProperties": false
                       }
@@ -54856,6 +54949,71 @@
                       "additionalProperties": false,
                       "description": "Churned ÷ active at the start of the period; null without any."
                     },
+                    "trialsStarted": {
+                      "type": "object",
+                      "properties": {
+                        "current": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "previous": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "current",
+                        "previous"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Free trials started during the period."
+                    },
+                    "trialConversions": {
+                      "type": "object",
+                      "properties": {
+                        "current": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "previous": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "current",
+                        "previous"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Free trials whose first period was paid during the period."
+                    },
+                    "trialConversionRate": {
+                      "type": "object",
+                      "properties": {
+                        "current": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "previous": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "current",
+                        "previous"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Converted ÷ settled (converted, or ended unpaid) during the period; null without any."
+                    },
                     "checkoutsStarted": {
                       "type": "object",
                       "properties": {
@@ -55082,6 +55240,9 @@
                     "canceledSubscriptions",
                     "churnedSubscriptions",
                     "churnRate",
+                    "trialsStarted",
+                    "trialConversions",
+                    "trialConversionRate",
                     "checkoutsStarted",
                     "checkoutsPaid",
                     "checkoutConversion",

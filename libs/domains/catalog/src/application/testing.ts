@@ -340,6 +340,7 @@ export class InMemoryCommerce implements CommerceStore {
 
   async salesSubscriptionCounts(filter: SubscriptionSalesFilter, recentSince: Date) {
     const counts: SubscriptionSalesCounts = {
+      trialing: 0,
       active: 0,
       past_due: 0,
       ending: 0,
@@ -430,7 +431,10 @@ function salesStatusOf(
   if (filter.pastDueIds.includes(state.id)) {
     return 'past_due';
   }
-  return state.endsAt ? 'ending' : 'active';
+  if (state.endsAt) {
+    return 'ending';
+  }
+  return state.trialEndsAt !== null && filter.now < state.trialEndsAt ? 'trialing' : 'active';
 }
 
 export class InMemoryOrganizations implements OrganizationDirectory, PersonResolver {

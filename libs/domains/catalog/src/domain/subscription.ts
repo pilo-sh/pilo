@@ -49,13 +49,14 @@ export class Subscription {
       pendingChange: null,
       canceledAt: null,
       endsAt: null,
+      trialEndsAt: null,
       createdAt: input.now,
       updatedAt: input.now,
     });
   }
 
-  // A subscription billing confirmed paid: its period is the provider's, and it never advances by
-  // itself.
+  // A subscription billing confirmed paid, or started in a free trial: its period is the
+  // provider's, and it never advances by itself.
   static startForBilling(input: {
     id: string;
     organizationId: string;
@@ -66,6 +67,8 @@ export class Subscription {
     reference: string;
     periodStart: Date;
     periodEnd: Date;
+    // Its first period is a free trial ending then (#240).
+    trialEndsAt?: Date | null;
     now: Date;
   }): Subscription {
     if (input.periodEnd <= input.periodStart) {
@@ -89,6 +92,7 @@ export class Subscription {
       pendingChange: null,
       canceledAt: null,
       endsAt: null,
+      trialEndsAt: input.trialEndsAt ?? null,
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -104,6 +108,11 @@ export class Subscription {
 
   get isBillingManaged(): boolean {
     return this.state.management === 'BILLING';
+  }
+
+  // In its free trial at this instant (#240).
+  inTrialAt(at: Date): boolean {
+    return this.state.trialEndsAt !== null && at < this.state.trialEndsAt;
   }
 
   get reference(): string | null {

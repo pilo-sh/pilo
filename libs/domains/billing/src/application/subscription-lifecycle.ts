@@ -51,6 +51,7 @@ export class SubscriptionLifecycle {
       reference: subscription.id,
       periodStart: state.currentPeriodStart,
       periodEnd: state.currentPeriodEnd,
+      trialEndsAt: state.trialEndsAt,
     });
     await store.forOrganization(organizationId, async (sales) => {
       const stored = await sales.findSubscription(subscription.id);
