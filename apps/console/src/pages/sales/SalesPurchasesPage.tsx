@@ -1,5 +1,6 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { ShoppingBag } from 'lucide-react';
+import type { DateRange } from '@shadcnstack/react/components/range-calendar';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -17,7 +18,8 @@ import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
-import { SALES_PURCHASE_STATUSES, SALES_PURCHASE_TONES } from './sales.constants';
+import { salesRange } from './sales.rules';
+import { NO_RANGE, SALES_PURCHASE_STATUSES, SALES_PURCHASE_TONES } from './sales.constants';
 import { useSalesPurchases } from './sales.queries';
 import type { SalesPurchase, SalesPurchaseFilter } from './sales.types';
 
@@ -31,15 +33,21 @@ export function SalesPurchasesPage() {
   const [status, setStatus] = useState<SalesPurchaseFilter>('all');
   const [product, setProduct] = useState('');
   const [search, setSearch] = useState('');
+  const [range, setRange] = useState<DateRange>(NO_RANGE);
   const [refunding, setRefunding] = useState<SalesPurchase>();
   const q = useDebouncedValue(search.trim());
-  const query = useSalesPurchases({ status: status === 'all' ? '' : status, product, q });
+  const query = useSalesPurchases({
+    status: status === 'all' ? '' : status,
+    product,
+    q,
+    ...salesRange(range),
+  });
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
     ? SALES_PURCHASE_STATUSES.reduce((sum, one) => sum + counts[one], 0)
     : undefined;
-  const filtered = status !== 'all' || product !== '' || q !== '';
+  const filtered = status !== 'all' || product !== '' || q !== '' || range.start !== undefined;
 
   const columns: DataColumn<SalesPurchase>[] = [
     {
@@ -145,6 +153,8 @@ export function SalesPurchasesPage() {
           onProduct={setProduct}
           search={search}
           onSearch={setSearch}
+          range={range}
+          onRange={setRange}
         />
       </div>
 

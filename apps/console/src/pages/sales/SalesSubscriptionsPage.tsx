@@ -1,5 +1,6 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { Repeat } from 'lucide-react';
+import type { DateRange } from '@shadcnstack/react/components/range-calendar';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -16,10 +17,12 @@ import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
+import { salesRange } from './sales.rules';
 import {
   SALES_SUBSCRIPTION_CAPTIONS,
   SALES_SUBSCRIPTION_STATUSES,
   SALES_SUBSCRIPTION_TONES,
+  NO_RANGE,
 } from './sales.constants';
 import { useSalesSubscriptions } from './sales.queries';
 import type { SalesSubscription, SalesSubscriptionFilter } from './sales.types';
@@ -32,14 +35,20 @@ export function SalesSubscriptionsPage() {
   const [status, setStatus] = useState<SalesSubscriptionFilter>('all');
   const [product, setProduct] = useState('');
   const [search, setSearch] = useState('');
+  const [range, setRange] = useState<DateRange>(NO_RANGE);
   const q = useDebouncedValue(search.trim());
-  const query = useSalesSubscriptions({ status: status === 'all' ? '' : status, product, q });
+  const query = useSalesSubscriptions({
+    status: status === 'all' ? '' : status,
+    product,
+    q,
+    ...salesRange(range),
+  });
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
     ? SALES_SUBSCRIPTION_STATUSES.reduce((sum, one) => sum + counts[one], 0)
     : undefined;
-  const filtered = status !== 'all' || product !== '' || q !== '';
+  const filtered = status !== 'all' || product !== '' || q !== '' || range.start !== undefined;
 
   // « Trial until 18 Dec », « Renews 14 Dec », « Grace ends 5 Dec », « Ends 1 Dec », « Ended 3 Nov ».
   const horizon = (one: SalesSubscription): string => {
@@ -154,6 +163,8 @@ export function SalesSubscriptionsPage() {
           onProduct={setProduct}
           search={search}
           onSearch={setSearch}
+          range={range}
+          onRange={setRange}
         />
       </div>
 
