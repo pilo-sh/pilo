@@ -45,6 +45,7 @@
         "failed": "paiement refusé"
       },
       "updatedAt": "Mis à jour le {date}",
+      "trial": "essai gratuit de {count} jour | essai gratuit de {count} jours",
       "discount": "{amount} de remise · {code}"
     },
     "subscriptions": {

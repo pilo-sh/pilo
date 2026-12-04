@@ -102,6 +102,8 @@ export interface SalesCheckout {
   // The promotion code as the admin wrote it, and what it took off (minor units, 0 without).
   promotionCode: string | null;
   discountAmount: number;
+  // Free trial days: nothing charged now (amount 0), the card pays when it ends.
+  trialDays: number | null;
   createdAt: string;
   updatedAt: string;
   organization: SalesOrganization;
