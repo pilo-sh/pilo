@@ -21,6 +21,7 @@ export class CatalogBillingOffers implements BillingCatalogOffers {
       currency: offer.currency,
       interval: offer.interval,
       intervalCount: offer.intervalCount,
+      trialDays: offer.trialDays,
       available: offer.available,
     };
   }

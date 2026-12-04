@@ -308,6 +308,8 @@ export const billingCheckouts = pgTable(
     promotionCodeId: text('promotion_code_id').references(() => billingPromotionCodes.id),
     promotionCode: text('promotion_code'),
     discountAmount: integer('discount_amount').notNull().default(0),
+    // Days of free trial the subscription starts with (#240); the amount is then 0.
+    trialDays: integer('trial_days'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
@@ -422,6 +424,8 @@ export const billingSubscriptions = pgTable(
     discountAmountOff: integer('discount_amount_off'),
     discountCurrency: text('discount_currency'),
     discountEndsAt: timestamp('discount_ends_at', { withTimezone: true }),
+    // The end of the free trial it started with (#240).
+    trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

@@ -46,6 +46,7 @@ function subscribed(
     endReason: null,
     endedAt: null,
     discount,
+    trialEndsAt: null,
     createdAt: period.start,
     updatedAt: period.start,
   };

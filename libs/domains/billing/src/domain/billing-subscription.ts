@@ -31,7 +31,9 @@ function subscriptionDiscount(
   return { discountId: discount.id, ...value, endsAt };
 }
 
-// A paid subscription at the provider (docs/BILLING.md § 5.2-5.4). It converges to what the
+// A paid subscription at the provider (docs/BILLING.md § 5.2-5.4), possibly starting with a free
+// trial (TRIALING) that its first paid period ends, or whose failed first invoice makes it
+// PAST_DUE like any renewal (#240). It converges to what the
 // provider says when re-read; billing is the clock: only a period the provider confirms paid
 // (status active) advances the catalog, a failed renewal only marks it PAST_DUE, and an end at
 // the provider ends it. Ended subscriptions never move again.
@@ -60,7 +62,8 @@ export class BillingSubscription {
       catalogPriceId: input.plan.catalogPriceId,
       quantity: input.plan.quantity,
       pendingChange: null,
-      status: 'ACTIVE',
+      // A free trial is its first period (#240).
+      status: input.provider.trialEndsAt ? 'TRIALING' : 'ACTIVE',
       currentPeriodStart: input.provider.currentPeriodStart,
       currentPeriodEnd: input.provider.currentPeriodEnd,
       cancelAtPeriodEnd: input.provider.cancelAtPeriodEnd,
@@ -68,6 +71,7 @@ export class BillingSubscription {
       endReason: null,
       endedAt: null,
       discount: input.discount ? subscriptionDiscount(input.discount, input.provider) : null,
+      trialEndsAt: input.provider.trialEndsAt,
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -115,8 +119,10 @@ export class BillingSubscription {
         effects.change = changed;
       }
       if (renewed) {
+        // The first paid period ends a free trial.
         this.state = {
           ...this.state,
+          status: this.state.status === 'TRIALING' ? 'ACTIVE' : this.state.status,
           currentPeriodStart: provider.currentPeriodStart,
           currentPeriodEnd: provider.currentPeriodEnd,
         };
@@ -129,7 +135,10 @@ export class BillingSubscription {
       if (plan) {
         this.adopt(plan, renewed);
       }
-    } else if (provider.status === 'past_due' && this.state.status === 'ACTIVE') {
+    } else if (
+      provider.status === 'past_due' &&
+      (this.state.status === 'ACTIVE' || this.state.status === 'TRIALING')
+    ) {
       this.state = { ...this.state, status: 'PAST_DUE' };
       effects.pastDue = true;
     }

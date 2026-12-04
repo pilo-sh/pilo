@@ -53378,6 +53378,19 @@
                       "maximum": 9007199254740991,
                       "description": "Minor units the discount took off this payment; 0 without one."
                     },
+                    "trialDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Days of free trial the subscription starts with; null: none. Nothing is charged at the checkout then (amount 0): the card pays the first period when the trial ends."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -53402,6 +53415,7 @@
                     "currency",
                     "promotionCode",
                     "discountAmount",
+                    "trialDays",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -53796,6 +53810,19 @@
                       "maximum": 9007199254740991,
                       "description": "Minor units the discount took off this payment; 0 without one."
                     },
+                    "trialDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Days of free trial the subscription starts with; null: none. Nothing is charged at the checkout then (amount 0): the card pays the first period when the trial ends."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -53820,6 +53847,7 @@
                     "currency",
                     "promotionCode",
                     "discountAmount",
+                    "trialDays",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -54076,6 +54104,19 @@
                             "maximum": 9007199254740991,
                             "description": "Minor units the discount took off this payment; 0 without one."
                           },
+                          "trialDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Days of free trial the subscription starts with; null: none. Nothing is charged at the checkout then (amount 0): the card pays the first period when the trial ends."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -54141,6 +54182,7 @@
                           "currency",
                           "promotionCode",
                           "discountAmount",
+                          "trialDays",
                           "createdAt",
                           "updatedAt",
                           "organization",
@@ -55281,11 +55323,12 @@
                           "status": {
                             "type": "string",
                             "enum": [
+                              "TRIALING",
                               "ACTIVE",
                               "PAST_DUE",
                               "ENDED"
                             ],
-                            "description": "PAST_DUE: a renewal failed, the provider retries and rights stay during grace."
+                            "description": "TRIALING: in its free trial, rights granted, until the first period is paid. PAST_DUE: a renewal (or the first payment after a trial) failed, the provider retries and rights stay during grace."
                           },
                           "currentPeriodStart": {
                             "type": "string",
@@ -55327,6 +55370,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "trialEndsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "End of the free trial it started with; null: none."
                           },
                           "discount": {
                             "anyOf": [
@@ -55417,6 +55473,7 @@
                           "cancelAtPeriodEnd",
                           "endReason",
                           "endedAt",
+                          "trialEndsAt",
                           "discount",
                           "createdAt"
                         ],
@@ -55702,11 +55759,12 @@
                     "status": {
                       "type": "string",
                       "enum": [
+                        "TRIALING",
                         "ACTIVE",
                         "PAST_DUE",
                         "ENDED"
                       ],
-                      "description": "PAST_DUE: a renewal failed, the provider retries and rights stay during grace."
+                      "description": "TRIALING: in its free trial, rights granted, until the first period is paid. PAST_DUE: a renewal (or the first payment after a trial) failed, the provider retries and rights stay during grace."
                     },
                     "currentPeriodStart": {
                       "type": "string",
@@ -55748,6 +55806,19 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "trialEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "End of the free trial it started with; null: none."
                     },
                     "discount": {
                       "anyOf": [
@@ -55838,6 +55909,7 @@
                     "cancelAtPeriodEnd",
                     "endReason",
                     "endedAt",
+                    "trialEndsAt",
                     "discount",
                     "createdAt"
                   ],
@@ -56212,11 +56284,12 @@
                     "status": {
                       "type": "string",
                       "enum": [
+                        "TRIALING",
                         "ACTIVE",
                         "PAST_DUE",
                         "ENDED"
                       ],
-                      "description": "PAST_DUE: a renewal failed, the provider retries and rights stay during grace."
+                      "description": "TRIALING: in its free trial, rights granted, until the first period is paid. PAST_DUE: a renewal (or the first payment after a trial) failed, the provider retries and rights stay during grace."
                     },
                     "currentPeriodStart": {
                       "type": "string",
@@ -56258,6 +56331,19 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "trialEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "End of the free trial it started with; null: none."
                     },
                     "discount": {
                       "anyOf": [
@@ -56348,6 +56434,7 @@
                     "cancelAtPeriodEnd",
                     "endReason",
                     "endedAt",
+                    "trialEndsAt",
                     "discount",
                     "createdAt"
                   ],
@@ -61834,7 +61921,8 @@
                             "LIMIT_REACHED",
                             "PRODUCT_NOT_ELIGIBLE",
                             "CURRENCY_MISMATCH",
-                            "ZERO_AMOUNT"
+                            "ZERO_AMOUNT",
+                            "TRIAL_CONFLICT"
                           ]
                         },
                         {
@@ -61909,6 +61997,19 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
+                            "trialDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Days of free trial; null: none. An organization that already had this product starts paid."
+                            },
                             "market": {
                               "description": "Its market key; null: the default price.",
                               "type": [
@@ -61924,6 +62025,7 @@
                             "currency",
                             "interval",
                             "intervalCount",
+                            "trialDays",
                             "market"
                           ],
                           "additionalProperties": false

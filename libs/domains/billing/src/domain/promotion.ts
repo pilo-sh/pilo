@@ -51,6 +51,9 @@ export function promotionRefusal(input: {
   if (sale.mode === 'payment' && discountAmountOf(discount, sale.subtotal) >= sale.subtotal) {
     return 'ZERO_AMOUNT';
   }
+  if (sale.trial && discount.duration === 'ONCE') {
+    return 'TRIAL_CONFLICT';
+  }
   if (
     usage !== null &&
     (full(discount.maxRedemptions, usage.discount) || full(code.maxRedemptions, usage.code))

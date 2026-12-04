@@ -91,6 +91,9 @@ export class ResolveCheckoutLink {
         currency: offer.currency,
         subtotal,
         mode: offer.type === 'recurring' ? 'subscription' : 'payment',
+        // The price's trial: a ONCE code would not survive it (a former subscriber, who gets no
+        // trial, is refused too).
+        trial: offer.trialDays !== null,
       },
       usage: { discount: used(promotion.discount.id), code: used(promotion.code.id) },
       now,

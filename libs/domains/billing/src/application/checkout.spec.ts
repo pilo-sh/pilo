@@ -72,6 +72,7 @@ const SALE = {
   type: 'one_time' as const,
   amount: 2000,
   currency: 'EUR',
+  trialDays: null,
 };
 const PRO_MONTHLY = {
   type: 'recurring' as const,
@@ -90,6 +91,7 @@ const PRO_SALE = {
   type: 'recurring' as const,
   amount: 2900,
   currency: 'EUR',
+  trialDays: null as number | null,
 };
 const TEAM_MONTHLY = { ...PRO_MONTHLY, amount: 9900 };
 const day = (iso: string) => new Date(`${iso}T10:00:00Z`);
@@ -1179,5 +1181,90 @@ describe('checkouts from a checkout link (ADR-017 § 4)', () => {
     const token = await link(context);
     const checkout = await context.create.execute({ ...fromLink, checkoutLink: token });
     expect(checkout.toState().catalogPriceId).toBe('prc_pack');
+  });
+});
+
+describe('free trials (#240)', () => {
+  const TRIAL = { start: day('2026-10-05'), end: day('2026-10-19') };
+  const PAID = { start: day('2026-10-19'), end: day('2026-11-19') };
+
+  // Subscribes to the PRO price with a 14-day trial; the provider confirms the session.
+  async function trialing(context: Awaited<ReturnType<typeof setup>>) {
+    context.catalog.sales.set('prc_pro', { ...PRO_SALE, trialDays: 14 });
+    const checkout = await context.create.execute(subscribe);
+    expect(checkout.toState()).toMatchObject({ amount: 0, discountAmount: 0, trialDays: 14 });
+    expect(context.world.trials.get('cs_1')).toBe(14);
+    context.world.pay('cs_1', TRIAL);
+    await context.event('cs_1');
+    const [subscription] = await context.list.execute({
+      sessionToken: 'ada',
+      organizationId: 'org_1',
+    });
+    return subscription!;
+  }
+
+  it('grants the trial as the first period, then starts the MRR with the first payment', async () => {
+    const context = await setup();
+    const subscription = await trialing(context);
+    expect(subscription.toState()).toMatchObject({
+      status: 'TRIALING',
+      trialEndsAt: TRIAL.end,
+      currentPeriodEnd: TRIAL.end,
+    });
+    // Rights and allocations from the start, like a paid period.
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([TRIAL]);
+    expect(journal(context)).toEqual([['TRIAL_STARTED', 'EUR', 0, 0]]);
+
+    current = PAID.start;
+    context.world.renew('sub_cs_1', PAID);
+    await context.subscriptionEvent('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    const [paid] = await context.list.execute({ sessionToken: 'ada', organizationId: 'org_1' });
+    expect(paid!.toState()).toMatchObject({ status: 'ACTIVE', trialEndsAt: TRIAL.end });
+    expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([TRIAL, PAID]);
+    expect(journal(context)).toEqual([
+      ['TRIAL_STARTED', 'EUR', 0, 0],
+      ['SUBSCRIPTION_STARTED', 'EUR', 0, 2900],
+      ['SUBSCRIPTION_PAID', 'EUR', 2900, 0],
+    ]);
+  });
+
+  it('a failed first payment goes through grace, and an unpaid trial ends without churn', async () => {
+    const context = await setup();
+    const subscription = await trialing(context);
+    current = PAID.start;
+    context.world.renew('sub_cs_1', PAID, false);
+    context.world.failRenewal('sub_cs_1');
+    await context.subscriptionEvent('sub_cs_1');
+    const [late] = await context.list.execute({ sessionToken: 'ada', organizationId: 'org_1' });
+    expect(late!.status).toBe('PAST_DUE');
+    // Grace counts from the end of the trial.
+    const [action] = [...context.store.actions.values()];
+    expect(action!.executeAt).toEqual(day('2026-10-22'));
+    current = day('2026-10-22');
+    await context.grace.execute({ organizationId: 'org_1', actionId: action!.id });
+    expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(true);
+    expect(journal(context)).toEqual([
+      ['TRIAL_STARTED', 'EUR', 0, 0],
+      ['TRIAL_ENDED', 'EUR', 0, 0],
+    ]);
+  });
+
+  it('refuses a ONCE code with a trial: the free first invoice would take it', async () => {
+    const context = await setup();
+    context.catalog.sales.set('prc_pro', { ...PRO_SALE, trialDays: 14 });
+    await offer(context, {}, { code: 'ONCE' });
+    expect(await refusal(context, { priceId: 'prc_pro', promotionCode: 'ONCE' })).toBe(
+      'TRIAL_CONFLICT',
+    );
+    // A FOREVER discount goes with it; nothing is charged at the checkout.
+    await offer(context, { duration: 'FOREVER' }, { code: 'ALWAYS' });
+    const checkout = await context.create.execute({ ...subscribe, promotionCode: 'ALWAYS' });
+    expect(checkout.toState()).toMatchObject({
+      amount: 0,
+      discountAmount: 0,
+      promotionCode: 'ALWAYS',
+      trialDays: 14,
+    });
   });
 });

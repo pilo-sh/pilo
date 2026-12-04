@@ -259,6 +259,7 @@ export class StripeBillingProvider implements BillingProvider {
     externalPriceId: string;
     externalCouponId: string | null;
     quantity: number;
+    trialDays: number | null;
     reference: string;
     successUrl: string;
     cancelUrl: string;
@@ -275,7 +276,14 @@ export class StripeBillingProvider implements BillingProvider {
           client_reference_id: input.reference,
           metadata: { checkoutId: input.reference },
           ...(input.mode === 'subscription'
-            ? { subscription_data: { metadata: { checkoutId: input.reference } } }
+            ? {
+                subscription_data: {
+                  metadata: { checkoutId: input.reference },
+                  ...(input.trialDays ? { trial_period_days: input.trialDays } : {}),
+                },
+                // A trial requires a card, charged at its end (#240).
+                ...(input.trialDays ? { payment_method_collection: 'always' as const } : {}),
+              }
             : {}),
           success_url: input.successUrl,
           cancel_url: input.cancelUrl,
@@ -556,6 +564,10 @@ function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubs
             amountPaid: invoice.amount_paid ?? 0,
             currency: (invoice.currency ?? '').toUpperCase(),
           }
+        : null,
+    trialEndsAt:
+      status === 'trialing' && subscription.trial_end
+        ? new Date(subscription.trial_end * 1000)
         : null,
   };
 }

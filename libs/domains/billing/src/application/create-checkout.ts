@@ -81,11 +81,14 @@ export class CreateCheckout {
     const quantity = input.quantity ?? link?.quantity ?? 1;
     const mode = sale.type === 'recurring' ? 'subscription' : 'payment';
     const subtotal = sale.amount * quantity;
+    // A free trial charges nothing now; the card is collected for its first paid period (#240).
+    const trialDays = mode === 'subscription' ? sale.trialDays : null;
     const promotionSale: PromotionSale = {
       productId: sale.productId,
       currency: sale.currency,
       subtotal,
       mode,
+      trial: trialDays !== null,
     };
     // The code the buyer typed, else the one the link applies in advance.
     const typed = input.promotionCode;
@@ -96,7 +99,10 @@ export class CreateCheckout {
           ? this.deps.discounts.findCode(link.promotionCodeId)
           : null;
     const promotion = code === null ? null : await this.promotion(await code, promotionSale, now);
-    const discountAmount = promotion ? discountAmountOf(promotion.discount.toState(), subtotal) : 0;
+    const discountAmount =
+      promotion && trialDays === null
+        ? discountAmountOf(promotion.discount.toState(), subtotal)
+        : 0;
     const checkout = Checkout.open({
       id: generateId(CHECKOUT_ID_PREFIX),
       organizationId: input.organizationId,
@@ -108,13 +114,14 @@ export class CreateCheckout {
         productRevisionId: sale.revisionId,
         productName: sale.productName,
         externalPriceId: mapping.toState().externalPriceId,
-        amount: subtotal - discountAmount,
+        amount: trialDays === null ? subtotal - discountAmount : 0,
         currency: sale.currency,
         quantity,
         discountId: promotion?.discount.id ?? null,
         promotionCodeId: promotion?.code.id ?? null,
         promotionCode: promotion?.code.toState().code ?? null,
         discountAmount,
+        trialDays,
       },
       now,
     });
@@ -177,6 +184,7 @@ export class CreateCheckout {
         externalPriceId: mapping.toState().externalPriceId,
         externalCouponId,
         quantity,
+        trialDays,
         reference: checkout.id,
         successUrl: successUrlTemplate.replaceAll(CHECKOUT_ID_PLACEHOLDER, checkout.id),
         cancelUrl: cancelUrlTemplate.replaceAll(CHECKOUT_ID_PLACEHOLDER, checkout.id),

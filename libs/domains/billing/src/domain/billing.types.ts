@@ -145,6 +145,9 @@ export interface SaleSnapshot {
   promotionCodeId: string | null;
   promotionCode: string | null;
   discountAmount: number;
+  // Days of free trial the subscription starts with (#240); null: none. `amount` is then 0:
+  // nothing is charged at the checkout.
+  trialDays: number | null;
 }
 
 export interface CheckoutState extends SaleSnapshot {
@@ -194,6 +197,8 @@ export interface ProviderSubscription {
   currentPeriodPaid: boolean;
   // The subscription's latest invoice, when the provider has one.
   latestInvoice: ProviderInvoice | null;
+  // The end of its free trial, while it is in one (#240).
+  trialEndsAt: Date | null;
 }
 
 // What a provider collected for a subscription: a renewal, or a change invoiced now.
@@ -276,6 +281,8 @@ export interface BillingSubscriptionState {
   endedAt: Date | null;
   // The discount it started with (ADR-017 § 3), kept through plan changes until it ends.
   discount: SubscriptionDiscount | null;
+  // The end of the free trial it started with (#240): its first period, until that one ends.
+  trialEndsAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -392,6 +399,8 @@ export interface PromotionSale {
   // Minor units, for the whole quantity, before the discount.
   subtotal: number;
   mode: CheckoutMode;
+  // The subscription starts with a free trial.
+  trial: boolean;
 }
 
 // Paid and pending redemptions, of the discount and of the code.

@@ -103,6 +103,9 @@ export class CheckoutLinks {
         currency: offer.currency,
         subtotal: offer.amount * quantity,
         mode: offer.type === 'recurring' ? 'subscription' : 'payment',
+        // The price's trial: a ONCE code would not survive it (a former subscriber, who gets no
+        // trial, is refused too).
+        trial: offer.trialDays !== null,
       },
       usage: null,
       now,

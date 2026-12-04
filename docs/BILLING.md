@@ -303,6 +303,16 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - **L'app du SaaS lit le lien** avec sa clé API (`GET /v1/checkout-links/{token}`, `billing.read`) : le produit (id, clé, pour lire sa description traduite dans le catalogue), le prix et son marché, la quantité, le code et la remise, avec `subtotal`, `discountAmount` et `total` du premier paiement. `usable` dit si un checkout peut partir du lien, sinon `reason` : `ARCHIVED`, `EXPIRED`, `NOT_SELLABLE` (produit ou prix inactif) ou `PROMOTION_CODE_INVALID` (le détail dans `promotionCodeReason`, limites comprises ; la remise n'est alors pas comptée). Un jeton inconnu donne `404 CHECKOUT_LINK_NOT_FOUND`. La lecture n'accorde rien ; l'organisation peut encore être refusée au checkout.
 - **Checkout depuis un lien** : `POST /v1/organizations/{id}/checkouts { checkoutLink }`, le jeton à la place de `priceId` (l'un ou l'autre, jamais les deux). Le prix, la quantité, le code et les adresses de retour du lien s'appliquent ; l'acheteur peut changer la quantité, et un code qu'il tape remplace celui du lien (un seul code par checkout). Les adresses de retour de l'instance ne sont exigées que si le lien n'a pas les siennes. Toutes les règles d'un checkout restent : `billing.manage`, prix vendable et associé, limites du code. Un produit privé du catalogue (#239) ne s'achète que par un lien : par `priceId`, il est refusé (`PRICE_NOT_PAYABLE`, raison `PRIVATE`). Un jeton inconnu donne `404 CHECKOUT_LINK_NOT_FOUND` ; un lien archivé ou expiré, `422 CHECKOUT_LINK_UNUSABLE` avec `details.reason`.
 
+### 5.11 Essais gratuits (#240)
+
+- **Le catalogue décide** : un prix récurrent porte `trialDays`, offert une fois par organisation et par produit (docs/CATALOG.md § 5). La vente que billing fige (le checkout) garde la durée d'essai que l'organisation obtient ; le checkout expose `trialDays`.
+- **Carte obligatoire** : le checkout ne prélève rien (`amount` 0), mais le prestataire collecte le moyen de paiement (Stripe : `subscription_data.trial_period_days`, `payment_method_collection: always`). L'essai démarre quand le prestataire confirme la session, comme un abonnement payé.
+- **L'essai est la première période** : la souscription catalogue démarre sur la période d'essai, avec ses droits et ses allocations. La souscription billing est `TRIALING` et garde `trialEndsAt`.
+- **Fin de l'essai** : le prestataire facture la première période. Payée, elle avance la souscription comme un renouvellement et la passe `ACTIVE`. En échec, c'est le parcours habituel (§ 5.3) : `PAST_DUE`, la grâce compte depuis la fin de l'essai, puis la fin. Pas de parcours propre à l'essai.
+- **Revenus** (§ 5.8) : `TRIAL_STARTED` au début de l'essai (rien d'encaissé, MRR 0). Le premier paiement inscrit `SUBSCRIPTION_STARTED` avec le MRR du plan payé (le nouveau MRR) et `SUBSCRIPTION_PAID` pour la facture. Un essai qui se termine sans paiement inscrit `TRIAL_ENDED`, sans churn ni MRR perdu. Changements de plan et annulations pendant l'essai ne bougent pas le MRR.
+- **Remises** : un code `ONCE` est refusé avec un essai (`PROMOTION_CODE_INVALID`, raison `TRIAL_CONFLICT`), car la première facture, gratuite, l'emporterait. Les autres durées comptent depuis le début de la souscription, essai compris. Un lien de paiement vers un prix avec essai refuse aussi un code `ONCE`.
+- **Hors périmètre** : prolonger un essai, ou un essai sans carte.
+
 ## 6. Webhooks
 
 ```text
@@ -471,7 +481,7 @@ GET  /v1/admin/billing/webhook-events?status=FAILED
 
 ## 12. Hors périmètre
 
-Usage facturé en argent, coupons, essais, facturation par siège, devis, factures personnalisées, gestion avancée des litiges, merchant of record, révocation automatique des crédits remboursés, plusieurs prestataires par instance.
+Usage facturé en argent, facturation par siège, devis, factures personnalisées, gestion avancée des litiges, merchant of record, révocation automatique des crédits remboursés, plusieurs prestataires par instance.
 
 ## 13. Profil Pilo (exemple)
 
