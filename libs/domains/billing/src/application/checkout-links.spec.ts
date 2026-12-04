@@ -40,6 +40,7 @@ async function setup() {
     currency: 'EUR',
     interval: 'month',
     intervalCount: 1,
+    trialDays: null,
     available: true,
   });
   offers.offers.set('prc_pack', {
@@ -52,6 +53,7 @@ async function setup() {
     currency: 'USD',
     interval: null,
     intervalCount: 1,
+    trialDays: null,
     available: true,
   });
   const admin = new Discounts(discounts, products, clock);

@@ -14,7 +14,8 @@ export const PROMOTION_CODE_ID_PREFIX = 'pco';
 export const CHECKOUT_MODES = ['payment', 'subscription'] as const;
 // IMMEDIATE: prorated and invoiced now, applied once paid; NEXT_PERIOD: at the renewal.
 export const PLAN_CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
-export const BILLING_SUBSCRIPTION_STATUSES = ['ACTIVE', 'PAST_DUE', 'ENDED'] as const;
+// TRIALING: in its free trial, until the first period is paid (#240).
+export const BILLING_SUBSCRIPTION_STATUSES = ['TRIALING', 'ACTIVE', 'PAST_DUE', 'ENDED'] as const;
 // Why a paid subscription ended: for the audit, never a different catalog mechanism.
 export const SUBSCRIPTION_END_REASONS = [
   'USER_CANCELLED',
@@ -27,7 +28,9 @@ export const DAY_IN_MS = 86_400_000;
 
 // The revenue journal (#181): what the admin analytics are computed from. Money collected
 // (a paid purchase, a subscription's first period at its checkout, a paid subscription invoice),
-// and the moves of a subscription's monthly recurring revenue.
+// and the moves of a subscription's monthly recurring revenue. A free trial starts and ends
+// without revenue (#240): its subscription starts (SUBSCRIPTION_STARTED, new MRR) with its first
+// paid period.
 export const REVENUE_ENTRY_KINDS = [
   'PURCHASE_PAID',
   'SUBSCRIPTION_STARTED',
@@ -35,6 +38,8 @@ export const REVENUE_ENTRY_KINDS = [
   'SUBSCRIPTION_CHANGED',
   'SUBSCRIPTION_CANCELED',
   'SUBSCRIPTION_ENDED',
+  'TRIAL_STARTED',
+  'TRIAL_ENDED',
 ] as const;
 export const MONTHS_PER_YEAR = 12;
 
@@ -130,6 +135,9 @@ export const PROMOTION_CODE_REFUSALS = [
   'PRODUCT_NOT_ELIGIBLE',
   'CURRENCY_MISMATCH',
   'ZERO_AMOUNT',
+  // A ONCE discount on a sale that starts with a free trial: the trial's free first invoice
+  // would take it (#240).
+  'TRIAL_CONFLICT',
 ] as const;
 // A redemption holds a place while its checkout is pending, and counts once it is paid.
 export const REDEMPTION_STATUSES = ['RESERVED', 'REDEEMED'] as const;

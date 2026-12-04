@@ -24,6 +24,7 @@ const subscription: BillingSubscriptionState = {
   endReason: null,
   endedAt: null,
   discount: null,
+  trialEndsAt: null,
   createdAt: start,
   updatedAt: start,
 };
@@ -45,6 +46,7 @@ const checkout: CheckoutState = {
   promotionCodeId: null,
   promotionCode: null,
   discountAmount: 0,
+  trialDays: null,
   externalPriceId: 'price_pack',
   amount: 2000,
   currency: 'EUR',

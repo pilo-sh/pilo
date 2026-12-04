@@ -168,6 +168,7 @@ describe('Stripe behind the BillingProvider port', () => {
       externalCustomerId: 'cus_1',
       externalPriceId: 'price_1',
       quantity: 1,
+      trialDays: null,
       reference: 'chk_1',
       successUrl: 'https://app.test/done',
       cancelUrl: 'https://app.test/cancel',
@@ -181,6 +182,38 @@ describe('Stripe behind the BillingProvider port', () => {
     expect(discounted?.get('discounts[0][coupon]')).toBe('platform_dsc_1');
     expect(discounted?.has('allow_promotion_codes')).toBe(false);
     expect([...(plain?.keys() ?? [])].some((name) => name.startsWith('discounts'))).toBe(false);
+  });
+
+  it('starts a free trial with a card, and reads its end while it lasts (#240)', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        json({ id: 'cs_1', object: 'checkout.session', url: 'https://pay.test/cs_1' }),
+      )
+      .mockResolvedValueOnce(
+        json({ ...subscription(null), status: 'trialing', trial_end: 1_794_600_000 }),
+      )
+      .mockResolvedValueOnce(json({ ...subscription(null), trial_end: 1_794_600_000 }));
+    await new StripeBillingProvider(credentials).createCheckout({
+      mode: 'subscription',
+      externalCustomerId: 'cus_1',
+      externalPriceId: 'price_pro',
+      externalCouponId: null,
+      quantity: 1,
+      trialDays: 14,
+      reference: 'chk_1',
+      successUrl: 'https://app.test/done',
+      cancelUrl: 'https://app.test/cancel',
+    });
+    const body = new URLSearchParams(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(body.get('subscription_data[trial_period_days]')).toBe('14');
+    expect(body.get('payment_method_collection')).toBe('always');
+    await expect(read()).resolves.toMatchObject({
+      status: 'active',
+      trialEndsAt: new Date(1_794_600_000 * 1000),
+    });
+    // Once the trial is over, Stripe keeps trial_end: only a trialing subscription is in one.
+    await expect(read()).resolves.toMatchObject({ status: 'active', trialEndsAt: null });
   });
 
   it('creates its webhook endpoint for the events it translates, and keeps the secret', async () => {

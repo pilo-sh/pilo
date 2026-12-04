@@ -6,7 +6,7 @@ import {
   BILLING_PURCHASE_ID_PREFIX,
   BILLING_SUBSCRIPTION_ID_PREFIX,
 } from '../domain/billing.constants.js';
-import { subscriptionMrr } from '../domain/revenue.js';
+import { inTrial, subscriptionMrr } from '../domain/revenue.js';
 import { providerFor } from './provider-for.js';
 import { pricesOf, revenueEntries } from './revenue-journal.js';
 import type { SubscriptionLifecycle } from './subscription-lifecycle.js';
@@ -113,12 +113,14 @@ export class SyncCheckout {
         await sales.insertSubscription(subscription);
         const sale = checkout.toState();
         const price = priceOf(sale.catalogPriceId);
+        // A free trial starts without revenue: the subscription starts with its first paid period.
+        const trial = inTrial(subscription.toState());
         await sales.recordRevenue(
           revenueEntries([
             {
               organizationId,
               providerConfigurationId: configuration.id,
-              kind: 'SUBSCRIPTION_STARTED',
+              kind: trial ? 'TRIAL_STARTED' : 'SUBSCRIPTION_STARTED',
               billingSubscriptionId: subscription.id,
               billingPurchaseId: null,
               currency: sale.currency,
@@ -129,7 +131,7 @@ export class SyncCheckout {
                   ? subscriptionMrr(price, subscription.toState())
                   : 0,
               externalInvoiceId: null,
-              deduplicationKey: `started:${subscription.id}`,
+              deduplicationKey: `${trial ? 'trial' : 'started'}:${subscription.id}`,
               occurredAt: now,
             },
           ]),

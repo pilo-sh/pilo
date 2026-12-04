@@ -309,6 +309,7 @@ export class FakeProvider implements BillingProvider {
     externalPriceId: string;
     externalCouponId: string | null;
     quantity: number;
+    trialDays: number | null;
     reference: string;
     successUrl: string;
     cancelUrl: string;
@@ -322,13 +323,19 @@ export class FakeProvider implements BillingProvider {
       paymentStatus: 'UNPAID',
       externalPaymentId: null,
       externalSubscriptionId: null,
-      amountTotal: discounted(
-        (price?.amount ?? 0) * input.quantity,
-        input.externalCouponId ? this.world.coupons.get(input.externalCouponId) : undefined,
-      ),
+      // A free trial charges nothing at the checkout.
+      amountTotal: input.trialDays
+        ? 0
+        : discounted(
+            (price?.amount ?? 0) * input.quantity,
+            input.externalCouponId ? this.world.coupons.get(input.externalCouponId) : undefined,
+          ),
       currency: price?.currency.toLowerCase() ?? null,
     });
     this.world.modes.set(id, input.mode);
+    if (input.trialDays) {
+      this.world.trials.set(id, input.trialDays);
+    }
     this.world.sessionPlans.set(id, {
       externalPriceId: input.externalPriceId,
       quantity: input.quantity,
@@ -417,6 +424,8 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly couponRequests: string[] = [];
   readonly successUrls: string[] = [];
   readonly modes = new Map<string, CheckoutMode>();
+  // sessionId → the days of free trial its subscription starts with.
+  readonly trials = new Map<string, number>();
   readonly subscriptions = new Map<string, ProviderSubscription>();
   readonly cancellations: { externalSubscriptionId: string; atPeriodEnd: boolean }[] = [];
   readonly portalSessions: {
@@ -437,7 +446,7 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   declineProrations = false;
 
   // The customer pays: the session completes with a payment, or with a subscription whose first
-  // period is paid.
+  // period is paid (or is the free trial the session started).
   pay(sessionId: string, period?: { start: Date; end: Date }) {
     const session = this.sessions.get(sessionId)!;
     session.status = 'COMPLETE';
@@ -455,6 +464,7 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
         currentPeriodPaid: true,
         // The first period is paid through the checkout.
         latestInvoice: null,
+        trialEndsAt: this.trials.has(sessionId) ? period!.end : null,
         ...this.sessionPlans.get(sessionId)!,
       });
     } else {
@@ -472,6 +482,7 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   ) {
     Object.assign(this.subscriptions.get(subscriptionId)!, {
       status: 'active',
+      trialEndsAt: null,
       currentPeriodStart: period.start,
       currentPeriodEnd: period.end,
       currentPeriodPaid: paid,

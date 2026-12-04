@@ -40,6 +40,7 @@ export class CatalogBillingSales implements BillingCatalogSales {
       type: sale.type,
       amount: sale.amount,
       currency: sale.currency,
+      trialDays: sale.trialDays,
     };
   }
 }

@@ -23,9 +23,19 @@ export function discountApplies(state: BillingSubscriptionState): boolean {
   );
 }
 
+// Whether its current period is still its free trial (#240): billing only moves the period on a
+// paid one, so a trial whose first invoice failed (PAST_DUE) is still in it.
+export function inTrial(state: BillingSubscriptionState): boolean {
+  return state.trialEndsAt !== null && state.currentPeriodEnd <= state.trialEndsAt;
+}
+
 // A subscription's MRR: what its plan bills a month, after its discount while it applies
-// (ADR-017, #181). A fixed amount is spread over the months of the price's interval.
+// (ADR-017, #181). A fixed amount is spread over the months of the price's interval. Nothing
+// during a free trial (#240).
 export function subscriptionMrr(price: ComparablePrice, state: BillingSubscriptionState): number {
+  if (inTrial(state)) {
+    return 0;
+  }
   const base = monthlyAmount(price, state.quantity ?? 1);
   if (!discountApplies(state)) {
     return base;
@@ -69,12 +79,32 @@ export function subscriptionRevenue(input: {
   const entries: RevenueEntryDraft[] = [];
   const previous = priceOf(before.catalogPriceId);
   const previousMrr = previous ? subscriptionMrr(previous, before) : 0;
+  const trial = inTrial(before);
+
+  // A trial's first paid period: the subscription starts, with its MRR on the plan it is paid
+  // for (a change during the trial included).
+  if (trial && !inTrial(after) && !effects.end) {
+    const plan = priceOf(after.catalogPriceId);
+    if (plan) {
+      entries.push(
+        entry({
+          kind: 'SUBSCRIPTION_STARTED',
+          currency: plan.currency,
+          collected: 0,
+          mrrChange: subscriptionMrr(plan, after),
+          deduplicationKey: `started:${after.id}`,
+        }),
+      );
+    }
+  }
 
   const planChanged =
+    !trial &&
     (effects.change !== null || effects.advance?.plan) &&
     (before.catalogPriceId !== after.catalogPriceId || before.quantity !== after.quantity);
   // A renewal into a period the discount no longer covers: the MRR goes back up.
-  const discountEnded = discountApplies(before) && !discountApplies(after) && !effects.end;
+  const discountEnded =
+    !trial && discountApplies(before) && !discountApplies(after) && !effects.end;
   if (planChanged || discountEnded) {
     const next = priceOf(after.catalogPriceId);
     const nextMrr = next ? subscriptionMrr(next, after) : 0;
@@ -125,7 +155,7 @@ export function subscriptionRevenue(input: {
   }
 
   const current = priceOf(after.catalogPriceId) ?? previous;
-  if (!before.cancelAtPeriodEnd && after.cancelAtPeriodEnd && !effects.end && current) {
+  if (!trial && !before.cancelAtPeriodEnd && after.cancelAtPeriodEnd && !effects.end && current) {
     entries.push(
       entry({
         kind: 'SUBSCRIPTION_CANCELED',
@@ -137,7 +167,18 @@ export function subscriptionRevenue(input: {
     );
   }
 
-  if (effects.end && previous) {
+  // A trial that ends unpaid never started: no churn.
+  if (effects.end && previous && trial) {
+    entries.push(
+      entry({
+        kind: 'TRIAL_ENDED',
+        currency: previous.currency,
+        collected: 0,
+        mrrChange: 0,
+        deduplicationKey: `trial-ended:${after.id}`,
+      }),
+    );
+  } else if (effects.end && previous) {
     entries.push(
       entry({
         kind: 'SUBSCRIPTION_ENDED',

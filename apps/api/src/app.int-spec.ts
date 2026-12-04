@@ -4595,6 +4595,7 @@ describe('Platform API', () => {
         currency: 'EUR',
         interval: 'month',
         intervalCount: 1,
+        trialDays: null,
         market: null,
       },
       quantity: 2,

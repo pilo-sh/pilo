@@ -132,6 +132,7 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
     currency: state.currency,
     promotionCode: state.promotionCode,
     discountAmount: state.discountAmount,
+    trialDays: state.trialDays,
     createdAt: state.createdAt.toISOString(),
     updatedAt: state.updatedAt.toISOString(),
   };
@@ -180,6 +181,7 @@ export function toBillingSubscriptionResponse(
     cancelAtPeriodEnd: state.cancelAtPeriodEnd,
     endReason: state.endReason,
     endedAt: state.endedAt?.toISOString() ?? null,
+    trialEndsAt: state.trialEndsAt?.toISOString() ?? null,
     discount: state.discount
       ? {
           discountId: state.discount.discountId,
@@ -342,6 +344,7 @@ export function toResolvedCheckoutLinkResponse(
           currency: offer.currency,
           interval: offer.interval,
           intervalCount: offer.intervalCount,
+          trialDays: offer.trialDays,
           market: offer.marketKey,
         }
       : null,

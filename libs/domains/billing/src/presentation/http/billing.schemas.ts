@@ -254,6 +254,10 @@ export const checkoutResponseSchema = z.object({
   discountAmount: z.number().int().meta({
     description: 'Minor units the discount took off this payment; 0 without one.',
   }),
+  trialDays: z.number().int().nullable().meta({
+    description:
+      'Days of free trial the subscription starts with; null: none. Nothing is charged at the checkout then (amount 0): the card pays the first period when the trial ends.',
+  }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -291,13 +295,17 @@ export const billingSubscriptionResponseSchema = z.object({
     .nullable()
     .meta({ description: 'A change asked to the provider, until the provider applies it.' }),
   status: z.enum(BILLING_SUBSCRIPTION_STATUSES).meta({
-    description: 'PAST_DUE: a renewal failed, the provider retries and rights stay during grace.',
+    description:
+      'TRIALING: in its free trial, rights granted, until the first period is paid. PAST_DUE: a renewal (or the first payment after a trial) failed, the provider retries and rights stay during grace.',
   }),
   currentPeriodStart: z.iso.datetime(),
   currentPeriodEnd: z.iso.datetime().meta({ description: 'End of the last period paid.' }),
   cancelAtPeriodEnd: z.boolean(),
   endReason: z.enum(SUBSCRIPTION_END_REASONS).nullable(),
   endedAt: z.iso.datetime().nullable(),
+  trialEndsAt: z.iso.datetime().nullable().meta({
+    description: 'End of the free trial it started with; null: none.',
+  }),
   discount: z
     .object({
       discountId: z.string(),
@@ -706,6 +714,10 @@ export const resolvedCheckoutLinkResponseSchema = z.object({
       currency: z.string(),
       interval: z.enum(['month', 'year']).nullable(),
       intervalCount: z.int(),
+      trialDays: z.int().nullable().meta({
+        description:
+          'Days of free trial; null: none. An organization that already had this product starts paid.',
+      }),
       market: z
         .string()
         .nullable()

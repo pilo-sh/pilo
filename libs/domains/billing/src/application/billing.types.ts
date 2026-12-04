@@ -246,6 +246,8 @@ export interface BillingProvider {
     externalPriceId: string;
     externalCouponId: string | null;
     quantity: number;
+    // Days of free trial before the first paid period (subscriptions only); null: none.
+    trialDays: number | null;
     reference: string;
     successUrl: string;
     cancelUrl: string;
@@ -368,6 +370,8 @@ export interface CatalogOffer {
   currency: string;
   interval: 'month' | 'year' | null;
   intervalCount: number;
+  // The price's free trial (#240): a former subscriber of the product starts paid.
+  trialDays: number | null;
   // The product and the price are active: a checkout may still be refused for the
   // organization (a product of its group already active, for example).
   available: boolean;
@@ -443,6 +447,8 @@ export type CatalogSale =
       type: 'recurring' | 'one_time';
       amount: number;
       currency: string;
+      // The free trial this organization gets (#240); null: none.
+      trialDays: number | null;
     }
   | { sellable: false; reason: string };
 

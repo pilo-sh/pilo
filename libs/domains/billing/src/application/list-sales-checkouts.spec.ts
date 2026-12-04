@@ -19,6 +19,7 @@ function checkout(id: string, organizationId: string, status: CheckoutStatus): C
     promotionCodeId: null,
     promotionCode: null,
     discountAmount: 0,
+    trialDays: null,
     externalPriceId: 'price_ext',
     amount: 900,
     currency: 'EUR',

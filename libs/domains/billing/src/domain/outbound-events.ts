@@ -13,7 +13,7 @@ export function billingSubscriptionEvents(
   now: Date,
 ): BillingOutboundEvent[] {
   const events: BillingOutboundEvent[] = [];
-  if (after.status === 'PAST_DUE' && before.status === 'ACTIVE') {
+  if (after.status === 'PAST_DUE' && (before.status === 'ACTIVE' || before.status === 'TRIALING')) {
     events.push({
       type: 'subscription.past_due',
       data: { ...subscriptionData(after), status: 'past_due' },
