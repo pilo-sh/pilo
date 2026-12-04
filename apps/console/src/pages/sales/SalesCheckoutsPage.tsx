@@ -67,6 +67,11 @@ export function SalesCheckoutsPage() {
       cell: (one) => (
         <div className="flex flex-col items-end gap-0.5">
           <span>{formatMoney(locale, one.amount, one.currency)}</span>
+          {one.trialDays !== null && (
+            <span className="text-xs text-foreground-secondary">
+              {t('sales.checkouts.trial', one.trialDays, { count: one.trialDays })}
+            </span>
+          )}
           {one.promotionCode && (
             <span className="text-xs text-foreground-secondary">
               {t('sales.checkouts.discount', {

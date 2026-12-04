@@ -45,6 +45,7 @@
         "failed": "payment declined"
       },
       "updatedAt": "Updated {date}",
+      "trial": "{count}-day free trial | {count}-day free trial",
       "discount": "{amount} off · {code}"
     },
     "subscriptions": {
