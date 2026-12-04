@@ -1,5 +1,6 @@
 export { AuthenticatedApiKeyId } from './api-key.js';
 export { ApiClientIpHeader, ClientIp } from './client-ip.js';
+export { toCsv } from './csv.js';
 export { HttpError } from './http-error.js';
 export { AuditTrailOf } from './audit-trail.js';
 export {
@@ -20,6 +21,7 @@ export {
   API_KEY_ID_LOCAL,
   API_KEY_SECURITY_SCHEME,
   CLIENT_IP_HEADER,
+  CSV_CONTENT_TYPE,
   ERROR_ENVELOPE_SCHEMA,
   HTTP_ERROR_CODES,
   ROUTE_AUDIENCE_METADATA,
@@ -33,6 +35,7 @@ export type {
   RuntimeArea,
   RuntimeGrants,
   RuntimeScopeName,
+  CsvCell,
   ErrorDetails,
   ErrorEnvelope,
   HttpErrorOptions,

@@ -228,6 +228,10 @@ Validate all external boundaries:
 
 Validation does not replace domain invariants.
 
+## File exports
+
+CSV exports (the Sales lists, #217) hold text that customers chose: organization and product names, emails, promotion codes. A spreadsheet runs a cell starting with `=`, `+`, `-`, `@`, a tab or a carriage return as a formula, so `toCsv` (`@pilo/http`) prefixes such a cell with an apostrophe. Every CSV goes through `toCsv`. An export never holds a payment URL, a secret or a provider credential, and it is capped (10 000 rows, `422` beyond) rather than cut short silently.
+
 ## Error handling
 
 Do not expose:

@@ -1,9 +1,11 @@
-import { HttpError } from '@pilo/http';
+import { HttpError, toCsv } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import type {
   CatalogEntry,
   SalesPurchasePage,
+  SalesPurchaseView,
   SalesSubscriptionPage,
+  SalesSubscriptionView,
   CatalogSettingsView,
   MigrationResult,
   ProductView,
@@ -42,6 +44,7 @@ import {
   PriceNotFoundError,
   PurchaseNotFoundError,
   RevisionNotFoundError,
+  SalesExportTooLargeError,
   SubscriptionBillingManagedError,
   SubscriptionEndedError,
   SubscriptionNotFoundError,
@@ -49,7 +52,12 @@ import {
 } from '../../domain/errors.js';
 import type { ProductRevision } from '../../domain/product-revision.js';
 import type { Product } from '../../domain/product.js';
-import { CATALOG_ERROR_CODES, ORGANIZATION_ID_PREFIX } from './catalog.constants.js';
+import {
+  CATALOG_ERROR_CODES,
+  ORGANIZATION_ID_PREFIX,
+  SALES_PURCHASE_CSV_COLUMNS,
+  SALES_SUBSCRIPTION_CSV_COLUMNS,
+} from './catalog.constants.js';
 import type {
   AllocationResponse,
   SalesPurchaseListResponse,
@@ -289,6 +297,74 @@ export function toSalesSubscriptionListResponse(
   };
 }
 
+// The Sales subscriptions as a CSV file (#217): one row per subscription, in the list's order.
+export function toSalesSubscriptionsCsv(views: SalesSubscriptionView[]): string {
+  return toCsv(
+    SALES_SUBSCRIPTION_CSV_COLUMNS,
+    views.map((view) => {
+      const state = view.subscription.toState();
+      const price = view.price.price.toState();
+      const product = view.product.toState();
+      return [
+        state.id,
+        view.organization.id,
+        view.organization.name,
+        view.organization.ownerEmail,
+        product.key,
+        product.name,
+        view.status,
+        state.management,
+        price.id,
+        price.amount,
+        price.currency,
+        price.interval,
+        price.intervalCount,
+        state.quantity,
+        state.startedAt.toISOString(),
+        state.currentPeriodStart.toISOString(),
+        state.currentPeriodEnd.toISOString(),
+        view.renewsAt?.toISOString() ?? null,
+        state.trialEndsAt?.toISOString() ?? null,
+        state.canceledAt?.toISOString() ?? null,
+        state.endsAt?.toISOString() ?? null,
+        view.graceEndsAt?.toISOString() ?? null,
+        view.discount?.promotionCode ?? null,
+        view.discount?.percentOff ?? null,
+        view.discount?.amountOff ?? null,
+        view.discount?.endsAt?.toISOString() ?? null,
+      ];
+    }),
+  );
+}
+
+// The Sales purchases as a CSV file (#217): one row per purchase, in the list's order.
+export function toSalesPurchasesCsv(views: SalesPurchaseView[]): string {
+  return toCsv(
+    SALES_PURCHASE_CSV_COLUMNS,
+    views.map((view) => {
+      const state = view.purchase.toState();
+      const price = view.price.price.toState();
+      const product = view.product.toState();
+      return [
+        state.id,
+        view.organization.id,
+        view.organization.name,
+        view.organization.ownerEmail,
+        product.key,
+        product.name,
+        state.status,
+        view.management,
+        price.id,
+        price.amount,
+        price.currency,
+        state.quantity,
+        state.purchasedAt.toISOString(),
+        state.refundedAt?.toISOString() ?? null,
+      ];
+    }),
+  );
+}
+
 export function toSalesPurchaseListResponse(page: SalesPurchasePage): SalesPurchaseListResponse {
   return {
     items: page.items.map((view) => {
@@ -418,6 +494,11 @@ export function toCatalogHttpError(error: unknown): unknown {
     [TranslationNotFoundError, 404, CATALOG_ERROR_CODES.translationNotFound],
     [CatalogInvalidError, 400, CATALOG_ERROR_CODES.invalidRequest],
   ];
+  if (error instanceof SalesExportTooLargeError) {
+    return new HttpError(422, CATALOG_ERROR_CODES.salesExportTooLarge, error.message, {
+      details: { max: error.max },
+    });
+  }
   if (error instanceof PermissionDeniedError) {
     return new HttpError(403, CATALOG_ERROR_CODES.forbidden, error.message, {
       details: { permission: error.permission },

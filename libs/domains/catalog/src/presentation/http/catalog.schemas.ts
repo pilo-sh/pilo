@@ -597,6 +597,15 @@ export const salesPurchaseQuerySchema = salesSubscriptionQueryObject
   })
   .refine(isOrderedRange, { message: 'from must be before to', path: ['to'] });
 
+// The same filters, without paging: an export holds every row they keep (#217).
+export const salesSubscriptionExportQuerySchema = salesSubscriptionQueryObject
+  .omit({ cursor: true, limit: true })
+  .refine(isOrderedRange, { message: 'from must be before to', path: ['to'] });
+export const salesPurchaseExportQuerySchema = salesSubscriptionQueryObject
+  .omit({ cursor: true, limit: true })
+  .extend({ status: z.enum(PURCHASE_STATUSES).optional() })
+  .refine(isOrderedRange, { message: 'from must be before to', path: ['to'] });
+
 export const salesOrganizationSchema = z.object({
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
   name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),

@@ -31,6 +31,7 @@ export const BILLING_ERROR_CODES = {
   promotionCodeArchived: 'PROMOTION_CODE_ARCHIVED',
   promotionCodeTaken: 'PROMOTION_CODE_TAKEN',
   promotionCodeInvalid: 'PROMOTION_CODE_INVALID',
+  salesExportTooLarge: 'SALES_EXPORT_TOO_LARGE',
   checkoutLinkNotFound: 'CHECKOUT_LINK_NOT_FOUND',
   checkoutLinkArchived: 'CHECKOUT_LINK_ARCHIVED',
   checkoutLinkUnusable: 'CHECKOUT_LINK_UNUSABLE',
@@ -57,3 +58,27 @@ export const CHECKOUT_LINK_TOKEN_MAX_LENGTH = 64;
 // A typed promotion code longer than this is refused as input; a shorter unknown one is
 // PROMOTION_CODE_INVALID (NOT_FOUND).
 export const PROMOTION_CODE_INPUT_MAX_LENGTH = 100;
+
+// The columns of the Sales checkouts CSV export (#217), in order.
+export const SALES_CHECKOUT_CSV_COLUMNS = [
+  'id',
+  'organizationId',
+  'organizationName',
+  'ownerEmail',
+  'status',
+  'mode',
+  'productName',
+  'priceId',
+  'interval',
+  'intervalCount',
+  'quantity',
+  'amount',
+  'currency',
+  'promotionCode',
+  'discountAmount',
+  'trialDays',
+  'externalSessionId',
+  'externalPaymentId',
+  'createdAt',
+  'updatedAt',
+] as const;

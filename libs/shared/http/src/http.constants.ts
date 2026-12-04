@@ -170,3 +170,9 @@ export const ADMIN_SCOPE_PATTERN = /^admin\.([a-z-]+)\.[a-z]+$/;
 // HTTP methods served with an area's read scope.
 export const ADMIN_READ_METHODS: readonly RequestMethod[] = [RequestMethod.GET, RequestMethod.HEAD];
 export const API_KEY_SECURITY_SCHEME = 'api-key';
+
+// CSV exports (#217): what a spreadsheet would read as a formula, and the file's framing.
+export const CSV_FORMULA_PREFIXES = ['=', '+', '-', '@', '\t', '\r'] as const;
+export const CSV_LINE_BREAK = '\r\n';
+export const UTF8_BOM = '\uFEFF';
+export const CSV_CONTENT_TYPE = 'text/csv; charset=utf-8';

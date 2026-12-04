@@ -2,7 +2,9 @@ import type { z } from 'zod';
 import type {
   addPriceSchema,
   salesPurchaseListResponseSchema,
+  salesPurchaseExportQuerySchema,
   salesPurchaseQuerySchema,
+  salesSubscriptionExportQuerySchema,
   salesSubscriptionListResponseSchema,
   salesSubscriptionQuerySchema,
   browseCatalogQuerySchema,
@@ -55,6 +57,8 @@ export type SubscriptionResponse = z.infer<typeof subscriptionResponseSchema>;
 export type SalesSubscriptionQuery = z.output<typeof salesSubscriptionQuerySchema>;
 export type SalesSubscriptionListResponse = z.infer<typeof salesSubscriptionListResponseSchema>;
 export type SalesPurchaseQuery = z.output<typeof salesPurchaseQuerySchema>;
+export type SalesSubscriptionExportQuery = z.output<typeof salesSubscriptionExportQuerySchema>;
+export type SalesPurchaseExportQuery = z.output<typeof salesPurchaseExportQuerySchema>;
 export type SalesPurchaseListResponse = z.infer<typeof salesPurchaseListResponseSchema>;
 export type PurchaseResponse = z.infer<typeof purchaseResponseSchema>;
 export type AllocationResponse = z.infer<typeof allocationResponseSchema>;

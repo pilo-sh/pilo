@@ -262,3 +262,11 @@ export class CheckoutLinkUnusableError extends Error {
     super(`The checkout link may not be used: ${reason}`);
   }
 }
+
+// A Sales export would hold more rows than it may (#217): narrow the filters.
+export class SalesExportTooLargeError extends Error {
+  constructor(readonly max: number) {
+    super(`The export holds more than ${max} rows: narrow the dates or the filters`);
+    this.name = 'SalesExportTooLargeError';
+  }
+}

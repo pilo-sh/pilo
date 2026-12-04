@@ -52,3 +52,6 @@ export interface RuntimeGrants {
   scopes: string[];
   everyDataScope: boolean;
 }
+
+// A CSV cell: text, a number or a flag, or empty.
+export type CsvCell = string | number | boolean | null;
