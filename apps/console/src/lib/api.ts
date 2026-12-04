@@ -1,4 +1,10 @@
-import { CSRF_HEADER, SAFE_METHODS } from './api.constants';
+import {
+  CONTENT_DISPOSITION_NAME,
+  CSRF_HEADER,
+  DOWNLOAD_FALLBACK_NAME,
+  DOWNLOAD_REVOKE_DELAY_MS,
+  SAFE_METHODS,
+} from './api.constants';
 import type { ApiFailure, HttpMethod, QueryParams } from './api.types';
 
 // The admin API on the console's own origin (the API serves the console under /console/ and
@@ -108,6 +114,40 @@ export async function api<T>(method: HttpMethod, path: string, body?: unknown): 
     throw new ApiError(failure);
   }
   return data as T;
+}
+
+// A file the admin API answers (a CSV export), saved under the name it gives. It goes through
+// fetch, not a link, so a refusal comes back as an ApiError the page can word.
+export async function download(path: string, params?: QueryParams): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(withQuery(path, params), { credentials: 'same-origin' });
+  } catch {
+    throw new ApiError({ status: 0, code: undefined, fields: [] });
+  }
+  if (!response.ok) {
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      data = undefined;
+    }
+    if (response.status === 401 && csrfToken !== undefined) {
+      csrfToken = undefined;
+      onUnauthorized?.();
+    }
+    throw new ApiError(failureOf(response.status, data));
+  }
+  const name =
+    CONTENT_DISPOSITION_NAME.exec(response.headers.get('content-disposition') ?? '')?.[1] ??
+    DOWNLOAD_FALLBACK_NAME;
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  // Freed once the browser has taken the file, not before.
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_REVOKE_DELAY_MS);
 }
 
 export function get<T>(path: string, params?: QueryParams): Promise<T> {

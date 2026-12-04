@@ -7,6 +7,7 @@ import { routePath } from '@/app/routes';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
+import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDateTime, formatMoney } from '@/lib/format';
@@ -15,8 +16,9 @@ import { productName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
+import { SalesExportButton } from './SalesExportButton';
 import { SalesToolbar } from './SalesToolbar';
-import { salesRange } from './sales.rules';
+import { salesRange, sameFilters } from './sales.rules';
 import {
   SALES_CHECKOUT_CAPTIONS,
   SALES_CHECKOUT_COUNT_KEYS,
@@ -24,8 +26,8 @@ import {
   SALES_CHECKOUT_TONES,
   NO_RANGE,
 } from './sales.constants';
-import { useSalesCheckouts } from './sales.queries';
-import type { SalesCheckout, SalesCheckoutFilter } from './sales.types';
+import { useSalesCheckouts, useSalesExport } from './sales.queries';
+import type { SalesCheckout, SalesCheckoutFilter, SalesCheckoutFilters } from './sales.types';
 
 // Every checkout opened at the payment provider, all organizations together: counts per status,
 // chips to filter by status and an organization search; a row opens its organization. Read only:
@@ -36,11 +38,13 @@ export function SalesCheckoutsPage() {
   const [search, setSearch] = useState('');
   const [range, setRange] = useState<DateRange>(NO_RANGE);
   const q = useDebouncedValue(search.trim());
-  const query = useSalesCheckouts({
+  const filters: SalesCheckoutFilters = {
     status: status === 'all' ? '' : status,
     q,
     ...salesRange(range),
-  });
+  };
+  const query = useSalesCheckouts(filters);
+  const exporter = useSalesExport('checkouts');
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
@@ -150,7 +154,13 @@ export function SalesCheckoutsPage() {
   const invalidSearch = query.error instanceof ApiError && query.error.status === 400;
 
   return (
-    <Page title={t('sales.checkouts.title')} description={t('sales.checkouts.lead')}>
+    <Page
+      title={t('sales.checkouts.title')}
+      description={t('sales.checkouts.lead')}
+      actions={
+        <SalesExportButton pending={exporter.isPending} onExport={() => exporter.mutate(filters)} />
+      }
+    >
       <div className="flex flex-col gap-3">
         <SalesStatusTiles
           label={t('sales.checkouts.statusFilter')}
@@ -177,6 +187,9 @@ export function SalesCheckoutsPage() {
           range={range}
           onRange={setRange}
         />
+        {exporter.isError && sameFilters(exporter.variables, filters) && (
+          <ErrorAlert error={exporter.error} />
+        )}
       </div>
 
       <SalesTable

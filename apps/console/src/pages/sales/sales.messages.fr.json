@@ -65,6 +65,9 @@
     "range": {
       "any": "Toutes les dates",
       "clear": "Effacer les dates"
+    },
+    "export": {
+      "label": "Exporter"
     }
   }
 }

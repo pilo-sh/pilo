@@ -8,6 +8,7 @@ import { Page } from '@/components/patterns/Page';
 import { SubscriptionDiscountNote } from '@/pages/customers/SubscriptionDiscountNote';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
+import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
@@ -16,16 +17,22 @@ import { productName, priceLabel, shortDay } from '@/pages/customers/customers.h
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
+import { SalesExportButton } from './SalesExportButton';
 import { SalesToolbar } from './SalesToolbar';
-import { salesRange } from './sales.rules';
+import { salesRange, sameFilters } from './sales.rules';
 import {
   SALES_SUBSCRIPTION_CAPTIONS,
   SALES_SUBSCRIPTION_STATUSES,
   SALES_SUBSCRIPTION_TONES,
   NO_RANGE,
 } from './sales.constants';
-import { useSalesSubscriptions } from './sales.queries';
-import type { SalesSubscription, SalesSubscriptionFilter } from './sales.types';
+import { useSalesExport, useSalesSubscriptions } from './sales.queries';
+import type {
+  SalesSubscription,
+  SalesSubscriptionFilter,
+  SalesFilters,
+  SalesSubscriptionStatus,
+} from './sales.types';
 
 // Every subscription of the instance, all organizations together: status tiles with their
 // counts that filter the list, a product and an organization search; a row opens its organization. Money
@@ -37,12 +44,14 @@ export function SalesSubscriptionsPage() {
   const [search, setSearch] = useState('');
   const [range, setRange] = useState<DateRange>(NO_RANGE);
   const q = useDebouncedValue(search.trim());
-  const query = useSalesSubscriptions({
+  const filters: SalesFilters<SalesSubscriptionStatus> = {
     status: status === 'all' ? '' : status,
     product,
     q,
     ...salesRange(range),
-  });
+  };
+  const query = useSalesSubscriptions(filters);
+  const exporter = useSalesExport('subscriptions');
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
@@ -130,7 +139,13 @@ export function SalesSubscriptionsPage() {
   const invalidSearch = query.error instanceof ApiError && query.error.status === 400;
 
   return (
-    <Page title={t('sales.subscriptions.title')} description={t('sales.subscriptions.lead')}>
+    <Page
+      title={t('sales.subscriptions.title')}
+      description={t('sales.subscriptions.lead')}
+      actions={
+        <SalesExportButton pending={exporter.isPending} onExport={() => exporter.mutate(filters)} />
+      }
+    >
       <div className="flex flex-col gap-3">
         <SalesStatusTiles
           label={t('sales.subscriptions.statusFilter')}
@@ -166,6 +181,9 @@ export function SalesSubscriptionsPage() {
           range={range}
           onRange={setRange}
         />
+        {exporter.isError && sameFilters(exporter.variables, filters) && (
+          <ErrorAlert error={exporter.error} />
+        )}
       </div>
 
       <SalesTable
