@@ -68,6 +68,12 @@
       "notCollected": "Not collected",
       "conversion": "Conversion"
     },
+    "trials": {
+      "title": "Free trials",
+      "started": "Started",
+      "converted": "Converted",
+      "conversion": "Conversion"
+    },
     "empty": {
       "title": "No sales yet",
       "description": "Revenue, subscriptions and checkouts show here once customers start buying.",

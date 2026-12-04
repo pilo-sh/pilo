@@ -50,6 +50,7 @@
     },
     "subscriptions": {
       "captions": {
+        "trialing": "before the first payment",
         "past_due": "in the grace period",
         "ending": "cancel at period end",
         "endedRecently": "{count} in the last 30 days | {count} in the last 30 days"

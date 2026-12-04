@@ -1885,7 +1885,8 @@
     "change": {
       "action": "Changer",
       "one": "Changer {name}"
-    }
+    },
+    "trialUntil": "Essai jusqu’au {date}"
   },
   "commerceSheet": {
     "close": "Fermer",
@@ -2048,6 +2049,7 @@
       "status": {
         "all": "Tous",
         "active": "Actif",
+        "trialing": "En essai",
         "past_due": "Impayé",
         "ending": "En fin",
         "ended": "Terminé"
@@ -2067,6 +2069,7 @@
         "started": "Début",
         "horizon": "Renouvellement ou fin"
       },
+      "trialUntil": "Essai jusqu’au {date}",
       "renews": "Renouvellement le {date}",
       "graceEnds": "Grâce jusqu’au {date}",
       "ends": "Se termine le {date}",

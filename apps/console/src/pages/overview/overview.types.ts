@@ -194,6 +194,10 @@ export interface Analytics {
   checkoutsStarted: Comparison<number>;
   checkoutsPaid: Comparison<number>;
   checkoutConversion: Comparison<number | null>;
+  // Trials begun in the period, those that ended paid, and that share (null when none settled).
+  trialsStarted: Comparison<number>;
+  trialConversions: Comparison<number>;
+  trialConversionRate: Comparison<number | null>;
   notCollected: Comparison<Money[]>;
   series: AnalyticsPoint[];
 }
@@ -215,7 +219,8 @@ export type MetricId =
   | 'activeSubscriptions'
   | 'newSubscriptions'
   | 'churnRate'
-  | 'checkoutConversion';
+  | 'checkoutConversion'
+  | 'trialConversion';
 
 // One line of a tile: a currency's amount (or a count, or a rate) and its change.
 export interface MetricLine {

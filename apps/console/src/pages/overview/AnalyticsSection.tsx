@@ -10,6 +10,7 @@ import { Section } from '@/components/patterns/Page';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { CheckoutsLine } from './CheckoutsLine';
+import { TrialsLine } from './TrialsLine';
 import { MetricTile } from './MetricTile';
 import { MrrMovementCard } from './MrrMovementCard';
 import {
@@ -19,11 +20,19 @@ import {
   PERIOD_PARAM,
 } from './overview.constants';
 import { useAnalytics } from './overview.queries';
-import { formatRange, metricViews, periodOf, previousRange, withoutSales } from './overview.rules';
+import {
+  formatRange,
+  metricViews,
+  periodOf,
+  previousRange,
+  withTrials,
+  withoutSales,
+} from './overview.rules';
 import type { Analytics, AnalyticsPeriod, MetricId } from './overview.types';
 
 // The sales over a chosen period (kept in the address), against the previous one: four KPI chart
-// cards, the MRR movement with the churn, and the checkouts with their conversion. Not shown to an admin whose role cannot read billing.
+// cards, the MRR movement with the churn, the checkouts with their conversion, and the free trials
+// with theirs when there are any. Not shown to an admin whose role cannot read billing.
 export function AnalyticsSection() {
   const { t, locale } = useI18n();
   const [params, setParams] = useSearchParams();
@@ -117,6 +126,13 @@ function AnalyticsBody({ analytics }: { analytics: Analytics }) {
         conversion={rate('checkoutConversion')}
         previous={previous}
       />
+      {withTrials(analytics) && (
+        <TrialsLine
+          analytics={analytics}
+          conversion={rate('trialConversion')}
+          previous={previous}
+        />
+      )}
     </>
   );
 }

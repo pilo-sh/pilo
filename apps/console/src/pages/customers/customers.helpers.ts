@@ -231,3 +231,9 @@ export function moneyList(locale: ConsoleLocale, amounts: readonly MoneyAmount[]
   if (!shown.length) return null;
   return shown.map((one) => formatMoney(locale, one.amount, one.currency)).join(' + ');
 }
+
+// The end of a subscription's free trial while it still runs, else null.
+export function runningTrialEnd(subscription: CustomerSubscription): string | null {
+  const end = subscription.trialEndsAt;
+  return end && new Date(end).getTime() > Date.now() ? end : null;
+}

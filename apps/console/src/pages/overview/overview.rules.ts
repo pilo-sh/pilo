@@ -367,6 +367,9 @@ export function metricViews(
       lines: rateLine(locale, analytics.checkoutConversion, 'higherIsBetter'),
       caption: t('analytics.captions.checkoutConversion'),
     },
+    trialConversion: {
+      lines: rateLine(locale, analytics.trialConversionRate, 'higherIsBetter'),
+    },
   };
   return METRIC_IDS.map((id) => {
     const view: MetricView = Object.assign({ id }, views[id]);
@@ -374,6 +377,18 @@ export function metricViews(
     if (route) view.route = route;
     return view;
   });
+}
+
+// Whether the trials line has anything to say: a trial begun or settled in either period.
+export function withTrials(analytics: Analytics): boolean {
+  const { trialsStarted, trialConversions } = analytics;
+  return (
+    trialsStarted.current +
+      trialsStarted.previous +
+      trialConversions.current +
+      trialConversions.previous >
+    0
+  );
 }
 
 // The period's days in UTC, the year shown only when the range crosses one (« 2 nov. – 1 déc. »).

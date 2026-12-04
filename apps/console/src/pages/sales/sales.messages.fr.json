@@ -50,6 +50,7 @@
     },
     "subscriptions": {
       "captions": {
+        "trialing": "avant le premier paiement",
         "past_due": "en période de grâce",
         "ending": "résiliés en fin de période",
         "endedRecently": "{count} sur les 30 derniers jours | {count} sur les 30 derniers jours"

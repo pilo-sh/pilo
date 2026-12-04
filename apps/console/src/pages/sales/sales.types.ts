@@ -11,7 +11,7 @@ import type {
 
 // The sales section's API shapes (apps/api/openapi.json, /v1/admin/sales/*).
 
-export type SalesSubscriptionStatus = 'active' | 'past_due' | 'ending' | 'ended';
+export type SalesSubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'ending' | 'ended';
 
 // A filter chip: every status, or one.
 export type SalesSubscriptionFilter = SalesSubscriptionStatus | 'all';
@@ -37,11 +37,14 @@ export interface SalesSubscription {
   status: SalesSubscriptionStatus;
   renewsAt: string | null;
   graceEndsAt: string | null;
+  // When its free trial ends, null without one.
+  trialEndsAt: string | null;
   discount: SubscriptionDiscount | null;
 }
 
 export interface SalesSubscriptionCounts {
   active: number;
+  trialing: number;
   past_due: number;
   ending: number;
   ended: number;
