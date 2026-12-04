@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n/i18n';
 import { invalidFields } from '@/lib/errors';
 import { FormProblem, SegmentedChoice } from '../CatalogParts';
 import { MetadataFields } from '../MetadataFields';
+import { TrialField } from './TrialField';
 import { INTERVAL_COUNT_MAX, PRICE_INTERVALS, PRICE_TYPES } from '../catalog.constants';
 import { useCatalogFormat } from '../catalog.format';
 import {
@@ -26,7 +27,7 @@ import type { CatalogProduct, PriceForm, PriceInterval } from '../catalog.types'
 
 // Adding a price to a product, over its prices: a market (or none, the default price), recurring
 // or one time, the amount, the currency (the market's, or chosen for a default price) and how
-// often it is billed, and its metadata. Only its metadata changes afterwards. When an active price already has this
+// often it is billed, its free trial and its metadata. Only the trial and metadata change afterwards. When an active price already has this
 // market and cadence, the sheet says to withdraw it first, as the API would refuse it.
 export function PriceSheet({
   product,
@@ -172,6 +173,14 @@ export function PriceSheet({
           </div>
           <p className="text-xs text-foreground-secondary">{t('priceNew.everyHint')}</p>
         </div>
+      )}
+      {form.type === 'recurring' && (
+        <TrialField
+          id="price-trial"
+          value={form.trialDays}
+          onChange={(trialDays) => set({ trialDays })}
+          invalid={invalid('trialDays')}
+        />
       )}
       {taken && (
         <Alert variant="warning" role="status">

@@ -15,12 +15,12 @@ import { useCatalogFormat } from '../catalog.format';
 import { useMarkets, useSetPriceActive } from '../catalog.queries';
 import { activeTwin, priceSections } from '../catalog.rules';
 import type { CatalogProduct, CatalogPrice, PriceSection } from '../catalog.types';
-import { PriceMetadataSheet } from './PriceMetadataSheet';
+import { PriceEditSheet } from './PriceEditSheet';
 
 // A product's prices: the default ones (used where no market price exists, when the currency
 // matches), then each market's. A price never changes: owners and admins withdraw it (its
 // subscriptions keep it) or offer it again while no active price has its market and cadence.
-// Only its metadata changes, in a sheet over the prices.
+// Only its trial and metadata change, in a sheet over the prices.
 export function ProductPricesTab({ product }: { product: CatalogProduct }) {
   const { t, locale } = useI18n();
   const can = useCan('write');
@@ -38,18 +38,27 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
     </Button>
   ) : undefined;
 
-  const metadataButton = (price: CatalogPrice) => {
-    const count = Object.keys(price.metadata ?? {}).length;
-    return (
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={t('product.prices.metadataNamed', { price: format.priceName(price) })}
-        onClick={() => setEditing(price)}
-      >
-        {count ? t('product.prices.metadataCount', count, { count }) : t('product.prices.metadata')}
-      </Button>
-    );
+  const editButton = (price: CatalogPrice) => (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-label={t('product.prices.editNamed', { price: format.priceName(price) })}
+      onClick={() => setEditing(price)}
+    >
+      {t('product.prices.edit')}
+    </Button>
+  );
+
+  // Under the amount: the cadence, the trial and how many metadata pairs the price has.
+  const facts = (price: CatalogPrice) => {
+    const pairs = Object.keys(price.metadata ?? {}).length;
+    return [
+      format.cadence(price),
+      ...(price.trialDays
+        ? [t('product.prices.trial', price.trialDays, { count: price.trialDays })]
+        : []),
+      ...(pairs ? [t('product.prices.pairs', pairs, { count: pairs })] : []),
+    ].join(' · ');
   };
 
   const toggleAction = (price: CatalogPrice) => {
@@ -93,7 +102,7 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
           >
             {format.amount(price)}
           </span>
-          <span className="text-[13px] text-foreground-secondary">{format.cadence(price)}</span>
+          <span className="text-[13px] text-foreground-secondary">{facts(price)}</span>
         </span>
       ),
     },
@@ -122,7 +131,7 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
             className: 'text-right',
             cell: (price: CatalogPrice) => (
               <span className="inline-flex items-center justify-end gap-1">
-                {metadataButton(price)}
+                {editButton(price)}
                 {toggleAction(price)}
               </span>
             ),
@@ -176,7 +185,7 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
         </section>
       ))}
       {editing && (
-        <PriceMetadataSheet
+        <PriceEditSheet
           key={editing.id}
           price={editing}
           open

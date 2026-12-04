@@ -20,6 +20,8 @@ export interface CatalogPrice {
   active: boolean;
   // Your own key-value pairs; the admin catalog returns them, other reads may not.
   metadata?: Metadata;
+  // Free trial length for new subscribers (recurring prices), null for none.
+  trialDays?: number | null;
   createdAt?: string;
 }
 
@@ -235,6 +237,8 @@ export interface PriceForm {
   currency: string;
   intervalCount: string;
   interval: PriceInterval;
+  // Days as typed, '' for no trial.
+  trialDays: string;
   metadata: MetadataRow[];
 }
 export interface PriceInput {
@@ -244,7 +248,14 @@ export interface PriceInput {
   currency: string;
   interval: PriceInterval | null;
   intervalCount: number;
+  // Recurring prices only: left out for none.
+  trialDays?: number;
   metadata: Metadata;
+}
+// What changes on a price: its trial (null removes it) and its metadata.
+export interface PriceEditInput {
+  trialDays?: number | null;
+  metadata?: Metadata;
 }
 // A product's prices under one heading: the default ones (no market) or one market's.
 export interface PriceSection {
