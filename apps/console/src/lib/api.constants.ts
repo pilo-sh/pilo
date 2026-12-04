@@ -13,3 +13,10 @@ export const HEALTH_API = { live: '/health/live', ready: '/health/ready' } as co
 // How long a read stays fresh before the console asks again, and how often it retries.
 export const QUERY_STALE_MS = 15_000;
 export const QUERY_RETRIES = 1;
+
+// A downloaded file's name when the response does not give one.
+export const DOWNLOAD_FALLBACK_NAME = 'export.csv';
+// The file name in a Content-Disposition header: filename="sales.csv".
+export const CONTENT_DISPOSITION_NAME = /filename="?([^";]+)"?/i;
+// How long a downloaded file's object URL is kept before it is freed.
+export const DOWNLOAD_REVOKE_DELAY_MS = 60_000;

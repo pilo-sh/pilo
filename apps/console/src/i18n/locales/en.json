@@ -276,7 +276,8 @@
     "discountArchived": "This discount is archived: it can no longer change or get new codes.",
     "promotionCodeNotFound": "This promotion code no longer exists.",
     "promotionCodeArchived": "This promotion code is archived: it can no longer change.",
-    "promotionCodeTaken": "This code is already taken, whatever its case (archived codes keep theirs). Choose another."
+    "promotionCodeTaken": "This code is already taken, whatever its case (archived codes keep theirs). Choose another.",
+    "salesExportTooLarge": "More than 10,000 rows: narrow the dates."
   },
   "auth": {
     "rule": "At least 12 characters"

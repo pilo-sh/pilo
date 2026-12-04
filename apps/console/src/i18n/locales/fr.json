@@ -276,7 +276,8 @@
     "discountArchived": "Cette remise est archivée : elle ne peut plus changer ni recevoir de nouveau code.",
     "promotionCodeNotFound": "Ce code promo n’existe plus.",
     "promotionCodeArchived": "Ce code promo est archivé : il ne peut plus changer.",
-    "promotionCodeTaken": "Ce code est déjà pris, majuscules ou non (un code archivé garde le sien). Choisissez-en un autre."
+    "promotionCodeTaken": "Ce code est déjà pris, majuscules ou non (un code archivé garde le sien). Choisissez-en un autre.",
+    "salesExportTooLarge": "Plus de 10 000 lignes : resserrez les dates."
   },
   "auth": {
     "rule": "12 caractères au moins"

@@ -1,5 +1,5 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { get } from '@/lib/api';
+import { keepPreviousData, useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { download, get } from '@/lib/api';
 import type { PurchaseStatus } from '@/pages/customers/customers.types';
 import { SALES_API, SALES_KEYS } from './sales.constants';
 import type {
@@ -60,5 +60,13 @@ export function useSalesCheckouts(filters: SalesCheckoutFilters) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+  });
+}
+
+// The list as a CSV file, with the same filters, downloaded by the browser.
+export function useSalesExport(list: keyof typeof SALES_API) {
+  return useMutation({
+    mutationFn: (filters: SalesFilters<string> | SalesCheckoutFilters) =>
+      download(`${SALES_API[list]}/export`, { ...filters }),
   });
 }

@@ -7,6 +7,7 @@ import { routePath } from '@/app/routes';
 import { Page } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
+import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
@@ -17,11 +18,13 @@ import { productName } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
+import type { PurchaseStatus } from '@/pages/customers/customers.types';
+import { SalesExportButton } from './SalesExportButton';
 import { SalesToolbar } from './SalesToolbar';
-import { salesRange } from './sales.rules';
+import { salesRange, sameFilters } from './sales.rules';
 import { NO_RANGE, SALES_PURCHASE_STATUSES, SALES_PURCHASE_TONES } from './sales.constants';
-import { useSalesPurchases } from './sales.queries';
-import type { SalesPurchase, SalesPurchaseFilter } from './sales.types';
+import { useSalesExport, useSalesPurchases } from './sales.queries';
+import type { SalesPurchase, SalesPurchaseFilter, SalesFilters } from './sales.types';
 
 // Every one-time purchase of the instance, all organizations together: counts per status, chips
 // to filter by status, a product and an organization search; a row opens its organization. Owners
@@ -36,12 +39,14 @@ export function SalesPurchasesPage() {
   const [range, setRange] = useState<DateRange>(NO_RANGE);
   const [refunding, setRefunding] = useState<SalesPurchase>();
   const q = useDebouncedValue(search.trim());
-  const query = useSalesPurchases({
+  const filters: SalesFilters<PurchaseStatus> = {
     status: status === 'all' ? '' : status,
     product,
     q,
     ...salesRange(range),
-  });
+  };
+  const query = useSalesPurchases(filters);
+  const exporter = useSalesExport('purchases');
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
@@ -122,7 +127,13 @@ export function SalesPurchasesPage() {
   const invalidSearch = query.error instanceof ApiError && query.error.status === 400;
 
   return (
-    <Page title={t('sales.purchases.title')} description={t('sales.purchases.lead')}>
+    <Page
+      title={t('sales.purchases.title')}
+      description={t('sales.purchases.lead')}
+      actions={
+        <SalesExportButton pending={exporter.isPending} onExport={() => exporter.mutate(filters)} />
+      }
+    >
       <div className="flex flex-col gap-3">
         <SalesStatusTiles
           label={t('sales.purchases.statusFilter')}
@@ -156,6 +167,9 @@ export function SalesPurchasesPage() {
           range={range}
           onRange={setRange}
         />
+        {exporter.isError && sameFilters(exporter.variables, filters) && (
+          <ErrorAlert error={exporter.error} />
+        )}
       </div>
 
       <SalesTable
