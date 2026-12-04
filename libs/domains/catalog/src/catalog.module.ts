@@ -29,6 +29,7 @@ import { ListMarkets } from './application/list-markets.js';
 import { ListOrganizationAllocations } from './application/list-organization-allocations.js';
 import { ListProductGroups } from './application/list-product-groups.js';
 import { ListProducts } from './application/list-products.js';
+import { GetProductCustomers } from './application/get-product-customers.js';
 import { MigrateRevision } from './application/migrate-revision.js';
 import { ProductViews } from './application/product-views.js';
 import { PublishRevision } from './application/publish-revision.js';
@@ -180,6 +181,16 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       useFactory: (products: ProductRepository, views: ProductViews) =>
         new ListProducts(products, views),
       inject: [PRODUCT_REPOSITORY, ProductViews],
+    },
+    {
+      provide: GetProductCustomers,
+      useFactory: (
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        prices: PriceRepository,
+        store: CommerceStore,
+      ) => new GetProductCustomers(products, revisions, prices, store),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY, PRICE_REPOSITORY, COMMERCE_STORE],
     },
     {
       provide: GetProduct,

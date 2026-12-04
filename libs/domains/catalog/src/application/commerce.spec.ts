@@ -22,6 +22,7 @@ import { CreateProduct } from './create-product.js';
 import { DeleteProduct } from './delete-product.js';
 import { DescribeOrganizationCommerce } from './describe-organization-commerce.js';
 import { GetMyOrganizationCommerce } from './get-my-organization-commerce.js';
+import { GetProductCustomers } from './get-product-customers.js';
 import { MigrateRevision } from './migrate-revision.js';
 import { PublishRevision } from './publish-revision.js';
 import { PrepareBillingSale } from './prepare-billing-sale.js';
@@ -150,6 +151,7 @@ function setup() {
     changeBilling: new ChangeBillingSubscription(store, engine, clock),
     refund: new RefundPurchase(store, engine, clock),
     migrate: new MigrateRevision(products, revisions, store, engine, clock),
+    productCustomers: new GetProductCustomers(products, revisions, prices, store, clock),
     sweep: new RenewDueSubscriptions(store, engine, clock),
     clock,
     engine,
@@ -383,6 +385,71 @@ describe('step A scenarios', () => {
     expect(view.primaryProduct?.revision.number).toBe(2);
     expect(view.entitlements['projects.max']).toBe(50);
     expect(credits(view)).toBe(20_000);
+  });
+});
+
+describe('GetProductCustomers (#218)', () => {
+  it('counts subscribers per price and customers per revision, ended ones aside', async () => {
+    const context = setup();
+    const prices = await pro(context);
+    await context.subscribe.execute({
+      organizationId: 'org_x',
+      productKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    await context.subscribe.execute({
+      organizationId: 'org_y',
+      productKey: 'PRO',
+      priceId: prices.yearly.id,
+      quantity: 3,
+    });
+    context.organizations.organizations.add('org_z');
+    const gone = await context.subscribe.execute({
+      organizationId: 'org_z',
+      productKey: 'PRO',
+      priceId: prices.monthly.id,
+    });
+    await context.cancel.execute({ subscriptionId: gone.subscription.id, effective: 'IMMEDIATE' });
+    await context.publish.execute({
+      productKey: 'PRO',
+      entitlements: [{ key: 'projects.max', type: 'limit', mode: 'SET', value: 50 }],
+      allocations: [monthlyCredits(20_000)],
+    });
+    const before = await context.productCustomers.execute({ productKey: 'PRO' });
+    expect(before.organizations).toBe(2);
+    expect(before.revisions.map(({ revision, ...counts }) => [revision.number, counts])).toEqual([
+      [1, { subscriptions: 2, purchases: 0, organizations: 2, scheduledSubscriptions: 0 }],
+      [2, { subscriptions: 0, purchases: 0, organizations: 0, scheduledSubscriptions: 0 }],
+    ]);
+    expect(before.prices.map(({ price, ...counts }) => [price.id, counts])).toEqual([
+      [prices.monthly.id, { subscriptions: 1, purchases: 0, quantity: 1 }],
+      [prices.yearly.id, { subscriptions: 1, purchases: 0, quantity: 3 }],
+    ]);
+    // A NEXT_PERIOD migration shows as scheduled until it takes effect.
+    await context.migrate.execute({
+      productKey: 'PRO',
+      toRevision: 2,
+      fromRevisions: [1],
+      effective: 'NEXT_PERIOD',
+    });
+    const scheduled = await context.productCustomers.execute({ productKey: 'PRO' });
+    expect(scheduled.revisions.map((row) => row.scheduledSubscriptions)).toEqual([0, 2]);
+    await expect(context.productCustomers.execute({ productKey: 'NOPE' })).rejects.toThrow(
+      'Product not found',
+    );
+  });
+
+  it('counts completed purchases, refunded ones aside', async () => {
+    const context = setup();
+    await threePurchases(context);
+    const view = await context.productCustomers.execute({ productKey: 'PACK' });
+    expect(view.organizations).toBe(2);
+    expect(view.revisions.map(({ revision: _revision, ...counts }) => counts)).toEqual([
+      { subscriptions: 0, purchases: 2, organizations: 2, scheduledSubscriptions: 0 },
+    ]);
+    expect(view.prices.map(({ price: _price, ...counts }) => counts)).toEqual([
+      { subscriptions: 0, purchases: 2, quantity: 2 },
+    ]);
   });
 });
 

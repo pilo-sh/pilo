@@ -18,6 +18,7 @@ import { CreateProduct } from '../../application/create-product.js';
 import { DeleteProduct } from '../../application/delete-product.js';
 import { GetCatalogSettings } from '../../application/get-catalog-settings.js';
 import { GetProduct } from '../../application/get-product.js';
+import { GetProductCustomers } from '../../application/get-product-customers.js';
 import { ListProducts } from '../../application/list-products.js';
 import { MigrateRevision } from '../../application/migrate-revision.js';
 import { PublishRevision } from '../../application/publish-revision.js';
@@ -30,6 +31,7 @@ import {
   toCatalogHttpError,
   toCatalogSettingsResponse,
   toMigrationResponse,
+  toProductCustomersResponse,
   toProductResponse,
   toPriceResponse,
   toRevisionResponse,
@@ -45,6 +47,7 @@ import {
   MIGRATE_REVISION_OPENAPI,
   MIGRATION_RESPONSE_OPENAPI,
   migrateRevisionSchema,
+  PRODUCT_CUSTOMERS_RESPONSE_OPENAPI,
   PRODUCT_LIST_RESPONSE_OPENAPI,
   PRODUCT_RESPONSE_OPENAPI,
   PRICE_RESPONSE_OPENAPI,
@@ -63,6 +66,7 @@ import type {
   CreateProductBody,
   MigrateRevisionBody,
   MigrationResponse,
+  ProductCustomersResponse,
   ProductResponse,
   PriceResponse,
   PublishRevisionBody,
@@ -79,6 +83,7 @@ export class CatalogAdminController {
     @Inject(CreateProduct) private readonly createProduct: CreateProduct,
     @Inject(ListProducts) private readonly listProducts: ListProducts,
     @Inject(GetProduct) private readonly getProduct: GetProduct,
+    @Inject(GetProductCustomers) private readonly getProductCustomers: GetProductCustomers,
     @Inject(UpdateProduct) private readonly updateProduct: UpdateProduct,
     @Inject(DeleteProduct) private readonly deleteProduct: DeleteProduct,
     @Inject(PublishRevision) private readonly publishRevision: PublishRevision,
@@ -121,6 +126,23 @@ export class CatalogAdminController {
   async get(@Param('key') productKey: string): Promise<ProductResponse> {
     try {
       return toProductResponse(await this.getProduct.execute({ productKey }));
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
+  }
+
+  @Get('products/:key/customers')
+  @ApiOperation({
+    summary: 'Who holds a product now, by revision and by price',
+    description:
+      'Live subscriptions (not ended) and completed purchases across organizations: subscribers per price, customers per revision, and the subscriptions already scheduled to move to each revision. Every revision and price of the product is listed, held or not.',
+  })
+  @ApiParam({ name: 'key', type: String, example: PRODUCT_KEY_EXAMPLE })
+  @ApiResponse({ status: 200, schema: PRODUCT_CUSTOMERS_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 404)
+  async customers(@Param('key') productKey: string): Promise<ProductCustomersResponse> {
+    try {
+      return toProductCustomersResponse(await this.getProductCustomers.execute({ productKey }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }

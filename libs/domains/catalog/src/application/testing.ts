@@ -29,7 +29,9 @@ import type {
   CatalogSettingsRepository,
   CommerceStore,
   MarketRepository,
+  ProductCustomerCounts,
   ProductGroupRepository,
+  ProductHoldingCount,
   ProductTranslationRepository,
   ProductRepository,
   ProductRevisionRepository,
@@ -399,6 +401,54 @@ export class InMemoryCommerce implements CommerceStore {
     ];
   }
 
+  async productCustomerCounts(productId: string, now: Date): Promise<ProductCustomerCounts> {
+    const live = [...this.subscriptions.values()].filter(
+      (state) => state.status !== 'ended' && (state.endsAt === null || state.endsAt > now),
+    );
+    const held = [
+      ...live.filter((state) => state.productId === productId).map(holding('subscription')),
+      ...[...this.purchases.values()]
+        .filter((state) => state.productId === productId && state.status === 'completed')
+        .map(holding('purchase')),
+    ];
+    const holdings = new Map<string, ProductHoldingCount>();
+    const owners = new Map<string, Set<string>>();
+    for (const state of held) {
+      const key = `${state.kind}:${state.revisionId}:${state.priceId}`;
+      const row = holdings.get(key) ?? {
+        kind: state.kind,
+        revisionId: state.revisionId,
+        priceId: state.priceId,
+        count: 0,
+        quantity: 0,
+      };
+      holdings.set(key, { ...row, count: row.count + 1, quantity: row.quantity + state.quantity });
+      owners.set(
+        state.revisionId,
+        (owners.get(state.revisionId) ?? new Set()).add(state.organizationId),
+      );
+    }
+    const scheduled = new Map<string, number>();
+    for (const state of live) {
+      if (state.pendingChange?.productId === productId) {
+        const { revisionId } = state.pendingChange;
+        scheduled.set(revisionId, (scheduled.get(revisionId) ?? 0) + 1);
+      }
+    }
+    return {
+      holdings: [...holdings.values()],
+      organizationsByRevision: [...owners].map(([revisionId, organizations]) => ({
+        revisionId,
+        organizations: organizations.size,
+      })),
+      scheduledByRevision: [...scheduled].map(([revisionId, subscriptions]) => ({
+        revisionId,
+        subscriptions,
+      })),
+      organizations: new Set(held.map((state) => state.organizationId)).size,
+    };
+  }
+
   async organizationsWithDueSubscriptions(now: Date, limit: number) {
     const due = [...this.subscriptions.values()]
       .filter(
@@ -507,4 +557,20 @@ export class InMemorySubscriptionProviders implements SubscriptionProviders {
   async providersOf() {
     return [...this.providers].map(([subscriptionId, provider]) => ({ subscriptionId, provider }));
   }
+}
+
+// One live subscription or completed purchase, as productCustomerCounts groups them.
+function holding(kind: 'subscription' | 'purchase') {
+  return (state: {
+    organizationId: string;
+    revisionId: string;
+    priceId: string;
+    quantity: number;
+  }) => ({
+    kind,
+    organizationId: state.organizationId,
+    revisionId: state.revisionId,
+    priceId: state.priceId,
+    quantity: state.quantity,
+  });
 }

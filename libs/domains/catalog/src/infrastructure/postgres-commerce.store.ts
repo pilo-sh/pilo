@@ -20,6 +20,8 @@ import { generateId } from '@pilo/ids';
 import type {
   CommerceStore,
   OrganizationCommerce,
+  ProductCustomerCounts,
+  ProductHoldingCount,
   PurchaseSalesCounts,
   PurchaseSalesCriteria,
   SalesScope,
@@ -174,6 +176,74 @@ export class PostgresCommerceStore implements CommerceStore {
         .from(purchases)
         .where(inArray(purchases.revisionId, revisionIds));
       return [...new Set([...rows, ...purchaseRows].map((row) => row.organizationId))];
+    });
+  }
+
+  async productCustomerCounts(productId: string, now: Date): Promise<ProductCustomerCounts> {
+    return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
+      const live = and(
+        eq(subscriptions.productId, productId),
+        not(eq(subscriptions.status, 'ended')),
+        or(isNull(subscriptions.endsAt), gt(subscriptions.endsAt, now)),
+      );
+      const completed = and(eq(purchases.productId, productId), eq(purchases.status, 'completed'));
+      const [subscriptionRows, purchaseRows, subscriptionOwners, purchaseOwners, scheduledRows] =
+        await Promise.all([
+          tx
+            .select({
+              revisionId: subscriptions.revisionId,
+              priceId: subscriptions.priceId,
+              count: sql<number>`count(*)::int`,
+              quantity: sql<number>`coalesce(sum(${subscriptions.quantity}), 0)::int`,
+            })
+            .from(subscriptions)
+            .where(live)
+            .groupBy(subscriptions.revisionId, subscriptions.priceId),
+          tx
+            .select({
+              revisionId: purchases.revisionId,
+              priceId: purchases.priceId,
+              count: sql<number>`count(*)::int`,
+              quantity: sql<number>`coalesce(sum(${purchases.quantity}), 0)::int`,
+            })
+            .from(purchases)
+            .where(completed)
+            .groupBy(purchases.revisionId, purchases.priceId),
+          tx
+            .selectDistinct({
+              revisionId: subscriptions.revisionId,
+              organizationId: subscriptions.organizationId,
+            })
+            .from(subscriptions)
+            .where(live),
+          tx
+            .selectDistinct({
+              revisionId: purchases.revisionId,
+              organizationId: purchases.organizationId,
+            })
+            .from(purchases)
+            .where(completed),
+          tx
+            .select({
+              revisionId: sql<string>`${subscriptions.pendingChange}->>'revisionId'`,
+              subscriptions: sql<number>`count(*)::int`,
+            })
+            .from(subscriptions)
+            .where(
+              and(
+                not(eq(subscriptions.status, 'ended')),
+                or(isNull(subscriptions.endsAt), gt(subscriptions.endsAt, now)),
+                sql`${subscriptions.pendingChange}->>'productId' = ${productId}`,
+              ),
+            )
+            .groupBy(sql`1`),
+        ]);
+      return gatherCustomerCounts(
+        subscriptionRows,
+        purchaseRows,
+        [...subscriptionOwners, ...purchaseOwners],
+        scheduledRows,
+      );
     });
   }
 
@@ -344,5 +414,31 @@ function salesStatus(
     ending: and(live, isNotNull(subscriptions.endsAt)),
     trialing: and(live, isNull(subscriptions.endsAt), trial),
     active: and(live, isNull(subscriptions.endsAt), not(trial ?? sql`false`)),
+  };
+}
+
+// Gathers the grouped rows of productCustomerCounts: organizations are distinct per revision and
+// over the whole product, whether they subscribe or bought.
+function gatherCustomerCounts(
+  subscriptionRows: Omit<ProductHoldingCount, 'kind'>[],
+  purchaseRows: Omit<ProductHoldingCount, 'kind'>[],
+  owners: { revisionId: string; organizationId: string }[],
+  scheduledByRevision: { revisionId: string; subscriptions: number }[],
+): ProductCustomerCounts {
+  const byRevision = new Map<string, Set<string>>();
+  for (const { revisionId, organizationId } of owners) {
+    byRevision.set(revisionId, (byRevision.get(revisionId) ?? new Set()).add(organizationId));
+  }
+  return {
+    holdings: [
+      ...subscriptionRows.map((row) => ({ ...row, kind: 'subscription' as const })),
+      ...purchaseRows.map((row) => ({ ...row, kind: 'purchase' as const })),
+    ],
+    organizationsByRevision: [...byRevision].map(([revisionId, organizations]) => ({
+      revisionId,
+      organizations: organizations.size,
+    })),
+    scheduledByRevision,
+    organizations: new Set(owners.map((owner) => owner.organizationId)).size,
   };
 }

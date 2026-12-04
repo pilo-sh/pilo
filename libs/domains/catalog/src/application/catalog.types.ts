@@ -142,6 +142,9 @@ export interface CommerceStore {
   salesPurchaseCounts(filter: SalesScope, recentSince: Date): Promise<PurchaseSalesCounts>;
   // Organizations holding subscriptions or purchases of these revisions (revision migration).
   organizationsWithRevisions(revisionIds: string[]): Promise<string[]>;
+  // Who holds the product at `now` (#218): live subscriptions and completed purchases by
+  // revision and price, across organizations.
+  productCustomerCounts(productId: string, now: Date): Promise<ProductCustomerCounts>;
   // Organizations holding a live autonomous subscription whose period ended at `now` or before,
   // the longest overdue first (the worker's sweep).
   organizationsWithDueSubscriptions(now: Date, limit: number): Promise<string[]>;
@@ -372,6 +375,40 @@ export interface MigrateRevisionInput {
   toRevision: number;
   fromRevisions: number[];
   effective: ChangeTiming;
+}
+
+// Live subscriptions (not ended at `now`) or completed purchases of one revision and price.
+export interface ProductHoldingCount {
+  kind: 'subscription' | 'purchase';
+  revisionId: string;
+  priceId: string;
+  count: number;
+  // Their quantities summed (seats, packs).
+  quantity: number;
+}
+
+export interface ProductCustomerCounts {
+  holdings: ProductHoldingCount[];
+  // Distinct organizations holding each revision, through a subscription or a purchase.
+  organizationsByRevision: { revisionId: string; organizations: number }[];
+  // Live subscriptions with a change scheduled to each revision of the product.
+  scheduledByRevision: { revisionId: string; subscriptions: number }[];
+  // Distinct organizations holding the product.
+  organizations: number;
+}
+
+// Admin: who holds a product, by revision and by price (#218).
+export interface ProductCustomersView {
+  product: Product;
+  organizations: number;
+  revisions: {
+    revision: ProductRevision;
+    subscriptions: number;
+    purchases: number;
+    organizations: number;
+    scheduledSubscriptions: number;
+  }[];
+  prices: { price: Price; subscriptions: number; purchases: number; quantity: number }[];
 }
 
 export interface MigrationResult {

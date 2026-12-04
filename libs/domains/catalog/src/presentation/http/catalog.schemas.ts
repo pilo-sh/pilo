@@ -366,6 +366,35 @@ export const migrationResultSchema = z.object({
   purchases: z.number().int(),
 });
 
+// Who holds a product now (#218): live subscriptions (not ended) and completed purchases.
+export const productCustomersResponseSchema = z.object({
+  product: z.string().meta({ description: 'The product key.', example: 'PRO' }),
+  organizations: z
+    .number()
+    .int()
+    .meta({ description: 'Organizations holding the product, through any revision or price.' }),
+  revisions: z.array(
+    z.object({
+      revision: z.number().int(),
+      current: z.boolean().meta({ description: 'The revision new customers get.' }),
+      subscriptions: z.number().int().meta({ description: 'Live subscriptions on it.' }),
+      purchases: z.number().int().meta({ description: 'Completed purchases on it.' }),
+      organizations: z.number().int().meta({ description: 'Organizations holding it.' }),
+      scheduledSubscriptions: z.number().int().meta({
+        description: 'Live subscriptions with a change scheduled to it (migration or plan change).',
+      }),
+    }),
+  ),
+  prices: z.array(
+    z.object({
+      priceId: z.string(),
+      subscriptions: z.number().int().meta({ description: 'Live subscriptions at this price.' }),
+      purchases: z.number().int().meta({ description: 'Completed purchases at this price.' }),
+      quantity: z.number().int().meta({ description: 'Their quantities summed (seats, packs).' }),
+    }),
+  ),
+});
+
 export const groupResponseSchema = z.object({
   key: z.string().meta({ example: GROUP_KEY_EXAMPLE }),
   name: z.string(),
@@ -687,6 +716,7 @@ export const PRODUCT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(productListResponse
 export const REVISION_RESPONSE_OPENAPI = toOpenApiSchema(revisionResultSchema);
 export const PRICE_RESPONSE_OPENAPI = toOpenApiSchema(priceResultSchema);
 export const MIGRATION_RESPONSE_OPENAPI = toOpenApiSchema(migrationResultSchema);
+export const PRODUCT_CUSTOMERS_RESPONSE_OPENAPI = toOpenApiSchema(productCustomersResponseSchema);
 export const CATALOG_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(catalogSettingsResponseSchema);
 export const SUBSCRIPTION_RESPONSE_OPENAPI = toOpenApiSchema(subscriptionResponseSchema);
 export const SALES_SUBSCRIPTION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
