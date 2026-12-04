@@ -175,6 +175,8 @@ describe('billing persistence', () => {
         promotionCode: null,
         discountAmount: 0,
         trialDays: null,
+        interval: null,
+        intervalCount: null,
         externalPriceId: 'price_pack',
         amount: 2000,
         currency: 'EUR',
@@ -246,6 +248,8 @@ describe('billing persistence', () => {
         promotionCode: null,
         discountAmount: 0,
         trialDays: null,
+        interval: null,
+        intervalCount: null,
         externalPriceId: 'price_pro',
         amount: 2900,
         currency: 'EUR',
@@ -310,6 +314,8 @@ describe('billing persistence', () => {
         promotionCode: null,
         discountAmount: 0,
         trialDays: null,
+        interval: null,
+        intervalCount: null,
         externalPriceId: 'price_pro',
         amount: 2900,
         currency: 'EUR',
@@ -461,6 +467,8 @@ describe('billing persistence', () => {
           promotionCode: null,
           discountAmount: 0,
           trialDays: null,
+          interval: null,
+          intervalCount: null,
           externalPriceId: 'price_pack',
           amount: 2000,
           currency: 'EUR',
@@ -531,6 +539,17 @@ describe('billing persistence', () => {
       pending: 0,
       paid: 0,
       failed: 1,
+      expired: 0,
+    });
+    // Created in [from, to) (#217).
+    const after = new Date(now.getTime() + 1);
+    expect(ids(await sales.salesCheckouts({ limit: 10, from: now, to: after }))).toHaveLength(3);
+    expect(await sales.salesCheckouts({ limit: 10, from: after })).toEqual([]);
+    expect(await sales.salesCheckouts({ limit: 10, to: now })).toEqual([]);
+    await expect(sales.salesCheckoutCounts({ from: after })).resolves.toEqual({
+      pending: 0,
+      paid: 0,
+      failed: 0,
       expired: 0,
     });
   });

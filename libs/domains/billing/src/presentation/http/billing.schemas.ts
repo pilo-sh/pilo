@@ -1,4 +1,4 @@
-import { toOpenApiSchema } from '@pilo/http';
+import { dateQueryParam, isOrderedRange, toOpenApiSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
@@ -244,6 +244,13 @@ export const checkoutResponseSchema = z.object({
   productName: z.string(),
   catalogPriceId: z.string(),
   quantity: z.number().int(),
+  interval: z.enum(['month', 'year']).nullable().meta({
+    description: 'How often the subscription is billed; null for a one-time payment.',
+  }),
+  intervalCount: z.number().int().nullable().meta({
+    description:
+      'Every this many months or years (3 + month: quarterly); null for a one-time payment.',
+  }),
   amount: z.number().int().meta({
     description: 'Minor units, for the whole quantity, after the discount: what is charged.',
   }),
@@ -339,29 +346,35 @@ export const BILLING_SUBSCRIPTION_OPENAPI = toOpenApiSchema(billingSubscriptionR
 export const BILLING_SUBSCRIPTION_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(billingSubscriptionResponseSchema) }),
 );
-export const salesCheckoutQuerySchema = z.strictObject({
-  status: z.enum(CHECKOUT_STATUSES).optional(),
-  q: z.string().trim().min(1).max(254).optional().meta({
-    description:
-      'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
-    example: 'acme',
-  }),
-  cursor: z
-    .string()
-    .refine(
-      (value) => value.startsWith(`${CHECKOUT_ID_PREFIX}_`) && ID_PATTERN.test(value),
-      'Expected a checkout id.',
-    )
-    .optional()
-    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(SALES_CHECKOUT_LIST_LIMITS.max)
-    .optional()
-    .meta({ description: `Default ${SALES_CHECKOUT_LIST_LIMITS.default}.` }),
-});
+export const salesCheckoutQuerySchema = z
+  .strictObject({
+    status: z.enum(CHECKOUT_STATUSES).optional(),
+    from: dateQueryParam('Created at or after this date or instant.').optional(),
+    to: dateQueryParam(
+      'Created before this date or instant (2026-12-01: up to November 30 included).',
+    ).optional(),
+    q: z.string().trim().min(1).max(254).optional().meta({
+      description:
+        'Organizations: an organization id or an owner’s email address (both exact), or part of a name.',
+      example: 'acme',
+    }),
+    cursor: z
+      .string()
+      .refine(
+        (value) => value.startsWith(`${CHECKOUT_ID_PREFIX}_`) && ID_PATTERN.test(value),
+        'Expected a checkout id.',
+      )
+      .optional()
+      .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(SALES_CHECKOUT_LIST_LIMITS.max)
+      .optional()
+      .meta({ description: `Default ${SALES_CHECKOUT_LIST_LIMITS.default}.` }),
+  })
+  .refine(isOrderedRange, { message: 'from must be before to', path: ['to'] });
 
 export const salesCheckoutResponseSchema = checkoutResponseSchema
   .omit({ organizationId: true, url: true })

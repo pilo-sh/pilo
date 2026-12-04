@@ -20,6 +20,8 @@ function checkout(id: string, organizationId: string, status: CheckoutStatus): C
     promotionCode: null,
     discountAmount: 0,
     trialDays: null,
+    interval: null,
+    intervalCount: null,
     externalPriceId: 'price_ext',
     amount: 900,
     currency: 'EUR',
@@ -42,7 +44,10 @@ function setup() {
     checkout('chk_3', 'org_acme', 'FAILED'),
     checkout('chk_4', 'org_acme', 'PENDING'),
   ]) {
-    sales.checkouts.set(state.id, state);
+    // One a day: chk_1 on December 1, chk_4 on December 4.
+    const day = Number(state.id.slice(4)) - 1;
+    const createdAt = new Date(now.getTime() + day * 86_400_000);
+    sales.checkouts.set(state.id, { ...state, createdAt, updatedAt: createdAt });
   }
   const customers = new FakeCustomerDirectory([
     { id: 'org_acme', name: 'Acme', ownerEmail: 'ada@acme.test' },
@@ -83,6 +88,15 @@ describe('ListSalesCheckouts', () => {
     const page = await setup().execute({ status: 'PAID', query: 'acme' });
     expect(page.items.map((item) => item.checkout.toState().id)).toEqual(['chk_1']);
     expect(page.counts).toEqual({ pending: 1, paid: 1, failed: 1, expired: 0 });
+  });
+
+  it('keeps the checkouts created in [from, to), counts included (#217)', async () => {
+    const page = await setup().execute({
+      from: new Date('2026-12-02T00:00:00.000Z'),
+      to: new Date('2026-12-04T00:00:00.000Z'),
+    });
+    expect(page.items.map((item) => item.checkout.toState().id)).toEqual(['chk_3', 'chk_2']);
+    expect(page.counts).toEqual({ pending: 0, paid: 0, failed: 1, expired: 1 });
   });
 
   it('finds nothing when the search names no organization', async () => {

@@ -72,6 +72,8 @@ const SALE = {
   type: 'one_time' as const,
   amount: 2000,
   currency: 'EUR',
+  interval: null,
+  intervalCount: 1,
   trialDays: null,
 };
 const PRO_MONTHLY = {
@@ -91,6 +93,8 @@ const PRO_SALE = {
   type: 'recurring' as const,
   amount: 2900,
   currency: 'EUR',
+  interval: 'month' as const,
+  intervalCount: 1,
   trialDays: null as number | null,
 };
 const TEAM_MONTHLY = { ...PRO_MONTHLY, amount: 9900 };
@@ -267,6 +271,8 @@ describe('one-time checkout (D2)', () => {
       externalSessionId: 'cs_1',
       url: 'https://pay.example.test/cs_1',
       productRevisionId: 'prv_pack_1',
+      interval: null,
+      intervalCount: null,
       externalPriceId: 'price_pack',
       amount: 2000,
       currency: 'EUR',
@@ -384,7 +390,13 @@ const SECOND = { start: day('2026-11-05'), end: day('2026-12-05') };
 // Subscribes and pays the first period: one billing subscription, linked to its catalog one.
 async function subscribed(context: Awaited<ReturnType<typeof setup>>) {
   const checkout = await context.create.execute(subscribe);
-  expect(checkout.toState()).toMatchObject({ mode: 'subscription', externalSessionId: 'cs_1' });
+  expect(checkout.toState()).toMatchObject({
+    mode: 'subscription',
+    externalSessionId: 'cs_1',
+    // Its billing interval, frozen with the sale (#217).
+    interval: 'month',
+    intervalCount: 1,
+  });
   context.world.pay('cs_1', FIRST);
   await context.event('cs_1');
   const [subscription] = await context.list.execute({

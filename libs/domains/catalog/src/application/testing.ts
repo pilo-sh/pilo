@@ -413,10 +413,15 @@ export class InMemoryCommerce implements CommerceStore {
 }
 
 // The product and organizations a Sales list is restricted to.
-function inScope(state: { productId: string; organizationId: string }, scope: SalesScope): boolean {
+function inScope(
+  state: { productId: string; organizationId: string; createdAt: Date },
+  scope: SalesScope,
+): boolean {
   return (
     (scope.productId === undefined || state.productId === scope.productId) &&
-    (scope.organizationIds === undefined || scope.organizationIds.includes(state.organizationId))
+    (scope.organizationIds === undefined || scope.organizationIds.includes(state.organizationId)) &&
+    (scope.from === undefined || state.createdAt >= scope.from) &&
+    (scope.to === undefined || state.createdAt < scope.to)
   );
 }
 

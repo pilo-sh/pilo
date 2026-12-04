@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, isNotNull, lt, min, type SQL, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, min, type SQL, sql } from 'drizzle-orm';
 import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
 import type {
   CheckoutSalesCounts,
   CheckoutSalesCriteria,
+  CheckoutSalesScope,
   DiscountedSubscription,
   OrganizationSales,
   PastDueSubscription,
@@ -159,9 +160,7 @@ export class PostgresSalesStore implements SalesStore {
     });
   }
 
-  salesCheckoutCounts(
-    scope: Pick<CheckoutSalesCriteria, 'organizationIds'>,
-  ): Promise<CheckoutSalesCounts> {
+  salesCheckoutCounts(scope: CheckoutSalesScope): Promise<CheckoutSalesCounts> {
     return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
       const [row] = await tx
         .select({
@@ -428,14 +427,18 @@ function counted(condition: SQL) {
   return sql<number>`(count(*) filter (where ${condition}))::int`;
 }
 
-// The organizations a Sales list of checkouts is restricted to: none for an empty search.
-function checkoutScope(scope: Pick<CheckoutSalesCriteria, 'organizationIds'>): SQL | undefined {
-  if (scope.organizationIds === undefined) {
-    return undefined;
-  }
-  return scope.organizationIds.length === 0
-    ? sql`false`
-    : inArray(billingCheckouts.organizationId, scope.organizationIds);
+// The organizations (none for an empty search) and creation dates a Sales list of checkouts is
+// restricted to.
+function checkoutScope(scope: CheckoutSalesScope): SQL | undefined {
+  return and(
+    scope.organizationIds === undefined
+      ? undefined
+      : scope.organizationIds.length === 0
+        ? sql`false`
+        : inArray(billingCheckouts.organizationId, scope.organizationIds),
+    scope.from === undefined ? undefined : gte(billingCheckouts.createdAt, scope.from),
+    scope.to === undefined ? undefined : lt(billingCheckouts.createdAt, scope.to),
+  );
 }
 
 // The pending change is stored as jsonb: its date as an ISO string. The discount is stored in

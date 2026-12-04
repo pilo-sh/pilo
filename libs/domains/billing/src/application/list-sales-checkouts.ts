@@ -3,7 +3,7 @@ import {
   SALES_ORGANIZATION_SEARCH_LIMIT,
 } from './billing.constants.js';
 import type {
-  CheckoutSalesCriteria,
+  CheckoutSalesScope,
   CustomerDirectory,
   ListSalesCheckoutsInput,
   SalesCheckoutPage,
@@ -24,7 +24,7 @@ export class ListSalesCheckouts {
       input.limit ?? SALES_CHECKOUT_LIST_LIMITS.default,
       SALES_CHECKOUT_LIST_LIMITS.max,
     );
-    const scope: Pick<CheckoutSalesCriteria, 'organizationIds'> = {};
+    const scope: CheckoutSalesScope = { from: input.from, to: input.to };
     const query = input.query?.trim();
     if (query) {
       scope.organizationIds = await this.customers.search(query, SALES_ORGANIZATION_SEARCH_LIMIT);

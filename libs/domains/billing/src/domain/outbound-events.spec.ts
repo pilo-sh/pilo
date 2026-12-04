@@ -47,6 +47,8 @@ const checkout: CheckoutState = {
   promotionCode: null,
   discountAmount: 0,
   trialDays: null,
+  interval: null,
+  intervalCount: null,
   externalPriceId: 'price_pack',
   amount: 2000,
   currency: 'EUR',

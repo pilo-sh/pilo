@@ -139,6 +139,10 @@ export interface SaleSnapshot {
   amount: number;
   currency: string;
   quantity: number;
+  // How often a subscription is billed (#217): every `intervalCount` months or years; null for
+  // a one-time payment.
+  interval: 'month' | 'year' | null;
+  intervalCount: number | null;
   // The discount a promotion code applied (ADR-017 § 1), frozen with the sale; `amount` is
   // what is charged after it, `discountAmount` what it took off the first payment.
   discountId: string | null;

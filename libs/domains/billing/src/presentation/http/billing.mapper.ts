@@ -128,6 +128,8 @@ export function toCheckoutResponse(checkout: Checkout): CheckoutResponse {
     productName: state.productName,
     catalogPriceId: state.catalogPriceId,
     quantity: state.quantity,
+    interval: state.interval,
+    intervalCount: state.intervalCount,
     amount: state.amount,
     currency: state.currency,
     promotionCode: state.promotionCode,

@@ -36,3 +36,16 @@ export function toOpenApiSchema(schema: z.ZodType, io: SchemaDirection = 'output
   });
   return jsonSchema as SchemaObject;
 }
+
+// A date in a query string: a UTC day (2026-11-01, its midnight) or an instant with its offset.
+export function dateQueryParam(description: string) {
+  return z
+    .union([z.iso.date(), z.iso.datetime({ offset: true })])
+    .transform((value) => new Date(value))
+    .meta({ description, example: '2026-11-01' });
+}
+
+// A [from, to) range given by query parameters must not be empty.
+export function isOrderedRange(range: { from?: Date; to?: Date }): boolean {
+  return range.from === undefined || range.to === undefined || range.from < range.to;
+}

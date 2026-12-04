@@ -299,6 +299,9 @@ export const billingCheckouts = pgTable(
     amount: integer('amount').notNull(),
     currency: text('currency').notNull(),
     quantity: integer('quantity').notNull(),
+    // A subscription's billing interval (#217); null for a one-time payment.
+    interval: text('interval').$type<'month' | 'year'>(),
+    intervalCount: integer('interval_count'),
     status: text('status').$type<CheckoutStatus>().notNull(),
     externalSessionId: text('external_session_id'),
     url: text('url'),

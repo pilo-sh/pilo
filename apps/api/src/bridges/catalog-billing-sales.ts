@@ -40,6 +40,8 @@ export class CatalogBillingSales implements BillingCatalogSales {
       type: sale.type,
       amount: sale.amount,
       currency: sale.currency,
+      interval: sale.interval,
+      intervalCount: sale.intervalCount,
       trialDays: sale.trialDays,
     };
   }

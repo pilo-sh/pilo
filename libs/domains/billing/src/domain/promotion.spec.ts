@@ -26,6 +26,8 @@ function discounted(discountAmount: number) {
       promotionCode: discountAmount > 0 ? 'HALF' : null,
       discountAmount,
       trialDays: null,
+      interval: null,
+      intervalCount: null,
     },
     now,
   });

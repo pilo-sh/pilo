@@ -161,6 +161,9 @@ export interface SalesScope {
   productId?: string;
   // Only these organizations (a search); undefined for every organization.
   organizationIds?: string[];
+  // Created in [from, to) (#217).
+  from?: Date;
+  to?: Date;
 }
 
 // The admin's Sales list of subscriptions, across organizations, newest first.
@@ -207,6 +210,9 @@ export interface ListSalesSubscriptionsInput {
   status?: SalesSubscriptionStatus;
   productKey?: string;
   query?: string;
+  // Created in [from, to).
+  from?: Date;
+  to?: Date;
   before?: string;
   limit?: number;
 }
@@ -237,6 +243,9 @@ export interface ListSalesPurchasesInput {
   status?: PurchaseStatus;
   productKey?: string;
   query?: string;
+  // Created in [from, to).
+  from?: Date;
+  to?: Date;
   before?: string;
   limit?: number;
 }
