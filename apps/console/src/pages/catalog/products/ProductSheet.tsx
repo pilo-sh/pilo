@@ -13,13 +13,16 @@ import { PRODUCT_KINDS, PRODUCT_NAME_MAX_LENGTH } from '../catalog.constants';
 import {
   emptyProductForm,
   isGrantProblem,
+  isMetadataProblem,
   knownEntitlementTypes,
   productInput,
   productProblems,
 } from '../catalog.forms';
 import { useCreateProduct } from '../catalog.queries';
 import type { CatalogGroup, CatalogProduct, ProductForm } from '../catalog.types';
+import { MetadataFields } from '../MetadataFields';
 import { GrantsFields } from './GrantRows';
+import { VisibilityField } from './VisibilityField';
 
 // Creating a product, over the list: its key and kind (both fixed), its internal name, its group,
 // and what its first revision gives. The product is live once created; its page opens on its
@@ -75,7 +78,13 @@ export function ProductSheet({
       <FormProblem
         message={
           problems.length
-            ? t(problems.some(isGrantProblem) ? 'productNew.grantsInvalid' : 'errors.invalid')
+            ? t(
+                problems.some(isGrantProblem)
+                  ? 'productNew.grantsInvalid'
+                  : problems.some(isMetadataProblem)
+                    ? 'metadata.invalid'
+                    : 'errors.invalid',
+              )
             : undefined
         }
       />
@@ -124,6 +133,11 @@ export function ProductSheet({
         />
         <p className="text-xs text-foreground-secondary">{t('productNew.kindHint')}</p>
       </div>
+      <VisibilityField
+        id="product-visibility"
+        value={form.visibility}
+        onChange={(visibility) => set({ visibility })}
+      />
       <FormRow
         id="product-group"
         label={t('productNew.group')}
@@ -149,6 +163,12 @@ export function ProductSheet({
         onChange={(grants) => set(grants)}
         refused={refused}
         entitlementsLead={t('productNew.entitlements.lead')}
+      />
+      <MetadataFields
+        rows={form.metadata}
+        onChange={(metadata) => set({ metadata })}
+        refused={refused}
+        lead={t('metadata.productLead')}
       />
     </FormSheet>
   );

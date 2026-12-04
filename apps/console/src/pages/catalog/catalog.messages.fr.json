@@ -7,6 +7,7 @@
       "title": "Détails",
       "key": "Clé",
       "kind": "Type",
+      "visibility": "Visibilité",
       "revision": "Révision en cours",
       "created": "Création",
       "noGroup": "Aucun groupe",

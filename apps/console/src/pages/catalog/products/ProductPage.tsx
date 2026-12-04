@@ -11,6 +11,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DetailsList } from '@/components/patterns/DetailsList';
+import { MetadataList } from '../MetadataFields';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { PageTabs } from '@/components/patterns/PageTabs';
@@ -107,6 +108,16 @@ function ProductView({
       ) : (
         <span className="text-foreground-secondary">{t('product.details.noGroup')}</span>
       ),
+    },
+    {
+      id: 'visibility',
+      label: t('product.details.visibility'),
+      value: t(`products.visibilities.${product.visibility}`),
+    },
+    {
+      id: 'metadata',
+      label: t('metadata.title'),
+      value: <MetadataList metadata={product.metadata} />,
     },
     {
       id: 'revision',

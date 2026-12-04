@@ -7,13 +7,22 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
 import { FormProblem } from '../CatalogParts';
+import { MetadataFields } from '../MetadataFields';
+import { VisibilityField } from './VisibilityField';
 import { PRODUCT_NAME_MAX_LENGTH } from '../catalog.constants';
-import { productNameProblem } from '../catalog.forms';
+import {
+  isMetadataProblem,
+  metadataProblems,
+  metadataRecord,
+  metadataRows,
+  productNameProblem,
+  sameMetadata,
+} from '../catalog.forms';
 import { useGroups, useUpdateProduct } from '../catalog.queries';
-import type { CatalogProduct, ProductEditInput } from '../catalog.types';
+import type { CatalogProduct, MetadataRow, ProductEditInput } from '../catalog.types';
 
-// Changing a product, over its page: its internal name, and its group while it was never sold
-// (PRODUCT_IN_USE otherwise). Its key and kind never change; what it gives changes with a new
+// Changing a product, over its page: its internal name, its group while it was never sold
+// (PRODUCT_IN_USE otherwise), whether it is public or private, and its metadata. Its key and kind never change; what it gives changes with a new
 // revision. Only what changed is sent.
 export function ProductEditSheet({
   product,
@@ -29,20 +38,27 @@ export function ProductEditSheet({
   const update = useUpdateProduct(product.key);
   const [name, setName] = useState(product.name);
   const [group, setGroup] = useState(product.group ?? '');
-  const [nameRefused, setNameRefused] = useState(false);
-  const refused =
-    update.error instanceof ApiError && update.error.code === 'PRODUCT_IN_USE'
+  const [visibility, setVisibility] = useState(product.visibility);
+  const [metadata, setMetadata] = useState<MetadataRow[]>(() => metadataRows(product.metadata));
+  const [problems, setProblems] = useState<string[]>([]);
+  const refused = [
+    ...problems,
+    ...(update.error instanceof ApiError && update.error.code === 'PRODUCT_IN_USE'
       ? ['groupKey']
-      : invalidFields(update.error);
+      : invalidFields(update.error)),
+  ];
 
   const submit = () => {
     update.reset();
-    const refusedName = productNameProblem(name);
-    setNameRefused(refusedName);
-    if (refusedName) return;
+    const found = [...(productNameProblem(name) ? ['name'] : []), ...metadataProblems(metadata)];
+    setProblems(found);
+    if (found.length) return;
     const input: ProductEditInput = {};
     if (name.trim() !== product.name) input.name = name.trim();
     if ((group || null) !== product.group) input.groupKey = group || null;
+    if (visibility !== product.visibility) input.visibility = visibility;
+    const record = metadataRecord(metadata);
+    if (!sameMetadata(record, product.metadata)) input.metadata = record;
     if (!Object.keys(input).length) {
       onClose();
       return;
@@ -61,7 +77,13 @@ export function ProductEditSheet({
       error={update.error}
       onSubmit={submit}
     >
-      <FormProblem message={nameRefused ? t('errors.invalid') : undefined} />
+      <FormProblem
+        message={
+          problems.length
+            ? t(problems.some(isMetadataProblem) ? 'metadata.invalid' : 'errors.invalid')
+            : undefined
+        }
+      />
       <FactList
         items={[
           { label: t('productNew.key'), value: <span className="font-mono">{product.key}</span> },
@@ -79,7 +101,7 @@ export function ProductEditSheet({
           onChange={(event) => setName(event.target.value)}
           maxLength={PRODUCT_NAME_MAX_LENGTH}
           autoComplete="off"
-          aria-invalid={nameRefused || refused.includes('name') || undefined}
+          aria-invalid={refused.includes('name') || undefined}
         />
       </FormRow>
       <FormRow
@@ -102,6 +124,13 @@ export function ProductEditSheet({
           ))}
         </NativeSelect>
       </FormRow>
+      <VisibilityField id="product-edit-visibility" value={visibility} onChange={setVisibility} />
+      <MetadataFields
+        rows={metadata}
+        onChange={setMetadata}
+        refused={refused}
+        lead={t('metadata.productLead')}
+      />
     </FormSheet>
   );
 }

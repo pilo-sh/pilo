@@ -8,11 +8,12 @@ import type {
   EntitlementType,
   GroupSelection,
   MigrationTiming,
+  PriceInterval,
+  PriceType,
   ProductFilters,
   ProductKind,
   ProductStatusFilter,
-  PriceInterval,
-  PriceType,
+  ProductVisibility,
 } from './catalog.types';
 
 // The admin catalog's routes (libs/domains/catalog, catalog-admin.controller.ts and
@@ -40,6 +41,14 @@ export const REVISION_QUERY_PARAM = 'revision';
 
 // The kinds of product, in the design's order (libs/domains/catalog, PRODUCT_KINDS).
 export const PRODUCT_KINDS: readonly ProductKind[] = ['plan', 'add_on', 'service'];
+export const PRODUCT_VISIBILITIES: readonly ProductVisibility[] = ['PUBLIC', 'PRIVATE'];
+
+// Metadata limits (libs/domains/catalog): at most 50 pairs, keys of 1-40 such characters, values of
+// at most 500 characters.
+export const METADATA_MAX_PAIRS = 50;
+export const METADATA_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,40}$/;
+export const METADATA_KEY_MAX_LENGTH = 40;
+export const METADATA_VALUE_MAX_LENGTH = 500;
 // The tile a product's kind shows beside its name.
 export const PRODUCT_KIND_ICONS: Readonly<Record<ProductKind, LucideIcon>> = {
   plan: Package,

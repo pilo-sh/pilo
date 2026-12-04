@@ -1,5 +1,6 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';
@@ -14,16 +15,19 @@ import { useCatalogFormat } from '../catalog.format';
 import { useMarkets, useSetPriceActive } from '../catalog.queries';
 import { activeTwin, priceSections } from '../catalog.rules';
 import type { CatalogProduct, CatalogPrice, PriceSection } from '../catalog.types';
+import { PriceMetadataSheet } from './PriceMetadataSheet';
 
 // A product's prices: the default ones (used where no market price exists, when the currency
 // matches), then each market's. A price never changes: owners and admins withdraw it (its
 // subscriptions keep it) or offer it again while no active price has its market and cadence.
+// Only its metadata changes, in a sheet over the prices.
 export function ProductPricesTab({ product }: { product: CatalogProduct }) {
   const { t, locale } = useI18n();
   const can = useCan('write');
   const format = useCatalogFormat();
   const markets = useMarkets();
   const toggle = useSetPriceActive();
+  const [editing, setEditing] = useState<CatalogPrice>();
   const sections = priceSections(product, markets.data ?? []);
   const add = can ? (
     <Button asChild>
@@ -34,7 +38,21 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
     </Button>
   ) : undefined;
 
-  const action = (price: CatalogPrice) => {
+  const metadataButton = (price: CatalogPrice) => {
+    const count = Object.keys(price.metadata ?? {}).length;
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={t('product.prices.metadataNamed', { price: format.priceName(price) })}
+        onClick={() => setEditing(price)}
+      >
+        {count ? t('product.prices.metadataCount', count, { count }) : t('product.prices.metadata')}
+      </Button>
+    );
+  };
+
+  const toggleAction = (price: CatalogPrice) => {
     const blocker = price.active ? undefined : activeTwin(product, price);
     if (blocker) {
       return (
@@ -102,7 +120,12 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
             id: 'actions',
             header: <span className="sr-only">{t('product.prices.actions')}</span>,
             className: 'text-right',
-            cell: action,
+            cell: (price: CatalogPrice) => (
+              <span className="inline-flex items-center justify-end gap-1">
+                {metadataButton(price)}
+                {toggleAction(price)}
+              </span>
+            ),
           },
         ]
       : []),
@@ -152,6 +175,14 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
           />
         </section>
       ))}
+      {editing && (
+        <PriceMetadataSheet
+          key={editing.id}
+          price={editing}
+          open
+          onClose={() => setEditing(undefined)}
+        />
+      )}
     </div>
   );
 }

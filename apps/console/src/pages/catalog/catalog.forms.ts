@@ -13,6 +13,9 @@ import {
   MAX_ALLOCATIONS_PER_REVISION,
   MAX_ENTITLEMENTS_PER_REVISION,
   MAX_HIGHLIGHTS,
+  METADATA_KEY_PATTERN,
+  METADATA_MAX_PAIRS,
+  METADATA_VALUE_MAX_LENGTH,
   METER_KEY_PATTERN,
   METER_UNIT_PREFIX,
   PRODUCT_KEY_PATTERN,
@@ -33,6 +36,8 @@ import type {
   EntitlementRow,
   EntitlementType,
   GrantsForm,
+  Metadata,
+  MetadataRow,
   ProductForm,
   ProductInput,
   PriceForm,
@@ -46,7 +51,16 @@ import type {
 // and the body they send.
 
 export function emptyProductForm(): ProductForm {
-  return { key: '', name: '', kind: 'plan', group: '', entitlements: [], allocations: [] };
+  return {
+    key: '',
+    name: '',
+    kind: 'plan',
+    group: '',
+    visibility: 'PUBLIC',
+    metadata: [],
+    entitlements: [],
+    allocations: [],
+  };
 }
 
 export function emptyEntitlement(): EntitlementRow {
@@ -148,6 +162,7 @@ export function productProblems(form: ProductForm, known: Map<string, Entitlemen
   return [
     ...(PRODUCT_KEY_PATTERN.test(form.key.trim()) ? [] : ['key']),
     ...(validName(form.name, PRODUCT_NAME_MAX_LENGTH) ? [] : ['name']),
+    ...metadataProblems(form.metadata),
     ...grantProblems(form, known),
   ];
 }
@@ -186,6 +201,8 @@ export function productInput(form: ProductForm): ProductInput {
     name: form.name.trim(),
     kind: form.kind,
     groupKey: form.group || null,
+    visibility: form.visibility,
+    metadata: metadataRecord(form.metadata),
     ...grantsInput(form),
   };
 }
@@ -243,6 +260,7 @@ export function emptyPriceForm(product: CatalogProduct): PriceForm {
     currency: product.prices.find((price) => price.market === null)?.currency ?? '',
     intervalCount: '1',
     interval: 'month',
+    metadata: [],
   };
 }
 
@@ -262,6 +280,7 @@ export function priceInput(form: PriceForm, markets: readonly CatalogMarket[]): 
     currency,
     interval: recurring ? form.interval : null,
     intervalCount: recurring ? Number(form.intervalCount.trim()) : 1,
+    metadata: metadataRecord(form.metadata),
   };
 }
 
@@ -355,4 +374,48 @@ export function marketProblems(
 
 export function productNameProblem(name: string): boolean {
   return !validName(name, PRODUCT_NAME_MAX_LENGTH);
+}
+
+// Metadata as rows to edit, in key order.
+export function metadataRows(metadata: Metadata | undefined): MetadataRow[] {
+  return Object.entries(metadata ?? {})
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => ({ key, value }));
+}
+
+// The rows as the API takes them; a row with neither key nor value is dropped.
+export function metadataRecord(rows: readonly MetadataRow[]): Metadata {
+  return Object.fromEntries(
+    rows.filter((row) => row.key.trim() || row.value).map((row) => [row.key.trim(), row.value]),
+  );
+}
+
+// What the API would refuse: a malformed or repeated key (`metadata-<i>`), a value too long, too
+// many pairs (`metadata`).
+export function metadataProblems(rows: readonly MetadataRow[]): string[] {
+  const seen = new Set<string>();
+  const problems: string[] = [];
+  rows.forEach((row, index) => {
+    const key = row.key.trim();
+    if (!key && !row.value) return;
+    if (
+      !METADATA_KEY_PATTERN.test(key) ||
+      seen.has(key) ||
+      row.value.length > METADATA_VALUE_MAX_LENGTH
+    ) {
+      problems.push(`metadata-${index}`);
+    }
+    seen.add(key);
+  });
+  if (Object.keys(metadataRecord(rows)).length > METADATA_MAX_PAIRS) problems.push('metadata');
+  return problems;
+}
+
+export function isMetadataProblem(field: string): boolean {
+  return field === 'metadata' || field.startsWith('metadata-');
+}
+
+export function sameMetadata(a: Metadata, b: Metadata): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
