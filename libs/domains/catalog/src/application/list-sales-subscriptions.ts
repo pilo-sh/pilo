@@ -85,7 +85,9 @@ export class ListSalesSubscriptions {
             ? 'past_due'
             : subscription.endsAt
               ? 'ending'
-              : 'active';
+              : subscription.inTrialAt(now)
+                ? 'trialing'
+                : 'active';
         return {
           ...(await this.engine.subscriptionView(reader, subscription)),
           status,
@@ -95,7 +97,7 @@ export class ListSalesSubscriptions {
             ownerEmail: null,
           },
           renewsAt:
-            status === 'active' || status === 'past_due'
+            status === 'active' || status === 'trialing' || status === 'past_due'
               ? await this.engine.nextRenewal(reader, subscription, now)
               : null,
           graceEndsAt: pastDue.get(subscription.id) ?? null,
@@ -114,7 +116,7 @@ export class ListSalesSubscriptions {
     return {
       items: [],
       next: null,
-      counts: { active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 },
+      counts: { trialing: 0, active: 0, past_due: 0, ending: 0, ended: 0, endedRecently: 0 },
     };
   }
 }

@@ -256,10 +256,19 @@ describe('catalog persistence', () => {
         }),
       );
     const ids: Record<string, string> = {};
-    for (const organizationId of ['org_a', 'org_b', 'org_c', 'org_d', 'org_e']) {
+    for (const organizationId of ['org_a', 'org_b', 'org_c', 'org_d', 'org_e', 'org_f']) {
       ids[organizationId] = (await subscribe(organizationId)).id;
     }
     const later = new Date(now.getTime() + 86_400_000);
+    // org_f is in its free trial (#240); org_a's trial is over.
+    await admin.pool.query(`update subscriptions set trial_ends_at = $1 where id = $2`, [
+      new Date(now.getTime() + 5 * 86_400_000),
+      ids.org_f,
+    ]);
+    await admin.pool.query(`update subscriptions set trial_ends_at = $1 where id = $2`, [
+      now,
+      ids.org_a,
+    ]);
     // org_b ends at a future date, org_c ended, org_d is past its end before its lazy renewal.
     await admin.pool.query(
       `update subscriptions set status = 'canceled', ends_at = $1 where id = $2`,
@@ -276,6 +285,7 @@ describe('catalog persistence', () => {
     const filter = { pastDueIds: [ids.org_e ?? ''], now: later };
 
     await expect(store.salesSubscriptionCounts(filter, now)).resolves.toEqual({
+      trialing: 1,
       active: 1,
       past_due: 1,
       ending: 1,
@@ -293,16 +303,17 @@ describe('catalog persistence', () => {
       );
     expect((await organizationsOf({ status: 'ended' })).toSorted()).toEqual(['org_c', 'org_d']);
     expect(await organizationsOf({ status: 'past_due' })).toEqual(['org_e']);
+    expect(await organizationsOf({ status: 'trialing' })).toEqual(['org_f']);
     expect(
       await organizationsOf({ status: 'active', organizationIds: ['org_a', 'org_b'] }),
     ).toEqual(['org_a']);
     expect(await organizationsOf({ organizationIds: [] })).toEqual([]);
     expect(await organizationsOf({ productId: 'prd_other' })).toEqual([]);
-    expect(await organizationsOf({ productId: product.id })).toHaveLength(5);
+    expect(await organizationsOf({ productId: product.id })).toHaveLength(6);
     // Newest first, then the next page before the last id.
     const [first, second] = await store.salesSubscriptions({ ...filter, limit: 2 });
     const rest = await store.salesSubscriptions({ ...filter, limit: 10, before: second?.id });
-    expect(rest).toHaveLength(3);
+    expect(rest).toHaveLength(4);
     expect(rest.every((subscription) => subscription.id < (second?.id ?? ''))).toBe(true);
     expect((first?.id ?? '') > (second?.id ?? '')).toBe(true);
     // Only the cross-tenant read reaches them.

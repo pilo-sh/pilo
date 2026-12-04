@@ -266,6 +266,9 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 | `SUBSCRIPTION_CHANGED` | 0 | MRR après − MRR avant (deux lignes si la devise change) | `changed:<abonnement>:<instant>`, ou `discount-ended:<abonnement>` à la fin d'une remise |
 | `SUBSCRIPTION_CANCELED` | 0 | 0 : l'abonnement court jusqu'à la fin de sa période | `canceled:<abonnement>:<fin de période>` |
 | `SUBSCRIPTION_ENDED` | 0 | − MRR du plan | `ended:<abonnement>` |
+| `TRIAL_STARTED` | 0 | 0 : un essai n'est pas encore un abonnement (§ 5.11) | `trial:<abonnement>` |
+| `TRIAL_CONVERTED` | 0 | 0 : sa première période payée inscrit aussi `SUBSCRIPTION_STARTED` | `trial-converted:<abonnement>` |
+| `TRIAL_ENDED` | 0 | 0 : un essai terminé sans paiement n'est pas du churn | `trial-ended:<abonnement>` |
 
 - **MRR d'un plan** : le prix du catalogue × la quantité, ramené au mois : un prix mensuel compte tel quel, un prix annuel est divisé par 12, un prix tous les N mois par N. Le résultat est en unités mineures par mois, arrondi. Un abonnement en retard de paiement garde son MRR pendant sa grâce, jusqu'à sa fin.
 - **MRR après remise** (ADR-017) : tant que la remise d'un abonnement s'applique à sa période en cours, son MRR est celui du plan moins la remise. Un pourcentage s'applique au MRR du plan ; un montant fixe est ramené au mois comme le prix, sans descendre sous zéro. Au premier renouvellement que la remise ne couvre plus, une ligne `SUBSCRIPTION_CHANGED` remonte le MRR une seule fois, comptée en expansion. Une remise `FOREVER` le baisse tant que l'abonnement dure.
@@ -275,7 +278,8 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
   - **Périodes** : en jours UTC entiers jusqu'à maintenant (aujourd'hui, 7, 30 ou 90 jours), ou en 12 mois UTC entiers. Chaque période est comparée à la précédente de même longueur.
   - **MRR** : à la fin de la période et à son début. Le MRR engagé (sans les abonnements résiliés en fin de période) et l'ARPU (MRR ÷ organisations qui paient, par devise) sont donnés pour maintenant.
   - **Mouvements de MRR** : nouveau, expansion, contraction, churné et net.
-  - **Abonnements** : actifs, nouveaux, résiliés et churnés, avec le taux de churn.
+  - **Abonnements** : actifs, nouveaux, résiliés et churnés, avec le taux de churn. Un essai n'y compte qu'à partir de sa première période payée.
+  - **Essais** (#240) : démarrés, convertis, et taux de conversion (convertis ÷ essais conclus dans la période, convertis ou terminés sans paiement).
   - **Encaissements**.
   - **Checkouts** : démarrés, payés, conversion, et montant non encaissé des checkouts expirés.
   - **Série** : par jour, ou par mois sur 12 mois.
@@ -307,9 +311,9 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 
 - **Le catalogue décide** : un prix récurrent porte `trialDays`, offert une fois par organisation et par produit (docs/CATALOG.md § 5). La vente que billing fige (le checkout) garde la durée d'essai que l'organisation obtient ; le checkout expose `trialDays`.
 - **Carte obligatoire** : le checkout ne prélève rien (`amount` 0), mais le prestataire collecte le moyen de paiement (Stripe : `subscription_data.trial_period_days`, `payment_method_collection: always`). L'essai démarre quand le prestataire confirme la session, comme un abonnement payé.
-- **L'essai est la première période** : la souscription catalogue démarre sur la période d'essai, avec ses droits et ses allocations. La souscription billing est `TRIALING` et garde `trialEndsAt`.
+- **L'essai est la première période** : la souscription catalogue démarre sur la période d'essai, avec ses droits et ses allocations, et garde `trialEndsAt`. La souscription billing est `TRIALING` et le garde aussi. Dans Ventes › Abonnements, elle a le statut `trialing` jusqu'à la fin de l'essai (filtre et compte).
 - **Fin de l'essai** : le prestataire facture la première période. Payée, elle avance la souscription comme un renouvellement et la passe `ACTIVE`. En échec, c'est le parcours habituel (§ 5.3) : `PAST_DUE`, la grâce compte depuis la fin de l'essai, puis la fin. Pas de parcours propre à l'essai.
-- **Revenus** (§ 5.8) : `TRIAL_STARTED` au début de l'essai (rien d'encaissé, MRR 0). Le premier paiement inscrit `SUBSCRIPTION_STARTED` avec le MRR du plan payé (le nouveau MRR) et `SUBSCRIPTION_PAID` pour la facture. Un essai qui se termine sans paiement inscrit `TRIAL_ENDED`, sans churn ni MRR perdu. Changements de plan et annulations pendant l'essai ne bougent pas le MRR.
+- **Revenus** (§ 5.8) : `TRIAL_STARTED` au début de l'essai (rien d'encaissé, MRR 0). Le premier paiement inscrit `TRIAL_CONVERTED`, `SUBSCRIPTION_STARTED` avec le MRR du plan payé (le nouveau MRR) et `SUBSCRIPTION_PAID` pour la facture. Un essai qui se termine sans paiement inscrit `TRIAL_ENDED`, sans churn ni MRR perdu. Changements de plan et annulations pendant l'essai ne bougent pas le MRR.
 - **Remises** : un code `ONCE` est refusé avec un essai (`PROMOTION_CODE_INVALID`, raison `TRIAL_CONFLICT`), car la première facture, gratuite, l'emporterait. Les autres durées comptent depuis le début de la souscription, essai compris. Un lien de paiement vers un prix avec essai refuse aussi un code `ONCE`.
 - **Hors périmètre** : prolonger un essai, ou un essai sans carte.
 

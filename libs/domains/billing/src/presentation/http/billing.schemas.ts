@@ -464,6 +464,16 @@ export const analyticsResponseSchema = z.object({
   churnRate: comparison(z.number().nullable()).meta({
     description: 'Churned ÷ active at the start of the period; null without any.',
   }),
+  trialsStarted: comparison(z.number().int()).meta({
+    description: 'Free trials started during the period.',
+  }),
+  trialConversions: comparison(z.number().int()).meta({
+    description: 'Free trials whose first period was paid during the period.',
+  }),
+  trialConversionRate: comparison(z.number().nullable()).meta({
+    description:
+      'Converted ÷ settled (converted, or ended unpaid) during the period; null without any.',
+  }),
   checkoutsStarted: comparison(z.number().int()),
   checkoutsPaid: comparison(z.number().int()),
   checkoutConversion: comparison(z.number().nullable()).meta({

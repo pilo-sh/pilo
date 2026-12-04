@@ -29,8 +29,8 @@ export const DAY_IN_MS = 86_400_000;
 // The revenue journal (#181): what the admin analytics are computed from. Money collected
 // (a paid purchase, a subscription's first period at its checkout, a paid subscription invoice),
 // and the moves of a subscription's monthly recurring revenue. A free trial starts and ends
-// without revenue (#240): its subscription starts (SUBSCRIPTION_STARTED, new MRR) with its first
-// paid period.
+// without revenue (#240): its first paid period converts it (TRIAL_CONVERTED) and starts the
+// subscription (SUBSCRIPTION_STARTED, new MRR).
 export const REVENUE_ENTRY_KINDS = [
   'PURCHASE_PAID',
   'SUBSCRIPTION_STARTED',
@@ -39,6 +39,7 @@ export const REVENUE_ENTRY_KINDS = [
   'SUBSCRIPTION_CANCELED',
   'SUBSCRIPTION_ENDED',
   'TRIAL_STARTED',
+  'TRIAL_CONVERTED',
   'TRIAL_ENDED',
 ] as const;
 export const MONTHS_PER_YEAR = 12;

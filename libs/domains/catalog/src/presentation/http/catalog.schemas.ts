@@ -453,6 +453,9 @@ export const subscriptionResponseSchema = z.object({
     .nullable(),
   canceledAt: z.iso.datetime().nullable(),
   endsAt: z.iso.datetime().nullable(),
+  trialEndsAt: z.iso.datetime().nullable().meta({
+    description: 'End of the free trial it started with (its first period); null: none.',
+  }),
 });
 
 export const purchaseResponseSchema = z.object({
@@ -615,6 +618,7 @@ export const salesSubscriptionListResponseSchema = z.object({
   }),
   counts: z
     .object({
+      trialing: z.number().int().meta({ description: 'In a free trial.' }),
       active: z.number().int(),
       past_due: z.number().int(),
       ending: z.number().int(),

@@ -128,6 +128,8 @@ export interface SubscriptionState {
   pendingChange: PendingChange | null;
   canceledAt: Date | null;
   endsAt: Date | null;
+  // The end of the free trial a BILLING subscription started with (#240): its first period.
+  trialEndsAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

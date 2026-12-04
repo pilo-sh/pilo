@@ -2996,7 +2996,14 @@ describe('Platform API', () => {
       ]);
 
       const all = await sales();
-      expect(all.counts).toEqual({ active: 1, past_due: 0, ending: 1, ended: 0, endedRecently: 0 });
+      expect(all.counts).toEqual({
+        trialing: 0,
+        active: 1,
+        past_due: 0,
+        ending: 1,
+        ended: 0,
+        endedRecently: 0,
+      });
       expect(all.pageInfo).toEqual({ nextCursor: null });
       const bob = all.items.find(
         (item: { organization: { id: string } }) => item.organization.id === y.organizationId,

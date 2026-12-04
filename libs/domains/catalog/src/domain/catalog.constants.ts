@@ -50,7 +50,14 @@ export const SUBSCRIPTION_STATUSES = ['active', 'canceled', 'ended'] as const;
 export const SUBSCRIPTION_MANAGEMENTS = ['AUTONOMOUS', 'BILLING'] as const;
 // A subscription as the admin's Sales list shows it: ending is cancelled at period end, past
 // due is a failed renewal in its grace (billing).
-export const SALES_SUBSCRIPTION_STATUSES = ['active', 'past_due', 'ending', 'ended'] as const;
+// trialing (#240): in its free trial, not past due nor ending.
+export const SALES_SUBSCRIPTION_STATUSES = [
+  'trialing',
+  'active',
+  'past_due',
+  'ending',
+  'ended',
+] as const;
 export const PURCHASE_STATUSES = ['completed', 'refunded'] as const;
 export const CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
 export const CANCEL_TIMINGS = ['IMMEDIATE', 'END_OF_PERIOD'] as const;

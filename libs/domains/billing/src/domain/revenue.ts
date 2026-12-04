@@ -88,6 +88,13 @@ export function subscriptionRevenue(input: {
     if (plan) {
       entries.push(
         entry({
+          kind: 'TRIAL_CONVERTED',
+          currency: plan.currency,
+          collected: 0,
+          mrrChange: 0,
+          deduplicationKey: `trial-converted:${after.id}`,
+        }),
+        entry({
           kind: 'SUBSCRIPTION_STARTED',
           currency: plan.currency,
           collected: 0,

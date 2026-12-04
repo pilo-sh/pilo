@@ -330,6 +330,13 @@
       "when": 1796381710342,
       "tag": "0046_billing_trials",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796410084082,
+      "tag": "0047_catalog_subscription_trial",
+      "breakpoints": true
     }
   ]
 }

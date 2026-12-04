@@ -1224,6 +1224,7 @@ describe('free trials (#240)', () => {
     expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([TRIAL, PAID]);
     expect(journal(context)).toEqual([
       ['TRIAL_STARTED', 'EUR', 0, 0],
+      ['TRIAL_CONVERTED', 'EUR', 0, 0],
       ['SUBSCRIPTION_STARTED', 'EUR', 0, 2900],
       ['SUBSCRIPTION_PAID', 'EUR', 2900, 0],
     ]);

@@ -191,8 +191,38 @@ describe('GetAnalytics', () => {
       currencies: [],
       mrr: { current: [], previous: [] },
       churnRate: { current: null, previous: null },
+      trialConversionRate: { current: null, previous: null },
       checkoutConversion: { current: null, previous: null },
     });
     expect(analytics.series).toHaveLength(1);
+  });
+
+  it('counts trials started and converted, without counting them as subscriptions (#240)', async () => {
+    const reader = new FakeReader();
+    reader.buckets = [
+      // Previous period: one trial started and ended unpaid.
+      row('2026-10-20', 'TRIAL_STARTED'),
+      row('2026-11-03', 'TRIAL_ENDED'),
+      // Current period: three trials started, two paid, one ended unpaid.
+      row('2026-11-20', 'TRIAL_STARTED', { count: 3 }),
+      row('2026-12-04', 'TRIAL_CONVERTED', { count: 2 }),
+      row('2026-12-04', 'SUBSCRIPTION_STARTED', {
+        count: 2,
+        mrrChange: 5800,
+        mrrUp: 5800,
+      }),
+      row('2026-12-05', 'TRIAL_ENDED'),
+    ];
+    const analytics = await new GetAnalytics(reader, () => now).execute('30d');
+    expect(analytics).toMatchObject({
+      trialsStarted: { current: 3, previous: 1 },
+      trialConversions: { current: 2, previous: 0 },
+      trialConversionRate: { current: 2 / 3, previous: 0 },
+      // Only the paid ones are subscriptions: no churn from an unpaid trial.
+      newSubscriptions: { current: 2, previous: 0 },
+      churnedSubscriptions: { current: 0, previous: 0 },
+      activeSubscriptions: { current: 2, previous: 0 },
+    });
+    expect(analytics.mrrMovement.new).toEqual([{ currency: 'EUR', amount: 5800 }]);
   });
 });

@@ -49,6 +49,7 @@ export class StartBillingSubscription {
         reference: input.reference,
         periodStart: input.periodStart,
         periodEnd: input.periodEnd,
+        trialEndsAt: input.trialEndsAt ?? null,
         now,
       });
       await commerce.insertSubscription(subscription);

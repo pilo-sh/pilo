@@ -37,6 +37,7 @@ export class CatalogBillingFulfilment implements BillingCatalogFulfilment {
     reference: string;
     periodStart: Date;
     periodEnd: Date;
+    trialEndsAt: Date | null;
   }): Promise<{ subscriptionId: string }> {
     return this.startBilling.execute(input);
   }
