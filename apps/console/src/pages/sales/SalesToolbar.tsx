@@ -1,16 +1,23 @@
+import { Button } from '@shadcnstack/react/components/button';
+import { DateRangePicker } from '@shadcnstack/react/components/date-range-picker';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import type { DateRange } from '@shadcnstack/react/components/range-calendar';
+import { X } from 'lucide-react';
 import { ListToolbar } from '@/components/patterns/ListToolbar';
 import { useI18n } from '@/i18n/i18n';
 import { useCatalogProducts } from '@/pages/customers/customers.queries';
+import { NO_RANGE } from './sales.constants';
 
-// Above a sales list, under its status tiles: the organization search, then the product (when the
-// list has one); they stack on a narrow screen.
+// Above a sales list, under its status tiles: the organization search, the creation dates, then
+// the product (when the list has one); they stack on a narrow screen.
 export function SalesToolbar({
   messages,
   product,
   onProduct,
   search,
   onSearch,
+  range,
+  onRange,
 }: {
   // The list's own words: sales.subscriptions, sales.purchases or sales.checkouts.
   messages: string;
@@ -19,10 +26,31 @@ export function SalesToolbar({
   onProduct?: (product: string) => void;
   search: string;
   onSearch: (search: string) => void;
+  range: DateRange;
+  onRange: (range: DateRange) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <ListToolbar search={search} onSearch={onSearch} placeholder={t(`${messages}.search`)}>
+      <div className="flex w-full items-center gap-1 sm:w-64">
+        <DateRangePicker
+          value={range}
+          onValueChange={onRange}
+          placeholder={t('sales.range.any')}
+          locale={locale}
+        />
+        {range.start && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label={t('sales.range.clear')}
+            onClick={() => onRange(NO_RANGE)}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        )}
+      </div>
       {onProduct && (
         <ProductSelect messages={messages} product={product ?? ''} onProduct={onProduct} />
       )}

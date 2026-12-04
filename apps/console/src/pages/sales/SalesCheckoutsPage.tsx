@@ -1,5 +1,6 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { CreditCard } from 'lucide-react';
+import type { DateRange } from '@shadcnstack/react/components/range-calendar';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -15,11 +16,13 @@ import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
 import { SalesTable } from './SalesTable';
 import { SalesToolbar } from './SalesToolbar';
+import { salesRange } from './sales.rules';
 import {
   SALES_CHECKOUT_CAPTIONS,
   SALES_CHECKOUT_COUNT_KEYS,
   SALES_CHECKOUT_STATUSES,
   SALES_CHECKOUT_TONES,
+  NO_RANGE,
 } from './sales.constants';
 import { useSalesCheckouts } from './sales.queries';
 import type { SalesCheckout, SalesCheckoutFilter } from './sales.types';
@@ -31,14 +34,26 @@ export function SalesCheckoutsPage() {
   const { t, locale } = useI18n();
   const [status, setStatus] = useState<SalesCheckoutFilter>('all');
   const [search, setSearch] = useState('');
+  const [range, setRange] = useState<DateRange>(NO_RANGE);
   const q = useDebouncedValue(search.trim());
-  const query = useSalesCheckouts({ status: status === 'all' ? '' : status, q });
+  const query = useSalesCheckouts({
+    status: status === 'all' ? '' : status,
+    q,
+    ...salesRange(range),
+  });
   const rows = query.data?.pages.flatMap((page) => page.items);
   const counts = query.data?.pages[0]?.counts;
   const total = counts
     ? SALES_CHECKOUT_STATUSES.reduce((sum, one) => sum + counts[SALES_CHECKOUT_COUNT_KEYS[one]], 0)
     : undefined;
-  const filtered = status !== 'all' || q !== '';
+  const filtered = status !== 'all' || q !== '' || range.start !== undefined;
+  // « mensuel », « tous les 3 mois »: how often a subscription checkout bills.
+  const cadence = (one: SalesCheckout) =>
+    (one.intervalCount ?? 1) > 1
+      ? t(`product.prices.every.${one.interval}`, {
+          count: one.intervalCount ?? 1,
+        }).toLocaleLowerCase(locale)
+      : t(`product.prices.per.${one.interval}`).toLocaleLowerCase(locale);
   const label = (one: SalesCheckout['status']) =>
     t(`sales.checkouts.status.${SALES_CHECKOUT_COUNT_KEYS[one]}`);
 
@@ -55,7 +70,9 @@ export function SalesCheckoutsPage() {
         <div className="flex flex-col gap-0.5">
           <span>{productName(t, { name: one.productName }, one.quantity)}</span>
           <span className="text-xs text-foreground-secondary">
-            {t(`sales.checkouts.mode.${one.mode}`)}
+            {[t(`sales.checkouts.mode.${one.mode}`), ...(one.interval ? [cadence(one)] : [])].join(
+              ' · ',
+            )}
           </span>
         </div>
       ),
@@ -153,7 +170,13 @@ export function SalesCheckoutsPage() {
             }),
           ]}
         />
-        <SalesToolbar messages="sales.checkouts" search={search} onSearch={setSearch} />
+        <SalesToolbar
+          messages="sales.checkouts"
+          search={search}
+          onSearch={setSearch}
+          range={range}
+          onRange={setRange}
+        />
       </div>
 
       <SalesTable

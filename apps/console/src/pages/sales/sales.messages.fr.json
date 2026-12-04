@@ -61,6 +61,10 @@
       "captions": {
         "recent": "{count} sur les 30 derniers jours | {count} sur les 30 derniers jours"
       }
+    },
+    "range": {
+      "any": "Toutes les dates",
+      "clear": "Effacer les dates"
     }
   }
 }

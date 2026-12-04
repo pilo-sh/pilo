@@ -1,3 +1,4 @@
+import type { DateRange } from '@shadcnstack/react/components/range-calendar';
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type { PurchaseStatus } from '@/pages/customers/customers.types';
 import type {
@@ -19,6 +20,9 @@ export const SALES_KEYS = {
   purchases: ['sales', 'purchases'] as const,
   checkouts: ['sales', 'checkouts'] as const,
 } as const;
+
+// No date range: every creation date.
+export const NO_RANGE: DateRange = { start: undefined, end: undefined };
 
 // A subscription's status in the Sales list (libs/domains/catalog, SALES_SUBSCRIPTION_STATUSES),
 // in the order of its chips.

@@ -79,7 +79,12 @@ export interface SalesPage<Item, Counts> {
 }
 
 // What a sales list is filtered by; an empty value filters nothing.
-export interface SalesFilters<Status extends string> {
+// The created-at range of a sales list: UTC days, `to` excluded ('' for open).
+export interface SalesRange {
+  from: string;
+  to: string;
+}
+export interface SalesFilters<Status extends string> extends SalesRange {
   status: Status | '';
   product: string;
   q: string;
@@ -107,6 +112,9 @@ export interface SalesCheckout {
   discountAmount: number;
   // Free trial days: nothing charged now (amount 0), the card pays when it ends.
   trialDays: number | null;
+  // How often a subscription checkout bills; null for a one-time payment.
+  interval: 'month' | 'year' | null;
+  intervalCount: number | null;
   createdAt: string;
   updatedAt: string;
   organization: SalesOrganization;
@@ -125,7 +133,7 @@ export interface SalesCheckoutCounts {
 }
 
 // No product filter on checkouts: a status and an organization search.
-export interface SalesCheckoutFilters {
+export interface SalesCheckoutFilters extends SalesRange {
   status: SalesCheckoutStatus | '';
   q: string;
 }
