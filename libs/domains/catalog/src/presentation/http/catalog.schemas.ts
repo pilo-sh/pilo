@@ -319,26 +319,26 @@ const translationResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+const entitlementGrantResponseSchema = z.object({
+  key: z.string(),
+  type: z.enum(ENTITLEMENT_TYPES),
+  mode: z.enum(ENTITLEMENT_MODES),
+  value: entitlementValueSchema,
+});
+
+const allocationDefinitionResponseSchema = z.object({
+  unit: z.string(),
+  amount: z.number().int(),
+  cadence: z.enum(ALLOCATION_CADENCES),
+  expiration: z.enum(ALLOCATION_EXPIRATIONS).nullable(),
+  expirationDays: z.number().int().nullable(),
+});
+
 const revisionResponseSchema = z.object({
   number: z.number().int(),
   translations: z.array(translationResponseSchema),
-  entitlements: z.array(
-    z.object({
-      key: z.string(),
-      type: z.enum(ENTITLEMENT_TYPES),
-      mode: z.enum(ENTITLEMENT_MODES),
-      value: entitlementValueSchema,
-    }),
-  ),
-  allocations: z.array(
-    z.object({
-      unit: z.string(),
-      amount: z.number().int(),
-      cadence: z.enum(ALLOCATION_CADENCES),
-      expiration: z.enum(ALLOCATION_EXPIRATIONS).nullable(),
-      expirationDays: z.number().int().nullable(),
-    }),
-  ),
+  entitlements: z.array(entitlementGrantResponseSchema),
+  allocations: z.array(allocationDefinitionResponseSchema),
   createdAt: z.iso.datetime(),
 });
 
@@ -715,6 +715,58 @@ export const PRODUCT_RESPONSE_OPENAPI = toOpenApiSchema(productResponseSchema);
 export const PRODUCT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(productListResponseSchema);
 export const REVISION_RESPONSE_OPENAPI = toOpenApiSchema(revisionResultSchema);
 export const PRICE_RESPONSE_OPENAPI = toOpenApiSchema(priceResultSchema);
+// A revision migration as it would run now, written nowhere (#218).
+export const migrationPreviewResponseSchema = z.object({
+  toRevision: z.number().int(),
+  effective: z.enum(CHANGE_TIMINGS),
+  subscriptions: z.number().int().meta({ description: 'Subscriptions that would move.' }),
+  purchases: z.number().int().meta({ description: 'Purchases that would move (IMMEDIATE only).' }),
+  differences: z
+    .array(
+      z.object({
+        fromRevision: z.number().int(),
+        entitlements: z.array(
+          z.object({
+            key: z.string(),
+            from: entitlementGrantResponseSchema.nullable(),
+            to: entitlementGrantResponseSchema.nullable(),
+          }),
+        ),
+        allocations: z.array(
+          z.object({
+            unit: z.string(),
+            cadence: z.enum(ALLOCATION_CADENCES),
+            from: allocationDefinitionResponseSchema.nullable(),
+            to: allocationDefinitionResponseSchema.nullable(),
+          }),
+        ),
+      }),
+    )
+    .meta({
+      description:
+        'Per source revision, the entitlements and allocations that differ from the target; null on the side without them.',
+    }),
+  moves: z
+    .array(
+      z.object({
+        kind: z.enum(['subscription', 'purchase']),
+        id: z.string(),
+        organization: salesOrganizationSchema,
+        fromRevision: z.number().int(),
+        priceId: z.string(),
+        quantity: z.number().int(),
+        effectiveAt: z.iso.datetime(),
+        replacesScheduledChange: z.boolean().meta({
+          description:
+            'The subscription already has a change scheduled (a plan change, an earlier migration) that this migration replaces.',
+        }),
+      }),
+    )
+    .meta({ description: 'Who moves, oldest first, at most 1 000.' }),
+  truncated: z.boolean().meta({ description: 'More moves than listed; the counts stay exact.' }),
+});
+
+export const MIGRATION_PREVIEW_RESPONSE_OPENAPI = toOpenApiSchema(migrationPreviewResponseSchema);
 export const MIGRATION_RESPONSE_OPENAPI = toOpenApiSchema(migrationResultSchema);
 export const PRODUCT_CUSTOMERS_RESPONSE_OPENAPI = toOpenApiSchema(productCustomersResponseSchema);
 export const CATALOG_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(catalogSettingsResponseSchema);

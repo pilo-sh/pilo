@@ -7,6 +7,7 @@ import type {
   SalesSubscriptionPage,
   SalesSubscriptionView,
   CatalogSettingsView,
+  MigrationPreview,
   MigrationResult,
   ProductView,
   AdminCommerceView,
@@ -70,6 +71,7 @@ import type {
   TranslationResponse,
   CommerceResponse,
   EntitlementsResponse,
+  MigrationPreviewResponse,
   MigrationResponse,
   ProductCustomersResponse,
   ProductResponse,
@@ -177,6 +179,17 @@ export function toProductCustomersResponse(view: ProductCustomersView): ProductC
       ...counts,
     })),
     prices: view.prices.map(({ price, ...counts }) => ({ priceId: price.id, ...counts })),
+  };
+}
+
+export function toMigrationPreviewResponse(preview: MigrationPreview): MigrationPreviewResponse {
+  return {
+    ...preview,
+    moves: preview.moves.map(({ replaces, effectiveAt, ...move }) => ({
+      ...move,
+      effectiveAt: effectiveAt.toISOString(),
+      replacesScheduledChange: replaces !== null,
+    })),
   };
 }
 

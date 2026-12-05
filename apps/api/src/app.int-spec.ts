@@ -3233,6 +3233,63 @@ describe('Platform API', () => {
         })
         .expect(201);
       expect((await commerce(x.organizationId)).primaryProduct.revision).toBe(1);
+      // The dry run (#218): who would move and what changes, written nowhere.
+      const preview = await http()
+        .post('/v1/admin/catalog/products/PRO/revisions/2/migrate/preview')
+        .set(admin)
+        .send({ fromRevisions: [1], effective: 'NEXT_PERIOD' })
+        .expect(200);
+      expect(preview.body).toMatchObject({
+        toRevision: 2,
+        effective: 'NEXT_PERIOD',
+        subscriptions: 1,
+        purchases: 0,
+        truncated: false,
+        moves: [
+          {
+            kind: 'subscription',
+            id: subscribed.body.id,
+            organization: { id: x.organizationId },
+            fromRevision: 1,
+            priceId: monthly.id,
+            quantity: 1,
+            replacesScheduledChange: false,
+          },
+        ],
+      });
+      expect(preview.body.differences).toEqual([
+        {
+          fromRevision: 1,
+          entitlements: expect.arrayContaining([
+            {
+              key: 'projects.max',
+              from: { key: 'projects.max', type: 'limit', mode: 'SET', value: 20 },
+              to: { key: 'projects.max', type: 'limit', mode: 'SET', value: 50 },
+            },
+            expect.objectContaining({ key: 'members.max', to: null }),
+          ]),
+          allocations: [
+            expect.objectContaining({
+              unit: 'credits',
+              from: expect.objectContaining({ amount: 10_000 }),
+              to: expect.objectContaining({ amount: 20_000 }),
+            }),
+          ],
+        },
+      ]);
+      expect((await commerce(x.organizationId)).subscriptions).toEqual(
+        expect.arrayContaining([expect.objectContaining({ revision: 1, pendingChange: null })]),
+      );
+      await http()
+        .post('/v1/admin/catalog/products/PRO/revisions/9/migrate/preview')
+        .set(admin)
+        .send({ fromRevisions: [1], effective: 'NEXT_PERIOD' })
+        .expect(404);
+      await http()
+        .post('/v1/admin/catalog/products/PRO/revisions/2/migrate/preview')
+        .set(admin)
+        .send({ fromRevisions: [], effective: 'NEXT_PERIOD' })
+        .expect(400);
       const migrated = await http()
         .post('/v1/admin/catalog/products/PRO/revisions/2/migrate')
         .set(admin)

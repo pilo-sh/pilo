@@ -3,6 +3,7 @@ import type { Market } from '../domain/market.js';
 import type { ProductGroup } from '../domain/product-group.js';
 import type { ProductTranslation } from '../domain/product-translation.js';
 import type {
+  AllocationCadence,
   AllocationDefinition,
   AllocationState,
   AllocationToGrant,
@@ -12,6 +13,7 @@ import type {
   EntitlementType,
   EntitlementValue,
   GroupSelection,
+  PendingChange,
   ProductKind,
   Person,
   PriceInterval,
@@ -145,6 +147,11 @@ export interface CommerceStore {
   // Who holds the product at `now` (#218): live subscriptions and completed purchases by
   // revision and price, across organizations.
   productCustomerCounts(productId: string, now: Date): Promise<ProductCustomerCounts>;
+  // Subscriptions not ended and completed purchases on these revisions, across organizations,
+  // oldest first (a migration preview, #218).
+  holdingsOfRevisions(
+    revisionIds: string[],
+  ): Promise<{ subscriptions: Subscription[]; purchases: Purchase[] }>;
   // Organizations holding a live autonomous subscription whose period ended at `now` or before,
   // the longest overdue first (the worker's sweep).
   organizationsWithDueSubscriptions(now: Date, limit: number): Promise<string[]>;
@@ -409,6 +416,47 @@ export interface ProductCustomersView {
     scheduledSubscriptions: number;
   }[];
   prices: { price: Price; subscriptions: number; purchases: number; quantity: number }[];
+}
+
+// One subscription or purchase a migration would move (#218).
+export interface MigrationMove {
+  kind: 'subscription' | 'purchase';
+  id: string;
+  organization: OrganizationLabel;
+  fromRevision: number;
+  priceId: string;
+  quantity: number;
+  // Now for IMMEDIATE, the end of the subscription's period for NEXT_PERIOD.
+  effectiveAt: Date;
+  // The change already scheduled on the subscription (a plan change, an earlier migration),
+  // which this migration replaces.
+  replaces: PendingChange | null;
+}
+
+// What changes for the customers of one source revision: the entitlements and allocations that
+// differ, null on the side that does not have them.
+export interface RevisionDifference {
+  fromRevision: number;
+  entitlements: { key: string; from: EntitlementGrant | null; to: EntitlementGrant | null }[];
+  allocations: {
+    unit: string;
+    cadence: AllocationCadence;
+    from: AllocationDefinition | null;
+    to: AllocationDefinition | null;
+  }[];
+}
+
+// A migration as it would run now, written nowhere (#218).
+export interface MigrationPreview {
+  toRevision: number;
+  effective: ChangeTiming;
+  // Every subscription and purchase that would move.
+  subscriptions: number;
+  purchases: number;
+  differences: RevisionDifference[];
+  // The first MIGRATION_PREVIEW_MAX_MOVES of them, oldest first.
+  moves: MigrationMove[];
+  truncated: boolean;
 }
 
 export interface MigrationResult {

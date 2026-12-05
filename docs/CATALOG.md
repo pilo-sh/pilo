@@ -50,6 +50,7 @@ POST  /v1/admin/catalog/products/{key}/revisions          { entitlements, alloca
 POST  /v1/admin/catalog/products/{key}/revisions/{n}/migrate
       { fromRevisions: [1], effective: "IMMEDIATE" | "NEXT_PERIOD" }
 GET   /v1/admin/catalog/products/{key}/customers           qui détient le produit, par révision et par prix
+POST  /v1/admin/catalog/products/{key}/revisions/{n}/migrate/preview   même corps, rien n'est écrit
 DELETE /v1/admin/catalog/products/{key}                   (si jamais vendu)
 ```
 
@@ -58,6 +59,10 @@ DELETE /v1/admin/catalog/products/{key}                   (si jamais vendu)
 - Les abonnements et achats existants **gardent leur révision** : une modification du catalogue ne change jamais rétroactivement les droits des clients.
 - Faire passer des clients existants à une nouvelle révision est une **migration explicite** (`migrate`), immédiate ou à la prochaine période, avec les mêmes règles que les transitions (§ 10 : différentiel d'allocation, pas de crédits fabriqués).
 - **Qui détient le produit** (#218) : `GET …/customers` compte, toutes organisations confondues, les abonnements vivants (non terminés) et les achats `completed`. Il les donne par prix (abonnés, achats, quantités cumulées), et par révision (abonnements, achats, organisations distinctes, abonnements déjà programmés vers elle par une migration `NEXT_PERIOD` ou un changement de plan). Chaque révision et chaque prix du produit y figure, détenu ou non : c'est ce qu'on regarde avant de migrer ou de retirer un prix.
+- **Aperçu d'une migration** (#218) : `migrate/preview` prend le corps de `migrate` et n'écrit rien (scope `catalog:read`). Il rend ce que `migrate` ferait maintenant :
+  - les comptes exacts d'abonnements et d'achats déplacés ;
+  - qui bouge (au plus 1 000, `truncated` au-delà) : organisation, révision de départ, prix, quantité, date d'effet (maintenant en `IMMEDIATE`, fin de période en `NEXT_PERIOD`) et `replacesScheduledChange` quand l'abonnement avait déjà un changement programmé (changement de plan, migration précédente) que la migration remplacerait ;
+  - pour chaque révision de départ, les droits et allocations qui diffèrent de la cible (`from` / `to`, null du côté qui ne les a pas).
 - Un produit vendu (y compris par un changement programmé) ne peut pas être supprimé ni changer de groupe, seulement être désactivé.
 - Le prix d'un bundle est une décision commerciale : Platform ne le calcule jamais à partir de ses composants.
 - Une prestation peut n'avoir ni droit, ni allocation, ni usage. Platform n'en gère pas l'exécution (planification, intervenant, rendez-vous).

@@ -26,6 +26,7 @@ import type {
   createProductSchema,
   entitlementsResponseSchema,
   migrateRevisionSchema,
+  migrationPreviewResponseSchema,
   migrationResultSchema,
   productCustomersResponseSchema,
   productResponseSchema,
@@ -54,6 +55,7 @@ export type RevisionResponse = z.infer<typeof revisionResultSchema>;
 export type PriceResponse = z.infer<typeof priceResultSchema>;
 export type MigrationResponse = z.infer<typeof migrationResultSchema>;
 export type ProductCustomersResponse = z.infer<typeof productCustomersResponseSchema>;
+export type MigrationPreviewResponse = z.infer<typeof migrationPreviewResponseSchema>;
 export type CatalogSettingsResponse = z.infer<typeof catalogSettingsResponseSchema>;
 export type SubscriptionResponse = z.infer<typeof subscriptionResponseSchema>;
 export type SalesSubscriptionQuery = z.output<typeof salesSubscriptionQuerySchema>;
