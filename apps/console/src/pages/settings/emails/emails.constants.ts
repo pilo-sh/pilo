@@ -51,7 +51,15 @@ export const SMTP_FAILURES: Readonly<Record<string, string>> = {
 // The emails Platform sends, by area and in the design's order (libs/domains/notifications,
 // EMAIL_TYPES). An email the API does not list is not shown.
 export const EMAIL_TEMPLATE_GROUPS: readonly EmailTemplateGroup[] = [
-  { id: 'account', types: ['email_verification_code', 'password_reset'] },
+  {
+    id: 'account',
+    types: [
+      'email_verification_code',
+      'password_reset',
+      'password_changed',
+      'sign_in_method_linked',
+    ],
+  },
   {
     id: 'organizations',
     types: [

@@ -5,7 +5,7 @@ import {
   DOWNLOAD_REVOKE_DELAY_MS,
   SAFE_METHODS,
 } from './api.constants';
-import type { ApiFailure, HttpMethod, QueryParams } from './api.types';
+import type { ApiFailure, HttpMethod, QueryParams, ValueDifference } from './api.types';
 
 // The admin API on the console's own origin (the API serves the console under /console/ and
 // answers /v1/admin/* at the root). The session cookie is HttpOnly: the console never reads it;
@@ -18,6 +18,7 @@ export class ApiError extends Error implements ApiFailure {
   readonly reason?: string;
   readonly permissions?: string[];
   readonly retryAfter?: number;
+  readonly differences?: ValueDifference[];
 
   constructor(failure: ApiFailure) {
     super(failure.code ?? `HTTP ${failure.status}`);
@@ -27,6 +28,7 @@ export class ApiError extends Error implements ApiFailure {
     if (failure.reason !== undefined) this.reason = failure.reason;
     if (failure.permissions !== undefined) this.permissions = failure.permissions;
     if (failure.retryAfter !== undefined) this.retryAfter = failure.retryAfter;
+    if (failure.differences !== undefined) this.differences = failure.differences;
   }
 }
 
@@ -61,6 +63,7 @@ function failureOf(status: number, body: unknown): ApiFailure {
       reason?: unknown;
       permissions?: unknown;
       retryAfter?: unknown;
+      differences?: unknown;
     };
   };
   const fields = (data.details?.fields ?? [])
@@ -74,6 +77,14 @@ function failureOf(status: number, body: unknown): ApiFailure {
   if (typeof data.details?.reason === 'string') failure.reason = data.details.reason;
   if (typeof data.details?.retryAfter === 'number' && data.details.retryAfter > 0) {
     failure.retryAfter = Math.ceil(data.details.retryAfter);
+  }
+  if (Array.isArray(data.details?.differences)) {
+    failure.differences = data.details.differences.filter(
+      (one): one is ValueDifference =>
+        typeof one === 'object' &&
+        one !== null &&
+        typeof (one as ValueDifference).field === 'string',
+    );
   }
   if (Array.isArray(data.details?.permissions)) {
     failure.permissions = data.details.permissions.filter(

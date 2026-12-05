@@ -506,6 +506,14 @@
         "name": "Réinitialisation du mot de passe",
         "lead": "Un lien pour choisir un nouveau mot de passe. Envoyé seulement si la page de réinitialisation est définie."
       },
+      "password_changed": {
+        "name": "Mot de passe modifié",
+        "lead": "Confirme qu'un mot de passe vient d'être changé, pour qu'un changement que l'utilisateur n'a pas fait se remarque."
+      },
+      "sign_in_method_linked": {
+        "name": "Méthode de connexion liée",
+        "lead": "Un prestataire comme Google a été lié au compte, sur une adresse vérifiée des deux côtés."
+      },
       "organization_invitation": {
         "name": "Invitation",
         "lead": "Quelqu'un est invité à rejoindre une organisation."
@@ -584,7 +592,8 @@
       "invitationUrl": "Le lien pour accepter l'invitation",
       "requesterName": "Qui demande à rejoindre",
       "requesterEmail": "Son e-mail",
-      "reviewUrl": "Le lien pour accepter ou refuser"
+      "reviewUrl": "Le lien pour accepter ou refuser",
+      "providerName": "Le prestataire lié, comme Google"
     },
     "fallback": "Envoyé en {language} aux utilisateurs dont c'est la langue. Les autres reçoivent leur langue, puis celle par défaut de l'instance (E-mails › Envoi), puis l'anglais."
   },
@@ -836,7 +845,10 @@
         "active": "état actif"
       },
       "empty": "Pas encore de prix au catalogue : créez d'abord les produits et leurs prix.",
-      "note": "Le prix {provider} doit correspondre au prix du catalogue : type, devise, montant, intervalle et état actif. Créez-le d'abord dans {provider}."
+      "note": "Le prix {provider} doit correspondre au prix du catalogue : type, devise, montant, intervalle et état actif. Créez-le d'abord dans {provider}.",
+      "difference": "{field} : {catalog} au catalogue, {provider} chez le prestataire",
+      "activeYes": "actif",
+      "activeNo": "inactif"
     },
     "webhooks": {
       "failedTitle": "{count} événement en échec | {count} événements en échec",
@@ -976,6 +988,7 @@
     },
     "role": "Rôle",
     "permissions": "Permissions",
+    "members": "Membres",
     "type": "Type",
     "actions": "Actions",
     "customRole": "Rôle personnalisé",

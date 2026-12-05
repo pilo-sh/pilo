@@ -506,6 +506,14 @@
         "name": "Password reset",
         "lead": "A link to choose a new password. Sent only when the reset page is set."
       },
+      "password_changed": {
+        "name": "Password changed",
+        "lead": "Confirms a password was just changed, so a change the user did not make gets noticed."
+      },
+      "sign_in_method_linked": {
+        "name": "Sign-in method linked",
+        "lead": "A provider such as Google was linked to the account, on an address both sides verified."
+      },
       "organization_invitation": {
         "name": "Invitation",
         "lead": "Someone is invited to join an organization."
@@ -584,7 +592,8 @@
       "invitationUrl": "The link to accept the invitation",
       "requesterName": "Who asks to join",
       "requesterEmail": "Their email",
-      "reviewUrl": "The link to accept or refuse"
+      "reviewUrl": "The link to accept or refuse",
+      "providerName": "The provider linked, such as Google"
     },
     "fallback": "Sent in {language} to users whose language it is. Others get their own language, then the instance default (Emails › Sending), then English."
   },
@@ -836,7 +845,10 @@
         "active": "active state"
       },
       "empty": "No price in the catalog yet: create products and their prices first.",
-      "note": "The {provider} price must match the catalog price: type, currency, amount, interval and active state. Create it in {provider} first."
+      "note": "The {provider} price must match the catalog price: type, currency, amount, interval and active state. Create it in {provider} first.",
+      "difference": "{field}: {catalog} in the catalog, {provider} at the provider",
+      "activeYes": "active",
+      "activeNo": "inactive"
     },
     "webhooks": {
       "failedTitle": "{count} event failed | {count} events failed",
@@ -976,6 +988,7 @@
     },
     "role": "Role",
     "permissions": "Permissions",
+    "members": "Members",
     "type": "Type",
     "actions": "Actions",
     "customRole": "Custom role",

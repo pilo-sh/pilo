@@ -9,6 +9,8 @@ export interface PlatformRole {
   name: string;
   scope: RoleScope;
   permissions: string[];
+  // Members holding it, all organizations (or projects) together.
+  memberCount: number;
   createdAt: string;
   updatedAt: string;
 }

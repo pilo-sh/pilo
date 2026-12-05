@@ -11,6 +11,13 @@ export interface ApiFailure {
   permissions?: string[];
   // Seconds to wait before trying again (RATE_LIMITED).
   retryAfter?: number;
+  // What differs between the catalog and the provider, in the catalog's form (PRICE_MISMATCH).
+  differences?: ValueDifference[];
+}
+export interface ValueDifference {
+  field: string;
+  catalog: string | number | boolean | null;
+  provider: string | number | boolean | null;
 }
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

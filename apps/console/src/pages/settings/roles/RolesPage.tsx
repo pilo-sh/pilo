@@ -10,6 +10,7 @@ import { Page } from '@/components/patterns/Page';
 import { PageTabs } from '@/components/patterns/PageTabs';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import type { DataColumn } from '@/components/patterns/patterns.types';
+import { formatNumber } from '@/lib/format';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
@@ -31,7 +32,7 @@ export function RolesPage({
   scope?: RoleScope;
   sheet?: 'new' | 'edit';
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const editable = useCan('write');
   const navigate = useNavigate();
   const { role: roleId } = useParams();
@@ -125,6 +126,15 @@ export function RolesPage({
           </ul>
         );
       },
+    },
+    {
+      id: 'members',
+      header: t('memberRoles.members'),
+      numeric: true,
+      className: 'w-24',
+      cell: (role) => (
+        <span className="tabular-nums">{formatNumber(locale, role.memberCount)}</span>
+      ),
     },
     {
       id: 'type',
