@@ -52,9 +52,11 @@ import {
   ORGANIZATION_COMMERCE_DIRECTORY,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
+  PROJECT_ROLE_MEMBERS,
   ReleaseAccount,
 } from '@pilo/organizations';
 import {
+  CountProjectMembersByRole,
   ORGANIZATION_DIRECTORY,
   PROJECT_ACCESS_GRANTER,
   PROJECT_ACCOUNT_DIRECTORY,
@@ -89,6 +91,7 @@ import { BillingSubscriptionDiscounts } from './billing-subscription-discounts.j
 import { BillingSubscriptionProviders } from './billing-subscription-providers.js';
 import { CommerceOrganizationDirectory } from './commerce-organization-directory.js';
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
+import { ProjectsRoleMembers } from './projects-role-members.js';
 import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
@@ -148,6 +151,12 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       provide: ORGANIZATION_NOTIFIER,
       useFactory: (queueEmail: QueueEmail) => new EmailOrganizationNotifier(queueEmail),
       inject: [QueueEmail],
+    },
+    {
+      provide: PROJECT_ROLE_MEMBERS,
+      useFactory: (countMembers: CountProjectMembersByRole) =>
+        new ProjectsRoleMembers(countMembers),
+      inject: [CountProjectMembersByRole],
     },
     {
       provide: PROJECT_PERSON_RESOLVER,
@@ -290,6 +299,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     ACCESS_GRANTER,
     ORGANIZATION_NOTIFIER,
     ORGANIZATION_COMMERCE_DIRECTORY,
+    PROJECT_ROLE_MEMBERS,
     PROJECT_PERSON_RESOLVER,
     PROJECT_ACCOUNT_DIRECTORY,
     ORGANIZATION_DIRECTORY,

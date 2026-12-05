@@ -38,6 +38,7 @@ import type {
   OrganizationRepository,
   OrganizationSettingsRepository,
   PersonResolver,
+  ProjectRoleMembers,
   RoleRepository,
   RoleWriteResult,
 } from './organizations.types.js';
@@ -93,6 +94,14 @@ export class InMemoryRoles implements RoleRepository {
     }
     this.rows.set(state.id, state);
     return 'saved';
+  }
+
+  async memberCounts() {
+    const counts = new Map<string, number>();
+    for (const row of this.memberships?.rows.values() ?? []) {
+      counts.set(row.roleId, (counts.get(row.roleId) ?? 0) + 1);
+    }
+    return [...counts].map(([roleId, members]) => ({ roleId, members }));
   }
 
   async delete(id: string) {
@@ -521,5 +530,14 @@ export class InMemoryCommerce implements CommerceDirectory {
       organizationIds: paying.flatMap(([id, row]) => (row.status === status ? [id] : [])),
       exclude: false,
     };
+  }
+}
+
+// Project members per project role, as the projects domain would count them.
+export class FakeProjectRoleMembers implements ProjectRoleMembers {
+  readonly counts = new Map<string, number>();
+
+  async countByRole() {
+    return [...this.counts].map(([roleId, members]) => ({ roleId, members }));
   }
 }

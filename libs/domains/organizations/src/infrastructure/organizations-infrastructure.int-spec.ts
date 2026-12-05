@@ -238,6 +238,13 @@ describe('organizations persistence', () => {
       BUILT_IN_ROLE_IDS.owner,
       role.id,
     ]);
+    // The admin's member counts read every organization (#219).
+    await expect(roles.memberCounts()).resolves.toEqual(
+      expect.arrayContaining([
+        { roleId: BUILT_IN_ROLE_IDS.owner, members: 1 },
+        { roleId: role.id, members: 1 },
+      ]),
+    );
     // Assigned roles cannot be deleted, even though the deleting query sees no membership.
     await expect(roles.delete(role.id)).resolves.toBe('in_use');
     await memberships.change('org_ada', (members) => members.delete('mem_bob'));

@@ -19,4 +19,5 @@ export type {
   ProjectNotifier,
 } from './application/projects.types.js';
 export type { RoleGrant } from './domain/projects.types.js';
+export { CountProjectMembersByRole } from './application/count-project-members-by-role.js';
 export { ProjectsModule } from './projects.module.js';

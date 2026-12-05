@@ -24,6 +24,7 @@ import type {
   organizationSettingsSchema,
   permissionCatalogResponseSchema,
   roleListQuerySchema,
+  adminRoleListResponseSchema,
   roleListResponseSchema,
   roleResponseSchema,
   updateRoleSchema,
@@ -38,6 +39,7 @@ export type MemberListResponse = z.infer<typeof memberListResponseSchema>;
 export type ChangeMemberRoleBody = z.output<typeof changeMemberRoleSchema>;
 export type RoleResponse = z.infer<typeof roleResponseSchema>;
 export type RoleListResponse = z.infer<typeof roleListResponseSchema>;
+export type AdminRoleListResponse = z.infer<typeof adminRoleListResponseSchema>;
 export type CreateRoleBody = z.output<typeof createRoleSchema>;
 export type UpdateRoleBody = z.output<typeof updateRoleSchema>;
 export type RoleListQuery = z.output<typeof roleListQuerySchema>;

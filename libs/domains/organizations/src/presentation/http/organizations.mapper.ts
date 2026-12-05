@@ -8,6 +8,7 @@ import type {
   MemberAccess,
   OrganizationPage,
   PermissionCatalog,
+  RoleView,
 } from '../../application/organizations.types.js';
 import {
   AccessPendingError,
@@ -50,6 +51,7 @@ import type {
   OrganizationSettingsResponse,
   PermissionCatalogResponse,
   RoleResponse,
+  AdminRoleListResponse,
 } from './organizations.types.js';
 
 export function toOrganizationResponse(access: MemberAccess): OrganizationResponse {
@@ -107,6 +109,11 @@ export function toMemberResponse(view: MemberView): MemberResponse {
     role: { id: view.role.id, name: view.role.toState().name },
     joinedAt: createdAt.toISOString(),
   };
+}
+
+// Admin: a role with how many members hold it (#219).
+export function toAdminRoleResponse(view: RoleView): AdminRoleListResponse['items'][number] {
+  return { ...toRoleResponse(view.role), memberCount: view.memberCount };
 }
 
 export function toRoleResponse(role: Role): RoleResponse {

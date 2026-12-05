@@ -26,6 +26,7 @@ import { ListOrganizations } from './application/list-organizations.js';
 import { GetAdminOrganization } from './application/get-admin-organization.js';
 import { ListAccountOrganizations } from './application/list-account-organizations.js';
 import { ReleaseAccount } from './application/release-account.js';
+import { ListAdminRoles } from './application/list-admin-roles.js';
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
@@ -41,6 +42,7 @@ import {
   ACCESS_REQUEST_REPOSITORY,
   ACCOUNT_DIRECTORY,
   ORGANIZATION_COMMERCE_DIRECTORY,
+  PROJECT_ROLE_MEMBERS,
   INVITATION_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_NOTIFIER,
@@ -61,6 +63,7 @@ import type {
   OrganizationRepository,
   OrganizationSettingsRepository,
   PersonResolver,
+  ProjectRoleMembers,
   RoleRepository,
   TokenGenerator,
 } from './application/organizations.types.js';
@@ -476,6 +479,12 @@ import { OrganizationsController } from './presentation/http/organizations.contr
       provide: CreateRole,
       useFactory: (roleRepository: RoleRepository) => new CreateRole(roleRepository),
       inject: [ROLE_REPOSITORY],
+    },
+    {
+      provide: ListAdminRoles,
+      useFactory: (roleRepository: RoleRepository, projectMembers: ProjectRoleMembers) =>
+        new ListAdminRoles(roleRepository, projectMembers),
+      inject: [ROLE_REPOSITORY, PROJECT_ROLE_MEMBERS],
     },
     {
       provide: ListRoles,

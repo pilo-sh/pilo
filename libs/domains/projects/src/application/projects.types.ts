@@ -44,6 +44,13 @@ export interface ProjectMemberRepository {
   insert(project: Project, member: ProjectMember): Promise<boolean>;
   save(project: Project, member: ProjectMember): Promise<void>;
   delete(project: Project, memberId: string): Promise<void>;
+  // Project members per role across organizations (the admin's role list, #219).
+  countByRole(): Promise<RoleMemberCount[]>;
+}
+
+export interface RoleMemberCount {
+  roleId: string;
+  members: number;
 }
 
 export interface ProjectPinRepository {

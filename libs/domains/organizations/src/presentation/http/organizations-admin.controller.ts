@@ -27,7 +27,7 @@ import { ListAccountOrganizations } from '../../application/list-account-organiz
 import { GetOrganizationSettings } from '../../application/get-organization-settings.js';
 import { ListOrganizations } from '../../application/list-organizations.js';
 import { ListPermissions } from '../../application/list-permissions.js';
-import { ListRoles } from '../../application/list-roles.js';
+import { ListAdminRoles } from '../../application/list-admin-roles.js';
 import { UpdateOrganizationSettings } from '../../application/update-organization-settings.js';
 import { UpdateRole } from '../../application/update-role.js';
 import {
@@ -44,6 +44,7 @@ import {
   toOrganizationSettingsResponse,
   toOrganizationsHttpError,
   toPermissionCatalogResponse,
+  toAdminRoleResponse,
   toRoleResponse,
 } from './organizations.mapper.js';
 import {
@@ -57,7 +58,7 @@ import {
   ORGANIZATION_SETTINGS_RESPONSE_OPENAPI,
   organizationSettingsSchema,
   PERMISSION_CATALOG_RESPONSE_OPENAPI,
-  ROLE_LIST_RESPONSE_OPENAPI,
+  ADMIN_ROLE_LIST_RESPONSE_OPENAPI,
   ROLE_RESPONSE_OPENAPI,
   roleListQuerySchema,
   UPDATE_ROLE_OPENAPI,
@@ -73,7 +74,7 @@ import type {
   OrganizationSettingsResponse,
   PermissionCatalogResponse,
   RoleListQuery,
-  RoleListResponse,
+  AdminRoleListResponse,
   RoleResponse,
   UpdateRoleBody,
 } from './organizations.types.js';
@@ -84,7 +85,7 @@ import type {
 export class OrganizationsAdminController {
   constructor(
     @Inject(CreateRole) private readonly createRole: CreateRole,
-    @Inject(ListRoles) private readonly listRoles: ListRoles,
+    @Inject(ListAdminRoles) private readonly listRoles: ListAdminRoles,
     @Inject(UpdateRole) private readonly updateRole: UpdateRole,
     @Inject(DeleteRole) private readonly deleteRole: DeleteRole,
     @Inject(ListPermissions) private readonly listPermissions: ListPermissions,
@@ -133,14 +134,16 @@ export class OrganizationsAdminController {
   }
 
   @Get('roles')
-  @ApiOperation({ summary: 'List roles (built-in and custom)' })
+  @ApiOperation({
+    summary: 'List roles (built-in and custom), with how many members hold each',
+  })
   @ApiQueryParams(roleListQuerySchema)
-  @ApiResponse({ status: 200, schema: ROLE_LIST_RESPONSE_OPENAPI })
+  @ApiResponse({ status: 200, schema: ADMIN_ROLE_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async list(
     @Query(new ZodValidationPipe(roleListQuerySchema)) query: RoleListQuery,
-  ): Promise<RoleListResponse> {
-    return { items: (await this.listRoles.execute(query)).map(toRoleResponse) };
+  ): Promise<AdminRoleListResponse> {
+    return { items: (await this.listRoles.execute(query)).map(toAdminRoleResponse) };
   }
 
   @Post('roles')

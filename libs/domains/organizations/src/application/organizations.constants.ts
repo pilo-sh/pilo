@@ -15,6 +15,7 @@ export const ACCOUNT_DIRECTORY = Symbol('ACCOUNT_DIRECTORY');
 export const ACCESS_GRANTER = Symbol('ACCESS_GRANTER');
 export const ORGANIZATION_NOTIFIER = Symbol('ORGANIZATION_NOTIFIER');
 export const ORGANIZATION_COMMERCE_DIRECTORY = Symbol('ORGANIZATION_COMMERCE_DIRECTORY');
+export const PROJECT_ROLE_MEMBERS = Symbol('PROJECT_ROLE_MEMBERS');
 
 // The commercial state of an organization in the admin list (#189), from billing and catalog.
 export const COMMERCE_STATUSES = ['SUBSCRIBED', 'AT_RISK', 'FREE'] as const;

@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { AcceptProjectAccessRequest } from './application/accept-project-access-request.js';
 import { AcceptProjectInvitation } from './application/accept-project-invitation.js';
+import { CountProjectMembersByRole } from './application/count-project-members-by-role.js';
 import { CancelProjectAccessRequest } from './application/cancel-project-access-request.js';
 import { DeclineProjectInvitation } from './application/decline-project-invitation.js';
 import { InspectProjectInvitation } from './application/inspect-project-invitation.js';
@@ -73,6 +74,7 @@ import { ProjectsController } from './presentation/http/projects.controller.js';
 // Use cases stay framework-free: they are wired here with factories. PROJECT_PERSON_RESOLVER,
 // PROJECT_ACCOUNT_DIRECTORY, PROJECT_ACCESS_GRANTER (identity), ORGANIZATION_DIRECTORY
 // (organizations) and PROJECT_NOTIFIER (notifications) are provided by apps/api bridges.
+@Global()
 @Module({
   controllers: [
     ProjectsController,
@@ -431,6 +433,13 @@ import { ProjectsController } from './presentation/http/projects.controller.js';
       useFactory: (settings: ProjectSettingsRepository) => new UpdateProjectSettings(settings),
       inject: [PROJECT_SETTINGS_REPOSITORY],
     },
+    {
+      provide: CountProjectMembersByRole,
+      useFactory: (members: ProjectMemberRepository) => new CountProjectMembersByRole(members),
+      inject: [PROJECT_MEMBER_REPOSITORY],
+    },
   ],
+  // The admin's member count per project role, for the organizations domain (apps/api bridges).
+  exports: [CountProjectMembersByRole],
 })
 export class ProjectsModule {}

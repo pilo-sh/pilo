@@ -1,15 +1,20 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import {
   type Database,
   foreignKeyViolationConstraint,
   uniqueViolationConstraint,
+  withTenantContext,
 } from '@pilo/database';
-import type { RoleRepository, RoleWriteResult } from '../application/organizations.types.js';
+import type {
+  RoleMemberCount,
+  RoleRepository,
+  RoleWriteResult,
+} from '../application/organizations.types.js';
 import type { RoleScope } from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';
 import { ORGANIZATIONS_CONSTRAINTS } from './organizations.constants.js';
 import { toRole } from './organizations.mapping.js';
-import { roles } from './organizations.schema.js';
+import { organizationMemberships, roles } from './organizations.schema.js';
 
 // Roles are instance data, not tenant-owned: no row level security.
 export class PostgresRoleRepository implements RoleRepository {
@@ -37,6 +42,18 @@ export class PostgresRoleRepository implements RoleRepository {
     const { id, name, permissions, updatedAt } = role.toState();
     return this.write(() =>
       this.db.update(roles).set({ name, permissions, updatedAt }).where(eq(roles.id, id)),
+    );
+  }
+
+  memberCounts(): Promise<RoleMemberCount[]> {
+    return withTenantContext(this.db, { crossTenant: true }, (tx) =>
+      tx
+        .select({
+          roleId: organizationMemberships.roleId,
+          members: sql<number>`count(*)::int`,
+        })
+        .from(organizationMemberships)
+        .groupBy(organizationMemberships.roleId),
     );
   }
 

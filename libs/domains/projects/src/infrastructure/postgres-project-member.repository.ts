@@ -1,6 +1,6 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { type Database, withTenantContext } from '@pilo/database';
-import type { ProjectMemberRepository } from '../application/projects.types.js';
+import type { ProjectMemberRepository, RoleMemberCount } from '../application/projects.types.js';
 import type { ProjectMember } from '../domain/project-member.js';
 import type { Project } from '../domain/project.js';
 import { toProjectMember } from './projects.mapping.js';
@@ -10,6 +10,15 @@ import { projectMembers } from './projects.schema.js';
 // project's context.
 export class PostgresProjectMemberRepository implements ProjectMemberRepository {
   constructor(private readonly db: Database) {}
+
+  countByRole(): Promise<RoleMemberCount[]> {
+    return withTenantContext(this.db, { crossTenant: true }, (tx) =>
+      tx
+        .select({ roleId: projectMembers.roleId, members: sql<number>`count(*)::int` })
+        .from(projectMembers)
+        .groupBy(projectMembers.roleId),
+    );
+  }
 
   list(project: Project): Promise<ProjectMember[]> {
     return withTenantContext(this.db, { projectId: project.id }, async (tx) => {

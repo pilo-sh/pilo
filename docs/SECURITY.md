@@ -56,6 +56,7 @@ type ActorContext = {
 Roles are instance data managed through the admin API: a name, a scope (`organization` or `project`) and permissions. Platform enforces its own permissions (`GET /v1/admin/permissions`); custom permissions `prefix:name` are stored and returned (`permissions` of an organization) for the customer's backend to enforce.
 
 - The built-in `owner` role always holds every permission and cannot be changed; built-in roles cannot be deleted, nor roles still assigned.
+- The admin's role list (`GET /v1/admin/roles`) gives each role's `memberCount`: organization members for an organization role, project members for a project role, counted across the instance (#219). An organization's own role list never shows it.
 - Only owners give, change or remove the owner role; an organization always keeps one owner.
 - A person who is not a member gets `ORGANIZATION_NOT_FOUND`: an organization's existence is not disclosed.
 - A person on the waitlist gets `ACCESS_PENDING` on every organization route, except to answer an invitation sent to them (accepting gives access when the instance enables `invitationsGrantAccess`).
@@ -101,7 +102,7 @@ Never disable RLS to simplify repository implementation.
 
 Any operation crossing tenant boundaries must be explicit and privileged.
 
-Such reads set `crossTenant` in the tenant context (`app.cross_tenant`); only tables whose policy allows it are reached (today: subscriptions, purchases and catalog allocations, for admin operations such as revision migrations; billing checkouts, for the worker to find the organization of a provider's session and for the admin's Sales list of checkouts; organizations and their memberships, for the admin's list of customers; billing subscriptions and their scheduled actions, for the past due subscriptions of the admin's Sales list; the billing revenue journal, billing subscriptions and checkouts, for the admin analytics; catalog subscriptions, purchases and products, and the billing revenue journal, for the commercial state of the admin's list of customers).
+Such reads set `crossTenant` in the tenant context (`app.cross_tenant`); only tables whose policy allows it are reached (today: subscriptions, purchases and catalog allocations, for admin operations such as revision migrations; billing checkouts, for the worker to find the organization of a provider's session and for the admin's Sales list of checkouts; organizations and their memberships, for the admin's list of customers; billing subscriptions and their scheduled actions, for the past due subscriptions of the admin's Sales list; the billing revenue journal, billing subscriptions and checkouts, for the admin analytics; catalog subscriptions, purchases and products, and the billing revenue journal, for the commercial state of the admin's list of customers; organization memberships and project members, counted per role for the admin's role list).
 
 Future admin/support capabilities must use dedicated use cases and auditing.
 
