@@ -150,6 +150,24 @@ export interface RoleRepository {
   save(role: Role): Promise<RoleWriteResult>;
   // 'in_use' while memberships still hold the role.
   delete(id: string): Promise<'deleted' | 'in_use'>;
+  // Organization members per role, across organizations (#219).
+  memberCounts(): Promise<RoleMemberCount[]>;
+}
+
+export interface RoleMemberCount {
+  roleId: string;
+  members: number;
+}
+
+// Project members per project role, from the projects domain (apps/api bridges, #219).
+export interface ProjectRoleMembers {
+  countByRole(): Promise<RoleMemberCount[]>;
+}
+
+// Admin: a role and how many members hold it, in every organization or project.
+export interface RoleView {
+  role: Role;
+  memberCount: number;
 }
 
 export interface OrganizationSettingsRepository {

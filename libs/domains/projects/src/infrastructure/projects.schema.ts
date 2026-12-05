@@ -21,6 +21,7 @@ import {
 } from '../domain/projects.constants.js';
 import type { ProjectMetadata } from '../domain/projects.types.js';
 import {
+  CROSS_TENANT_VALUE,
   PROJECT_SETTINGS_ROW_ID,
   PROJECTS_CONSTRAINTS,
   PROJECTS_POLICIES,
@@ -36,6 +37,9 @@ const currentAccount = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountI
 const currentProject = sql.raw(`current_setting('${TENANT_SETTING_NAMES.projectId}', true)`);
 const currentEmail = sql.raw(`current_setting('${TENANT_SETTING_NAMES.accountEmail}', true)`);
 const currentTokenHash = sql.raw(`current_setting('${TENANT_SETTING_NAMES.tokenHash}', true)`);
+const crossTenant = sql.raw(
+  `current_setting('${TENANT_SETTING_NAMES.crossTenant}', true) = '${CROSS_TENANT_VALUE}'`,
+);
 
 function inList(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
@@ -94,9 +98,10 @@ export const projectMembers = pgTable(
       columns: [table.projectId],
       foreignColumns: [projects.id],
     }),
+    // Cross-tenant: the admin's member count per project role (#219).
     pgPolicy(PROJECTS_POLICIES.members, {
       for: 'all',
-      using: sql`${table.organizationId} = ${currentOrganization} or ${table.projectId} = ${currentProject} or ${table.accountId} = ${currentAccount}`,
+      using: sql`${table.organizationId} = ${currentOrganization} or ${table.projectId} = ${currentProject} or ${table.accountId} = ${currentAccount} or ${crossTenant}`,
     }),
   ],
 );

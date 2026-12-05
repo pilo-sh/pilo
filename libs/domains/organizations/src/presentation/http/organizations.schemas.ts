@@ -219,6 +219,18 @@ export const roleResponseSchema = z.object({
 
 export const roleListResponseSchema = z.object({ items: z.array(roleResponseSchema) });
 
+// Admin: each role with how many members hold it (#219).
+export const adminRoleListResponseSchema = z.object({
+  items: z.array(
+    roleResponseSchema.extend({
+      memberCount: z.number().int().meta({
+        description:
+          'Members holding the role: organization members for an organization role, project members for a project role, across the instance.',
+      }),
+    }),
+  ),
+});
+
 // Admin API.
 
 const roleNameSchema = z
@@ -392,6 +404,7 @@ export const MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(memberListResponseSc
 export const CHANGE_MEMBER_ROLE_OPENAPI = toOpenApiSchema(changeMemberRoleSchema, 'input');
 export const ROLE_RESPONSE_OPENAPI = toOpenApiSchema(roleResponseSchema);
 export const ROLE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(roleListResponseSchema);
+export const ADMIN_ROLE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminRoleListResponseSchema);
 export const CREATE_ROLE_OPENAPI = toOpenApiSchema(createRoleSchema, 'input');
 export const UPDATE_ROLE_OPENAPI = toOpenApiSchema(updateRoleSchema, 'input');
 export const PERMISSION_CATALOG_RESPONSE_OPENAPI = toOpenApiSchema(permissionCatalogResponseSchema);

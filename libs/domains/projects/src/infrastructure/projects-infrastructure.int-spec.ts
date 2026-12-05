@@ -146,6 +146,11 @@ describe('projects persistence', () => {
       now,
     });
     await members.insert(project, client);
+    // The admin's member counts read every organization's projects (#219); a plain read sees none.
+    await expect(members.countByRole()).resolves.toEqual(
+      expect.arrayContaining([{ roleId: 'rol_custom', members: 1 }]),
+    );
+    expect((await restrictedPool.query('select id from project_members')).rows).toEqual([]);
     await expect(admin.pool.query(`delete from roles where id = 'rol_custom'`)).rejects.toThrow(
       /project_members_role_fk/,
     );

@@ -109,6 +109,14 @@ export class InMemoryPeople implements PersonResolver, AccountDirectory {
 export class InMemoryProjectMembers implements ProjectMemberRepository {
   readonly rows = new Map<string, ProjectMemberState>();
 
+  async countByRole() {
+    const counts = new Map<string, number>();
+    for (const row of this.rows.values()) {
+      counts.set(row.roleId, (counts.get(row.roleId) ?? 0) + 1);
+    }
+    return [...counts].map(([roleId, members]) => ({ roleId, members }));
+  }
+
   async list(project: Project) {
     return [...this.rows.values()]
       .filter((row) => row.projectId === project.id)

@@ -25,6 +25,7 @@ import { CreateOrganization } from './create-organization.js';
 import { CreateRole } from './create-role.js';
 import { DeleteOrganization } from './delete-organization.js';
 import { DeleteRole } from './delete-role.js';
+import { ListAdminRoles } from './list-admin-roles.js';
 import { ListMembers } from './list-members.js';
 import { ListMyOrganizations } from './list-my-organizations.js';
 import { GetAdminOrganization } from './get-admin-organization.js';
@@ -39,6 +40,7 @@ import {
   InMemoryPeople,
   InMemoryRoles,
   InMemoryCommerce,
+  FakeProjectRoleMembers,
 } from './testing.js';
 
 const now = new Date('2026-10-05T10:00:00Z');
@@ -401,6 +403,30 @@ describe('admin roles', () => {
     });
     await withTeam(context, custom.id);
     await expect(deleteRole.execute({ roleId: custom.id })).rejects.toThrow(RoleInUseError);
+  });
+
+  it('counts the members holding each role for the admin (#219)', async () => {
+    const context = setup();
+    await withTeam(context);
+    const projectMembers = new FakeProjectRoleMembers();
+    projectMembers.counts.set(BUILT_IN_ROLE_IDS.editor, 3);
+    // A count under an organization role's id never shows on it: organization roles count
+    // organization members.
+    projectMembers.counts.set(BUILT_IN_ROLE_IDS.member, 9);
+    const list = new ListAdminRoles(context.roles, projectMembers);
+    const counts = (views: Awaited<ReturnType<typeof list.execute>>) =>
+      Object.fromEntries(views.map((view) => [view.role.id, view.memberCount]));
+    expect(counts(await list.execute())).toEqual({
+      [BUILT_IN_ROLE_IDS.owner]: 1,
+      [BUILT_IN_ROLE_IDS.admin]: 0,
+      [BUILT_IN_ROLE_IDS.member]: 1,
+      [BUILT_IN_ROLE_IDS.editor]: 3,
+      [BUILT_IN_ROLE_IDS.viewer]: 0,
+    });
+    expect(Object.keys(counts(await list.execute({ scope: 'project' })))).toEqual([
+      BUILT_IN_ROLE_IDS.editor,
+      BUILT_IN_ROLE_IDS.viewer,
+    ]);
   });
 });
 

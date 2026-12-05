@@ -1,0 +1,1 @@
+ALTER POLICY "project_members_tenant_isolation" ON "project_members" TO public USING ("project_members"."organization_id" = current_setting('app.organization_id', true) or "project_members"."project_id" = current_setting('app.project_id', true) or "project_members"."account_id" = current_setting('app.account_id', true) or current_setting('app.cross_tenant', true) = 'on');

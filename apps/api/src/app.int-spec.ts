@@ -2415,6 +2415,17 @@ describe('Platform API', () => {
       expect(roles.body.items.map((item: { id: string }) => item.id)).toEqual(
         expect.arrayContaining(['rol_builtin_owner', 'rol_builtin_viewer', role.body.id]),
       );
+      // Members per role, for the admin only (#219).
+      expect(roles.body.items[0].memberCount).toBeUndefined();
+      const adminRoles = await http().get('/v1/admin/roles').set(admin).expect(200);
+      expect(
+        adminRoles.body.items.find((item: { id: string }) => item.id === role.body.id),
+      ).toMatchObject({ name: 'Publisher', memberCount: 1 });
+      expect(
+        adminRoles.body.items.every(
+          (item: { memberCount: unknown }) => typeof item.memberCount === 'number',
+        ),
+      ).toBe(true);
 
       // Bob leaves; then Ada deletes the organization.
       await http()

@@ -6,6 +6,7 @@ export {
   ORGANIZATION_COMMERCE_DIRECTORY,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
+  PROJECT_ROLE_MEMBERS,
 } from './application/organizations.constants.js';
 export type {
   AccessGranter,
@@ -21,6 +22,8 @@ export type {
   InvitationEmail,
   OrganizationNotifier,
   PersonResolver,
+  ProjectRoleMembers,
+  RoleMemberCount,
 } from './application/organizations.types.js';
 export { GetOrganizationMembers } from './application/get-organization-members.js';
 export { GetOrganizationMembership } from './application/get-organization-membership.js';
