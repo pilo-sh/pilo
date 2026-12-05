@@ -5,13 +5,14 @@ import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { useI18n } from '@/i18n/i18n';
 import { FormProblem } from '../CatalogParts';
 import { MIGRATION_TIMINGS } from '../catalog.constants';
-import { useMigrateRevision } from '../catalog.queries';
+import { useMigrateRevision, useMigrationPreview } from '../catalog.queries';
 import type { CatalogProduct, MigrationResult, MigrationTiming } from '../catalog.types';
+import { MigrationPreviewPanel } from './MigrationPreviewPanel';
 
 // Moving the customers of earlier revisions to the current one, once confirmed: they get what it
 // gives, their price does not change. Now (allocations adjust, credits already granted this period
 // are not granted twice) or at the end of each period (one-time purchases stay on their revision).
-// The API tells how many moved only once done.
+// A preview, read again as the choice changes, says what changes and who moves before confirming.
 export function MoveCustomersDialog({
   product,
   from,
@@ -32,6 +33,9 @@ export function MoveCustomersDialog({
   const [chosen, setChosen] = useState<number[]>(from === undefined ? [] : [from]);
   const [timing, setTiming] = useState<MigrationTiming>('IMMEDIATE');
   const [noneChosen, setNoneChosen] = useState(false);
+  const input = { to, fromRevisions: chosen.toSorted((a, b) => a - b), effective: timing };
+  const preview = useMigrationPreview(product.key, input);
+  const moving = preview.data ? preview.data.subscriptions + preview.data.purchases : 0;
 
   const pick = (number: number, checked: boolean) => {
     setNoneChosen(false);
@@ -44,10 +48,7 @@ export function MoveCustomersDialog({
       setNoneChosen(true);
       return;
     }
-    migrate.mutate(
-      { to, fromRevisions: chosen.toSorted((a, b) => a - b), effective: timing },
-      { onSuccess: (result) => onClose({ ...result, to }) },
-    );
+    migrate.mutate(input, { onSuccess: (result) => onClose({ ...result, to }) });
   };
 
   return (
@@ -56,9 +57,14 @@ export function MoveCustomersDialog({
       onOpenChange={(open) => !open && onClose()}
       title={t('moveCustomers.title', { number: to })}
       description={t('moveCustomers.lead', { number: to })}
-      confirmLabel={t('moveCustomers.submit')}
+      confirmLabel={
+        preview.data && chosen.length
+          ? t('moveCustomers.submitCount', moving, { count: moving })
+          : t('moveCustomers.submit')
+      }
       pending={migrate.isPending}
-      error={migrate.error}
+      confirmDisabled={chosen.length > 0 && (preview.isFetching || moving === 0)}
+      error={migrate.error ?? preview.error}
       onConfirm={confirm}
     >
       <div className="flex flex-col gap-4">
@@ -97,7 +103,7 @@ export function MoveCustomersDialog({
             ))}
           </ChoiceboxGroup>
         </div>
-        <p className="text-xs text-foreground-secondary">{t('moveCustomers.note')}</p>
+        {chosen.length > 0 && preview.data && <MigrationPreviewPanel preview={preview.data} />}
       </div>
     </ConfirmDialog>
   );

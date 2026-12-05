@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { del, get, patch, post, put } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
 import {
@@ -25,6 +25,7 @@ import type {
   PriceEditInput,
   ProductCustomers,
   MigrationInput,
+  MigrationPreview,
   MigrationResult,
   PriceInput,
   PriceMapping,
@@ -203,6 +204,21 @@ export function useMigrateRevision(key: string) {
         effective,
       }),
     onSuccess: refreshProducts,
+  });
+}
+
+// What moving these revisions' customers would do, read again as the choice changes; nothing is
+// written. Off until a revision is chosen.
+export function useMigrationPreview(key: string, input: MigrationInput) {
+  return useQuery({
+    queryKey: [...PRODUCTS_QUERY_KEY, key, 'migration-preview', input],
+    queryFn: () =>
+      post<MigrationPreview>(`${productPath(key)}/revisions/${input.to}/migrate/preview`, {
+        fromRevisions: input.fromRevisions,
+        effective: input.effective,
+      }),
+    enabled: input.fromRevisions.length > 0,
+    placeholderData: keepPreviousData,
   });
 }
 
