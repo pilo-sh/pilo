@@ -1,4 +1,8 @@
-import type { CheckoutLinkRefusal, PromotionCodeRefusal } from './billing.types.js';
+import type {
+  CheckoutLinkRefusal,
+  PriceDifference,
+  PromotionCodeRefusal,
+} from './billing.types.js';
 
 export class BillingInvalidError extends Error {}
 
@@ -68,8 +72,13 @@ export class ProviderPriceNotFoundError extends Error {
 // The provider's price differs from the catalog's: a mapping never creates a second commercial
 // reality.
 export class PriceMismatchError extends Error {
-  constructor(readonly fields: string[]) {
+  readonly fields: string[];
+
+  // Each differing field with the catalog's value and the provider's (#219).
+  constructor(readonly differences: PriceDifference[]) {
+    const fields = differences.map((difference) => difference.field);
     super(`The provider's price differs from the catalog price on: ${fields.join(', ')}`);
+    this.fields = fields;
   }
 }
 

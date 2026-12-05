@@ -4354,7 +4354,10 @@ describe('Platform API', () => {
         .expect(422);
       expect(mismatch.body).toMatchObject({
         code: 'PRICE_MISMATCH',
-        details: { fields: ['interval'] },
+        details: {
+          fields: ['interval'],
+          differences: [{ field: 'interval', catalog: 'month', provider: 'year' }],
+        },
       });
       const missing = await http()
         .put(`/v1/admin/billing/prices/${monthly.id}`)

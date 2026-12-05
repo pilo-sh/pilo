@@ -282,7 +282,7 @@ export function toBillingHttpError(error: unknown): unknown {
   }
   if (error instanceof PriceMismatchError) {
     return new HttpError(422, BILLING_ERROR_CODES.priceMismatch, error.message, {
-      details: { fields: error.fields },
+      details: { fields: error.fields, differences: error.differences },
     });
   }
   if (error instanceof ConfigurationInUseError) {

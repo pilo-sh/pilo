@@ -423,7 +423,20 @@ describe('price mappings', () => {
     });
     await expect(
       context.putMapping.execute({ catalogPriceId: 'prc_pro', externalPriceId: 'price_wrong' }),
-    ).rejects.toThrow(new PriceMismatchError(['currency', 'amount', 'interval']));
+    ).rejects.toThrow(PriceMismatchError);
+    await expect(
+      context.putMapping.execute({ catalogPriceId: 'prc_pro', externalPriceId: 'price_wrong' }),
+    ).rejects.toMatchObject(
+      expect.objectContaining({
+        fields: ['currency', 'amount', 'interval'],
+        // The provider's own values beside the catalog's (#219).
+        differences: [
+          { field: 'currency', catalog: 'EUR', provider: 'USD' },
+          { field: 'amount', catalog: PRO_MONTHLY.amount, provider: 3900 },
+          { field: 'interval', catalog: 'month', provider: 'year' },
+        ],
+      }),
+    );
     await expect(
       context.putMapping.execute({ catalogPriceId: 'prc_pro', externalPriceId: 'price_none' }),
     ).rejects.toThrow(ProviderPriceNotFoundError);
