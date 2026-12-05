@@ -14,8 +14,12 @@ import type { Membership } from '../domain/membership.js';
 import { ORGANIZATIONS_CONSTRAINTS } from './organizations.constants.js';
 import { toAccessRequest } from './organizations.mapping.js';
 import { organizationAccessRequests, organizationMemberships } from './organizations.schema.js';
+import { memberJoined } from '../domain/organization-activity.js';
+import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
 
 export class PostgresAccessRequestRepository implements AccessRequestRepository {
+  private readonly activity = new PostgresOrganizationActivityRecorder();
+
   constructor(private readonly db: Database) {}
 
   async findById(organizationId: string, requestId: string): Promise<AccessRequest | null> {
@@ -128,6 +132,9 @@ export class PostgresAccessRequestRepository implements AccessRequestRepository 
         .values(membership.toState())
         .onConflictDoNothing()
         .returning({ id: organizationMemberships.id });
+      if (inserted.length > 0) {
+        await this.activity.record(tx, [memberJoined(membership.toState(), 'access_request')]);
+      }
       return inserted.length > 0;
     });
   }

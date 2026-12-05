@@ -70,6 +70,8 @@ import { ProjectAccessController } from './presentation/http/project-access.cont
 import { ProjectInvitationsController } from './presentation/http/project-invitations.controller.js';
 import { ProjectsAdminController } from './presentation/http/projects-admin.controller.js';
 import { ProjectsController } from './presentation/http/projects.controller.js';
+import { PROJECT_EVENT_WRITER } from './infrastructure/projects.constants.js';
+import type { ProjectEventWriter } from './infrastructure/projects.types.js';
 
 // Use cases stay framework-free: they are wired here with factories. PROJECT_PERSON_RESOLVER,
 // PROJECT_ACCOUNT_DIRECTORY, PROJECT_ACCESS_GRANTER (identity), ORGANIZATION_DIRECTORY
@@ -85,8 +87,9 @@ import { ProjectsController } from './presentation/http/projects.controller.js';
   providers: [
     {
       provide: PROJECT_REPOSITORY,
-      useFactory: (db: Database) => new PostgresProjectRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: ProjectEventWriter) =>
+        new PostgresProjectRepository(db, events),
+      inject: [DATABASE, PROJECT_EVENT_WRITER],
     },
     {
       provide: PROJECT_MEMBER_REPOSITORY,

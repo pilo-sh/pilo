@@ -21893,7 +21893,7 @@
             "name": "categories",
             "required": false,
             "in": "query",
-            "description": "Categories to keep, separated by commas, among sales. All when absent.",
+            "description": "Categories to keep, separated by commas, among members, sales, projects. All when absent.",
             "schema": {
               "example": "sales",
               "type": "string",
@@ -21941,12 +21941,20 @@
                           "category": {
                             "type": "string",
                             "enum": [
-                              "sales"
+                              "members",
+                              "sales",
+                              "projects"
                             ]
                           },
                           "type": {
                             "type": "string",
                             "enum": [
+                              "member.joined",
+                              "member.role_changed",
+                              "member.removed",
+                              "invitation.sent",
+                              "project.created",
+                              "project.deleted",
                               "subscription.started",
                               "subscription.renewed",
                               "subscription.changed",

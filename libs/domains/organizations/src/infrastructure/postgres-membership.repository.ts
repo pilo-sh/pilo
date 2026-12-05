@@ -5,10 +5,14 @@ import type {
   MembershipRepository,
 } from '../application/organizations.types.js';
 import type { Membership } from '../domain/membership.js';
+import { memberRemoved, memberRoleChanged } from '../domain/organization-activity.js';
 import { toMembership } from './organizations.mapping.js';
 import { organizationMemberships, organizations } from './organizations.schema.js';
+import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
 
 export class PostgresMembershipRepository implements MembershipRepository {
+  private readonly activity = new PostgresOrganizationActivityRecorder();
+
   constructor(private readonly db: Database) {}
 
   list(organizationId: string): Promise<Membership[]> {
@@ -74,13 +78,27 @@ export class PostgresMembershipRepository implements MembershipRepository {
       },
       save: async (membership) => {
         const { id, roleId, updatedAt } = membership.toState();
+        const [before] = await tx.select().from(organizationMemberships).where(inOrganization(id));
         await tx
           .update(organizationMemberships)
           .set({ roleId, updatedAt })
           .where(inOrganization(id));
+        if (before) {
+          await this.activity.record(
+            tx,
+            memberRoleChanged(toMembership(before).toState(), membership.toState()),
+          );
+        }
       },
       delete: async (id) => {
-        await tx.delete(organizationMemberships).where(inOrganization(id));
+        const removed = await tx
+          .delete(organizationMemberships)
+          .where(inOrganization(id))
+          .returning();
+        await this.activity.record(
+          tx,
+          removed.map((row) => memberRemoved(toMembership(row).toState(), new Date())),
+        );
       },
     };
   }

@@ -358,6 +358,13 @@
       "when": 1796499571469,
       "tag": "0050_organization_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796511143021,
+      "tag": "0051_organization_activity_members_projects",
+      "breakpoints": true
     }
   ]
 }

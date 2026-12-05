@@ -30,8 +30,12 @@ import {
   organizations,
   roles,
 } from './organizations.schema.js';
+import { memberJoined } from '../domain/organization-activity.js';
+import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
 
 export class PostgresOrganizationRepository implements OrganizationRepository {
+  private readonly activity = new PostgresOrganizationActivityRecorder();
+
   constructor(private readonly db: Database) {}
 
   listForAccount(accountId: string): Promise<MemberAccess[]> {
@@ -59,6 +63,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     await withTenantContext(this.db, { organizationId: organization.id }, async (tx) => {
       await tx.insert(organizations).values(organization.toState());
       await tx.insert(organizationMemberships).values(owner.toState());
+      await this.activity.record(tx, [memberJoined(owner.toState(), 'creation')]);
     });
   }
 
@@ -74,6 +79,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
         return false;
       }
       await tx.insert(organizationMemberships).values(owner.toState());
+      await this.activity.record(tx, [memberJoined(owner.toState(), 'creation')]);
       return true;
     });
   }
@@ -95,6 +101,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
       }
       await tx.insert(organizations).values(organization.toState());
       await tx.insert(organizationMemberships).values(owner.toState());
+      await this.activity.record(tx, [memberJoined(owner.toState(), 'creation')]);
       return true;
     });
   }

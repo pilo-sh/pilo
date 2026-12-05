@@ -49,7 +49,18 @@ describe('projects persistence', () => {
     void client.query(`set role ${APP_ROLE}`);
   });
   const db = drizzle({ client: restrictedPool });
-  const projects = new PostgresProjectRepository(db);
+  // Project events as the bridge receives them, with the tenant the transaction runs in.
+  const reported: { type: string; data: Record<string, unknown>; organization: unknown }[] = [];
+  const projects = new PostgresProjectRepository(db, {
+    record: async (tx, events) => {
+      const { rows } = await tx.execute(
+        "select current_setting('app.organization_id', true) as id",
+      );
+      for (const event of events) {
+        reported.push({ type: event.type, data: event.data, organization: rows[0]?.['id'] });
+      }
+    },
+  });
   const members = new PostgresProjectMemberRepository(db);
   const pins = new PostgresProjectPinRepository(db);
   const invitations = new PostgresProjectInvitationRepository(db);
@@ -66,7 +77,10 @@ describe('projects persistence', () => {
       grant select, insert, update, delete on all tables in schema public to ${APP_ROLE};
     `);
   });
-  beforeEach(() => truncateAllTables(admin.pool));
+  beforeEach(async () => {
+    reported.length = 0;
+    await truncateAllTables(admin.pool);
+  });
   afterAll(async () => {
     await restrictedPool.end();
     await admin.pool.end();
@@ -128,6 +142,21 @@ describe('projects persistence', () => {
     await projects.save(project);
     await expect(projects.findEntry(project.id, 'usr_ada')).resolves.toBeNull();
     expect(await projects.listForOrganization('org_a', 'usr_ada')).toEqual([]);
+
+    // Its creation and deletion were reported once each, in its organization's transaction.
+    await projects.save(project);
+    expect(reported).toEqual([
+      {
+        type: 'project.created',
+        data: { organizationId: 'org_a', projectId: project.id, createdBy: 'usr_ada' },
+        organization: 'org_a',
+      },
+      {
+        type: 'project.deleted',
+        data: { organizationId: 'org_a', projectId: project.id, deletedBy: 'usr_ada' },
+        organization: 'org_a',
+      },
+    ]);
   });
 
   it('protects project roles still assigned', async () => {

@@ -2820,6 +2820,25 @@ describe('Platform API', () => {
 
       await http().delete(`/v1/projects/${projectId}`).set(bob.as()).expect(403);
       await http().delete(`/v1/projects/${projectId}`).set(ada.as()).expect(204);
+
+      // The organization's activity: Ada joined at its creation, two projects were created and
+      // one deleted (ADR-021).
+      const activity = await http()
+        .get(`/v1/admin/organizations/${organizationId}/activity`)
+        .query({ categories: 'members,projects' })
+        .set(admin)
+        .expect(200);
+      expect(
+        activity.body.items.map((item: { type: string; data: Record<string, unknown> }) => [
+          item.type,
+          item.data['projectId'] ?? item.data['accountId'],
+        ]),
+      ).toEqual([
+        ['project.deleted', projectId],
+        ['project.created', secretId],
+        ['project.created', projectId],
+        ['member.joined', ada.accountId],
+      ]);
       await http().get(`/v1/projects/${projectId}`).set(ada.as()).expect(404);
     });
 
@@ -3057,7 +3076,8 @@ describe('Platform API', () => {
       // The same events are the activity of their organization, newest first (ADR-021).
       const activity = (organizationId: string, query: Record<string, string> = {}) =>
         http().get(`/v1/admin/organizations/${organizationId}/activity`).query(query).set(admin);
-      const bobActivity = (await activity(y.organizationId).expect(200)).body;
+      const bobActivity = (await activity(y.organizationId, { categories: 'sales' }).expect(200))
+        .body;
       expect(bobActivity.items).toEqual([
         {
           id: expect.stringMatching(/^act_/),
@@ -3088,7 +3108,7 @@ describe('Platform API', () => {
       ]);
       expect(nextPage.pageInfo).toEqual({ nextCursor: null });
       expect(
-        (await activity(x.organizationId).expect(200)).body.items.map(
+        (await activity(x.organizationId, { categories: 'sales' }).expect(200)).body.items.map(
           (item: { type: string }) => item.type,
         ),
       ).toEqual(['subscription.started']);

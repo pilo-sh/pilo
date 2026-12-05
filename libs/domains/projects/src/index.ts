@@ -21,3 +21,5 @@ export type {
 export type { RoleGrant } from './domain/projects.types.js';
 export { CountProjectMembersByRole } from './application/count-project-members-by-role.js';
 export { ProjectsModule } from './projects.module.js';
+export { PROJECT_EVENT_WRITER } from './infrastructure/projects.constants.js';
+export type { ProjectEvent, ProjectEventWriter } from './infrastructure/projects.types.js';

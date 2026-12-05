@@ -1,0 +1,2 @@
+ALTER TABLE "organization_activity" DROP CONSTRAINT "organization_activity_category_check";--> statement-breakpoint
+ALTER TABLE "organization_activity" ADD CONSTRAINT "organization_activity_category_check" CHECK ("organization_activity"."category" in ('members', 'sales', 'projects'));

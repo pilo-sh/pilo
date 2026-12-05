@@ -45,3 +45,6 @@ export const CROSS_TENANT_VALUE = 'on';
 export const TOKEN_HASH_ALGORITHM = 'sha256';
 // 32 random bytes, base64url: 256 bits, a fast hash is enough.
 export const TOKEN_BYTES = 32;
+
+// The port through which project events reach the organization's activity (ADR-021).
+export const PROJECT_EVENT_WRITER = Symbol('PROJECT_EVENT_WRITER');

@@ -8,11 +8,31 @@ import {
 import type { ProjectEntry, ProjectRepository } from '../application/projects.types.js';
 import type { ProjectMember } from '../domain/project-member.js';
 import type { Project } from '../domain/project.js';
+import type { ProjectState } from '../domain/projects.types.js';
 import { toProject, toProjectMember } from './projects.mapping.js';
+import type { ProjectEvent, ProjectEventWriter } from './projects.types.js';
 import { projectMembers, projectPins, projects } from './projects.schema.js';
 
+function projectEvent(type: ProjectEvent['type'], project: ProjectState): ProjectEvent {
+  return {
+    type,
+    data: {
+      organizationId: project.organizationId,
+      projectId: project.id,
+      ...(type === 'project.created'
+        ? { createdBy: project.createdBy }
+        : { deletedBy: project.deletedBy }),
+    },
+    occurredAt:
+      type === 'project.created' ? project.createdAt : (project.deletedAt ?? project.updatedAt),
+  };
+}
+
 export class PostgresProjectRepository implements ProjectRepository {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly events: ProjectEventWriter,
+  ) {}
 
   async findEntry(projectId: string, accountId: string): Promise<ProjectEntry | null> {
     const [entry] = await this.entries(
@@ -57,6 +77,7 @@ export class PostgresProjectRepository implements ProjectRepository {
       async (tx) => {
         await tx.insert(projects).values(project.toState());
         await tx.insert(projectMembers).values(creator.toState());
+        await this.events.record(tx, [projectEvent('project.created', project.toState())]);
       },
     );
   }
@@ -68,8 +89,19 @@ export class PostgresProjectRepository implements ProjectRepository {
       createdAt: _createdAt,
       ...state
     } = project.toState();
-    await withTenantContext(this.db, { projectId: id }, (tx) =>
-      tx.update(projects).set(state).where(eq(projects.id, id)),
+    await withTenantContext(
+      this.db,
+      { organizationId: project.organizationId, projectId: id },
+      async (tx) => {
+        const [before] = await tx
+          .select({ deletedAt: projects.deletedAt })
+          .from(projects)
+          .where(eq(projects.id, id));
+        await tx.update(projects).set(state).where(eq(projects.id, id));
+        if (before && before.deletedAt === null && state.deletedAt !== null) {
+          await this.events.record(tx, [projectEvent('project.deleted', project.toState())]);
+        }
+      },
     );
   }
 
