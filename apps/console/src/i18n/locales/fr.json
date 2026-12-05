@@ -1374,13 +1374,26 @@
         "lead": "Les abonnements changent au renouvellement. Les achats uniques restent sur leur révision."
       }
     },
-    "note": "Le nombre de clients déplacés s’affiche une fois l’opération faite.",
     "noneChosen": "Choisissez au moins une révision.",
     "cancel": "Annuler",
     "submit": "Déplacer les clients",
     "done": "Clients déplacés vers la révision {number}",
     "subscriptions": "{count} abonnement | {count} abonnement | {count} abonnements",
-    "purchases": "{count} achat | {count} achat | {count} achats"
+    "purchases": "{count} achat | {count} achat | {count} achats",
+    "submitCount": "Déplacer {count} client | Déplacer {count} client | Déplacer {count} clients",
+    "preview": {
+      "from": "Depuis la révision {number}",
+      "same": "Rien ne change.",
+      "replacing": "{count} abonnement a déjà un changement programmé : ce déplacement le remplace. | {count} abonnements ont déjà un changement programmé : ce déplacement les remplace.",
+      "who": "Qui est déplacé",
+      "kinds": {
+        "subscription": "Abonnement",
+        "purchase": "Achat"
+      },
+      "replaces": "Remplace un changement",
+      "replacesTitle": "Un changement était déjà programmé sur cet abonnement (autre révision ou autre formule) : le déplacement le remplace.",
+      "truncated": "Les 1 000 premiers sont listés ; les totaux ci-dessus sont exacts."
+    }
   },
   "productEdit": {
     "title": "Modifier {name}",

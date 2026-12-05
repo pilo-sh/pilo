@@ -177,6 +177,44 @@ export interface MigrationInput {
   effective: MigrationTiming;
 }
 
+// What a migration would do, nothing written (/migrate/preview): what changes from each earlier
+// revision (null on the side without it), the exact counts, and who moves (at most 1 000, oldest
+// first; `truncated` beyond). `replacesScheduledChange`: it would overwrite a change already
+// scheduled on that subscription.
+export interface EntitlementChange {
+  key: string;
+  from: CatalogEntitlement | null;
+  to: CatalogEntitlement | null;
+}
+export interface AllocationChange {
+  unit: string;
+  cadence: AllocationCadence;
+  from: CatalogAllocation | null;
+  to: CatalogAllocation | null;
+}
+export interface RevisionDifference {
+  fromRevision: number;
+  entitlements: EntitlementChange[];
+  allocations: AllocationChange[];
+}
+export interface MigrationMove {
+  kind: 'subscription' | 'purchase';
+  id: string;
+  organization: { id: string; name: string; ownerEmail: string };
+  fromRevision: number;
+  priceId: string;
+  quantity: number;
+  effectiveAt: string;
+  replacesScheduledChange: boolean;
+}
+export interface MigrationPreview extends MigrationResult {
+  toRevision: number;
+  effective: MigrationTiming;
+  differences: RevisionDifference[];
+  moves: MigrationMove[];
+  truncated: boolean;
+}
+
 // The products list's filters.
 export type ProductStatusFilter = 'all' | 'active' | 'inactive';
 // How many products each status card of the list counts.

@@ -1374,13 +1374,26 @@
         "lead": "Subscriptions move at renewal. One-time purchases stay on their revision."
       }
     },
-    "note": "The number of customers moved shows once it is done.",
     "noneChosen": "Choose at least one revision.",
     "cancel": "Cancel",
     "submit": "Move customers",
     "done": "Customers moved to revision {number}",
     "subscriptions": "{count} subscriptions | {count} subscription | {count} subscriptions",
-    "purchases": "{count} purchases | {count} purchase | {count} purchases"
+    "purchases": "{count} purchases | {count} purchase | {count} purchases",
+    "submitCount": "Move {count} customer | Move {count} customer | Move {count} customers",
+    "preview": {
+      "from": "From revision {number}",
+      "same": "Nothing changes.",
+      "replacing": "{count} subscription already has a change scheduled: this move replaces it. | {count} subscriptions already have a change scheduled: this move replaces them.",
+      "who": "Who moves",
+      "kinds": {
+        "subscription": "Subscription",
+        "purchase": "Purchase"
+      },
+      "replaces": "Replaces a change",
+      "replacesTitle": "A change was already scheduled on this subscription (another revision or plan): moving replaces it.",
+      "truncated": "The first 1,000 are listed; the counts above are exact."
+    }
   },
   "productEdit": {
     "title": "Edit {name}",
