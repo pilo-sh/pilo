@@ -104,3 +104,21 @@ export const ORGANIZATION_ID_PLACEHOLDER = '{organizationId}';
 export const REQUEST_ID_PLACEHOLDER = '{requestId}';
 export const URL_TEMPLATE_MAX_LENGTH = 500;
 export const URL_TEMPLATE_PROTOCOLS = ['https:', 'http:'];
+
+// Activity of an organization (ADR-021): what each category records. A type is the outbound
+// event's name when one exists (ADR-018 § 2).
+export const ACTIVITY_ID_PREFIX = 'act';
+export const ACTIVITY_TYPES_BY_CATEGORY = {
+  sales: [
+    'subscription.started',
+    'subscription.renewed',
+    'subscription.changed',
+    'subscription.past_due',
+    'subscription.canceled',
+    'subscription.ended',
+    'purchase.completed',
+    'purchase.refunded',
+  ],
+} as const;
+export const ACTIVITY_CATEGORIES = ['sales'] as const;
+export const ACTIVITY_TYPES = Object.values(ACTIVITY_TYPES_BY_CATEGORY).flat();

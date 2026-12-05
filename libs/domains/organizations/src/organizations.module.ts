@@ -24,6 +24,7 @@ import { ListMyOrganizations } from './application/list-my-organizations.js';
 import { ListOrganizationRoles } from './application/list-organization-roles.js';
 import { ListOrganizations } from './application/list-organizations.js';
 import { GetAdminOrganization } from './application/get-admin-organization.js';
+import { ListOrganizationActivity } from './application/list-organization-activity.js';
 import { ListAccountOrganizations } from './application/list-account-organizations.js';
 import { ReleaseAccount } from './application/release-account.js';
 import { ListAdminRoles } from './application/list-admin-roles.js';
@@ -40,6 +41,7 @@ import { OrganizationAccess } from './application/organization-access.js';
 import {
   ACCESS_GRANTER,
   ACCESS_REQUEST_REPOSITORY,
+  ORGANIZATION_ACTIVITY_REPOSITORY,
   ACCOUNT_DIRECTORY,
   ORGANIZATION_COMMERCE_DIRECTORY,
   PROJECT_ROLE_MEMBERS,
@@ -59,6 +61,7 @@ import type {
   CommerceDirectory,
   InvitationRepository,
   MembershipRepository,
+  OrganizationActivityRepository,
   OrganizationNotifier,
   OrganizationRepository,
   OrganizationSettingsRepository,
@@ -71,6 +74,7 @@ import { CryptoTokenGenerator } from './infrastructure/crypto-token-generator.js
 import { PostgresAccessRequestRepository } from './infrastructure/postgres-access-request.repository.js';
 import { PostgresInvitationRepository } from './infrastructure/postgres-invitation.repository.js';
 import { PostgresMembershipRepository } from './infrastructure/postgres-membership.repository.js';
+import { PostgresOrganizationActivityRepository } from './infrastructure/postgres-organization-activity.repository.js';
 import { PostgresOrganizationSettingsRepository } from './infrastructure/postgres-organization-settings.repository.js';
 import { PostgresOrganizationRepository } from './infrastructure/postgres-organization.repository.js';
 import { PostgresRoleRepository } from './infrastructure/postgres-role.repository.js';
@@ -397,6 +401,17 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         commerceDirectory: CommerceDirectory,
       ) => new ListOrganizations(organizationRepository, accountDirectory, commerceDirectory),
       inject: [ORGANIZATION_REPOSITORY, ACCOUNT_DIRECTORY, ORGANIZATION_COMMERCE_DIRECTORY],
+    },
+    {
+      provide: ORGANIZATION_ACTIVITY_REPOSITORY,
+      useFactory: (db: Database) => new PostgresOrganizationActivityRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: ListOrganizationActivity,
+      useFactory: (organizations: ListOrganizations, activity: OrganizationActivityRepository) =>
+        new ListOrganizationActivity(organizations, activity),
+      inject: [ListOrganizations, ORGANIZATION_ACTIVITY_REPOSITORY],
     },
     {
       provide: GetAdminOrganization,

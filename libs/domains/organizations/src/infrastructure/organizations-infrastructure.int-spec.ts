@@ -14,6 +14,8 @@ import { Role } from '../domain/role.js';
 import { PostgresAccessRequestRepository } from './postgres-access-request.repository.js';
 import { PostgresInvitationRepository } from './postgres-invitation.repository.js';
 import { PostgresMembershipRepository } from './postgres-membership.repository.js';
+import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
+import { PostgresOrganizationActivityRepository } from './postgres-organization-activity.repository.js';
 import { PostgresOrganizationRepository } from './postgres-organization.repository.js';
 import { PostgresRoleRepository } from './postgres-role.repository.js';
 
@@ -41,6 +43,15 @@ function organizationOf(accountId: string, suffix: string) {
     now,
   });
   return { organization, owner };
+}
+
+// A sales event as the catalog reports it, `minute` minutes after now.
+function event(type: string, organizationId: string, minute: number) {
+  return {
+    type,
+    data: { organizationId, subscriptionId: `sub_${minute}` },
+    occurredAt: new Date(now.getTime() + minute * 60_000),
+  };
 }
 
 describe('organizations persistence', () => {
@@ -71,6 +82,50 @@ describe('organizations persistence', () => {
   afterAll(async () => {
     await restrictedPool.end();
     await admin.pool.end();
+  });
+
+  it('records activity in the reporting transaction, isolated per organization', async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    const bob = organizationOf('usr_bob', 'bob');
+    await organizations.create(ada.organization, ada.owner);
+    await organizations.create(bob.organization, bob.owner);
+    const recorder = new PostgresOrganizationActivityRecorder();
+    const activity = new PostgresOrganizationActivityRepository(db);
+
+    // In Ada's own context, like the catalog's unit of work; the expired checkout is not kept.
+    await withTenantContext(db, { organizationId: 'org_ada' }, (tx) =>
+      recorder.record(tx, [
+        event('subscription.started', 'org_ada', 1),
+        event('checkout.expired', 'org_ada', 2),
+        event('subscription.renewed', 'org_ada', 3),
+      ]),
+    );
+    // A change that rolls back leaves no entry.
+    await expect(
+      withTenantContext(db, { organizationId: 'org_ada' }, async (tx) => {
+        await recorder.record(tx, [event('subscription.ended', 'org_ada', 4)]);
+        throw new Error('rolled back');
+      }),
+    ).rejects.toThrow('rolled back');
+    // Another organization's context cannot write Bob's activity.
+    await expect(
+      withTenantContext(db, { organizationId: 'org_ada' }, (tx) =>
+        recorder.record(tx, [event('subscription.started', 'org_bob', 5)]),
+      ),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/row-level security/) } });
+
+    const listed = await activity.list({ organizationId: 'org_ada', limit: 10 });
+    expect(listed.map((entry) => [entry.type, entry.category])).toEqual([
+      ['subscription.renewed', 'sales'],
+      ['subscription.started', 'sales'],
+    ]);
+    expect(
+      await activity.list({ organizationId: 'org_ada', limit: 10, before: listed[0]!.id }),
+    ).toHaveLength(1);
+    expect(await activity.list({ organizationId: 'org_bob', limit: 10 })).toEqual([]);
+    // Without a tenant context, nothing is visible.
+    const { rows } = await restrictedPool.query('select id from organization_activity');
+    expect(rows).toEqual([]);
   });
 
   it('seeds the built-in roles of the domain', async () => {

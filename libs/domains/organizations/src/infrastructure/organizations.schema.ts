@@ -4,6 +4,7 @@ import {
   check,
   foreignKey,
   index,
+  jsonb,
   pgPolicy,
   pgTable,
   smallint,
@@ -14,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import {
   ACCESS_REQUEST_STATUSES,
+  ACTIVITY_CATEGORIES,
   INVITATION_STATUSES,
   ORGANIZATION_KINDS,
   ROLE_SCOPES,
@@ -250,6 +252,37 @@ export const organizationAccessRequests = pgTable(
     pgPolicy(ORGANIZATIONS_POLICIES.accessRequests, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${table.accountId} = ${currentAccount}`,
+    }),
+  ],
+);
+
+// What happened to each organization (ADR-021): only inserted, in the transaction of the change
+// it reports, and read by the admin across organizations.
+export const organizationActivity = pgTable(
+  'organization_activity',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id').notNull(),
+    category: text('category').notNull(),
+    type: text('type').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // Newest first per organization: ids grow with time.
+    index(ORGANIZATIONS_CONSTRAINTS.activityOrganizationIndex).on(table.organizationId, table.id),
+    foreignKey({
+      name: ORGANIZATIONS_CONSTRAINTS.activityOrganizationForeignKey,
+      columns: [table.organizationId],
+      foreignColumns: [organizations.id],
+    }),
+    check(
+      ORGANIZATIONS_CONSTRAINTS.activityCategoryCheck,
+      sql`${table.category} in (${inList(ACTIVITY_CATEGORIES)})`,
+    ),
+    pgPolicy(ORGANIZATIONS_POLICIES.activity, {
+      for: 'all',
+      using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
     }),
   ],
 );

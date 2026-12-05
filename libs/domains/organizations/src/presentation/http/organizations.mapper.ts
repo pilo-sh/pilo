@@ -1,5 +1,6 @@
 import { HttpError } from '@pilo/http';
 import type {
+  ActivityPage,
   AccessRequestView,
   InvitationView,
   MemberView,
@@ -42,6 +43,7 @@ import type { Role } from '../../domain/role.js';
 import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
   AccessRequestResponse,
+  ActivityListResponse,
   AccountOrganizationsResponse,
   AdminOrganizationDetailResponse,
   AdminOrganizationListResponse,
@@ -302,5 +304,18 @@ export function toAccountOrganizationsResponse(
         joinedAt: membership.toState().createdAt.toISOString(),
       };
     }),
+  };
+}
+
+export function toActivityListResponse(page: ActivityPage): ActivityListResponse {
+  return {
+    items: page.items.map((entry) => ({
+      id: entry.id,
+      category: entry.category,
+      type: entry.type,
+      occurredAt: entry.occurredAt.toISOString(),
+      data: entry.data,
+    })),
+    pageInfo: { nextCursor: page.nextCursor },
   };
 }

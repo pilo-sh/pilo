@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { CATALOG_EVENT_WRITER } from '@pilo/catalog';
+import { PostgresOrganizationActivityRecorder } from '@pilo/organizations';
 import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import {
   BILLING_CATALOG_FULFILMENT,
@@ -23,11 +24,13 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 @Global()
 @Module({
   providers: [
-    { provide: PostgresWebhookOutbox, useFactory: () => new PostgresWebhookOutbox() },
     {
       provide: WebhooksDomainEvents,
-      useFactory: (outbox: PostgresWebhookOutbox) => new WebhooksDomainEvents(outbox),
-      inject: [PostgresWebhookOutbox],
+      useFactory: () =>
+        new WebhooksDomainEvents(
+          new PostgresWebhookOutbox(),
+          new PostgresOrganizationActivityRecorder(),
+        ),
     },
     { provide: CATALOG_EVENT_WRITER, useExisting: WebhooksDomainEvents },
     { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },

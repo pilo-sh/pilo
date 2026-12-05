@@ -38,3 +38,5 @@ export { BUILT_IN_ROLE_IDS } from './domain/organizations.constants.js';
 export type { Person } from './domain/organizations.types.js';
 export type { Role } from './domain/role.js';
 export { OrganizationsModule } from './organizations.module.js';
+export { PostgresOrganizationActivityRecorder } from './infrastructure/postgres-organization-activity-recorder.js';
+export type { ReportedEvent as OrganizationReportedEvent } from './domain/organizations.types.js';

@@ -351,6 +351,13 @@
       "when": 1796494577369,
       "tag": "0049_project_members_cross_tenant",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796499571469,
+      "tag": "0050_organization_activity",
+      "breakpoints": true
     }
   ]
 }

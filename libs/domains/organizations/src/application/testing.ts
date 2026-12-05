@@ -6,6 +6,7 @@ import { OrganizationSettings } from '../domain/organization-settings.js';
 import { Organization } from '../domain/organization.js';
 import { BUILT_IN_ROLE_IDS, BUILT_IN_ROLES } from '../domain/organizations.constants.js';
 import type {
+  ActivityEntry,
   AccessRequestState,
   InvitationState,
   MembershipState,
@@ -16,6 +17,8 @@ import type {
 } from '../domain/organizations.types.js';
 import { Role } from '../domain/role.js';
 import type {
+  ActivityQuery,
+  OrganizationActivityRepository,
   AccessGranter,
   AccessRequestDecisionEmail,
   AccessRequestEmail,
@@ -539,5 +542,22 @@ export class FakeProjectRoleMembers implements ProjectRoleMembers {
 
   async countByRole() {
     return [...this.counts].map(([roleId, members]) => ({ roleId, members }));
+  }
+}
+
+// The activity of organizations, newest first by id like the Postgres read.
+export class InMemoryActivity implements OrganizationActivityRepository {
+  readonly entries: ActivityEntry[] = [];
+
+  async list(query: ActivityQuery): Promise<ActivityEntry[]> {
+    return this.entries
+      .filter(
+        (entry) =>
+          entry.organizationId === query.organizationId &&
+          (query.categories === undefined || query.categories.includes(entry.category)) &&
+          (query.before === undefined || entry.id < query.before),
+      )
+      .toSorted((a, b) => (a.id < b.id ? 1 : -1))
+      .slice(0, query.limit);
   }
 }

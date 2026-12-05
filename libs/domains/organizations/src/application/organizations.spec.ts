@@ -18,7 +18,11 @@ import {
 } from '../domain/errors.js';
 import { Membership } from '../domain/membership.js';
 import { Organization } from '../domain/organization.js';
-import { BUILT_IN_ROLE_IDS, ORGANIZATION_ID_PREFIX } from '../domain/organizations.constants.js';
+import {
+  ACTIVITY_ID_PREFIX,
+  BUILT_IN_ROLE_IDS,
+  ORGANIZATION_ID_PREFIX,
+} from '../domain/organizations.constants.js';
 import { ChangeMemberRole } from './change-member-role.js';
 import { ConvertOrganizationToTeam } from './convert-organization-to-team.js';
 import { CreateOrganization } from './create-organization.js';
@@ -29,6 +33,7 @@ import { ListAdminRoles } from './list-admin-roles.js';
 import { ListMembers } from './list-members.js';
 import { ListMyOrganizations } from './list-my-organizations.js';
 import { GetAdminOrganization } from './get-admin-organization.js';
+import { ListOrganizationActivity } from './list-organization-activity.js';
 import { ListOrganizations } from './list-organizations.js';
 import { OrganizationAccess } from './organization-access.js';
 import { RemoveMember } from './remove-member.js';
@@ -41,6 +46,7 @@ import {
   InMemoryRoles,
   InMemoryCommerce,
   FakeProjectRoleMembers,
+  InMemoryActivity,
 } from './testing.js';
 
 const now = new Date('2026-10-05T10:00:00Z');
@@ -563,6 +569,53 @@ describe('GetAdminOrganization', () => {
     );
     await expect(
       context.detail.execute(generateId(ORGANIZATION_ID_PREFIX, now.getTime())),
+    ).rejects.toBeInstanceOf(OrganizationNotFoundError);
+  });
+});
+
+// An activity entry of `organizationId`, `minute` minutes after now.
+function entry(organizationId: string, minute: number, category: 'sales' = 'sales') {
+  const occurredAt = new Date(now.getTime() + minute * 60_000);
+  return {
+    id: generateId(ACTIVITY_ID_PREFIX, occurredAt.getTime()),
+    organizationId,
+    category,
+    type: 'subscription.renewed' as const,
+    data: { organizationId, subscriptionId: `sub_${minute}` },
+    occurredAt,
+  };
+}
+
+describe('ListOrganizationActivity', () => {
+  it('pages the activity of one organization, newest first', async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    const activity = new InMemoryActivity();
+    activity.entries.push(
+      entry(organizationId, 1),
+      entry(organizationId, 2),
+      entry(organizationId, 3),
+      entry('org_other', 4),
+    );
+    const list = new ListOrganizationActivity(context.listAll, activity);
+
+    const first = await list.execute({ organizationId, limit: 2 });
+    expect(first.items.map((item) => item.data['subscriptionId'])).toEqual(['sub_3', 'sub_2']);
+    expect(first.nextCursor).toBe(first.items[1]?.id);
+
+    const second = await list.execute({ organizationId, limit: 2, before: first.nextCursor! });
+    expect(second.items.map((item) => item.data['subscriptionId'])).toEqual(['sub_1']);
+    expect(second.nextCursor).toBeNull();
+
+    const sales = await list.execute({ organizationId, limit: 10, categories: ['sales'] });
+    expect(sales.items).toHaveLength(3);
+  });
+
+  it('does not find an unknown organization', async () => {
+    const context = setup();
+    const list = new ListOrganizationActivity(context.listAll, new InMemoryActivity());
+    await expect(
+      list.execute({ organizationId: generateId(ORGANIZATION_ID_PREFIX, now.getTime()), limit: 5 }),
     ).rejects.toBeInstanceOf(OrganizationNotFoundError);
   });
 });

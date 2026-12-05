@@ -40,3 +40,6 @@ export const INVITATION_URL_TEMPLATE_EXAMPLE = 'https://app.example.com/invitati
 export const ACCESS_REQUEST_URL_TEMPLATE_EXAMPLE =
   'https://app.example.com/organizations/{organizationId}/access-requests/{requestId}';
 export const INVITATION_TOKEN_MAX_LENGTH = 200;
+export const ACTIVITY_ID_EXAMPLE = 'act_01jbz3k6w0q8m2v4t6y8a0c2e4';
+// `categories`: activity categories separated by commas (ADR-021 § 3).
+export const ACTIVITY_CATEGORY_LIST_PATTERN = /^[a-z]+(,[a-z]+)*$/;

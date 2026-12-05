@@ -19,6 +19,7 @@
     "@pilo/jobs": "workspace:^",
     "@pilo/logging": "workspace:^",
     "@pilo/notifications": "workspace:^",
+    "@pilo/organizations": "workspace:*",
     "@pilo/redaction": "workspace:^",
     "@pilo/webhooks": "workspace:^",
     "reflect-metadata": "^0.2.2",

@@ -5,6 +5,7 @@ import {
   RoleProtectedError,
 } from './errors.js';
 import { Invitation } from './invitation.js';
+import { activityCategoryOf, activityEntryOf } from './organization-activity.js';
 import { OrganizationSettings } from './organization-settings.js';
 import { Role } from './role.js';
 
@@ -177,5 +178,35 @@ describe('Invitation', () => {
     });
     invitation.accept('usr_bob', later);
     expect(invitation.statusAt(later)).toBe('accepted');
+  });
+});
+
+describe('organization activity', () => {
+  it('keeps the sales events of an organization, under their own type', () => {
+    const entry = activityEntryOf({
+      type: 'subscription.started',
+      data: { organizationId: 'org_1', subscriptionId: 'sub_1' },
+      occurredAt: now,
+    });
+    expect(entry).toMatchObject({
+      organizationId: 'org_1',
+      category: 'sales',
+      type: 'subscription.started',
+      data: { subscriptionId: 'sub_1' },
+      occurredAt: now,
+    });
+    expect(entry?.id).toMatch(/^act_/);
+  });
+
+  it('skips events it does not keep or that name no organization', () => {
+    expect(activityCategoryOf('checkout.expired')).toBeNull();
+    expect(
+      activityEntryOf({
+        type: 'checkout.expired',
+        data: { organizationId: 'org_1' },
+        occurredAt: now,
+      }),
+    ).toBeNull();
+    expect(activityEntryOf({ type: 'purchase.completed', data: {}, occurredAt: now })).toBeNull();
   });
 });
