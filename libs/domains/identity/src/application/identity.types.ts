@@ -185,10 +185,27 @@ export interface PasswordResetLink {
   expiresInMinutes: number;
 }
 
+// Security notices sent to the account's own address after a change it should know about (#219).
+export interface PasswordChangedNotice {
+  email: string;
+  firstName: string;
+  locale: string;
+}
+
+export interface SignInMethodLinkedNotice {
+  email: string;
+  firstName: string;
+  locale: string;
+  // The provider's display name ("Google", the name given to an OIDC provider).
+  providerName: string;
+}
+
 // Emails sent by the identity domain (codes, reset links). Implemented outside the domain.
 export interface IdentityEmailNotifier {
   sendVerificationCode(code: VerificationCode): Promise<void>;
   sendPasswordResetLink(link: PasswordResetLink): Promise<void>;
+  sendPasswordChanged(notice: PasswordChangedNotice): Promise<void>;
+  sendSignInMethodLinked(notice: SignInMethodLinkedNotice): Promise<void>;
 }
 
 export type Clock = () => Date;

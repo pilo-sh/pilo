@@ -9,7 +9,9 @@ export type {
   AccountReferences,
   CurrentSession,
   IdentityEmailNotifier,
+  PasswordChangedNotice,
   PasswordResetLink,
+  SignInMethodLinkedNotice,
   VerificationCode,
 } from './application/identity.types.js';
 export type { Account } from './domain/account.js';

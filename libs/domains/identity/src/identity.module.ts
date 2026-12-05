@@ -143,6 +143,30 @@ export class IdentityModule {
                   }
                 },
                 signUpAccess: async () => (await settings.get()).signUpAccess,
+                passwordChanged: async (accountId) => {
+                  const account = await accounts.findById(accountId);
+                  if (account) {
+                    await notifier.sendPasswordChanged({
+                      email: account.email,
+                      firstName: account.firstName,
+                      locale: account.locale,
+                    });
+                  }
+                },
+                signInMethodLinked: async (accountId, providerId) => {
+                  const [account, provider] = await Promise.all([
+                    accounts.findById(accountId),
+                    providers.find(providerId),
+                  ]);
+                  if (account) {
+                    await notifier.sendSignInMethodLinked({
+                      email: account.email,
+                      firstName: account.firstName,
+                      locale: account.locale,
+                      providerName: provider?.toState().displayName ?? providerId,
+                    });
+                  }
+                },
               },
               providers,
               cipher,

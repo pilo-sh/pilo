@@ -38,6 +38,30 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: '<p>Bonjour {{firstName}},</p><p>Pour choisir un nouveau mot de passe, ouvrez ce lien (valable {{expiresInMinutes}} minutes) :</p><p><a href="{{resetUrl}}">Choisir un nouveau mot de passe</a></p><p>Si vous ne l\'avez pas demandé, ignorez cet email : votre mot de passe ne change pas.</p>',
     },
   },
+  password_changed: {
+    en: {
+      subject: 'Your password was changed',
+      text: 'Hello {{firstName}},\n\nThe password of your account was just changed, and every session was signed out.\n\nIf it was not you, reset your password at once and contact us.\n',
+      html: '<p>Hello {{firstName}},</p><p>The password of your account was just changed, and every session was signed out.</p><p>If it was not you, reset your password at once and contact us.</p>',
+    },
+    fr: {
+      subject: 'Votre mot de passe a été changé',
+      text: "Bonjour {{firstName}},\n\nLe mot de passe de votre compte vient d'être changé, et toutes les sessions ont été fermées.\n\nSi ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.\n",
+      html: "<p>Bonjour {{firstName}},</p><p>Le mot de passe de votre compte vient d'être changé, et toutes les sessions ont été fermées.</p><p>Si ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.</p>",
+    },
+  },
+  sign_in_method_linked: {
+    en: {
+      subject: 'You can now sign in with {{providerName}}',
+      text: 'Hello {{firstName}},\n\n{{providerName}} was linked to your account: you can now sign in with it.\n\nIf it was not you, contact us at once.\n',
+      html: '<p>Hello {{firstName}},</p><p><strong>{{providerName}}</strong> was linked to your account: you can now sign in with it.</p><p>If it was not you, contact us at once.</p>',
+    },
+    fr: {
+      subject: 'Vous pouvez maintenant vous connecter avec {{providerName}}',
+      text: "Bonjour {{firstName}},\n\n{{providerName}} a été lié à votre compte : vous pouvez maintenant vous connecter avec.\n\nSi ce n'était pas vous, contactez-nous tout de suite.\n",
+      html: "<p>Bonjour {{firstName}},</p><p><strong>{{providerName}}</strong> a été lié à votre compte : vous pouvez maintenant vous connecter avec.</p><p>Si ce n'était pas vous, contactez-nous tout de suite.</p>",
+    },
+  },
   organization_invitation: {
     en: {
       subject: '{{inviterName}} invites you to join {{organizationName}}',

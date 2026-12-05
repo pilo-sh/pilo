@@ -172,6 +172,8 @@ describe('ListEmailTemplates', () => {
         ['email_verification_code', 'fr', false],
         ['organization_invitation', 'en', false],
         ['organization_invitation', 'fr', false],
+        ['password_changed', 'en', false],
+        ['password_changed', 'fr', false],
         ['password_reset', 'en', false],
         ['password_reset', 'fr', false],
         ['project_access_request_accepted', 'en', false],
@@ -182,6 +184,8 @@ describe('ListEmailTemplates', () => {
         ['project_access_request_refused', 'fr', false],
         ['project_invitation', 'en', false],
         ['project_invitation', 'fr', false],
+        ['sign_in_method_linked', 'en', false],
+        ['sign_in_method_linked', 'fr', false],
       ],
     );
   });

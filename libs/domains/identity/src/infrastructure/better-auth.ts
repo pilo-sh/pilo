@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { betterAuth } from 'better-auth';
 import { getOAuthState } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -46,6 +46,20 @@ async function recordVerification(
       .set({ emailVerifiedAt: new Date() })
       .where(and(eq(authUsers.id, user.id), isNull(authUsers.emailVerifiedAt)));
   }
+}
+
+// Whether the account had another way to sign in than this new provider account.
+async function hasOtherSignInMethod(
+  db: Database,
+  account: { userId: string; providerId: string },
+): Promise<boolean> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(authAccounts)
+    .where(
+      and(eq(authAccounts.userId, account.userId), ne(authAccounts.providerId, account.providerId)),
+    );
+  return (row?.count ?? 0) > 0;
 }
 
 // The last sign-in of an account: every session is created by a sign-in (#216).
@@ -125,14 +139,33 @@ export function createBetterAuth(
           after: (session: { userId: string; createdAt: Date }) => recordSignIn(db, session),
         },
       },
+      account: {
+        create: {
+          // A provider added to an account that already had a way to sign in: a link (#219).
+          // An account created through the provider has no other.
+          after: async (account: { userId: string; providerId: string }) => {
+            if (await hasOtherSignInMethod(db, account)) {
+              await dependencies.signInMethodLinked(account.userId, account.providerId);
+            }
+          },
+        },
+      },
     },
     account: {
       // State (with the PKCE verifier) is kept in the database. The caller binds it to the
       // browser itself (its own cookie): there is no browser cookie on Platform's side.
       storeStateStrategy: 'database',
       skipStateCookieCheck: true,
-      // An address already used by another account is never linked implicitly.
-      accountLinking: { enabled: false },
+      // A provider is linked to the account holding its address only when both sides verified it:
+      // the provider says so (no provider is trusted without it) and the account confirmed its
+      // own address, so nobody pre-registers an address to take over its future sign-ins. The
+      // account's owner is told at once (#219).
+      accountLinking: {
+        enabled: true,
+        trustedProviders: [],
+        allowDifferentEmails: false,
+        requireLocalEmailVerified: true,
+      },
       // Provider tokens are not used by Platform; they are stored encrypted anyway.
       encryptOAuthTokens: true,
     },
@@ -145,6 +178,7 @@ export function createBetterAuth(
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_SECONDS,
       sendResetPassword: ({ user, token }) => dependencies.sendPasswordReset(user.email, token),
+      onPasswordReset: ({ user }) => dependencies.passwordChanged(user.id),
     },
     emailVerification: { autoSignInAfterVerification: true },
     plugins: [
