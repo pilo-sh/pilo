@@ -1302,7 +1302,15 @@
       "editNamed": "Edit the {language} translation",
       "translateNamed": "Translate into {language}"
     },
-    "edit": "Edit"
+    "edit": "Edit",
+    "customers": {
+      "column": "Customers",
+      "organizations": "{count} organization | {count} organizations",
+      "scheduled": "{count} scheduled | {count} scheduled",
+      "holders": "Held by {holders}",
+      "subscribers": "{count} subscriber | {count} subscribers",
+      "buyers": "{count} buyer | {count} buyers"
+    }
   },
   "priceNew": {
     "title": "Add a price",

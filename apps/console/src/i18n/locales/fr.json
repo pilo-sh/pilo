@@ -1302,7 +1302,15 @@
       "editNamed": "Modifier la traduction en {language}",
       "translateNamed": "Traduire en {language}"
     },
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "customers": {
+      "column": "Clients",
+      "organizations": "{count} organisation | {count} organisation | {count} organisations",
+      "scheduled": "{count} programmé | {count} programmés",
+      "holders": "Détenue par {holders}",
+      "subscribers": "{count} abonné | {count} abonnés",
+      "buyers": "{count} acheteur | {count} acheteurs"
+    }
   },
   "priceNew": {
     "title": "Ajouter un prix",

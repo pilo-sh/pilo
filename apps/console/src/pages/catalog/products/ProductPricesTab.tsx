@@ -12,7 +12,7 @@ import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { ActiveBadge, InlineHeading } from '../CatalogParts';
 import { useCatalogFormat } from '../catalog.format';
-import { useMarkets, useSetPriceActive } from '../catalog.queries';
+import { useMarkets, useProductCustomers, useSetPriceActive } from '../catalog.queries';
 import { activeTwin, priceSections } from '../catalog.rules';
 import type { CatalogProduct, CatalogPrice, PriceSection } from '../catalog.types';
 import { PriceEditSheet } from './PriceEditSheet';
@@ -27,6 +27,7 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
   const format = useCatalogFormat();
   const markets = useMarkets();
   const toggle = useSetPriceActive();
+  const customers = useProductCustomers(product.key);
   const [editing, setEditing] = useState<CatalogPrice>();
   const sections = priceSections(product, markets.data ?? []);
   const add = can ? (
@@ -52,8 +53,21 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
   // Under the amount: the cadence, the trial and how many metadata pairs the price has.
   const facts = (price: CatalogPrice) => {
     const pairs = Object.keys(price.metadata ?? {}).length;
+    const held = customers.data?.prices.find((one) => one.priceId === price.id);
+    const holders = held ? (price.type === 'recurring' ? held.subscriptions : held.purchases) : 0;
     return [
       format.cadence(price),
+      ...(holders
+        ? [
+            t(
+              price.type === 'recurring'
+                ? 'product.customers.subscribers'
+                : 'product.customers.buyers',
+              holders,
+              { count: holders },
+            ),
+          ]
+        : []),
       ...(price.trialDays
         ? [t('product.prices.trial', price.trialDays, { count: price.trialDays })]
         : []),
