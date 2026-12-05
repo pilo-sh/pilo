@@ -1826,7 +1826,8 @@
     "tabs": {
       "commerce": "Commerce",
       "credits": "Crédits",
-      "ledger": "Historique"
+      "ledger": "Historique",
+      "activity": "Activité"
     },
     "recordPurchase": "Enregistrer un achat",
     "subscribe": "Abonner",
@@ -2026,6 +2027,31 @@
     "none": "ni octroi ni événement",
     "empty": "Aucun mouvement de crédits pour l’instant.",
     "older": "Charger les entrées plus anciennes"
+  },
+  "organizationActivity": {
+    "title": "Activité",
+    "lead": "Ce qui est arrivé à cette organisation, du plus récent au plus ancien. Une entrée ne change jamais.",
+    "columns": {
+      "date": "Date",
+      "event": "Événement",
+      "detail": "Détail"
+    },
+    "types": {
+      "subscription_started": "Abonnement démarré",
+      "subscription_renewed": "Abonnement renouvelé",
+      "subscription_changed": "Abonnement modifié",
+      "subscription_past_due": "Paiement en retard",
+      "subscription_canceled": "Abonnement résilié",
+      "subscription_ended": "Abonnement terminé",
+      "purchase_completed": "Achat effectué",
+      "purchase_refunded": "Achat remboursé"
+    },
+    "unknownProduct": "Un produit qui n’est plus au catalogue",
+    "quantity": "{name} × {quantity}",
+    "until": "Jusqu’au {date}",
+    "empty": "Rien d’enregistré pour l’instant",
+    "emptyHint": "Les ventes s’affichent ici à mesure qu’elles arrivent.",
+    "older": "Voir l’activité plus ancienne"
   },
   "codeWhitelist": {
     "add": "Ajouter",

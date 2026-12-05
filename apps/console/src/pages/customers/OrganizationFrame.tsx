@@ -143,6 +143,10 @@ export function OrganizationFrame({
                 to: routePath('customerOrganizationLedger', { organization: id }),
                 label: t('customerOrganizations.tabs.ledger'),
               },
+              {
+                to: routePath('customerOrganizationActivity', { organization: id }),
+                label: t('customerOrganizations.tabs.activity'),
+              },
             ]}
           />
 

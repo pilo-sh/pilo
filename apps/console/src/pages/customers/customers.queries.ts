@@ -18,6 +18,7 @@ import {
 import { SALES_KEYS } from '@/pages/sales/sales.constants';
 import { isNotFound } from './customers.helpers';
 import type {
+  OrganizationActivity,
   AccessFilter,
   AccountAccess,
   AccountMembership,
@@ -214,6 +215,17 @@ export function useLedger(id: string) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) =>
       last.items.length === LEDGER_PAGE_SIZE ? last.items.at(-1)?.createdAt : undefined,
+  });
+}
+
+// What happened to an organization, newest first, a page at a time.
+export function useActivity(id: string) {
+  return useInfiniteQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'activity'],
+    queryFn: ({ pageParam }) =>
+      get<Page<OrganizationActivity>>(`${organizationPath(id)}/activity`, { cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
   });
 }
 

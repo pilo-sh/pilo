@@ -80,6 +80,18 @@ export const PURCHASE_STATUS_TONES: Readonly<Record<PurchaseStatus, StatusTone>>
   refunded: 'neutral',
 };
 
+// The activity types the console names (ADR-021), with their tone; another type shows as sent.
+export const ACTIVITY_TONES: Readonly<Record<string, StatusTone>> = {
+  'subscription.started': 'success',
+  'subscription.renewed': 'neutral',
+  'subscription.changed': 'info',
+  'subscription.past_due': 'warning',
+  'subscription.canceled': 'warning',
+  'subscription.ended': 'neutral',
+  'purchase.completed': 'success',
+  'purchase.refunded': 'warning',
+};
+
 export const LEDGER_KIND_TONES: Readonly<Record<LedgerKind, StatusTone>> = {
   grant: 'success',
   consumption: 'neutral',
