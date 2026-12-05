@@ -1,5 +1,6 @@
 import type {
   BILLING_PROVIDERS,
+  COMPARED_PRICE_FIELDS,
   CHECKOUT_LINK_REFUSALS,
   DISCOUNT_DURATIONS,
   DISCOUNT_STATUSES,
@@ -84,6 +85,13 @@ export interface BillingSettingsState {
 export type BillingSettingsInput = Partial<Omit<BillingSettingsState, 'updatedAt'>>;
 
 // A catalog price as billing needs to compare it with the provider's.
+// One field on which the provider's price says something else than the catalog's (#219).
+export interface PriceDifference {
+  field: (typeof COMPARED_PRICE_FIELDS)[number];
+  catalog: ComparablePrice[keyof ComparablePrice];
+  provider: ComparablePrice[keyof ComparablePrice];
+}
+
 export interface ComparablePrice {
   type: 'recurring' | 'one_time';
   // Minor units (2900 = 29.00).

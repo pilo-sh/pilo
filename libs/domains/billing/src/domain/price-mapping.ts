@@ -1,5 +1,5 @@
 import { COMPARED_PRICE_FIELDS } from './billing.constants.js';
-import type { ComparablePrice, PriceMappingState } from './billing.types.js';
+import type { ComparablePrice, PriceDifference, PriceMappingState } from './billing.types.js';
 import { PriceMismatchError } from './errors.js';
 
 // A catalog price and its counterpart at the provider, for one provider configuration. The
@@ -15,9 +15,13 @@ export class PriceMapping {
     providerPrice: ComparablePrice;
     now: Date;
   }): PriceMapping {
-    const differing = COMPARED_PRICE_FIELDS.filter(
+    const differing: PriceDifference[] = COMPARED_PRICE_FIELDS.filter(
       (field) => input.catalogPrice[field] !== input.providerPrice[field],
-    );
+    ).map((field) => ({
+      field,
+      catalog: input.catalogPrice[field],
+      provider: input.providerPrice[field],
+    }));
     if (differing.length > 0) {
       throw new PriceMismatchError(differing);
     }

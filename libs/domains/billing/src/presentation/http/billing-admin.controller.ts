@@ -197,7 +197,7 @@ export class BillingAdminController {
   @ApiOperation({
     summary: 'Map a catalog price to a price at the provider',
     description:
-      'The provider price must say the same as the catalog price (type, currency, amount, interval, interval count, active); otherwise `PRICE_MISMATCH` lists the differences. The catalog never carries provider ids.',
+      'The provider price must say the same as the catalog price (type, currency, amount, interval, interval count, active); otherwise `PRICE_MISMATCH` lists the differing fields (`details.fields`) with the values of the catalog and of the provider (`details.differences`). The catalog never carries provider ids.',
   })
   @ApiParam({ name: 'catalogPriceId', type: String, example: CATALOG_PRICE_ID_EXAMPLE })
   @ApiBody({ schema: PUT_PRICE_MAPPING_OPENAPI })

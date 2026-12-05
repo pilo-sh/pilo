@@ -451,7 +451,7 @@ PUT  /v1/admin/billing/provider { provider: "stripe", apiSecret, publicBaseUrl }
        chiffrés ; 422 PROVIDER_CREDENTIALS_REJECTED · 422 PROVIDER_CREDENTIALS_INSUFFICIENT { details.permissions }
        · 422 PROVIDER_WEBHOOK_URL_REJECTED · 409 CONFIGURATION_KEY_TAKEN
 PUT  /v1/admin/billing/prices/{catalogPriceId} { externalPriceId }
-     → 422 PRICE_MISMATCH { details.fields } · 422 PROVIDER_PRICE_NOT_FOUND · 404 PRICE_NOT_FOUND
+     → 422 PRICE_MISMATCH { details.fields, details.differences[{ field, catalog, provider }] } · 422 PROVIDER_PRICE_NOT_FOUND · 404 PRICE_NOT_FOUND
 POST /v1/billing/webhooks/stripe/stripe-main   (en-tête Stripe-Signature, corps brut)
      → 200 { received: true } (aussi pour un renvoi) · 400 WEBHOOK_SIGNATURE_INVALID · 404 CONFIGURATION_NOT_FOUND
 GET  /v1/admin/billing/webhook-events?status=FAILED
