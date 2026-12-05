@@ -93,6 +93,30 @@ export interface CatalogProduct {
   updatedAt?: string;
 }
 
+// Who holds a product (/customers): live subscriptions and completed purchases, all organizations
+// together, by revision and by price, zeros included. `scheduledSubscriptions`: live subscriptions
+// whose scheduled change moves them to that revision. `quantity`: seats or packs summed.
+export interface RevisionCustomers {
+  revision: number;
+  current: boolean;
+  subscriptions: number;
+  purchases: number;
+  organizations: number;
+  scheduledSubscriptions: number;
+}
+export interface PriceCustomers {
+  priceId: string;
+  subscriptions: number;
+  purchases: number;
+  quantity: number;
+}
+export interface ProductCustomers {
+  product: string;
+  organizations: number;
+  revisions: RevisionCustomers[];
+  prices: PriceCustomers[];
+}
+
 // SINGLE: one active product of the group per organization; MULTIPLE: any.
 export type GroupSelection = 'SINGLE' | 'MULTIPLE';
 export interface DefaultProduct {

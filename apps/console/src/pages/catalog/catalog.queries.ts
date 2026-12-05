@@ -23,6 +23,7 @@ import type {
   MarketEditInput,
   MarketInput,
   PriceEditInput,
+  ProductCustomers,
   MigrationInput,
   MigrationResult,
   PriceInput,
@@ -66,6 +67,14 @@ export function useProduct(key: string) {
   return useQuery({
     queryKey: [...PRODUCTS_QUERY_KEY, key],
     queryFn: () => get<CatalogProduct>(productPath(key)),
+  });
+}
+
+// Who holds the product, by revision and by price; refreshed with the products.
+export function useProductCustomers(key: string) {
+  return useQuery({
+    queryKey: [...PRODUCTS_QUERY_KEY, key, 'customers'],
+    queryFn: () => get<ProductCustomers>(`${productPath(key)}/customers`),
   });
 }
 

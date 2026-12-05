@@ -24,7 +24,13 @@ import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { ActiveBadge, Code, ObjectTile } from '../CatalogParts';
 import { PRODUCT_KIND_ICONS } from '../catalog.constants';
-import { useDeleteProduct, useGroups, useProduct, useUpdateProduct } from '../catalog.queries';
+import {
+  useDeleteProduct,
+  useGroups,
+  useProduct,
+  useProductCustomers,
+  useUpdateProduct,
+} from '../catalog.queries';
 import { activePriceCount, productLocales } from '../catalog.rules';
 import type { CatalogProduct, ProductSheetName, ProductTab } from '../catalog.types';
 import { ProductEditSheet } from './ProductEditSheet';
@@ -75,6 +81,7 @@ function ProductView({
   const can = useCan('write');
   const navigate = useNavigate();
   const groups = useGroups();
+  const customers = useProductCustomers(product.key);
   const update = useUpdateProduct(product.key);
   const remove = useDeleteProduct(product.key);
   const [deleting, setDeleting] = useState(false);
@@ -107,6 +114,19 @@ function ProductView({
         </span>
       ) : (
         <span className="text-foreground-secondary">{t('product.details.noGroup')}</span>
+      ),
+    },
+    {
+      id: 'customers',
+      label: t('product.customers.column'),
+      value: customers.data ? (
+        <span className="tabular-nums">
+          {t('product.customers.organizations', customers.data.organizations, {
+            count: customers.data.organizations,
+          })}
+        </span>
+      ) : (
+        <span className="text-foreground-secondary">—</span>
       ),
     },
     {

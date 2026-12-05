@@ -10,6 +10,7 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
+import { useProductCustomers } from '../catalog.queries';
 import { revisionsByNumber } from '../catalog.rules';
 import type { CatalogProduct, CatalogRevision, MigrationResult } from '../catalog.types';
 import { MoveCustomersDialog } from './MoveCustomersDialog';
@@ -32,6 +33,24 @@ export function ProductRevisionsTab({ product }: { product: CatalogProduct }) {
     product.revisions.find((one) => one.number === shownNumber) ??
     product.revisions.find((one) => one.number === product.currentRevision);
   const showingCurrent = shown?.number === product.currentRevision;
+  const customers = useProductCustomers(product.key);
+  const holders = (number: number) =>
+    customers.data?.revisions.find((one) => one.revision === number);
+  // « 3 organisations · 2 programmés »: who holds a revision, and who will move to it.
+  const holdersLabel = (number: number) => {
+    const one = holders(number);
+    if (!one) return undefined;
+    return [
+      t('product.customers.organizations', one.organizations, { count: one.organizations }),
+      ...(one.scheduledSubscriptions
+        ? [
+            t('product.customers.scheduled', one.scheduledSubscriptions, {
+              count: one.scheduledSubscriptions,
+            }),
+          ]
+        : []),
+    ].join(' · ');
+  };
 
   const columns: DataColumn<CatalogRevision>[] = [
     {
@@ -55,6 +74,15 @@ export function ProductRevisionsTab({ product }: { product: CatalogProduct }) {
         <span className="text-foreground-secondary">
           {t('product.revisions.entitlements', revision.entitlements.length)} ·{' '}
           {t('product.revisions.allocations', revision.allocations.length)}
+        </span>
+      ),
+    },
+    {
+      id: 'customers',
+      header: t('product.customers.column'),
+      cell: (revision) => (
+        <span className="text-foreground-secondary tabular-nums">
+          {holdersLabel(revision.number) ?? '—'}
         </span>
       ),
     },
@@ -104,9 +132,16 @@ export function ProductRevisionsTab({ product }: { product: CatalogProduct }) {
               number: shown.number,
             },
           )}
-          description={t(
-            showingCurrent ? 'product.revisions.lead' : 'product.revisions.earlierLead',
-          )}
+          description={
+            <>
+              {t(showingCurrent ? 'product.revisions.lead' : 'product.revisions.earlierLead')}
+              {holdersLabel(shown.number) && (
+                <span className="mt-1 block font-medium text-foreground tabular-nums">
+                  {t('product.customers.holders', { holders: holdersLabel(shown.number) ?? '' })}
+                </span>
+              )}
+            </>
+          }
           actions={
             showingCurrent ? (
               can && (
