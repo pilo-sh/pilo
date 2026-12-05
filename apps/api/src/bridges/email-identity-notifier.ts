@@ -1,10 +1,16 @@
 import { Logger } from '@nestjs/common';
-import type { IdentityEmailNotifier, PasswordResetLink, VerificationCode } from '@pilo/identity';
+import type {
+  IdentityEmailNotifier,
+  PasswordChangedNotice,
+  PasswordResetLink,
+  SignInMethodLinkedNotice,
+  VerificationCode,
+} from '@pilo/identity';
 import type { OutgoingEmail, QueueEmail } from '@pilo/notifications';
 import { safeError } from '@pilo/redaction';
 
-// Connects the identity domain to the notifications domain: codes and reset links are emailed
-// by the worker. Failures are logged here, without the code or the link, and rethrown.
+// Connects the identity domain to the notifications domain: codes, reset links and security
+// notices are emailed by the worker. Failures are logged here, without the code or the link, and rethrown.
 export class EmailIdentityNotifier implements IdentityEmailNotifier {
   private readonly logger = new Logger('EmailIdentityNotifier');
 
@@ -33,6 +39,24 @@ export class EmailIdentityNotifier implements IdentityEmailNotifier {
         firstName: link.firstName,
         expiresInMinutes: String(link.expiresInMinutes),
       },
+    });
+  }
+
+  sendPasswordChanged(notice: PasswordChangedNotice): Promise<void> {
+    return this.queue({
+      type: 'password_changed',
+      to: notice.email,
+      locale: notice.locale,
+      variables: { firstName: notice.firstName },
+    });
+  }
+
+  sendSignInMethodLinked(notice: SignInMethodLinkedNotice): Promise<void> {
+    return this.queue({
+      type: 'sign_in_method_linked',
+      to: notice.email,
+      locale: notice.locale,
+      variables: { firstName: notice.firstName, providerName: notice.providerName },
     });
   }
 

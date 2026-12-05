@@ -1240,6 +1240,8 @@ describe('Platform API', () => {
         'email_verification_code:fr',
         'organization_invitation:en',
         'organization_invitation:fr',
+        'password_changed:en',
+        'password_changed:fr',
         'password_reset:en',
         'password_reset:fr',
         'project_access_request_accepted:en',
@@ -1250,6 +1252,8 @@ describe('Platform API', () => {
         'project_access_request_refused:fr',
         'project_invitation:en',
         'project_invitation:fr',
+        'sign_in_method_linked:en',
+        'sign_in_method_linked:fr',
       ]);
       expect(
         listed.body.items.find((item: { type: string }) => item.type === 'access_request_accepted')
@@ -1797,6 +1801,12 @@ describe('Platform API', () => {
           .expect(200);
         await signIn('ada@example.com', password).expect(401);
         await signIn('ada@example.com', 'brand-new-password').expect(200);
+        const notices = await deliveryJobs('password_changed');
+        expect(notices).toHaveLength(1);
+        expect(notices[0]).toMatchObject({
+          to: 'ada@example.com',
+          variables: { firstName: 'Ada' },
+        });
 
         const reused = await http()
           .post('/v1/auth/password-reset/inspect')
@@ -2051,7 +2061,31 @@ describe('Platform API', () => {
           .expect(400);
       });
 
-      it('refuses an address already used by an email account', async () => {
+      it('links a provider to the account of a verified address, and tells its owner', async () => {
+        await configureOAuthProvider('github').expect(200);
+        const { account } = await signUpAndVerify('ada@github.test');
+        expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
+        const started = await oauthStart('github').expect(200);
+        const signedIn = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'gh-code',
+        }).expect(200);
+        expect(signedIn.body.account.id).toBe(account.id);
+        const notices = await deliveryJobs('sign_in_method_linked');
+        expect(notices).toHaveLength(1);
+        expect(notices[0]).toMatchObject({
+          to: 'ada@github.test',
+          variables: { firstName: 'Ada', providerName: 'github' },
+        });
+
+        // Signing in again with the linked provider sends nothing more.
+        const again = await oauthStart('github').expect(200);
+        await oauthCallback('github', { state: again.body.state, code: 'gh-code' }).expect(200);
+        expect(await deliveryJobs('sign_in_method_linked')).toHaveLength(1);
+      });
+
+      it('never links an address the provider did not verify', async () => {
+        githubProfile = { id: 4242, email: 'ada@github.test', verified: false };
         await configureOAuthProvider('github').expect(200);
         await signUpAndVerify('ada@github.test');
         const started = await oauthStart('github').expect(200);
@@ -2060,6 +2094,19 @@ describe('Platform API', () => {
           code: 'gh-code',
         }).expect(409);
         expect(refused.body.code).toBe('EMAIL_ALREADY_USED');
+        expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
+      });
+
+      it('never links an account that did not verify its own address', async () => {
+        await configureOAuthProvider('github').expect(200);
+        await signUp('ada@github.test').expect(202);
+        const started = await oauthStart('github').expect(200);
+        const refused = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'gh-code',
+        }).expect(409);
+        expect(refused.body.code).toBe('EMAIL_ALREADY_USED');
+        expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
       });
 
       it('reports a sign-in denied at the provider', async () => {

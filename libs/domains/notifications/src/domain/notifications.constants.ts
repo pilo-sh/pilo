@@ -3,6 +3,8 @@ export const EMAIL_TYPES = [
   'contact_message_received',
   'email_verification_code',
   'password_reset',
+  'password_changed',
+  'sign_in_method_linked',
   'organization_invitation',
   'access_request_received',
   'access_request_accepted',
@@ -17,6 +19,8 @@ export const EMAIL_TYPE_VARIABLES = {
   contact_message_received: ['name', 'email', 'topic', 'message'],
   email_verification_code: ['code', 'firstName', 'expiresInMinutes'],
   password_reset: ['firstName', 'resetUrl', 'expiresInMinutes'],
+  password_changed: ['firstName'],
+  sign_in_method_linked: ['firstName', 'providerName'],
   organization_invitation: [
     'inviterName',
     'organizationName',
