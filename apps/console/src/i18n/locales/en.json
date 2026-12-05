@@ -1826,7 +1826,8 @@
     "tabs": {
       "commerce": "Commerce",
       "credits": "Credits",
-      "ledger": "Ledger"
+      "ledger": "Ledger",
+      "activity": "Activity"
     },
     "recordPurchase": "Record a purchase",
     "subscribe": "Subscribe",
@@ -2026,6 +2027,31 @@
     "none": "no grant or event",
     "empty": "No credit movement yet.",
     "older": "Load older entries"
+  },
+  "organizationActivity": {
+    "title": "Activity",
+    "lead": "What happened to this organization, newest first. Entries never change.",
+    "columns": {
+      "date": "Date",
+      "event": "Event",
+      "detail": "Detail"
+    },
+    "types": {
+      "subscription_started": "Subscription started",
+      "subscription_renewed": "Subscription renewed",
+      "subscription_changed": "Subscription changed",
+      "subscription_past_due": "Payment past due",
+      "subscription_canceled": "Subscription canceled",
+      "subscription_ended": "Subscription ended",
+      "purchase_completed": "Purchase completed",
+      "purchase_refunded": "Purchase refunded"
+    },
+    "unknownProduct": "A product no longer in the catalog",
+    "quantity": "{name} × {quantity}",
+    "until": "Until {date}",
+    "empty": "Nothing recorded yet",
+    "emptyHint": "Sales appear here as they happen.",
+    "older": "Show older activity"
   },
   "codeWhitelist": {
     "add": "Add",

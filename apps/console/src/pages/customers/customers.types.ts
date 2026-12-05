@@ -321,3 +321,20 @@ export interface RowAction {
   onSelect: () => void;
   destructive?: boolean;
 }
+
+// What happened to an organization (GET …/organizations/{id}/activity, ADR-021), newest first.
+// The data holds ids only, as the webhook event of the same type for sales; names are resolved
+// through the catalog.
+export interface OrganizationActivity {
+  id: string;
+  category: string;
+  type: string;
+  occurredAt: string;
+  data: Record<string, unknown>;
+}
+// The product, price and quantity an activity names, resolved; undefined when it names none.
+export interface ActivityPlan {
+  product: string;
+  price: string | undefined;
+  quantity: number;
+}

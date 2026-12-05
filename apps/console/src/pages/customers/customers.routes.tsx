@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
 import { AccountsPage } from './AccountsPage';
+import { OrganizationActivityPage } from './OrganizationActivityPage';
 import { OrganizationCommercePage } from './OrganizationCommercePage';
 import { OrganizationCreditsPage } from './OrganizationCreditsPage';
 import { OrganizationLedgerPage } from './OrganizationLedgerPage';
@@ -17,6 +18,7 @@ export const customersRoutes: RouteObject[] = [
       { path: ROUTES.customerOrganization, element: <OrganizationCommercePage /> },
       { path: ROUTES.customerOrganizationCredits, element: <OrganizationCreditsPage /> },
       { path: ROUTES.customerOrganizationLedger, element: <OrganizationLedgerPage /> },
+      { path: ROUTES.customerOrganizationActivity, element: <OrganizationActivityPage /> },
     ],
   },
 ];
