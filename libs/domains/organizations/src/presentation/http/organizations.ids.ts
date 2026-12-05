@@ -1,6 +1,7 @@
 import { ID_PATTERN } from '@pilo/ids';
 import {
   ACCESS_REQUEST_ID_PREFIX,
+  ACTIVITY_ID_PREFIX,
   INVITATION_ID_PREFIX,
   MEMBERSHIP_ID_PREFIX,
   ORGANIZATION_ID_PREFIX,
@@ -30,6 +31,10 @@ export function isInvitationId(id: string): boolean {
 
 export function isAccessRequestId(id: string): boolean {
   return hasPrefix(id, ACCESS_REQUEST_ID_PREFIX);
+}
+
+export function isActivityId(id: string): boolean {
+  return hasPrefix(id, ACTIVITY_ID_PREFIX);
 }
 
 // Malformed ids are not found, like unknown ones.

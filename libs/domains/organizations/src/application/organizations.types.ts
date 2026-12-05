@@ -4,6 +4,8 @@ import type { Membership } from '../domain/membership.js';
 import type { OrganizationSettings } from '../domain/organization-settings.js';
 import type { Organization } from '../domain/organization.js';
 import type {
+  ActivityCategory,
+  ActivityEntry,
   InvitationStatus,
   OrganizationSettingsChanges,
   Permission,
@@ -366,4 +368,23 @@ export interface OrganizationMembershipView {
 export interface PermissionCatalog {
   organization: readonly Permission[];
   project: readonly Permission[];
+}
+
+// The activity of one organization, newest first (ADR-021).
+export interface ActivityQuery {
+  organizationId: string;
+  // All categories when absent.
+  categories?: ActivityCategory[];
+  // Entries older than this one (its id), for the next page.
+  before?: string;
+  limit: number;
+}
+
+export interface OrganizationActivityRepository {
+  list(query: ActivityQuery): Promise<ActivityEntry[]>;
+}
+
+export interface ActivityPage {
+  items: ActivityEntry[];
+  nextCursor: string | null;
 }

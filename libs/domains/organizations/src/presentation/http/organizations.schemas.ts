@@ -1,10 +1,13 @@
 import { toOpenApiSchema } from '@pilo/http';
 import {
+  ACTIVITY_LIST_LIMITS,
   COMMERCE_STATUSES,
   ORGANIZATION_LIST_LIMITS,
 } from '../../application/organizations.constants.js';
 import { z } from 'zod';
 import {
+  ACTIVITY_CATEGORIES,
+  ACTIVITY_TYPES,
   ACCESS_REQUEST_MESSAGE_MAX_LENGTH,
   ACCESS_REQUEST_STATUSES,
   BUILT_IN_ROLE_KEYS,
@@ -19,6 +22,8 @@ import {
 } from '../../domain/organizations.constants.js';
 import {
   ACCESS_REQUEST_ID_EXAMPLE,
+  ACTIVITY_CATEGORY_LIST_PATTERN,
+  ACTIVITY_ID_EXAMPLE,
   ACCESS_REQUEST_URL_TEMPLATE_EXAMPLE,
   ACCOUNT_ID_EXAMPLE,
   INVITATION_ID_EXAMPLE,
@@ -31,7 +36,7 @@ import {
   PERMISSION_PATTERN,
   ROLE_ID_EXAMPLE,
 } from './organizations.constants.js';
-import { isOrganizationId } from './organizations.ids.js';
+import { isActivityId, isOrganizationId } from './organizations.ids.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
@@ -386,6 +391,70 @@ export const accessRequestListResponseSchema = z.object({
 
 export const acceptAccessRequestSchema = changeMemberRoleSchema;
 
+// The distinct categories of a `categories` value; unknown names are refused.
+function parseCategories(value: string, context: z.RefinementCtx) {
+  const names = [...new Set(value.split(','))];
+  const unknown = names.filter(
+    (name) => !(ACTIVITY_CATEGORIES as readonly string[]).includes(name),
+  );
+  if (unknown.length > 0) {
+    context.addIssue({
+      code: 'custom',
+      message: `Unknown categories: ${unknown.join(', ')}. Expected: ${ACTIVITY_CATEGORIES.join(', ')}.`,
+    });
+    return z.NEVER;
+  }
+  return names as (typeof ACTIVITY_CATEGORIES)[number][];
+}
+
+export const activityQuerySchema = z.strictObject({
+  categories: z
+    .string()
+    .regex(ACTIVITY_CATEGORY_LIST_PATTERN, 'Expected category names separated by commas.')
+    .transform(parseCategories)
+    .optional()
+    .meta({
+      description: `Categories to keep, separated by commas, among ${ACTIVITY_CATEGORIES.join(', ')}. All when absent.`,
+      example: 'sales',
+    }),
+  cursor: z
+    .string()
+    .refine(isActivityId, 'Expected an activity id.')
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(ACTIVITY_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${ACTIVITY_LIST_LIMITS.default}.` }),
+});
+
+export const activityResponseSchema = z.object({
+  id: z.string().meta({ example: ACTIVITY_ID_EXAMPLE }),
+  category: z.enum(ACTIVITY_CATEGORIES),
+  type: z.enum(ACTIVITY_TYPES).meta({
+    description:
+      'What happened. Sales types are the outbound events of the same name, with the same `data`.',
+  }),
+  occurredAt: z.iso.datetime(),
+  data: z.record(z.string(), z.unknown()).meta({
+    description:
+      'Ids and the few fields describing the change, never personal data beyond ids (ADR-021). Its fields depend on `type`.',
+  }),
+});
+
+export const activityListResponseSchema = z.object({
+  items: z.array(activityResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+});
+
 export const ORGANIZATION_NAME_OPENAPI = toOpenApiSchema(organizationNameBodySchema, 'input');
 export const CREATE_ORGANIZATION_OPENAPI = toOpenApiSchema(createOrganizationSchema, 'input');
 export const ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(organizationResponseSchema);
@@ -422,3 +491,4 @@ export const ACCESS_REQUEST_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   accessRequestListResponseSchema,
 );
 export const ACCEPT_ACCESS_REQUEST_OPENAPI = toOpenApiSchema(acceptAccessRequestSchema, 'input');
+export const ACTIVITY_LIST_RESPONSE_OPENAPI = toOpenApiSchema(activityListResponseSchema);

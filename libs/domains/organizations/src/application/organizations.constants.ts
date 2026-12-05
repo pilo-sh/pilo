@@ -7,6 +7,7 @@ export const ROLE_REPOSITORY = Symbol('ROLE_REPOSITORY');
 export const ORGANIZATION_SETTINGS_REPOSITORY = Symbol('ORGANIZATION_SETTINGS_REPOSITORY');
 export const INVITATION_REPOSITORY = Symbol('INVITATION_REPOSITORY');
 export const ACCESS_REQUEST_REPOSITORY = Symbol('ACCESS_REQUEST_REPOSITORY');
+export const ORGANIZATION_ACTIVITY_REPOSITORY = Symbol('ORGANIZATION_ACTIVITY_REPOSITORY');
 export const TOKEN_GENERATOR = Symbol('TOKEN_GENERATOR');
 
 // Ports implemented by apps/api with the identity domain (docs/ARCHITECTURE.md → Dependency rules).
@@ -25,6 +26,7 @@ export const ACCOUNT_RELEASE_BLOCKERS = ['OWNS_ORGANIZATIONS', 'HAS_ACTIVE_SUBSC
 
 // The admin's list of organizations.
 export const ORGANIZATION_LIST_LIMITS = { default: 50, max: 100 } as const;
+export const ACTIVITY_LIST_LIMITS = { default: 50, max: 100 } as const;
 
 const ONE_HOUR_IN_SECONDS = 3600;
 

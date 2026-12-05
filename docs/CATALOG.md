@@ -248,6 +248,13 @@ Dans `GET /v1/admin/organizations/{id}/commerce` (#215), chaque abonnement porte
 - `membersByRole` : les rôles tenus par au moins un membre, rôles intégrés d'abord ;
 - `revenue` : l'encaissé depuis le début par devise, avec le nombre de paiements, tiré du journal des revenus. Les remboursements au prestataire n'y sont pas déduits.
 
+**Activité d'un client** (#220, ADR-021) : `GET /v1/admin/organizations/{id}/activity?categories=sales&cursor=…&limit=…` renvoie ce qui est arrivé à l'organisation, du plus récent au plus ancien.
+- Chaque entrée porte `id`, `category`, `type`, `occurredAt` et `data`.
+- La catégorie `sales` reprend les événements sortants d'abonnement et d'achat (ADR-018), avec le même `type` et les mêmes `data`. Le checkout expiré n'y figure pas.
+- Une entrée est écrite dans la transaction du changement qu'elle rapporte : un changement annulé ne laisse rien, et un changement validé a toujours son entrée.
+- Toutes les catégories sont toujours enregistrées ; `categories` (séparées par des virgules) choisit ce qu'on lit.
+- Les entrées ne portent que des identifiants : la console résout les noms par l'API.
+
 - La liste Ventes (`GET /v1/admin/sales/subscriptions`) montre chaque abonnement de l'instance, du plus récent au plus ancien, avec un statut exclusif : `ended` (y compris un abonnement résilié dont la fin est passée, avant que son renouvellement paresseux ne l'enregistre), `past_due` (renouvellement payé en échec, en période de grâce : lu dans billing), `ending` (résilié à la fin de sa période), `trialing` (dans son essai gratuit, jusqu'à `trialEndsAt`, #240), `active`. Elle donne les comptes par statut pour le même produit et la même recherche, et la prochaine échéance d'un abonnement actif telle que son renouvellement paresseux la verrait. Les montants (MRR, attrition) viennent avec les analytics (#181).
 - La liste Ventes des achats (`GET /v1/admin/sales/purchases`) montre chaque achat, du plus récent au plus ancien, `completed` ou `refunded`, avec les comptes par statut et les achats des 30 derniers jours pour le même produit et la même recherche. Chaque achat dit sa gestion : `BILLING` quand il a été payé chez le prestataire (il porte son checkout en référence, son argent se rembourse chez le prestataire), `AUTONOMOUS` quand la console ou l'API l'a attribué (remboursé par `POST /v1/admin/purchases/{id}/refund`).
 - **Dates** (#217) : les trois listes Ventes (abonnements, achats, checkouts) prennent `from` et `to`, un jour UTC (`2026-11-01`, son minuit) ou un instant avec son décalage. Elles gardent ce qui a été créé dans `[from, to)` ; `from` doit précéder `to` (sinon `400`). Comme le produit et la recherche, ces dates restreignent aussi les comptes par statut.

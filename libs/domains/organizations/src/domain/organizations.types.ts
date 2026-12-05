@@ -1,4 +1,6 @@
 import type {
+  ACTIVITY_CATEGORIES,
+  ACTIVITY_TYPES_BY_CATEGORY,
   ACCESS_REQUEST_STATUSES,
   BUILT_IN_ROLE_KEYS,
   INVITATION_STATUSES,
@@ -114,4 +116,25 @@ export interface AccessRequestState {
   decidedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
+export type ActivityType = (typeof ACTIVITY_TYPES_BY_CATEGORY)[ActivityCategory][number];
+
+// One thing that happened to an organization (ADR-021): ids and the few fields describing the
+// change, never personal data beyond ids.
+export interface ActivityEntry {
+  id: string;
+  organizationId: string;
+  category: ActivityCategory;
+  type: ActivityType;
+  data: Record<string, unknown>;
+  occurredAt: Date;
+}
+
+// An event another domain reports, as it gives it.
+export interface ReportedEvent {
+  type: string;
+  data: Record<string, unknown>;
+  occurredAt: Date;
 }

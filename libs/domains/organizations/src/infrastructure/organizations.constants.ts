@@ -22,6 +22,9 @@ export const ORGANIZATIONS_CONSTRAINTS = {
   uniquePendingAccessRequest: 'organization_access_requests_pending_account_unique',
   accessRequestAccountIndex: 'organization_access_requests_account_idx',
   accessRequestStatusCheck: 'organization_access_requests_status_check',
+  activityOrganizationIndex: 'organization_activity_organization_idx',
+  activityOrganizationForeignKey: 'organization_activity_organization_fk',
+  activityCategoryCheck: 'organization_activity_category_check',
 } as const;
 
 export const ORGANIZATION_SETTINGS_ROW_ID = 1;
@@ -32,6 +35,7 @@ export const ORGANIZATIONS_POLICIES = {
   memberships: 'organization_memberships_tenant_isolation',
   invitations: 'organization_invitations_tenant_isolation',
   accessRequests: 'organization_access_requests_tenant_isolation',
+  activity: 'organization_activity_tenant_isolation',
 } as const;
 
 // Same names as TENANT_SETTINGS of @pilo/database (set by withTenantContext):

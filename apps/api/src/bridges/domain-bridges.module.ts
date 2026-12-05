@@ -52,6 +52,7 @@ import {
   ORGANIZATION_COMMERCE_DIRECTORY,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
+  PostgresOrganizationActivityRecorder,
   PROJECT_ROLE_MEMBERS,
   ReleaseAccount,
 } from '@pilo/organizations';
@@ -101,11 +102,13 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 @Module({
   imports: [NotificationsModule, ApiKeysModule, DataModule],
   providers: [
-    { provide: PostgresWebhookOutbox, useFactory: () => new PostgresWebhookOutbox() },
     {
       provide: WebhooksDomainEvents,
-      useFactory: (outbox: PostgresWebhookOutbox) => new WebhooksDomainEvents(outbox),
-      inject: [PostgresWebhookOutbox],
+      useFactory: () =>
+        new WebhooksDomainEvents(
+          new PostgresWebhookOutbox(),
+          new PostgresOrganizationActivityRecorder(),
+        ),
     },
     { provide: CATALOG_EVENT_WRITER, useExisting: WebhooksDomainEvents },
     { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },

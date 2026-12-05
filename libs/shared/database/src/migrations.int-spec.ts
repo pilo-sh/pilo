@@ -76,6 +76,7 @@ describe('runMigrations', () => {
       'instance_identity',
       'oauth_providers',
       'organization_access_requests',
+      'organization_activity',
       'organization_invitations',
       'organization_memberships',
       'organization_settings',

@@ -25,7 +25,9 @@ import { DeleteRole } from '../../application/delete-role.js';
 import { GetAdminOrganization } from '../../application/get-admin-organization.js';
 import { ListAccountOrganizations } from '../../application/list-account-organizations.js';
 import { GetOrganizationSettings } from '../../application/get-organization-settings.js';
+import { ListOrganizationActivity } from '../../application/list-organization-activity.js';
 import { ListOrganizations } from '../../application/list-organizations.js';
+import { ACTIVITY_LIST_LIMITS } from '../../application/organizations.constants.js';
 import { ListPermissions } from '../../application/list-permissions.js';
 import { ListAdminRoles } from '../../application/list-admin-roles.js';
 import { UpdateOrganizationSettings } from '../../application/update-organization-settings.js';
@@ -39,6 +41,7 @@ import { assertOrganizationId, isRoleId } from './organizations.ids.js';
 import {
   roleNotFound,
   toAccountOrganizationsResponse,
+  toActivityListResponse,
   toAdminOrganizationDetailResponse,
   toAdminOrganizationListResponse,
   toOrganizationSettingsResponse,
@@ -49,8 +52,10 @@ import {
 } from './organizations.mapper.js';
 import {
   ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI,
+  ACTIVITY_LIST_RESPONSE_OPENAPI,
   ADMIN_ORGANIZATION_DETAIL_RESPONSE_OPENAPI,
   ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI,
+  activityQuerySchema,
   adminOrganizationListQuerySchema,
   CREATE_ROLE_OPENAPI,
   createRoleSchema,
@@ -67,6 +72,8 @@ import {
 import type {
   AccountOrganizationsResponse,
   AdminOrganizationDetailResponse,
+  ActivityListResponse,
+  ActivityQueryParams,
   AdminOrganizationListQuery,
   AdminOrganizationListResponse,
   CreateRoleBody,
@@ -96,6 +103,7 @@ export class OrganizationsAdminController {
     @Inject(UpdateOrganizationSettings)
     private readonly updateSettings: UpdateOrganizationSettings,
     @Inject(ListOrganizations) private readonly listOrganizations: ListOrganizations,
+    @Inject(ListOrganizationActivity) private readonly listActivity: ListOrganizationActivity,
   ) {}
 
   @Get('organizations')
@@ -247,6 +255,36 @@ export class OrganizationsAdminController {
     assertOrganizationId(id);
     try {
       return toAdminOrganizationDetailResponse(await this.getOrganization.execute(id));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Get('organizations/:id/activity')
+  @AdminScope(ADMIN_AREAS.organizations.read)
+  @ApiOperation({
+    summary: 'What happened to an organization, newest first',
+    description:
+      'Every category is always recorded; `categories` keeps some of them (ADR-021). Entries hold ids, never personal data: resolve names through the API.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(activityQuerySchema)
+  @ApiResponse({ status: 200, schema: ACTIVITY_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404)
+  async activity(
+    @Param('id') id: string,
+    @Query(new ZodValidationPipe(activityQuerySchema)) query: ActivityQueryParams,
+  ): Promise<ActivityListResponse> {
+    assertOrganizationId(id);
+    try {
+      return toActivityListResponse(
+        await this.listActivity.execute({
+          organizationId: id,
+          categories: query.categories,
+          before: query.cursor,
+          limit: query.limit ?? ACTIVITY_LIST_LIMITS.default,
+        }),
+      );
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

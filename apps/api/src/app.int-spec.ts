@@ -25,6 +25,7 @@ import {
   RecordBillingPurchase,
   StartBillingSubscription,
 } from '@pilo/catalog';
+import { PostgresOrganizationActivityRecorder } from '@pilo/organizations';
 import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import { DatabaseModule } from '@pilo/database';
 import { AesGcmSecretCipher, EncryptionModule } from '@pilo/encryption';
@@ -3053,6 +3054,47 @@ describe('Platform API', () => {
         },
       ]);
 
+      // The same events are the activity of their organization, newest first (ADR-021).
+      const activity = (organizationId: string, query: Record<string, string> = {}) =>
+        http().get(`/v1/admin/organizations/${organizationId}/activity`).query(query).set(admin);
+      const bobActivity = (await activity(y.organizationId).expect(200)).body;
+      expect(bobActivity.items).toEqual([
+        {
+          id: expect.stringMatching(/^act_/),
+          category: 'sales',
+          type: 'subscription.canceled',
+          occurredAt: expect.any(String),
+          data: expect.objectContaining({ subscriptionId: ending.id, status: 'canceled' }),
+        },
+        expect.objectContaining({
+          type: 'subscription.started',
+          data: expect.objectContaining({ organizationId: y.organizationId }),
+        }),
+      ]);
+      expect(bobActivity.pageInfo).toEqual({ nextCursor: null });
+      const firstPage = (await activity(y.organizationId, { limit: '1' }).expect(200)).body;
+      expect(firstPage.items.map((item: { type: string }) => item.type)).toEqual([
+        'subscription.canceled',
+      ]);
+      const nextPage = (
+        await activity(y.organizationId, {
+          limit: '1',
+          cursor: firstPage.pageInfo.nextCursor,
+          categories: 'sales',
+        }).expect(200)
+      ).body;
+      expect(nextPage.items.map((item: { type: string }) => item.type)).toEqual([
+        'subscription.started',
+      ]);
+      expect(nextPage.pageInfo).toEqual({ nextCursor: null });
+      expect(
+        (await activity(x.organizationId).expect(200)).body.items.map(
+          (item: { type: string }) => item.type,
+        ),
+      ).toEqual(['subscription.started']);
+      await activity(y.organizationId, { categories: 'sales,unknown' }).expect(400);
+      await activity('org_01jbz3k6w0q8m2v4t6y8a0c2e4').expect(404);
+
       const all = await sales();
       expect(all.counts).toEqual({
         trialing: 0,
@@ -5030,11 +5072,13 @@ describe('Platform API', () => {
             useFactory: (findPrice: FindPrice) => new CatalogBillingPrices(findPrice),
             inject: [FindPrice],
           },
-          { provide: PostgresWebhookOutbox, useFactory: () => new PostgresWebhookOutbox() },
           {
             provide: WebhooksDomainEvents,
-            useFactory: (outbox: PostgresWebhookOutbox) => new WebhooksDomainEvents(outbox),
-            inject: [PostgresWebhookOutbox],
+            useFactory: () =>
+              new WebhooksDomainEvents(
+                new PostgresWebhookOutbox(),
+                new PostgresOrganizationActivityRecorder(),
+              ),
           },
           { provide: CATALOG_EVENT_WRITER, useExisting: WebhooksDomainEvents },
           { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },
