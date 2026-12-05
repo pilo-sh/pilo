@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
+import type { ValueDifference } from '@/lib/api.types';
+import { formatMoney } from '@/lib/format';
 import { PRICE_MATCH_FIELDS, PRICE_MISMATCH } from './payments.constants';
 import { isExternalPriceId } from './payments.helpers';
 import { useLinkPrice } from './payments.queries';
@@ -10,7 +12,7 @@ import type { PriceRow } from './payments.types';
 // refuses a provider price that says something else than the catalog price, and the row says on
 // what; any other failure is the page's.
 export function usePriceLinkEditor() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const link = useLinkPrice();
   const [row, setRow] = useState<PriceRow>();
   const [value, setValue] = useState('');
@@ -41,10 +43,32 @@ export function usePriceLinkEditor() {
         onSuccess: () => setRow(undefined),
         onError: (error) => {
           if (error instanceof ApiError && error.code === PRICE_MISMATCH) {
-            const fields = PRICE_MATCH_FIELDS.filter((field) => error.fields.includes(field)).map(
-              (field) => t(`payments.prices.fields.${field}`),
+            // « intervalle : Mois au catalogue, Ans chez le prestataire », else the fields alone.
+            const shown = (field: string, one: ValueDifference['catalog']): string => {
+              if (one === null) return '—';
+              if (field === 'amount' && typeof one === 'number')
+                return formatMoney(locale, one, row.price.currency);
+              if (field === 'interval') return t(`priceNew.intervals.${String(one)}`);
+              if (field === 'type') return t(`priceNew.types.${String(one)}`);
+              if (field === 'active')
+                return t(one ? 'payments.prices.activeYes' : 'payments.prices.activeNo');
+              return String(one);
+            };
+            const differences = (error.differences ?? []).filter((one) =>
+              PRICE_MATCH_FIELDS.includes(one.field),
             );
-            setProblem(t('payments.prices.mismatch', { fields: fields.join(', ') }));
+            const fields = differences.length
+              ? differences.map((one) =>
+                  t('payments.prices.difference', {
+                    field: t(`payments.prices.fields.${one.field}`),
+                    catalog: shown(one.field, one.catalog),
+                    provider: shown(one.field, one.provider),
+                  }),
+                )
+              : PRICE_MATCH_FIELDS.filter((field) => error.fields.includes(field)).map((field) =>
+                  t(`payments.prices.fields.${field}`),
+                );
+            setProblem(t('payments.prices.mismatch', { fields: fields.join(' ; ') }));
           }
         },
       },
