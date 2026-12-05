@@ -49,6 +49,7 @@ GET   /v1/admin/catalog/products · GET/PATCH /v1/admin/catalog/products/{key}  
 POST  /v1/admin/catalog/products/{key}/revisions          { entitlements, allocations }  → révision n, courante
 POST  /v1/admin/catalog/products/{key}/revisions/{n}/migrate
       { fromRevisions: [1], effective: "IMMEDIATE" | "NEXT_PERIOD" }
+GET   /v1/admin/catalog/products/{key}/customers           qui détient le produit, par révision et par prix
 DELETE /v1/admin/catalog/products/{key}                   (si jamais vendu)
 ```
 
@@ -56,6 +57,7 @@ DELETE /v1/admin/catalog/products/{key}                   (si jamais vendu)
 - Les droits et allocations vivent dans une **révision immuable**. Les modifier crée une nouvelle révision, courante pour les **nouveaux** abonnements et achats.
 - Les abonnements et achats existants **gardent leur révision** : une modification du catalogue ne change jamais rétroactivement les droits des clients.
 - Faire passer des clients existants à une nouvelle révision est une **migration explicite** (`migrate`), immédiate ou à la prochaine période, avec les mêmes règles que les transitions (§ 10 : différentiel d'allocation, pas de crédits fabriqués).
+- **Qui détient le produit** (#218) : `GET …/customers` compte, toutes organisations confondues, les abonnements vivants (non terminés) et les achats `completed`. Il les donne par prix (abonnés, achats, quantités cumulées), et par révision (abonnements, achats, organisations distinctes, abonnements déjà programmés vers elle par une migration `NEXT_PERIOD` ou un changement de plan). Chaque révision et chaque prix du produit y figure, détenu ou non : c'est ce qu'on regarde avant de migrer ou de retirer un prix.
 - Un produit vendu (y compris par un changement programmé) ne peut pas être supprimé ni changer de groupe, seulement être désactivé.
 - Le prix d'un bundle est une décision commerciale : Platform ne le calcule jamais à partir de ses composants.
 - Une prestation peut n'avoir ni droit, ni allocation, ni usage. Platform n'en gère pas l'exécution (planification, intervenant, rendez-vous).

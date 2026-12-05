@@ -376,6 +376,84 @@ describe('catalog persistence', () => {
     expect((await restrictedPool.query('select id from purchases')).rows).toEqual([]);
   });
 
+  it('counts who holds a product, by revision and price, across organizations (#218)', async () => {
+    const { product, revision, price } = await proPlan();
+    const subscribe = (organizationId: string, quantity: number) =>
+      store.forOrganization(organizationId, (commerce) =>
+        engine.start(commerce, engine.reader(commerce), {
+          organizationId,
+          revision,
+          price,
+          quantity,
+          now,
+        }),
+      );
+    const ids: Record<string, string> = {};
+    for (const [organizationId, quantity] of [
+      ['org_a', 1],
+      ['org_b', 2],
+      ['org_c', 1],
+      ['org_d', 1],
+    ] as const) {
+      ids[organizationId] = (await subscribe(organizationId, quantity)).id;
+    }
+    // org_c ended, org_d is past its end before its lazy renewal: neither holds it any more.
+    await admin.pool.query(
+      `update subscriptions set status = 'ended', ends_at = $1 where id = $2`,
+      [now, ids.org_c],
+    );
+    await admin.pool.query(
+      `update subscriptions set status = 'canceled', ends_at = $1 where id = $2`,
+      [now, ids.org_d],
+    );
+    // org_b is scheduled to move to a revision 2.
+    await admin.pool.query(`update subscriptions set pending_change = $1 where id = $2`, [
+      JSON.stringify({
+        productId: product.id,
+        revisionId: 'prv_pro_2',
+        priceId: price.id,
+        quantity: 2,
+        effectiveAt: now.toISOString(),
+      }),
+      ids.org_b,
+    ]);
+    // org_a also bought it once; org_e's purchase was refunded.
+    for (const [organizationId, refunded] of [
+      ['org_a', false],
+      ['org_e', true],
+    ] as const) {
+      const purchase = Purchase.complete({
+        id: generateId('pur'),
+        organizationId,
+        productId: product.id,
+        revisionId: revision.id,
+        priceId: price.id,
+        quantity: 1,
+        reference: null,
+        now,
+      });
+      if (refunded) {
+        purchase.refund(now);
+      }
+      await store.forOrganization(organizationId, (commerce) => commerce.insertPurchase(purchase));
+    }
+
+    const counts = await store.productCustomerCounts(product.id, now);
+    expect(counts.holdings.toSorted((a, b) => a.kind.localeCompare(b.kind))).toEqual([
+      { kind: 'purchase', revisionId: revision.id, priceId: price.id, count: 1, quantity: 1 },
+      { kind: 'subscription', revisionId: revision.id, priceId: price.id, count: 2, quantity: 3 },
+    ]);
+    expect(counts.organizationsByRevision).toEqual([{ revisionId: revision.id, organizations: 2 }]);
+    expect(counts.scheduledByRevision).toEqual([{ revisionId: 'prv_pro_2', subscriptions: 1 }]);
+    expect(counts.organizations).toBe(2);
+    await expect(store.productCustomerCounts('prd_other', now)).resolves.toEqual({
+      holdings: [],
+      organizationsByRevision: [],
+      scheduledByRevision: [],
+      organizations: 0,
+    });
+  });
+
   it('renews allocations once, even under concurrent reads', async () => {
     const { revision, price } = await proPlan();
     await store.forOrganization('org_a', (commerce) =>

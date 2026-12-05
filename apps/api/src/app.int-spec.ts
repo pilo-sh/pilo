@@ -3243,6 +3243,38 @@ describe('Platform API', () => {
         (item: { product: { key: string } }) => item.product.key === 'PRO',
       );
       expect(scheduled).toMatchObject({ revision: 1, pendingChange: { revision: 2 } });
+      // Who holds PRO (#218): org X on revision 1 at the monthly price, moving to revision 2.
+      const holders = await http()
+        .get('/v1/admin/catalog/products/PRO/customers')
+        .set(admin)
+        .expect(200);
+      expect(holders.body).toEqual({
+        product: 'PRO',
+        organizations: 1,
+        revisions: [
+          {
+            revision: 1,
+            current: false,
+            subscriptions: 1,
+            purchases: 0,
+            organizations: 1,
+            scheduledSubscriptions: 0,
+          },
+          {
+            revision: 2,
+            current: true,
+            subscriptions: 0,
+            purchases: 0,
+            organizations: 0,
+            scheduledSubscriptions: 1,
+          },
+        ],
+        prices: expect.arrayContaining([
+          { priceId: monthly.id, subscriptions: 1, purchases: 0, quantity: 1 },
+        ]),
+      });
+      await http().get('/v1/admin/catalog/products/NOPE/customers').set(admin).expect(404);
+      await http().get('/v1/admin/catalog/products/PRO/customers').set(x.owner.as()).expect(401);
       // Travel one month and a day: the whole subscription moves back in time.
       await pool.query(
         `update subscriptions

@@ -12,6 +12,7 @@ import type {
   AdminCommerceView,
   OrganizationCatalogView,
   PriceView,
+  ProductCustomersView,
   PurchaseView,
   SubscriptionDiscount,
   SubscriptionView,
@@ -70,6 +71,7 @@ import type {
   CommerceResponse,
   EntitlementsResponse,
   MigrationResponse,
+  ProductCustomersResponse,
   ProductResponse,
   PriceResponse,
   PurchaseResponse,
@@ -161,6 +163,20 @@ export function toProductResponse(view: ProductView): ProductResponse {
     prices: view.prices.map(toPriceResponse),
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toProductCustomersResponse(view: ProductCustomersView): ProductCustomersResponse {
+  const { key, currentRevision } = view.product.toState();
+  return {
+    product: key,
+    organizations: view.organizations,
+    revisions: view.revisions.map(({ revision, ...counts }) => ({
+      revision: revision.number,
+      current: revision.number === currentRevision,
+      ...counts,
+    })),
+    prices: view.prices.map(({ price, ...counts }) => ({ priceId: price.id, ...counts })),
   };
 }
 
