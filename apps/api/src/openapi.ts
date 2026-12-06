@@ -28,9 +28,9 @@ function sortParameters(document: OpenAPIObject): OpenAPIObject {
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setOpenAPIVersion(OPENAPI_VERSION)
-    .setTitle('Platform API')
+    .setTitle('Pilo API')
     .setDescription(
-      "API of a Platform instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists; other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
+      "API of a Pilo instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists; other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
     )
     .setVersion(API_VERSION)
     .addBearerAuth(
