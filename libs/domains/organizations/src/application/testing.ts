@@ -35,6 +35,7 @@ import type {
   TokenGenerator,
   LockedMemberships,
   MemberAccess,
+  MemberPageCriteria,
   MembershipRepository,
   OrganizationCommerce,
   OrganizationListCriteria,
@@ -122,6 +123,18 @@ export class InMemoryMemberships implements MembershipRepository {
   async list(organizationId: string) {
     return [...this.rows.values()]
       .filter((row) => row.organizationId === organizationId)
+      .map((row) => Membership.restore(row));
+  }
+
+  async page(organizationId: string, criteria: MemberPageCriteria) {
+    return [...this.rows.values()]
+      .filter(
+        (row) =>
+          row.organizationId === organizationId &&
+          (criteria.after === undefined || row.id > criteria.after),
+      )
+      .toSorted((a, b) => (a.id < b.id ? -1 : 1))
+      .slice(0, criteria.limit)
       .map((row) => Membership.restore(row));
   }
 

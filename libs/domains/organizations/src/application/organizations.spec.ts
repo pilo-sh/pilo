@@ -33,6 +33,7 @@ import { ListAdminRoles } from './list-admin-roles.js';
 import { ListMembers } from './list-members.js';
 import { ListMyOrganizations } from './list-my-organizations.js';
 import { GetAdminOrganization } from './get-admin-organization.js';
+import { ListAdminMembers } from './list-admin-members.js';
 import { ListOrganizationActivity } from './list-organization-activity.js';
 import { ListOrganizations } from './list-organizations.js';
 import { OrganizationAccess } from './organization-access.js';
@@ -616,6 +617,41 @@ describe('ListOrganizationActivity', () => {
     const list = new ListOrganizationActivity(context.listAll, new InMemoryActivity());
     await expect(
       list.execute({ organizationId: generateId(ORGANIZATION_ID_PREFIX, now.getTime()), limit: 5 }),
+    ).rejects.toBeInstanceOf(OrganizationNotFoundError);
+  });
+});
+
+describe('ListAdminMembers', () => {
+  it('pages the members of one organization, oldest first, with their e-mail', async () => {
+    const context = setup();
+    const { organizationId, adaMembershipId } = await withTeam(context);
+    // A member whose account is gone keeps its row, without an e-mail.
+    context.memberships.rows.set('mem_zed', {
+      ...context.memberships.rows.get('mem_bob')!,
+      id: 'mem_zed',
+      accountId: 'usr_gone',
+    });
+    const list = new ListAdminMembers(context.organizations, context.memberships, context.people);
+
+    const first = await list.execute(organizationId, { limit: 2 });
+    expect(first.items.map((item) => [item.membership.id, item.email])).toEqual([
+      [adaMembershipId, 'usr_ada@example.com'],
+      ['mem_bob', 'usr_bob@example.com'],
+    ]);
+    expect(first.nextCursor).toBe('mem_bob');
+
+    const second = await list.execute(organizationId, { limit: 2, after: 'mem_bob' });
+    expect(second.items.map((item) => [item.membership.id, item.email])).toEqual([
+      ['mem_zed', null],
+    ]);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('does not find an unknown organization', async () => {
+    const context = setup();
+    const list = new ListAdminMembers(context.organizations, context.memberships, context.people);
+    await expect(
+      list.execute(generateId(ORGANIZATION_ID_PREFIX, now.getTime()), { limit: 5 }),
     ).rejects.toBeInstanceOf(OrganizationNotFoundError);
   });
 });

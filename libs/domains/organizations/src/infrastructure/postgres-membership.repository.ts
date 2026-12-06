@@ -1,7 +1,8 @@
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, gt } from 'drizzle-orm';
 import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
 import type {
   LockedMemberships,
+  MemberPageCriteria,
   MembershipRepository,
 } from '../application/organizations.types.js';
 import type { Membership } from '../domain/membership.js';
@@ -22,6 +23,25 @@ export class PostgresMembershipRepository implements MembershipRepository {
         .from(organizationMemberships)
         .where(eq(organizationMemberships.organizationId, organizationId))
         .orderBy(asc(organizationMemberships.createdAt), asc(organizationMemberships.id));
+      return rows.map(toMembership);
+    });
+  }
+
+  page(organizationId: string, criteria: MemberPageCriteria): Promise<Membership[]> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, organizationId),
+            criteria.after === undefined
+              ? undefined
+              : gt(organizationMemberships.id, criteria.after),
+          ),
+        )
+        .orderBy(asc(organizationMemberships.id))
+        .limit(criteria.limit);
       return rows.map(toMembership);
     });
   }

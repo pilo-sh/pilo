@@ -3,6 +3,8 @@ import type {
   acceptAccessRequestSchema,
   activityListResponseSchema,
   activityQuerySchema,
+  adminMemberListResponseSchema,
+  adminMemberQuerySchema,
   adminOrganizationListQuerySchema,
   accountOrganizationsResponseSchema,
   adminOrganizationDetailResponseSchema,
@@ -62,3 +64,5 @@ export type AdminOrganizationDetailResponse = z.infer<typeof adminOrganizationDe
 export type AccountOrganizationsResponse = z.infer<typeof accountOrganizationsResponseSchema>;
 export type ActivityQueryParams = z.output<typeof activityQuerySchema>;
 export type ActivityListResponse = z.infer<typeof activityListResponseSchema>;
+export type AdminMemberQueryParams = z.output<typeof adminMemberQuerySchema>;
+export type AdminMemberListResponse = z.infer<typeof adminMemberListResponseSchema>;

@@ -25,6 +25,7 @@ import { ListOrganizationRoles } from './application/list-organization-roles.js'
 import { ListOrganizations } from './application/list-organizations.js';
 import { GetAdminOrganization } from './application/get-admin-organization.js';
 import { ListOrganizationActivity } from './application/list-organization-activity.js';
+import { ListAdminMembers } from './application/list-admin-members.js';
 import { ListAccountOrganizations } from './application/list-account-organizations.js';
 import { ReleaseAccount } from './application/release-account.js';
 import { ListAdminRoles } from './application/list-admin-roles.js';
@@ -412,6 +413,15 @@ import { OrganizationsController } from './presentation/http/organizations.contr
       useFactory: (organizations: ListOrganizations, activity: OrganizationActivityRepository) =>
         new ListOrganizationActivity(organizations, activity),
       inject: [ListOrganizations, ORGANIZATION_ACTIVITY_REPOSITORY],
+    },
+    {
+      provide: ListAdminMembers,
+      useFactory: (
+        organizations: OrganizationRepository,
+        memberships: MembershipRepository,
+        accounts: AccountDirectory,
+      ) => new ListAdminMembers(organizations, memberships, accounts),
+      inject: [ORGANIZATION_REPOSITORY, MEMBERSHIP_REPOSITORY, ACCOUNT_DIRECTORY],
     },
     {
       provide: GetAdminOrganization,

@@ -25,9 +25,13 @@ import { DeleteRole } from '../../application/delete-role.js';
 import { GetAdminOrganization } from '../../application/get-admin-organization.js';
 import { ListAccountOrganizations } from '../../application/list-account-organizations.js';
 import { GetOrganizationSettings } from '../../application/get-organization-settings.js';
+import { ListAdminMembers } from '../../application/list-admin-members.js';
 import { ListOrganizationActivity } from '../../application/list-organization-activity.js';
 import { ListOrganizations } from '../../application/list-organizations.js';
-import { ACTIVITY_LIST_LIMITS } from '../../application/organizations.constants.js';
+import {
+  ACTIVITY_LIST_LIMITS,
+  MEMBER_LIST_LIMITS,
+} from '../../application/organizations.constants.js';
 import { ListPermissions } from '../../application/list-permissions.js';
 import { ListAdminRoles } from '../../application/list-admin-roles.js';
 import { UpdateOrganizationSettings } from '../../application/update-organization-settings.js';
@@ -42,6 +46,7 @@ import {
   roleNotFound,
   toAccountOrganizationsResponse,
   toActivityListResponse,
+  toAdminMemberListResponse,
   toAdminOrganizationDetailResponse,
   toAdminOrganizationListResponse,
   toOrganizationSettingsResponse,
@@ -56,6 +61,8 @@ import {
   ADMIN_ORGANIZATION_DETAIL_RESPONSE_OPENAPI,
   ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI,
   activityQuerySchema,
+  adminMemberQuerySchema,
+  ADMIN_MEMBER_LIST_RESPONSE_OPENAPI,
   adminOrganizationListQuerySchema,
   CREATE_ROLE_OPENAPI,
   createRoleSchema,
@@ -74,6 +81,8 @@ import type {
   AdminOrganizationDetailResponse,
   ActivityListResponse,
   ActivityQueryParams,
+  AdminMemberListResponse,
+  AdminMemberQueryParams,
   AdminOrganizationListQuery,
   AdminOrganizationListResponse,
   CreateRoleBody,
@@ -104,6 +113,7 @@ export class OrganizationsAdminController {
     private readonly updateSettings: UpdateOrganizationSettings,
     @Inject(ListOrganizations) private readonly listOrganizations: ListOrganizations,
     @Inject(ListOrganizationActivity) private readonly listActivity: ListOrganizationActivity,
+    @Inject(ListAdminMembers) private readonly listMembers: ListAdminMembers,
   ) {}
 
   @Get('organizations')
@@ -283,6 +293,34 @@ export class OrganizationsAdminController {
           categories: query.categories,
           before: query.cursor,
           limit: query.limit ?? ACTIVITY_LIST_LIMITS.default,
+        }),
+      );
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Get('organizations/:id/members')
+  @AdminScope(ADMIN_AREAS.organizations.read)
+  @ApiOperation({
+    summary: 'The members of an organization, oldest first',
+    description:
+      'Each current member with its account e-mail and role. A removed member is not listed.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(adminMemberQuerySchema)
+  @ApiResponse({ status: 200, schema: ADMIN_MEMBER_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404)
+  async members(
+    @Param('id') id: string,
+    @Query(new ZodValidationPipe(adminMemberQuerySchema)) query: AdminMemberQueryParams,
+  ): Promise<AdminMemberListResponse> {
+    assertOrganizationId(id);
+    try {
+      return toAdminMemberListResponse(
+        await this.listMembers.execute(id, {
+          after: query.cursor,
+          limit: query.limit ?? MEMBER_LIST_LIMITS.default,
         }),
       );
     } catch (error) {
