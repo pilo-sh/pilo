@@ -284,7 +284,8 @@
     "promotionCodeUnsuited": "This code doesn’t suit this price (product not covered, other currency, code expired or used up)."
   },
   "auth": {
-    "rule": "At least 12 characters"
+    "rule": "At least 12 characters",
+    "instance": "Admin console · {host}"
   },
   "admins": {
     "title": "Admins",

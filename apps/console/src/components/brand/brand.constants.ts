@@ -20,3 +20,17 @@ export const WORDMARK_STROKES = [
 // The primary lockup: the symbol at the P's cap height (34 of 48), a 10-unit gap, the wordmark.
 export const LOCKUP_SYMBOL_SCALE = 0.708333;
 export const LOCKUP_WORDMARK_X = 44;
+
+// The step field beside the sign-in form, as the brand book's Authentication screen sets it: 20
+// stepped lines rising once, the ninth in the signal colour with a pulse travelling along it.
+export const AUTH_FIELD = {
+  width: 700,
+  height: 900,
+  lines: 20,
+  gap: 16,
+  y: 820,
+  steps: [{ at: 60, len: 360, dy: -380 }],
+  drift: 10,
+  highlight: 8,
+} as const;
+export const SIGNAL_COLOR = '#ff5f1f';
