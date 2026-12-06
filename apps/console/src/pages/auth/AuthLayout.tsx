@@ -23,12 +23,7 @@ export function AuthLayout({
   return (
     <main className="grid min-h-dvh bg-background lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-10 md:px-16 md:py-10">
-        <div className="flex items-center gap-2.5 self-start">
-          <PiloLockup className="h-5 w-auto text-foreground" />
-          <span className="rounded border border-border px-1.5 font-mono text-[11px] leading-5 text-muted-foreground">
-            {t('shell.name')}
-          </span>
-        </div>
+        <PiloLockup className="h-5 w-auto self-start text-foreground" />
         <section
           className="my-auto flex w-full max-w-90 flex-col gap-8 py-16"
           aria-labelledby="auth-title"

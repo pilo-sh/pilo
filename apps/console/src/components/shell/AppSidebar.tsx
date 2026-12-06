@@ -31,9 +31,6 @@ export function AppSidebar() {
           className="flex items-center gap-2 rounded-lg py-1.5 pr-2 pl-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <PiloLockup className="h-5 w-auto text-foreground" />
-          <span className="rounded border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground">
-            {t('shell.name')}
-          </span>
         </Link>
       </SidebarHeader>
 
