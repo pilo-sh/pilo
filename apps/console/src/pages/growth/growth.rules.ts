@@ -5,6 +5,7 @@ import {
   REFERRAL_CODE_PLACEHOLDER,
   REFERRAL_URL_PROTOCOLS,
   REFERRAL_URL_TEMPLATE_MAX_LENGTH,
+  SIGN_UP_URL_MAX_LENGTH,
 } from './growth.constants';
 import type { EmailsFlush } from './growth.types';
 
@@ -13,6 +14,19 @@ import type { EmailsFlush } from './growth.types';
 // A typed whitelist code, as the API expects it: trimmed, in capitals.
 export function growthCode(typed: string): string {
   return typed.trim().toUpperCase();
+}
+
+// Whether a sign-up address is acceptable: empty (no invitation), or an absolute http(s) address.
+export function signUpUrlValid(address: string): boolean {
+  const value = address.trim();
+  if (!value) return true;
+  if (value.length > SIGN_UP_URL_MAX_LENGTH) return false;
+  try {
+    const url = new URL(value);
+    return REFERRAL_URL_PROTOCOLS.includes(url.protocol) && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
 // Whether a referral link template is acceptable: empty (no link), or an absolute http(s) address

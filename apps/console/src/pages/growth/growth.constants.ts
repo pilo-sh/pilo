@@ -36,6 +36,10 @@ export const REFERRAL_URL_TEMPLATE_MAX_LENGTH = 500;
 export const REFERRAL_URL_PROTOCOLS: readonly string[] = ['https:', 'http:'];
 export const REFERRAL_EXAMPLE = 'https://example.com/join?ref={code}';
 
+// The sign-up page an invitation links to: an absolute http(s) address, up to 500.
+export const SIGN_UP_URL_MAX_LENGTH = 500;
+export const SIGN_UP_EXAMPLE = 'https://app.example.com/sign-up';
+
 // The addresses told of each new contact message: up to 10.
 export const MAX_NOTIFICATION_RECIPIENTS = 10;
 export const NOTIFICATION_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

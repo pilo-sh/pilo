@@ -15,6 +15,8 @@ export interface GrowthCode {
 // The early access form's settings: the link each person on the waitlist shares, holding {code}.
 export interface EarlyAccessSettings {
   referralUrlTemplate: string | null;
+  // Where an invitation sends the person to create their account (#310); null: no invitation.
+  signUpUrl: string | null;
   updatedAt: string | null;
 }
 
@@ -88,4 +90,10 @@ export interface EarlyAccessFilter {
 export interface EarlyAccessRequestPage {
   items: EarlyAccessRequest[];
   pageInfo: { nextCursor: string | null };
+}
+
+// PUT /v1/admin/early-access/settings: the referral link always; the sign-up page left out is kept.
+export interface EarlyAccessSettingsInput {
+  referralUrlTemplate: string | null;
+  signUpUrl?: string | null;
 }

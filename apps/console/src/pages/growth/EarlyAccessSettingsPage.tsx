@@ -12,13 +12,15 @@ import {
   REFERRAL_CODE_PLACEHOLDER,
   REFERRAL_EXAMPLE,
   REFERRAL_URL_TEMPLATE_MAX_LENGTH,
+  SIGN_UP_EXAMPLE,
+  SIGN_UP_URL_MAX_LENGTH,
 } from './growth.constants';
 import {
   useEarlyAccessProfiles,
   useEarlyAccessSettings,
   useSaveEarlyAccessSettings,
 } from './growth.queries';
-import { referralTemplateValid } from './growth.rules';
+import { referralTemplateValid, signUpUrlValid } from './growth.rules';
 import type { EarlyAccessSettings } from './growth.types';
 
 // The early access form's settings, read by every role: the profiles a visitor picks from (added
@@ -52,7 +54,14 @@ export function EarlyAccessSettingsPage() {
             removeDescription: () => t('growthLists.profile.removeDescription'),
           }}
         />
-        <QueryState query={settings}>{(stored) => <ReferralCard stored={stored} />}</QueryState>
+        <QueryState query={settings}>
+          {(stored) => (
+            <>
+              <SignUpCard stored={stored} />
+              <ReferralCard stored={stored} />
+            </>
+          )}
+        </QueryState>
       </div>
     </Page>
   );
@@ -69,7 +78,7 @@ function ReferralCard({ stored }: { stored: EarlyAccessSettings }) {
   const submit = () => {
     const refused = !referralTemplateValid(link);
     setInvalid(refused);
-    if (!refused) save.mutate(value);
+    if (!refused) save.mutate({ referralUrlTemplate: value });
   };
   return (
     <SettingsCard
@@ -104,6 +113,59 @@ function ReferralCard({ stored }: { stored: EarlyAccessSettings }) {
           placeholder={REFERRAL_EXAMPLE}
           spellCheck={false}
           maxLength={REFERRAL_URL_TEMPLATE_MAX_LENGTH}
+          autoComplete="off"
+          disabled={!can}
+          aria-invalid={invalid || undefined}
+        />
+      </FormRow>
+    </SettingsCard>
+  );
+}
+
+// The sign-up page an invitation links to: without it, nobody can be invited.
+function SignUpCard({ stored }: { stored: EarlyAccessSettings }) {
+  const { t } = useI18n();
+  const can = useCan('write');
+  const save = useSaveEarlyAccessSettings();
+  const [address, setAddress] = useState(stored.signUpUrl ?? '');
+  const [invalid, setInvalid] = useState(false);
+  const value = address.trim() || null;
+  const submit = () => {
+    const refused = !signUpUrlValid(address);
+    setInvalid(refused);
+    // The API takes the referral link on every save; the current one is kept.
+    if (!refused)
+      save.mutate({ referralUrlTemplate: stored.referralUrlTemplate, signUpUrl: value });
+  };
+  return (
+    <SettingsCard
+      title={t('earlyAccess.signUp.title')}
+      description={t('earlyAccess.signUp.lead')}
+      dirty={value !== stored.signUpUrl}
+      pending={save.isPending}
+      error={save.error}
+      saved={save.isSuccess}
+      {...(can ? { onSubmit: submit } : {})}
+    >
+      <FormRow
+        id="early-access-sign-up"
+        label={t('earlyAccess.signUp.label')}
+        description={t('earlyAccess.signUp.hint')}
+        error={invalid ? t('earlyAccess.signUp.invalid') : undefined}
+      >
+        <Input
+          id="early-access-sign-up"
+          value={address}
+          onChange={(event) => {
+            setAddress(event.target.value);
+            setInvalid(false);
+          }}
+          type="url"
+          inputMode="url"
+          className="font-mono text-xs"
+          placeholder={SIGN_UP_EXAMPLE}
+          spellCheck={false}
+          maxLength={SIGN_UP_URL_MAX_LENGTH}
           autoComplete="off"
           disabled={!can}
           aria-invalid={invalid || undefined}

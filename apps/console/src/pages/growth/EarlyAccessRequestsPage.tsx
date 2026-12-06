@@ -1,13 +1,15 @@
+import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
 import { Button } from '@shadcnstack/react/components/button';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
 import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from '@shadcnstack/react/components/sheet';
-import { Settings, Sparkles } from 'lucide-react';
+import { CircleCheck, Send, Settings, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -19,9 +21,15 @@ import { Page } from '@/components/patterns/Page';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import type { DataColumn, DetailItem } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
+import { ApiError } from '@/lib/api';
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { useCan } from '@/lib/roles';
 import { EARLY_ACCESS_STATUSES, EARLY_ACCESS_TONES } from './growth.constants';
-import { useEarlyAccessProfiles, useEarlyAccessRequests } from './growth.queries';
+import {
+  useEarlyAccessProfiles,
+  useEarlyAccessRequests,
+  useInviteEarlyAccessRequest,
+} from './growth.queries';
 import type { EarlyAccessFilter, EarlyAccessRequest, EarlyAccessStatus } from './growth.types';
 
 // The early-access waitlist, newest first, filtered by status and profile: each address with its
@@ -31,10 +39,12 @@ import type { EarlyAccessFilter, EarlyAccessRequest, EarlyAccessStatus } from '.
 export function EarlyAccessRequestsPage() {
   const { t, locale } = useI18n();
   const [filter, setFilter] = useState<EarlyAccessFilter>({ status: '', profile: '' });
-  const [open, setOpen] = useState<EarlyAccessRequest>();
+  // The request open, by id: read from the list, so an invitation's new status shows at once.
+  const [openId, setOpenId] = useState<string>();
   const profiles = useEarlyAccessProfiles();
   const query = useEarlyAccessRequests(filter);
   const rows = query.data?.pages.flatMap((page) => page.items);
+  const open = rows?.find((one) => one.id === openId);
   const filtered = filter.status !== '' || filter.profile !== '';
 
   const columns: DataColumn<EarlyAccessRequest>[] = [
@@ -44,7 +54,7 @@ export function EarlyAccessRequestsPage() {
       cell: (one) => (
         <button
           type="button"
-          onClick={() => setOpen(one)}
+          onClick={() => setOpenId(one.id)}
           className="flex min-w-0 flex-col items-start gap-0.5 text-left"
         >
           <span className="max-w-72 truncate font-medium">{one.email}</span>
@@ -147,7 +157,7 @@ export function EarlyAccessRequestsPage() {
           columns={columns}
           rows={rows}
           rowKey={(one) => one.id}
-          onRowClick={setOpen}
+          onRowClick={(one) => setOpenId(one.id)}
           loading={query.isPending}
           empty={{
             icon: Sparkles,
@@ -169,7 +179,12 @@ export function EarlyAccessRequestsPage() {
         loading={query.isFetchingNextPage}
         onLoad={() => void query.fetchNextPage()}
       />
-      <RequestSheet request={open} onClose={() => setOpen(undefined)} />
+      <RequestSheet
+        key={openId}
+        request={open}
+        open={openId !== undefined}
+        onClose={() => setOpenId(undefined)}
+      />
     </Page>
   );
 }
@@ -186,12 +201,18 @@ function RequestStatus({ status }: { status: EarlyAccessStatus }) {
 // One request whole: what the person wrote, then their profile, language and referral details.
 function RequestSheet({
   request,
+  open,
   onClose,
 }: {
   request: EarlyAccessRequest | undefined;
+  open: boolean;
   onClose: () => void;
 }) {
   const { t, locale } = useI18n();
+  const can = useCan('write');
+  const invite = useInviteEarlyAccessRequest();
+  const noSignUp =
+    invite.error instanceof ApiError && invite.error.code === 'EARLY_ACCESS_SIGN_UP_URL_MISSING';
   const details: DetailItem[] = request
     ? [
         {
@@ -248,7 +269,7 @@ function RequestSheet({
       ]
     : [];
   return (
-    <Sheet open={request !== undefined} onOpenChange={(value) => !value && onClose()}>
+    <Sheet open={open && request !== undefined} onOpenChange={(value) => !value && onClose()}>
       <SheetContent closeLabel={t('patterns.close')} className="w-full sm:max-w-lg">
         {request && (
           <>
@@ -281,12 +302,54 @@ function RequestSheet({
                 </section>
               ))}
               <DetailsList title={t('earlyAccess.requests.sheet.details')} items={details} />
-              {request.status === 'pending' && (
-                <p className="text-[13px] text-foreground-secondary">
-                  {t('earlyAccess.requests.sheet.inviteLater')}
-                </p>
-              )}
             </div>
+            {can && (
+              <SheetFooter className="border-t border-border">
+                {invite.isSuccess && (
+                  <Alert>
+                    <CircleCheck className="text-success-foreground" aria-hidden="true" />
+                    <AlertDescription>{t('earlyAccess.requests.sheet.invited')}</AlertDescription>
+                  </Alert>
+                )}
+                {noSignUp ? (
+                  <Alert variant="destructive">
+                    <AlertDescription className="flex flex-col items-start gap-2">
+                      {t('errors.earlyAccessSignUpMissing')}
+                      <Link
+                        to={routePath('earlyAccessSettings')}
+                        className="font-medium text-foreground underline underline-offset-4"
+                      >
+                        {t('earlyAccess.requests.sheet.setSignUp')}
+                      </Link>
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  invite.error && <ErrorAlert error={invite.error} />
+                )}
+                <p className="text-[13px] text-pretty text-foreground-secondary">
+                  {t(
+                    request.status === 'invited'
+                      ? 'earlyAccess.requests.sheet.resendLead'
+                      : 'earlyAccess.requests.sheet.inviteLead',
+                  )}
+                </p>
+                <Button
+                  variant={request.status === 'invited' ? 'outline' : 'default'}
+                  disabled={invite.isPending}
+                  onClick={() => {
+                    invite.reset();
+                    invite.mutate(request.id);
+                  }}
+                >
+                  <Send aria-hidden="true" />
+                  {t(
+                    request.status === 'invited'
+                      ? 'earlyAccess.requests.sheet.resend'
+                      : 'earlyAccess.requests.sheet.invite',
+                  )}
+                </Button>
+              </SheetFooter>
+            )}
           </>
         )}
       </SheetContent>

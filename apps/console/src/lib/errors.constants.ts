@@ -36,6 +36,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PROMOTION_CODE_ARCHIVED: 'errors.promotionCodeArchived',
   PROMOTION_CODE_TAKEN: 'errors.promotionCodeTaken',
   PROMOTION_CODE_INVALID: 'errors.promotionCodeUnsuited',
+  EARLY_ACCESS_REQUEST_NOT_FOUND: 'errors.earlyAccessRequestNotFound',
+  EARLY_ACCESS_SIGN_UP_URL_MISSING: 'errors.earlyAccessSignUpMissing',
   CHECKOUT_LINK_NOT_FOUND: 'errors.checkoutLinkNotFound',
   CHECKOUT_LINK_ARCHIVED: 'errors.checkoutLinkArchived',
   PRICE_CADENCE_TAKEN: 'errors.priceCadenceTaken',

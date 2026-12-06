@@ -78,6 +78,7 @@ export const EMAIL_TEMPLATE_GROUPS: readonly EmailTemplateGroup[] = [
       'project_access_request_refused',
     ],
   },
+  { id: 'earlyAccess', types: ['early_access_invitation'] },
   { id: 'contact', types: ['contact_message_received'] },
 ];
 
@@ -102,6 +103,7 @@ export const EMAIL_SAMPLE_VALUES: Readonly<Record<string, string>> = {
   resetUrl: 'https://example.com/reset',
   invitationUrl: 'https://example.com/invitation',
   reviewUrl: 'https://example.com/review',
+  signUpUrl: 'https://example.com/sign-up',
 };
 
 // A `{{variable}}` placeholder, as the API reads them (TEMPLATE_VARIABLE_PATTERN).

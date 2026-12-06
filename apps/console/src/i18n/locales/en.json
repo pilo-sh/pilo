@@ -281,7 +281,9 @@
     "salesExportTooLarge": "More than 10,000 rows: narrow the dates.",
     "checkoutLinkNotFound": "This checkout link no longer exists.",
     "checkoutLinkArchived": "This checkout link is archived: it can no longer change.",
-    "promotionCodeUnsuited": "This code doesn’t suit this price (product not covered, other currency, code expired or used up)."
+    "promotionCodeUnsuited": "This code doesn’t suit this price (product not covered, other currency, code expired or used up).",
+    "earlyAccessRequestNotFound": "This request no longer exists.",
+    "earlyAccessSignUpMissing": "First set the sign-up page the invitation sends the person to."
   },
   "auth": {
     "rule": "At least 12 characters",
@@ -500,6 +502,7 @@
       "account": "Account",
       "organizations": "Organizations",
       "projects": "Projects",
+      "earlyAccess": "Early access",
       "contact": "Contact"
     },
     "types": {
@@ -554,6 +557,10 @@
       "contact_message_received": {
         "name": "Contact message received",
         "lead": "To you, when someone sends your contact form."
+      },
+      "early_access_invitation": {
+        "name": "Early access invitation",
+        "lead": "To someone on the waitlist, when an admin invites them."
       }
     },
     "customized": "Customized",
@@ -2167,8 +2174,20 @@
         "invitedAt": "Invited",
         "id": "Id",
         "email": "Address",
-        "inviteLater": "Inviting from the console is coming soon."
+        "invite": "Invite",
+        "resend": "Resend invitation",
+        "inviteLead": "Grants this address access, now or when it signs up, and sends the invitation email.",
+        "resendLead": "Sends the invitation email again; the invitation date doesn’t change.",
+        "invited": "Invitation sent.",
+        "setSignUp": "Set the sign-up page"
       }
+    },
+    "signUp": {
+      "title": "Invitations",
+      "lead": "Inviting someone from the waitlist grants them access and sends them an email with this link.",
+      "label": "Sign-up page",
+      "hint": "The page of your application where the invited person creates their account. Empty: nobody can be invited.",
+      "invalid": "A full http(s) address, or nothing."
     }
   },
   "contact": {
