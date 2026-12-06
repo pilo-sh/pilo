@@ -10,3 +10,7 @@ export const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 // The API's reference (Scalar), served by the same instance.
 export const API_DOCS_PATH = '/docs';
+
+// The search palette's shortcut: ⌘K on Apple systems, Ctrl+K elsewhere.
+export const SEARCH_KEY = 'k';
+export const APPLE_PLATFORM = /Mac|iPhone|iPad/;

@@ -12,10 +12,11 @@ import { ROUTES } from '@/app/routes.constants';
 import { useI18n } from '@/i18n/i18n';
 import { AccountMenu } from './AccountMenu';
 import { NavLinkItem, NavSubItem } from './NavLinkItem';
-import { PiloLockup } from '@/components/brand/PiloLogo';
+import { SearchPalette } from './SearchPalette';
+import { PiloMark } from '@/components/brand/PiloLogo';
 import { API_DOCS_PATH } from './shell.constants';
 
-// The console's single menu (Polar-like): the instance on top, one list of entries where only the
+// The console's single menu (Polar-like): the mark and the search on top, one list of entries where only the
 // open section shows its pages, and the documentation and the admin at the foot. On a settings
 // page, the settings menu replaces it.
 export function AppSidebar() {
@@ -26,12 +27,15 @@ export function AppSidebar() {
   return (
     <Sidebar variant="sidebar" collapsible="offcanvas" className="border-r border-sidebar-border">
       <SidebarHeader className="p-3 pb-0">
-        <Link
-          to={ROUTES.overview}
-          className="flex items-center gap-2 rounded-lg py-1.5 pr-2 pl-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <PiloLockup className="h-5 w-auto text-foreground" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to={ROUTES.overview}
+            className="flex size-8 shrink-0 items-center justify-center rounded-md outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <PiloMark className="size-5 text-foreground" />
+          </Link>
+          <SearchPalette />
+        </div>
       </SidebarHeader>
 
       <SidebarContent className="px-3 pt-3.5">
