@@ -97,10 +97,24 @@ export const ACTIVITY_TONES: Readonly<Record<string, StatusTone>> = {
   'invitation.sent': 'neutral',
   'project.created': 'success',
   'project.deleted': 'warning',
+  'credits.granted': 'success',
 };
 
 // The activity list's filter, in this order (ADR-021 § 3).
-export const ACTIVITY_FILTERS: readonly ActivityFilter[] = ['ALL', 'sales', 'members', 'projects'];
+export const ACTIVITY_FILTERS: readonly ActivityFilter[] = [
+  'ALL',
+  'sales',
+  'members',
+  'credits',
+  'projects',
+];
+
+// Credits in activity data are in millionths (1 credit = 1 000 000).
+export const CREDIT_MICROS = 1_000_000;
+
+// The members read to name accounts: pages of the largest size, up to this many pages.
+export const MEMBERS_PAGE_SIZE = 100;
+export const MEMBERS_MAX_PAGES = 10;
 
 // An id nothing resolves is shown by its end: « …x7k2m9 ».
 export const SHORT_ID_LENGTH = 6;

@@ -12,12 +12,15 @@ import {
   CUSTOMERS_API,
   CUSTOMERS_KEYS,
   LEDGER_PAGE_SIZE,
+  MEMBERS_MAX_PAGES,
+  MEMBERS_PAGE_SIZE,
   SEARCH_DELAY_MS,
   SUSPENDED_FILTER,
 } from './customers.constants';
 import { SALES_KEYS } from '@/pages/sales/sales.constants';
 import { isNotFound } from './customers.helpers';
 import type {
+  OrganizationMember,
   ActivityFilter,
   OrganizationActivity,
   AccessFilter,
@@ -205,6 +208,31 @@ export function useCredits(id: string) {
     queryKey: [...CUSTOMERS_KEYS.organization(id), 'credits'],
     queryFn: () => get<OrganizationCredits>(`${organizationPath(id)}/credits`),
   });
+}
+
+// An organization's current members, oldest first, read whole (up to MEMBERS_MAX_PAGES pages) to
+// name the accounts its activity mentions.
+export function useMembers(id: string) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'members'],
+    queryFn: () => memberPages(id, undefined, MEMBERS_MAX_PAGES),
+  });
+}
+
+// One page of members, then the next ones through its cursor while pages remain.
+async function memberPages(
+  id: string,
+  cursor: string | undefined,
+  pages: number,
+): Promise<OrganizationMember[]> {
+  const page = await get<Page<OrganizationMember>>(`${organizationPath(id)}/members`, {
+    cursor,
+    limit: MEMBERS_PAGE_SIZE,
+  });
+  const next = page.pageInfo.nextCursor;
+  return next && pages > 1
+    ? [...page.items, ...(await memberPages(id, next, pages - 1))]
+    : page.items;
 }
 
 // Credit movements, most recent first: a full page may have older entries, read before its last.
