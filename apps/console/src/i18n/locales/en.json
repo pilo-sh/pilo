@@ -13,7 +13,14 @@
     "breadcrumb": "Breadcrumb",
     "leaveSettings": "Leave the settings",
     "menuDescription": "The console’s pages.",
-    "documentation": "Documentation"
+    "documentation": "Documentation",
+    "search": {
+      "label": "Search",
+      "placeholder": "Go to a page…",
+      "description": "The console’s pages.",
+      "pages": "Pages",
+      "empty": "No page matches."
+    }
   },
   "nav": {
     "entries": {

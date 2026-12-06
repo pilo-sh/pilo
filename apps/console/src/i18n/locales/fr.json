@@ -13,7 +13,14 @@
     "breadcrumb": "Fil d'Ariane",
     "leaveSettings": "Quitter les paramètres",
     "menuDescription": "Les pages de la console.",
-    "documentation": "Documentation"
+    "documentation": "Documentation",
+    "search": {
+      "label": "Rechercher",
+      "placeholder": "Aller à une page…",
+      "description": "Les pages de la console.",
+      "pages": "Pages",
+      "empty": "Aucune page ne correspond."
+    }
   },
   "nav": {
     "entries": {
