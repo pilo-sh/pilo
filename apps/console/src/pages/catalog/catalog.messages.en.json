@@ -175,5 +175,67 @@
     "generate": "Suggest",
     "maxRedemptionsHint": "Paid checkouts this code may be used for.",
     "expiresOnHint": "No new checkout takes this code after this day."
+  },
+  "checkoutLinks": {
+    "title": "Checkout links",
+    "lead": "An offer ready to share: a catalog price, a quantity and, if you like, a promotion code already applied. Your app opens the link, signs the buyer in, then starts the checkout.",
+    "add": "Create a link",
+    "statusFilter": "Link status",
+    "filters": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived",
+      "all": "All"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived",
+      "EXPIRED": "Expired"
+    },
+    "columns": {
+      "link": "Link",
+      "address": "Address",
+      "code": "Promotion code",
+      "expires": "Expires",
+      "status": "Status"
+    },
+    "noAddress": "Links without an address show their token only: say where they point in your app.",
+    "noAddressLink": "Set the links’ address",
+    "empty": {
+      "title": "No checkout links yet",
+      "lead": "Create a link for a catalog price, with a promotion code if you like, and share it in a newsletter, an email or with a partner.",
+      "filteredTitle": "No links with this status",
+      "filteredLead": "Choose another status to see the other links."
+    },
+    "more": "Link actions",
+    "edit": "Edit",
+    "archive": "Archive link",
+    "archiveDialog": {
+      "title": "Archive this link?",
+      "lead": "“{name}” will no longer start a checkout. Purchases already made through it don’t change. An archived link can’t be reactivated.",
+      "submit": "Archive"
+    }
+  },
+  "checkoutLinkSheet": {
+    "newTitle": "New checkout link",
+    "newLead": "The price won’t change; everything else can, until the link is archived.",
+    "editLead": "The price doesn’t change. The code and quantity are checked again against it.",
+    "create": "Create link",
+    "save": "Save",
+    "name": "Name",
+    "namePlaceholder": "Partner newsletter",
+    "price": "Price sold",
+    "priceHint": "One of the catalog’s active prices. It won’t change.",
+    "priceFixed": "A link’s price never changes: to sell another one, create a new link.",
+    "choosePrice": "Choose a price",
+    "quantity": "Quantity",
+    "quantityHint": "The checkout’s starting quantity, from 1 to {max}. The buyer can change it.",
+    "expiresHint": "The link starts no checkout after this day.",
+    "code": "Promotion code applied",
+    "codeHint": "Applied in advance; the buyer may type another code instead. Its limits count at each checkout.",
+    "noCode": "No code",
+    "successUrl": "After payment",
+    "successUrlHint": "Replaces the instance’s address for this link; {checkoutId} is replaced.",
+    "cancelUrl": "Payment cancelled",
+    "cancelUrlHint": "Replaces the instance’s address for this link."
   }
 }

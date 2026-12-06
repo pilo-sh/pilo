@@ -45,6 +45,7 @@
       "groups": "Groupes",
       "markets": "Marchés",
       "discounts": "Remises",
+      "checkoutLinks": "Liens de paiement",
       "catalogSettings": "Catalogue",
       "meters": "Compteurs",
       "sources": "Sources",
@@ -277,7 +278,10 @@
     "promotionCodeNotFound": "Ce code promo n’existe plus.",
     "promotionCodeArchived": "Ce code promo est archivé : il ne peut plus changer.",
     "promotionCodeTaken": "Ce code est déjà pris, majuscules ou non (un code archivé garde le sien). Choisissez-en un autre.",
-    "salesExportTooLarge": "Plus de 10 000 lignes : resserrez les dates."
+    "salesExportTooLarge": "Plus de 10 000 lignes : resserrez les dates.",
+    "checkoutLinkNotFound": "Ce lien de paiement n’existe plus.",
+    "checkoutLinkArchived": "Ce lien de paiement est archivé : il ne peut plus changer.",
+    "promotionCodeUnsuited": "Ce code ne convient pas à ce prix (produit non couvert, devise différente, code expiré ou épuisé)."
   },
   "auth": {
     "rule": "12 caractères au moins"
@@ -884,11 +888,16 @@
         "successUrlTemplate": "Après le paiement",
         "cancelUrlTemplate": "Paiement annulé",
         "portalReturnUrlTemplate": "Retour du portail de facturation",
-        "hint": "{checkout} et {organization} sont remplacés. Tant que celle-ci n’est pas renseignée, le portail de facturation est indisponible.",
+        "checkoutLinkUrlTemplate": "Liens de paiement",
+        "hints": {
+          "portalReturnUrlTemplate": "{checkout} et {organization} sont remplacés. Tant que celle-ci n’est pas renseignée, le portail de facturation est indisponible.",
+          "checkoutLinkUrlTemplate": "La page de votre app qui ouvre un lien de paiement ; {token} est remplacé par le jeton du lien. Sans elle, la console ne montre que le jeton."
+        },
         "holders": {
           "successUrlTemplate": "https://app.example.com/billing/done?checkout={checkout}",
           "cancelUrlTemplate": "https://app.example.com/billing",
-          "portalReturnUrlTemplate": "https://app.example.com/orgs/{organization}/billing"
+          "portalReturnUrlTemplate": "https://app.example.com/orgs/{organization}/billing",
+          "checkoutLinkUrlTemplate": "https://app.example.com/buy/{token}"
         }
       },
       "renewals": {

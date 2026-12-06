@@ -58,6 +58,7 @@ function ReturnsCard({ settings, provider }: { settings: BillingSettings; provid
     successUrlTemplate: initial('successUrlTemplate'),
     cancelUrlTemplate: initial('cancelUrlTemplate'),
     portalReturnUrlTemplate: initial('portalReturnUrlTemplate'),
+    checkoutLinkUrlTemplate: initial('checkoutLinkUrlTemplate'),
   });
   const [refused, setRefused] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
@@ -65,7 +66,11 @@ function ReturnsCard({ settings, provider }: { settings: BillingSettings; provid
 
   const submit = () => {
     const problems = BILLING_URL_FIELDS.filter(
-      (field) => form[field].trim() !== '' && !isBillingUrl(form[field].trim()),
+      (field) =>
+        form[field].trim() !== '' &&
+        (!isBillingUrl(form[field].trim()) ||
+          (field === 'checkoutLinkUrlTemplate' &&
+            !form[field].includes(BILLING_URL_PLACEHOLDERS.token))),
     );
     setRefused(problems);
     setChecked(problems.length > 0);
@@ -75,6 +80,7 @@ function ReturnsCard({ settings, provider }: { settings: BillingSettings; provid
         successUrlTemplate: form.successUrlTemplate.trim() || null,
         cancelUrlTemplate: form.cancelUrlTemplate.trim() || null,
         portalReturnUrlTemplate: form.portalReturnUrlTemplate.trim() || null,
+        checkoutLinkUrlTemplate: form.checkoutLinkUrlTemplate.trim() || null,
       },
       { onError: (error) => setRefused([...invalidFields(error)]) },
     );
@@ -96,8 +102,8 @@ function ReturnsCard({ settings, provider }: { settings: BillingSettings; provid
           id={`billing-${field}`}
           label={t(`payments.settings.returns.${field}`)}
           description={
-            field === 'portalReturnUrlTemplate'
-              ? t('payments.settings.returns.hint', BILLING_URL_PLACEHOLDERS)
+            field === 'portalReturnUrlTemplate' || field === 'checkoutLinkUrlTemplate'
+              ? t(`payments.settings.returns.hints.${field}`, BILLING_URL_PLACEHOLDERS)
               : undefined
           }
         >

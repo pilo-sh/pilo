@@ -123,6 +123,8 @@ export interface BillingSettings {
   successUrlTemplate: string | null;
   cancelUrlTemplate: string | null;
   portalReturnUrlTemplate: string | null;
+  // Where a checkout link points in the SaaS's app; contains {token}.
+  checkoutLinkUrlTemplate: string | null;
   gracePeriodDays: number;
   refundPolicy: RefundPolicy;
   cancellationTiming: CancellationTiming;
@@ -133,7 +135,8 @@ export type BillingSettingsInput = Partial<Omit<BillingSettings, 'updatedAt'>>;
 export type BillingUrlField =
   | 'successUrlTemplate'
   | 'cancelUrlTemplate'
-  | 'portalReturnUrlTemplate';
+  | 'portalReturnUrlTemplate'
+  | 'checkoutLinkUrlTemplate';
 
 // The payments pages' tabs.
 export type PaymentTabId = 'provider' | 'prices' | 'webhooks' | 'settings';

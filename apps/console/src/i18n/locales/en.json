@@ -45,6 +45,7 @@
       "groups": "Groups",
       "markets": "Markets",
       "discounts": "Discounts",
+      "checkoutLinks": "Checkout links",
       "catalogSettings": "Catalog",
       "meters": "Meters",
       "sources": "Sources",
@@ -277,7 +278,10 @@
     "promotionCodeNotFound": "This promotion code no longer exists.",
     "promotionCodeArchived": "This promotion code is archived: it can no longer change.",
     "promotionCodeTaken": "This code is already taken, whatever its case (archived codes keep theirs). Choose another.",
-    "salesExportTooLarge": "More than 10,000 rows: narrow the dates."
+    "salesExportTooLarge": "More than 10,000 rows: narrow the dates.",
+    "checkoutLinkNotFound": "This checkout link no longer exists.",
+    "checkoutLinkArchived": "This checkout link is archived: it can no longer change.",
+    "promotionCodeUnsuited": "This code doesn’t suit this price (product not covered, other currency, code expired or used up)."
   },
   "auth": {
     "rule": "At least 12 characters"
@@ -884,11 +888,16 @@
         "successUrlTemplate": "After payment",
         "cancelUrlTemplate": "Payment cancelled",
         "portalReturnUrlTemplate": "Back from the billing portal",
-        "hint": "{checkout} and {organization} are replaced. Until this one is set, the billing portal is unavailable.",
+        "checkoutLinkUrlTemplate": "Checkout links",
+        "hints": {
+          "portalReturnUrlTemplate": "{checkout} and {organization} are replaced. Until this one is set, the billing portal is unavailable.",
+          "checkoutLinkUrlTemplate": "The page of your app that opens a checkout link; {token} is replaced by the link’s token. Without it, the console shows the token only."
+        },
         "holders": {
           "successUrlTemplate": "https://app.example.com/billing/done?checkout={checkout}",
           "cancelUrlTemplate": "https://app.example.com/billing",
-          "portalReturnUrlTemplate": "https://app.example.com/orgs/{organization}/billing"
+          "portalReturnUrlTemplate": "https://app.example.com/orgs/{organization}/billing",
+          "checkoutLinkUrlTemplate": "https://app.example.com/buy/{token}"
         }
       },
       "renewals": {
