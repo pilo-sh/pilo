@@ -1621,7 +1621,11 @@
           "example": "0.01 credit per call"
         }
       }
-    }
+    },
+    "activity": "Last 30 days",
+    "events": "{count} event | {count} events",
+    "lastEvent": "Last event",
+    "never": "Never"
   },
   "meterSheet": {
     "newTitle": "New meter",

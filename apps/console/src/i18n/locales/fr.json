@@ -1621,7 +1621,11 @@
           "example": "0,01 crédit par appel"
         }
       }
-    }
+    },
+    "activity": "30 derniers jours",
+    "events": "{count} événement | {count} événements",
+    "lastEvent": "Dernier événement",
+    "never": "Jamais"
   },
   "meterSheet": {
     "newTitle": "Nouveau compteur",
