@@ -375,7 +375,7 @@ function oauthProviderCases() {
   ];
 }
 
-describe('Platform API', () => {
+describe('Pilo API', () => {
   let app: INestApplication;
   let apiKey: string;
   let apiKeyId: string;
@@ -773,7 +773,7 @@ describe('Platform API', () => {
   describe('API reference', () => {
     it('is public and unversioned when enabled, served by a controller', async () => {
       const document = await http().get('/openapi.json').expect(200);
-      expect(document.body).toMatchObject({ openapi: '3.1.0', info: { title: 'Platform API' } });
+      expect(document.body).toMatchObject({ openapi: '3.1.0', info: { title: 'Pilo API' } });
       // The reference describes the API, not itself.
       expect(Object.keys(document.body.paths)).not.toContain('/openapi.json');
       const page = await http().get('/docs').expect(200);

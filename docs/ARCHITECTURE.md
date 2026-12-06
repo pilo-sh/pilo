@@ -1,10 +1,10 @@
-# Platform — Architecture
+# Pilo — Architecture
 
-> Target architecture of Platform, a generic SaaS backend product (ADR-007).
+> Target architecture of Pilo (called "Platform" in older documents), a generic SaaS backend product with its console (ADR-015).
 
 ## Responsibility
 
-Platform is the system of record for the SaaS domain of **one customer's application**. Pilo deploys one dedicated instance per customer (for example `api.pilo.pilo.sh`); Pilo is the first customer.
+Pilo is the system of record for the SaaS domain of **one application**. One instance serves one application: its users, organizations and configuration (ADR-015).
 
 It owns, for that application:
 
@@ -16,41 +16,40 @@ It owns, for that application:
 - early access requests and waitlist;
 - contact messages;
 - projects and project ownership;
-- generic references to objects of the customer's other systems;
+- generic references to objects of the application's other systems;
 - plans;
 - catalog: products, prices, entitlements, subscriptions and purchases;
 - billing;
 - entitlements;
 - billable usage;
 - credits;
-- the instance's API keys and settings;
+- the instance's API keys, admins and settings;
 - SaaS audit data.
 
 It does not own:
 
-- anything specific to the customer's application (for Pilo: generated apps, chat, generation, code, publication, sandbox…);
-- the synchronization with the customer's other systems: the customer's backend (for Pilo: its BFF) calls them;
-- instance provisioning, DNS, upgrades and the founder's admin interface: they belong to Pilo.
+- anything specific to the application built on it (its own features, data and workflows);
+- the synchronization with the application's other systems: the application's backend calls them;
+- provisioning, DNS and upgrades: whoever runs the image does them, the developer when self-hosted or the hosted offer, which lives outside this repository.
 
 ## Instance model
 
 ```text
-Pilo (pilo.sh)
-  provisions, configures, upgrades and monitors instances
-  admin interface for the founder
-        │  admin API (/v1/admin/*, instance admin secret)
+Operator (the developer, or Pilo's hosted offer)
+  runs the image as api, worker and migration, with one PostgreSQL per application
+        │
         ▼
-Platform instance (one per customer)
-  API + migration runner (+ worker) + dedicated PostgreSQL
+Pilo instance (one per application)
+  API + console (/console, admin API /v1/admin/*) + worker + migration runner
         ▲
         │  runtime API (/v1/*, API keys)
-Customer backend (for Pilo: the BFF)
+Application backend
 ```
 
-- The **admin API** manages the instance: API keys, business catalogs (profiles, topics, plans…), settings (referral link, emails…). It is authenticated by the instance admin secret injected by Pilo.
-- The **runtime API** serves the customer's application. It is authenticated by API keys created through the admin API, Stripe-style: the secret is shown once at creation, only its hash is stored, keys can be revoked.
-- Business catalogs are instance data, never code. A new instance starts empty and is configured through the admin API.
-- Platform never depends on Pilo: it only receives an image, a database, secrets and a hostname.
+- The **console** and the **admin API** manage the instance: API keys, business catalogs, settings. Admins are local accounts of the instance, signed in to the console by session (ADR-015 § 4).
+- The **runtime API** serves the application. It is authenticated by API keys created through the console, Stripe-style: the secret is shown once at creation, only its hash is stored, keys can be revoked.
+- Business catalogs are instance data, never code. A new instance starts empty and is configured through the console.
+- Pilo never depends on its operator: it only receives an image, a database, secrets and its hosts.
 
 ## Architectural style
 
@@ -244,7 +243,7 @@ Project
 └── deletedAt / deletedBy
 ```
 
-`externalReference` is a free reference set by the caller to relate the project to any object of its own application (for Pilo: the Core app ID). `metadata` holds caller-defined JSON.
+`externalReference` is a free reference set by the caller to relate the project to any object of its own application. `metadata` holds caller-defined JSON.
 
 Platform never calls the referenced system and never replicates its state.
 
@@ -319,7 +318,7 @@ Delivery: emitting domains write events into the outbox (`webhook_events`) throu
 
 ## Project status
 
-Platform keeps no project status for now: projects are live or deleted. Statuses of objects in the customer's other systems (for Pilo: `generating`, `building`, `publishing`…) do not belong to Platform.
+Pilo keeps no project status for now: projects are live or deleted. Statuses of objects in the application's other systems (for example `building` or `publishing`) do not belong to Pilo.
 
 ## Processes
 
@@ -382,20 +381,14 @@ Privileged use cases may later include:
 
 1. `apps/api` contains no business logic.
 2. One domain does not access another domain's private persistence.
-3. Platform is generic: no customer-specific concept, value or integration.
+3. Pilo is generic: no concept, value or integration specific to one application.
 4. Business catalogs are instance data managed through the admin API.
-5. `Project` belongs to Platform; its `externalReference` is a reference, not replicated state.
-6. Platform never integrates with the customer's other systems (no reads, no writes, no credentials of theirs); it only sends signed events to endpoints an admin registers, and a failing endpoint changes nothing in Platform (ADR-018).
+5. `Project` belongs to Pilo; its `externalReference` is a reference, not replicated state.
+6. Pilo never integrates with the application's other systems (no reads, no writes, no credentials of theirs); it only sends signed events to endpoints an admin registers, and a failing endpoint changes nothing in Pilo (ADR-018).
 7. Retried operations must be idempotent.
-8. Pilo upgrades every instance: migrations stay backward compatible.
+8. Every instance, self-hosted or hosted, is upgraded in place: migrations stay backward compatible.
 9. Nothing depends on a fixed hostname.
 10. Do not introduce microservices before a measurable need exists (billing provider adapters were extracted, then brought back into the process: ADR-010, ADR-016).
 11. Database models are not public API contracts.
 12. Favor explicit domain boundaries over generic `shared` abstractions.
-13. Platform has no deployment mechanism and no knowledge of where it runs: no image pulls, restarts, cloud provider APIs, hosts, nodes or placement in its code. Pilo Control deploys every artifact of an instance (API, worker, migration runner) by immutable image digest. Platform knows only its logical identity (instance, environment, version) and consumes optional components as runtime capabilities through versioned protocols (ADR-012):
-
-    ```text
-    Control knows where Platform runs.
-    Platform knows how Platform is doing.
-    Console composes both views.
-    ```
+13. Pilo has no deployment mechanism and no knowledge of where it runs: no image pulls, restarts, cloud provider APIs, hosts, nodes or placement in its code. Whoever runs an instance (the developer, or the hosted offer) deploys its API, worker and migration runner by immutable image digest (ADR-012, kept by ADR-015).

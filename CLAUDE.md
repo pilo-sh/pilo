@@ -1,6 +1,6 @@
-# Platform — Agent Instructions
+# Pilo — Agent Instructions
 
-This repository contains Platform: a generic SaaS backend product. Pilo deploys one dedicated instance per customer (ADR-007); Pilo is the first customer.
+This repository contains Pilo: a generic SaaS backend product (accounts, organizations, catalog, billing, usage, credits…) with its admin console, released as one image. One instance serves one application (ADR-015). A developer runs it on their own infrastructure, or Pilo's hosted offer runs it for them; the hosted offer is built outside this repository. Older documents call the product "Platform".
 
 Before modifying the project, read:
 
@@ -12,7 +12,7 @@ Before modifying the project, read:
 6. `docs/SECURITY.md`
 7. `docs/API.md`
 8. `docs/CONTRIBUTING.md`
-9. `docs/ADR/`, especially ADR-007
+9. `docs/ADR/`, especially ADR-015 (which supersedes ADR-007)
 
 ## Core rules
 
@@ -24,13 +24,13 @@ Before modifying the project, read:
 6. Do not introduce provider-specific code into the application.
 7. Any schema change must include a versioned migration.
 8. Any production-impacting change must include tests.
-9. Do not share Platform persistence models with frontend applications.
+9. Do not share persistence models with frontend applications: the console calls the API only.
 10. Do not introduce Redis, Kafka, RabbitMQ, Kubernetes, microservices, CQRS, Event Sourcing, or a new infrastructure service without an explicit architectural decision.
 11. Business domains live in `libs/domains/<domain>`; cross-cutting packages in `libs/shared/<package>`.
 12. Interfaces and types live in `*.types.ts` files and constants in `*.constants.ts` files, never inline in code files (`docs/DEVELOPMENT.md` → Code conventions).
-13. Platform stays generic: no customer-specific concept, value or integration (no Pilo, no Core).
+13. Pilo stays generic: no concept, value or integration specific to one application built on it.
 14. Business catalogs (profiles, topics, plans, links, email settings…) are instance data managed through the admin API, never hardcoded.
-15. Platform never integrates with the customer's other systems: it never reads from them, writes into them or holds their credentials, and the customer's backend synchronizes them. It only sends signed events to endpoints an admin registers (ADR-018).
+15. Pilo never integrates with the application's other systems: it never reads from them, writes into them or holds their credentials, and the application's backend synchronizes them. It only sends signed events to endpoints an admin registers (ADR-018).
 
 ## Definition of done
 
@@ -51,8 +51,8 @@ A task is not complete until:
 - Database migrations never run automatically from every API replica.
 - Never commit secrets.
 - Never destroy a production database during an automatic provider switch.
-- Never depend on a fixed hostname: Pilo chooses each instance's hostname.
-- Migrations must stay backward compatible: Pilo upgrades every instance.
-- Deployment infrastructure is not owned by Platform: no cloud-provider, host, placement, provisioning, OpenTofu or infrastructure-specific deployment logic in this repository (ADR-012). Provider-specific infrastructure belongs to Pilo Control.
-- Platform only publishes infrastructure-agnostic deployable artifacts (the `platform` image and its `release.json`) and documents the runtime contract Control must satisfy (`docs/DEPLOY.md`).
-- Never introduce DigitalOcean, AWS, OVH, Kubernetes, Docker-host or similar provider concepts into Platform domain or application code.
+- Never depend on a fixed hostname: whoever runs the instance chooses its hosts (API and console, ADR-015).
+- Migrations must stay backward compatible: every instance, self-hosted or hosted, is upgraded in place.
+- Deployment infrastructure is not owned by this repository: no cloud-provider, host, placement, provisioning, OpenTofu or infrastructure-specific deployment logic (ADR-012, kept by ADR-015). Pilo never deploys itself.
+- This repository only publishes infrastructure-agnostic deployable artifacts (the image and its `release.json`) and documents the runtime contract any operator satisfies (`docs/DEPLOY.md`).
+- Never introduce DigitalOcean, AWS, OVH, Kubernetes, Docker-host or similar provider concepts into domain or application code.

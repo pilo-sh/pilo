@@ -4,6 +4,8 @@
 
 Accepted with Issue #109 (vision note: `docs/VISION.md`). Supersedes ADR-007 (generic product per instance). Amends ADR-012 (deployment boundary) and ADR-013 (credentials and audiences). Withdraws ADR-014 (application data).
 
+**Note (2026-12-06):** the project is renamed Pilo (#300). "Platform" below is Pilo, and "Pilo Cloud" is Pilo's hosted offer.
+
 ## Context
 
 ADR-007 made Platform a product that Pilo deploys and operates as one dedicated instance per customer, and ADR-012 gave every deployment to Pilo Control. Most of the recent complexity followed from that model:
