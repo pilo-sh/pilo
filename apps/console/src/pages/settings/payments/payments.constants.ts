@@ -115,12 +115,14 @@ export const BILLING_URL_FIELDS: readonly BillingUrlField[] = [
   'successUrlTemplate',
   'cancelUrlTemplate',
   'portalReturnUrlTemplate',
+  'checkoutLinkUrlTemplate',
 ];
 export const BILLING_URL_MAX_LENGTH = 500;
 // The placeholders the return addresses take, as the hints name them.
 export const BILLING_URL_PLACEHOLDERS = {
   checkout: '{checkoutId}',
   organization: '{organizationId}',
+  token: '{token}',
 } as const;
 
 // A form the console refused before sending, worded as the API's own refusal.

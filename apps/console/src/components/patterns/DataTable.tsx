@@ -34,7 +34,7 @@ export function DataTable<Row>({
   columns: readonly DataColumn<Row>[];
   rows: readonly Row[] | undefined;
   rowKey: (row: Row) => string;
-  rowHref?: (row: Row) => string;
+  rowHref?: (row: Row) => string | undefined;
   loading?: boolean;
   empty: EmptyText;
 }) {
@@ -103,7 +103,11 @@ export function DataTable<Row>({
                     onClick={
                       href
                         ? (event) => {
-                            if ((event.target as HTMLElement).closest('a,button')) return;
+                            const target = event.target as HTMLElement;
+                            // A click in a portal (a row's menu, a dialog) bubbles through React
+                            // to the row without being in it.
+                            if (!event.currentTarget.contains(target)) return;
+                            if (target.closest('a,button')) return;
                             void navigate(href);
                           }
                         : undefined

@@ -47,6 +47,7 @@ export const MAIN_NAV: readonly NavEntry[] = [
       { id: 'groups', route: 'groups' },
       { id: 'markets', route: 'markets' },
       { id: 'discounts', route: 'discounts' },
+      { id: 'checkoutLinks', route: 'checkoutLinks' },
       { id: 'meters', route: 'meters' },
       { id: 'sources', route: 'sources' },
       { id: 'pricing', route: 'pricing' },

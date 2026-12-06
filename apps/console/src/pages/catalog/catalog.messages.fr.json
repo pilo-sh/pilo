@@ -175,5 +175,67 @@
     "generate": "Proposer",
     "maxRedemptionsHint": "Nombre de paiements où ce code peut servir.",
     "expiresOnHint": "Aucun nouveau paiement ne prend ce code après ce jour."
+  },
+  "checkoutLinks": {
+    "title": "Liens de paiement",
+    "lead": "Une offre prête à partager : un prix du catalogue, une quantité et, si vous voulez, un code promo déjà appliqué. Votre app ouvre le lien, connecte l’acheteur, puis lance le paiement.",
+    "add": "Créer un lien",
+    "statusFilter": "Statut des liens",
+    "filters": {
+      "ACTIVE": "Actifs",
+      "ARCHIVED": "Archivés",
+      "all": "Tous"
+    },
+    "status": {
+      "ACTIVE": "Actif",
+      "ARCHIVED": "Archivé",
+      "EXPIRED": "Expiré"
+    },
+    "columns": {
+      "link": "Lien",
+      "address": "Adresse",
+      "code": "Code promo",
+      "expires": "Expire le",
+      "status": "Statut"
+    },
+    "noAddress": "Les liens sans adresse ne montrent que leur jeton : indiquez où ils pointent dans votre app.",
+    "noAddressLink": "Régler l’adresse des liens",
+    "empty": {
+      "title": "Aucun lien de paiement pour l’instant",
+      "lead": "Créez un lien pour un prix du catalogue, avec un code promo si vous voulez, et partagez-le dans une newsletter, un e-mail ou chez un partenaire.",
+      "filteredTitle": "Aucun lien avec ce statut",
+      "filteredLead": "Choisissez un autre statut pour voir les autres liens."
+    },
+    "more": "Actions du lien",
+    "edit": "Modifier",
+    "archive": "Archiver le lien",
+    "archiveDialog": {
+      "title": "Archiver ce lien ?",
+      "lead": "« {name} » ne lancera plus de paiement. Les achats déjà faits par ce lien ne changent pas. Un lien archivé ne se réactive pas.",
+      "submit": "Archiver"
+    }
+  },
+  "checkoutLinkSheet": {
+    "newTitle": "Nouveau lien de paiement",
+    "newLead": "Le prix ne changera plus ; le reste se modifie jusqu’à l’archivage.",
+    "editLead": "Le prix ne change pas. Le code et la quantité sont revérifiés avec lui.",
+    "create": "Créer le lien",
+    "save": "Enregistrer",
+    "name": "Nom",
+    "namePlaceholder": "Newsletter partenaire",
+    "price": "Prix vendu",
+    "priceHint": "Parmi les prix actifs du catalogue. Il ne changera plus.",
+    "priceFixed": "Le prix d’un lien ne change jamais : pour en vendre un autre, créez un nouveau lien.",
+    "choosePrice": "Choisir un prix",
+    "quantity": "Quantité",
+    "quantityHint": "Celle du paiement au départ, de 1 à {max}. L’acheteur peut la changer.",
+    "expiresHint": "Le lien ne lance plus de paiement après ce jour.",
+    "code": "Code promo appliqué",
+    "codeHint": "Appliqué d’avance ; l’acheteur peut taper un autre code à la place. Ses limites comptent à chaque paiement.",
+    "noCode": "Aucun code",
+    "successUrl": "Après le paiement",
+    "successUrlHint": "Remplace l’adresse de l’instance pour ce lien ; {checkoutId} est remplacé.",
+    "cancelUrl": "Paiement annulé",
+    "cancelUrlHint": "Remplace l’adresse de l’instance pour ce lien."
   }
 }
