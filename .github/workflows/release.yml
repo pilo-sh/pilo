@@ -88,6 +88,8 @@ jobs:
         run: scripts/image-scan.sh "$REFERENCE"
       # crane runs in its own container and does not see docker/login-action's login (#313): it
       # gets a Docker config of its own, from the workflow's short-lived token, removed at the end.
+      # It runs as the runner's user, so that it can read that file (mode 600), and finds it
+      # through DOCKER_CONFIG rather than a home directory that depends on the image.
       - name: Credentials for crane
         env:
           GH_TOKEN: ${{ github.token }}
@@ -105,7 +107,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          crane() { docker run --rm -v "$CRANE_DOCKER_CONFIG:/root/.docker:ro" "$CRANE" "$@"; }
+          crane() { docker run --rm --user "$(id -u):$(id -g)" -e DOCKER_CONFIG=/crane-docker -v "$CRANE_DOCKER_CONFIG:/crane-docker:ro" "$CRANE" "$@"; }
           crane tag "$IMAGE@$DIGEST" "$VERSION"
           tagged="$(crane digest "$IMAGE:$VERSION")"
           [ "$tagged" = "$DIGEST" ] || { echo "::error::$IMAGE:$VERSION is $tagged, not the accepted $DIGEST"; exit 1; }
@@ -125,7 +127,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          crane() { docker run --rm -v "$CRANE_DOCKER_CONFIG:/root/.docker:ro" "$CRANE" "$@"; }
+          crane() { docker run --rm --user "$(id -u):$(id -g)" -e DOCKER_CONFIG=/crane-docker -v "$CRANE_DOCKER_CONFIG:/crane-docker:ro" "$CRANE" "$@"; }
           crane manifest "$IMAGE@$DIGEST" > manifest.json
           echo "${DIGEST#sha256:}  manifest.json" | sha256sum --check --strict
           cosign sign-blob --yes --bundle signature.sigstore.json manifest.json
