@@ -139,6 +139,8 @@ export interface LockedMemberships {
 
 export interface MembershipRepository {
   list(organizationId: string): Promise<Membership[]>;
+  // One page of an organization's memberships, oldest first (by id).
+  page(organizationId: string, criteria: MemberPageCriteria): Promise<Membership[]>;
   isMember(organizationId: string, accountId: string): Promise<boolean>;
   change<T>(organizationId: string, work: (members: LockedMemberships) => Promise<T>): Promise<T>;
 }
@@ -386,5 +388,22 @@ export interface OrganizationActivityRepository {
 
 export interface ActivityPage {
   items: ActivityEntry[];
+  nextCursor: string | null;
+}
+
+export interface MemberPageCriteria {
+  // Memberships after this one (its id), for the next page.
+  after?: string;
+  limit: number;
+}
+
+// Admin: a member of an organization; email is null when the account is gone.
+export interface AdminMemberView {
+  membership: Membership;
+  email: string | null;
+}
+
+export interface AdminMemberPage {
+  items: AdminMemberView[];
   nextCursor: string | null;
 }

@@ -2839,6 +2839,42 @@ describe('Platform API', () => {
         ['project.created', projectId],
         ['member.joined', ada.accountId],
       ]);
+      // The admin reads the members by id order, paged, with their e-mail (#292).
+      const adminMembers = await http()
+        .get(`/v1/admin/organizations/${organizationId}/members`)
+        .query({ limit: 1 })
+        .set(admin)
+        .expect(200);
+      expect(adminMembers.body).toEqual({
+        items: [
+          {
+            membershipId: 'mem_01jbz3k6w0q8m2v4t6y8a0c2e4',
+            accountId: bob.accountId,
+            email: 'bob@example.com',
+            roleId: 'rol_builtin_member',
+            joinedAt: expect.any(String),
+          },
+        ],
+        pageInfo: { nextCursor: 'mem_01jbz3k6w0q8m2v4t6y8a0c2e4' },
+      });
+      const rest = await http()
+        .get(`/v1/admin/organizations/${organizationId}/members`)
+        .query({ cursor: adminMembers.body.pageInfo.nextCursor })
+        .set(admin)
+        .expect(200);
+      expect(rest.body.items).toMatchObject([
+        { accountId: ada.accountId, email: 'ada@example.com', roleId: 'rol_builtin_owner' },
+      ]);
+      expect(rest.body.pageInfo.nextCursor).toBeNull();
+      await http()
+        .get(`/v1/admin/organizations/${organizationId}/members`)
+        .query({ cursor: 'prj_x' })
+        .set(admin)
+        .expect(400);
+      await http()
+        .get(`/v1/admin/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e9/members`)
+        .set(admin)
+        .expect(404);
       await http().get(`/v1/projects/${projectId}`).set(ada.as()).expect(404);
     });
 

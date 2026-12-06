@@ -1,6 +1,7 @@
 import { HttpError } from '@pilo/http';
 import type {
   ActivityPage,
+  AdminMemberPage,
   AccessRequestView,
   InvitationView,
   MemberView,
@@ -44,6 +45,7 @@ import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
   AccessRequestResponse,
   ActivityListResponse,
+  AdminMemberListResponse,
   AccountOrganizationsResponse,
   AdminOrganizationDetailResponse,
   AdminOrganizationListResponse,
@@ -316,6 +318,16 @@ export function toActivityListResponse(page: ActivityPage): ActivityListResponse
       occurredAt: entry.occurredAt.toISOString(),
       data: entry.data,
     })),
+    pageInfo: { nextCursor: page.nextCursor },
+  };
+}
+
+export function toAdminMemberListResponse(page: AdminMemberPage): AdminMemberListResponse {
+  return {
+    items: page.items.map(({ membership, email }) => {
+      const { id, accountId, roleId, createdAt } = membership.toState();
+      return { membershipId: id, accountId, email, roleId, joinedAt: createdAt.toISOString() };
+    }),
     pageInfo: { nextCursor: page.nextCursor },
   };
 }

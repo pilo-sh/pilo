@@ -1,6 +1,7 @@
 import { toOpenApiSchema } from '@pilo/http';
 import {
   ACTIVITY_LIST_LIMITS,
+  MEMBER_LIST_LIMITS,
   COMMERCE_STATUSES,
   ORGANIZATION_LIST_LIMITS,
 } from '../../application/organizations.constants.js';
@@ -36,7 +37,7 @@ import {
   PERMISSION_PATTERN,
   ROLE_ID_EXAMPLE,
 } from './organizations.constants.js';
-import { isActivityId, isOrganizationId } from './organizations.ids.js';
+import { isActivityId, isMembershipId, isOrganizationId } from './organizations.ids.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
@@ -455,6 +456,42 @@ export const activityListResponseSchema = z.object({
   }),
 });
 
+export const adminMemberQuerySchema = z.strictObject({
+  cursor: z
+    .string()
+    .refine(isMembershipId, 'Expected a membership id.')
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MEMBER_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${MEMBER_LIST_LIMITS.default}.` }),
+});
+
+export const adminMemberResponseSchema = z.object({
+  membershipId: z.string().meta({ example: MEMBERSHIP_ID_EXAMPLE }),
+  accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+  email: z
+    .string()
+    .nullable()
+    .meta({ example: 'ada@example.com', description: 'null when the account is gone.' }),
+  roleId: z.string().meta({ example: ROLE_ID_EXAMPLE }),
+  joinedAt: z.iso.datetime(),
+});
+
+export const adminMemberListResponseSchema = z.object({
+  items: z.array(adminMemberResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+});
+
 export const ORGANIZATION_NAME_OPENAPI = toOpenApiSchema(organizationNameBodySchema, 'input');
 export const CREATE_ORGANIZATION_OPENAPI = toOpenApiSchema(createOrganizationSchema, 'input');
 export const ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(organizationResponseSchema);
@@ -492,3 +529,4 @@ export const ACCESS_REQUEST_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
 );
 export const ACCEPT_ACCESS_REQUEST_OPENAPI = toOpenApiSchema(acceptAccessRequestSchema, 'input');
 export const ACTIVITY_LIST_RESPONSE_OPENAPI = toOpenApiSchema(activityListResponseSchema);
+export const ADMIN_MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminMemberListResponseSchema);
