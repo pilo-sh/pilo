@@ -8,6 +8,7 @@ import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Page } from '@/components/patterns/Page';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
+import { formatDay, formatNumber } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { MeterSheet } from './MeterSheet';
 import { NameCell } from './UsageParts';
@@ -19,7 +20,7 @@ import type { UsageMeter } from './usage.types';
 // only counts; what it costs is set in pricing versions. Meters are never deleted. The "new" and
 // "edit" routes open the meter's sheet over this list.
 export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const can = useCan('write');
   const navigate = useNavigate();
   const params = useParams();
@@ -76,6 +77,42 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                 header: t('meters.unit'),
                 className: 'w-36',
                 cell: (meter) => <span className="font-mono text-[13px]">{meter.unit}</span>,
+              },
+              {
+                id: 'activity',
+                header: t('meters.activity'),
+                numeric: true,
+                className: 'w-44',
+                cell: (meter) =>
+                  meter.activity.events === 0 ? (
+                    <span className="text-foreground-secondary">—</span>
+                  ) : (
+                    <span className="inline-flex flex-col items-end gap-0.5">
+                      <span>
+                        {formatNumber(locale, meter.activity.quantity)}{' '}
+                        <span className="font-mono text-xs text-foreground-secondary">
+                          {meter.unit}
+                        </span>
+                      </span>
+                      <span className="text-xs text-foreground-secondary">
+                        {t('meters.events', meter.activity.events, {
+                          count: formatNumber(locale, meter.activity.events),
+                        })}
+                      </span>
+                    </span>
+                  ),
+              },
+              {
+                id: 'last',
+                header: t('meters.lastEvent'),
+                className: 'hidden w-36 whitespace-nowrap md:table-cell',
+                cell: (meter) => (
+                  <span className="text-foreground-secondary tabular-nums">
+                    {meter.activity.lastEventDay
+                      ? formatDay(locale, meter.activity.lastEventDay)
+                      : t('meters.never')}
+                  </span>
+                ),
               },
               {
                 id: 'status',

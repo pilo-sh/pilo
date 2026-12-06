@@ -7,6 +7,13 @@ export function formatDate(locale: ConsoleLocale, value: string | Date | null | 
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value));
 }
 
+// A calendar day (YYYY-MM-DD) as the API counts it, in UTC: never shifted by the admin's zone.
+export function formatDay(locale: ConsoleLocale, day: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+}
+
 export function formatDateTime(
   locale: ConsoleLocale,
   value: string | Date | null | undefined,

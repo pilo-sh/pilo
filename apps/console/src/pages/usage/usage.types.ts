@@ -12,8 +12,17 @@ export interface UsageMeter {
   unit: string;
   description: string | null;
   active: boolean;
+  // Over the last 30 UTC days, today included, across organizations (#297).
+  activity: MeterActivity;
   createdAt: string;
   updatedAt: string;
+}
+
+// Events and quantity over the last 30 days; the UTC day of the last event ever, null if none.
+export interface MeterActivity {
+  events: number;
+  quantity: number;
+  lastEventDay: string | null;
 }
 
 // What POST /v1/admin/usage/meters takes.
