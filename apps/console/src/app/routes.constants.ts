@@ -67,6 +67,7 @@ export const ROUTES = {
   pricingEdit: '/usage/pricing/edit',
   pricingVersion: '/usage/pricing/versions/:version',
   usageSettings: '/usage/settings',
+  earlyAccessRequests: '/growth/early-access',
   earlyAccessSettings: '/growth/early-access/settings',
   contactMessages: '/growth/contact',
   contactSettings: '/growth/contact/settings',

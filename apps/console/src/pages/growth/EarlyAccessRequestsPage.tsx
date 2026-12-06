@@ -1,0 +1,295 @@
+import { Button } from '@shadcnstack/react/components/button';
+import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@shadcnstack/react/components/sheet';
+import { Settings, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { routePath } from '@/app/routes';
+import { DataTable } from '@/components/patterns/DataTable';
+import { DetailsList } from '@/components/patterns/DetailsList';
+import { ErrorAlert } from '@/components/patterns/ErrorAlert';
+import { LoadMore } from '@/components/patterns/ListToolbar';
+import { Page } from '@/components/patterns/Page';
+import { StatusBadge } from '@/components/patterns/StatusBadge';
+import type { DataColumn, DetailItem } from '@/components/patterns/patterns.types';
+import { useI18n } from '@/i18n/i18n';
+import { formatDateTime, formatNumber } from '@/lib/format';
+import { EARLY_ACCESS_STATUSES, EARLY_ACCESS_TONES } from './growth.constants';
+import { useEarlyAccessProfiles, useEarlyAccessRequests } from './growth.queries';
+import type { EarlyAccessFilter, EarlyAccessRequest, EarlyAccessStatus } from './growth.types';
+
+// The early-access waitlist, newest first, filtered by status and profile: each address with its
+// profile, how many joined with its referral code, its status and when it joined. A row opens the
+// whole request: what the person wants to build, what stops them, and their referral details.
+// The form's profiles and referral link are in its settings.
+export function EarlyAccessRequestsPage() {
+  const { t, locale } = useI18n();
+  const [filter, setFilter] = useState<EarlyAccessFilter>({ status: '', profile: '' });
+  const [open, setOpen] = useState<EarlyAccessRequest>();
+  const profiles = useEarlyAccessProfiles();
+  const query = useEarlyAccessRequests(filter);
+  const rows = query.data?.pages.flatMap((page) => page.items);
+  const filtered = filter.status !== '' || filter.profile !== '';
+
+  const columns: DataColumn<EarlyAccessRequest>[] = [
+    {
+      id: 'email',
+      header: t('earlyAccess.requests.columns.email'),
+      cell: (one) => (
+        <button
+          type="button"
+          onClick={() => setOpen(one)}
+          className="flex min-w-0 flex-col items-start gap-0.5 text-left"
+        >
+          <span className="max-w-72 truncate font-medium">{one.email}</span>
+          {one.referredByCode && (
+            <span className="text-xs text-foreground-secondary">
+              {t('earlyAccess.requests.referredBy', { code: one.referredByCode })}
+            </span>
+          )}
+        </button>
+      ),
+    },
+    {
+      id: 'profile',
+      header: t('earlyAccess.requests.columns.profile'),
+      className: 'hidden w-40 sm:table-cell',
+      cell: (one) =>
+        one.profile ? (
+          <span className="font-mono text-xs">{one.profile}</span>
+        ) : (
+          <span className="text-foreground-secondary">{t('earlyAccess.requests.noProfile')}</span>
+        ),
+    },
+    {
+      id: 'referrals',
+      header: t('earlyAccess.requests.columns.referrals'),
+      numeric: true,
+      className: 'w-28',
+      cell: (one) => formatNumber(locale, one.referrals),
+    },
+    {
+      id: 'status',
+      header: t('earlyAccess.requests.columns.status'),
+      className: 'w-28',
+      cell: (one) => <RequestStatus status={one.status} />,
+    },
+    {
+      id: 'requested',
+      header: t('earlyAccess.requests.columns.requested'),
+      className: 'hidden w-44 whitespace-nowrap md:table-cell',
+      cell: (one) => (
+        <span className="text-foreground-secondary tabular-nums">
+          {formatDateTime(locale, one.createdAt)}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <Page
+      title={t('earlyAccess.requests.title')}
+      description={t('earlyAccess.requests.lead')}
+      actions={
+        <Button variant="outline" asChild>
+          <Link to={routePath('earlyAccessSettings')}>
+            <Settings aria-hidden="true" />
+            {t('earlyAccess.requests.settings')}
+          </Link>
+        </Button>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <NativeSelect
+          aria-label={t('earlyAccess.requests.statusFilter')}
+          value={filter.status}
+          onChange={(event) =>
+            setFilter((current) => ({
+              ...current,
+              status: event.target.value as EarlyAccessStatus | '',
+            }))
+          }
+          size="sm"
+        >
+          <NativeSelectOption value="">{t('earlyAccess.requests.allStatuses')}</NativeSelectOption>
+          {EARLY_ACCESS_STATUSES.map((one) => (
+            <NativeSelectOption key={one} value={one}>
+              {t(`earlyAccess.requests.status.${one}`)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <NativeSelect
+          aria-label={t('earlyAccess.requests.profileFilter')}
+          value={filter.profile}
+          onChange={(event) =>
+            setFilter((current) => ({ ...current, profile: event.target.value }))
+          }
+          size="sm"
+        >
+          <NativeSelectOption value="">{t('earlyAccess.requests.allProfiles')}</NativeSelectOption>
+          {(profiles.list.data ?? []).map((one) => (
+            <NativeSelectOption key={one.code} value={one.code}>
+              {one.code}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      {query.isError ? (
+        <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(one) => one.id}
+          onRowClick={setOpen}
+          loading={query.isPending}
+          empty={{
+            icon: Sparkles,
+            title: t(
+              filtered
+                ? 'earlyAccess.requests.empty.filteredTitle'
+                : 'earlyAccess.requests.empty.title',
+            ),
+            description: t(
+              filtered
+                ? 'earlyAccess.requests.empty.filteredLead'
+                : 'earlyAccess.requests.empty.lead',
+            ),
+          }}
+        />
+      )}
+      <LoadMore
+        hasMore={query.hasNextPage}
+        loading={query.isFetchingNextPage}
+        onLoad={() => void query.fetchNextPage()}
+      />
+      <RequestSheet request={open} onClose={() => setOpen(undefined)} />
+    </Page>
+  );
+}
+
+function RequestStatus({ status }: { status: EarlyAccessStatus }) {
+  const { t } = useI18n();
+  return (
+    <StatusBadge tone={EARLY_ACCESS_TONES[status]}>
+      {t(`earlyAccess.requests.status.${status}`)}
+    </StatusBadge>
+  );
+}
+
+// One request whole: what the person wrote, then their profile, language and referral details.
+function RequestSheet({
+  request,
+  onClose,
+}: {
+  request: EarlyAccessRequest | undefined;
+  onClose: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const details: DetailItem[] = request
+    ? [
+        {
+          id: 'email',
+          label: t('earlyAccess.requests.sheet.email'),
+          value: request.email,
+          copy: request.email,
+        },
+        {
+          id: 'profile',
+          label: t('earlyAccess.requests.sheet.profile'),
+          value: request.profile ? (
+            <span className="font-mono text-xs">{request.profile}</span>
+          ) : (
+            t('earlyAccess.requests.noProfile')
+          ),
+        },
+        { id: 'locale', label: t('earlyAccess.requests.sheet.locale'), value: request.locale },
+        {
+          id: 'referralCode',
+          label: t('earlyAccess.requests.sheet.referralCode'),
+          value: <span className="font-mono text-xs">{request.referralCode}</span>,
+          copy: request.referralCode,
+        },
+        {
+          id: 'referrals',
+          label: t('earlyAccess.requests.sheet.referrals'),
+          value: formatNumber(locale, request.referrals),
+        },
+        ...(request.referredByCode
+          ? [
+              {
+                id: 'referredBy',
+                label: t('earlyAccess.requests.sheet.referredBy'),
+                value: <span className="font-mono text-xs">{request.referredByCode}</span>,
+              },
+            ]
+          : []),
+        ...(request.invitedAt
+          ? [
+              {
+                id: 'invitedAt',
+                label: t('earlyAccess.requests.sheet.invitedAt'),
+                value: formatDateTime(locale, request.invitedAt),
+              },
+            ]
+          : []),
+        {
+          id: 'id',
+          label: t('earlyAccess.requests.sheet.id'),
+          value: <span className="font-mono text-xs">{request.id}</span>,
+          copy: request.id,
+        },
+      ]
+    : [];
+  return (
+    <Sheet open={request !== undefined} onOpenChange={(value) => !value && onClose()}>
+      <SheetContent closeLabel={t('patterns.close')} className="w-full sm:max-w-lg">
+        {request && (
+          <>
+            <SheetHeader className="border-b border-border pr-12 pb-5">
+              <div className="flex items-center gap-2">
+                <SheetTitle className="truncate">{request.email}</SheetTitle>
+                <RequestStatus status={request.status} />
+              </div>
+              <SheetDescription>
+                {t('earlyAccess.requests.sheet.requested', {
+                  date: formatDateTime(locale, request.createdAt),
+                })}
+              </SheetDescription>
+            </SheetHeader>
+            <div className="flex flex-col gap-6 overflow-y-auto px-4 pb-6">
+              {(['idea', 'blocker'] as const).map((field) => (
+                <section key={field} className="flex flex-col gap-1.5">
+                  <h3 className="text-sm font-medium">
+                    {t(`earlyAccess.requests.sheet.${field}`)}
+                  </h3>
+                  <p
+                    className={
+                      request[field]
+                        ? 'text-sm leading-6 whitespace-pre-wrap text-pretty'
+                        : 'text-sm text-foreground-secondary'
+                    }
+                  >
+                    {request[field] ?? t('earlyAccess.requests.sheet.none')}
+                  </p>
+                </section>
+              ))}
+              <DetailsList title={t('earlyAccess.requests.sheet.details')} items={details} />
+              {request.status === 'pending' && (
+                <p className="text-[13px] text-foreground-secondary">
+                  {t('earlyAccess.requests.sheet.inviteLater')}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

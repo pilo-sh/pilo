@@ -53,7 +53,7 @@ export const MAIN_NAV: readonly NavEntry[] = [
       { id: 'pricing', route: 'pricing' },
     ],
   },
-  { id: 'earlyAccess', icon: Sparkles, route: 'earlyAccessSettings' },
+  { id: 'earlyAccess', icon: Sparkles, route: 'earlyAccessRequests' },
   { id: 'contact', icon: MessageSquare, route: 'contactMessages' },
 ];
 

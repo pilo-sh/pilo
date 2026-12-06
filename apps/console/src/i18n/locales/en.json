@@ -2124,7 +2124,52 @@
     },
     "save": "Save",
     "saved": "Saved.",
-    "unchanged": "Nothing changed."
+    "unchanged": "Nothing changed.",
+    "settingsTitle": "Early access settings",
+    "requests": {
+      "title": "Early access",
+      "lead": "The people on your waitlist, newest first.",
+      "settings": "Settings",
+      "statusFilter": "Status",
+      "profileFilter": "Profile",
+      "allStatuses": "All statuses",
+      "allProfiles": "All profiles",
+      "status": {
+        "pending": "Pending",
+        "invited": "Invited"
+      },
+      "columns": {
+        "email": "Address",
+        "profile": "Profile",
+        "referrals": "Referrals",
+        "status": "Status",
+        "requested": "Joined"
+      },
+      "referredBy": "Referred by {code}",
+      "noProfile": "—",
+      "empty": {
+        "title": "No one on the waitlist",
+        "lead": "Sign-ups from your application’s early-access form arrive here.",
+        "filteredTitle": "No sign-ups with these filters",
+        "filteredLead": "Change the status or profile to see the other sign-ups."
+      },
+      "sheet": {
+        "requested": "Joined {date}",
+        "idea": "What they want to build",
+        "blocker": "What stops them",
+        "none": "Nothing given.",
+        "details": "Details",
+        "profile": "Profile",
+        "locale": "Language",
+        "referralCode": "Referral code",
+        "referredBy": "Referred by",
+        "referrals": "Sign-ups with their code",
+        "invitedAt": "Invited",
+        "id": "Id",
+        "email": "Address",
+        "inviteLater": "Inviting from the console is coming soon."
+      }
+    }
   },
   "contact": {
     "title": "Contact",
