@@ -86,6 +86,18 @@ jobs:
         run: scripts/image-acceptance.sh "$REFERENCE"
       - name: Scan of the published digest (blocking)
         run: scripts/image-scan.sh "$REFERENCE"
+      # crane runs in its own container and does not see docker/login-action's login (#313): it
+      # gets a Docker config of its own, from the workflow's short-lived token, removed at the end.
+      - name: Credentials for crane
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          config="$RUNNER_TEMP/crane-docker"
+          mkdir -p "$config"
+          auth="$(printf '%s:%s' "$GITHUB_ACTOR" "$GH_TOKEN" | base64 -w0)"
+          printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$auth" > "$config/config.json"
+          echo "CRANE_DOCKER_CONFIG=$config" >> "$GITHUB_ENV"
       # The version tag points at the accepted digest: tagged by reference with crane, never rebuilt,
       # and checked to designate exactly that digest.
       - name: Tag the accepted digest
@@ -93,7 +105,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          crane() { docker run --rm -v "$HOME/.docker:/root/.docker:ro" "$CRANE" "$@"; }
+          crane() { docker run --rm -v "$CRANE_DOCKER_CONFIG:/root/.docker:ro" "$CRANE" "$@"; }
           crane tag "$IMAGE@$DIGEST" "$VERSION"
           tagged="$(crane digest "$IMAGE:$VERSION")"
           [ "$tagged" = "$DIGEST" ] || { echo "::error::$IMAGE:$VERSION is $tagged, not the accepted $DIGEST"; exit 1; }
@@ -113,7 +125,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          crane() { docker run --rm -v "$HOME/.docker:/root/.docker:ro" "$CRANE" "$@"; }
+          crane() { docker run --rm -v "$CRANE_DOCKER_CONFIG:/root/.docker:ro" "$CRANE" "$@"; }
           crane manifest "$IMAGE@$DIGEST" > manifest.json
           echo "${DIGEST#sha256:}  manifest.json" | sha256sum --check --strict
           cosign sign-blob --yes --bundle signature.sigstore.json manifest.json
@@ -158,3 +170,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" release.json --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+      - name: Remove crane's credentials
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/crane-docker"
