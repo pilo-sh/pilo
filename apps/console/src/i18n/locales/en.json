@@ -2050,19 +2050,21 @@
       "member_removed": "Member removed",
       "invitation_sent": "Invitation sent",
       "project_created": "Project created",
-      "project_deleted": "Project deleted"
+      "project_deleted": "Project deleted",
+      "credits_granted": "Credits granted"
     },
     "unknownProduct": "A product no longer in the catalog",
     "quantity": "{name} × {quantity}",
     "until": "Until {date}",
     "empty": "Nothing recorded yet",
-    "emptyHint": "Sales, members and projects appear here as they happen.",
+    "emptyHint": "Sales, members, credits and projects appear here as they happen.",
     "older": "Show older activity",
     "filterLabel": "Show",
     "filters": {
       "ALL": "All",
       "sales": "Sales",
       "members": "Members",
+      "credits": "Credits",
       "projects": "Projects"
     },
     "account": "Account {id}",
@@ -2078,7 +2080,11 @@
     "roleChange": "{from} → {to}",
     "roleAtRemoval": "Was {role}",
     "unknownRole": "a removed role",
-    "emptyFiltered": "Nothing of this kind yet"
+    "emptyFiltered": "Nothing of this kind yet",
+    "fromCatalog": "From the catalog",
+    "manual": "Granted by an admin",
+    "expires": "Expire on {date}",
+    "neverExpires": "Never expire"
   },
   "codeWhitelist": {
     "add": "Add",

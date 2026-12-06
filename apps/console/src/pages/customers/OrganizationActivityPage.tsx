@@ -16,9 +16,20 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { OrganizationFrame } from './OrganizationFrame';
 import { SectionEmpty } from './SectionEmpty';
 import { SectionTable } from './SectionTable';
-import { ACTIVITY_FILTERS, ACTIVITY_TONES, SHORT_ID_LENGTH } from './customers.constants';
-import { isNotFound, priceLabel } from './customers.helpers';
-import { useActivity, useCatalogProducts, useOrganization } from './customers.queries';
+import {
+  ACTIVITY_FILTERS,
+  ACTIVITY_TONES,
+  CREDIT_MICROS,
+  SHORT_ID_LENGTH,
+} from './customers.constants';
+import { formatCredits, isNotFound, priceLabel } from './customers.helpers';
+import {
+  useActivity,
+  useCatalogProducts,
+  useCredits,
+  useMembers,
+  useOrganization,
+} from './customers.queries';
 import type {
   ActivityFilter,
   ActivityLines,
@@ -29,8 +40,8 @@ import type {
 } from './customers.types';
 
 // What happened to an organization, newest first (ADR-021), filtered by category: when, what, and
-// what it concerns, named from the catalog, the roles and the owner. A type the console does not
-// know yet (credits come next) shows as sent.
+// what it concerns, named from the catalog, the roles and the members. A type the console does
+// not know shows as sent.
 export function OrganizationActivityPage() {
   const { t, locale } = useI18n();
   const id = useParams().organization ?? '';
@@ -39,13 +50,22 @@ export function OrganizationActivityPage() {
   const products = useCatalogProducts().data;
   const roles = useRoles().data;
   const owner = useOrganization(id).data?.owner ?? null;
+  const members = useMembers(id).data;
+  const unit = useCredits(id).data?.unitName;
   const names = useMemo<ActivityNames>(
     () => ({
       products: products ?? [],
       roles: new Map((roles ?? []).map((role) => [role.id, role.name])),
-      owner,
+      members: new Map([
+        ...(owner ? [[owner.accountId, owner.email] as const] : []),
+        ...(members ?? []).flatMap((one) =>
+          one.email ? [[one.accountId, one.email] as const] : [],
+        ),
+      ]),
+      ownerId: owner?.accountId,
+      unit,
     }),
-    [products, roles, owner],
+    [products, roles, owner, members, unit],
   );
   const rows = activity.data?.pages.flatMap((page) => page.items);
 
@@ -152,9 +172,10 @@ function ActivityDetail({ entry, names }: { entry: OrganizationActivity; names: 
 //   until when it runs;
 // - a member: who, over how they joined, their role change, or the role they had;
 // - an invitation: the role offered, over who sent it;
+// - credits granted: how many, over from where and until when;
 // - a project: which, over who created or deleted it.
-// Accounts and projects resolve only when the organization's owner is meant: the admin API has no
-// read of them by id, so the others show their id's end.
+// Accounts resolve through the current members; projects show their id's end until the admin
+// projects read (#294) names them.
 function activityLines(
   t: Translate,
   locale: ConsoleLocale,
@@ -194,6 +215,25 @@ function activityLines(
         title: t('organizationActivity.role', { role: role(data.roleId) }),
         caption: t('organizationActivity.by', { name: account(data.invitedBy) }),
       };
+    case 'credits.granted': {
+      const amount =
+        typeof data.amountMicro === 'number'
+          ? formatCredits(locale, data.amountMicro / CREDIT_MICROS, true)
+          : '—';
+      return {
+        title: names.unit ? `${amount} ${names.unit}` : amount,
+        caption: [
+          t(
+            data.origin === 'catalog'
+              ? 'organizationActivity.fromCatalog'
+              : 'organizationActivity.manual',
+          ),
+          typeof data.expiresAt === 'string'
+            ? t('organizationActivity.expires', { date: formatDate(locale, data.expiresAt) })
+            : t('organizationActivity.neverExpires'),
+        ].join(' · '),
+      };
+    }
     case 'project.created':
     case 'project.deleted': {
       const by = entry.type === 'project.created' ? data.createdBy : data.deletedBy;
@@ -220,12 +260,12 @@ function activityLines(
   };
 }
 
-// The owner by their email; any other account by its id's end.
+// A current member by their email (the owner said so); one who left, or whose account is gone, by
+// the id's end.
 function accountName(t: Translate, names: ActivityNames, value: unknown): string {
-  if (names.owner && value === names.owner.accountId) {
-    return t('organizationActivity.owner', { email: names.owner.email });
-  }
-  return t('organizationActivity.account', { id: shortId(value) });
+  const email = typeof value === 'string' ? names.members.get(value) : undefined;
+  if (!email) return t('organizationActivity.account', { id: shortId(value) });
+  return value === names.ownerId ? t('organizationActivity.owner', { email }) : email;
 }
 
 function shortId(value: unknown): string {

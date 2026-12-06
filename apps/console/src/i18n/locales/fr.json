@@ -2050,19 +2050,21 @@
       "member_removed": "Membre retiré",
       "invitation_sent": "Invitation envoyée",
       "project_created": "Projet créé",
-      "project_deleted": "Projet supprimé"
+      "project_deleted": "Projet supprimé",
+      "credits_granted": "Crédits accordés"
     },
     "unknownProduct": "Un produit qui n’est plus au catalogue",
     "quantity": "{name} × {quantity}",
     "until": "Jusqu’au {date}",
     "empty": "Rien d’enregistré pour l’instant",
-    "emptyHint": "Les ventes, les membres et les projets s’affichent ici à mesure.",
+    "emptyHint": "Les ventes, les membres, les crédits et les projets s’affichent ici à mesure.",
     "older": "Voir l’activité plus ancienne",
     "filterLabel": "Afficher",
     "filters": {
       "ALL": "Tout",
       "sales": "Ventes",
       "members": "Membres",
+      "credits": "Crédits",
       "projects": "Projets"
     },
     "account": "Compte {id}",
@@ -2078,7 +2080,11 @@
     "roleChange": "{from} → {to}",
     "roleAtRemoval": "Était {role}",
     "unknownRole": "un rôle supprimé",
-    "emptyFiltered": "Rien de ce genre pour l’instant"
+    "emptyFiltered": "Rien de ce genre pour l’instant",
+    "fromCatalog": "Par le catalogue",
+    "manual": "Accordés par un admin",
+    "expires": "Expirent le {date}",
+    "neverExpires": "N’expirent jamais"
   },
   "codeWhitelist": {
     "add": "Ajouter",
