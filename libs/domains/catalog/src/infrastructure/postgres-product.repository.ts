@@ -1,9 +1,5 @@
 import { asc, eq, or, sql } from 'drizzle-orm';
-import {
-  type DatabaseExecutor,
-  uniqueViolationConstraint,
-  setTenantContext,
-} from '@pilo/database';
+import { type DatabaseExecutor, uniqueViolationConstraint, setTenantContext } from '@pilo/database';
 import type { ProductRepository } from '../application/catalog.types.js';
 import type { ProductRevision } from '../domain/product-revision.js';
 import type { Product } from '../domain/product.js';

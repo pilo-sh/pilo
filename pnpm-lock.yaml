@@ -64,9 +64,6 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@scalar/nestjs-api-reference':
-        specifier: ^1.2.26
-        version: 1.2.26
       '@pilo/admins':
         specifier: workspace:*
         version: link:../../libs/domains/admins
@@ -136,6 +133,9 @@ importers:
       '@pilo/webhooks':
         specifier: workspace:^
         version: link:../../libs/domains/webhooks
+      '@scalar/nestjs-api-reference':
+        specifier: ^1.2.26
+        version: 1.2.26
       jose:
         specifier: ^6.2.12
         version: 6.2.12
