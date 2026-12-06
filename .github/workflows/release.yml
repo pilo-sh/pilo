@@ -2,7 +2,7 @@ name: Release
 
 # A release of the `platform` component (docs/DEPLOY.md → Release pipeline): a semver tag
 # vX.Y.Z on main becomes one immutable image, pushed to the registry, whose digest is the
-# deployment identity. Publishing never deploys anything: Pilo Control decides when an
+# deployment identity. Publishing never deploys anything: the operator decides when an
 # instance moves to a release.
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 env:
   # go-containerregistry's crane, pinned by digest: tags a digest by reference, never rebuilds.
   CRANE: gcr.io/go-containerregistry/crane@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1
-  IMAGE: ghcr.io/pilo-sh/platform
+  IMAGE: ghcr.io/pilo-sh/pilo
 
 jobs:
   image:

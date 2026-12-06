@@ -66,7 +66,7 @@ optional channel promotion by the pipeline     (when Control's routes exist)
 Rules:
 
 - **One version, one digest, forever.** `X.Y.Z` designates exactly one digest. The authority is Control's Component Registry, which refuses a second digest for a registered version; the workflow's own check is only a guard (two pipelines racing, or a manual push, could still reach the registry). A new artifact needs a new version.
-- **The digest is the identity.** Instances run `ghcr.io/pilo-sh/platform@sha256:…`, never `platform:X.Y.Z`; the version tag is for human discovery. Nothing deploys `latest` or a mutable tag.
+- **The digest is the identity.** Instances run `ghcr.io/pilo-sh/pilo@sha256:…`, never `pilo:X.Y.Z`; the version tag is for human discovery. Nothing deploys `latest` or a mutable tag.
 - **Accepted and scanned before published.** The image is pushed once, untagged; the acceptance (below) and the blocking scan run on that exact digest, pulled back from the registry. Only then does the version tag point at it. A refused digest stays untagged and unregistered: nothing deploys it.
 - **Build once.** The image accepted, scanned, tagged and described is the one built once: nothing is rebuilt after validation, nor for an environment.
 - **Publishing deploys nothing.** Registering a release and moving a channel are separate from any instance: an instance changes version only when Control's desired state changes explicitly.
@@ -80,14 +80,14 @@ Rules:
   "schemaVersion": 1,
   "sourceCommit": "…",
   "signature": {
-    "bundle": "ghcr.io/pilo-sh/platform:v1.14.0.sigstore",
+    "bundle": "ghcr.io/pilo-sh/pilo:v1.14.0.sigstore",
     "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json"
   },
   "componentId": "platform",
   "kind": "core",
   "version": "1.14.0",
   "digest": "sha256:…",
-  "image": "ghcr.io/pilo-sh/platform@sha256:…",
+  "image": "ghcr.io/pilo-sh/pilo@sha256:…",
   "provides": {},
   "requires": {},
   "processes": {
@@ -103,7 +103,7 @@ Rules:
 
 `provides` and `requires` map protocols to versions. `platform` declares none yet: a release never claims a protocol it does not serve.
 
-Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`, release job only): the repository and the image both live in the `pilo-io` organization, so the release chain stores no credential. The image also carries build provenance and an SBOM.
+Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`, release job only): the repository and the image both live in the `pilo-sh` organization, so the release chain stores no credential. The image also carries build provenance and an SBOM.
 
 ## Supply chain
 
@@ -123,12 +123,12 @@ Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`
 
 **Provenance and SBOM**: attached to the image by the build (`provenance: true`, `sbom: true`).
 
-**Signature** (keyless, decided with Control). The release workflow signs the published digest with its own GitHub OIDC identity (cosign `sign-blob` on the image's manifest, whose sha256 is the digest; no stored key). The Sigstore bundle v0.3 (signature, certificate, transparency log entry, timestamp) is self-contained and published next to the image, with the manifest it signs: `ghcr.io/pilo-sh/platform:v<version>.sigstore`, annotated `dev.pilo.signed-digest`. `release.json` gives `sourceCommit` and `signature.bundle`.
+**Signature** (keyless, decided with Control). The release workflow signs the published digest with its own GitHub OIDC identity (cosign `sign-blob` on the image's manifest, whose sha256 is the digest; no stored key). The Sigstore bundle v0.3 (signature, certificate, transparency log entry, timestamp) is self-contained and published next to the image, with the manifest it signs: `ghcr.io/pilo-sh/pilo:v<version>.sigstore`, annotated `dev.pilo.signed-digest`. `release.json` gives `sourceCommit` and `signature.bundle`.
 
 **What Control verifies, before deploying** (offline: no call to Rekor, Fulcio or TUF; cosign and the Sigstore trusted root belong to the Control host, never to the artifact). The expected identity comes from Control's own policy and the release's version, never from the artifact:
 
 ```text
-oras pull ghcr.io/pilo-sh/platform:v<version>.sigstore        → signature.sigstore.json, manifest.json
+oras pull ghcr.io/pilo-sh/pilo:v<version>.sigstore        → signature.sigstore.json, manifest.json
 sha256(manifest.json) == release.json digest
 
 cosign verify-blob --offline --trusted-root <host trusted root> \
@@ -143,7 +143,7 @@ cosign verify-blob --offline --trusted-root <host trusted root> \
 
 The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which Control's policy requires. **Control does not verify signatures today**: implementing it belongs to its repository (with the Instance work); a release it cannot verify is not deployed.
 
-**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. Pilo explicitly accepted it for this repository (`pilo-sh/pilo`, formerly `pilo-platform`), in exchange for having no long-lived signing key and sharing Control's trust model.
+**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. It was explicitly accepted for this repository as `pilo-sh/pilo` (formerly `pilo-platform`), in exchange for having no long-lived signing key and sharing Control's trust model. The repository is now `pilo-sh/pilo` (#300): that name would be recorded from the next release, and the acceptance is to be confirmed again before it.
 
 **Pinned actions.** Every action of the workflows is pinned to a full commit SHA (an architecture test checks it): the release jobs hold `contents`, `packages` and `id-token` write permissions, and a moved tag must never change the code that builds, pushes and signs.
 
