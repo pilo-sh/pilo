@@ -1,6 +1,6 @@
 import { toOpenApiSchema } from '@pilo/http';
 import { z } from 'zod';
-import { USAGE_GROUPINGS } from '../../application/usage.constants.js';
+import { METER_ACTIVITY_DAYS, USAGE_GROUPINGS } from '../../application/usage.constants.js';
 import {
   DESCRIPTION_MAX_LENGTH,
   EXTERNAL_ID_MAX_LENGTH,
@@ -163,6 +163,24 @@ export const meterResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+export const meterListItemSchema = meterResponseSchema.extend({
+  activity: z.object({
+    events: z
+      .number()
+      .int()
+      .meta({
+        description: `Events that used the meter over the last ${METER_ACTIVITY_DAYS} days (UTC), today included, across organizations.`,
+      }),
+    quantity: z.number().meta({ description: 'Quantity recorded over the same days, in `unit`.' }),
+    lastEventDay: z.iso
+      .date()
+      .nullable()
+      .meta({ description: 'UTC day of the last event, at any time; null when never used.' }),
+  }),
+});
+
+export const meterListResponseSchema = z.object({ items: z.array(meterListItemSchema) });
+
 export const sourceResponseSchema = z.object({
   key: z.string().meta({ example: SOURCE_KEY_EXAMPLE }),
   displayName: z.string(),
@@ -319,9 +337,7 @@ export const USAGE_SETTINGS_OPENAPI = toOpenApiSchema(usageSettingsSchema, 'inpu
 export const GRANT_CREDITS_OPENAPI = toOpenApiSchema(grantCreditsSchema, 'input');
 export const RECORD_USAGE_OPENAPI = toOpenApiSchema(recordUsageSchema, 'input');
 export const METER_RESPONSE_OPENAPI = toOpenApiSchema(meterResponseSchema);
-export const METER_LIST_OPENAPI = toOpenApiSchema(
-  z.object({ items: z.array(meterResponseSchema) }),
-);
+export const METER_LIST_OPENAPI = toOpenApiSchema(meterListResponseSchema);
 export const SOURCE_RESPONSE_OPENAPI = toOpenApiSchema(sourceResponseSchema);
 export const SOURCE_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(sourceResponseSchema) }),

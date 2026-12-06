@@ -372,6 +372,13 @@
       "when": 1796517912372,
       "tag": "0052_organization_activity_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796569423826,
+      "tag": "0053_usage_aggregates_cross_tenant_read",
+      "breakpoints": true
     }
   ]
 }

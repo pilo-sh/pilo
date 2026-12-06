@@ -5,6 +5,7 @@ import type {
   grantCreditsSchema,
   ledgerQuerySchema,
   ledgerResponseSchema,
+  meterListResponseSchema,
   meterResponseSchema,
   pricingVersionResponseSchema,
   publishPricingSchema,
@@ -33,6 +34,7 @@ export type RecordUsageBody = z.output<typeof recordUsageSchema>;
 export type UsageReportQuery = z.output<typeof usageReportQuerySchema>;
 export type LedgerQuery = z.output<typeof ledgerQuerySchema>;
 export type MeterResponse = z.infer<typeof meterResponseSchema>;
+export type MeterListResponse = z.infer<typeof meterListResponseSchema>;
 export type SourceResponse = z.infer<typeof sourceResponseSchema>;
 export type PricingVersionResponse = z.infer<typeof pricingVersionResponseSchema>;
 export type UsageSettingsResponse = z.infer<typeof usageSettingsResponseSchema>;

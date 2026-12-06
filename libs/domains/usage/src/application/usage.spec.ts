@@ -16,6 +16,7 @@ import { GetOrganizationCredits } from './get-organization-credits.js';
 import { GetUsageReport } from './get-usage-report.js';
 import { GrantCredits } from './grant-credits.js';
 import { LinkSourceCredential } from './link-source-credential.js';
+import { ListMeters } from './list-meters.js';
 import { OrganizationAccess } from './organization-access.js';
 import { PublishPricingVersion } from './publish-pricing-version.js';
 import { RecordUsageEvent } from './record-usage-event.js';
@@ -272,5 +273,30 @@ describe('credits view and reports', () => {
         groupBy: 'day',
       }),
     ).rejects.toThrow(UsageInvalidError);
+  });
+});
+
+describe('ListMeters', () => {
+  it('gives each meter its activity since 30 days ago, zero when unused', async () => {
+    const meters = new InMemoryMeters();
+    const define = new DefineMeter(meters, () => new Date('2026-10-05T10:00:00Z'));
+    await define.execute({ key: 'llm.tokens', unit: 'token' });
+    await define.execute({ key: 'sandbox.seconds', unit: 'second' });
+    meters.activities.push({
+      meter: 'llm.tokens',
+      lines: 4,
+      quantityMicro: 2_000_000,
+      lastDay: '2026-10-05',
+    });
+
+    const views = await new ListMeters(meters, () => new Date('2026-10-05T23:59:00Z')).execute();
+    expect(meters.activitySince).toEqual(['2026-09-06']);
+    expect(views.map((view) => [view.meter.key, view.activity])).toEqual([
+      [
+        'llm.tokens',
+        { meter: 'llm.tokens', lines: 4, quantityMicro: 2_000_000, lastDay: '2026-10-05' },
+      ],
+      ['sandbox.seconds', { meter: 'sandbox.seconds', lines: 0, quantityMicro: 0, lastDay: null }],
+    ]);
   });
 });

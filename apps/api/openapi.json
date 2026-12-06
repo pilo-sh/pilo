@@ -46129,6 +46129,40 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "activity": {
+                            "type": "object",
+                            "properties": {
+                              "events": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Events that used the meter over the last 30 days (UTC), today included, across organizations."
+                              },
+                              "quantity": {
+                                "type": "number",
+                                "description": "Quantity recorded over the same days, in `unit`."
+                              },
+                              "lastEventDay": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "UTC day of the last event, at any time; null when never used."
+                              }
+                            },
+                            "required": [
+                              "events",
+                              "quantity",
+                              "lastEventDay"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -46137,7 +46171,8 @@
                           "description",
                           "active",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "activity"
                         ],
                         "additionalProperties": false
                       }

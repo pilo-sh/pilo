@@ -3,6 +3,7 @@ import { ID_PATTERN } from '@pilo/ids';
 import type {
   CreditsView,
   RecordUsageResult,
+  MeterView,
   SourceView,
   UsageGrouping,
   UsageReportRow,
@@ -40,6 +41,7 @@ import { ORGANIZATION_ID_PREFIX, USAGE_ERROR_CODES } from './usage.constants.js'
 import type {
   CreditsResponse,
   LedgerResponse,
+  MeterListResponse,
   MeterResponse,
   PricingVersionResponse,
   ReservationResponse,
@@ -58,6 +60,19 @@ export function toMeterResponse(meter: Meter): MeterResponse {
     active,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toMeterListResponse(views: MeterView[]): MeterListResponse {
+  return {
+    items: views.map(({ meter, activity }) => ({
+      ...toMeterResponse(meter),
+      activity: {
+        events: activity.lines,
+        quantity: fromMicro(activity.quantityMicro),
+        lastEventDay: activity.lastDay,
+      },
+    })),
   };
 }
 

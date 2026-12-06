@@ -22,6 +22,7 @@ import type {
   CredentialDirectory,
   CreditsStore,
   MeterInclusion,
+  MeterActivity,
   MeterRepository,
   OrganizationCredits,
   OrganizationDirectory,
@@ -38,6 +39,14 @@ import type {
 
 export class InMemoryMeters implements MeterRepository {
   readonly rows = new Map<string, MeterState>();
+  readonly activities: MeterActivity[] = [];
+  // The first day of each activity read.
+  readonly activitySince: string[] = [];
+
+  async activity(sinceDay: string) {
+    this.activitySince.push(sinceDay);
+    return this.activities;
+  }
 
   async list() {
     return [...this.rows.values()].map((state) => Meter.restore(state));
