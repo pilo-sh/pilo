@@ -10,7 +10,7 @@ async function bootstrap(): Promise<void> {
   const config = loadWorkerConfig();
   // Fail closed before consuming anything if the configured identity is not this instance's.
   await verifyInstanceIdentity(config.database, config.instanceId);
-  await createWorker(config);
+  await createWorker(config, config.healthPort);
   new Logger(WORKER_LOGGER_CONTEXT).log('Worker started: consuming jobs');
 }
 

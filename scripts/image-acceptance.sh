@@ -66,7 +66,7 @@ echo "2. api and worker as the non-superuser application role"
 docker run -d --name "$RUN-api" "${HARDENING[@]}" --network "$NETWORK" -p "127.0.0.1:$PORT:3000" \
   --env-file "$ENV_FILE" "$IMAGE" > /dev/null
 docker run -d --name "$RUN-worker" "${HARDENING[@]}" --network "$NETWORK" --env-file "$ENV_FILE" \
-  "$IMAGE" node apps/worker/dist/main.js > /dev/null
+  -e PORT=3000 "$IMAGE" node apps/worker/dist/main.js > /dev/null
 # Up to 60 s: under the hardening's CPU limit a loaded host starts the API slowly.
 ready=""
 for _ in $(seq 1 120); do
@@ -121,9 +121,11 @@ status="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/v1/cons
 docker exec "$RUN-api" sh -c 'test ! -e apps/console/app && test ! -e apps/console/node_modules && test ! -e apps/console/.output/server' \
   || fail "console sources, dependencies or server bundle in the image"
 
-echo "4. the worker stays up"
+echo "4. the worker stays up, and serves its readiness on PORT (#316)"
 sleep 3
 [ "$(docker inspect -f '{{.State.Running}}' "$RUN-worker")" = true ] || fail "worker stopped"
+docker exec "$RUN-worker" node -e "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.status === 200 ? 0 : 1), () => process.exit(1))" \
+  || fail "worker not ready"
 
 echo "5c. no development tool, test helper nor package manager in the image (#69, #99)"
 docker exec "$RUN-api" sh -c '! ls node_modules/.pnpm | grep -qE "^(drizzle-kit|vitest|vite|tsx|esbuild)@|^@(vitest|esbuild|esbuild-kit)\+" \

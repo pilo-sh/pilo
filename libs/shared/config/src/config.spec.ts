@@ -97,6 +97,12 @@ describe('loadWorkerConfig', () => {
       poolMax: 2,
     });
   });
+
+  it('serves no health port unless PORT is set (#316)', () => {
+    expect(loadWorkerConfig(validEnv).healthPort).toBeUndefined();
+    expect(loadWorkerConfig({ ...validEnv, PORT: '8080' }).healthPort).toBe(8080);
+    expect(() => loadWorkerConfig({ ...validEnv, PORT: '0' })).toThrow(InvalidConfigError);
+  });
 });
 
 describe('loadInstanceId', () => {

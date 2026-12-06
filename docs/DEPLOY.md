@@ -225,6 +225,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 
 - `INSTANCE_ID`: the instance's identifier, chosen by Control, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional until Control provides it: without it, the instance accepts no admin token.
 - `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
+- `PORT`: the API's port (default `3000`). Optional for the worker: set, the worker serves `/health/live` and `/health/ready` on it, and nothing else (→ Health).
 - `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves.
 
 First run (ADR-015 § 4): while the instance has no admin, the API writes a link to the console's first-run page to its logs at start, holding a one-time setup token after its `#` (warn level: keep `LOG_LEVEL` at `warn` or more verbose for the first start). The link is `https://<CONSOLE_HOST>/console/setup#<token>`, or the path alone when `CONSOLE_HOST` is not set. Open it, create the owner account, and the token stops working. Browsers never send a fragment, so the token stays out of request lines and proxy logs. The console's session cookie is `Secure`: serve the console over HTTPS (TLS at the proxy or load balancer), or on `http://localhost` in development.
@@ -254,6 +255,8 @@ Standard PostgreSQL, no provider-specific extension.
 
 Platform is authoritative for its semantic health when reachable; external reachability is Control's (ADR-012). The worker must make visible: process alive, PostgreSQL reachable, pg-boss connected, consumers initialized.
 
+The worker serves the same two paths when `PORT` is set (#316), for platforms that health-check over HTTP: ready when PostgreSQL is reachable and it is not shutting down. It only starts serving once pg-boss and its consumers are started, and exits if they fail. Without `PORT`, it serves no HTTP at all.
+
 ## Graceful shutdown
 
 API and worker handle `SIGTERM` and `SIGINT`.
@@ -267,7 +270,7 @@ The worker's outbound events go to addresses only the instance's admin knows: it
 
 ```text
 api        ingress (API, and the console on CONSOLE_HOST when set); egress to Stripe
-worker     no ingress; egress to Stripe, and to the public HTTPS endpoints the admin registers (ADR-018)
+worker     no ingress but its health on PORT when set; egress to Stripe, and to the public HTTPS endpoints the admin registers (ADR-018)
 migration  no ingress
 database   private
 ```
