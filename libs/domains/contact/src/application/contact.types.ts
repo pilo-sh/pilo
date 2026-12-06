@@ -7,6 +7,8 @@ import type { ContactMessageState, ContactTopicCode } from '../domain/contact.ty
 
 export interface ContactMessageRepository {
   insert(message: ContactMessage): Promise<void>;
+  // One page of messages, newest first (by id).
+  list(criteria: ContactMessageCriteria): Promise<ContactMessageState[]>;
 }
 
 export interface ContactTopicRepository {
@@ -43,4 +45,16 @@ export interface SendContactMessageInput {
   topic: ContactTopicCode;
   message: string;
   clientIp: string;
+}
+
+export interface ContactMessageCriteria {
+  topic?: ContactTopicCode;
+  // Messages older than this one (its id), for the next page.
+  before?: string;
+  limit: number;
+}
+
+export interface ContactMessagePage {
+  items: ContactMessageState[];
+  nextCursor: string | null;
 }

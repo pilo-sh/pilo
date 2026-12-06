@@ -1,6 +1,10 @@
 import { ContactSettings } from '../domain/contact-settings.js';
 import { ContactTopic } from '../domain/contact-topic.js';
+import type { ContactMessage } from '../domain/contact-message.js';
+import type { ContactMessageState } from '../domain/contact.types.js';
 import type {
+  ContactMessageCriteria,
+  ContactMessageRepository,
   ContactSettingsRepository,
   ContactTeamNotifier,
   ContactTopicRepository,
@@ -8,6 +12,25 @@ import type {
 } from './contact.types.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
+export class InMemoryContactMessages implements ContactMessageRepository {
+  readonly rows: ContactMessageState[] = [];
+
+  async insert(message: ContactMessage) {
+    this.rows.push(message.toState());
+  }
+
+  async list(criteria: ContactMessageCriteria) {
+    return this.rows
+      .filter(
+        (row) =>
+          (criteria.topic === undefined || row.topic === criteria.topic) &&
+          (criteria.before === undefined || row.id < criteria.before),
+      )
+      .toSorted((a, b) => (a.id < b.id ? 1 : -1))
+      .slice(0, criteria.limit);
+  }
+}
+
 export class InMemoryContactTopics implements ContactTopicRepository {
   readonly rows = new Map<string, ReturnType<ContactTopic['toState']>>();
 

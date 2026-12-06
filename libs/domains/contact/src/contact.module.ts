@@ -15,6 +15,7 @@ import type {
   ContactTopicRepository,
 } from './application/contact.types.js';
 import { GetContactSettings } from './application/get-contact-settings.js';
+import { ListContactMessages } from './application/list-contact-messages.js';
 import { ListContactTopics } from './application/list-contact-topics.js';
 import { RemoveContactTopic } from './application/remove-contact-topic.js';
 import { SendContactMessage } from './application/send-contact-message.js';
@@ -76,6 +77,11 @@ import { ContactMessagesController } from './presentation/http/contact-messages.
       provide: AddContactTopic,
       useFactory: (topics: ContactTopicRepository) => new AddContactTopic(topics),
       inject: [CONTACT_TOPIC_REPOSITORY],
+    },
+    {
+      provide: ListContactMessages,
+      useFactory: (messages: ContactMessageRepository) => new ListContactMessages(messages),
+      inject: [CONTACT_MESSAGE_REPOSITORY],
     },
     {
       provide: ListContactTopics,

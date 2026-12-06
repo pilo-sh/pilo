@@ -1,4 +1,6 @@
 import { HttpError } from '@pilo/http';
+import { ID_PATTERN } from '@pilo/ids';
+import type { ContactMessagePage } from '../../application/contact.types.js';
 import type { ContactMessage } from '../../domain/contact-message.js';
 import type { ContactSettings } from '../../domain/contact-settings.js';
 import type { ContactTopic } from '../../domain/contact-topic.js';
@@ -8,8 +10,10 @@ import {
   ContactTopicNotAllowedError,
   ContactTopicNotFoundError,
 } from '../../domain/errors.js';
+import { CONTACT_MESSAGE_ID_PREFIX } from '../../domain/contact.constants.js';
 import { CONTACT_ERROR_CODES } from './contact.constants.js';
 import type {
+  ContactMessageListResponse,
   ContactMessageResponse,
   ContactSettingsResponse,
   ContactTopicResponse,
@@ -44,4 +48,22 @@ export function toContactHttpError(error: unknown): unknown {
     return new HttpError(400, CONTACT_ERROR_CODES.invalidRequest, error.message);
   }
   return error;
+}
+
+export function isContactMessageId(id: string): boolean {
+  return id.startsWith(`${CONTACT_MESSAGE_ID_PREFIX}_`) && ID_PATTERN.test(id);
+}
+
+export function toContactMessageListResponse(page: ContactMessagePage): ContactMessageListResponse {
+  return {
+    items: page.items.map((message) => ({
+      id: message.id,
+      name: message.name,
+      email: message.email,
+      topic: message.topic,
+      message: message.message,
+      createdAt: message.createdAt.toISOString(),
+    })),
+    pageInfo: { nextCursor: page.nextCursor },
+  };
 }
