@@ -1,5 +1,7 @@
 import type { z } from 'zod';
 import type {
+  contactMessageListResponseSchema,
+  contactMessageQuerySchema,
   contactMessageResponseSchema,
   contactSettingsResponseSchema,
   contactTopicListResponseSchema,
@@ -16,3 +18,5 @@ export type ContactTopicResponse = z.infer<typeof contactTopicResponseSchema>;
 export type ContactTopicListResponse = z.infer<typeof contactTopicListResponseSchema>;
 export type UpdateContactSettingsBody = z.output<typeof updateContactSettingsSchema>;
 export type ContactSettingsResponse = z.infer<typeof contactSettingsResponseSchema>;
+export type ContactMessageQuery = z.output<typeof contactMessageQuerySchema>;
+export type ContactMessageListResponse = z.infer<typeof contactMessageListResponseSchema>;

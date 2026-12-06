@@ -23,7 +23,7 @@ function setup(rateLimiter: RateLimiter = { consume: async () => {} }, recipient
   const stored: ContactMessage[] = [];
   const notifier = new RecordingTeamNotifier();
   const useCase = new SendContactMessage(
-    { insert: async (message) => void stored.push(message) },
+    { insert: async (message) => void stored.push(message), list: async () => [] },
     new InMemoryContactTopics(['PROJECT']),
     new InMemoryContactSettings(recipients),
     notifier,

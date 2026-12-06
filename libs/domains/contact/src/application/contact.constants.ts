@@ -14,3 +14,5 @@ export const CONTACT_RATE_LIMITS = {
   perIp: { name: 'contact.send.ip', limit: 5, windowSeconds: ONE_HOUR_IN_SECONDS },
   perEmail: { name: 'contact.send.email', limit: 3, windowSeconds: ONE_HOUR_IN_SECONDS },
 } satisfies Record<string, RateLimitRule>;
+
+export const CONTACT_MESSAGE_LIST_LIMITS = { default: 50, max: 100 } as const;

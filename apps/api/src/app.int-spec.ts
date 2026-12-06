@@ -1106,6 +1106,65 @@ describe('Platform API', () => {
       expect(rows).toEqual([{ name: null }, { name: null }]);
     });
 
+    it('lists the messages for the admin, newest first, by topic (#221)', async () => {
+      for (const [ip, topic, email] of [
+        ['198.51.100.4', 'OTHER', 'ada@example.com'],
+        ['198.51.100.5', 'PARTNERSHIP', 'grace@example.com'],
+        ['198.51.100.6', 'OTHER', 'alan@example.com'],
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        await http()
+          .post('/v1/contact-messages')
+          .set(visitor(ip))
+          .send({ email, topic, message: `From ${email}` })
+          .expect(201);
+        // Distinct milliseconds keep the id order.
+        // oxlint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, 2));
+      }
+      const first = await http()
+        .get('/v1/admin/contact/messages')
+        .query({ limit: 2 })
+        .set(admin)
+        .expect(200);
+      expect(first.body.items.map((item: { email: string }) => item.email)).toEqual([
+        'alan@example.com',
+        'grace@example.com',
+      ]);
+      expect(first.body.items[0]).toEqual({
+        id: expect.stringMatching(/^ctm_/),
+        name: null,
+        email: 'alan@example.com',
+        topic: 'OTHER',
+        message: 'From alan@example.com',
+        createdAt: expect.any(String),
+      });
+      const rest = await http()
+        .get('/v1/admin/contact/messages')
+        .query({ cursor: first.body.pageInfo.nextCursor })
+        .set(admin)
+        .expect(200);
+      expect(rest.body).toMatchObject({
+        items: [{ email: 'ada@example.com' }],
+        pageInfo: { nextCursor: null },
+      });
+      const other = await http()
+        .get('/v1/admin/contact/messages')
+        .query({ topic: 'OTHER' })
+        .set(admin)
+        .expect(200);
+      expect(other.body.items.map((item: { email: string }) => item.email)).toEqual([
+        'alan@example.com',
+        'ada@example.com',
+      ]);
+      await http()
+        .get('/v1/admin/contact/messages')
+        .query({ cursor: 'act_x' })
+        .set(admin)
+        .expect(400);
+      await http().get('/v1/admin/contact/messages').set(visitor()).expect(401);
+    });
+
     it('rejects a topic outside the instance whitelist', async () => {
       const response = await http()
         .post('/v1/contact-messages')
