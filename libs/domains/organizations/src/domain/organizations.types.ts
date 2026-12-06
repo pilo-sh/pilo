@@ -1,6 +1,7 @@
 import type {
   ACTIVITY_CATEGORIES,
   ACTIVITY_TYPES_BY_CATEGORY,
+  MEMBER_JOIN_ROUTES,
   ACCESS_REQUEST_STATUSES,
   BUILT_IN_ROLE_KEYS,
   INVITATION_STATUSES,
@@ -138,3 +139,4 @@ export interface ReportedEvent {
   data: Record<string, unknown>;
   occurredAt: Date;
 }
+export type MemberJoinRoute = (typeof MEMBER_JOIN_ROUTES)[number];

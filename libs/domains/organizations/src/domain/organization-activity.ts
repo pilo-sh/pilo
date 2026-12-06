@@ -4,6 +4,9 @@ import type {
   ActivityCategory,
   ActivityEntry,
   ActivityType,
+  InvitationState,
+  MemberJoinRoute,
+  MembershipState,
   ReportedEvent,
 } from './organizations.types.js';
 
@@ -32,5 +35,57 @@ export function activityEntryOf(event: ReportedEvent): ActivityEntry | null {
     type: event.type as ActivityType,
     data: event.data,
     occurredAt: event.occurredAt,
+  };
+}
+
+// The members' events (ADR-021): ids only, never the email of an invitee.
+
+function memberData(membership: MembershipState) {
+  return {
+    organizationId: membership.organizationId,
+    membershipId: membership.id,
+    accountId: membership.accountId,
+    roleId: membership.roleId,
+  };
+}
+
+export function memberJoined(membership: MembershipState, via: MemberJoinRoute): ReportedEvent {
+  return {
+    type: 'member.joined',
+    data: { ...memberData(membership), via },
+    occurredAt: membership.createdAt,
+  };
+}
+
+// Nothing when the role did not change.
+export function memberRoleChanged(
+  before: MembershipState,
+  after: MembershipState,
+): ReportedEvent[] {
+  return before.roleId === after.roleId
+    ? []
+    : [
+        {
+          type: 'member.role_changed',
+          data: { ...memberData(after), previousRoleId: before.roleId },
+          occurredAt: after.updatedAt,
+        },
+      ];
+}
+
+export function memberRemoved(membership: MembershipState, now: Date): ReportedEvent {
+  return { type: 'member.removed', data: memberData(membership), occurredAt: now };
+}
+
+export function invitationSent(invitation: InvitationState): ReportedEvent {
+  return {
+    type: 'invitation.sent',
+    data: {
+      organizationId: invitation.organizationId,
+      invitationId: invitation.id,
+      roleId: invitation.roleId,
+      invitedBy: invitation.invitedBy,
+    },
+    occurredAt: invitation.createdAt,
   };
 }

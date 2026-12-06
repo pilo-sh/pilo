@@ -54,6 +54,11 @@ function event(type: string, organizationId: string, minute: number) {
   };
 }
 
+// Distinct times keep the activity's order (ids grow with time).
+function minutesLater(minutes: number): Date {
+  return new Date(now.getTime() + minutes * 60_000);
+}
+
 describe('organizations persistence', () => {
   const admin = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
   const restrictedPool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
@@ -114,18 +119,104 @@ describe('organizations persistence', () => {
       ),
     ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/row-level security/) } });
 
-    const listed = await activity.list({ organizationId: 'org_ada', limit: 10 });
+    const sales = ['sales' as const];
+    const listed = await activity.list({ organizationId: 'org_ada', limit: 10, categories: sales });
     expect(listed.map((entry) => [entry.type, entry.category])).toEqual([
       ['subscription.renewed', 'sales'],
       ['subscription.started', 'sales'],
     ]);
     expect(
-      await activity.list({ organizationId: 'org_ada', limit: 10, before: listed[0]!.id }),
+      await activity.list({
+        organizationId: 'org_ada',
+        limit: 10,
+        categories: sales,
+        before: listed[0]!.id,
+      }),
     ).toHaveLength(1);
-    expect(await activity.list({ organizationId: 'org_bob', limit: 10 })).toEqual([]);
+    expect(
+      await activity.list({ organizationId: 'org_bob', limit: 10, categories: sales }),
+    ).toEqual([]);
     // Without a tenant context, nothing is visible.
     const { rows } = await restrictedPool.query('select id from organization_activity');
     expect(rows).toEqual([]);
+  });
+
+  it("records the members' activity with each change", async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    await organizations.create(ada.organization, ada.owner);
+    const invitation = Invitation.issue({
+      id: 'inv_bob',
+      organizationId: 'org_ada',
+      email: 'bob@example.com',
+      roleId: BUILT_IN_ROLE_IDS.member,
+      tokenHash: 'hash_bob',
+      invitedBy: 'usr_ada',
+      now: minutesLater(1),
+    });
+    await invitations.insert(invitation);
+    invitation.accept('usr_bob', minutesLater(2));
+    const bob = Membership.create({
+      id: 'mem_bob',
+      organizationId: 'org_ada',
+      accountId: 'usr_bob',
+      roleId: BUILT_IN_ROLE_IDS.member,
+      now: minutesLater(2),
+    });
+    await invitations.accept(invitation, bob);
+    await memberships.change('org_ada', async (members) => {
+      const found = await members.findById('mem_bob');
+      found?.changeRole(BUILT_IN_ROLE_IDS.admin, minutesLater(3));
+      await members.save(found!);
+      // Saving the same role again reports nothing.
+      await members.save(found!);
+    });
+    await memberships.change('org_ada', (members) => members.delete('mem_bob'));
+
+    const activity = new PostgresOrganizationActivityRepository(db);
+    const entries = await activity.list({ organizationId: 'org_ada', limit: 10 });
+    expect(entries.map((entry) => [entry.category, entry.type, entry.data])).toEqual([
+      [
+        'members',
+        'member.removed',
+        {
+          organizationId: 'org_ada',
+          membershipId: 'mem_bob',
+          accountId: 'usr_bob',
+          roleId: BUILT_IN_ROLE_IDS.admin,
+        },
+      ],
+      [
+        'members',
+        'member.role_changed',
+        expect.objectContaining({
+          roleId: BUILT_IN_ROLE_IDS.admin,
+          previousRoleId: BUILT_IN_ROLE_IDS.member,
+        }),
+      ],
+      [
+        'members',
+        'member.joined',
+        expect.objectContaining({ accountId: 'usr_bob', via: 'invitation' }),
+      ],
+      [
+        'members',
+        'invitation.sent',
+        {
+          organizationId: 'org_ada',
+          invitationId: 'inv_bob',
+          roleId: BUILT_IN_ROLE_IDS.member,
+          invitedBy: 'usr_ada',
+        },
+      ],
+      [
+        'members',
+        'member.joined',
+        expect.objectContaining({ accountId: 'usr_ada', via: 'creation' }),
+      ],
+    ]);
+    expect(
+      await activity.list({ organizationId: 'org_ada', limit: 10, categories: ['sales'] }),
+    ).toEqual([]);
   });
 
   it('seeds the built-in roles of the domain', async () => {

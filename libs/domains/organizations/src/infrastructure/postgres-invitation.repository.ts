@@ -14,8 +14,12 @@ import type { Membership } from '../domain/membership.js';
 import { ORGANIZATIONS_CONSTRAINTS } from './organizations.constants.js';
 import { toInvitation } from './organizations.mapping.js';
 import { organizationInvitations, organizationMemberships } from './organizations.schema.js';
+import { invitationSent, memberJoined } from '../domain/organization-activity.js';
+import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
 
 export class PostgresInvitationRepository implements InvitationRepository {
+  private readonly activity = new PostgresOrganizationActivityRecorder();
+
   constructor(private readonly db: Database) {}
 
   async findById(organizationId: string, invitationId: string): Promise<Invitation | null> {
@@ -93,8 +97,13 @@ export class PostgresInvitationRepository implements InvitationRepository {
 
   async insert(invitation: Invitation): Promise<InvitationWriteResult> {
     try {
-      await withTenantContext(this.db, { organizationId: invitation.organizationId }, (tx) =>
-        tx.insert(organizationInvitations).values(invitation.toState()),
+      await withTenantContext(
+        this.db,
+        { organizationId: invitation.organizationId },
+        async (tx) => {
+          await tx.insert(organizationInvitations).values(invitation.toState());
+          await this.activity.record(tx, [invitationSent(invitation.toState())]);
+        },
       );
       return 'saved';
     } catch (error) {
@@ -119,6 +128,9 @@ export class PostgresInvitationRepository implements InvitationRepository {
         .values(membership.toState())
         .onConflictDoNothing()
         .returning({ id: organizationMemberships.id });
+      if (inserted.length > 0) {
+        await this.activity.record(tx, [memberJoined(membership.toState(), 'invitation')]);
+      }
       return inserted.length > 0;
     });
   }
