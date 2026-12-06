@@ -2875,6 +2875,25 @@ describe('Platform API', () => {
         .get(`/v1/admin/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e9/members`)
         .set(admin)
         .expect(404);
+      // The admin reads the projects that are not deleted, paged (#292).
+      const adminProjects = await http()
+        .get(`/v1/admin/organizations/${organizationId}/projects`)
+        .set(admin)
+        .expect(200);
+      expect(adminProjects.body).toEqual({
+        items: [{ id: secretId, name: 'Secret 2', createdAt: expect.any(String) }],
+        pageInfo: { nextCursor: null },
+      });
+      await http()
+        .get(`/v1/admin/organizations/${organizationId}/projects`)
+        .query({ cursor: 'mem_x' })
+        .set(admin)
+        .expect(400);
+      await http()
+        .get('/v1/admin/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e9/projects')
+        .set(admin)
+        .expect(404);
+      await http().get('/v1/admin/projects/settings').set(admin).expect(200);
       await http().get(`/v1/projects/${projectId}`).set(ada.as()).expect(404);
     });
 

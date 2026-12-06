@@ -1,11 +1,15 @@
-import { and, desc, eq, isNull, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, type SQL } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
   type TenantContext,
   withTenantContext,
 } from '@pilo/database';
-import type { ProjectEntry, ProjectRepository } from '../application/projects.types.js';
+import type {
+  ProjectEntry,
+  ProjectPageCriteria,
+  ProjectRepository,
+} from '../application/projects.types.js';
 import type { ProjectMember } from '../domain/project-member.js';
 import type { Project } from '../domain/project.js';
 import type { ProjectState } from '../domain/projects.types.js';
@@ -49,6 +53,24 @@ export class PostgresProjectRepository implements ProjectRepository {
       accountId,
       eq(projects.organizationId, organizationId),
     );
+  }
+
+  pageForOrganization(organizationId: string, criteria: ProjectPageCriteria): Promise<Project[]> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(projects)
+        .where(
+          and(
+            eq(projects.organizationId, organizationId),
+            isNull(projects.deletedAt),
+            criteria.after === undefined ? undefined : gt(projects.id, criteria.after),
+          ),
+        )
+        .orderBy(asc(projects.id))
+        .limit(criteria.limit);
+      return rows.map(toProject);
+    });
   }
 
   async listForMember(accountId: string): Promise<ProjectEntry[]> {

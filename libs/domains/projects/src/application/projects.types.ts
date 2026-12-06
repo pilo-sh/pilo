@@ -32,6 +32,8 @@ export interface ProjectRepository {
   // A project (not deleted) read without checking rights: callers prove a reason to know it
   // (an invitation token, a project id given by the front).
   findById(projectId: string): Promise<Project | null>;
+  // One page of an organization's projects (not deleted), oldest first (by id).
+  pageForOrganization(organizationId: string, criteria: ProjectPageCriteria): Promise<Project[]>;
   // Creates the project and its creator's project membership atomically.
   create(project: Project, creator: ProjectMember): Promise<void>;
   save(project: Project): Promise<void>;
@@ -255,4 +257,15 @@ export interface RequestProjectAccessResult extends ProjectAccessRequestView {
 
 export interface ProjectAccessRequestInput extends ProjectInput {
   requestId: string;
+}
+
+export interface ProjectPageCriteria {
+  // Projects after this one (its id), for the next page.
+  after?: string;
+  limit: number;
+}
+
+export interface ProjectPage {
+  items: Project[];
+  nextCursor: string | null;
 }

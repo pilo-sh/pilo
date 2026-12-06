@@ -23,6 +23,8 @@ import {
   PROJECT_MEMBER_ID_EXAMPLE,
   PROJECT_ROLE_ID_EXAMPLE,
 } from './projects.constants.js';
+import { PROJECT_LIST_LIMITS } from '../../application/projects.constants.js';
+import { isProjectId } from './projects.mapper.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
@@ -257,3 +259,36 @@ export const PROJECT_ACCESS_REQUEST_RESPONSE_OPENAPI = toOpenApiSchema(
 export const PROJECT_ACCESS_REQUEST_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   projectAccessRequestListResponseSchema,
 );
+
+export const adminProjectQuerySchema = z.strictObject({
+  cursor: z
+    .string()
+    .refine(isProjectId, 'Expected a project id.')
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(PROJECT_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${PROJECT_LIST_LIMITS.default}.` }),
+});
+
+export const adminProjectResponseSchema = z.object({
+  id: z.string().meta({ example: PROJECT_ID_EXAMPLE }),
+  name: z.string().meta({ example: 'Landing' }),
+  createdAt: z.iso.datetime(),
+});
+
+export const adminProjectListResponseSchema = z.object({
+  items: z.array(adminProjectResponseSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+});
+
+export const ADMIN_PROJECT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminProjectListResponseSchema);

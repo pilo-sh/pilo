@@ -30,6 +30,7 @@ import type {
   ProjectEntry,
   ProjectMemberRepository,
   ProjectPinRepository,
+  ProjectPageCriteria,
   ProjectRepository,
   ProjectSettingsRepository,
 } from './projects.types.js';
@@ -190,6 +191,18 @@ export class InMemoryProjects implements ProjectRepository {
   async findById(projectId: string) {
     const row = this.live().find((candidate) => candidate.id === projectId);
     return row ? Project.restore(row) : null;
+  }
+
+  async pageForOrganization(organizationId: string, criteria: ProjectPageCriteria) {
+    return this.live()
+      .filter(
+        (row) =>
+          row.organizationId === organizationId &&
+          (criteria.after === undefined || row.id > criteria.after),
+      )
+      .toSorted((a, b) => (a.id < b.id ? -1 : 1))
+      .slice(0, criteria.limit)
+      .map((row) => Project.restore(row));
   }
 
   async findEntry(projectId: string, accountId: string) {
