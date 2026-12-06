@@ -29,6 +29,7 @@ import {
   useCredits,
   useMembers,
   useOrganization,
+  useProjects,
 } from './customers.queries';
 import type {
   ActivityFilter,
@@ -51,6 +52,7 @@ export function OrganizationActivityPage() {
   const roles = useRoles().data;
   const owner = useOrganization(id).data?.owner ?? null;
   const members = useMembers(id).data;
+  const projects = useProjects(id).data;
   const unit = useCredits(id).data?.unitName;
   const names = useMemo<ActivityNames>(
     () => ({
@@ -62,10 +64,11 @@ export function OrganizationActivityPage() {
           one.email ? [[one.accountId, one.email] as const] : [],
         ),
       ]),
+      projects: new Map((projects ?? []).map((one) => [one.id, one.name])),
       ownerId: owner?.accountId,
       unit,
     }),
-    [products, roles, owner, members, unit],
+    [products, roles, owner, members, projects, unit],
   );
   const rows = activity.data?.pages.flatMap((page) => page.items);
 
@@ -174,8 +177,8 @@ function ActivityDetail({ entry, names }: { entry: OrganizationActivity; names: 
 // - an invitation: the role offered, over who sent it;
 // - credits granted: how many, over from where and until when;
 // - a project: which, over who created or deleted it.
-// Accounts resolve through the current members; projects show their id's end until the admin
-// projects read (#294) names them.
+// Accounts and projects resolve through the current members and projects; one that left or was
+// deleted shows its id's end.
 function activityLines(
   t: Translate,
   locale: ConsoleLocale,
@@ -238,7 +241,9 @@ function activityLines(
     case 'project.deleted': {
       const by = entry.type === 'project.created' ? data.createdBy : data.deletedBy;
       return {
-        title: t('organizationActivity.project', { id: shortId(data.projectId) }),
+        title:
+          (typeof data.projectId === 'string' && names.projects.get(data.projectId)) ||
+          t('organizationActivity.project', { id: shortId(data.projectId) }),
         caption:
           typeof by === 'string' ? t('organizationActivity.by', { name: account(by) }) : undefined,
       };

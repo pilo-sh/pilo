@@ -341,11 +341,12 @@ export interface ActivityLines {
   caption: string | undefined;
 }
 // What resolves an activity's ids: the catalog's products, the roles, the current members'
-// emails by account, the credits' unit.
+// emails by account, the projects' names, the credits' unit.
 export interface ActivityNames {
   products: readonly CatalogProduct[];
   roles: ReadonlyMap<string, string>;
   members: ReadonlyMap<string, string>;
+  projects: ReadonlyMap<string, string>;
   ownerId: string | undefined;
   unit: string | undefined;
 }
@@ -365,4 +366,11 @@ export interface ActivityPlan {
   product: string;
   price: string | undefined;
   quantity: number;
+}
+
+// A project of an organization, not deleted (GET …/organizations/{id}/projects).
+export interface OrganizationProject {
+  id: string;
+  name: string;
+  createdAt: string;
 }

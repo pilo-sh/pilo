@@ -112,9 +112,10 @@ export const ACTIVITY_FILTERS: readonly ActivityFilter[] = [
 // Credits in activity data are in millionths (1 credit = 1 000 000).
 export const CREDIT_MICROS = 1_000_000;
 
-// The members read to name accounts: pages of the largest size, up to this many pages.
-export const MEMBERS_PAGE_SIZE = 100;
-export const MEMBERS_MAX_PAGES = 10;
+// The members and projects read to name what the activity mentions: pages of the largest size,
+// up to this many pages.
+export const LIST_PAGE_SIZE = 100;
+export const LIST_MAX_PAGES = 10;
 
 // An id nothing resolves is shown by its end: « …x7k2m9 ».
 export const SHORT_ID_LENGTH = 6;
