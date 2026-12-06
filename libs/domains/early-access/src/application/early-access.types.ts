@@ -1,7 +1,7 @@
 import type { EarlyAccessProfile } from '../domain/early-access-profile.js';
 import type { EarlyAccessRequest } from '../domain/early-access-request.js';
 import type { EarlyAccessSettings } from '../domain/early-access-settings.js';
-import type { Profile } from '../domain/early-access.types.js';
+import type { EarlyAccessRequestStatus, Profile } from '../domain/early-access.types.js';
 
 // Ports implemented by the infrastructure layer.
 
@@ -12,6 +12,8 @@ export interface EarlyAccessRequestRepository {
   findByEmail(email: string): Promise<EarlyAccessRequest | null>;
   insert(request: EarlyAccessRequest): Promise<InsertResult>;
   update(request: EarlyAccessRequest): Promise<void>;
+  // Admin: one page of requests, newest first (by id), with how many requests each referred.
+  list(criteria: EarlyAccessRequestCriteria): Promise<EarlyAccessRequestListing[]>;
 }
 
 export interface EarlyAccessProfileRepository {
@@ -59,4 +61,23 @@ export interface DescribeEarlyAccessProjectInput {
   idea?: string;
   blocker?: string;
   clientIp: string;
+}
+
+export interface EarlyAccessRequestCriteria {
+  status?: EarlyAccessRequestStatus;
+  profile?: Profile;
+  // Requests older than this one (its id), for the next page.
+  before?: string;
+  limit: number;
+}
+
+export interface EarlyAccessRequestListing {
+  request: EarlyAccessRequest;
+  // Requests made with this request's referral code.
+  referrals: number;
+}
+
+export interface EarlyAccessRequestPage {
+  items: EarlyAccessRequestListing[];
+  nextCursor: string | null;
 }

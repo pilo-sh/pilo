@@ -932,6 +932,61 @@ describe('Platform API', () => {
   });
 
   describe('early access', () => {
+    it('lists the requests for the admin, with answers and referrals (#221)', async () => {
+      const ada = await http()
+        .post('/v1/early-access-requests')
+        .set(visitor())
+        .send({ email: 'ada@example.com', locale: 'fr' })
+        .expect(201);
+      await http()
+        .patch(`/v1/early-access-requests/${ada.body.id}`)
+        .set(visitor())
+        .send({ idea: 'A marketplace', blocker: 'No developer' })
+        .expect(200);
+      // Distinct milliseconds keep the id order.
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      await http()
+        .post('/v1/early-access-requests')
+        .set(visitor('198.51.100.9'))
+        .send({ email: 'grace@example.com', locale: 'en', referredByCode: ada.body.referralCode })
+        .expect(201);
+
+      const listed = await http().get('/v1/admin/early-access/requests').set(admin).expect(200);
+      expect(listed.body.items.map((item: { email: string }) => item.email)).toEqual([
+        'grace@example.com',
+        'ada@example.com',
+      ]);
+      expect(listed.body.items[1]).toEqual({
+        id: ada.body.id,
+        email: 'ada@example.com',
+        status: 'pending',
+        profile: null,
+        locale: 'fr',
+        referralCode: ada.body.referralCode,
+        referredByCode: null,
+        referrals: 1,
+        idea: 'A marketplace',
+        blocker: 'No developer',
+        invitedAt: null,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+      });
+      expect(listed.body.pageInfo).toEqual({ nextCursor: null });
+      const invited = await http()
+        .get('/v1/admin/early-access/requests')
+        .query({ status: 'invited' })
+        .set(admin)
+        .expect(200);
+      expect(invited.body.items).toEqual([]);
+      await http()
+        .get('/v1/admin/early-access/requests')
+        .query({ status: 'done' })
+        .set(admin)
+        .expect(400);
+      // The public response never tells whether the address was let in.
+      expect(ada.body).not.toHaveProperty('invitedAt');
+    });
+
     it('creates a request, then returns the same referral code for the same address', async () => {
       const created = await http()
         .post('/v1/early-access-requests')

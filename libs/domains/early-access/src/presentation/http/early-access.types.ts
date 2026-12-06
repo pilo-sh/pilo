@@ -1,5 +1,7 @@
 import type { z } from 'zod';
 import type {
+  adminEarlyAccessRequestListResponseSchema,
+  adminEarlyAccessRequestQuerySchema,
   createEarlyAccessProfileSchema,
   createEarlyAccessRequestSchema,
   describeEarlyAccessProjectSchema,
@@ -18,3 +20,7 @@ export type EarlyAccessProfileResponse = z.infer<typeof earlyAccessProfileRespon
 export type EarlyAccessProfileListResponse = z.infer<typeof earlyAccessProfileListResponseSchema>;
 export type UpdateEarlyAccessSettingsBody = z.output<typeof updateEarlyAccessSettingsSchema>;
 export type EarlyAccessSettingsResponse = z.infer<typeof earlyAccessSettingsResponseSchema>;
+export type AdminEarlyAccessRequestQuery = z.output<typeof adminEarlyAccessRequestQuerySchema>;
+export type AdminEarlyAccessRequestListResponse = z.infer<
+  typeof adminEarlyAccessRequestListResponseSchema
+>;

@@ -1,0 +1,2 @@
+ALTER TABLE "early_access_requests" ADD COLUMN "invited_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "early_access_requests_referred_by_idx" ON "early_access_requests" USING btree ("referred_by_code");

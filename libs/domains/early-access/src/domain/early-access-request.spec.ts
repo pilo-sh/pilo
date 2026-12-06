@@ -27,6 +27,7 @@ describe('EarlyAccessRequest.submit', () => {
       referredByCode: 'zzzz9999',
       idea: null,
       blocker: null,
+      invitedAt: null,
       createdAt: now,
       updatedAt: now,
     });

@@ -1,4 +1,6 @@
 export const EARLY_ACCESS_REQUEST_ID_PREFIX = 'ear';
+// A request waits until an admin invites the address.
+export const EARLY_ACCESS_REQUEST_STATUSES = ['pending', 'invited'] as const;
 
 // Personal referral code: 8 lowercase Crockford base32 chars.
 export const REFERRAL_CODE_LENGTH = 8;

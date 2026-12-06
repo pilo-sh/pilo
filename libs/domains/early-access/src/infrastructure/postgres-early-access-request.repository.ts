@@ -1,6 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, desc, eq, getTableName, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { type Database, uniqueViolationConstraint } from '@pilo/database';
 import type {
+  EarlyAccessRequestCriteria,
+  EarlyAccessRequestListing,
   EarlyAccessRequestRepository,
   InsertResult,
 } from '../application/early-access.types.js';
@@ -19,6 +21,7 @@ function toDomain(row: EarlyAccessRequestRow): EarlyAccessRequest {
     referredByCode: row.referredByCode,
     idea: row.idea,
     blocker: row.blocker,
+    invitedAt: row.invitedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -33,6 +36,41 @@ export class PostgresEarlyAccessRequestRepository implements EarlyAccessRequestR
       .from(earlyAccessRequests)
       .where(eq(earlyAccessRequests.id, id));
     return row ? toDomain(row) : null;
+  }
+
+  async list(criteria: EarlyAccessRequestCriteria): Promise<EarlyAccessRequestListing[]> {
+    const statusFilter =
+      criteria.status === undefined
+        ? undefined
+        : criteria.status === 'invited'
+          ? isNotNull(earlyAccessRequests.invitedAt)
+          : isNull(earlyAccessRequests.invitedAt);
+    // Qualified by hand: drizzle leaves selected columns unqualified, which the subquery's own
+    // table would capture.
+    const outerReferralCode = sql.raw(
+      `"${getTableName(earlyAccessRequests)}"."${earlyAccessRequests.referralCode.name}"`,
+    );
+    const rows = await this.db
+      .select({
+        request: earlyAccessRequests,
+        referrals:
+          sql<number>`(select count(*) from ${earlyAccessRequests} as referred where referred.referred_by_code = ${outerReferralCode})`.mapWith(
+            Number,
+          ),
+      })
+      .from(earlyAccessRequests)
+      .where(
+        and(
+          statusFilter,
+          criteria.profile === undefined
+            ? undefined
+            : eq(earlyAccessRequests.profile, criteria.profile),
+          criteria.before === undefined ? undefined : lt(earlyAccessRequests.id, criteria.before),
+        ),
+      )
+      .orderBy(desc(earlyAccessRequests.id))
+      .limit(criteria.limit);
+    return rows.map((row) => ({ request: toDomain(row.request), referrals: row.referrals }));
   }
 
   async findByEmail(email: string): Promise<EarlyAccessRequest | null> {

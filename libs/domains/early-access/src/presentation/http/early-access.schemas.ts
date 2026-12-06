@@ -1,6 +1,7 @@
 import { toOpenApiSchema } from '@pilo/http';
 import { z } from 'zod';
 import {
+  EARLY_ACCESS_REQUEST_STATUSES,
   EMAIL_MAX_LENGTH,
   LOCALE_PATTERN,
   PROFILE_CODE_PATTERN,
@@ -15,6 +16,8 @@ import {
   REFERRAL_URL_EXAMPLE,
   REFERRAL_URL_TEMPLATE_EXAMPLE,
 } from './early-access.constants.js';
+import { EARLY_ACCESS_REQUEST_LIST_LIMITS } from '../../application/early-access.constants.js';
+import { isEarlyAccessRequestId } from './early-access.mapper.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
@@ -121,4 +124,53 @@ export const UPDATE_EARLY_ACCESS_SETTINGS_OPENAPI = toOpenApiSchema(
 );
 export const EARLY_ACCESS_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(
   earlyAccessSettingsResponseSchema,
+);
+
+export const adminEarlyAccessRequestQuerySchema = z.strictObject({
+  status: z.enum(EARLY_ACCESS_REQUEST_STATUSES).optional(),
+  profile: profileCodeSchema.optional(),
+  cursor: z
+    .string()
+    .refine(isEarlyAccessRequestId, 'Expected an early access request id.')
+    .optional()
+    .meta({ description: '`pageInfo.nextCursor` of the previous page.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(EARLY_ACCESS_REQUEST_LIST_LIMITS.max)
+    .optional()
+    .meta({ description: `Default ${EARLY_ACCESS_REQUEST_LIST_LIMITS.default}.` }),
+});
+
+export const adminEarlyAccessRequestSchema = z.object({
+  id: z.string().meta({ example: EARLY_ACCESS_REQUEST_ID_EXAMPLE }),
+  email: z.string().meta({ example: 'ada@example.com' }),
+  status: z.enum(EARLY_ACCESS_REQUEST_STATUSES).meta({
+    description: '`pending` until an admin invites the address.',
+  }),
+  profile: z.string().nullable().meta({ example: PROFILE_EXAMPLE }),
+  locale: z.string().meta({ example: 'fr' }),
+  referralCode: z.string().meta({ example: REFERRAL_CODE_EXAMPLE }),
+  referredByCode: z.string().nullable(),
+  referrals: z.number().int().meta({ description: 'Requests made with this referral code.' }),
+  idea: z.string().nullable(),
+  blocker: z.string().nullable(),
+  invitedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const adminEarlyAccessRequestListResponseSchema = z.object({
+  items: z.array(adminEarlyAccessRequestSchema),
+  pageInfo: z.object({
+    nextCursor: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pass as `cursor` for the next page; null on the last page.' }),
+  }),
+});
+
+export const ADMIN_EARLY_ACCESS_REQUEST_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  adminEarlyAccessRequestListResponseSchema,
 );

@@ -65,6 +65,7 @@ export class EarlyAccessRequest {
       referredByCode: input.referredByCode ?? null,
       idea: null,
       blocker: null,
+      invitedAt: null,
       createdAt: input.now,
       updatedAt: input.now,
     });
