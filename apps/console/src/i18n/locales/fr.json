@@ -2124,7 +2124,52 @@
     },
     "save": "Enregistrer",
     "saved": "Enregistré.",
-    "unchanged": "Rien n’a changé."
+    "unchanged": "Rien n’a changé.",
+    "settingsTitle": "Réglages de l’accès anticipé",
+    "requests": {
+      "title": "Accès anticipé",
+      "lead": "Les personnes inscrites sur votre liste d’attente, les plus récentes d’abord.",
+      "settings": "Réglages",
+      "statusFilter": "Statut",
+      "profileFilter": "Profil",
+      "allStatuses": "Tous les statuts",
+      "allProfiles": "Tous les profils",
+      "status": {
+        "pending": "En attente",
+        "invited": "Invitée"
+      },
+      "columns": {
+        "email": "Adresse",
+        "profile": "Profil",
+        "referrals": "Parrainages",
+        "status": "Statut",
+        "requested": "Inscrite le"
+      },
+      "referredBy": "Parrainée par {code}",
+      "noProfile": "—",
+      "empty": {
+        "title": "Personne sur la liste d’attente",
+        "lead": "Les inscriptions faites par le formulaire d’accès anticipé de votre application arrivent ici.",
+        "filteredTitle": "Aucune inscription avec ces filtres",
+        "filteredLead": "Changez de statut ou de profil pour voir les autres inscriptions."
+      },
+      "sheet": {
+        "requested": "Inscrite le {date}",
+        "idea": "Ce qu’elle veut construire",
+        "blocker": "Ce qui la bloque",
+        "none": "Rien de renseigné.",
+        "details": "Détails",
+        "profile": "Profil",
+        "locale": "Langue",
+        "referralCode": "Code de parrainage",
+        "referredBy": "Parrainée par",
+        "referrals": "Inscriptions avec son code",
+        "invitedAt": "Invitée le",
+        "id": "Identifiant",
+        "email": "Adresse",
+        "inviteLater": "L’invitation depuis la console arrive bientôt."
+      }
+    }
   },
   "contact": {
     "title": "Contact",

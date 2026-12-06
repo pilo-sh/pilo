@@ -57,3 +57,35 @@ export interface ContactMessagePage {
   items: ContactMessage[];
   pageInfo: { nextCursor: string | null };
 }
+
+// A request on the early-access waitlist (GET /v1/admin/early-access/requests, #299), newest
+// first: who asked, how they described themselves, their referral code and how many joined with
+// it, and what they said they would build and what stops them.
+export interface EarlyAccessRequest {
+  id: string;
+  email: string;
+  status: EarlyAccessStatus;
+  profile: string | null;
+  locale: string;
+  referralCode: string;
+  referredByCode: string | null;
+  referrals: number;
+  idea: string | null;
+  blocker: string | null;
+  invitedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// pending until an admin invites the address.
+export type EarlyAccessStatus = 'pending' | 'invited';
+
+export interface EarlyAccessFilter {
+  status: EarlyAccessStatus | '';
+  profile: string;
+}
+
+export interface EarlyAccessRequestPage {
+  items: EarlyAccessRequest[];
+  pageInfo: { nextCursor: string | null };
+}

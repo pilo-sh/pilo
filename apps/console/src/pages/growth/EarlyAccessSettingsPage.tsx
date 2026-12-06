@@ -1,5 +1,6 @@
 import { Input } from '@shadcnstack/react/components/input';
 import { useState } from 'react';
+import { routePath } from '@/app/routes';
 import { FormRow } from '@/components/patterns/FormRow';
 import { Page } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -28,7 +29,12 @@ export function EarlyAccessSettingsPage() {
   const settings = useEarlyAccessSettings();
   const { list, add, remove } = useEarlyAccessProfiles();
   return (
-    <Page width="narrow" title={t('earlyAccess.title')} description={t('earlyAccess.lead')}>
+    <Page
+      width="narrow"
+      title={t('earlyAccess.settingsTitle')}
+      description={t('earlyAccess.lead')}
+      back={{ to: routePath('earlyAccessRequests'), label: t('earlyAccess.requests.title') }}
+    >
       <div className="flex flex-col gap-5">
         <CodeList
           id="early-access-profiles"

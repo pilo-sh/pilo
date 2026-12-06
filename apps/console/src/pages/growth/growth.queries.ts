@@ -6,10 +6,17 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { del, get, post, put } from '@/lib/api';
-import { CONTACT_MESSAGES_PAGE_SIZE, GROWTH_API, GROWTH_QUERY_KEYS } from './growth.constants';
+import {
+  CONTACT_MESSAGES_PAGE_SIZE,
+  EARLY_ACCESS_PAGE_SIZE,
+  GROWTH_API,
+  GROWTH_QUERY_KEYS,
+} from './growth.constants';
 import type {
   ContactMessagePage,
   ContactSettings,
+  EarlyAccessFilter,
+  EarlyAccessRequestPage,
   EarlyAccessSettings,
   GrowthCode,
   ItemList,
@@ -97,6 +104,23 @@ export function useContactMessages(topic: string) {
         topic: topic || undefined,
         cursor: pageParam,
         limit: CONTACT_MESSAGES_PAGE_SIZE,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// The early-access requests, newest first, a page at a time, filtered by status and profile.
+export function useEarlyAccessRequests(filter: EarlyAccessFilter) {
+  return useInfiniteQuery({
+    queryKey: [...GROWTH_QUERY_KEYS.earlyAccessRequests, filter.status, filter.profile],
+    queryFn: ({ pageParam }) =>
+      get<EarlyAccessRequestPage>(GROWTH_API.earlyAccessRequests, {
+        status: filter.status || undefined,
+        profile: filter.profile || undefined,
+        cursor: pageParam,
+        limit: EARLY_ACCESS_PAGE_SIZE,
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
