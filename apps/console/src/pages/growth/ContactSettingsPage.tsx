@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { routePath } from '@/app/routes';
 import { Page } from '@/components/patterns/Page';
 import { QueryState } from '@/components/patterns/QueryState';
 import { SettingsCard } from '@/components/patterns/SettingsCard';
@@ -18,7 +19,12 @@ export function ContactSettingsPage() {
   const settings = useContactSettings();
   const { list, add, remove } = useContactTopics();
   return (
-    <Page width="narrow" title={t('contact.title')} description={t('contact.lead')}>
+    <Page
+      width="narrow"
+      title={t('contact.settingsTitle')}
+      description={t('contact.lead')}
+      back={{ to: routePath('contactMessages'), label: t('contact.messages.title') }}
+    >
       <div className="flex flex-col gap-5">
         <CodeList
           id="contact-topics"

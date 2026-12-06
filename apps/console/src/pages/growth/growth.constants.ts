@@ -4,6 +4,7 @@ export const GROWTH_API = {
   earlyAccessSettings: '/v1/admin/early-access/settings',
   contactTopics: '/v1/admin/contact/topics',
   contactSettings: '/v1/admin/contact/settings',
+  contactMessages: '/v1/admin/contact/messages',
 } as const;
 
 export const GROWTH_QUERY_KEYS = {
@@ -11,7 +12,11 @@ export const GROWTH_QUERY_KEYS = {
   earlyAccessSettings: ['growth', 'early-access', 'settings'],
   contactTopics: ['growth', 'contact', 'topics'],
   contactSettings: ['growth', 'contact', 'settings'],
+  contactMessages: ['growth', 'contact', 'messages'],
 } as const;
+
+// Contact messages read a page at a time.
+export const CONTACT_MESSAGES_PAGE_SIZE = 50;
 
 // A whitelist code: a capital first, then capitals, digits and _; up to 50.
 export const GROWTH_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,49}$/;

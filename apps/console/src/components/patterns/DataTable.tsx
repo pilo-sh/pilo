@@ -28,6 +28,7 @@ export function DataTable<Row>({
   rows,
   rowKey,
   rowHref,
+  onRowClick,
   loading,
   empty,
 }: {
@@ -35,6 +36,8 @@ export function DataTable<Row>({
   rows: readonly Row[] | undefined;
   rowKey: (row: Row) => string;
   rowHref?: (row: Row) => string | undefined;
+  // In place of a page: what a click on the row does (a sheet over the list).
+  onRowClick?: (row: Row) => void;
   loading?: boolean;
   empty: EmptyText;
 }) {
@@ -96,19 +99,21 @@ export function DataTable<Row>({
               ))
             : rows.map((row) => {
                 const href = rowHref?.(row);
+                const clickable = href !== undefined || onRowClick !== undefined;
                 return (
                   <TableRow
                     key={rowKey(row)}
-                    className={cn('text-sm', href && 'cursor-pointer')}
+                    className={cn('text-sm', clickable && 'cursor-pointer')}
                     onClick={
-                      href
+                      clickable
                         ? (event) => {
                             const target = event.target as HTMLElement;
                             // A click in a portal (a row's menu, a dialog) bubbles through React
                             // to the row without being in it.
                             if (!event.currentTarget.contains(target)) return;
                             if (target.closest('a,button')) return;
-                            void navigate(href);
+                            if (href === undefined) onRowClick?.(row);
+                            else void navigate(href);
                           }
                         : undefined
                     }

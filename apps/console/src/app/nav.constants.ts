@@ -54,7 +54,7 @@ export const MAIN_NAV: readonly NavEntry[] = [
     ],
   },
   { id: 'earlyAccess', icon: Sparkles, route: 'earlyAccessSettings' },
-  { id: 'contact', icon: MessageSquare, route: 'contactSettings' },
+  { id: 'contact', icon: MessageSquare, route: 'contactMessages' },
 ];
 
 // The settings menu: it replaces the main one on a settings page.

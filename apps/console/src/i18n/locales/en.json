@@ -2142,7 +2142,35 @@
     },
     "save": "Save",
     "saved": "Saved.",
-    "unchanged": "Nothing changed."
+    "unchanged": "Nothing changed.",
+    "settingsTitle": "Contact settings",
+    "messages": {
+      "title": "Contact",
+      "lead": "Messages sent through your application’s contact form, newest first.",
+      "settings": "Settings",
+      "topic": "Topic",
+      "allTopics": "All topics",
+      "columns": {
+        "from": "From",
+        "topic": "Topic",
+        "message": "Message",
+        "received": "Received"
+      },
+      "empty": {
+        "title": "No messages yet",
+        "lead": "Messages sent through your contact form arrive here.",
+        "filteredTitle": "No messages on this topic",
+        "filteredLead": "Choose another topic to see the other messages."
+      },
+      "sheet": {
+        "received": "Received {date}",
+        "reply": "Reply by email",
+        "email": "Email",
+        "topic": "Topic",
+        "id": "Id",
+        "details": "Details"
+      }
+    }
   },
   "sales": {
     "subscriptions": {

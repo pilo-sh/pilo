@@ -1,7 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { del, get, post, put } from '@/lib/api';
-import { GROWTH_API, GROWTH_QUERY_KEYS } from './growth.constants';
-import type { ContactSettings, EarlyAccessSettings, GrowthCode, ItemList } from './growth.types';
+import { CONTACT_MESSAGES_PAGE_SIZE, GROWTH_API, GROWTH_QUERY_KEYS } from './growth.constants';
+import type {
+  ContactMessagePage,
+  ContactSettings,
+  EarlyAccessSettings,
+  GrowthCode,
+  ItemList,
+} from './growth.types';
 
 // The public forms' settings (early-access-admin.controller.ts, contact-admin.controller.ts):
 // read by every role; owners and admins change them. A code is added or removed at once.
@@ -73,5 +85,21 @@ export function useSaveContactSettings() {
     mutationFn: (notificationRecipients: string[]) =>
       put<ContactSettings>(GROWTH_API.contactSettings, { notificationRecipients }),
     onSuccess: (settings) => client.setQueryData(GROWTH_QUERY_KEYS.contactSettings, settings),
+  });
+}
+
+// The contact messages, newest first, a page at a time; a topic filter keeps one topic.
+export function useContactMessages(topic: string) {
+  return useInfiniteQuery({
+    queryKey: [...GROWTH_QUERY_KEYS.contactMessages, topic],
+    queryFn: ({ pageParam }) =>
+      get<ContactMessagePage>(GROWTH_API.contactMessages, {
+        topic: topic || undefined,
+        cursor: pageParam,
+        limit: CONTACT_MESSAGES_PAGE_SIZE,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
 }
