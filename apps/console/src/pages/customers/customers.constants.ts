@@ -1,5 +1,6 @@
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
+  ActivityFilter,
   AccessFilter,
   AccountAccess,
   CancelTiming,
@@ -90,7 +91,19 @@ export const ACTIVITY_TONES: Readonly<Record<string, StatusTone>> = {
   'subscription.ended': 'neutral',
   'purchase.completed': 'success',
   'purchase.refunded': 'warning',
+  'member.joined': 'success',
+  'member.role_changed': 'info',
+  'member.removed': 'warning',
+  'invitation.sent': 'neutral',
+  'project.created': 'success',
+  'project.deleted': 'warning',
 };
+
+// The activity list's filter, in this order (ADR-021 § 3).
+export const ACTIVITY_FILTERS: readonly ActivityFilter[] = ['ALL', 'sales', 'members', 'projects'];
+
+// An id nothing resolves is shown by its end: « …x7k2m9 ».
+export const SHORT_ID_LENGTH = 6;
 
 export const LEDGER_KIND_TONES: Readonly<Record<LedgerKind, StatusTone>> = {
   grant: 'success',
