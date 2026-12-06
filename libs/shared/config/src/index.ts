@@ -8,4 +8,5 @@ export type {
   LogLevel,
   NodeEnv,
   WorkerConfig,
+  WorkerProcessConfig,
 } from './config.types.js';

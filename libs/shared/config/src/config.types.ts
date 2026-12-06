@@ -25,6 +25,12 @@ export interface WorkerConfig {
   encryptionKey: Buffer;
 }
 
+// The worker process's own configuration.
+export interface WorkerProcessConfig extends WorkerConfig {
+  // Undefined: the worker serves no HTTP at all.
+  healthPort: number | undefined;
+}
+
 export interface ApiConfig extends WorkerConfig {
   port: number;
   // Transitional (ADR-013 § 13).

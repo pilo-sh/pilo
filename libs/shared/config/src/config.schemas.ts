@@ -52,10 +52,15 @@ const processEnvSchema = databaseEnvSchema.extend({
     .default(DEFAULT_JOBS_POOL_MAX),
 });
 
-export const workerEnvSchema = processEnvSchema;
+const portSchema = z.coerce.number().int().min(1).max(65535);
+
+export const workerEnvSchema = processEnvSchema.extend({
+  // Optional for the worker: set, it serves its liveness and readiness on it (#316).
+  PORT: portSchema.optional(),
+});
 
 export const apiEnvSchema = processEnvSchema.extend({
-  PORT: z.coerce.number().int().min(1).max(65535).default(DEFAULT_PORT),
+  PORT: portSchema.default(DEFAULT_PORT),
   // Transitional instance admin secret (ADR-013 § 13): accepted with every admin scope until the
   // delegation issuer exists, then removed. Without it, only admin tokens are accepted.
   ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH).optional(),

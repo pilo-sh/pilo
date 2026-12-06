@@ -6,7 +6,13 @@ import {
   instanceEnvSchema,
   workerEnvSchema,
 } from './config.schemas.js';
-import type { ApiConfig, DatabaseConfig, WorkerConfig, WorkerEnv } from './config.types.js';
+import type {
+  ApiConfig,
+  DatabaseConfig,
+  WorkerConfig,
+  WorkerEnv,
+  WorkerProcessConfig,
+} from './config.types.js';
 
 function parse<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.output<T> {
   const result = schema.safeParse(env);
@@ -37,8 +43,9 @@ export function loadInstanceId(env: NodeJS.ProcessEnv = process.env): string | u
   return parse(instanceEnvSchema, env).INSTANCE_ID;
 }
 
-export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
-  return toWorkerConfig(parse(workerEnvSchema, env));
+export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerProcessConfig {
+  const parsed = parse(workerEnvSchema, env);
+  return { ...toWorkerConfig(parsed), healthPort: parsed.PORT };
 }
 
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
