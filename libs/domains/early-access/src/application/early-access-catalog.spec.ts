@@ -45,6 +45,7 @@ describe('UpdateEarlyAccessSettings', () => {
     });
     expect(settings.state).toEqual({
       referralUrlTemplate: 'https://example.com/r/{code}',
+      signUpUrl: null,
       updatedAt: now,
     });
   });

@@ -8,6 +8,7 @@ import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
   REFERRAL_CODE_PATTERN,
   REFERRAL_URL_TEMPLATE_MAX_LENGTH,
+  SIGN_UP_URL_MAX_LENGTH,
 } from '../../domain/early-access.constants.js';
 import {
   EARLY_ACCESS_REQUEST_ID_EXAMPLE,
@@ -15,6 +16,7 @@ import {
   REFERRAL_CODE_EXAMPLE,
   REFERRAL_URL_EXAMPLE,
   REFERRAL_URL_TEMPLATE_EXAMPLE,
+  SIGN_UP_URL_EXAMPLE,
 } from './early-access.constants.js';
 import { EARLY_ACCESS_REQUEST_LIST_LIMITS } from '../../application/early-access.constants.js';
 import { isEarlyAccessRequestId } from './early-access.mapper.js';
@@ -90,10 +92,16 @@ export const updateEarlyAccessSettingsSchema = z.strictObject({
     description: 'Absolute http(s) URL containing `{code}` once; null removes the referral link.',
     example: REFERRAL_URL_TEMPLATE_EXAMPLE,
   }),
+  signUpUrl: z.string().max(SIGN_UP_URL_MAX_LENGTH).nullable().optional().meta({
+    description:
+      'Absolute http(s) URL where an invited address creates its account, linked from the invitation email. Inviting needs it. Left out, the current one is kept.',
+    example: SIGN_UP_URL_EXAMPLE,
+  }),
 });
 
 export const earlyAccessSettingsResponseSchema = z.object({
   referralUrlTemplate: z.string().nullable().meta({ example: REFERRAL_URL_TEMPLATE_EXAMPLE }),
+  signUpUrl: z.string().nullable().meta({ example: SIGN_UP_URL_EXAMPLE }),
   updatedAt: z.iso.datetime().nullable(),
 });
 

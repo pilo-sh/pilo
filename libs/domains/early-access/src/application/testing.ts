@@ -3,6 +3,9 @@ import { EarlyAccessProfile } from '../domain/early-access-profile.js';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
 import { EarlyAccessSettings } from '../domain/early-access-settings.js';
 import type {
+  EarlyAccessGranter,
+  EarlyAccessInvitation,
+  EarlyAccessInvitationNotifier,
   EarlyAccessProfileRepository,
   EarlyAccessRequestCriteria,
   EarlyAccessRequestRepository,
@@ -114,8 +117,8 @@ export class InMemoryEarlyAccessProfiles implements EarlyAccessProfileRepository
 export class InMemoryEarlyAccessSettings implements EarlyAccessSettingsRepository {
   state = EarlyAccessSettings.initial().toState();
 
-  constructor(referralUrlTemplate: string | null = null) {
-    this.state = { referralUrlTemplate, updatedAt: null };
+  constructor(referralUrlTemplate: string | null = null, signUpUrl: string | null = null) {
+    this.state = { referralUrlTemplate, signUpUrl, updatedAt: null };
   }
 
   async get() {
@@ -124,5 +127,21 @@ export class InMemoryEarlyAccessSettings implements EarlyAccessSettingsRepositor
 
   async save(settings: EarlyAccessSettings) {
     this.state = settings.toState();
+  }
+}
+
+export class RecordingEarlyAccessGranter implements EarlyAccessGranter {
+  readonly granted: string[] = [];
+
+  async grantByEmail(email: string) {
+    this.granted.push(email);
+  }
+}
+
+export class RecordingInvitationNotifier implements EarlyAccessInvitationNotifier {
+  readonly sent: EarlyAccessInvitation[] = [];
+
+  async notifyInvited(invitation: EarlyAccessInvitation) {
+    this.sent.push(invitation);
   }
 }

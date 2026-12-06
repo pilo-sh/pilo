@@ -32,6 +32,7 @@ describe('early access catalog repositories', () => {
   it('starts with default settings and keeps a single row', async () => {
     expect((await settings.get()).toState()).toEqual({
       referralUrlTemplate: null,
+      signUpUrl: null,
       updatedAt: null,
     });
     const updated = EarlyAccessSettings.initial();
@@ -39,7 +40,11 @@ describe('early access catalog repositories', () => {
     await settings.save(updated);
     updated.changeReferralUrlTemplate('https://example.com/invite/{code}', now);
     await settings.save(updated);
-    expect((await settings.get()).referralUrlFor('abc')).toBe('https://example.com/invite/abc');
+    updated.changeSignUpUrl('https://example.com/sign-up', now);
+    await settings.save(updated);
+    const stored = await settings.get();
+    expect(stored.referralUrlFor('abc')).toBe('https://example.com/invite/abc');
+    expect(stored.signUpUrl).toBe('https://example.com/sign-up');
     const { rows } = await pool.query('select count(*)::int as count from early_access_settings');
     expect(rows[0].count).toBe(1);
   });

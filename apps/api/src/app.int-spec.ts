@@ -987,6 +987,107 @@ describe('Pilo API', () => {
       expect(ada.body).not.toHaveProperty('invitedAt');
     });
 
+    it('invites an address: access now or at sign-up, and an email with the sign-up link (#221)', async () => {
+      await http()
+        .put('/v1/admin/identity/settings')
+        .set(admin)
+        .send({ signUpAccess: 'WAITLIST' })
+        .expect(200);
+      const ada = await http()
+        .post('/v1/early-access-requests')
+        .set(visitor())
+        .send({ email: 'ada@example.com', locale: 'fr' })
+        .expect(201);
+      const grace = await http()
+        .post('/v1/early-access-requests')
+        .set(visitor('198.51.100.9'))
+        .send({ email: 'grace@example.com', locale: 'en' })
+        .expect(201);
+      // Grace already has an account, on the waitlist.
+      const graceAccount = await signUpAs('Grace', '198.51.100.9');
+
+      const withoutUrl = await http()
+        .post(`/v1/admin/early-access/requests/${ada.body.id}/invite`)
+        .set(admin)
+        .expect(409);
+      expect(withoutUrl.body.code).toBe('EARLY_ACCESS_SIGN_UP_URL_MISSING');
+      const settings = await http()
+        .put('/v1/admin/early-access/settings')
+        .set(admin)
+        .send({ referralUrlTemplate: null, signUpUrl: 'https://app.example.com/sign-up' })
+        .expect(200);
+      expect(settings.body.signUpUrl).toBe('https://app.example.com/sign-up');
+      // Left out, the sign-up URL is kept.
+      await http()
+        .put('/v1/admin/early-access/settings')
+        .set(admin)
+        .send({ referralUrlTemplate: 'https://example.com/r/{code}' })
+        .expect(200);
+
+      await http()
+        .post(`/v1/admin/early-access/requests/${ada.body.id}/invite`)
+        .set(admin)
+        .expect(204);
+      await http()
+        .post(`/v1/admin/early-access/requests/${grace.body.id}/invite`)
+        .set(admin)
+        .expect(204);
+      await http()
+        .post('/v1/admin/early-access/requests/ear_01jbz3k6w0q8m2v4t6y8a0c2e4/invite')
+        .set(admin)
+        .expect(404);
+      await http().post('/v1/admin/early-access/requests/nope/invite').set(admin).expect(404);
+
+      const invited = await http()
+        .get('/v1/admin/early-access/requests')
+        .query({ status: 'invited' })
+        .set(admin)
+        .expect(200);
+      expect(invited.body.items.map((item: { email: string }) => item.email).toSorted()).toEqual([
+        'ada@example.com',
+        'grace@example.com',
+      ]);
+      expect(invited.body.items[0].invitedAt).toEqual(expect.any(String));
+      const emails = await deliveryJobs('early_access_invitation');
+      expect(emails.map(({ to, locale, variables }) => ({ to, locale, variables }))).toEqual([
+        {
+          to: 'ada@example.com',
+          locale: 'fr',
+          variables: { signUpUrl: 'https://app.example.com/sign-up' },
+        },
+        {
+          to: 'grace@example.com',
+          locale: 'en',
+          variables: { signUpUrl: 'https://app.example.com/sign-up' },
+        },
+      ]);
+
+      // Grace's existing account is granted; Ada is granted at sign-up, the waitlist aside.
+      const graceNow = await http()
+        .get('/v1/admin/accounts')
+        .query({ email: 'grace@example.com' })
+        .set(admin)
+        .expect(200);
+      expect(graceNow.body.items).toEqual([
+        expect.objectContaining({ id: graceAccount.accountId, access: 'GRANTED' }),
+      ]);
+      await signUpAs('Ada', '203.0.113.7');
+      const adaNow = await http()
+        .get('/v1/admin/accounts')
+        .query({ email: 'ada@example.com' })
+        .set(admin)
+        .expect(200);
+      expect(adaNow.body.items).toEqual([expect.objectContaining({ access: 'GRANTED' })]);
+      // Someone else still waits.
+      await signUpAs('Linus', '192.0.2.44');
+      const linus = await http()
+        .get('/v1/admin/accounts')
+        .query({ email: 'linus@example.com' })
+        .set(admin)
+        .expect(200);
+      expect(linus.body.items).toEqual([expect.objectContaining({ access: 'WAITLIST' })]);
+    });
+
     it('creates a request, then returns the same referral code for the same address', async () => {
       const created = await http()
         .post('/v1/early-access-requests')
@@ -1351,6 +1452,8 @@ describe('Pilo API', () => {
         'access_request_refused:fr',
         'contact_message_received:en',
         'contact_message_received:fr',
+        'early_access_invitation:en',
+        'early_access_invitation:fr',
         'email_verification_code:en',
         'email_verification_code:fr',
         'organization_invitation:en',

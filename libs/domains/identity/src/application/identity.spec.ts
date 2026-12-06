@@ -20,10 +20,12 @@ import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import { ResendVerificationCode } from './resend-verification-code.js';
 import { SignIn } from './sign-in.js';
 import { SignOut } from './sign-out.js';
+import { ResolveSignUpAccess } from './resolve-sign-up-access.js';
 import { SignUp } from './sign-up.js';
 import {
   CountingRateLimiter,
   InMemoryAccountReferences,
+  InMemorySignUpInvitations,
   InMemoryAttemptCounters,
   InMemoryIdentity,
   InMemoryIdentitySettings,
@@ -50,7 +52,9 @@ function setup() {
   const settings = new InMemoryIdentitySettings();
   const rateLimiter = new CountingRateLimiter();
   const references = new InMemoryAccountReferences();
+  const invitations = new InMemorySignUpInvitations();
   return {
+    invitations,
     identity,
     counters,
     settings,
@@ -58,7 +62,12 @@ function setup() {
     advance: (seconds: number) => {
       now = new Date(now.getTime() + seconds * 1000);
     },
-    signUp: new SignUp(identity, identity, settings, rateLimiter),
+    signUp: new SignUp(
+      identity,
+      identity,
+      new ResolveSignUpAccess(settings, invitations),
+      rateLimiter,
+    ),
     resend: new ResendVerificationCode(identity, identity, rateLimiter),
     verify: new VerifySignUpCode(identity, identity, counters, rateLimiter, clock),
     signIn: new SignIn(identity, identity, counters, rateLimiter, clock),
@@ -106,6 +115,13 @@ describe('sign-up', () => {
     const context = setup();
     context.settings.state = { ...context.settings.state, signUpAccess: 'WAITLIST' };
     expect((await signedUp(context)).account.toState().access).toBe('WAITLIST');
+  });
+
+  it('grants an address invited ahead of its sign-up, whatever the instance access (#221)', async () => {
+    const context = setup();
+    context.settings.state = { ...context.settings.state, signUpAccess: 'WAITLIST' };
+    context.invitations.emails.add('ada@example.com');
+    expect((await signedUp(context)).account.toState().access).toBe('GRANTED');
   });
 
   it('refuses an address that already has a verified account', async () => {

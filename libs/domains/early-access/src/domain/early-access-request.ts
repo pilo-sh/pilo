@@ -102,8 +102,26 @@ export class EarlyAccessRequest {
     };
   }
 
+  // An admin lets the address in. Inviting again keeps the first date: the admin may resend
+  // the invitation, and the access follows the same address.
+  invite(now: Date): void {
+    this.state = {
+      ...this.state,
+      invitedAt: this.state.invitedAt ?? now,
+      updatedAt: now,
+    };
+  }
+
   get id(): string {
     return this.state.id;
+  }
+
+  get locale(): string {
+    return this.state.locale;
+  }
+
+  get invited(): boolean {
+    return this.state.invitedAt !== null;
   }
 
   get email(): string {

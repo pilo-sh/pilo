@@ -201,6 +201,12 @@ export interface SignInMethodLinkedNotice {
 }
 
 // Emails sent by the identity domain (codes, reset links). Implemented outside the domain.
+// An address another domain let in ahead of its sign-up (early access, #221): its account is
+// created with access whatever the instance's sign-up access.
+export interface SignUpInvitations {
+  isInvited(email: string): Promise<boolean>;
+}
+
 export interface IdentityEmailNotifier {
   sendVerificationCode(code: VerificationCode): Promise<void>;
   sendPasswordResetLink(link: PasswordResetLink): Promise<void>;

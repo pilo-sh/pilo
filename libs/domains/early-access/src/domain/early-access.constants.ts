@@ -11,6 +11,10 @@ export const REFERRAL_CODE_PLACEHOLDER = '{code}';
 export const REFERRAL_URL_TEMPLATE_MAX_LENGTH = 500;
 export const REFERRAL_URL_PROTOCOLS = ['https:', 'http:'];
 
+// Page of the application where an invited address creates its account, e.g.
+// `https://example.com/sign-up`. Linked from the invitation email.
+export const SIGN_UP_URL_MAX_LENGTH = 500;
+
 // Codes of the instance's profile whitelist (e.g. FREELANCE, STARTUP).
 export const PROFILE_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,49}$/;
 

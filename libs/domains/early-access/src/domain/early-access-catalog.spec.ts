@@ -31,6 +31,26 @@ describe('EarlyAccessSettings', () => {
     expect(settings.referralUrlFor('k3m9x2pq')).toBeNull();
   });
 
+  it('keeps a sign-up URL apart from the referral template (#221)', () => {
+    const settings = EarlyAccessSettings.initial();
+    expect(settings.signUpUrl).toBeNull();
+    settings.changeReferralUrlTemplate('https://example.com/r/{code}', now);
+    settings.changeSignUpUrl('https://example.com/sign-up', now);
+    settings.changeReferralUrlTemplate(null, now);
+    expect(settings.signUpUrl).toBe('https://example.com/sign-up');
+    settings.changeSignUpUrl(null, now);
+    expect(settings.signUpUrl).toBeNull();
+  });
+
+  it.each(['example.com/sign-up', 'ftp://example.com/', `https://example.com/${'x'.repeat(500)}`])(
+    'rejects the sign-up URL %s',
+    (url) => {
+      expect(() => EarlyAccessSettings.initial().changeSignUpUrl(url, now)).toThrow(
+        EarlyAccessRequestInvalidError,
+      );
+    },
+  );
+
   it.each([
     'https://example.com/r/',
     'https://example.com/{code}/{code}',

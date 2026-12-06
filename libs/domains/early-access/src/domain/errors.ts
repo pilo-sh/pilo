@@ -32,3 +32,10 @@ export class EarlyAccessProfileNotFoundError extends Error {
     this.name = 'EarlyAccessProfileNotFoundError';
   }
 }
+
+export class EarlyAccessSignUpUrlMissingError extends Error {
+  constructor() {
+    super('The early access settings have no sign-up URL to invite with');
+    this.name = 'EarlyAccessSignUpUrlMissingError';
+  }
+}

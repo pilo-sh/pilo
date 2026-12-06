@@ -26,6 +26,7 @@ import {
   AUTHENTICATOR,
   BETTER_AUTH,
   IDENTITY_EMAIL_NOTIFIER,
+  SIGN_UP_INVITATIONS,
   IDENTITY_OPTIONS,
   IDENTITY_SETTINGS_REPOSITORY,
   OAUTH_PROVIDER_REPOSITORY,
@@ -38,11 +39,13 @@ import type {
   IdentityEmailNotifier,
   IdentitySettingsRepository,
   OAuthProviderRepository,
+  SignUpInvitations,
 } from './application/identity.types.js';
 import { RequestPasswordReset } from './application/request-password-reset.js';
 import { ResendVerificationCode } from './application/resend-verification-code.js';
 import { SignIn } from './application/sign-in.js';
 import { SignOut } from './application/sign-out.js';
+import { ResolveSignUpAccess } from './application/resolve-sign-up-access.js';
 import { SignUp } from './application/sign-up.js';
 import { StartOAuth } from './application/start-oauth.js';
 import { UpdateIdentitySettings } from './application/update-identity-settings.js';
@@ -70,7 +73,7 @@ function idFor(model: string): string {
 }
 
 // Use cases stay framework-free: they are wired here with factories. IDENTITY_EMAIL_NOTIFIER
-// is provided globally by apps/api. Global, so that the apps/api bridges (also global) can use
+// and SIGN_UP_INVITATIONS are provided globally by apps/api. Global, so that the apps/api bridges (also global) can use
 // the exported use cases without a module import cycle.
 @Module({})
 export class IdentityModule {
@@ -111,6 +114,7 @@ export class IdentityModule {
             notifier: IdentityEmailNotifier,
             providers: OAuthProviderRepository,
             cipher: SecretCipher,
+            resolveSignUpAccess: ResolveSignUpAccess,
           ) =>
             new BetterAuthRegistry(
               db,
@@ -142,7 +146,7 @@ export class IdentityModule {
                     });
                   }
                 },
-                signUpAccess: async () => (await settings.get()).signUpAccess,
+                signUpAccess: (email) => resolveSignUpAccess.execute({ email }),
                 passwordChanged: async (accountId) => {
                   const account = await accounts.findById(accountId);
                   if (account) {
@@ -179,7 +183,14 @@ export class IdentityModule {
             IDENTITY_EMAIL_NOTIFIER,
             OAUTH_PROVIDER_REPOSITORY,
             SECRET_CIPHER,
+            ResolveSignUpAccess,
           ],
+        },
+        {
+          provide: ResolveSignUpAccess,
+          useFactory: (settings: IdentitySettingsRepository, invitations: SignUpInvitations) =>
+            new ResolveSignUpAccess(settings, invitations),
+          inject: [IDENTITY_SETTINGS_REPOSITORY, SIGN_UP_INVITATIONS],
         },
         {
           provide: AUTHENTICATOR,
@@ -197,10 +208,10 @@ export class IdentityModule {
           useFactory: (
             authenticator: Authenticator,
             accounts: AccountRepository,
-            settings: IdentitySettingsRepository,
+            signUpAccess: ResolveSignUpAccess,
             rateLimiter: RateLimiter,
-          ) => new SignUp(authenticator, accounts, settings, rateLimiter),
-          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, IDENTITY_SETTINGS_REPOSITORY, RATE_LIMITER],
+          ) => new SignUp(authenticator, accounts, signUpAccess, rateLimiter),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, ResolveSignUpAccess, RATE_LIMITER],
         },
         {
           provide: ResendVerificationCode,

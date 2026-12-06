@@ -88,6 +88,7 @@ describe('PostgresEarlyAccessRequestRepository', () => {
     const later = new Date('2026-10-02T10:00:00.000Z');
     stored.describeProject({ idea: 'An app', blocker: 'Time', now: later });
     stored.resubmit({ profile: 'SMB', locale: 'en', now: later });
+    stored.invite(later);
     await repository.update(stored);
     expect((await repository.findById('ear_01'))?.toState()).toMatchObject({
       idea: 'An app',
@@ -95,6 +96,7 @@ describe('PostgresEarlyAccessRequestRepository', () => {
       profile: 'SMB',
       locale: 'en',
       referralCode: 'aaaa1111',
+      invitedAt: later,
       updatedAt: later,
     });
   });

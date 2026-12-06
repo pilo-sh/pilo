@@ -158,4 +158,16 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: "<p>Bonjour,</p><p>Votre demande pour voir le projet <strong>{{projectName}}</strong> n'a pas été acceptée.</p>",
     },
   },
+  early_access_invitation: {
+    en: {
+      subject: 'Your early access is open',
+      text: 'Hello,\n\nYou asked for early access: it is open. Create your account with this email address:\n{{signUpUrl}}\n',
+      html: '<p>Hello,</p><p>You asked for early access: it is open. Create your account with this email address.</p><p><a href="{{signUpUrl}}">Create my account</a></p>',
+    },
+    fr: {
+      subject: 'Votre accès anticipé est ouvert',
+      text: 'Bonjour,\n\nVous avez demandé un accès anticipé : il est ouvert. Créez votre compte avec cette adresse email :\n{{signUpUrl}}\n',
+      html: '<p>Bonjour,</p><p>Vous avez demandé un accès anticipé : il est ouvert. Créez votre compte avec cette adresse email.</p><p><a href="{{signUpUrl}}">Créer mon compte</a></p>',
+    },
+  },
 };

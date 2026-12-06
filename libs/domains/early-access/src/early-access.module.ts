@@ -1,21 +1,27 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { AddEarlyAccessProfile } from './application/add-early-access-profile.js';
 import { DescribeEarlyAccessProject } from './application/describe-early-access-project.js';
 import {
+  EARLY_ACCESS_GRANTER,
+  EARLY_ACCESS_INVITATION_NOTIFIER,
   EARLY_ACCESS_PROFILE_REPOSITORY,
   EARLY_ACCESS_REQUEST_REPOSITORY,
   EARLY_ACCESS_SETTINGS_REPOSITORY,
   REFERRAL_CODE_GENERATOR,
 } from './application/early-access.constants.js';
 import type {
+  EarlyAccessGranter,
+  EarlyAccessInvitationNotifier,
   EarlyAccessProfileRepository,
   EarlyAccessRequestRepository,
   EarlyAccessSettingsRepository,
   ReferralCodeGenerator,
 } from './application/early-access.types.js';
 import { GetEarlyAccessSettings } from './application/get-early-access-settings.js';
+import { InviteEarlyAccessRequest } from './application/invite-early-access-request.js';
+import { IsEarlyAccessInvited } from './application/is-early-access-invited.js';
 import { ListEarlyAccessProfiles } from './application/list-early-access-profiles.js';
 import { ListEarlyAccessRequests } from './application/list-early-access-requests.js';
 import { RemoveEarlyAccessProfile } from './application/remove-early-access-profile.js';
@@ -28,7 +34,10 @@ import { RandomReferralCodeGenerator } from './infrastructure/random-referral-co
 import { EarlyAccessAdminController } from './presentation/http/early-access-admin.controller.js';
 import { EarlyAccessRequestsController } from './presentation/http/early-access-requests.controller.js';
 
-// Use cases stay framework-free: they are wired here with factories.
+// Use cases stay framework-free: they are wired here with factories. EARLY_ACCESS_GRANTER and
+// EARLY_ACCESS_INVITATION_NOTIFIER come from the composition root (apps/api/src/bridges).
+// Global: identity asks IsEarlyAccessInvited at sign-up, through a bridge.
+@Global()
 @Module({
   controllers: [EarlyAccessRequestsController, EarlyAccessAdminController],
   providers: [
@@ -85,6 +94,26 @@ import { EarlyAccessRequestsController } from './presentation/http/early-access-
       inject: [EARLY_ACCESS_REQUEST_REPOSITORY],
     },
     {
+      provide: InviteEarlyAccessRequest,
+      useFactory: (
+        requests: EarlyAccessRequestRepository,
+        settings: EarlyAccessSettingsRepository,
+        granter: EarlyAccessGranter,
+        notifier: EarlyAccessInvitationNotifier,
+      ) => new InviteEarlyAccessRequest(requests, settings, granter, notifier),
+      inject: [
+        EARLY_ACCESS_REQUEST_REPOSITORY,
+        EARLY_ACCESS_SETTINGS_REPOSITORY,
+        EARLY_ACCESS_GRANTER,
+        EARLY_ACCESS_INVITATION_NOTIFIER,
+      ],
+    },
+    {
+      provide: IsEarlyAccessInvited,
+      useFactory: (requests: EarlyAccessRequestRepository) => new IsEarlyAccessInvited(requests),
+      inject: [EARLY_ACCESS_REQUEST_REPOSITORY],
+    },
+    {
       provide: ListEarlyAccessProfiles,
       useFactory: (profiles: EarlyAccessProfileRepository) => new ListEarlyAccessProfiles(profiles),
       inject: [EARLY_ACCESS_PROFILE_REPOSITORY],
@@ -107,5 +136,6 @@ import { EarlyAccessRequestsController } from './presentation/http/early-access-
       inject: [EARLY_ACCESS_SETTINGS_REPOSITORY],
     },
   ],
+  exports: [IsEarlyAccessInvited],
 })
 export class EarlyAccessModule {}

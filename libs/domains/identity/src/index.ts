@@ -4,7 +4,11 @@ export { ChangeAccountAccess } from './application/change-account-access.js';
 export { FindAccount } from './application/find-account.js';
 export { GetAccounts } from './application/get-accounts.js';
 export { GetCurrentSession } from './application/get-current-session.js';
-export { ACCOUNT_REFERENCES, IDENTITY_EMAIL_NOTIFIER } from './application/identity.constants.js';
+export {
+  ACCOUNT_REFERENCES,
+  IDENTITY_EMAIL_NOTIFIER,
+  SIGN_UP_INVITATIONS,
+} from './application/identity.constants.js';
 export type {
   AccountReferences,
   CurrentSession,
@@ -12,6 +16,7 @@ export type {
   PasswordChangedNotice,
   PasswordResetLink,
   SignInMethodLinkedNotice,
+  SignUpInvitations,
   VerificationCode,
 } from './application/identity.types.js';
 export type { Account } from './domain/account.js';
