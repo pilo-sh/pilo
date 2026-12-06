@@ -2147,7 +2147,35 @@
     },
     "save": "Enregistrer",
     "saved": "Enregistré.",
-    "unchanged": "Rien n’a changé."
+    "unchanged": "Rien n’a changé.",
+    "settingsTitle": "Réglages du contact",
+    "messages": {
+      "title": "Contact",
+      "lead": "Les messages envoyés par le formulaire de contact de votre application, les plus récents d’abord.",
+      "settings": "Réglages",
+      "topic": "Sujet",
+      "allTopics": "Tous les sujets",
+      "columns": {
+        "from": "De",
+        "topic": "Sujet",
+        "message": "Message",
+        "received": "Reçu le"
+      },
+      "empty": {
+        "title": "Aucun message pour l’instant",
+        "lead": "Les messages envoyés par votre formulaire de contact arrivent ici.",
+        "filteredTitle": "Aucun message sur ce sujet",
+        "filteredLead": "Choisissez un autre sujet pour voir les autres messages."
+      },
+      "sheet": {
+        "received": "Reçu le {date}",
+        "reply": "Répondre par e-mail",
+        "email": "E-mail",
+        "topic": "Sujet",
+        "id": "Identifiant",
+        "details": "Détails"
+      }
+    }
   },
   "sales": {
     "subscriptions": {

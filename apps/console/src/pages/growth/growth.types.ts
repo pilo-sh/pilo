@@ -41,3 +41,19 @@ export interface EmailsFlush {
   emails: string[];
   kept: string[];
 }
+
+// A message sent through the contact form (GET /v1/admin/contact/messages, #298), newest first.
+export interface ContactMessage {
+  id: string;
+  // Optional on the form: null when the visitor left it empty.
+  name: string | null;
+  email: string;
+  topic: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface ContactMessagePage {
+  items: ContactMessage[];
+  pageInfo: { nextCursor: string | null };
+}
