@@ -374,3 +374,8 @@ export interface OrganizationProject {
   name: string;
   createdAt: string;
 }
+
+// What another page hands the accounts page when it navigates there: the account to open.
+export interface AccountsLocationState {
+  account?: CustomerAccount;
+}
