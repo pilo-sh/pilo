@@ -68,6 +68,7 @@ import {
 import {
   ALLOCATION_SOURCE,
   USAGE_CREDENTIAL_DIRECTORY,
+  USAGE_EVENT_WRITER,
   USAGE_ORGANIZATION_DIRECTORY,
   USAGE_PERSON_RESOLVER,
 } from '@pilo/usage';
@@ -95,6 +96,7 @@ import { CommerceOrganizationDirectory } from './commerce-organization-directory
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
 import { ProjectsRoleMembers } from './projects-role-members.js';
 import { ProjectActivityEvents } from './project-activity-events.js';
+import { UsageActivityEvents } from './usage-activity-events.js';
 import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
@@ -116,6 +118,10 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     {
       provide: PROJECT_EVENT_WRITER,
       useFactory: () => new ProjectActivityEvents(new PostgresOrganizationActivityRecorder()),
+    },
+    {
+      provide: USAGE_EVENT_WRITER,
+      useFactory: () => new UsageActivityEvents(new PostgresOrganizationActivityRecorder()),
     },
     { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },
     {
@@ -298,6 +304,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
   ],
   exports: [
     PROJECT_EVENT_WRITER,
+    USAGE_EVENT_WRITER,
     CATALOG_EVENT_WRITER,
     BILLING_EVENT_WRITER,
     API_KEY_DATA_SCOPES,

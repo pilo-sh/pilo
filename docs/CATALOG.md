@@ -252,6 +252,7 @@ Dans `GET /v1/admin/organizations/{id}/commerce` (#215), chaque abonnement porte
 - Chaque entrée porte `id`, `category`, `type`, `occurredAt` et `data`.
 - La catégorie `sales` reprend les événements sortants d'abonnement et d'achat (ADR-018), avec le même `type` et les mêmes `data`. Le checkout expiré n'y figure pas.
 - La catégorie `members` : `member.joined` (`via` : `creation`, `invitation` ou `access_request`), `member.role_changed` (avec `previousRoleId`), `member.removed` (retiré ou parti), `invitation.sent` (sans l'adresse de la personne invitée).
+- La catégorie `credits` : `credits.granted` (`grantId`, `origin` : `catalog` ou `manual`, `allocationId` pour un crédit du catalogue, `amountMicro`, `expiresAt`), sans la raison saisie par l'admin. Un crédit du catalogue est daté du début de sa période.
 - La catégorie `projects` : `project.created` (`createdBy`), `project.deleted` (`deletedBy`).
 - Une entrée est écrite dans la transaction du changement qu'elle rapporte : un changement annulé ne laisse rien, et un changement validé a toujours son entrée.
 - Toutes les catégories sont toujours enregistrées ; `categories` (séparées par des virgules) choisit ce qu'on lit.

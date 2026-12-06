@@ -4171,6 +4171,24 @@ describe('Platform API', () => {
         available: 67.95,
         nextExpiry: { at: expiresAt, amount: 10 },
       });
+      // Both grants are in the organization's activity, without their reason (ADR-021).
+      const activity = await http()
+        .get(`/v1/admin/organizations/${y.organizationId}/activity`)
+        .query({ categories: 'credits' })
+        .set(admin)
+        .expect(200);
+      expect(
+        activity.body.items.map((item: { category: string; data: Record<string, unknown> }) => [
+          item.category,
+          item.data['origin'],
+          item.data['amountMicro'],
+          item.data['expiresAt'],
+          item.data['reason'],
+        ]),
+      ).toEqual([
+        ['credits', 'manual', 10_000_000, expiresAt, undefined],
+        ['credits', 'manual', 100_000_000, null, undefined],
+      ]);
 
       // A deactivated meter is no longer accepted; it stays listed.
       await http()

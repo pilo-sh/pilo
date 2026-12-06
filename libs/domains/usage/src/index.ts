@@ -15,3 +15,5 @@ export type {
   PersonResolver as UsagePersonResolver,
 } from './application/usage.types.js';
 export { UsageModule } from './usage.module.js';
+export { USAGE_EVENT_WRITER } from './infrastructure/usage.constants.js';
+export type { UsageEvent, UsageEventWriter } from './infrastructure/usage.types.js';

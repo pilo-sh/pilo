@@ -110,6 +110,7 @@ export const URL_TEMPLATE_PROTOCOLS = ['https:', 'http:'];
 export const ACTIVITY_ID_PREFIX = 'act';
 export const ACTIVITY_TYPES_BY_CATEGORY = {
   members: ['member.joined', 'member.role_changed', 'member.removed', 'invitation.sent'],
+  credits: ['credits.granted'],
   projects: ['project.created', 'project.deleted'],
   sales: [
     'subscription.started',
@@ -122,7 +123,7 @@ export const ACTIVITY_TYPES_BY_CATEGORY = {
     'purchase.refunded',
   ],
 } as const;
-export const ACTIVITY_CATEGORIES = ['members', 'sales', 'projects'] as const;
+export const ACTIVITY_CATEGORIES = ['members', 'sales', 'credits', 'projects'] as const;
 // How a member joined.
 export const MEMBER_JOIN_ROUTES = ['creation', 'invitation', 'access_request'] as const;
 export const ACTIVITY_TYPES = Object.values(ACTIVITY_TYPES_BY_CATEGORY).flat();
