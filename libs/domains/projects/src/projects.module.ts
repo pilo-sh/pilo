@@ -20,6 +20,7 @@ import { ChangeProjectMemberRole } from './application/change-project-member-rol
 import { CreateProject } from './application/create-project.js';
 import { DeleteProject } from './application/delete-project.js';
 import { GetProjectSettings } from './application/get-project-settings.js';
+import { ListAdminProjects } from './application/list-admin-projects.js';
 import { GetProject } from './application/get-project.js';
 import { ListProjectMembers } from './application/list-project-members.js';
 import { ListProjects } from './application/list-projects.js';
@@ -425,6 +426,12 @@ import type { ProjectEventWriter } from './infrastructure/projects.types.js';
       useFactory: (access: ProjectAccess, requests: ProjectAccessRequestRepository) =>
         new CancelProjectAccessRequest(access, requests),
       inject: [ProjectAccess, PROJECT_ACCESS_REQUEST_REPOSITORY],
+    },
+    {
+      provide: ListAdminProjects,
+      useFactory: (organizations: OrganizationDirectory, projects: ProjectRepository) =>
+        new ListAdminProjects(organizations, projects),
+      inject: [ORGANIZATION_DIRECTORY, PROJECT_REPOSITORY],
     },
     {
       provide: GetProjectSettings,

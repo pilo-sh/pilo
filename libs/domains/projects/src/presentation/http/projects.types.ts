@@ -1,6 +1,8 @@
 import type { z } from 'zod';
 import type {
   addProjectMemberSchema,
+  adminProjectListResponseSchema,
+  adminProjectQuerySchema,
   invitationTokenSchema,
   inviteToProjectSchema,
   projectAccessRequestListResponseSchema,
@@ -38,3 +40,5 @@ export type ProjectAccessRequestResponse = z.infer<typeof projectAccessRequestRe
 export type ProjectAccessRequestListResponse = z.infer<
   typeof projectAccessRequestListResponseSchema
 >;
+export type AdminProjectQueryParams = z.output<typeof adminProjectQuerySchema>;
+export type AdminProjectListResponse = z.infer<typeof adminProjectListResponseSchema>;

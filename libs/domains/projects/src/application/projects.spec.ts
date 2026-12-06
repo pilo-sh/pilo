@@ -12,6 +12,7 @@ import { ChangeProjectMemberRole } from './change-project-member-role.js';
 import { CreateProject } from './create-project.js';
 import { DeleteProject } from './delete-project.js';
 import { GetProject } from './get-project.js';
+import { ListAdminProjects } from './list-admin-projects.js';
 import { ListProjectMembers } from './list-project-members.js';
 import { ListProjects } from './list-projects.js';
 import { ListSharedProjects } from './list-shared-projects.js';
@@ -271,5 +272,39 @@ describe('projects', () => {
     await expect(
       context.get.execute({ sessionToken: 'ada', projectId: created.project.id }),
     ).rejects.toThrow(ProjectNotFoundError);
+  });
+});
+
+describe('ListAdminProjects', () => {
+  it('pages the projects of an organization by id, without deleted ones', async () => {
+    const context = setup();
+    const ids: string[] = [];
+    for (const name of ['A', 'B', 'C']) {
+      // oxlint-disable-next-line no-await-in-loop
+      const created = await context.create.execute({
+        sessionToken: 'ada',
+        organizationId: 'org_1',
+        name,
+      });
+      ids.push(created.project.id);
+    }
+    await context.remove.execute({ sessionToken: 'ada', projectId: ids[1]! });
+    const live = [ids[0]!, ids[2]!].toSorted();
+    const list = new ListAdminProjects(context.organizations, context.projects);
+
+    const first = await list.execute('org_1', { limit: 1 });
+    expect(first.items.map((project) => project.id)).toEqual([live[0]]);
+    expect(first.nextCursor).toBe(live[0]);
+    const second = await list.execute('org_1', { limit: 1, after: first.nextCursor! });
+    expect(second.items.map((project) => project.id)).toEqual([live[1]]);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('does not find an organization without members', async () => {
+    const context = setup();
+    const list = new ListAdminProjects(context.organizations, context.projects);
+    await expect(list.execute('org_unknown', { limit: 5 })).rejects.toBeInstanceOf(
+      OrganizationNotFoundError,
+    );
   });
 });

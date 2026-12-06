@@ -4,6 +4,7 @@ import type {
   ProjectAccessRequestView,
   ProjectInvitationView,
   ProjectMemberView,
+  ProjectPage,
   ProjectView,
 } from '../../application/projects.types.js';
 import {
@@ -36,6 +37,7 @@ import {
 } from '../../domain/projects.constants.js';
 import { ORGANIZATION_ID_PREFIX, PROJECTS_ERROR_CODES } from './projects.constants.js';
 import type {
+  AdminProjectListResponse,
   ProjectAccessRequestResponse,
   ProjectInvitationResponse,
   ProjectMemberResponse,
@@ -128,6 +130,10 @@ export function assertOrganizationId(id: string): void {
   if (!hasPrefix(id, ORGANIZATION_ID_PREFIX)) {
     throw new HttpError(404, PROJECTS_ERROR_CODES.organizationNotFound, 'Organization not found');
   }
+}
+
+export function isProjectId(id: string): boolean {
+  return hasPrefix(id, PROJECT_ID_PREFIX);
 }
 
 export function assertProjectId(id: string): void {
@@ -227,4 +233,14 @@ export function toProjectsHttpError(error: unknown): unknown {
     return new HttpError(400, PROJECTS_ERROR_CODES.invalidRequest, error.message);
   }
   return error;
+}
+
+export function toAdminProjectListResponse(page: ProjectPage): AdminProjectListResponse {
+  return {
+    items: page.items.map((project) => {
+      const { id, name, createdAt } = project.toState();
+      return { id, name, createdAt: createdAt.toISOString() };
+    }),
+    pageInfo: { nextCursor: page.nextCursor },
+  };
 }
