@@ -27,3 +27,6 @@ export const NO_PROJECT = '';
 
 // Same names as TENANT_SETTINGS of @pilo/database (see the organizations domain).
 export const TENANT_SETTING_NAMES = { organizationId: 'app.organization_id' } as const;
+
+// The port through which credit grants reach the organization's activity (ADR-021).
+export const USAGE_EVENT_WRITER = Symbol('USAGE_EVENT_WRITER');

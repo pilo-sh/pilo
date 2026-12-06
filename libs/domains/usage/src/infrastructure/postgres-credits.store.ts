@@ -8,7 +8,9 @@ import type {
 } from '../application/usage.types.js';
 import { DAY_IN_MS } from '../application/usage.constants.js';
 import { assertSafeMicro } from '../domain/micro.js';
+import type { CreditGrantState } from '../domain/usage.types.js';
 import { NO_PROJECT } from './usage.constants.js';
+import type { UsageEvent, UsageEventWriter } from './usage.types.js';
 import { toEvent, toGrant, toLedgerEntry, toReservation } from './usage.mapping.js';
 import {
   creditGrants,
@@ -19,12 +21,31 @@ import {
   usageEvents,
 } from './usage.schema.js';
 
+// A grant in the organization's activity, without the admin's free-text reason.
+function creditsGranted(grant: CreditGrantState): UsageEvent {
+  return {
+    type: 'credits.granted',
+    data: {
+      organizationId: grant.organizationId,
+      grantId: grant.id,
+      origin: grant.origin,
+      allocationId: grant.allocationId,
+      amountMicro: grant.amountMicro,
+      expiresAt: grant.expiresAt?.toISOString() ?? null,
+    },
+    occurredAt: grant.grantedAt,
+  };
+}
+
 function day(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
 export class PostgresCreditsStore implements CreditsStore {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly events: UsageEventWriter,
+  ) {}
 
   // Organization context, and a transaction-scoped advisory lock on the organization's credits.
   forOrganization<T>(
@@ -68,7 +89,9 @@ export class PostgresCreditsStore implements CreditsStore {
         return new Set(rows.map((row) => row.allocationId!));
       },
       insertGrant: async (grant) => {
-        await tx.insert(creditGrants).values(grant.toState());
+        const state = grant.toState();
+        await tx.insert(creditGrants).values(state);
+        await this.events.record(tx, [creditsGranted(state)]);
       },
       saveGrant: async (grant) => {
         const { id, remainingMicro } = grant.toState();

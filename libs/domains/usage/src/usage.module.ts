@@ -50,6 +50,8 @@ import type {
 } from './application/usage.types.js';
 import { CryptoPayloadHasher } from './infrastructure/crypto-payload-hasher.js';
 import { PostgresCreditsStore } from './infrastructure/postgres-credits.store.js';
+import { USAGE_EVENT_WRITER } from './infrastructure/usage.constants.js';
+import type { UsageEventWriter } from './infrastructure/usage.types.js';
 import { PostgresMeterRepository } from './infrastructure/postgres-meter.repository.js';
 import { PostgresPricingVersionRepository } from './infrastructure/postgres-pricing-version.repository.js';
 import { PostgresUsageSettingsRepository } from './infrastructure/postgres-usage-settings.repository.js';
@@ -94,8 +96,8 @@ import { UsageEventsController } from './presentation/http/usage-events.controll
     },
     {
       provide: CREDITS_STORE,
-      useFactory: (db: Database) => new PostgresCreditsStore(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: UsageEventWriter) => new PostgresCreditsStore(db, events),
+      inject: [DATABASE, USAGE_EVENT_WRITER],
     },
     { provide: PAYLOAD_HASHER, useFactory: () => new CryptoPayloadHasher() },
     {

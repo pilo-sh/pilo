@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CreditsEngine } from '../application/credits-engine.js';
 import { DefineMeter } from '../application/define-meter.js';
+import { GrantCredits } from '../application/grant-credits.js';
 import { OrganizationAccess } from '../application/organization-access.js';
 import { PublishPricingVersion } from '../application/publish-pricing-version.js';
 import { RecordUsageEvent } from '../application/record-usage-event.js';
@@ -19,10 +20,21 @@ import { PostgresMeterRepository } from './postgres-meter.repository.js';
 import { PostgresPricingVersionRepository } from './postgres-pricing-version.repository.js';
 import { PostgresUsageSettingsRepository } from './postgres-usage-settings.repository.js';
 import { PostgresUsageSourceRepository } from './postgres-usage-source.repository.js';
+import type { UsageEventWriter } from './usage.types.js';
 
 const now = new Date('2026-10-05T10:00:00.000Z');
 // Like the API's database user in production: neither superuser nor BYPASSRLS.
 const APP_ROLE = 'platform_rls_test';
+// Credit grants as the activity bridge receives them, with the tenant the transaction runs in.
+const reported: { type: string; data: Record<string, unknown>; organization: unknown }[] = [];
+const events: UsageEventWriter = {
+  record: async (tx, batch) => {
+    const { rows } = await tx.execute("select current_setting('app.organization_id', true) as id");
+    for (const event of batch) {
+      reported.push({ type: event.type, data: event.data, organization: rows[0]?.['id'] });
+    }
+  },
+};
 const tokens = (organizationId: string, id: string, quantity: number) => ({
   apiKeyId: 'key_core',
   id,
@@ -43,7 +55,7 @@ describe('usage persistence', () => {
   const sources = new PostgresUsageSourceRepository(db);
   const pricing = new PostgresPricingVersionRepository(db);
   const settings = new PostgresUsageSettingsRepository(db);
-  const store = new PostgresCreditsStore(db);
+  const store = new PostgresCreditsStore(db, events);
   // 100 credits for the month, from the catalog: allocation ids are unique per organization.
   const allocations: AllocationSource = {
     allocations: async (organizationId) => ({
@@ -85,6 +97,7 @@ describe('usage persistence', () => {
   });
   beforeEach(async () => {
     await truncateAllTables(admin.pool);
+    reported.length = 0;
     organizations.organizations.add('org_a').add('org_b');
     await new DefineMeter(meters, () => now).execute({ key: 'llm.tokens', unit: 'token' });
     await new RegisterSource(sources, () => now).execute({ key: 'core', displayName: 'Core' });
@@ -152,6 +165,60 @@ describe('usage persistence', () => {
     expect(aggregates).toEqual([{ lines: 4, cost_micro: '40000000' }]);
     const last = await record.execute(tokens('org_a', 'e5', 0));
     expect(last.availableMicro).toBe(60_000_000);
+  });
+
+  it('reports each grant to the activity once, in its organization, without the reason', async () => {
+    await Promise.all([1, 2, 3].map((index) => record.execute(tokens('org_a', `c${index}`, 10))));
+    await new GrantCredits(
+      new OrganizationAccess(organizations, organizations),
+      store,
+      engine,
+      () => now,
+    ).execute({
+      organizationId: 'org_b',
+      credits: 5,
+      reason: 'commercial gesture',
+      expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+    });
+
+    expect(reported).toEqual([
+      {
+        type: 'credits.granted',
+        organization: 'org_a',
+        data: {
+          organizationId: 'org_a',
+          grantId: expect.any(String),
+          origin: 'catalog',
+          allocationId: 'alc_org_a',
+          amountMicro: 100_000_000,
+          expiresAt: '2026-11-01T00:00:00.000Z',
+        },
+      },
+      {
+        type: 'credits.granted',
+        organization: 'org_b',
+        data: {
+          organizationId: 'org_b',
+          grantId: expect.any(String),
+          origin: 'catalog',
+          allocationId: 'alc_org_b',
+          amountMicro: 100_000_000,
+          expiresAt: '2026-11-01T00:00:00.000Z',
+        },
+      },
+      {
+        type: 'credits.granted',
+        organization: 'org_b',
+        data: {
+          organizationId: 'org_b',
+          grantId: expect.any(String),
+          origin: 'manual',
+          allocationId: null,
+          amountMicro: 5_000_000,
+          expiresAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
+    ]);
   });
 
   it('never reserves the same credits twice under concurrency', async () => {
@@ -244,7 +311,7 @@ describe('usage persistence', () => {
       sources: new PostgresUsageSourceRepository(tinyDb),
       meters: new PostgresMeterRepository(tinyDb),
       pricing: new PostgresPricingVersionRepository(tinyDb),
-      store: new PostgresCreditsStore(tinyDb),
+      store: new PostgresCreditsStore(tinyDb, events),
       engine: new CreditsEngine(allocations, new PostgresUsageSettingsRepository(tinyDb)),
       hasher: new CryptoPayloadHasher(),
       clock: () => now,
