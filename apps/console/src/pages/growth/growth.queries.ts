@@ -18,6 +18,7 @@ import type {
   EarlyAccessFilter,
   EarlyAccessRequestPage,
   EarlyAccessSettings,
+  EarlyAccessSettingsInput,
   GrowthCode,
   ItemList,
 } from './growth.types';
@@ -73,8 +74,8 @@ export function useEarlyAccessSettings() {
 export function useSaveEarlyAccessSettings() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (referralUrlTemplate: string | null) =>
-      put<EarlyAccessSettings>(GROWTH_API.earlyAccessSettings, { referralUrlTemplate }),
+    mutationFn: (input: EarlyAccessSettingsInput) =>
+      put<EarlyAccessSettings>(GROWTH_API.earlyAccessSettings, input),
     onSuccess: (settings) => client.setQueryData(GROWTH_QUERY_KEYS.earlyAccessSettings, settings),
   });
 }
@@ -125,5 +126,16 @@ export function useEarlyAccessRequests(filter: EarlyAccessFilter) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+  });
+}
+
+// Invites a request's address (#310): it becomes invited, its account is granted, and the
+// invitation email is queued; again, the email is sent again. The list is read again after.
+export function useInviteEarlyAccessRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      post<void>(`${GROWTH_API.earlyAccessRequests}/${encodeURIComponent(id)}/invite`),
+    onSuccess: () => client.invalidateQueries({ queryKey: GROWTH_QUERY_KEYS.earlyAccessRequests }),
   });
 }

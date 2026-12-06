@@ -281,7 +281,9 @@
     "salesExportTooLarge": "Plus de 10 000 lignes : resserrez les dates.",
     "checkoutLinkNotFound": "Ce lien de paiement n’existe plus.",
     "checkoutLinkArchived": "Ce lien de paiement est archivé : il ne peut plus changer.",
-    "promotionCodeUnsuited": "Ce code ne convient pas à ce prix (produit non couvert, devise différente, code expiré ou épuisé)."
+    "promotionCodeUnsuited": "Ce code ne convient pas à ce prix (produit non couvert, devise différente, code expiré ou épuisé).",
+    "earlyAccessRequestNotFound": "Cette inscription n’existe plus.",
+    "earlyAccessSignUpMissing": "Indiquez d’abord la page d’inscription où l’invitation envoie la personne."
   },
   "auth": {
     "rule": "12 caractères au moins",
@@ -500,6 +502,7 @@
       "account": "Compte",
       "organizations": "Organisations",
       "projects": "Projets",
+      "earlyAccess": "Accès anticipé",
       "contact": "Contact"
     },
     "types": {
@@ -554,6 +557,10 @@
       "contact_message_received": {
         "name": "Message de contact reçu",
         "lead": "À vous, quand quelqu'un envoie votre formulaire de contact."
+      },
+      "early_access_invitation": {
+        "name": "Invitation à l’accès anticipé",
+        "lead": "À une personne de la liste d’attente, quand un admin l’invite."
       }
     },
     "customized": "Personnalisé",
@@ -2167,8 +2174,20 @@
         "invitedAt": "Invitée le",
         "id": "Identifiant",
         "email": "Adresse",
-        "inviteLater": "L’invitation depuis la console arrive bientôt."
+        "invite": "Inviter",
+        "resend": "Renvoyer l’invitation",
+        "inviteLead": "Ouvre l’accès à cette adresse, maintenant ou à son inscription, et lui envoie l’e-mail d’invitation.",
+        "resendLead": "Renvoie l’e-mail d’invitation ; la date d’invitation ne change pas.",
+        "invited": "Invitation envoyée.",
+        "setSignUp": "Régler la page d’inscription"
       }
+    },
+    "signUp": {
+      "title": "Invitations",
+      "lead": "Inviter quelqu’un de la liste d’attente lui ouvre l’accès et lui envoie un e-mail avec ce lien.",
+      "label": "Page d’inscription",
+      "hint": "La page de votre application où la personne invitée crée son compte. Vide : personne ne peut être invité.",
+      "invalid": "Une adresse http(s) complète, ou rien."
     }
   },
   "contact": {
