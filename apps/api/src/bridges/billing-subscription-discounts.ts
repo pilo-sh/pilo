@@ -1,8 +1,5 @@
 import type { ListSubscriptionDiscounts } from '@pilo/billing';
-import type {
-  CatalogSubscriptionDiscountLine,
-  CatalogSubscriptionDiscounts,
-} from '@pilo/catalog';
+import type { CatalogSubscriptionDiscountLine, CatalogSubscriptionDiscounts } from '@pilo/catalog';
 
 // Connects the catalog's admin views to billing: the discount of each paid subscription, and
 // its MRR after it (ADR-017 § 3).
