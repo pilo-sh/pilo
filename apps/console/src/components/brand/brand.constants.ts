@@ -15,3 +15,17 @@ export const WORDMARK_STROKES = [
   'M43.6 0V24.6C43.6 29 46.2 31.2 50.6 31.2H51.2',
 ] as const;
 export const WORDMARK_BOWLS = [2.8, 58.2] as const;
+
+// The step field beside the sign-in form, as the brand book's Authentication screen sets it: 20
+// stepped lines rising once, the ninth in the signal colour with a pulse travelling along it.
+export const AUTH_FIELD = {
+  width: 700,
+  height: 900,
+  lines: 20,
+  gap: 16,
+  y: 820,
+  steps: [{ at: 60, len: 360, dy: -380 }],
+  drift: 10,
+  highlight: 8,
+} as const;
+export const SIGNAL_COLOR = '#ff5f1f';

@@ -284,7 +284,8 @@
     "promotionCodeUnsuited": "Ce code ne convient pas à ce prix (produit non couvert, devise différente, code expiré ou épuisé)."
   },
   "auth": {
-    "rule": "12 caractères au moins"
+    "rule": "12 caractères au moins",
+    "instance": "Console d’administration · {host}"
   },
   "admins": {
     "title": "Admins",
