@@ -4252,8 +4252,17 @@ describe('Platform API', () => {
         .send({ active: false })
         .expect(200);
       await reportUsage(y.organizationId, usageTokens('run-3', 1)).expect(422);
+      // Each meter's activity over 30 days, across organizations (#221).
       const meters = await http().get('/v1/admin/usage/meters').set(admin).expect(200);
-      expect(meters.body.items).toHaveLength(2);
+      expect(
+        meters.body.items.map((item: { key: string; activity: unknown }) => [
+          item.key,
+          item.activity,
+        ]),
+      ).toEqual([
+        ['llm.tokens', { events: 27, quantity: 11_025, lastEventDay: RUN_STARTED_AT.slice(0, 10) }],
+        ['sandbox.seconds', { events: 0, quantity: 0, lastEventDay: null }],
+      ]);
 
       await http()
         .get(`/v1/organizations/${y.organizationId}/credits`)

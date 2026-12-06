@@ -26,6 +26,7 @@ import { UpdateSource } from '../../application/update-source.js';
 import { UpdateUsageSettings } from '../../application/update-usage-settings.js';
 import { API_KEY_ID_EXAMPLE, METER_KEY_EXAMPLE, SOURCE_KEY_EXAMPLE } from './usage.constants.js';
 import {
+  toMeterListResponse,
   toMeterResponse,
   toPricingVersionResponse,
   toSourceResponse,
@@ -55,6 +56,7 @@ import {
 } from './usage.schemas.js';
 import type {
   DefineMeterBody,
+  MeterListResponse,
   MeterResponse,
   PricingVersionResponse,
   PublishPricingBody,
@@ -108,8 +110,8 @@ export class UsageAdminController {
   @ApiOperation({ summary: 'List meters' })
   @ApiResponse({ status: 200, schema: METER_LIST_OPENAPI })
   @ApiErrorResponses(401)
-  async meters(): Promise<{ items: MeterResponse[] }> {
-    return { items: (await this.listMeters.execute()).map(toMeterResponse) };
+  async meters(): Promise<MeterListResponse> {
+    return toMeterListResponse(await this.listMeters.execute());
   }
 
   @Patch('meters/:key')

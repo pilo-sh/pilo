@@ -19,6 +19,9 @@ import type { USAGE_GROUPINGS } from './usage.constants.js';
 
 export interface MeterRepository {
   list(): Promise<Meter[]>;
+  // Per meter with at least one recorded line: the lines and quantity since `sinceDay`, and the
+  // last day it was used at all (daily aggregates, every organization).
+  activity(sinceDay: string): Promise<MeterActivity[]>;
   findByKey(key: string): Promise<Meter | null>;
   insert(meter: Meter): Promise<'saved' | 'key_taken'>;
   save(meter: Meter): Promise<void>;
@@ -224,4 +227,18 @@ export interface UsageReportInput {
   from: Date;
   to: Date;
   groupBy: UsageGrouping;
+}
+
+export interface MeterActivity {
+  meter: string;
+  // Event lines (one per event and meter) and quantity since the window's first day.
+  lines: number;
+  quantityMicro: number;
+  // UTC day (YYYY-MM-DD) of the last event, null when never used.
+  lastDay: string | null;
+}
+
+export interface MeterView {
+  meter: Meter;
+  activity: MeterActivity;
 }

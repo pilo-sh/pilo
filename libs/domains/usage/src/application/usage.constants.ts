@@ -17,3 +17,5 @@ export const LEDGER_PAGE_SIZE = 100;
 export const USAGE_GROUPINGS = ['day', 'meter', 'project'] as const;
 export const MAX_REPORT_DAYS = 366;
 export const DAY_IN_MS = 86_400_000;
+// The meters list shows each meter's activity over this many days, today included.
+export const METER_ACTIVITY_DAYS = 30;

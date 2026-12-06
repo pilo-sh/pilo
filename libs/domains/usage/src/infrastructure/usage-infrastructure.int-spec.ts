@@ -221,6 +221,30 @@ describe('usage persistence', () => {
     ]);
   });
 
+  it('reads each meter activity across organizations, never without the cross-tenant flag', async () => {
+    await record.execute(tokens('org_a', 'm1', 1000));
+    await record.execute(tokens('org_b', 'm2', 500));
+    // An old aggregate counts for the last day only when nothing is more recent.
+    await admin.pool.query(
+      `insert into usage_daily_aggregates (organization_id, day, meter, project_key, quantity_micro, cost_micro, lines)
+       values ('org_a', '2026-08-01', 'old.meter', '', 3000000, 0, 3)`,
+    );
+
+    const activity = await meters.activity('2026-09-06');
+    expect(activity.toSorted((a, b) => a.meter.localeCompare(b.meter))).toEqual([
+      {
+        meter: 'llm.tokens',
+        lines: 2,
+        quantityMicro: 1_500_000_000,
+        lastDay: '2026-10-05',
+      },
+      { meter: 'old.meter', lines: 0, quantityMicro: 0, lastDay: '2026-08-01' },
+    ]);
+    // Without the flag, the restricted role reads no aggregate.
+    const { rows } = await restrictedPool.query('select meter from usage_daily_aggregates');
+    expect(rows).toEqual([]);
+  });
+
   it('never reserves the same credits twice under concurrency', async () => {
     const reserve = new ReserveCredits({
       access: new OrganizationAccess(organizations, organizations),

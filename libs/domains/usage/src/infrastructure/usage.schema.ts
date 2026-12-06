@@ -27,6 +27,7 @@ import type {
   ReservationStatus,
 } from '../domain/usage.types.js';
 import {
+  CROSS_TENANT_VALUE,
   NO_PROJECT,
   TENANT_SETTING_NAMES,
   USAGE_CONSTRAINTS,
@@ -40,6 +41,9 @@ import {
 
 const currentOrganization = sql.raw(
   `current_setting('${TENANT_SETTING_NAMES.organizationId}', true)`,
+);
+const crossTenant = sql.raw(
+  `current_setting('${TENANT_SETTING_NAMES.crossTenant}', true) = '${CROSS_TENANT_VALUE}'`,
 );
 const micro = (name: string) => bigint(name, { mode: 'number' });
 const tenantPolicy = (name: string, column: { name: string }) =>
@@ -154,6 +158,10 @@ export const usageDailyAggregates = pgTable(
       columns: [table.organizationId, table.day, table.meter, table.projectKey],
     }),
     tenantPolicy(USAGE_POLICIES.aggregates, table.organizationId),
+    pgPolicy(USAGE_POLICIES.aggregatesCrossTenantRead, {
+      for: 'select',
+      using: crossTenant,
+    }),
   ],
 );
 

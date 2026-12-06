@@ -14,6 +14,8 @@ export const USAGE_CONSTRAINTS = {
 export const USAGE_POLICIES = {
   events: 'usage_events_tenant_isolation',
   aggregates: 'usage_daily_aggregates_tenant_isolation',
+  // Admin views of the instance read every organization's aggregates, never write them.
+  aggregatesCrossTenantRead: 'usage_daily_aggregates_cross_tenant_read',
   accounts: 'usage_accounts_tenant_isolation',
   grants: 'credit_grants_tenant_isolation',
   ledger: 'credit_ledger_tenant_isolation',
@@ -26,7 +28,11 @@ export const PAYLOAD_HASH_ALGORITHM = 'sha256';
 export const NO_PROJECT = '';
 
 // Same names as TENANT_SETTINGS of @pilo/database (see the organizations domain).
-export const TENANT_SETTING_NAMES = { organizationId: 'app.organization_id' } as const;
+export const TENANT_SETTING_NAMES = {
+  organizationId: 'app.organization_id',
+  crossTenant: 'app.cross_tenant',
+} as const;
+export const CROSS_TENANT_VALUE = 'on';
 
 // The port through which credit grants reach the organization's activity (ADR-021).
 export const USAGE_EVENT_WRITER = Symbol('USAGE_EVENT_WRITER');

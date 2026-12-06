@@ -1,0 +1,1 @@
+CREATE POLICY "usage_daily_aggregates_cross_tenant_read" ON "usage_daily_aggregates" AS PERMISSIVE FOR SELECT TO public USING (current_setting('app.cross_tenant', true) = 'on');

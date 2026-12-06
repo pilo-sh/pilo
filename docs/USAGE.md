@@ -30,6 +30,7 @@ PATCH /v1/admin/usage/meters/{key}   { description, active }
 
 - Un compteur n'implique pas de crédits : il peut servir uniquement au reporting (et plus tard à des quotas). La conversion en crédits est une règle de tarif facultative (§ 6).
 - Un compteur utilisé ne peut pas être supprimé, seulement désactivé.
+- La liste admin donne l'activité de chaque compteur (#221), toutes organisations confondues : `activity.events` et `activity.quantity` sur les 30 derniers jours UTC (aujourd'hui compris), et `activity.lastEventDay`, le jour du dernier événement, même plus ancien (`null` si jamais utilisé). Elle est lue dans les agrégats quotidiens, par une politique RLS en lecture seule qui exige le drapeau cross-tenant.
 - Un événement sur un compteur inconnu ou désactivé est refusé (`UNKNOWN_METER`), pour ne jamais perdre de consommation en silence.
 
 ## 3. Sources d'usage
