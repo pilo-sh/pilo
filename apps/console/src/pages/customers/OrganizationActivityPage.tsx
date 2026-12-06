@@ -1,6 +1,9 @@
+import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { History } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
+import { useRoles } from '@/pages/settings/roles/roles.queries';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { LoadMore } from '@/components/patterns/ListToolbar';
 import { Section } from '@/components/patterns/Page';
@@ -13,19 +16,37 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { OrganizationFrame } from './OrganizationFrame';
 import { SectionEmpty } from './SectionEmpty';
 import { SectionTable } from './SectionTable';
-import { ACTIVITY_TONES } from './customers.constants';
+import { ACTIVITY_FILTERS, ACTIVITY_TONES, SHORT_ID_LENGTH } from './customers.constants';
 import { isNotFound, priceLabel } from './customers.helpers';
-import { useActivity, useCatalogProducts } from './customers.queries';
-import type { ActivityPlan, CatalogProduct, OrganizationActivity } from './customers.types';
+import { useActivity, useCatalogProducts, useOrganization } from './customers.queries';
+import type {
+  ActivityFilter,
+  ActivityLines,
+  ActivityNames,
+  ActivityPlan,
+  CatalogProduct,
+  OrganizationActivity,
+} from './customers.types';
 
-// What happened to an organization, newest first (ADR-021): when, what, and the product and price
-// it concerns, named from the catalog. Only sales are recorded today; members, projects and
-// credits come to the same list later, and a type the console does not know shows as sent.
+// What happened to an organization, newest first (ADR-021), filtered by category: when, what, and
+// what it concerns, named from the catalog, the roles and the owner. A type the console does not
+// know yet (credits come next) shows as sent.
 export function OrganizationActivityPage() {
   const { t, locale } = useI18n();
   const id = useParams().organization ?? '';
-  const activity = useActivity(id);
-  const products = useCatalogProducts().data ?? [];
+  const [filter, setFilter] = useState<ActivityFilter>('ALL');
+  const activity = useActivity(id, filter);
+  const products = useCatalogProducts().data;
+  const roles = useRoles().data;
+  const owner = useOrganization(id).data?.owner ?? null;
+  const names = useMemo<ActivityNames>(
+    () => ({
+      products: products ?? [],
+      roles: new Map((roles ?? []).map((role) => [role.id, role.name])),
+      owner,
+    }),
+    [products, roles, owner],
+  );
   const rows = activity.data?.pages.flatMap((page) => page.items);
 
   const columns: DataColumn<OrganizationActivity>[] = [
@@ -56,13 +77,22 @@ export function OrganizationActivityPage() {
     {
       id: 'detail',
       header: t('organizationActivity.columns.detail'),
-      cell: (entry) => <ActivityDetail entry={entry} products={products} />,
+      cell: (entry) => <ActivityDetail entry={entry} names={names} />,
     },
   ];
 
   return (
     <OrganizationFrame id={id} error={isNotFound(activity.error) ? activity.error : undefined}>
       <Section title={t('organizationActivity.title')} description={t('organizationActivity.lead')}>
+        <FilterTabs
+          label={t('organizationActivity.filterLabel')}
+          options={ACTIVITY_FILTERS.map((one) => ({
+            id: one,
+            label: t(`organizationActivity.filters.${one}`),
+          }))}
+          value={filter}
+          onValueChange={setFilter}
+        />
         {activity.isError && !rows ? (
           <ErrorAlert error={activity.error} onRetry={() => void activity.refetch()} />
         ) : !rows ? (
@@ -90,7 +120,11 @@ export function OrganizationActivityPage() {
         ) : (
           <SectionEmpty
             icon={History}
-            title={t('organizationActivity.empty')}
+            title={t(
+              filter === 'ALL'
+                ? 'organizationActivity.empty'
+                : 'organizationActivity.emptyFiltered',
+            )}
             description={t('organizationActivity.emptyHint')}
           />
         )}
@@ -99,35 +133,103 @@ export function OrganizationActivityPage() {
   );
 }
 
-// « Pro × 2 » over « 29,00 € / mois »; for a change, from the previous plan to the new one; for a
-// cancellation, until when it runs.
-function ActivityDetail({
-  entry,
-  products,
-}: {
-  entry: OrganizationActivity;
-  products: readonly CatalogProduct[];
-}) {
+function ActivityDetail({ entry, names }: { entry: OrganizationActivity; names: ActivityNames }) {
   const { t, locale } = useI18n();
-  const current = activityPlan(t, locale, products, entry.data);
-  const previous =
-    entry.type === 'subscription.changed' && isRecord(entry.data.previous)
-      ? activityPlan(t, locale, products, entry.data.previous)
-      : undefined;
-  if (!current) return <span className="text-foreground-secondary">—</span>;
-  const until =
-    entry.type === 'subscription.canceled' && typeof entry.data.endsAt === 'string'
-      ? t('organizationActivity.until', { date: formatDate(locale, entry.data.endsAt) })
-      : undefined;
-  const caption = [current.price, until].filter(Boolean).join(' · ');
+  const lines = activityLines(t, locale, names, entry);
+  if (!lines) return <span className="text-foreground-secondary">—</span>;
   return (
     <span className="flex min-w-0 flex-col">
-      <span className="truncate font-medium">
-        {previous ? `${planName(t, previous)} → ${planName(t, current)}` : planName(t, current)}
-      </span>
-      {caption && <span className="truncate text-xs text-foreground-secondary">{caption}</span>}
+      <span className="truncate font-medium">{lines.title}</span>
+      {lines.caption && (
+        <span className="truncate text-xs text-foreground-secondary">{lines.caption}</span>
+      )}
     </span>
   );
+}
+
+// What an entry concerns, by type:
+// - a sale: « Pro × 2 » over « 29,00 € / mois », a change from the previous plan, a cancellation
+//   until when it runs;
+// - a member: who, over how they joined, their role change, or the role they had;
+// - an invitation: the role offered, over who sent it;
+// - a project: which, over who created or deleted it.
+// Accounts and projects resolve only when the organization's owner is meant: the admin API has no
+// read of them by id, so the others show their id's end.
+function activityLines(
+  t: Translate,
+  locale: ConsoleLocale,
+  names: ActivityNames,
+  entry: OrganizationActivity,
+): ActivityLines | undefined {
+  const { data } = entry;
+  const account = (value: unknown) => accountName(t, names, value);
+  const role = (value: unknown) =>
+    (typeof value === 'string' && names.roles.get(value)) || t('organizationActivity.unknownRole');
+  switch (entry.type) {
+    case 'member.joined':
+      return {
+        title: account(data.accountId),
+        caption: [
+          t('organizationActivity.role', { role: role(data.roleId) }),
+          typeof data.via === 'string' ? t(`organizationActivity.via.${data.via}`) : undefined,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      };
+    case 'member.role_changed':
+      return {
+        title: account(data.accountId),
+        caption: t('organizationActivity.roleChange', {
+          from: role(data.previousRoleId),
+          to: role(data.roleId),
+        }),
+      };
+    case 'member.removed':
+      return {
+        title: account(data.accountId),
+        caption: t('organizationActivity.roleAtRemoval', { role: role(data.roleId) }),
+      };
+    case 'invitation.sent':
+      return {
+        title: t('organizationActivity.role', { role: role(data.roleId) }),
+        caption: t('organizationActivity.by', { name: account(data.invitedBy) }),
+      };
+    case 'project.created':
+    case 'project.deleted': {
+      const by = entry.type === 'project.created' ? data.createdBy : data.deletedBy;
+      return {
+        title: t('organizationActivity.project', { id: shortId(data.projectId) }),
+        caption:
+          typeof by === 'string' ? t('organizationActivity.by', { name: account(by) }) : undefined,
+      };
+    }
+  }
+  const current = activityPlan(t, locale, names.products, data);
+  if (!current) return undefined;
+  const previous =
+    entry.type === 'subscription.changed' && isRecord(data.previous)
+      ? activityPlan(t, locale, names.products, data.previous)
+      : undefined;
+  const until =
+    entry.type === 'subscription.canceled' && typeof data.endsAt === 'string'
+      ? t('organizationActivity.until', { date: formatDate(locale, data.endsAt) })
+      : undefined;
+  return {
+    title: previous ? `${planName(t, previous)} → ${planName(t, current)}` : planName(t, current),
+    caption: [current.price, until].filter(Boolean).join(' · ') || undefined,
+  };
+}
+
+// The owner by their email; any other account by its id's end.
+function accountName(t: Translate, names: ActivityNames, value: unknown): string {
+  if (names.owner && value === names.owner.accountId) {
+    return t('organizationActivity.owner', { email: names.owner.email });
+  }
+  return t('organizationActivity.account', { id: shortId(value) });
+}
+
+function shortId(value: unknown): string {
+  return typeof value === 'string' ? `…${value.slice(-SHORT_ID_LENGTH)}` : '—';
 }
 
 function planName(t: Translate, plan: ActivityPlan): string {

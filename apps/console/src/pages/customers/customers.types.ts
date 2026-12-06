@@ -332,6 +332,21 @@ export interface OrganizationActivity {
   occurredAt: string;
   data: Record<string, unknown>;
 }
+// The categories the activity list filters on; ALL reads every one.
+export type ActivityCategory = 'sales' | 'members' | 'projects';
+export type ActivityFilter = 'ALL' | ActivityCategory;
+// An activity's detail cell: a main line and a caption under it.
+export interface ActivityLines {
+  title: string;
+  caption: string | undefined;
+}
+// What resolves an activity's ids: the catalog's products, the roles, the owner.
+export interface ActivityNames {
+  products: readonly CatalogProduct[];
+  roles: ReadonlyMap<string, string>;
+  owner: { accountId: string; email: string } | null;
+}
+
 // The product, price and quantity an activity names, resolved; undefined when it names none.
 export interface ActivityPlan {
   product: string;

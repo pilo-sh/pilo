@@ -18,6 +18,7 @@ import {
 import { SALES_KEYS } from '@/pages/sales/sales.constants';
 import { isNotFound } from './customers.helpers';
 import type {
+  ActivityFilter,
   OrganizationActivity,
   AccessFilter,
   AccountAccess,
@@ -219,11 +220,15 @@ export function useLedger(id: string) {
 }
 
 // What happened to an organization, newest first, a page at a time.
-export function useActivity(id: string) {
+export function useActivity(id: string, filter: ActivityFilter) {
   return useInfiniteQuery({
-    queryKey: [...CUSTOMERS_KEYS.organization(id), 'activity'],
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'activity', filter],
     queryFn: ({ pageParam }) =>
-      get<Page<OrganizationActivity>>(`${organizationPath(id)}/activity`, { cursor: pageParam }),
+      get<Page<OrganizationActivity>>(`${organizationPath(id)}/activity`, {
+        cursor: pageParam,
+        categories: filter === 'ALL' ? undefined : filter,
+      }),
+    placeholderData: keepPreviousData,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
   });
