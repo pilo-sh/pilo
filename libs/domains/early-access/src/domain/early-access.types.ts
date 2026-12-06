@@ -1,5 +1,9 @@
+import type { EARLY_ACCESS_REQUEST_STATUSES } from './early-access.constants.js';
+
 // A code of the instance's profile whitelist.
 export type Profile = string;
+
+export type EarlyAccessRequestStatus = (typeof EARLY_ACCESS_REQUEST_STATUSES)[number];
 
 export interface EarlyAccessRequestState {
   id: string;
@@ -10,6 +14,8 @@ export interface EarlyAccessRequestState {
   referredByCode: string | null;
   idea: string | null;
   blocker: string | null;
+  // When an admin let the address in; null while it waits.
+  invitedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

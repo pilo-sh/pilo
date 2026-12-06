@@ -42,6 +42,46 @@ describe('PostgresEarlyAccessRequestRepository', () => {
     ).resolves.toBe('referral_code_taken');
   });
 
+  it('lists newest first with referral counts, by status and profile', async () => {
+    await repository.insert(request('ear_01', 'ada@example.com', 'aaaa1111'));
+    await repository.insert(
+      EarlyAccessRequest.submit({
+        id: 'ear_02',
+        email: 'grace@example.com',
+        locale: 'en',
+        referralCode: 'bbbb2222',
+        referredByCode: 'aaaa1111',
+        now,
+      }),
+    );
+    await repository.insert(
+      EarlyAccessRequest.submit({
+        id: 'ear_03',
+        email: 'alan@example.com',
+        locale: 'en',
+        referralCode: 'cccc3333',
+        referredByCode: 'aaaa1111',
+        profile: 'AGENCY',
+        now,
+      }),
+    );
+    await pool.query(`update early_access_requests set invited_at = now() where id = 'ear_02'`);
+
+    const all = await repository.list({ limit: 10 });
+    expect(all.map(({ request: listed, referrals }) => [listed.id, referrals])).toEqual([
+      ['ear_03', 0],
+      ['ear_02', 0],
+      ['ear_01', 2],
+    ]);
+    expect(all[1]?.request.toState().invitedAt).toBeInstanceOf(Date);
+    const pending = await repository.list({ status: 'pending', limit: 10 });
+    expect(pending.map((listing) => listing.request.id)).toEqual(['ear_03', 'ear_01']);
+    const invited = await repository.list({ status: 'invited', limit: 10 });
+    expect(invited.map((listing) => listing.request.id)).toEqual(['ear_02']);
+    const agencies = await repository.list({ profile: 'AGENCY', before: 'ear_03', limit: 10 });
+    expect(agencies.map((listing) => listing.request.id)).toEqual(['ear_01']);
+  });
+
   it('updates the mutable fields', async () => {
     const stored = request('ear_01', 'ada@example.com', 'aaaa1111');
     await repository.insert(stored);

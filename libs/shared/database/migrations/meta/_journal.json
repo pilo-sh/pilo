@@ -379,6 +379,13 @@
       "when": 1796569423826,
       "tag": "0053_usage_aggregates_cross_tenant_read",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796576685127,
+      "tag": "0054_early_access_invited",
+      "breakpoints": true
     }
   ]
 }

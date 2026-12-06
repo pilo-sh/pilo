@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, smallint, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, smallint, text, timestamp, unique } from 'drizzle-orm/pg-core';
 import {
   EARLY_ACCESS_CONSTRAINTS,
   EARLY_ACCESS_SETTINGS_ROW_ID,
@@ -19,12 +19,14 @@ export const earlyAccessRequests = pgTable(
     referredByCode: text('referred_by_code'),
     idea: text('idea'),
     blocker: text('blocker'),
+    invitedAt: timestamp('invited_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
     unique(EARLY_ACCESS_CONSTRAINTS.uniqueEmail).on(table.email),
     unique(EARLY_ACCESS_CONSTRAINTS.uniqueReferralCode).on(table.referralCode),
+    index(EARLY_ACCESS_CONSTRAINTS.referredByIndex).on(table.referredByCode),
     check(
       EARLY_ACCESS_CONSTRAINTS.lowercaseEmailCheck,
       sql`${table.email} = lower(${table.email})`,

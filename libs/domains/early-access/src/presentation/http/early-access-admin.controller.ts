@@ -1,6 +1,25 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
+import {
+  AdminRoute,
+  ApiErrorResponses,
+  ApiQueryParams,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+} from '@pilo/http';
+import { EARLY_ACCESS_REQUEST_LIST_LIMITS } from '../../application/early-access.constants.js';
+import { ListEarlyAccessRequests } from '../../application/list-early-access-requests.js';
 import { AddEarlyAccessProfile } from '../../application/add-early-access-profile.js';
 import { GetEarlyAccessSettings } from '../../application/get-early-access-settings.js';
 import { ListEarlyAccessProfiles } from '../../application/list-early-access-profiles.js';
@@ -8,11 +27,14 @@ import { RemoveEarlyAccessProfile } from '../../application/remove-early-access-
 import { UpdateEarlyAccessSettings } from '../../application/update-early-access-settings.js';
 import { PROFILE_EXAMPLE } from './early-access.constants.js';
 import {
+  toAdminEarlyAccessRequestListResponse,
   toEarlyAccessHttpError,
   toEarlyAccessProfileResponse,
   toEarlyAccessSettingsResponse,
 } from './early-access.mapper.js';
 import {
+  ADMIN_EARLY_ACCESS_REQUEST_LIST_RESPONSE_OPENAPI,
+  adminEarlyAccessRequestQuerySchema,
   CREATE_EARLY_ACCESS_PROFILE_OPENAPI,
   createEarlyAccessProfileSchema,
   EARLY_ACCESS_PROFILE_LIST_RESPONSE_OPENAPI,
@@ -22,6 +44,8 @@ import {
   updateEarlyAccessSettingsSchema,
 } from './early-access.schemas.js';
 import type {
+  AdminEarlyAccessRequestListResponse,
+  AdminEarlyAccessRequestQuery,
   CreateEarlyAccessProfileBody,
   EarlyAccessProfileListResponse,
   EarlyAccessProfileResponse,
@@ -39,7 +63,31 @@ export class EarlyAccessAdminController {
     @Inject(RemoveEarlyAccessProfile) private readonly removeProfile: RemoveEarlyAccessProfile,
     @Inject(GetEarlyAccessSettings) private readonly getSettings: GetEarlyAccessSettings,
     @Inject(UpdateEarlyAccessSettings) private readonly updateSettings: UpdateEarlyAccessSettings,
+    @Inject(ListEarlyAccessRequests) private readonly listRequests: ListEarlyAccessRequests,
   ) {}
+
+  @Get('requests')
+  @ApiOperation({
+    summary: 'Early access requests, newest first',
+    description:
+      'With the answers given on the landing, the referral code and how many requests it brought.',
+  })
+  @ApiQueryParams(adminEarlyAccessRequestQuerySchema)
+  @ApiResponse({ status: 200, schema: ADMIN_EARLY_ACCESS_REQUEST_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401)
+  async requests(
+    @Query(new ZodValidationPipe(adminEarlyAccessRequestQuerySchema))
+    query: AdminEarlyAccessRequestQuery,
+  ): Promise<AdminEarlyAccessRequestListResponse> {
+    return toAdminEarlyAccessRequestListResponse(
+      await this.listRequests.execute({
+        status: query.status,
+        profile: query.profile,
+        before: query.cursor,
+        limit: query.limit ?? EARLY_ACCESS_REQUEST_LIST_LIMITS.default,
+      }),
+    );
+  }
 
   @Post('profiles')
   @HttpCode(201)

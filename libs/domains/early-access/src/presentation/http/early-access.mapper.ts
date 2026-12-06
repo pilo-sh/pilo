@@ -1,5 +1,9 @@
 import { HttpError } from '@pilo/http';
-import type { EarlyAccessRequestView } from '../../application/early-access.types.js';
+import { ID_PATTERN } from '@pilo/ids';
+import type {
+  EarlyAccessRequestPage,
+  EarlyAccessRequestView,
+} from '../../application/early-access.types.js';
 import type { EarlyAccessProfile } from '../../domain/early-access-profile.js';
 import type { EarlyAccessSettings } from '../../domain/early-access-settings.js';
 import {
@@ -9,8 +13,10 @@ import {
   EarlyAccessRequestInvalidError,
   EarlyAccessRequestNotFoundError,
 } from '../../domain/errors.js';
+import { EARLY_ACCESS_REQUEST_ID_PREFIX } from '../../domain/early-access.constants.js';
 import { EARLY_ACCESS_ERROR_CODES } from './early-access.constants.js';
 import type {
+  AdminEarlyAccessRequestListResponse,
   EarlyAccessProfileResponse,
   EarlyAccessRequestResponse,
   EarlyAccessSettingsResponse,
@@ -19,7 +25,8 @@ import type {
 export function toEarlyAccessRequestResponse(
   view: EarlyAccessRequestView,
 ): EarlyAccessRequestResponse {
-  const state = view.request.toState();
+  // The public response never says whether the address was let in.
+  const { invitedAt: _invitedAt, ...state } = view.request.toState();
   return {
     ...state,
     referralUrl: view.referralUrl,
@@ -63,4 +70,34 @@ export function toEarlyAccessHttpError(error: unknown): unknown {
     return new HttpError(400, EARLY_ACCESS_ERROR_CODES.invalidRequest, error.message);
   }
   return error;
+}
+
+export function isEarlyAccessRequestId(id: string): boolean {
+  return id.startsWith(`${EARLY_ACCESS_REQUEST_ID_PREFIX}_`) && ID_PATTERN.test(id);
+}
+
+export function toAdminEarlyAccessRequestListResponse(
+  page: EarlyAccessRequestPage,
+): AdminEarlyAccessRequestListResponse {
+  return {
+    items: page.items.map(({ request, referrals }) => {
+      const state = request.toState();
+      return {
+        id: state.id,
+        email: state.email,
+        status: state.invitedAt === null ? ('pending' as const) : ('invited' as const),
+        profile: state.profile,
+        locale: state.locale,
+        referralCode: state.referralCode,
+        referredByCode: state.referredByCode,
+        referrals,
+        idea: state.idea,
+        blocker: state.blocker,
+        invitedAt: state.invitedAt?.toISOString() ?? null,
+        createdAt: state.createdAt.toISOString(),
+        updatedAt: state.updatedAt.toISOString(),
+      };
+    }),
+    pageInfo: { nextCursor: page.nextCursor },
+  };
 }

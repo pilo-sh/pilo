@@ -30,3 +30,5 @@ export const EARLY_ACCESS_RATE_LIMITS = {
     windowSeconds: ONE_HOUR_IN_SECONDS,
   },
 } satisfies Record<string, RateLimitRule>;
+
+export const EARLY_ACCESS_REQUEST_LIST_LIMITS = { default: 50, max: 100 } as const;

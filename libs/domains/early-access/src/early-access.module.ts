@@ -17,6 +17,7 @@ import type {
 } from './application/early-access.types.js';
 import { GetEarlyAccessSettings } from './application/get-early-access-settings.js';
 import { ListEarlyAccessProfiles } from './application/list-early-access-profiles.js';
+import { ListEarlyAccessRequests } from './application/list-early-access-requests.js';
 import { RemoveEarlyAccessProfile } from './application/remove-early-access-profile.js';
 import { RequestEarlyAccess } from './application/request-early-access.js';
 import { UpdateEarlyAccessSettings } from './application/update-early-access-settings.js';
@@ -77,6 +78,11 @@ import { EarlyAccessRequestsController } from './presentation/http/early-access-
       provide: AddEarlyAccessProfile,
       useFactory: (profiles: EarlyAccessProfileRepository) => new AddEarlyAccessProfile(profiles),
       inject: [EARLY_ACCESS_PROFILE_REPOSITORY],
+    },
+    {
+      provide: ListEarlyAccessRequests,
+      useFactory: (requests: EarlyAccessRequestRepository) => new ListEarlyAccessRequests(requests),
+      inject: [EARLY_ACCESS_REQUEST_REPOSITORY],
     },
     {
       provide: ListEarlyAccessProfiles,

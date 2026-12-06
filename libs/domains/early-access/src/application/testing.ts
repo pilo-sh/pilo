@@ -4,6 +4,7 @@ import { EarlyAccessRequest } from '../domain/early-access-request.js';
 import { EarlyAccessSettings } from '../domain/early-access-settings.js';
 import type {
   EarlyAccessProfileRepository,
+  EarlyAccessRequestCriteria,
   EarlyAccessRequestRepository,
   EarlyAccessSettingsRepository,
   InsertResult,
@@ -18,6 +19,24 @@ export class InMemoryEarlyAccessRequests implements EarlyAccessRequestRepository
   async findById(id: string) {
     const row = this.rows.get(id);
     return row ? EarlyAccessRequest.restore(row) : null;
+  }
+
+  async list(criteria: EarlyAccessRequestCriteria) {
+    const rows = [...this.rows.values()];
+    return rows
+      .filter(
+        (row) =>
+          (criteria.status === undefined ||
+            (criteria.status === 'invited') === (row.invitedAt !== null)) &&
+          (criteria.profile === undefined || row.profile === criteria.profile) &&
+          (criteria.before === undefined || row.id < criteria.before),
+      )
+      .toSorted((a, b) => (a.id < b.id ? 1 : -1))
+      .slice(0, criteria.limit)
+      .map((row) => ({
+        request: EarlyAccessRequest.restore(row),
+        referrals: rows.filter((other) => other.referredByCode === row.referralCode).length,
+      }));
   }
 
   async findByEmail(email: string) {
