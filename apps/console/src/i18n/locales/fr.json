@@ -1,6 +1,6 @@
 {
   "shell": {
-    "name": "Console",
+    "name": "console",
     "signOut": "Se déconnecter",
     "account": "Menu du compte de {name}",
     "theme": {

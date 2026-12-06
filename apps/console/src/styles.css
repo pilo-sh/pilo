@@ -4,11 +4,13 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-@import '@fontsource/geist/400.css';
-@import '@fontsource/geist/500.css';
-@import '@fontsource/geist/600.css';
-@import '@fontsource/geist-mono/400.css';
-@import '@fontsource/geist-mono/500.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/schibsted-grotesk/500.css';
+@import '@fontsource/schibsted-grotesk/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
 
 @import '@shadcnstack/themes/themes/console/css/tokens.css';
 @import '@shadcnstack/themes/themes/console/css/theme-light.css';
@@ -23,58 +25,115 @@
 @source '../node_modules/@shadcnstack/react/src';
 @source './';
 
-/* The console's direction (Stripe-precise, chosen 2026-12-02): a white page beside a flat grey
-   menu, one blue accent for actions, selection and data, darker secondary text so captions read.
-   Set after the theme, so these win; the components read the same roles. The light values stay
-   out of dark mode, whose own block follows. */
+/* The Pilo identity (Figma Make « Pilo Brand Identity », adopted 2026-12-06): an ink scale from
+   #050505 to paper #fafaf9, monochrome actions (ink on paper, paper on ink), hairlines instead of
+   shadows, colour for status only. Schibsted Grotesk for titles, Inter for the interface, JetBrains
+   Mono for code and data. Set after the theme, so these win; the components read the same roles.
+   Light and dark follow the system until the admin chooses. */
+:root {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Schibsted Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --radius: 8px;
+}
+
 :root:not(.dark),
 .light {
-  --radius: 7px;
-  --background: oklch(1 0 0);
-  --canvas: oklch(0.975 0.002 247.84);
-  --foreground: oklch(0.2 0.004 264);
-  --foreground-secondary: oklch(0.42 0.008 260);
-  --muted-foreground: oklch(0.48 0.008 260);
-  --border: oklch(0.2084 0.0025 247.95 / 0.11);
-  --border-soft: oklch(0.2084 0.0025 247.95 / 0.07);
-  --muted: oklch(0.968 0.002 247.84);
-  --accent: oklch(0.962 0.004 260);
-  --primary: var(--brand);
-  --primary-hover: var(--brand-hover);
-  --primary-foreground: oklch(1 0 0);
-  --ring: oklch(0.5196 0.1828 263.81 / 0.45);
+  --background: #fafaf9;
+  --canvas: #f2f2f2;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --foreground: #0a0a0a;
+  --card-foreground: #0a0a0a;
+  --popover-foreground: #0a0a0a;
+  --foreground-secondary: #3a3a3a;
+  --muted-foreground: #565656;
+  --subtle-foreground: #565656;
+  --border: #e5e5e5;
+  --border-soft: #ededed;
+  --border-strong: #c9c9c9;
+  --input: #c9c9c9;
+  --muted: #f2f2f2;
+  --accent: #ededed;
+  --secondary: #f2f2f2;
+  --brand: #0a0a0a;
+  --brand-hover: #2b2b2b;
+  --brand-foreground: #fafaf9;
+  --brand-text: #0a0a0a;
+  --brand-emphasis: #0a0a0a;
+  --brand-soft: #f2f2f2;
+  --brand-border: #c9c9c9;
+  --brand-tint: #e5e5e5;
+  --brand-halo: #e5e5e5;
+  --primary: #0a0a0a;
+  --primary-hover: #2b2b2b;
+  --primary-foreground: #fafaf9;
+  --ring: rgb(10 10 10 / 0.35);
   --sidebar: var(--canvas);
-  --sidebar-accent: oklch(0.2084 0.0025 247.95 / 0.06);
-  --sidebar-border: oklch(0.2084 0.0025 247.95 / 0.08);
-  --chart-1: var(--brand);
-  --chart-2: oklch(0.8 0.06 263);
-  --chart-3: oklch(0.62 0.13 158);
-  --chart-4: oklch(0.75 0.14 75);
-  --chart-5: oklch(0.6 0.02 260);
+  --sidebar-foreground: #0a0a0a;
+  --sidebar-accent: rgb(10 10 10 / 0.06);
+  --sidebar-border: #e5e5e5;
+  --chart-1: #0a0a0a;
+  --chart-2: #a3a3a3;
+  --chart-3: #3fcf8e;
+  --chart-4: #f5b841;
+  --chart-5: #7c7c7c;
 }
 
 .dark {
-  --radius: 7px;
-  --background: oklch(0.19 0.003 264);
-  --canvas: oklch(0.16 0.003 264);
-  --foreground-secondary: oklch(0.82 0.005 260);
-  --muted-foreground: oklch(0.72 0.01 260);
-  --primary: oklch(0.6 0.16 263);
-  --primary-hover: oklch(0.65 0.16 263);
-  --primary-foreground: oklch(1 0 0);
-  --ring: oklch(0.6 0.16 263 / 0.5);
+  --background: #0a0a0a;
+  --canvas: #0f0f0f;
+  --card: #0f0f0f;
+  --popover: #1a1a1a;
+  --foreground: #fafaf9;
+  --card-foreground: #fafaf9;
+  --popover-foreground: #fafaf9;
+  --foreground-secondary: #c9c9c9;
+  --muted-foreground: #a3a3a3;
+  --subtle-foreground: #7c7c7c;
+  --border: #222222;
+  --border-soft: #1a1a1a;
+  --border-strong: #3a3a3a;
+  --input: #2b2b2b;
+  --muted: #1a1a1a;
+  --accent: #1a1a1a;
+  --secondary: #1a1a1a;
+  --secondary-hover: #222222;
+  --brand: #fafaf9;
+  --brand-hover: #e5e5e5;
+  --brand-foreground: #0a0a0a;
+  --brand-text: #fafaf9;
+  --brand-emphasis: #fafaf9;
+  --brand-soft: #1a1a1a;
+  --brand-border: #3a3a3a;
+  --brand-tint: #222222;
+  --primary: #fafaf9;
+  --primary-hover: #e5e5e5;
+  --primary-foreground: #0a0a0a;
+  --ring: rgb(250 250 249 / 0.4);
   --sidebar: var(--canvas);
-  --sidebar-accent: oklch(1 0 0 / 0.07);
-  --chart-1: oklch(0.66 0.15 263);
-  --chart-2: oklch(0.45 0.08 263);
-  --chart-3: oklch(0.7 0.13 158);
-  --chart-4: oklch(0.78 0.13 75);
-  --chart-5: oklch(0.6 0.02 260);
+  --sidebar-foreground: #fafaf9;
+  --sidebar-accent: rgb(250 250 249 / 0.06);
+  --sidebar-border: #222222;
+  --chart-1: #fafaf9;
+  --chart-2: #565656;
+  --chart-3: #3fcf8e;
+  --chart-4: #f5b841;
+  --chart-5: #7c7c7c;
+}
+
+::selection {
+  background: #ff5f1f;
+  color: #0a0a0a;
 }
 
 @layer base {
   body {
     @apply bg-background font-sans text-foreground antialiased;
+  }
+  /* A page's title is set in the display face; everything under it stays in Inter. */
+  h1 {
+    font-family: var(--font-display);
   }
 }
 

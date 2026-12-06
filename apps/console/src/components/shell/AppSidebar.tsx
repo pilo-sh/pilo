@@ -12,6 +12,7 @@ import { ROUTES } from '@/app/routes.constants';
 import { useI18n } from '@/i18n/i18n';
 import { AccountMenu } from './AccountMenu';
 import { NavLinkItem, NavSubItem } from './NavLinkItem';
+import { PiloLockup } from '@/components/brand/PiloLogo';
 import { API_DOCS_PATH } from './shell.constants';
 
 // The console's single menu (Polar-like): the instance on top, one list of entries where only the
@@ -29,13 +30,10 @@ export function AppSidebar() {
           to={ROUTES.overview}
           className="flex items-center gap-2 rounded-lg py-1.5 pr-2 pl-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span
-            className="flex size-6 items-center justify-center rounded-md bg-foreground text-xs font-semibold text-background"
-            aria-hidden="true"
-          >
-            {t('shell.name').charAt(0)}
+          <PiloLockup className="h-5 w-auto text-foreground" />
+          <span className="rounded border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground">
+            {t('shell.name')}
           </span>
-          <span className="text-sm font-semibold">{t('shell.name')}</span>
         </Link>
       </SidebarHeader>
 
