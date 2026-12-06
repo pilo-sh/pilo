@@ -1,5 +1,6 @@
 import { Card, CardContent } from '@shadcnstack/react/components/card';
 import type { ReactNode } from 'react';
+import { PiloLockup } from '@/components/brand/PiloLogo';
 import { useI18n } from '@/i18n/i18n';
 
 // The pages without a session: on the grey canvas, the instance's mark, then one white card in
@@ -21,13 +22,10 @@ export function AuthLayout({
     <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-12">
       <section className="flex w-full max-w-100 flex-col gap-6" aria-labelledby="auth-title">
         <div className="flex items-center justify-center gap-2.5">
-          <span
-            className="flex size-8 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background"
-            aria-hidden="true"
-          >
-            {t('shell.name').charAt(0)}
+          <PiloLockup className="h-7 w-auto text-foreground" />
+          <span className="rounded border border-border px-1.5 font-mono text-[11px] leading-5 text-muted-foreground">
+            {t('shell.name')}
           </span>
-          <span className="text-base font-semibold">{t('shell.name')}</span>
         </div>
         <Card className="shadow-sm">
           <CardContent className="flex flex-col gap-6 px-6 sm:px-8">
