@@ -7,9 +7,17 @@ export class UpdateEarlyAccessSettings {
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(input: { referralUrlTemplate: string | null }): Promise<EarlyAccessSettings> {
+  // signUpUrl left out keeps the current one.
+  async execute(input: {
+    referralUrlTemplate: string | null;
+    signUpUrl?: string | null;
+  }): Promise<EarlyAccessSettings> {
     const settings = await this.settings.get();
-    settings.changeReferralUrlTemplate(input.referralUrlTemplate, this.clock());
+    const now = this.clock();
+    settings.changeReferralUrlTemplate(input.referralUrlTemplate, now);
+    if (input.signUpUrl !== undefined) {
+      settings.changeSignUpUrl(input.signUpUrl, now);
+    }
     await this.settings.save(settings);
     return settings;
   }

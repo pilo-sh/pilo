@@ -12,6 +12,7 @@ import {
   EarlyAccessProfileNotFoundError,
   EarlyAccessRequestInvalidError,
   EarlyAccessRequestNotFoundError,
+  EarlyAccessSignUpUrlMissingError,
 } from '../../domain/errors.js';
 import { EARLY_ACCESS_REQUEST_ID_PREFIX } from '../../domain/early-access.constants.js';
 import { EARLY_ACCESS_ERROR_CODES } from './early-access.constants.js';
@@ -45,8 +46,8 @@ export function toEarlyAccessProfileResponse(
 export function toEarlyAccessSettingsResponse(
   settings: EarlyAccessSettings,
 ): EarlyAccessSettingsResponse {
-  const { referralUrlTemplate, updatedAt } = settings.toState();
-  return { referralUrlTemplate, updatedAt: updatedAt?.toISOString() ?? null };
+  const { referralUrlTemplate, signUpUrl, updatedAt } = settings.toState();
+  return { referralUrlTemplate, signUpUrl, updatedAt: updatedAt?.toISOString() ?? null };
 }
 
 export function earlyAccessRequestNotFound(): HttpError {
@@ -65,6 +66,9 @@ export function toEarlyAccessHttpError(error: unknown): unknown {
   }
   if (error instanceof EarlyAccessProfileNotFoundError) {
     return new HttpError(404, EARLY_ACCESS_ERROR_CODES.profileNotFound, error.message);
+  }
+  if (error instanceof EarlyAccessSignUpUrlMissingError) {
+    return new HttpError(409, EARLY_ACCESS_ERROR_CODES.signUpUrlMissing, error.message);
   }
   if (error instanceof EarlyAccessRequestInvalidError) {
     return new HttpError(400, EARLY_ACCESS_ERROR_CODES.invalidRequest, error.message);

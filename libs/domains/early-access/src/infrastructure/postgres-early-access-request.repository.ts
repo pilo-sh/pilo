@@ -98,10 +98,10 @@ export class PostgresEarlyAccessRequestRepository implements EarlyAccessRequestR
   }
 
   async update(request: EarlyAccessRequest): Promise<void> {
-    const { id, profile, locale, idea, blocker, updatedAt } = request.toState();
+    const { id, profile, locale, idea, blocker, invitedAt, updatedAt } = request.toState();
     await this.db
       .update(earlyAccessRequests)
-      .set({ profile, locale, idea, blocker, updatedAt })
+      .set({ profile, locale, idea, blocker, invitedAt, updatedAt })
       .where(eq(earlyAccessRequests.id, id));
   }
 }

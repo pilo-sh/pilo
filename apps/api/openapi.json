@@ -10015,6 +10015,191 @@
         ]
       }
     },
+    "/v1/admin/early-access/requests/{id}/invite": {
+      "post": {
+        "description": "Lets the address in: the request becomes `invited`, the account with this email gets `GRANTED` access (now, or when it signs up), and the address is emailed the settings' `signUpUrl`. Inviting again resends the email. Needs `signUpUrl` in the early access settings (409 otherwise).",
+        "operationId": "EarlyAccessAdminController_invite",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ear_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Address invited and email queued."
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.content.write"
+            ]
+          }
+        ],
+        "summary": "Invite an early access request",
+        "tags": [
+          "Admin · Content"
+        ]
+      }
+    },
     "/v1/admin/early-access/profiles": {
       "post": {
         "operationId": "EarlyAccessAdminController_createProfile",
@@ -10531,6 +10716,13 @@
                         "null"
                       ]
                     },
+                    "signUpUrl": {
+                      "example": "https://example.com/sign-up",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -10546,6 +10738,7 @@
                   },
                   "required": [
                     "referralUrlTemplate",
+                    "signUpUrl",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -10664,6 +10857,19 @@
                     ],
                     "description": "Absolute http(s) URL containing `{code}` once; null removes the referral link.",
                     "example": "https://example.com/r/{code}"
+                  },
+                  "signUpUrl": {
+                    "description": "Absolute http(s) URL where an invited address creates its account, linked from the invitation email. Inviting needs it. Left out, the current one is kept.",
+                    "example": "https://example.com/sign-up",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -10689,6 +10895,13 @@
                         "null"
                       ]
                     },
+                    "signUpUrl": {
+                      "example": "https://example.com/sign-up",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -10704,6 +10917,7 @@
                   },
                   "required": [
                     "referralUrlTemplate",
+                    "signUpUrl",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -12956,7 +13170,8 @@
                               "project_invitation",
                               "project_access_request_received",
                               "project_access_request_accepted",
-                              "project_access_request_refused"
+                              "project_access_request_refused",
+                              "early_access_invitation"
                             ]
                           },
                           "locale": {
@@ -13153,7 +13368,8 @@
                         "project_invitation",
                         "project_access_request_received",
                         "project_access_request_accepted",
-                        "project_access_request_refused"
+                        "project_access_request_refused",
+                        "early_access_invitation"
                       ]
                     },
                     "locale": {
@@ -13414,7 +13630,8 @@
                         "project_invitation",
                         "project_access_request_received",
                         "project_access_request_accepted",
-                        "project_access_request_refused"
+                        "project_access_request_refused",
+                        "early_access_invitation"
                       ]
                     },
                     "locale": {

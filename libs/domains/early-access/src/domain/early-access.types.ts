@@ -49,5 +49,6 @@ export interface EarlyAccessProfileState {
 
 export interface EarlyAccessSettingsState {
   referralUrlTemplate: string | null;
+  signUpUrl: string | null;
   updatedAt: Date | null;
 }

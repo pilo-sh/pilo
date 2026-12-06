@@ -7,9 +7,9 @@ import type {
   AccountRepository,
   Authenticator,
   CodeSentResult,
-  IdentitySettingsRepository,
   SignUpInput,
 } from './identity.types.js';
+import type { ResolveSignUpAccess } from './resolve-sign-up-access.js';
 
 // Creates the account (email not verified yet) and emails a 6-digit code. Signing up again
 // before verifying replaces the abandoned attempt (new password, new first name).
@@ -17,7 +17,7 @@ export class SignUp {
   constructor(
     private readonly authenticator: Authenticator,
     private readonly accounts: AccountRepository,
-    private readonly settings: IdentitySettingsRepository,
+    private readonly signUpAccess: ResolveSignUpAccess,
     private readonly rateLimiter: RateLimiter,
   ) {}
 
@@ -35,13 +35,12 @@ export class SignUp {
     if (existing) {
       await this.accounts.deleteUnverified(existing.id);
     }
-    const { signUpAccess } = await this.settings.get();
     await this.authenticator.createUnverifiedAccount({
       email,
       password: input.password,
       firstName,
       locale,
-      access: signUpAccess,
+      access: await this.signUpAccess.execute({ email }),
     });
     return { email, retryAfterSeconds: VERIFICATION_CODE_RESEND_SECONDS };
   }

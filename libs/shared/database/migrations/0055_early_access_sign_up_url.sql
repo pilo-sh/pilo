@@ -1,0 +1,1 @@
+ALTER TABLE "early_access_settings" ADD COLUMN "sign_up_url" text;

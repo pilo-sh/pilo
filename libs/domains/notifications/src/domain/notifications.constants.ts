@@ -13,6 +13,7 @@ export const EMAIL_TYPES = [
   'project_access_request_received',
   'project_access_request_accepted',
   'project_access_request_refused',
+  'early_access_invitation',
 ] as const;
 
 export const EMAIL_TYPE_VARIABLES = {
@@ -54,6 +55,7 @@ export const EMAIL_TYPE_VARIABLES = {
   ],
   project_access_request_accepted: ['projectName'],
   project_access_request_refused: ['projectName'],
+  early_access_invitation: ['signUpUrl'],
 } as const satisfies Record<(typeof EMAIL_TYPES)[number], readonly string[]>;
 
 // Built-in templates exist in these locales; the instance may override any type and locale.

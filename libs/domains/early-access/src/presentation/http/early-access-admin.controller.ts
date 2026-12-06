@@ -19,14 +19,17 @@ import {
   ADMIN_AREAS,
 } from '@pilo/http';
 import { EARLY_ACCESS_REQUEST_LIST_LIMITS } from '../../application/early-access.constants.js';
+import { InviteEarlyAccessRequest } from '../../application/invite-early-access-request.js';
 import { ListEarlyAccessRequests } from '../../application/list-early-access-requests.js';
 import { AddEarlyAccessProfile } from '../../application/add-early-access-profile.js';
 import { GetEarlyAccessSettings } from '../../application/get-early-access-settings.js';
 import { ListEarlyAccessProfiles } from '../../application/list-early-access-profiles.js';
 import { RemoveEarlyAccessProfile } from '../../application/remove-early-access-profile.js';
 import { UpdateEarlyAccessSettings } from '../../application/update-early-access-settings.js';
-import { PROFILE_EXAMPLE } from './early-access.constants.js';
+import { EARLY_ACCESS_REQUEST_ID_EXAMPLE, PROFILE_EXAMPLE } from './early-access.constants.js';
 import {
+  earlyAccessRequestNotFound,
+  isEarlyAccessRequestId,
   toAdminEarlyAccessRequestListResponse,
   toEarlyAccessHttpError,
   toEarlyAccessProfileResponse,
@@ -53,7 +56,7 @@ import type {
   UpdateEarlyAccessSettingsBody,
 } from './early-access.types.js';
 
-// Instance configuration of the early access flow (ADR-007): a new instance starts empty.
+// Instance configuration of the early access flow, and its requests: a new instance starts empty.
 @AdminRoute(ADMIN_AREAS.content)
 @Controller('admin/early-access')
 export class EarlyAccessAdminController {
@@ -64,6 +67,7 @@ export class EarlyAccessAdminController {
     @Inject(GetEarlyAccessSettings) private readonly getSettings: GetEarlyAccessSettings,
     @Inject(UpdateEarlyAccessSettings) private readonly updateSettings: UpdateEarlyAccessSettings,
     @Inject(ListEarlyAccessRequests) private readonly listRequests: ListEarlyAccessRequests,
+    @Inject(InviteEarlyAccessRequest) private readonly inviteRequest: InviteEarlyAccessRequest,
   ) {}
 
   @Get('requests')
@@ -87,6 +91,27 @@ export class EarlyAccessAdminController {
         limit: query.limit ?? EARLY_ACCESS_REQUEST_LIST_LIMITS.default,
       }),
     );
+  }
+
+  @Post('requests/:id/invite')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Invite an early access request',
+    description:
+      "Lets the address in: the request becomes `invited`, the account with this email gets `GRANTED` access (now, or when it signs up), and the address is emailed the settings' `signUpUrl`. Inviting again resends the email. Needs `signUpUrl` in the early access settings (409 otherwise).",
+  })
+  @ApiParam({ name: 'id', example: EARLY_ACCESS_REQUEST_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Address invited and email queued.' })
+  @ApiErrorResponses(401, 404, 409)
+  async invite(@Param('id') id: string): Promise<void> {
+    if (!isEarlyAccessRequestId(id)) {
+      throw earlyAccessRequestNotFound();
+    }
+    try {
+      await this.inviteRequest.execute({ requestId: id });
+    } catch (error) {
+      throw toEarlyAccessHttpError(error);
+    }
   }
 
   @Post('profiles')

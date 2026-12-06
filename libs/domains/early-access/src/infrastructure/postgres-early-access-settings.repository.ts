@@ -16,14 +16,15 @@ export class PostgresEarlyAccessSettingsRepository implements EarlyAccessSetting
     return row
       ? EarlyAccessSettings.restore({
           referralUrlTemplate: row.referralUrlTemplate,
+          signUpUrl: row.signUpUrl,
           updatedAt: row.updatedAt,
         })
       : EarlyAccessSettings.initial();
   }
 
   async save(settings: EarlyAccessSettings): Promise<void> {
-    const { referralUrlTemplate, updatedAt } = settings.toState();
-    const values = { referralUrlTemplate, updatedAt: updatedAt ?? new Date() };
+    const { referralUrlTemplate, signUpUrl, updatedAt } = settings.toState();
+    const values = { referralUrlTemplate, signUpUrl, updatedAt: updatedAt ?? new Date() };
     await this.db
       .insert(earlyAccessSettings)
       .values({ id: EARLY_ACCESS_SETTINGS_ROW_ID, ...values })

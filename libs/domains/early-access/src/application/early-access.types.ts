@@ -36,6 +36,24 @@ export interface ReferralCodeGenerator {
 
 export type Clock = () => Date;
 
+// Ports implemented by the composition root with other domains (docs/ARCHITECTURE.md).
+
+// Gives the account of an invited address access, when it already exists; an address that
+// signs up later gets it at sign-up.
+export interface EarlyAccessGranter {
+  grantByEmail(email: string): Promise<void>;
+}
+
+export interface EarlyAccessInvitation {
+  email: string;
+  locale: string;
+  signUpUrl: string;
+}
+
+export interface EarlyAccessInvitationNotifier {
+  notifyInvited(invitation: EarlyAccessInvitation): Promise<void>;
+}
+
 // Use case inputs and results.
 
 export interface RequestEarlyAccessInput {

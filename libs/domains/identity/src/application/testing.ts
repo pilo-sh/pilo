@@ -15,6 +15,7 @@ import type {
   OAuthCallback,
   OAuthProviderRepository,
   OAuthResult,
+  SignUpInvitations,
   OAuthStart,
   IdentitySettingsRepository,
   IssuedSession,
@@ -351,5 +352,13 @@ export class InMemoryAccountReferences implements AccountReferences {
 
   async release(accountId: string) {
     this.released.push(accountId);
+  }
+}
+
+export class InMemorySignUpInvitations implements SignUpInvitations {
+  readonly emails = new Set<string>();
+
+  async isInvited(email: string) {
+    return this.emails.has(email);
   }
 }

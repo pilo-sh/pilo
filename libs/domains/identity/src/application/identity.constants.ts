@@ -12,6 +12,8 @@ export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY
 export const OAUTH_PROVIDER_REPOSITORY = Symbol('OAUTH_PROVIDER_REPOSITORY');
 // Provided by apps/api, which connects it to the notifications domain.
 export const IDENTITY_EMAIL_NOTIFIER = Symbol('IDENTITY_EMAIL_NOTIFIER');
+// Whether an address was invited ahead of sign-up, provided by apps/api (#221).
+export const SIGN_UP_INVITATIONS = Symbol('SIGN_UP_INVITATIONS');
 // What other domains hold about an account, provided by apps/api (#216).
 export const ACCOUNT_REFERENCES = Symbol('ACCOUNT_REFERENCES');
 

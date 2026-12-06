@@ -46,6 +46,7 @@ export const earlyAccessSettings = pgTable(
   {
     id: smallint('id').primaryKey().default(EARLY_ACCESS_SETTINGS_ROW_ID),
     referralUrlTemplate: text('referral_url_template'),
+    signUpUrl: text('sign_up_url'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [

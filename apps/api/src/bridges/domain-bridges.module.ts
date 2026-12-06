@@ -34,12 +34,18 @@ import {
 } from '@pilo/catalog';
 import { CONTACT_TEAM_NOTIFIER } from '@pilo/contact';
 import {
+  EARLY_ACCESS_GRANTER,
+  EARLY_ACCESS_INVITATION_NOTIFIER,
+  IsEarlyAccessInvited,
+} from '@pilo/early-access';
+import {
   ACCOUNT_REFERENCES,
   ChangeAccountAccess,
   FindAccount,
   GetAccounts,
   GetCurrentSession,
   IDENTITY_EMAIL_NOTIFIER,
+  SIGN_UP_INVITATIONS,
 } from '@pilo/identity';
 import { NotificationsModule, QueueEmail } from '@pilo/notifications';
 import {
@@ -80,11 +86,14 @@ import { CatalogBillingPrices } from './catalog-billing-prices.js';
 import { CatalogBillingOffers } from './catalog-billing-offers.js';
 import { CatalogBillingProducts } from './catalog-billing-products.js';
 import { CatalogBillingSales } from './catalog-billing-sales.js';
+import { EarlyAccessSignUpInvitations } from './early-access-sign-up-invitations.js';
 import { EmailContactTeamNotifier } from './email-contact-team-notifier.js';
+import { EmailEarlyAccessNotifier } from './email-early-access-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
 import { EmailOrganizationNotifier } from './email-organization-notifier.js';
 import { EmailProjectNotifier } from './email-project-notifier.js';
 import { IdentityAccessGranter } from './identity-access-granter.js';
+import { IdentityEarlyAccessGranter } from './identity-early-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
 import { IdentityPersonResolver } from './identity-person-resolver.js';
 import { OrganizationsDirectory } from './organizations-directory.js';
@@ -156,6 +165,22 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       useFactory: (releaseAccount: ReleaseAccount) =>
         new OrganizationsAccountReferences(releaseAccount),
       inject: [ReleaseAccount],
+    },
+    {
+      provide: EARLY_ACCESS_GRANTER,
+      useFactory: (findAccount: FindAccount, changeAccess: ChangeAccountAccess) =>
+        new IdentityEarlyAccessGranter(findAccount, changeAccess),
+      inject: [FindAccount, ChangeAccountAccess],
+    },
+    {
+      provide: EARLY_ACCESS_INVITATION_NOTIFIER,
+      useFactory: (queueEmail: QueueEmail) => new EmailEarlyAccessNotifier(queueEmail),
+      inject: [QueueEmail],
+    },
+    {
+      provide: SIGN_UP_INVITATIONS,
+      useFactory: (invited: IsEarlyAccessInvited) => new EarlyAccessSignUpInvitations(invited),
+      inject: [IsEarlyAccessInvited],
     },
     {
       provide: ACCESS_GRANTER,
@@ -314,6 +339,9 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     PERSON_RESOLVER,
     ACCOUNT_DIRECTORY,
     ACCESS_GRANTER,
+    EARLY_ACCESS_GRANTER,
+    EARLY_ACCESS_INVITATION_NOTIFIER,
+    SIGN_UP_INVITATIONS,
     ORGANIZATION_NOTIFIER,
     ORGANIZATION_COMMERCE_DIRECTORY,
     PROJECT_ROLE_MEMBERS,

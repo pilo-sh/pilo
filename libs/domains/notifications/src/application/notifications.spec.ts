@@ -168,6 +168,8 @@ describe('ListEmailTemplates', () => {
         ['access_request_refused', 'fr', false],
         ['contact_message_received', 'en', true],
         ['contact_message_received', 'fr', false],
+        ['early_access_invitation', 'en', false],
+        ['early_access_invitation', 'fr', false],
         ['email_verification_code', 'en', false],
         ['email_verification_code', 'fr', false],
         ['organization_invitation', 'en', false],
