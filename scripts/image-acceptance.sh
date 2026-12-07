@@ -76,13 +76,14 @@ done
 [ -n "$ready" ] || fail "api not ready"
 
 echo "3. first run: the setup token from the logs creates the owner, whose session reads the database"
-setup_token="$(docker logs "$RUN-api" 2>&1 | grep -oE '/console/setup#[A-Za-z0-9_-]+' | head -1 | cut -d'#' -f2)"
+api_logs="$(docker logs "$RUN-api" 2>&1)"
+setup_token="$(grep -m1 -oE '/console/setup#[A-Za-z0-9_-]+' <<<"$api_logs" | cut -d'#' -f2 || true)"
 [ -n "$setup_token" ] || fail "no setup token in the api logs"
 setup_headers="$(mktemp)"
 setup_body="$(curl -s -D "$setup_headers" -H 'content-type: application/json' \
   -d "{\"token\":\"$setup_token\",\"email\":\"$OWNER_EMAIL\",\"name\":\"Owner\",\"password\":\"$OWNER_PASSWORD\"}" \
   "http://127.0.0.1:$PORT/v1/admin/setup")"
-session="$(grep -i "^set-cookie: $SESSION_COOKIE=" "$setup_headers" | head -1 | sed -E "s/^[^=]*=([^;]*).*/\1/")"
+session="$(grep -m1 -i "^set-cookie: $SESSION_COOKIE=" "$setup_headers" | sed -E "s/^[^=]*=([^;]*).*/\1/" || true)"
 rm -f "$setup_headers"
 [ -n "$session" ] || fail "setup opened no session: $setup_body"
 csrf_token="$(echo "$setup_body" | grep -oE '"csrfToken":"[^"]+"' | cut -d'"' -f4)"
@@ -111,10 +112,13 @@ echo "3d. the api serves the admin console, and nothing else under the API's pat
 root="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/")"
 [ "$root" = "302 http://127.0.0.1:$PORT/console/" ] || fail "root answered $root"
 page="$(curl -sf "http://127.0.0.1:$PORT/console/customers")" || fail "console page not served"
-echo "$page" | grep -q '<div id="root"' || fail "console page is not the console"
-asset="$(echo "$page" | grep -oE '/console/assets/[A-Za-z0-9._-]+\.js' | head -1)"
+# No pipe into an early-exiting reader (grep -q, head): under pipefail, the writer's SIGPIPE
+# would fail the check at random (#334).
+grep -q '<div id="root"' <<<"$page" || fail "console page is not the console"
+asset="$(grep -m1 -oE '/console/assets/[A-Za-z0-9._-]+\.js' <<<"$page" || true)"
 [ -n "$asset" ] || fail "console page names no asset"
-curl -sf -D - -o /dev/null "http://127.0.0.1:$PORT$asset" | grep -qi '^cache-control: public, max-age=31536000, immutable' \
+headers="$(curl -sf -D - -o /dev/null "http://127.0.0.1:$PORT$asset")" || fail "console asset $asset not served"
+grep -qi '^cache-control: public, max-age=31536000, immutable' <<<"$headers" \
   || fail "console asset $asset not served immutable"
 status="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/v1/console")"
 [ "$status" = 401 ] || [ "$status" = 404 ] || fail "an API path answered $status"
