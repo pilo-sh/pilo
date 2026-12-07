@@ -215,6 +215,10 @@
         "seconds": "Réessayer dans {count} s",
         "minutes": "Réessayer dans {count} min"
       }
+    },
+    "linkExpired": {
+      "title": "Ce lien de connexion n'est plus valable",
+      "hint": "Un lien de connexion ne sert qu'une fois et expire au bout d'une minute. Rouvrez la console depuis votre espace pour en obtenir un nouveau."
     }
   },
   "setup": {

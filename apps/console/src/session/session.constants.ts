@@ -2,3 +2,5 @@
 export const SESSION_QUERY_KEY = ['admin-session'] as const;
 export const SETUP_QUERY_KEY = ['admin-setup'] as const;
 export const ME_QUERY_KEY = ['admin-me'] as const;
+// The query parameter a one-time sign-in link carries its token in (/sign-in?token=…).
+export const SIGN_IN_TOKEN_PARAM = 'token';

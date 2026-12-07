@@ -9,8 +9,6 @@ import {
   DropdownMenuTrigger,
 } from '@shadcnstack/react/components/dropdown-menu';
 import { LogOut } from 'lucide-react';
-import { useNavigate } from 'react-router';
-import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
 import { signOut, useAdmin, useApplication } from '@/session/session';
 import { THEME_PREFERENCES } from './shell.constants';
@@ -33,7 +31,6 @@ export function AccountMenu() {
   const admin = useAdmin();
   // The role shown is the one in the open application.
   const { role } = useApplication();
-  const navigate = useNavigate();
   const { preference, setPreference } = useTheme();
 
   return (
@@ -75,11 +72,7 @@ export function AccountMenu() {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() =>
-            void signOut().finally(() => void navigate(routePath('signIn'), { replace: true }))
-          }
-        >
+        <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOut aria-hidden="true" />
           {t('shell.signOut')}
         </DropdownMenuItem>

@@ -9,6 +9,8 @@ export const SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
 export const SESSION_API = '/v1/admin/session';
 export const SETUP_API = '/v1/admin/setup';
 export const PASSWORD_API = '/v1/admin/session/password';
+// A one-time sign-in token exchanged for a session (#325): same answer and cookie as SESSION_API.
+export const SESSION_EXCHANGE_API = '/v1/admin/session/exchange';
 // The signed-in person and the applications they administer, with their role in each.
 export const ME_API = '/v1/admin/me';
 

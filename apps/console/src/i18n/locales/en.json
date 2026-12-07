@@ -215,6 +215,10 @@
         "seconds": "Try again in {count} s",
         "minutes": "Try again in {count} min"
       }
+    },
+    "linkExpired": {
+      "title": "This sign-in link is no longer valid",
+      "hint": "A sign-in link works once and expires after a minute. Open the console again from your space to get a new one."
     }
   },
   "setup": {
