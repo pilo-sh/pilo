@@ -394,7 +394,9 @@ export class PostgresCommerceStore implements CommerceStore {
               createdAt: now,
             })),
           )
-          .onConflictDoNothing({ target: catalogAllocations.idempotencyKey });
+          .onConflictDoNothing({
+            target: [catalogAllocations.applicationId, catalogAllocations.idempotencyKey],
+          });
       },
     };
   }

@@ -51,7 +51,7 @@ export const authUsers = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    unique(IDENTITY_CONSTRAINTS.uniqueEmail).on(table.email),
+    unique(IDENTITY_CONSTRAINTS.uniqueEmail).on(table.applicationId, table.email),
     // The rows of the current application only (#324).
     pgPolicy('auth_users_application', {
       for: 'all',
