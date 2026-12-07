@@ -1,5 +1,10 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, lt, min, type SQL, sql } from 'drizzle-orm';
-import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
+import {
+  type Database,
+  type DatabaseTransaction,
+  withTenantContext,
+  withoutApplication,
+} from '@pilo/database';
 import type {
   CheckoutSalesCounts,
   CheckoutSalesCriteria,
@@ -156,7 +161,7 @@ export class PostgresSalesStore implements SalesStore {
         )
         .orderBy(desc(billingCheckouts.id))
         .limit(criteria.limit);
-      return rows.map((row) => Checkout.restore(row));
+      return rows.map((row) => Checkout.restore(withoutApplication(row)));
     });
   }
 
@@ -285,7 +290,7 @@ export class PostgresSalesStore implements SalesStore {
           .where(
             and(eq(billingCheckouts.organizationId, organizationId), eq(billingCheckouts.id, id)),
           );
-        return row ? Checkout.restore(row) : null;
+        return row ? Checkout.restore(withoutApplication(row)) : null;
       },
       findCheckoutBySession: async (providerConfigurationId, externalSessionId) => {
         const [row] = await tx
@@ -298,14 +303,14 @@ export class PostgresSalesStore implements SalesStore {
               eq(billingCheckouts.externalSessionId, externalSessionId),
             ),
           );
-        return row ? Checkout.restore(row) : null;
+        return row ? Checkout.restore(withoutApplication(row)) : null;
       },
       purchaseOfCheckout: async (checkoutId) => {
         const [row] = await tx
           .select()
           .from(billingPurchases)
           .where(eq(billingPurchases.checkoutId, checkoutId));
-        return row ? BillingPurchase.restore(row) : null;
+        return row ? BillingPurchase.restore(withoutApplication(row)) : null;
       },
       insertPurchase: async (purchase) => {
         await tx.insert(billingPurchases).values(purchase.toState());
@@ -393,7 +398,7 @@ export class PostgresSalesStore implements SalesStore {
               eq(billingScheduledActions.id, id),
             ),
           );
-        return row ? ScheduledAction.restore(row) : null;
+        return row ? ScheduledAction.restore(withoutApplication(row)) : null;
       },
       pendingActions: async (billingSubscriptionId) =>
         (
@@ -406,7 +411,7 @@ export class PostgresSalesStore implements SalesStore {
                 eq(billingScheduledActions.status, 'PENDING'),
               ),
             )
-        ).map((row) => ScheduledAction.restore(row)),
+        ).map((row) => ScheduledAction.restore(withoutApplication(row))),
       recordRevenue: async (entries) => {
         if (entries.length > 0) {
           await tx.insert(billingRevenueEntries).values(entries).onConflictDoNothing();
@@ -478,7 +483,7 @@ function toBillingSubscription(row: BillingSubscriptionRow): BillingSubscription
     discountCurrency: _currency,
     discountEndsAt: _endsAt,
     ...state
-  } = row;
+  } = withoutApplication(row);
   return BillingSubscription.restore({
     ...state,
     pendingChange: pendingChange

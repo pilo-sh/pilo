@@ -50,10 +50,18 @@ const crossTenant = sql.raw(
   `current_setting('${TENANT_SETTING_NAMES.crossTenant}', true) = '${CROSS_TENANT_VALUE}'`,
 );
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 export const billingProviderConfigurations = pgTable(
   'billing_provider_configurations',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     key: text('key').notNull(),
     provider: text('provider').$type<BillingProviderName>().notNull(),
     externalAccountId: text('external_account_id').notNull(),
@@ -87,6 +95,7 @@ export const billingSettings = pgTable(
   'billing_settings',
   {
     id: smallint('id').primaryKey().default(BILLING_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     successUrlTemplate: text('success_url_template'),
     cancelUrlTemplate: text('cancel_url_template'),
     portalReturnUrlTemplate: text('portal_return_url_template'),
@@ -112,6 +121,7 @@ export const billingPriceMappings = pgTable(
   'billing_price_mappings',
   {
     catalogPriceId: text('catalog_price_id').notNull(),
+    applicationId: applicationId(),
     providerConfigurationId: text('provider_configuration_id')
       .notNull()
       .references(() => billingProviderConfigurations.id),
@@ -131,6 +141,7 @@ export const billingDiscounts = pgTable(
   'billing_discounts',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     name: text('name').notNull(),
     percentOff: smallint('percent_off'),
     amountOff: integer('amount_off'),
@@ -161,6 +172,7 @@ export const billingPromotionCodes = pgTable(
   'billing_promotion_codes',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     discountId: text('discount_id')
       .notNull()
       .references(() => billingDiscounts.id),
@@ -185,6 +197,7 @@ export const billingCheckoutLinks = pgTable(
   'billing_checkout_links',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     token: text('token').notNull(),
     name: text('name').notNull(),
     catalogPriceId: text('catalog_price_id').notNull(),
@@ -206,6 +219,7 @@ export const billingCouponMappings = pgTable(
   'billing_coupon_mappings',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     discountId: text('discount_id')
       .notNull()
       .references(() => billingDiscounts.id),
@@ -227,6 +241,7 @@ export const billingCustomers = pgTable(
   'billing_customers',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     providerConfigurationId: text('provider_configuration_id')
       .notNull()
@@ -256,6 +271,7 @@ export const billingWebhookEvents = pgTable(
   'billing_webhook_events',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     providerConfigurationId: text('provider_configuration_id')
       .notNull()
       .references(() => billingProviderConfigurations.id),
@@ -284,6 +300,7 @@ export const billingCheckouts = pgTable(
   'billing_checkouts',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     providerConfigurationId: text('provider_configuration_id')
       .notNull()
@@ -340,6 +357,7 @@ export const billingRedemptions = pgTable(
   'billing_redemptions',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     discountId: text('discount_id')
       .notNull()
       .references(() => billingDiscounts.id),
@@ -366,6 +384,7 @@ export const billingPurchases = pgTable(
   'billing_purchases',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     checkoutId: text('checkout_id')
       .notNull()
@@ -398,6 +417,7 @@ export const billingSubscriptions = pgTable(
   'billing_subscriptions',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     checkoutId: text('checkout_id')
       .notNull()
@@ -455,6 +475,7 @@ export const billingScheduledActions = pgTable(
   'billing_scheduled_actions',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     billingSubscriptionId: text('billing_subscription_id')
       .notNull()
@@ -482,6 +503,7 @@ export const billingRevenueEntries = pgTable(
   'billing_revenue_entries',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     providerConfigurationId: text('provider_configuration_id')
       .notNull()

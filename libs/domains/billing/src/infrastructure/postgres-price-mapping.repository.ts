@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { PriceMappingRepository } from '../application/billing.types.js';
@@ -13,7 +14,7 @@ export class PostgresPriceMappingRepository implements PriceMappingRepository {
       .from(billingPriceMappings)
       .where(eq(billingPriceMappings.providerConfigurationId, providerConfigurationId))
       .orderBy(asc(billingPriceMappings.createdAt));
-    return rows.map((row) => PriceMapping.restore(row));
+    return rows.map((row) => PriceMapping.restore(withoutApplication(row)));
   }
 
   async find(
@@ -29,7 +30,7 @@ export class PostgresPriceMappingRepository implements PriceMappingRepository {
           eq(billingPriceMappings.providerConfigurationId, providerConfigurationId),
         ),
       );
-    return row ? PriceMapping.restore(row) : null;
+    return row ? PriceMapping.restore(withoutApplication(row)) : null;
   }
 
   async findByExternal(
@@ -46,7 +47,7 @@ export class PostgresPriceMappingRepository implements PriceMappingRepository {
         ),
       )
       .orderBy(asc(billingPriceMappings.createdAt));
-    return rows.map((row) => PriceMapping.restore(row));
+    return rows.map((row) => PriceMapping.restore(withoutApplication(row)));
   }
 
   async put(mapping: PriceMapping): Promise<void> {

@@ -1,4 +1,5 @@
 export { applications } from './applications.schema.js';
+export { withoutApplication } from './applications.js';
 export {
   DATABASE,
   DATABASE_POOL,

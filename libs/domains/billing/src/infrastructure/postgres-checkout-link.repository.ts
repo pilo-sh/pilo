@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { desc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { CheckoutLinkRepository } from '../application/billing.types.js';
@@ -12,7 +13,7 @@ export class PostgresCheckoutLinkRepository implements CheckoutLinkRepository {
       .select()
       .from(billingCheckoutLinks)
       .orderBy(desc(billingCheckoutLinks.createdAt), desc(billingCheckoutLinks.id));
-    return rows.map((row) => CheckoutLink.restore(row));
+    return rows.map((row) => CheckoutLink.restore(withoutApplication(row)));
   }
 
   async find(id: string): Promise<CheckoutLink | null> {
@@ -20,7 +21,7 @@ export class PostgresCheckoutLinkRepository implements CheckoutLinkRepository {
       .select()
       .from(billingCheckoutLinks)
       .where(eq(billingCheckoutLinks.id, id));
-    return row ? CheckoutLink.restore(row) : null;
+    return row ? CheckoutLink.restore(withoutApplication(row)) : null;
   }
 
   async findByToken(token: string): Promise<CheckoutLink | null> {
@@ -28,7 +29,7 @@ export class PostgresCheckoutLinkRepository implements CheckoutLinkRepository {
       .select()
       .from(billingCheckoutLinks)
       .where(eq(billingCheckoutLinks.token, token));
-    return row ? CheckoutLink.restore(row) : null;
+    return row ? CheckoutLink.restore(withoutApplication(row)) : null;
   }
 
   async insert(link: CheckoutLink): Promise<void> {
