@@ -6,8 +6,8 @@ import {
 } from '@shadcnstack/react/components/sidebar';
 import { ArrowLeft, BookOpen, Settings } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
-import { inSettings, matches, settingsHome } from '@/app/nav';
-import { MAIN_NAV, SETTINGS_NAV } from '@/app/nav.constants';
+import { inSettings, matches, settingsHome, useSettingsNav } from '@/app/nav';
+import { MAIN_NAV } from '@/app/nav.constants';
 import { ROUTES } from '@/app/routes.constants';
 import { useI18n } from '@/i18n/i18n';
 import { AccountMenu } from './AccountMenu';
@@ -24,6 +24,7 @@ export function AppSidebar() {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const settings = inSettings(pathname);
+  const settingsNav = useSettingsNav();
 
   return (
     <Sidebar variant="sidebar" collapsible="offcanvas" className="border-r border-sidebar-border">
@@ -47,7 +48,7 @@ export function AppSidebar() {
               <span className="sr-only">{t('shell.leaveSettings')} · </span>
               {t('nav.entries.settings')}
             </NavLinkItem>
-            {SETTINGS_NAV.map((group) => (
+            {settingsNav.map((group) => (
               <div key={group.id} className="flex flex-col gap-0.5">
                 <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
                   {t(`nav.groups.${group.id}`)}

@@ -24,6 +24,7 @@ export function createConsoleRouter(basename: string) {
   return createBrowserRouter(
     [
       { path: ROUTES.signIn, element: <SignInPage /> },
+      { path: ROUTES.signInOperator, element: <SignInPage operator /> },
       {
         path: ROUTES.setup,
         element: (

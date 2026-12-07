@@ -4,6 +4,7 @@ import { ROUTES } from '@/app/routes.constants';
 import { ApiError, api, get, setApplication, setCsrfToken } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
 import {
+  CONSOLE_API,
   ME_API,
   PASSWORD_API,
   SESSION_API,
@@ -11,12 +12,19 @@ import {
   SETUP_API,
 } from '@/lib/api.constants';
 import {
+  CONSOLE_SIGN_IN_QUERY_KEY,
   ME_QUERY_KEY,
   SESSION_QUERY_KEY,
   SETUP_QUERY_KEY,
   SIGN_IN_TOKEN_PARAM,
 } from './session.constants';
-import type { AdminApplication, AdminMe, ConsoleSession, SetupInput } from './session.types';
+import type {
+  AdminApplication,
+  AdminMe,
+  ConsoleSession,
+  ConsoleSignIn,
+  SetupInput,
+} from './session.types';
 
 // The console's session (ADR-015 § 4): the cookie is HttpOnly, so the console only knows whom it
 // belongs to by asking the API.
@@ -30,7 +38,9 @@ let entered: AdminApplication | undefined;
 // old one.
 function forgetOtherQueries(): void {
   queryClient.removeQueries({
-    predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0],
+    predicate: (query) =>
+      query.queryKey[0] !== SESSION_QUERY_KEY[0] &&
+      query.queryKey[0] !== CONSOLE_SIGN_IN_QUERY_KEY[0],
   });
   queryClient.getMutationCache().clear();
 }
@@ -137,6 +147,21 @@ export function useApplication(): AdminApplication {
 // Every application the signed-in person administers, for the switcher.
 export function useApplications(): AdminApplication[] {
   return useMe(true).data?.applications ?? [];
+}
+
+// Whether the signed-in person has a password here to change (not someone Pilo Cloud signs in).
+export function usePasswordSignIn(): boolean {
+  return useMe(true).data?.passwordSignIn !== false;
+}
+
+// Where a visitor without a session signs in, read once (public, before any session).
+export function useConsoleSignIn() {
+  return useQuery({
+    queryKey: CONSOLE_SIGN_IN_QUERY_KEY,
+    queryFn: () => get<ConsoleSignIn>(CONSOLE_API),
+    staleTime: Infinity,
+    retry: 1,
+  });
 }
 
 export function useSetupRequired(enabled: boolean) {

@@ -11,6 +11,8 @@ export const SETUP_API = '/v1/admin/setup';
 export const PASSWORD_API = '/v1/admin/session/password';
 // A one-time sign-in token exchanged for a session (#325): same answer and cookie as SESSION_API.
 export const SESSION_EXCHANGE_API = '/v1/admin/session/exchange';
+// How this console signs its admins in: a sign-in page elsewhere (Pilo Cloud) or its own.
+export const CONSOLE_API = '/v1/admin/console';
 // The signed-in person and the applications they administer, with their role in each.
 export const ME_API = '/v1/admin/me';
 

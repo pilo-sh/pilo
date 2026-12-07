@@ -3,7 +3,7 @@ import { Button } from '@shadcnstack/react/components/button';
 import { Input } from '@shadcnstack/react/components/input';
 import { PasswordInput } from '@shadcnstack/react/components/password-input';
 import { CircleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -11,14 +11,17 @@ import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
-import { signInLinkExpired, useSession, useSignIn } from '@/session/session';
+import { PageFallback } from '@/components/patterns/PageFallback';
+import { signInLinkExpired, useConsoleSignIn, useSession, useSignIn } from '@/session/session';
 import { AuthLayout } from './AuthLayout';
 import { useCountdown } from './useCountdown';
 
 // Sign-in v2: email and password. Wrong credentials mark the password (the API does not say
 // which of the two is wrong). Too many attempts lock the button for the seconds the API gives,
-// counted down: « 58 s » under a minute, « 15 min » above.
-export function SignInPage() {
+// counted down: « 58 s » under a minute, « 15 min » above. When Pilo Cloud signs this console's
+// admins in, a visitor goes to its sign-in page instead; `operator` (/sign-in/operator) keeps the
+// form for the instance's operator, whom customers never send there.
+export function SignInPage({ operator = false }: { operator?: boolean }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -27,8 +30,27 @@ export function SignInPage() {
   const wait = useCountdown();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const elsewhere = useConsoleSignIn();
+  const signInUrl = operator ? null : elsewhere.data?.signInUrl;
+  // Decided once the session is known, after any link's exchange: a link that failed stays here,
+  // with a way back, since going on at once could loop.
+  const leave = Boolean(signInUrl) && session.data === null && !signInLinkExpired();
+  useEffect(() => {
+    if (leave && signInUrl) window.location.replace(signInUrl);
+  }, [leave, signInUrl]);
 
   if (session.data) return <Navigate to={routePath('overview')} replace />;
+  if (!operator && elsewhere.isPending) return <PageFallback />;
+  if (leave || (signInUrl && session.isPending)) return <PageFallback />;
+  if (signInUrl) {
+    return (
+      <AuthLayout title={t('signIn.linkExpired.title')} lead={t('signIn.linkExpired.hint')}>
+        <Button asChild className="w-full">
+          <a href={signInUrl}>{t('signIn.linkExpired.action')}</a>
+        </Button>
+      </AuthLayout>
+    );
+  }
 
   const error = signIn.error;
   const limited = error instanceof ApiError && error.code === 'RATE_LIMITED' && wait.seconds > 0;
