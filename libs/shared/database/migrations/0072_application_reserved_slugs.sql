@@ -1,6 +1,9 @@
 -- The console names the open application by its slug, as the address's first segment (#326,
 -- #360): a slug is never one of the console's own words (#325). Replacing the function keeps its
 -- owner and its grants.
+-- PostgreSQL replaces only a function its user may execute, and 0071 revoked that from the owner:
+-- granted for the replacement and revoked right after (#373).
+GRANT EXECUTE ON FUNCTION "cloud"."create_application"(text, text) TO CURRENT_USER;--> statement-breakpoint
 CREATE OR REPLACE FUNCTION "cloud"."create_application"(p_slug text, p_name text) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -41,3 +44,4 @@ BEGIN
     jsonb_build_object('applicationId', application, 'slug', p_slug));
   RETURN application;
 END $$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION "cloud"."create_application"(text, text) FROM CURRENT_USER;--> statement-breakpoint
