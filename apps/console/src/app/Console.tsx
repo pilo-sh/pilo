@@ -6,7 +6,7 @@ import { RouterProvider } from 'react-router';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useI18n } from '@/i18n/i18n';
-import { enterApplication, signOut, useMe, useSession } from '@/session/session';
+import { enterApplication, signOut, linkedApplication, useMe, useSession } from '@/session/session';
 import { openApplication } from './application';
 import { createConsoleRouter } from './router';
 import { consoleBasename } from './routes';
@@ -32,11 +32,14 @@ export function Console() {
   const me = useMe(signedIn);
 
   // Opened once per person and address: a later read of /me (a role changed) keeps the router.
-  const opened = useMemo(
-    () =>
-      signedIn && me.data ? openApplication(currentAddress(), me.data.applications) : undefined,
-    [signedIn, me.data !== undefined],
-  );
+  const opened = useMemo(() => {
+    if (!signedIn || !me.data) return undefined;
+    const { applications } = me.data;
+    // A sign-in link may name one of the person's applications: matched by slug, else ignored.
+    const named = linkedApplication();
+    const linked = applications.find((one) => one.slug === named);
+    return openApplication(linked ? `/${linked.slug}/` : currentAddress(), applications);
+  }, [signedIn, me.data !== undefined]);
   const router = useMemo(() => {
     if (!signedIn) return createConsoleRouter(BASE);
     if (!opened) return undefined;
