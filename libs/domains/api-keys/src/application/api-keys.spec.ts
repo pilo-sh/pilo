@@ -52,7 +52,10 @@ describe('API key use cases', () => {
       scopes: ['users.act'],
       grantableScopes: ALL,
     });
-    expect((await authenticate.execute(secret))?.id).toBe(apiKey.id);
+    expect(await authenticate.execute(secret)).toEqual({
+      apiKey: expect.objectContaining({ id: apiKey.id }),
+      applicationId: 'app_00000000000000000000000000',
+    });
     expect(await authenticate.execute('sk_unknown')).toBeNull();
     await revoke.execute({ id: apiKey.id });
     expect(await authenticate.execute(secret)).toBeNull();
@@ -109,7 +112,7 @@ describe('API key use cases', () => {
       scopes: ['usage.write'],
       grantableScopes: ALL,
     });
-    const apiKey = await authenticate.execute(secret);
+    const apiKey = (await authenticate.execute(secret))?.apiKey;
     expect(apiKey?.allows('usage.write')).toBe(true);
     expect(apiKey?.allows('usage.read')).toBe(false);
     expect(apiKey?.allows('users.act')).toBe(false);

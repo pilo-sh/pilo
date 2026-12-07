@@ -76,9 +76,15 @@ function guard(adminSecret: string | null = ADMIN_SECRET, consoleHost?: string) 
   const apiKeys = {
     execute: vi.fn(async (secret: string) =>
       secret === 'sk_valid'
-        ? { id: 'key_1', allows: (scope: string) => scope === 'usage.write' }
+        ? {
+            apiKey: { id: 'key_1', allows: (scope: string) => scope === 'usage.write' },
+            applicationId: 'app_00000000000000000000000000',
+          }
         : secret === 'sk_notes'
-          ? { id: 'key_2', allows: (scope: string) => scope === 'data.notes.read' }
+          ? {
+              apiKey: { id: 'key_2', allows: (scope: string) => scope === 'data.notes.read' },
+              applicationId: 'app_70000000000000000000000000',
+            }
           : undefined,
     ),
   };
@@ -244,7 +250,11 @@ describe('InstanceAuthGuard: application data authority (ADR-014 § 5)', () => {
         contextFor(dataRoute('read'), 'sk_notes', { collection: 'notes' }, locals),
       ),
     ).resolves.toBe(true);
-    expect(locals).toMatchObject({ apiKeyId: 'key_2' });
+    // The route then runs for the key's application.
+    expect(locals).toMatchObject({
+      apiKeyId: 'key_2',
+      applicationId: 'app_70000000000000000000000000',
+    });
     for (const [access, collection] of [
       ['write', 'notes'],
       ['read', 'other'],

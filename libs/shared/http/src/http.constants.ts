@@ -15,6 +15,8 @@ export const SESSION_TOKEN_HEADER = 'x-session-token';
 // Where the instance guard leaves the id of the API key that authenticated a runtime request
 // (Express response locals).
 export const API_KEY_ID_LOCAL = 'apiKeyId';
+// The application a request acts for, once its credential named one (#324).
+export const APPLICATION_ID_LOCAL = 'applicationId';
 
 export const HTTP_ERROR_CODES = {
   invalidRequest: 'INVALID_REQUEST',

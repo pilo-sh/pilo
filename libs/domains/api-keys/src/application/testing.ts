@@ -10,6 +10,9 @@ import type {
 export class InMemoryApiKeys implements ApiKeyRepository {
   readonly rows = new Map<string, ReturnType<ApiKey['toState']>>();
 
+  // Every key belongs to this application, as on a self-hosted instance.
+  constructor(readonly applicationId = 'app_00000000000000000000000000') {}
+
   async insert(apiKey: ApiKey) {
     this.rows.set(apiKey.id, apiKey.toState());
   }
@@ -21,7 +24,7 @@ export class InMemoryApiKeys implements ApiKeyRepository {
 
   async findByHash(hash: string) {
     const row = [...this.rows.values()].find((candidate) => candidate.hash === hash);
-    return row ? ApiKey.restore(row) : null;
+    return row ? { apiKey: ApiKey.restore(row), applicationId: this.applicationId } : null;
   }
 
   async list() {
@@ -32,7 +35,7 @@ export class InMemoryApiKeys implements ApiKeyRepository {
     this.rows.set(apiKey.id, apiKey.toState());
   }
 
-  async touchLastUsed(id: string, now: Date, staleBefore: Date) {
+  async touchLastUsed(id: string, _applicationId: string, now: Date, staleBefore: Date) {
     const row = this.rows.get(id);
     if (row && (row.lastUsedAt === null || row.lastUsedAt < staleBefore)) {
       this.rows.set(id, { ...row, lastUsedAt: now });

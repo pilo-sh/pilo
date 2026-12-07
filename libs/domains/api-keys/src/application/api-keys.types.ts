@@ -5,11 +5,20 @@ import type { ApiKey } from '../domain/api-key.js';
 export interface ApiKeyRepository {
   insert(apiKey: ApiKey): Promise<void>;
   findById(id: string): Promise<ApiKey | null>;
-  findByHash(hash: string): Promise<ApiKey | null>;
+  // Finds the key of any application by the hash of its secret: holding the secret is what
+  // tells which application a runtime caller acts for (#324).
+  findByHash(hash: string): Promise<PresentedApiKey | null>;
   list(): Promise<ApiKey[]>;
   update(apiKey: ApiKey): Promise<void>;
-  // Sets lastUsedAt = now only when it is older than `staleBefore` (or never set).
-  touchLastUsed(id: string, now: Date, staleBefore: Date): Promise<void>;
+  // Sets lastUsedAt = now only when it is older than `staleBefore` (or never set), on the key of
+  // that application.
+  touchLastUsed(id: string, applicationId: string, now: Date, staleBefore: Date): Promise<void>;
+}
+
+// A key found by its secret, with the application it belongs to (#324).
+export interface PresentedApiKey {
+  apiKey: ApiKey;
+  applicationId: string;
 }
 
 export interface GeneratedSecret {

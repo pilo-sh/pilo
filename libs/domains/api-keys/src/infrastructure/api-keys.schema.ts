@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, pgPolicy, pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core';
-import { API_KEY_CONSTRAINTS } from './api-keys.constants.js';
+import { API_KEY_CONSTRAINTS, PRESENTED_HASH_SETTING } from './api-keys.constants.js';
 
 // The application a row belongs to (#324): by default the transaction's, the default application
 // when none is set (current_application_id(), created by the shared migrations).
@@ -36,6 +36,12 @@ export const apiKeys = pgTable(
       for: 'all',
       using: sameApplication(table.applicationId),
       withCheck: sameApplication(table.applicationId),
+    }),
+    // A runtime caller's key, found by the hash of the secret it presents, whatever its
+    // application: holding the secret is what names the application (#324). Read only.
+    pgPolicy('api_keys_presented', {
+      for: 'select',
+      using: sql`${table.hash} = ${sql.raw(`current_setting('${PRESENTED_HASH_SETTING}', true)`)}`,
     }),
   ],
 );

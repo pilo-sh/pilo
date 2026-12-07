@@ -22,6 +22,7 @@ import {
   ADMIN_ACCOUNT_LOCAL,
   ROUTE_SCOPE_METADATA,
   API_KEY_ID_LOCAL,
+  APPLICATION_ID_LOCAL,
   HttpError,
   ROUTE_AUDIENCE_METADATA,
   GRANTABLE_RUNTIME_SCOPES_LOCAL,
@@ -132,10 +133,11 @@ export class InstanceAuthGuard implements CanActivate {
     if (!token) {
       throw unauthenticated();
     }
-    const apiKey = await this.authenticateApiKey.execute(token);
-    if (!apiKey) {
+    const presented = await this.authenticateApiKey.execute(token);
+    if (!presented) {
       throw unauthenticated();
     }
+    const { apiKey } = presented;
     // Default deny (ADR-013 §§ 7, 8): the key must hold the route's scope; a data route's scope is
     // its collection's (ADR-014 § 5).
     const declared = this.requiredScope(context);
@@ -148,6 +150,8 @@ export class InstanceAuthGuard implements CanActivate {
     }
     // Logs and domains may name the key (AuthenticatedApiKeyId), never its secret.
     http.getResponse<Response>().locals[API_KEY_ID_LOCAL] = apiKey.id;
+    // The route then runs for the key's application (ApplicationScopeInterceptor).
+    http.getResponse<Response>().locals[APPLICATION_ID_LOCAL] = presented.applicationId;
     return true;
   }
 
