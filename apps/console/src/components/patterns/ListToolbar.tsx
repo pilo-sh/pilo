@@ -2,6 +2,7 @@ import { Button } from '@shadcnstack/react/components/button';
 import { SearchField } from '@shadcnstack/react/components/search-field';
 import type { ReactNode } from 'react';
 import { useI18n } from '@/i18n/i18n';
+import { TOOLBAR_SEARCH_CLASS } from './patterns.constants';
 
 // Above a list: the search, then its filters.
 export function ListToolbar({
@@ -25,9 +26,7 @@ export function ListToolbar({
           placeholder={placeholder ?? t('patterns.search')}
           clearLabel={t('patterns.clear')}
           aria-label={placeholder ?? t('patterns.search')}
-          // shadcnstack's search field is 48 px tall (a page search); a toolbar's matches its
-          // selects and buttons.
-          className="h-control-md w-full text-sm sm:w-72"
+          className={TOOLBAR_SEARCH_CLASS}
         />
       )}
       {children}
