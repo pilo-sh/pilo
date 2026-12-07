@@ -2,8 +2,8 @@ import { asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { AdminRepository } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
-import { toAdmin, toAdminRow } from './admin-rows.js';
-import { admins } from './admins.schema.js';
+import { toAdmin, toAdminRow, toMembershipRow } from './admin-rows.js';
+import { adminMemberships, admins } from './admins.schema.js';
 
 export class PostgresAdminRepository implements AdminRepository {
   constructor(private readonly db: Database) {}
@@ -18,13 +18,20 @@ export class PostgresAdminRepository implements AdminRepository {
     return rows.map(toAdmin);
   }
 
-  async insert(admin: Admin): Promise<boolean> {
-    const inserted = await this.db
-      .insert(admins)
-      .values(toAdminRow(admin))
-      .onConflictDoNothing({ target: admins.email })
-      .returning({ id: admins.id });
-    return inserted.length > 0;
+  // A new admin of the current application (#326).
+  insert(admin: Admin): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const inserted = await tx
+        .insert(admins)
+        .values(toAdminRow(admin))
+        .onConflictDoNothing({ target: admins.email })
+        .returning({ id: admins.id });
+      if (inserted.length === 0) {
+        return false;
+      }
+      await tx.insert(adminMemberships).values(toMembershipRow(admin));
+      return true;
+    });
   }
 
   async findById(id: string): Promise<Admin | null> {

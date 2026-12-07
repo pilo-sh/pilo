@@ -1,7 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  pgPolicy,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core';
 import { ADMIN_ROLES } from '../domain/admins.constants.js';
-import { ADMIN_CONSTRAINTS } from './admins.constants.js';
+import { ADMIN_CONSTRAINTS, CURRENT_ADMIN_SETTING } from './admins.constants.js';
 
 // Private to the admins domain. Not tenant-owned: the instance's admins stand above its
 // organizations, so no organization_id / RLS policy applies (ADR-015 § 4).
@@ -24,6 +33,44 @@ export const admins = pgTable(
       ADMIN_CONSTRAINTS.roleCheck,
       sql`${table.role} in (${sql.raw(ADMIN_ROLES.map((role) => `'${role}'`).join(', '))})`,
     ),
+  ],
+);
+
+// The applications a person administers, with their role in each (#326). One admin, several
+// applications; the row of an application is visible to that application, and a person's own rows
+// to that person, whatever the application, so that the console lists their applications.
+export const adminMemberships = pgTable(
+  'admin_memberships',
+  {
+    applicationId: text('application_id')
+      .notNull()
+      .default(sql`current_application_id()`),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => admins.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: ADMIN_ROLES }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: ADMIN_CONSTRAINTS.membershipPrimaryKey,
+      columns: [table.applicationId, table.adminId],
+    }),
+    index(ADMIN_CONSTRAINTS.membershipAdminIndex).on(table.adminId),
+    check(
+      ADMIN_CONSTRAINTS.membershipRoleCheck,
+      sql`${table.role} in (${sql.raw(ADMIN_ROLES.map((role) => `'${role}'`).join(', '))})`,
+    ),
+    pgPolicy('admin_memberships_application', {
+      for: 'all',
+      using: sql`${table.applicationId} = current_application_id()`,
+      withCheck: sql`${table.applicationId} = current_application_id()`,
+    }),
+    // A person's own memberships, whatever the application: read only.
+    pgPolicy('admin_memberships_own', {
+      for: 'select',
+      using: sql`${table.adminId} = ${sql.raw(`current_setting('${CURRENT_ADMIN_SETTING}', true)`)}`,
+    }),
   ],
 );
 

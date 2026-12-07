@@ -1,5 +1,9 @@
 import { HttpError } from '@pilo/http';
-import type { AuthenticatedAdmin, OpenedAdminSession } from '../../application/admins.types.js';
+import type {
+  AdminApplication,
+  AuthenticatedAdmin,
+  OpenedAdminSession,
+} from '../../application/admins.types.js';
 import type { Admin } from '../../domain/admin.js';
 import {
   AdminCredentialsInvalidError,
@@ -12,7 +16,7 @@ import {
   AdminSetupTokenInvalidError,
 } from '../../domain/errors.js';
 import { ADMIN_ERROR_CODES } from './admins.constants.js';
-import type { AdminResponse, AdminSessionResponse } from './admins.types.js';
+import type { AdminMeResponse, AdminResponse, AdminSessionResponse } from './admins.types.js';
 
 // The admin a session stands for, as the guard and the audit see it.
 export function toAuthenticatedAdmin(opened: OpenedAdminSession): AuthenticatedAdmin {
@@ -33,6 +37,25 @@ export function toAdminSessionResponse(admin: AuthenticatedAdmin): AdminSessionR
     admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role },
     csrfToken: admin.csrfToken,
     expiresAt: admin.sessionExpiresAt.toISOString(),
+  };
+}
+
+// The signed-in person and their applications (#326).
+export function toAdminMeResponse(
+  admin: AuthenticatedAdmin,
+  applications: AdminApplication[],
+): AdminMeResponse {
+  return {
+    id: admin.id,
+    email: admin.email,
+    name: admin.name,
+    applications: applications.map(({ id, slug, name, role, isDefault }) => ({
+      id,
+      slug,
+      name,
+      role,
+      default: isDefault,
+    })),
   };
 }
 

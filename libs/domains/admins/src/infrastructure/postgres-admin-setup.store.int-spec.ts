@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo/database';
+import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { Admin } from '../domain/admin.js';
@@ -16,7 +16,13 @@ const owner = (id: string) =>
   });
 
 describe('first run setup store', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 4 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 4 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const setup = new PostgresAdminSetupStore(db);
   const count = async (table: string) =>
     (await pool.query(`select count(*)::int as n from ${table}`)).rows[0].n as number;

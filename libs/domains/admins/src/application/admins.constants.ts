@@ -26,3 +26,4 @@ export const ADMIN_RATE_LIMITS = {
     windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
   },
 };
+export const ADMIN_APPLICATION_DIRECTORY = Symbol('ADMIN_APPLICATION_DIRECTORY');

@@ -66,6 +66,26 @@ export const adminResponseSchema = z.object({
 
 export const adminListResponseSchema = z.object({ items: z.array(adminResponseSchema) });
 
+// The signed-in person and the applications they administer (#326).
+export const adminMeResponseSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  name: z.string(),
+  applications: z
+    .array(
+      z.object({
+        id: z.string(),
+        slug: z.string(),
+        name: z.string(),
+        role: z.enum(ADMIN_ROLES),
+        default: z.boolean().meta({
+          description: "The instance's default application: the only one when self-hosted.",
+        }),
+      }),
+    )
+    .meta({ description: 'Always a list: their own applications only.' }),
+});
+
 export const setupStatusResponseSchema = z.object({
   required: z.boolean().meta({
     description: 'True while the instance has no admin: the console products the first run.',
@@ -94,3 +114,4 @@ export const CHANGE_ADMIN_ROLE_OPENAPI = toOpenApiSchema(changeAdminRoleSchema, 
 export const CHANGE_OWN_PASSWORD_OPENAPI = toOpenApiSchema(changeOwnPasswordSchema, 'input');
 export const ADMIN_RESPONSE_OPENAPI = toOpenApiSchema(adminResponseSchema);
 export const ADMIN_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminListResponseSchema);
+export const ADMIN_ME_RESPONSE_OPENAPI = toOpenApiSchema(adminMeResponseSchema);

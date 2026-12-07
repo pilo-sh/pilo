@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type {
   adminListResponseSchema,
   adminResponseSchema,
+  adminMeResponseSchema,
   adminSessionResponseSchema,
   changeAdminRoleSchema,
   changeOwnPasswordSchema,
@@ -15,6 +16,7 @@ export type SignInBody = z.output<typeof signInSchema>;
 export type CompleteSetupBody = z.output<typeof completeSetupSchema>;
 export type SetupStatusResponse = z.infer<typeof setupStatusResponseSchema>;
 export type AdminSessionResponse = z.infer<typeof adminSessionResponseSchema>;
+export type AdminMeResponse = z.infer<typeof adminMeResponseSchema>;
 export type CreateAdminBody = z.output<typeof createAdminSchema>;
 export type ChangeAdminRoleBody = z.output<typeof changeAdminRoleSchema>;
 export type ChangeOwnPasswordBody = z.output<typeof changeOwnPasswordSchema>;

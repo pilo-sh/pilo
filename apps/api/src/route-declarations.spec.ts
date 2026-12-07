@@ -48,6 +48,7 @@ const PUBLIC_ROUTES = [
 const ADMIN_PUBLIC_ROUTES = ['GET /admin/setup', 'POST /admin/setup', 'POST /admin/session'];
 // The console's session itself, open to any signed-in admin whatever their role.
 const ADMIN_SESSION_ROUTES = [
+  'GET /admin/me',
   'GET /admin/session',
   'DELETE /admin/session',
   'PUT /admin/session/password',

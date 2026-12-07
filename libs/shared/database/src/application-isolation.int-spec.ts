@@ -15,8 +15,9 @@ describe('application isolation', () => {
   // container's user is a superuser, which always bypasses row level security).
   const APP_ROLE = 'pilo_application_isolation_test';
   const OTHER = 'app_50000000000000000000000000';
-  // Tables whose rows a presented secret opens across applications (#324).
-  const PRESENTED_ACROSS_APPLICATIONS = new Set(['api_keys']);
+  // Tables whose rows open across applications, for reading only: a presented API key (#324),
+  // a person's own admin memberships (#326).
+  const ACROSS_APPLICATIONS = new Set(['admin_memberships', 'api_keys']);
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   let owner: Pool;
 
@@ -109,10 +110,10 @@ describe('application isolation', () => {
     for (const row of rows) {
       expect(row, row.table).toMatchObject({ enabled: true, forced: true });
       expect(row.policy, row.table).toBe(`${row.table}_application`);
-      // Next to other policies, it must narrow them (restrictive), never widen them. The one
-      // exception: a presented API key opens its own row, of any application, for reading only.
+      // Next to other policies, it must narrow them (restrictive), never widen them. The
+      // exceptions open one row of any application, for reading only (ACROSS_APPLICATIONS).
       expect(row.permissive, row.table).toBe(
-        row.others === 0 || PRESENTED_ACROSS_APPLICATIONS.has(row.table),
+        row.others === 0 || ACROSS_APPLICATIONS.has(row.table),
       );
     }
   });
@@ -215,6 +216,36 @@ describe('application isolation', () => {
       );
       expect(rows).toEqual([]);
     });
+  });
+
+  // The admin memberships the default application reads with `adminId` as the current person.
+  const memberships = (adminId: string) =>
+    asApplication(DEFAULT_APPLICATION_ID, async (query) => {
+      await query(`select set_config('app.admin_id', '${adminId}', true)`);
+      return (
+        await query('select application_id, admin_id, role from admin_memberships order by 1, 2')
+      ).rows;
+    });
+
+  it("lists a person's own admin memberships across applications, and no one else's", async () => {
+    await owner.query(`
+      insert into admins (id, email, name, role, password_hash, created_at, updated_at) values
+        ('adm_ada', 'ada@example.test', 'Ada', 'owner', 'x', now(), now()),
+        ('adm_bob', 'bob@example.test', 'Bob', 'owner', 'x', now(), now());
+      insert into admin_memberships (application_id, admin_id, role, created_at) values
+        ('${DEFAULT_APPLICATION_ID}', 'adm_ada', 'owner', now()),
+        ('${OTHER}', 'adm_ada', 'read-only', now()),
+        ('${OTHER}', 'adm_bob', 'owner', now());
+    `);
+    expect(await memberships('adm_ada')).toEqual([
+      { application_id: DEFAULT_APPLICATION_ID, admin_id: 'adm_ada', role: 'owner' },
+      { application_id: OTHER, admin_id: 'adm_ada', role: 'read-only' },
+    ]);
+    // Bob's membership of the other application stays his: Ada's id does not open it.
+    expect(await memberships('adm_bob')).toEqual([
+      { application_id: DEFAULT_APPLICATION_ID, admin_id: 'adm_ada', role: 'owner' },
+      { application_id: OTHER, admin_id: 'adm_bob', role: 'owner' },
+    ]);
   });
 
   it('keeps what an application chooses unique within it only', async () => {
