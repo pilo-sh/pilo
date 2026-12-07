@@ -393,6 +393,13 @@
       "when": 1796578579055,
       "tag": "0055_early_access_sign_up_url",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796608349226,
+      "tag": "0056_applications",
+      "breakpoints": true
     }
   ]
 }

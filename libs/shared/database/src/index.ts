@@ -1,6 +1,9 @@
+export { applications } from './applications.schema.js';
 export {
   DATABASE,
   DATABASE_POOL,
+  DEFAULT_APPLICATION_ID,
+  DEFAULT_APPLICATION_SLUG,
   MIGRATIONS_FOLDER,
   TENANT_SETTINGS,
 } from './database.constants.js';

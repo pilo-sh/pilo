@@ -32,6 +32,7 @@ describe('runMigrations', () => {
       'app_collections',
       'app_record_keys',
       'app_records',
+      'applications',
       'auth_accounts',
       'auth_sessions',
       'auth_users',
