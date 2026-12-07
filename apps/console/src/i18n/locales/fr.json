@@ -654,7 +654,7 @@
       "lead": "Chaque fournisseur renvoie les personnes vers une page de votre application.",
       "password": {
         "name": "E-mail et mot de passe",
-        "lead": "Toujours actif. Un code à 6 chiffres confirme l'e-mail ; mots de passe de 8 caractères ou plus."
+        "lead": "Un code à 6 chiffres confirme l'e-mail ; mots de passe de 8 caractères ou plus."
       },
       "alwaysOn": "Toujours actif",
       "notSetUp": "Non configuré",

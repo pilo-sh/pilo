@@ -654,7 +654,7 @@
       "lead": "Each provider sends people back to a page of your app.",
       "password": {
         "name": "Email and password",
-        "lead": "Always on. A 6-digit code confirms the email; passwords of 8 characters or more."
+        "lead": "A 6-digit code confirms the email; passwords of 8 characters or more."
       },
       "alwaysOn": "Always on",
       "notSetUp": "Not set up",
