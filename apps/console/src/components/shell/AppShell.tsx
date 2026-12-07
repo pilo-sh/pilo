@@ -1,10 +1,11 @@
 import { SidebarInset, SidebarProvider } from '@shadcnstack/react/components/sidebar';
 import { Spinner } from '@shadcnstack/react/components/spinner';
-import type { CSSProperties } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
+import { PageFallback } from '@/components/patterns/PageFallback';
 import { useSession, useSetupRequired } from '@/session/session';
 import { AppSidebar } from './AppSidebar';
 import { SIDEBAR_WIDTH } from './shell.constants';
@@ -47,7 +48,9 @@ export function AppShell() {
       <AppSidebar />
       <SidebarInset className="min-w-0 bg-background">
         <TopBar />
-        <Outlet />
+        <Suspense fallback={<PageFallback />}>
+          <Outlet />
+        </Suspense>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -3,13 +3,14 @@ import { SearchField } from '@shadcnstack/react/components/search-field';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { cn } from '@shadcnstack/react/lib/utils';
 import { Building2, SearchX } from 'lucide-react';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useMatch } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
+import { PageFallback } from '@/components/patterns/PageFallback';
 import { LoadMore } from '@/components/patterns/ListToolbar';
 import { SKELETON_ROWS } from '@/components/patterns/patterns.constants';
 import { useI18n } from '@/i18n/i18n';
@@ -35,7 +36,9 @@ export function OrganizationsPage() {
         <OrganizationList />
       </aside>
       <div className={cn('min-w-0', atList && 'hidden lg:block')}>
-        <Outlet />
+        <Suspense fallback={<PageFallback />}>
+          <Outlet />
+        </Suspense>
       </div>
     </div>
   );
@@ -158,7 +161,10 @@ function OrganizationList() {
 // A row: tile, title and owner on the left; MRR and primary product (or Free / At risk) on the right.
 function OrganizationRow({ organization }: { organization: CustomerOrganization }) {
   const { t, locale } = useI18n();
-  const ref = { name: organization.name, ownerEmail: organization.owner?.email ?? null };
+  const ref = {
+    name: organization.name,
+    ownerEmail: organization.owner?.email ?? null,
+  };
   const { status, primaryProduct, mrr } = organization.commerce;
   const revenue = moneyList(locale, mrr);
   return (
@@ -192,7 +198,9 @@ function OrganizationRow({ organization }: { organization: CustomerOrganization 
         >
           {status === 'AT_RISK'
             ? primaryProduct
-              ? t('customers.organizations.atRisk', { product: primaryProduct.name })
+              ? t('customers.organizations.atRisk', {
+                  product: primaryProduct.name,
+                })
               : t('customers.organizations.status.AT_RISK')
             : (primaryProduct?.name ?? t('customers.organizations.status.FREE'))}
         </span>

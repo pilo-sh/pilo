@@ -1,8 +1,13 @@
 import type { RouteObject } from 'react-router';
+import { lazyPage } from '@/app/lazy';
 import { ROUTES } from '@/app/routes.constants';
-import { SalesCheckoutsPage } from './SalesCheckoutsPage';
-import { SalesPurchasesPage } from './SalesPurchasesPage';
-import { SalesSubscriptionsPage } from './SalesSubscriptionsPage';
+
+const SalesCheckoutsPage = lazyPage(() => import('./SalesCheckoutsPage'), 'SalesCheckoutsPage');
+const SalesPurchasesPage = lazyPage(() => import('./SalesPurchasesPage'), 'SalesPurchasesPage');
+const SalesSubscriptionsPage = lazyPage(
+  () => import('./SalesSubscriptionsPage'),
+  'SalesSubscriptionsPage',
+);
 
 // The sales pages.
 export const salesRoutes: RouteObject[] = [

@@ -1,11 +1,13 @@
 import type { RouteObject } from 'react-router';
+import { lazyPage } from '@/app/lazy';
 import { ROUTES } from '@/app/routes.constants';
-import { MetersPage } from './MetersPage';
-import { PricingEditorPage } from './PricingEditorPage';
-import { PricingPage } from './PricingPage';
-import { PricingVersionPage } from './PricingVersionPage';
-import { SourcesPage } from './SourcesPage';
-import { UsageSettingsPage } from './UsageSettingsPage';
+
+const MetersPage = lazyPage(() => import('./MetersPage'), 'MetersPage');
+const PricingEditorPage = lazyPage(() => import('./PricingEditorPage'), 'PricingEditorPage');
+const PricingPage = lazyPage(() => import('./PricingPage'), 'PricingPage');
+const PricingVersionPage = lazyPage(() => import('./PricingVersionPage'), 'PricingVersionPage');
+const SourcesPage = lazyPage(() => import('./SourcesPage'), 'SourcesPage');
+const UsageSettingsPage = lazyPage(() => import('./UsageSettingsPage'), 'UsageSettingsPage');
 
 // The usage pages. A meter's or a source's "new" and "edit" addresses open its sheet over the list.
 export const usageRoutes: RouteObject[] = [

@@ -1,9 +1,17 @@
 import type { RouteObject } from 'react-router';
+import { lazyPage } from '@/app/lazy';
 import { ROUTES } from '@/app/routes.constants';
-import { ContactMessagesPage } from './ContactMessagesPage';
-import { ContactSettingsPage } from './ContactSettingsPage';
-import { EarlyAccessRequestsPage } from './EarlyAccessRequestsPage';
-import { EarlyAccessSettingsPage } from './EarlyAccessSettingsPage';
+
+const ContactMessagesPage = lazyPage(() => import('./ContactMessagesPage'), 'ContactMessagesPage');
+const ContactSettingsPage = lazyPage(() => import('./ContactSettingsPage'), 'ContactSettingsPage');
+const EarlyAccessRequestsPage = lazyPage(
+  () => import('./EarlyAccessRequestsPage'),
+  'EarlyAccessRequestsPage',
+);
+const EarlyAccessSettingsPage = lazyPage(
+  () => import('./EarlyAccessSettingsPage'),
+  'EarlyAccessSettingsPage',
+);
 
 // The growth pages: the early-access requests, the contact messages, and the settings of the product's public forms.
 export const growthRoutes: RouteObject[] = [
