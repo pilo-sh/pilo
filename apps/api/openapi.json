@@ -1447,6 +1447,220 @@
         ]
       }
     },
+    "/v1/admin/session/exchange": {
+      "post": {
+        "description": "Pilo cloud only: the token comes from cloud.open_session, is spent at once and expires within a minute (docs/DEPLOY.md → Cloud functions).",
+        "operationId": "AdminSessionController_exchangeSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The one-time sign-in token the cloud operator opened for the person."
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "admin": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin",
+                            "read-only"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "email",
+                        "name",
+                        "role"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "csrfToken": {
+                      "type": "string",
+                      "description": "Sent in the `x-csrf-token` header of every unsafe request of this session."
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "Absolute end of the session."
+                    }
+                  },
+                  "required": [
+                    "admin",
+                    "csrfToken",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in with a one-time token the cloud operator opened",
+        "tags": [
+          "Admin · Console session"
+        ]
+      }
+    },
     "/v1/admin/me": {
       "get": {
         "description": "Always a list of applications, with the role in each: the single default application on a self-hosted instance.",

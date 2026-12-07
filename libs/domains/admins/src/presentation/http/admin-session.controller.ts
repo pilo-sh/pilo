@@ -26,6 +26,7 @@ import { ChangeOwnPassword } from '../../application/change-own-password.js';
 import { CompleteSetup } from '../../application/complete-setup.js';
 import { GetSetupStatus } from '../../application/get-setup-status.js';
 import { ListOwnApplications } from '../../application/list-own-applications.js';
+import { ExchangeSignInToken } from '../../application/exchange-sign-in-token.js';
 import { SignInAdmin } from '../../application/sign-in-admin.js';
 import { SignOutAdmin } from '../../application/sign-out-admin.js';
 import { normalizeAdminEmail } from '../../domain/admin.js';
@@ -42,6 +43,8 @@ import {
   CHANGE_OWN_PASSWORD_OPENAPI,
   changeOwnPasswordSchema,
   COMPLETE_SETUP_OPENAPI,
+  EXCHANGE_SIGN_IN_TOKEN_OPENAPI,
+  exchangeSignInTokenSchema,
   completeSetupSchema,
   SETUP_STATUS_RESPONSE_OPENAPI,
   SIGN_IN_OPENAPI,
@@ -52,6 +55,7 @@ import type {
   AdminSessionResponse,
   ChangeOwnPasswordBody,
   CompleteSetupBody,
+  ExchangeSignInTokenBody,
   SetupStatusResponse,
   SignInBody,
 } from './admins.types.js';
@@ -71,6 +75,7 @@ export class AdminSessionController {
     @Inject(GetSetupStatus) private readonly setupStatus: GetSetupStatus,
     @Inject(CompleteSetup) private readonly completeSetup: CompleteSetup,
     @Inject(SignInAdmin) private readonly signIn: SignInAdmin,
+    @Inject(ExchangeSignInToken) private readonly exchangeToken: ExchangeSignInToken,
     @Inject(SignOutAdmin) private readonly signOut: SignOutAdmin,
     @Inject(ChangeOwnPassword) private readonly changePassword: ChangeOwnPassword,
     @Inject(ListOwnApplications) private readonly ownApplications: ListOwnApplications,
@@ -128,6 +133,37 @@ export class AdminSessionController {
     audit.details({ email: normalizeAdminEmail(body.email) });
     try {
       const opened = await this.signIn.execute({ ...body, clientIp: clientIpOf(request) });
+      audit.event(ADMIN_AUDIT_EVENTS.signedIn);
+      return this.opened(opened, response);
+    } catch (error) {
+      audit.event(ADMIN_AUDIT_EVENTS.signInFailed);
+      throw toAdminsHttpError(error);
+    }
+  }
+
+  @Post('session/exchange')
+  @HttpCode(201)
+  @AdminPublicRoute()
+  @ApiOperation({
+    summary: 'Sign in with a one-time token the cloud operator opened',
+    description:
+      'Pilo cloud only: the token comes from cloud.open_session, is spent at once and expires within a minute (docs/DEPLOY.md → Cloud functions).',
+  })
+  @ApiBody({ schema: EXCHANGE_SIGN_IN_TOKEN_OPENAPI })
+  @ApiResponse({ status: 201, schema: ADMIN_SESSION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 429)
+  async exchangeSession(
+    @Body(new ZodValidationPipe(exchangeSignInTokenSchema)) body: ExchangeSignInTokenBody,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<AdminSessionResponse> {
+    audit.details({ method: 'sign-in-token' });
+    try {
+      const opened = await this.exchangeToken.execute({
+        token: body.token,
+        clientIp: clientIpOf(request),
+      });
       audit.event(ADMIN_AUDIT_EVENTS.signedIn);
       return this.opened(opened, response);
     } catch (error) {

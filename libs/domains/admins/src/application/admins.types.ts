@@ -63,6 +63,17 @@ export interface SecretTokens {
   csrfOf(sessionToken: string): string;
 }
 
+// One-time sign-in tokens opened by the cloud operator (#325).
+export interface AdminSignInTokenStore {
+  // Spends the token: the admin it opened a sign-in for, if it exists and has not expired.
+  consume(tokenHash: string, now: Date): Promise<string | null>;
+}
+
+export interface ExchangeSignInTokenInput {
+  token: string;
+  clientIp: string;
+}
+
 export interface SignInInput {
   email: string;
   password: string;

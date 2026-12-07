@@ -103,6 +103,21 @@ export const adminSessions = pgTable(
   ],
 );
 
+// Digests of the one-time sign-in tokens the cloud operator opens for a person
+// (cloud.open_session, #325): spent by the console's exchange, valid about a minute.
+export const adminSignInTokens = pgTable(
+  'admin_sign_in_tokens',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => admins.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('admin_sign_in_tokens_admin_id_idx').on(table.adminId)],
+);
+
 // Digests of the first-run setup tokens: rows exist only while the instance has no admin.
 export const adminSetupTokens = pgTable('admin_setup_tokens', {
   tokenHash: text('token_hash').primaryKey(),

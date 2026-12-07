@@ -30,6 +30,12 @@ export const signInSchema = z.strictObject({
   password: z.string().min(1).max(ADMIN_PASSWORD_MAX_LENGTH),
 });
 
+export const exchangeSignInTokenSchema = z.strictObject({
+  token: z.string().min(1).max(256).meta({
+    description: 'The one-time sign-in token the cloud operator opened for the person.',
+  }),
+});
+
 export const completeSetupSchema = z.strictObject({
   token: z.string().min(1).max(256).meta({
     description: "The one-time setup token written to the API's logs at start.",
@@ -106,6 +112,7 @@ export const adminSessionResponseSchema = z.object({
 });
 
 export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
+export const EXCHANGE_SIGN_IN_TOKEN_OPENAPI = toOpenApiSchema(exchangeSignInTokenSchema, 'input');
 export const COMPLETE_SETUP_OPENAPI = toOpenApiSchema(completeSetupSchema, 'input');
 export const SETUP_STATUS_RESPONSE_OPENAPI = toOpenApiSchema(setupStatusResponseSchema);
 export const ADMIN_SESSION_RESPONSE_OPENAPI = toOpenApiSchema(adminSessionResponseSchema);
