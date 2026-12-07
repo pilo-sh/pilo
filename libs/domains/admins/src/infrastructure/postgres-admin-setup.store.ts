@@ -2,9 +2,9 @@ import { eq, sql } from 'drizzle-orm';
 import type { Database, DatabaseTransaction } from '@pilo/database';
 import type { AdminSetupStore } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
-import { toAdminRow } from './admin-rows.js';
+import { toAdminRow, toMembershipRow } from './admin-rows.js';
 import { ADMIN_SETUP_LOCK } from './admins.constants.js';
-import { admins, adminSetupTokens } from './admins.schema.js';
+import { adminMemberships, admins, adminSetupTokens } from './admins.schema.js';
 
 // The first run, serialized by an advisory lock: two replicas or two browsers never create two
 // owners, and a token is never issued after the owner exists.
@@ -36,6 +36,8 @@ export class PostgresAdminSetupStore implements AdminSetupStore {
       }
       await tx.delete(adminSetupTokens);
       await tx.insert(admins).values(toAdminRow(owner));
+      // The owner of the current application: the default one on a first run (#326).
+      await tx.insert(adminMemberships).values(toMembershipRow(owner));
       return true;
     });
   }

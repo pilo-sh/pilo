@@ -3,7 +3,13 @@ export const ADMIN_CONSTRAINTS = {
   lowercaseEmailCheck: 'admins_email_lowercase_check',
   roleCheck: 'admins_role_check',
   uniqueSessionToken: 'admin_sessions_token_hash_unique',
+  membershipPrimaryKey: 'admin_memberships_pk',
+  membershipAdminIndex: 'admin_memberships_admin_id_idx',
+  membershipRoleCheck: 'admin_memberships_role_check',
 } as const;
+
+// The transaction setting naming the person whose own memberships are read, across applications.
+export const CURRENT_ADMIN_SETTING = 'app.admin_id';
 
 // Serializes the first run across API replicas: issuing a setup token and creating the owner
 // never interleave (PostgreSQL advisory lock, held by the transaction).

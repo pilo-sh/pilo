@@ -25,16 +25,19 @@ import type { AuthenticatedAdmin, OpenedAdminSession } from '../../application/a
 import { ChangeOwnPassword } from '../../application/change-own-password.js';
 import { CompleteSetup } from '../../application/complete-setup.js';
 import { GetSetupStatus } from '../../application/get-setup-status.js';
+import { ListOwnApplications } from '../../application/list-own-applications.js';
 import { SignInAdmin } from '../../application/sign-in-admin.js';
 import { SignOutAdmin } from '../../application/sign-out-admin.js';
 import { normalizeAdminEmail } from '../../domain/admin.js';
 import { ADMIN_AUDIT_EVENTS } from './admins.constants.js';
 import {
+  toAdminMeResponse,
   toAdminSessionResponse,
   toAdminsHttpError,
   toAuthenticatedAdmin,
 } from './admins.mapper.js';
 import {
+  ADMIN_ME_RESPONSE_OPENAPI,
   ADMIN_SESSION_RESPONSE_OPENAPI,
   CHANGE_OWN_PASSWORD_OPENAPI,
   changeOwnPasswordSchema,
@@ -45,6 +48,7 @@ import {
   signInSchema,
 } from './admins.schemas.js';
 import type {
+  AdminMeResponse,
   AdminSessionResponse,
   ChangeOwnPasswordBody,
   CompleteSetupBody,
@@ -69,6 +73,7 @@ export class AdminSessionController {
     @Inject(SignInAdmin) private readonly signIn: SignInAdmin,
     @Inject(SignOutAdmin) private readonly signOut: SignOutAdmin,
     @Inject(ChangeOwnPassword) private readonly changePassword: ChangeOwnPassword,
+    @Inject(ListOwnApplications) private readonly ownApplications: ListOwnApplications,
   ) {}
 
   @Get('setup')
@@ -138,6 +143,20 @@ export class AdminSessionController {
   @ApiErrorResponses(401)
   getSession(@Res({ passthrough: true }) response: Response): AdminSessionResponse {
     return toAdminSessionResponse(response.locals[ADMIN_ACCOUNT_LOCAL] as AuthenticatedAdmin);
+  }
+
+  @Get('me')
+  @AdminSessionRoute()
+  @ApiOperation({
+    summary: 'The signed-in person and the applications they administer',
+    description:
+      'Always a list of applications, with the role in each: the single default application on a self-hosted instance.',
+  })
+  @ApiResponse({ status: 200, schema: ADMIN_ME_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401)
+  async getMe(@Res({ passthrough: true }) response: Response): Promise<AdminMeResponse> {
+    const admin = response.locals[ADMIN_ACCOUNT_LOCAL] as AuthenticatedAdmin;
+    return toAdminMeResponse(admin, await this.ownApplications.execute(admin.id));
   }
 
   @Delete('session')

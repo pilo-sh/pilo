@@ -3,6 +3,7 @@ import { DATABASE, type Database } from '@pilo/database';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import {
   ADMIN_REPOSITORY,
+  ADMIN_APPLICATION_DIRECTORY,
   ADMIN_ROSTER,
   ADMIN_SESSION_REPOSITORY,
   ADMIN_SETUP_STORE,
@@ -10,6 +11,7 @@ import {
   SECRET_TOKENS,
 } from './application/admins.constants.js';
 import type {
+  AdminApplicationDirectory,
   AdminRepository,
   AdminRoster,
   AdminSessionRepository,
@@ -36,6 +38,8 @@ import { RandomSecretTokens } from './infrastructure/random-secret-tokens.js';
 import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.js';
 import { AdminSessionController } from './presentation/http/admin-session.controller.js';
 import { AdminsAdminController } from './presentation/http/admins-admin.controller.js';
+import { ListOwnApplications } from './application/list-own-applications.js';
+import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-admin-application.directory.js';
 
 // Use cases stay framework-free: they are wired here with factories.
 @Module({
@@ -60,6 +64,16 @@ import { AdminsAdminController } from './presentation/http/admins-admin.controll
       provide: ADMIN_ROSTER,
       useFactory: (db: Database) => new PostgresAdminRoster(db),
       inject: [DATABASE],
+    },
+    {
+      provide: ADMIN_APPLICATION_DIRECTORY,
+      useFactory: (db: Database) => new PostgresAdminApplicationDirectory(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: ListOwnApplications,
+      useFactory: (directory: AdminApplicationDirectory) => new ListOwnApplications(directory),
+      inject: [ADMIN_APPLICATION_DIRECTORY],
     },
     { provide: PASSWORD_HASHER, useClass: ScryptPasswordHasher },
     {

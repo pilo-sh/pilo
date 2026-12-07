@@ -110,3 +110,18 @@ export interface ChangeOwnPasswordInput {
   currentPassword: string;
   newPassword: string;
 }
+
+// An application the person administers, with their role in it (#326).
+export interface AdminApplication {
+  id: string;
+  slug: string;
+  name: string;
+  role: AdminRole;
+  // The instance's default application: the only one of a self-hosted instance.
+  isDefault: boolean;
+}
+
+// The applications of one person, whatever the request's application.
+export interface AdminApplicationDirectory {
+  listFor(adminId: string): Promise<AdminApplication[]>;
+}

@@ -146,6 +146,22 @@ describe('console sessions (ADR-015 § 4)', () => {
       admin: { email: 'owner@example.test', name: 'Ada Owner', role: 'owner' },
       csrfToken: owner.csrfToken,
     });
+    // The person and their applications (#326): always a list, the default one here.
+    const me = await http().get('/v1/admin/me').set(onConsole(owner)).expect(200);
+    expect(me.body).toEqual({
+      id: expect.any(String),
+      email: 'owner@example.test',
+      name: 'Ada Owner',
+      applications: [
+        {
+          id: 'app_00000000000000000000000000',
+          slug: 'default',
+          name: expect.any(String),
+          role: 'owner',
+          default: true,
+        },
+      ],
+    });
     await http().get('/v1/admin/organizations/settings').set(onConsole(owner)).expect(200);
 
     const withoutCsrf = await http()
