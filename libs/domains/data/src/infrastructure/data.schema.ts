@@ -59,7 +59,7 @@ const sameApplication = (column: AnyPgColumn) => sql`${column} = current_applica
 export const appCollections = pgTable(
   'app_collections',
   {
-    key: text('key').primaryKey(),
+    key: text('key').notNull(),
     applicationId: applicationId(),
     owner: text('owner').$type<OwnerKind>().notNull(),
     onePerOwner: boolean('one_per_owner').notNull(),
@@ -72,6 +72,8 @@ export const appCollections = pgTable(
     ...timestamps,
   },
   (table) => [
+    // A collection's key names it within its application (#324).
+    primaryKey({ name: 'app_collections_pk', columns: [table.applicationId, table.key] }),
     check(DATA_CONSTRAINTS.collectionOwnerCheck, sql`${table.owner} in (${inList(OWNER_KINDS)})`),
     check(
       DATA_CONSTRAINTS.collectionPolicyCheck,
@@ -98,9 +100,7 @@ export const appRecords = pgTable(
   {
     id: text('id').primaryKey(),
     applicationId: applicationId(),
-    collection: text('collection')
-      .notNull()
-      .references(() => appCollections.key),
+    collection: text('collection').notNull(),
     organizationId: text('organization_id'),
     projectId: text('project_id'),
     ownerSlot: text('owner_slot'),
@@ -113,8 +113,22 @@ export const appRecords = pgTable(
     ...timestamps,
   },
   (table) => [
-    unique(DATA_CONSTRAINTS.recordIdCollectionUnique).on(table.id, table.collection),
-    unique(DATA_CONSTRAINTS.recordOwnerSlotUnique).on(table.collection, table.ownerSlot),
+    // A record belongs to a collection of its own application (#324).
+    foreignKey({
+      name: 'app_records_collection_fk',
+      columns: [table.applicationId, table.collection],
+      foreignColumns: [appCollections.applicationId, appCollections.key],
+    }),
+    unique(DATA_CONSTRAINTS.recordIdCollectionUnique).on(
+      table.id,
+      table.collection,
+      table.applicationId,
+    ),
+    unique(DATA_CONSTRAINTS.recordOwnerSlotUnique).on(
+      table.applicationId,
+      table.collection,
+      table.ownerSlot,
+    ),
     index(DATA_CONSTRAINTS.recordOrganizationIndex).on(table.collection, table.organizationId),
     index(DATA_CONSTRAINTS.recordProjectIndex).on(table.collection, table.projectId),
     check(
@@ -139,14 +153,16 @@ export const appRecords = pgTable(
   ],
 );
 
-// One row per unique or indexed field a record holds, `unique` copied from the definition, with
-// no tenant column: row level security follows its record. The
+// One row per unique or indexed field a record holds, `unique` copied from the definition. Row
+// level security follows its record. Its application is its record's, held by the foreign key so
+// that it can never disagree, and only there to keep unique values per application (#324). The
 // partial unique index only sees unique rows: an indexed field never becomes unique by accident,
 // and of two concurrent writes of one unique value exactly one commits (ADR-014 § 2).
 export const appRecordKeys = pgTable(
   'app_record_keys',
   {
     recordId: text('record_id').notNull(),
+    applicationId: applicationId(),
     collection: text('collection').notNull(),
     field: text('field').notNull(),
     value: text('value').notNull(),
@@ -154,16 +170,21 @@ export const appRecordKeys = pgTable(
   },
   (table) => [
     primaryKey({ name: DATA_CONSTRAINTS.keyPrimaryKey, columns: [table.recordId, table.field] }),
-    // A key row belongs to a record of the same collection, and goes with it.
+    // A key row belongs to a record of the same collection and application, and goes with it.
     foreignKey({
       name: DATA_CONSTRAINTS.keyRecordForeignKey,
-      columns: [table.recordId, table.collection],
-      foreignColumns: [appRecords.id, appRecords.collection],
+      columns: [table.recordId, table.collection, table.applicationId],
+      foreignColumns: [appRecords.id, appRecords.collection, appRecords.applicationId],
     }).onDelete('cascade'),
     uniqueIndex(DATA_CONSTRAINTS.keyUniqueValue)
-      .on(table.collection, table.field, table.value)
+      .on(table.applicationId, table.collection, table.field, table.value)
       .where(sql`${table.unique}`),
-    index(DATA_CONSTRAINTS.keyLookupIndex).on(table.collection, table.field, table.value),
+    index(DATA_CONSTRAINTS.keyLookupIndex).on(
+      table.applicationId,
+      table.collection,
+      table.field,
+      table.value,
+    ),
     check(
       DATA_CONSTRAINTS.keyValueBytesCheck,
       sql`octet_length(${table.value}) <= ${sql.raw(String(INDEXED_VALUE_MAX_BYTES))}`,
@@ -173,6 +194,13 @@ export const appRecordKeys = pgTable(
     pgPolicy(DATA_POLICIES.keys, {
       for: 'all',
       using: sql`exists (select 1 from ${appRecords} where ${appRecords.id} = ${table.recordId})`,
+    }),
+    // Narrows the policy above to the current application (#324).
+    pgPolicy('app_record_keys_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );
