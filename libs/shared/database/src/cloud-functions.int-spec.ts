@@ -120,6 +120,11 @@ describe('cloud functions', () => {
     expect(await roles(id)).toHaveLength(5);
     await expect(createApplication('acme')).rejects.toMatchObject({ code: '23505' });
     await expect(createApplication('Not A Slug')).rejects.toMatchObject({ code: '22023' });
+    // The console's own words: its pages would be hidden behind the application.
+    for (const reserved of ['settings', 'sign-in', 'products']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(createApplication(reserved)).rejects.toMatchObject({ code: '22023' });
+    }
   });
 
   it('makes a person an admin of several applications, without a password', async () => {
