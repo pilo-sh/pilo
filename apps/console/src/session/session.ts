@@ -16,6 +16,7 @@ import {
   ME_QUERY_KEY,
   SESSION_QUERY_KEY,
   SETUP_QUERY_KEY,
+  SIGNED_OUT_PARAM,
   SIGN_IN_TOKEN_PARAM,
 } from './session.constants';
 import type {
@@ -45,8 +46,12 @@ function forgetOtherQueries(): void {
   queryClient.getMutationCache().clear();
 }
 
+// Whether the person signed out here, as opposed to a session that expired or never was.
+let signedOutHere = false;
+
 function remember(session: ConsoleSession | null): ConsoleSession | null {
   setCsrfToken(session?.csrfToken);
+  if (session) signedOutHere = false;
   if (session === null) {
     entered = undefined;
     setApplication(undefined);
@@ -70,6 +75,15 @@ export function takeSignInToken(): void {
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   signInToken = token || undefined;
   signInLinkFailed = !token;
+}
+
+// Where a visitor without a session signs in elsewhere: after a sign-out here, marked so that
+// Pilo Cloud signs them out too.
+export function signInElsewhere(signInUrl: string): string {
+  if (!signedOutHere) return signInUrl;
+  const url = new URL(signInUrl);
+  url.searchParams.set(SIGNED_OUT_PARAM, '1');
+  return url.toString();
 }
 
 export function signInLinkExpired(): boolean {
@@ -209,6 +223,7 @@ export async function signOut(): Promise<void> {
   try {
     await api('DELETE', SESSION_API);
   } finally {
+    signedOutHere = true;
     window.history.replaceState(null, '', `${consoleBasename()}${ROUTES.signIn}`);
     forgetOtherQueries();
     remember(null);

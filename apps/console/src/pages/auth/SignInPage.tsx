@@ -12,7 +12,13 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { PageFallback } from '@/components/patterns/PageFallback';
-import { signInLinkExpired, useConsoleSignIn, useSession, useSignIn } from '@/session/session';
+import {
+  signInElsewhere,
+  signInLinkExpired,
+  useConsoleSignIn,
+  useSession,
+  useSignIn,
+} from '@/session/session';
 import { AuthLayout } from './AuthLayout';
 import { useCountdown } from './useCountdown';
 
@@ -36,7 +42,7 @@ export function SignInPage({ operator = false }: { operator?: boolean }) {
   // with a way back, since going on at once could loop.
   const leave = Boolean(signInUrl) && session.data === null && !signInLinkExpired();
   useEffect(() => {
-    if (leave && signInUrl) window.location.replace(signInUrl);
+    if (leave && signInUrl) window.location.replace(signInElsewhere(signInUrl));
   }, [leave, signInUrl]);
 
   if (session.data) return <Navigate to={routePath('overview')} replace />;
