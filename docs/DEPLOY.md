@@ -258,7 +258,8 @@ GRANT EXECUTE ON FUNCTION
   cloud.create_admin(text, text, text, text, text),
   cloud.set_admin_role(text, text, text),
   cloud.remove_admin(text, text),
-  cloud.open_session(text)
+  cloud.open_session(text),
+  cloud.list_applications(text)
 TO <operator role>;
 ```
 
@@ -271,6 +272,7 @@ That role reaches no table: the functions run as their owner (`SECURITY DEFINER`
 | `set_admin_role(application_id, external_id, role)` | their role there (`owner`, `admin`, `read-only`) | `P0002` not an admin there, `23514` the application's last owner |
 | `remove_admin(application_id, external_id)` | takes them out of the application; a person left without any application is removed, with their sessions | `P0002`, `23514` |
 | `open_session(external_id)` → token | a one-time sign-in token for the person, valid one minute and stored as its digest only. The operator hands it to the console, which exchanges it for the person's session (`POST /v1/admin/session/exchange`); never log it | `P0002` the person administers no application |
+| `list_applications(external_id)` → rows `(id, slug, name, role, created_at)` | the applications the person administers, with their role in each; none for an unknown person. Read only, not audited | `22023` invalid external id |
 
 Admins created this way never sign in with a password. They do not count as the instance's admins at first run: the setup token is still issued until an admin with a password exists. The functions' signatures and behaviour follow the migrations' backward-compatibility rule.
 
