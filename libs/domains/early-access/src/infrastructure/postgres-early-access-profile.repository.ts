@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { EarlyAccessProfileRepository } from '../application/early-access.types.js';
@@ -20,7 +21,7 @@ export class PostgresEarlyAccessProfileRepository implements EarlyAccessProfileR
       .select()
       .from(earlyAccessProfiles)
       .orderBy(asc(earlyAccessProfiles.code));
-    return rows.map((row) => EarlyAccessProfile.restore(row));
+    return rows.map((row) => EarlyAccessProfile.restore(withoutApplication(row)));
   }
 
   async insert(profile: EarlyAccessProfile): Promise<boolean> {

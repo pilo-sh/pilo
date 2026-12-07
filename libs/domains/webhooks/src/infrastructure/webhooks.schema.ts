@@ -24,12 +24,20 @@ import type {
 } from '../domain/webhooks.types.js';
 import { WEBHOOKS_CONSTRAINTS, WEBHOOK_SETTINGS_ROW_ID } from './webhooks.constants.js';
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 // The endpoints the admin registers (ADR-018): instance configuration, not tenant data. The signing
 // secret is encrypted by the application layer before it reaches this table.
 export const webhookEndpoints = pgTable(
   'webhook_endpoints',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     url: text('url').notNull(),
     description: text('description'),
     eventTypes: text('event_types').array().$type<WebhookEventType[]>().notNull(),
@@ -53,6 +61,7 @@ export const webhookSettings = pgTable(
   'webhook_settings',
   {
     id: smallint('id').primaryKey().default(WEBHOOK_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     allowPrivateAddresses: boolean('allow_private_addresses').notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
@@ -73,6 +82,7 @@ export const webhookEvents = pgTable(
   'webhook_events',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     type: text('type').$type<WebhookEventType>().notNull(),
     data: jsonb('data').$type<Record<string, unknown>>().notNull(),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
@@ -95,6 +105,7 @@ export const webhookDeliveries = pgTable(
   'webhook_deliveries',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     eventId: text('event_id')
       .notNull()
       .references(() => webhookEvents.id, { onDelete: 'cascade' }),
@@ -125,6 +136,7 @@ export const webhookDeliveryAttempts = pgTable(
   'webhook_delivery_attempts',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     deliveryId: text('delivery_id')
       .notNull()
       .references(() => webhookDeliveries.id, { onDelete: 'cascade' }),

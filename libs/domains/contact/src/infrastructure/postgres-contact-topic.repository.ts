@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { ContactTopicRepository } from '../application/contact.types.js';
@@ -17,7 +18,7 @@ export class PostgresContactTopicRepository implements ContactTopicRepository {
 
   async list(): Promise<ContactTopic[]> {
     const rows = await this.db.select().from(contactTopics).orderBy(asc(contactTopics.code));
-    return rows.map((row) => ContactTopic.restore(row));
+    return rows.map((row) => ContactTopic.restore(withoutApplication(row)));
   }
 
   async insert(topic: ContactTopic): Promise<boolean> {

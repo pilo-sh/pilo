@@ -1,0 +1,21 @@
+ALTER TABLE "contact_messages" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "contact_settings" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "contact_topics" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "app_collections" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "app_records" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "early_access_profiles" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "early_access_requests" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "early_access_settings" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "email_settings" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "email_templates" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_access_requests" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_invitations" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_members" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_pins" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_settings" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "projects" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "webhook_deliveries" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "webhook_delivery_attempts" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "webhook_endpoints" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "webhook_events" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;--> statement-breakpoint
+ALTER TABLE "webhook_settings" ADD COLUMN "application_id" text DEFAULT current_application_id() NOT NULL;

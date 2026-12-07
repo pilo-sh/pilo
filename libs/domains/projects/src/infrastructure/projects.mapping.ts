@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { ProjectAccessRequest } from '../domain/project-access-request.js';
 import { ProjectInvitation } from '../domain/project-invitation.js';
 import { ProjectMember } from '../domain/project-member.js';
@@ -15,17 +16,26 @@ import type {
 } from './projects.types.js';
 
 export function toProject(row: ProjectRow): Project {
-  return Project.restore({ ...row, visibility: row.visibility as ProjectVisibility });
+  return Project.restore({
+    ...withoutApplication(row),
+    visibility: row.visibility as ProjectVisibility,
+  });
 }
 
 export function toProjectMember(row: ProjectMemberRow): ProjectMember {
-  return ProjectMember.restore(row);
+  return ProjectMember.restore(withoutApplication(row));
 }
 
 export function toProjectInvitation(row: ProjectInvitationRow): ProjectInvitation {
-  return ProjectInvitation.restore({ ...row, status: row.status as StoredInvitationStatus });
+  return ProjectInvitation.restore({
+    ...withoutApplication(row),
+    status: row.status as StoredInvitationStatus,
+  });
 }
 
 export function toProjectAccessRequest(row: ProjectAccessRequestRow): ProjectAccessRequest {
-  return ProjectAccessRequest.restore({ ...row, status: row.status as AccessRequestStatus });
+  return ProjectAccessRequest.restore({
+    ...withoutApplication(row),
+    status: row.status as AccessRequestStatus,
+  });
 }

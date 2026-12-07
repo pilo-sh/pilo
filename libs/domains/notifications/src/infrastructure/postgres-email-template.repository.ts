@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { EmailTemplateRepository } from '../application/notifications.types.js';
@@ -8,7 +9,7 @@ import { emailTemplates } from './notifications.schema.js';
 import type { EmailTemplateRow } from './notifications.types.js';
 
 function toDomain(row: EmailTemplateRow): EmailTemplate {
-  return EmailTemplate.restore({ ...row, type: assertEmailType(row.type) });
+  return EmailTemplate.restore({ ...withoutApplication(row), type: assertEmailType(row.type) });
 }
 
 export class PostgresEmailTemplateRepository implements EmailTemplateRepository {
