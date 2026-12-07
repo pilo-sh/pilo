@@ -13,6 +13,11 @@ export const PG_UNIQUE_VIOLATION = '23505';
 export const MIGRATIONS_FOLDER = fileURLToPath(new URL('../migrations', import.meta.url));
 export const PG_FOREIGN_KEY_VIOLATION = '23503';
 
+// The default application (#324): every self-hosted instance has it, and only it. Its id is fixed
+// so that migrations can attach existing rows to it.
+export const DEFAULT_APPLICATION_ID = 'app_00000000000000000000000000';
+export const DEFAULT_APPLICATION_SLUG = 'default';
+
 // Session settings read by the row level security policies of tenant-owned tables.
 export const TENANT_SETTINGS = {
   organizationId: 'app.organization_id',
