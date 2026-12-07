@@ -10,7 +10,8 @@ import { overviewRoutes } from '@/pages/overview/overview.routes';
 import { salesRoutes } from '@/pages/sales/sales.routes';
 import { settingsRoutes } from '@/pages/settings/settings.routes';
 import { usageRoutes } from '@/pages/usage/usage.routes';
-import { ROUTES, CONSOLE_BASENAME } from './routes.constants';
+import { ROUTES } from './routes.constants';
+import { consoleBasename } from './routes';
 
 // The console's pages: the two without a session, then every page under the signed-in shell.
 // Each section declares its own routes (pages/<section>/<section>.routes.tsx).
@@ -32,5 +33,5 @@ export const router = createBrowserRouter(
       ],
     },
   ],
-  { basename: CONSOLE_BASENAME },
+  { basename: consoleBasename() },
 );
