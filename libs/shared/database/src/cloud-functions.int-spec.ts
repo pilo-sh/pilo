@@ -17,6 +17,7 @@ describe('cloud functions', () => {
     'set_admin_role(text, text, text)',
     'remove_admin(text, text)',
     'open_session(text)',
+    'list_applications(text)',
   ];
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   let database: Pool;
@@ -215,6 +216,29 @@ describe('cloud functions', () => {
     await expect(
       call('select cloud.open_session($1) as token', ['nobody-here']),
     ).rejects.toMatchObject({ code: 'P0002' });
+  });
+
+  it("lists a person's applications with their role in each, and nobody else's (#370)", async () => {
+    const alpha = await createApplication('listed-alpha');
+    const beta = await createApplication('listed-beta');
+    await createAdmin(alpha, 'lister');
+    await createAdmin(beta, 'lister', 'read-only');
+    await createAdmin(beta, 'other-lister');
+    const listed = await cloud(
+      async (client) =>
+        (await client.query('select id, slug, role from cloud.list_applications($1)', ['lister']))
+          .rows,
+    );
+    expect(listed).toEqual([
+      { id: alpha, slug: 'listed-alpha', role: 'owner' },
+      { id: beta, slug: 'listed-beta', role: 'read-only' },
+    ]);
+    expect(
+      await cloud(
+        async (client) =>
+          (await client.query('select id from cloud.list_applications($1)', ['nobody-known'])).rows,
+      ),
+    ).toEqual([]);
   });
 
   it("leaves the caller's application setting as it found it", async () => {
