@@ -3,6 +3,9 @@
 export const ROUTES = {
   overview: '/',
   signIn: '/sign-in',
+  // The operator's password sign-in when the console signs its admins in elsewhere (Pilo Cloud):
+  // customers never see it. Under /sign-in, a slug no application can take.
+  signInOperator: '/sign-in/operator',
   setup: '/setup',
   admins: '/admins',
   adminNew: '/admins/new',

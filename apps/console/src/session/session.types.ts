@@ -23,6 +23,14 @@ export interface AdminMe {
   email: string;
   name: string;
   applications: AdminApplication[];
+  // False for someone who signs in elsewhere (Pilo Cloud) and has no password here.
+  passwordSignIn: boolean;
+}
+
+// GET /v1/admin/console: where a visitor without a session signs in. Null: this console's own
+// sign-in page (self-hosted).
+export interface ConsoleSignIn {
+  signInUrl: string | null;
 }
 
 export interface SetupInput {

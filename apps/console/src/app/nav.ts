@@ -1,5 +1,6 @@
+import { usePasswordSignIn } from '@/session/session';
 import { MAIN_NAV, SETTINGS_NAV } from './nav.constants';
-import type { NavTrail } from './nav.types';
+import type { NavGroup, NavTrail } from './nav.types';
 import { ROUTES } from './routes.constants';
 import type { RouteName } from './routes.types';
 
@@ -31,4 +32,14 @@ export function navTrail(pathname: string): NavTrail {
     if (entry.route && matches(pathname, entry.route)) return { page: `nav.entries.${entry.id}` };
   }
   return {};
+}
+
+// The settings menu the signed-in person sees: without a password here (Pilo Cloud signs them
+// in), no page to change it.
+export function useSettingsNav(): readonly NavGroup[] {
+  const password = usePasswordSignIn();
+  return SETTINGS_NAV.map((group): NavGroup => ({
+    id: group.id,
+    items: group.items.filter((item) => password || item.route !== 'accountPassword'),
+  })).filter((group) => group.items.length > 0);
 }

@@ -20,7 +20,8 @@ import { Building2, Package, Search, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { MAIN_NAV, SETTINGS_NAV } from '@/app/nav.constants';
+import { useSettingsNav } from '@/app/nav';
+import { MAIN_NAV } from '@/app/nav.constants';
 import { routePath } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';
 import type { RouteName } from '@/app/routes.types';
@@ -36,6 +37,7 @@ import type { SearchPageGroup } from './shell.types';
 // Ctrl+K. It finds the console's pages (typing a section's name finds its pages too) and, from
 // two characters, the application's accounts, organizations and products.
 export function SearchPalette() {
+  const settingsNav = useSettingsNav();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -91,7 +93,7 @@ export function SearchPalette() {
         })),
       };
     }),
-    ...SETTINGS_NAV.map((group) => {
+    ...settingsNav.map((group) => {
       const section = `${settings} · ${t(`nav.groups.${group.id}`)}`;
       return {
         heading: section,
