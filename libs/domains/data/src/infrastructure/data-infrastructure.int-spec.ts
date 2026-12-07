@@ -309,13 +309,20 @@ describe('application data persistence (ADR-014 § 2)', () => {
          order by column_name`,
       );
       expect(rows.map(({ column_name }: { column_name: string }) => column_name)).toEqual([
+        'application_id',
         'collection',
         'field',
         'record_id',
         'unique',
         'value',
       ]);
-      // There is no tenant to copy, hence none to get wrong: the record's tenant decides.
+      // Their application is their record's, held by the foreign key (#324): it cannot disagree.
+      await expect(
+        admin.pool.query(
+          `update app_record_keys set application_id = 'app_70000000000000000000000000' where record_id = 'rec_a'`,
+        ),
+      ).rejects.toMatchObject({ code: '23503' });
+      // There is no organization to copy, hence none to get wrong: the record's tenant decides.
       await admin.pool.query(`update app_records set organization_id = 'org_c' where id = 'rec_a'`);
       expect(await visible(`select set_config('app.organization_id', 'org_a', true)`)).toEqual({
         records: [],

@@ -57,12 +57,14 @@ app_record_keys        collection, field, value, unique, record_id   ← unique 
                                                                         row level security follows the record)
 ```
 
+Each table also carries its application (#324): a collection's key names it within its application, a record belongs to a collection of its own application, and a key row holds its record's application through the foreign key to that record, so it can never disagree with it. Every uniqueness below is therefore per application as well.
+
 Static constraints, created once by a migration, enforce the definitions' uniqueness for every collection, without a per-collection index:
 
 ```text
-app_record_keys   UNIQUE (collection, field, value) WHERE unique       one record per unique value
-                  INDEX  (collection, field, value)                    lookups, unique or indexed
-app_records       UNIQUE (collection, owner_slot)                      onePerOwner
+app_record_keys   UNIQUE (application_id, collection, field, value) WHERE unique   one record per unique value
+                  INDEX  (application_id, collection, field, value)                lookups, unique or indexed
+app_records       UNIQUE (application_id, collection, owner_slot)                  onePerOwner
 ```
 
 - An organization record carries its organization; a project record carries its project **and that project's organization**, read when the record is created (a project never changes organization). An instance record carries neither.
