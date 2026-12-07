@@ -4,6 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_APPLICATION_ID } from './database.constants.js';
 import { runMigrations } from './migrations.js';
 
+// A person signing up as Ada, under one id.
+const signUp = (id: string) =>
+  `insert into auth_users (id, email, email_verified, first_name, locale, access, created_at, updated_at) values ('${id}', 'ada@example.com', true, 'Ada', 'en', 'granted', now(), now())`;
+
 // Row level security between applications (#324), on a database of its own.
 describe('application isolation', () => {
   const NAME = 'application_isolation';
@@ -21,6 +25,13 @@ describe('application isolation', () => {
     url.pathname = `/${NAME}`;
     await runMigrations({ url: url.toString(), poolMax: 1 });
     owner = new Pool({ connectionString: url.toString(), max: 1 });
+    // Dropping the database with (force) at the end may still find a connection of this pool
+    // closing: the server then terminates it (57P01), which is expected and nothing else is.
+    owner.on('error', (error: Error & { code?: string }) => {
+      if (error.code !== '57P01') {
+        throw error;
+      }
+    });
     await owner.query(`
       do $$ begin
         if not exists (select from pg_roles where rolname = '${APP_ROLE}') then
@@ -120,6 +131,20 @@ describe('application isolation', () => {
         `select set_config('app.organization_id', 'org_default', true)`,
       ),
     ).toEqual([]);
+  });
+
+  it('keeps what an application chooses unique within it only', async () => {
+    await asApplication(undefined, async (query) => {
+      await query(signUp('usr_1'));
+      // The same address in another application: another person.
+      await query(`select set_config('app.application_id', '${OTHER}', true)`);
+      await query(signUp('usr_2'));
+      // Twice in one application: refused, under the constraint the code recognizes.
+      await expect(query(signUp('usr_3'))).rejects.toMatchObject({
+        code: '23505',
+        constraint: 'auth_users_email_unique',
+      });
+    });
   });
 
   it('refuses to write a row into another application, and writes new rows into the current one', async () => {

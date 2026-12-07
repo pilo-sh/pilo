@@ -84,7 +84,7 @@ export const catalogProductGroups = pgTable(
     ...timestamps,
   },
   (table) => [
-    unique(CATALOG_CONSTRAINTS.uniqueGroupKey).on(table.key),
+    unique(CATALOG_CONSTRAINTS.uniqueGroupKey).on(table.applicationId, table.key),
     check(
       CATALOG_CONSTRAINTS.groupSelectionCheck,
       sql`${table.selection} in (${inList(GROUP_SELECTIONS)})`,
@@ -111,7 +111,7 @@ export const catalogMarkets = pgTable(
     ...timestamps,
   },
   (table) => [
-    unique(CATALOG_CONSTRAINTS.uniqueMarketKey).on(table.key),
+    unique(CATALOG_CONSTRAINTS.uniqueMarketKey).on(table.applicationId, table.key),
     // The rows of the current application only (#324).
     pgPolicy('catalog_markets_application', {
       for: 'all',
@@ -137,7 +137,7 @@ export const catalogProducts = pgTable(
     ...timestamps,
   },
   (table) => [
-    unique(CATALOG_CONSTRAINTS.uniqueProductKey).on(table.key),
+    unique(CATALOG_CONSTRAINTS.uniqueProductKey).on(table.applicationId, table.key),
     check(CATALOG_CONSTRAINTS.productKindCheck, sql`${table.kind} in (${inList(PRODUCT_KINDS)})`),
     check(
       CATALOG_CONSTRAINTS.productVisibilityCheck,
@@ -309,7 +309,10 @@ export const subscriptions = pgTable(
     ...timestamps,
   },
   (table) => [
-    unique(CATALOG_CONSTRAINTS.uniqueSubscriptionReference).on(table.reference),
+    unique(CATALOG_CONSTRAINTS.uniqueSubscriptionReference).on(
+      table.applicationId,
+      table.reference,
+    ),
     foreignKey({
       name: CATALOG_CONSTRAINTS.subscriptionProductForeignKey,
       columns: [table.productId],
@@ -385,7 +388,7 @@ export const purchases = pgTable(
     ),
     index(CATALOG_CONSTRAINTS.purchaseOrganizationIndex).on(table.organizationId),
     index(CATALOG_CONSTRAINTS.purchaseRevisionIndex).on(table.revisionId),
-    unique(CATALOG_CONSTRAINTS.uniquePurchaseReference).on(table.reference),
+    unique(CATALOG_CONSTRAINTS.uniquePurchaseReference).on(table.applicationId, table.reference),
     pgPolicy(CATALOG_POLICIES.purchases, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
@@ -420,7 +423,7 @@ export const catalogAllocations = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    unique(CATALOG_CONSTRAINTS.uniqueAllocationKey).on(table.idempotencyKey),
+    unique(CATALOG_CONSTRAINTS.uniqueAllocationKey).on(table.applicationId, table.idempotencyKey),
     index(CATALOG_CONSTRAINTS.allocationOrganizationIndex).on(table.organizationId),
     pgPolicy(CATALOG_POLICIES.allocations, {
       for: 'all',

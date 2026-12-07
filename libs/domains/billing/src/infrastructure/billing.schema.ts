@@ -82,11 +82,11 @@ export const billingProviderConfigurations = pgTable(
     deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),
     retiredAt: timestamp('retired_at', { withTimezone: true }),
   },
-  // One active configuration at most, whatever the application does.
+  // One active configuration at most per application, whatever it does (#324).
   (table) => [
-    unique(BILLING_CONSTRAINTS.uniqueConfigurationKey).on(table.key),
+    unique(BILLING_CONSTRAINTS.uniqueConfigurationKey).on(table.applicationId, table.key),
     uniqueIndex(BILLING_CONSTRAINTS.oneActiveConfiguration)
-      .on(table.active)
+      .on(table.applicationId, table.active)
       .where(sql`${table.active}`),
     // Secrets exist exactly until retirement, and only a disconnected configuration retires.
     check(
@@ -215,7 +215,7 @@ export const billingPromotionCodes = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    unique(BILLING_CONSTRAINTS.uniquePromotionCode).on(table.codeKey),
+    unique(BILLING_CONSTRAINTS.uniquePromotionCode).on(table.applicationId, table.codeKey),
     index(BILLING_CONSTRAINTS.promotionCodeDiscountIndex).on(table.discountId),
     // The rows of the current application only (#324).
     pgPolicy('billing_promotion_codes_application', {

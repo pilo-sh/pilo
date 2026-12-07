@@ -200,7 +200,11 @@ export const usageEvents = pgTable(
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    unique(USAGE_CONSTRAINTS.uniqueEventSource).on(table.source, table.externalId),
+    unique(USAGE_CONSTRAINTS.uniqueEventSource).on(
+      table.applicationId,
+      table.source,
+      table.externalId,
+    ),
     index(USAGE_CONSTRAINTS.eventOrganizationIndex).on(table.organizationId, table.occurredAt),
     tenantPolicy(USAGE_POLICIES.events, table.organizationId),
     // Narrows the policies above to the current application (#324).
@@ -313,7 +317,11 @@ export const creditReservations = pgTable(
     closedAt: timestamp('closed_at', { withTimezone: true }),
   },
   (table) => [
-    unique(USAGE_CONSTRAINTS.uniqueReservationKey).on(table.sourceKey, table.idempotencyKey),
+    unique(USAGE_CONSTRAINTS.uniqueReservationKey).on(
+      table.applicationId,
+      table.sourceKey,
+      table.idempotencyKey,
+    ),
     index(USAGE_CONSTRAINTS.reservationOrganizationIndex).on(table.organizationId, table.status),
     tenantPolicy(USAGE_POLICIES.reservations, table.organizationId),
     // Narrows the policies above to the current application (#324).

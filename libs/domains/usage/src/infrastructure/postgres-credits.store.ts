@@ -120,7 +120,9 @@ export class PostgresCreditsStore implements CreditsStore {
         const inserted = await tx
           .insert(usageEvents)
           .values(event.toState())
-          .onConflictDoNothing({ target: [usageEvents.source, usageEvents.externalId] })
+          .onConflictDoNothing({
+            target: [usageEvents.applicationId, usageEvents.source, usageEvents.externalId],
+          })
           .returning({ id: usageEvents.id });
         return inserted.length > 0;
       },

@@ -46,8 +46,8 @@ export const earlyAccessRequests = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    unique(EARLY_ACCESS_CONSTRAINTS.uniqueEmail).on(table.email),
-    unique(EARLY_ACCESS_CONSTRAINTS.uniqueReferralCode).on(table.referralCode),
+    unique(EARLY_ACCESS_CONSTRAINTS.uniqueEmail).on(table.applicationId, table.email),
+    unique(EARLY_ACCESS_CONSTRAINTS.uniqueReferralCode).on(table.applicationId, table.referralCode),
     index(EARLY_ACCESS_CONSTRAINTS.referredByIndex).on(table.referredByCode),
     check(
       EARLY_ACCESS_CONSTRAINTS.lowercaseEmailCheck,
