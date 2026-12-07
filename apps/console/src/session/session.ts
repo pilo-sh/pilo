@@ -17,6 +17,7 @@ import {
   SESSION_QUERY_KEY,
   SETUP_QUERY_KEY,
   SIGNED_OUT_PARAM,
+  SIGN_IN_APP_PARAM,
   SIGN_IN_TOKEN_PARAM,
 } from './session.constants';
 import type {
@@ -49,8 +50,13 @@ function forgetOtherQueries(): void {
 // Whether the person signed out here, as opposed to a session that expired or never was.
 let signedOutHere = false;
 
+// The application a sign-in link named, and the same once its token was exchanged.
+let linkApplication: string | undefined;
+let exchangedApplication: string | undefined;
+
 function remember(session: ConsoleSession | null): ConsoleSession | null {
   setCsrfToken(session?.csrfToken);
+  exchangedApplication = undefined;
   if (session) signedOutHere = false;
   if (session === null) {
     entered = undefined;
@@ -71,10 +77,19 @@ export function takeSignInToken(): void {
   const url = new URL(window.location.href);
   const token = url.searchParams.get(SIGN_IN_TOKEN_PARAM);
   if (token === null) return;
+  linkApplication = url.searchParams.get(SIGN_IN_APP_PARAM) ?? undefined;
   url.searchParams.delete(SIGN_IN_TOKEN_PARAM);
+  url.searchParams.delete(SIGN_IN_APP_PARAM);
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   signInToken = token || undefined;
   signInLinkFailed = !token;
+}
+
+// The application slug the exchanged link named, for this session only: the console opens it
+// only when it is one of the person's applications (matched against GET /v1/admin/me, never
+// followed as an address).
+export function linkedApplication(): string | undefined {
+  return exchangedApplication;
 }
 
 // Where a visitor without a session signs in elsewhere: after a sign-out here, marked so that
@@ -92,11 +107,14 @@ export function signInLinkExpired(): boolean {
 
 async function exchangeSignInToken(): Promise<ConsoleSession | undefined> {
   const token = signInToken;
+  const application = linkApplication;
   signInToken = undefined;
+  linkApplication = undefined;
   if (!token) return undefined;
   try {
     const session = await api<ConsoleSession>('POST', SESSION_EXCHANGE_API, { token });
     remember(session);
+    exchangedApplication = application;
     return session;
   } catch {
     signInLinkFailed = true;
