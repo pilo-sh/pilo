@@ -1,7 +1,11 @@
 import 'reflect-metadata';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AuthenticateAdminSession, AuthenticatedAdmin } from '@pilo/admins';
+import type {
+  AuthenticateAdminSession,
+  AuthenticatedAdmin,
+  ListOwnApplications,
+} from '@pilo/admins';
 import type { AuthenticateApiKey } from '@pilo/api-keys';
 import type { AuditLog } from '@pilo/audit';
 import type { ApiConfig } from '@pilo/config';
@@ -50,6 +54,8 @@ function contextFor(
     switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals }) }),
   } as unknown as ExecutionContext;
 }
+
+const OTHER_APPLICATION = 'app_70000000000000000000000000';
 
 // Console sessions of the test: one per role.
 const SESSIONS: Record<string, AuthenticatedAdmin> = Object.fromEntries(
@@ -122,6 +128,27 @@ function guard(adminSecret: string | null = ADMIN_SECRET, consoleHost?: string) 
     ),
   };
   const sessions = { execute: vi.fn(async (token: string) => SESSIONS[token] ?? null) };
+  // Each admin administers the default application with their role; the owner also administers
+  // another application, read only there (#326).
+  const ownApplications = {
+    execute: vi.fn(async (adminId: string) => {
+      const role = adminId.replace(/^adm_/, '') as AuthenticatedAdmin['role'];
+      return [
+        { id: 'app_00000000000000000000000000', slug: 'default', name: 'D', role, isDefault: true },
+        ...(role === 'owner'
+          ? [
+              {
+                id: OTHER_APPLICATION,
+                slug: 'other',
+                name: 'O',
+                role: 'read-only' as const,
+                isDefault: false,
+              },
+            ]
+          : []),
+      ];
+    }),
+  };
   return {
     apiKeys,
     adminTokens,
@@ -132,6 +159,7 @@ function guard(adminSecret: string | null = ADMIN_SECRET, consoleHost?: string) 
       apiKeys as unknown as AuthenticateApiKey,
       adminTokens as unknown as AdminTokenVerifier,
       sessions as unknown as AuthenticateAdminSession,
+      ownApplications as unknown as ListOwnApplications,
       audit as unknown as AuditLog,
       { adminSecret: adminSecret ?? undefined, consoleHost } as ApiConfig,
     ),
@@ -401,6 +429,44 @@ describe('InstanceAuthGuard with console sessions (ADR-015 § 4)', () => {
         ),
       ).resolves.toBe(true);
     }
+  });
+
+  it("acts for the application the console names, with the person's role there (#326)", async () => {
+    const { guard: instance } = guard(null);
+    const request = (scope: string, method: string, application?: string) => {
+      const locals: Record<string, unknown> = {};
+      const headers: Record<string, string> = { 'x-csrf-token': 'csrf-owner' };
+      if (application) {
+        headers['x-pilo-application'] = application;
+      }
+      return {
+        locals,
+        allowed: instance.canActivate(
+          contextFor(
+            admin(scope),
+            undefined,
+            {},
+            locals,
+            withSession('session-owner', { method, headers }),
+          ),
+        ),
+      };
+    };
+    // Without a name, the default application, where the person is owner.
+    const fallback = request('admin.admins.manage', 'POST');
+    await expect(fallback.allowed).resolves.toBe(true);
+    expect(fallback.locals).toMatchObject({ applicationId: 'app_00000000000000000000000000' });
+    // In the other application the person is read only: reads pass, writes do not.
+    const read = request('admin.admins.read', 'GET', OTHER_APPLICATION);
+    await expect(read.allowed).resolves.toBe(true);
+    expect(read.locals).toMatchObject({ applicationId: OTHER_APPLICATION });
+    await expect(
+      request('admin.admins.manage', 'POST', OTHER_APPLICATION).allowed,
+    ).rejects.toMatchObject({ status: 403 });
+    // An application the person does not administer does not exist for them.
+    await expect(
+      request('admin.admins.read', 'GET', 'app_80000000000000000000000000').allowed,
+    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('refuses an admin route without a declared scope to every role', async () => {

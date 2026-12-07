@@ -3,8 +3,9 @@ import type { Database, DatabaseTransaction } from '@pilo/database';
 import type { AdminRoster, LockedAdmins } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
 import { toAdmin, toAdminRow } from './admin-rows.js';
-import { ADMIN_ROSTER_LOCK } from './admins.constants.js';
-import { adminMemberships, admins } from './admins.schema.js';
+import { DEFAULT_APPLICATION_ID } from '@pilo/database';
+import { ADMIN_ROSTER_LOCK, CURRENT_ADMIN_SETTING } from './admins.constants.js';
+import { adminMemberships, admins, inCurrentApplication } from './admins.schema.js';
 
 // Role changes and removals in one transaction under an advisory lock: what the work reads of the
 // owners stays true until it commits.
@@ -21,34 +22,56 @@ export class PostgresAdminRoster implements AdminRoster {
 
 function lockedAdmins(tx: DatabaseTransaction): LockedAdmins {
   return {
+    // An admin of the current application, with their role in it (#326).
     async findById(id: string): Promise<Admin | null> {
-      const [row] = await tx.select().from(admins).where(eq(admins.id, id));
-      return row ? toAdmin(row) : null;
+      const [row] = await tx
+        .select({ admin: admins, role: adminMemberships.role })
+        .from(admins)
+        .innerJoin(
+          adminMemberships,
+          and(eq(adminMemberships.adminId, admins.id), inCurrentApplication),
+        )
+        .where(eq(admins.id, id));
+      return row ? toAdmin({ ...row.admin, role: row.role }) : null;
     },
+    // The current application's owners.
     async countOwners(): Promise<number> {
       const [row] = await tx
         .select({ owners: count() })
-        .from(admins)
-        .where(eq(admins.role, 'owner'));
+        .from(adminMemberships)
+        .where(and(eq(adminMemberships.role, 'owner'), inCurrentApplication));
       return row?.owners ?? 0;
     },
     async save(admin: Admin): Promise<void> {
-      const { id, ...values } = toAdminRow(admin);
-      await tx.update(admins).set(values).where(eq(admins.id, id));
-      // The role in the current application follows (#326); the admins column stays written for
-      // the previous release, which reads it.
+      const { id, role, ...values } = toAdminRow(admin);
+      // The admins column keeps the default application's role, for the previous release.
+      await tx
+        .update(admins)
+        .set({
+          ...values,
+          role: sql`case when current_application_id() = ${DEFAULT_APPLICATION_ID} then ${role} else ${admins.role} end`,
+        })
+        .where(eq(admins.id, id));
+      // The role in the current application (#326).
       await tx
         .update(adminMemberships)
-        .set({ role: values.role })
-        .where(
-          and(
-            eq(adminMemberships.adminId, id),
-            eq(adminMemberships.applicationId, sql`current_application_id()`),
-          ),
-        );
+        .set({ role })
+        .where(and(eq(adminMemberships.adminId, id), inCurrentApplication));
     },
+    // Out of the current application (#326); a person who administers no application any more
+    // is removed, with their sessions.
     async remove(id: string): Promise<void> {
-      await tx.delete(admins).where(eq(admins.id, id));
+      await tx
+        .delete(adminMemberships)
+        .where(and(eq(adminMemberships.adminId, id), inCurrentApplication));
+      await tx.execute(sql`select set_config(${CURRENT_ADMIN_SETTING}, ${id}, true)`);
+      const [left] = await tx
+        .select({ memberships: count() })
+        .from(adminMemberships)
+        .where(eq(adminMemberships.adminId, id));
+      if ((left?.memberships ?? 0) === 0) {
+        await tx.delete(admins).where(eq(admins.id, id));
+      }
     },
   };
 }

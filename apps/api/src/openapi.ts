@@ -49,7 +49,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
         type: 'apiKey',
         in: 'cookie',
         description:
-          "The console's session cookie, set at sign-in (`POST /v1/admin/session`). The admin's role (owner, admin, read-only) gives the admin scopes it holds; every unsafe request also sends the session's CSRF token in `x-csrf-token`.",
+          "The console's session cookie, set at sign-in (`POST /v1/admin/session`). The admin's role (owner, admin, read-only) gives the admin scopes it holds; every unsafe request also sends the session's CSRF token in `x-csrf-token`. An admin request acts for the application named in `x-pilo-application` (the default application without it): the admin's role there gives the scopes, and an application they do not administer answers 404.",
       },
       ADMIN_SESSION_SECURITY_SCHEME,
     )

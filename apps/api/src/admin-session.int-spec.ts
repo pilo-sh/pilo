@@ -272,6 +272,10 @@ describe('console sessions (ADR-015 § 4)', () => {
        select 'adm_reader', 'reader@example.test', 'Reader', 'read-only', password_hash, now(), now()
        from admins where role = 'owner'`,
     );
+    // An admin of the default application (#326).
+    await pool.query(
+      `insert into admin_memberships (admin_id, role, created_at) values ('adm_reader', 'read-only', now())`,
+    );
     const reader = sessionOf(await signIn('reader@example.test', OWNER.password).expect(201));
     await http().get('/v1/admin/organizations/settings').set(onConsole(reader)).expect(200);
     await http().get('/v1/admin/early-access/profiles').set(onConsole(reader)).expect(200);
@@ -536,5 +540,56 @@ describe("the instance's admins (ADR-015 § 4)", () => {
         expect.objectContaining({ result: 'success', status: 204 }),
       ]),
     );
+  });
+
+  it('lists and manages the admins of the application the console names (#326)', async () => {
+    const other = 'app_70000000000000000000000000';
+    // The instance's owner by now: earlier cases made the reader owner, with a new password.
+    await pool.query('delete from rate_limit_counters');
+    const session = sessionOf(
+      await signIn('reader@example.test', 'a brand new passphrase').expect(201),
+    );
+    const ownerId = await idOf('reader@example.test', session);
+    await pool.query(
+      `insert into applications (id, slug, name) values ($1, 'other', 'Other') on conflict do nothing`,
+      [other],
+    );
+    await pool.query(
+      `insert into admin_memberships (application_id, admin_id, role, created_at) values ($1, $2, 'admin', now())`,
+      [other, ownerId],
+    );
+    const inOther = async () =>
+      (
+        await http()
+          .get('/v1/admin/admins')
+          .set({ ...onConsole(session), 'x-pilo-application': other })
+          .expect(200)
+      ).body.items as { email: string; role: string }[];
+    // Only that application's admins, with their role there.
+    expect(await inOther()).toEqual([
+      expect.objectContaining({ email: 'reader@example.test', role: 'admin' }),
+    ]);
+    // An admin there, not an owner: managing admins is refused.
+    await http()
+      .post('/v1/admin/admins')
+      .set({ ...onConsole(session), 'x-pilo-application': other })
+      .send({
+        email: 'nobody@example.test',
+        name: 'Nobody',
+        role: 'admin',
+        password: 'a long passphrase here',
+      })
+      .expect(403);
+    // An application the person does not administer does not exist for them.
+    await http()
+      .get('/v1/admin/admins')
+      .set({ ...onConsole(session), 'x-pilo-application': 'app_80000000000000000000000000' })
+      .expect(404);
+    // Their applications, both listed.
+    const me = await http().get('/v1/admin/me').set(onConsole(session)).expect(200);
+    expect(
+      me.body.applications.map((application: { id: string }) => application.id).toSorted(),
+    ).toEqual(['app_00000000000000000000000000', other]);
+    await pool.query('delete from admin_memberships where application_id = $1', [other]);
   });
 });
