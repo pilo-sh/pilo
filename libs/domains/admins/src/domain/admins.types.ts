@@ -8,8 +8,11 @@ export interface AdminState {
   email: string;
   name: string;
   role: AdminRole;
-  // The password's scrypt hash, never the password.
-  passwordHash: string;
+  // The password's scrypt hash, never the password. None for an admin the cloud operator manages
+  // (#325): they never sign in with a password.
+  passwordHash: string | null;
+  // The cloud operator's id for the person (#325); none for an admin of the instance itself.
+  externalId: string | null;
   createdAt: Date;
   updatedAt: Date;
   lastSignedInAt: Date | null;

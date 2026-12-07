@@ -246,6 +246,33 @@ Standard PostgreSQL, no provider-specific extension.
 - The API and the worker connect with a user that is neither superuser nor `BYPASSRLS`, otherwise row level security does not apply (`docs/SECURITY.md` → Multi-tenancy). It may own the tables: row level security is forced on tenant-owned tables. The migration job may use a more privileged user.
 - Connection budget: `api replicas × (DATABASE_POOL_MAX + 1) + worker replicas × (DATABASE_POOL_MAX + JOBS_POOL_MAX) + migration` stays under the server's limit. The `+ 1` is the API's own audit connection (ADR-013 § 10), kept apart so that a saturated business pool never holds the security audit.
 
+### Cloud functions
+
+An operator serving several applications from one instance (Pilo's cloud) manages them through SQL functions in the `cloud` schema, never through the tables or an HTTP route (#325). They are inert on a self-hosted instance: **nobody may run them**, not even the database user that owns them.
+
+To use them, the operator's infrastructure creates its own role and grants it these functions alone. The image never does:
+
+```sql
+GRANT USAGE ON SCHEMA cloud TO <operator role>;
+GRANT EXECUTE ON FUNCTION
+  cloud.create_application(text, text),
+  cloud.create_admin(text, text, text, text, text),
+  cloud.set_admin_role(text, text, text),
+  cloud.remove_admin(text, text)
+TO <operator role>;
+```
+
+That role reaches no table: the functions run as their owner (`SECURITY DEFINER`, fixed `search_path`), check their inputs, act within the application they name, and record each success in the security audit log (`event = 'cloud.operation'`, `credential = 'cloud'`, the calling role as `actor`).
+
+| Function | Does | Raises |
+|---|---|---|
+| `create_application(slug, name)` → id | an application, with its own copy of the built-in roles | `23505` slug taken, `22023` invalid input |
+| `create_admin(application_id, external_id, email, name, role)` → admin id | makes the person the operator knows as `external_id` an admin of the application, without a password; creates them the first time, refreshes their email and name otherwise | `P0002` unknown application, `23505` already an admin there or email taken, `22023` |
+| `set_admin_role(application_id, external_id, role)` | their role there (`owner`, `admin`, `read-only`) | `P0002` not an admin there, `23514` the application's last owner |
+| `remove_admin(application_id, external_id)` | takes them out of the application; a person left without any application is removed, with their sessions | `P0002`, `23514` |
+
+Admins created this way never sign in with a password. They do not count as the instance's admins at first run: the setup token is still issued until an admin with a password exists. The functions' signatures and behaviour follow the migrations' backward-compatibility rule.
+
 ## Health
 
 ```text
