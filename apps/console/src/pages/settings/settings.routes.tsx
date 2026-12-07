@@ -1,26 +1,55 @@
 import type { RouteObject } from 'react-router';
+import { lazyPage } from '@/app/lazy';
 import { ROUTES } from '@/app/routes.constants';
-import { PasswordPage } from './account/PasswordPage';
-import { AdminPage } from './admins/AdminPage';
-import { AdminsPage } from './admins/AdminsPage';
-import { ApiKeysPage } from './api-keys/ApiKeysPage';
-import { EmailSettingsPage } from './emails/EmailSettingsPage';
-import { EmailTemplatePage } from './emails/EmailTemplatePage';
-import { EmailTemplatesPage } from './emails/EmailTemplatesPage';
-import { SignInSettingsPage } from './identity/SignInSettingsPage';
-import { OrganizationSettingsPage } from './organizations/OrganizationSettingsPage';
-import { BillingSettingsPage } from './payments/BillingSettingsPage';
-import { PaymentPricesPage } from './payments/PaymentPricesPage';
-import { PaymentProviderPage } from './payments/PaymentProviderPage';
-import { WebhookEventsPage } from './payments/WebhookEventsPage';
-import { RolesPage } from './roles/RolesPage';
-import { WebhookEndpointPage } from './webhooks/WebhookEndpointPage';
-import { WebhooksPage } from './webhooks/WebhooksPage';
+
+const PasswordPage = lazyPage(() => import('./account/PasswordPage'), 'PasswordPage');
+const AdminPage = lazyPage(() => import('./admins/AdminPage'), 'AdminPage');
+const AdminsPage = lazyPage(() => import('./admins/AdminsPage'), 'AdminsPage');
+const ApiKeysPage = lazyPage(() => import('./api-keys/ApiKeysPage'), 'ApiKeysPage');
+const EmailSettingsPage = lazyPage(() => import('./emails/EmailSettingsPage'), 'EmailSettingsPage');
+const EmailTemplatePage = lazyPage(() => import('./emails/EmailTemplatePage'), 'EmailTemplatePage');
+const EmailTemplatesPage = lazyPage(
+  () => import('./emails/EmailTemplatesPage'),
+  'EmailTemplatesPage',
+);
+const SignInSettingsPage = lazyPage(
+  () => import('./identity/SignInSettingsPage'),
+  'SignInSettingsPage',
+);
+const OrganizationSettingsPage = lazyPage(
+  () => import('./organizations/OrganizationSettingsPage'),
+  'OrganizationSettingsPage',
+);
+const BillingSettingsPage = lazyPage(
+  () => import('./payments/BillingSettingsPage'),
+  'BillingSettingsPage',
+);
+const PaymentPricesPage = lazyPage(
+  () => import('./payments/PaymentPricesPage'),
+  'PaymentPricesPage',
+);
+const PaymentProviderPage = lazyPage(
+  () => import('./payments/PaymentProviderPage'),
+  'PaymentProviderPage',
+);
+const WebhookEventsPage = lazyPage(
+  () => import('./payments/WebhookEventsPage'),
+  'WebhookEventsPage',
+);
+const RolesPage = lazyPage(() => import('./roles/RolesPage'), 'RolesPage');
+const WebhookEndpointPage = lazyPage(
+  () => import('./webhooks/WebhookEndpointPage'),
+  'WebhookEndpointPage',
+);
+const WebhooksPage = lazyPage(() => import('./webhooks/WebhooksPage'), 'WebhooksPage');
 
 // The settings pages. A "new" or "edit" route opens its sheet over the list it belongs to.
 export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.signInSettings, element: <SignInSettingsPage /> },
-  { path: ROUTES.signInProviderNew, element: <SignInSettingsPage sheet="new" /> },
+  {
+    path: ROUTES.signInProviderNew,
+    element: <SignInSettingsPage sheet="new" />,
+  },
   { path: ROUTES.signInProvider, element: <SignInSettingsPage sheet="edit" /> },
   { path: ROUTES.roles, element: <RolesPage scope="organization" /> },
   { path: ROUTES.projectRoles, element: <RolesPage scope="project" /> },
@@ -38,7 +67,10 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.webhookEdit, element: <WebhookEndpointPage sheet="edit" /> },
   { path: ROUTES.webhookDelivery, element: <WebhookEndpointPage /> },
   { path: ROUTES.paymentSettings, element: <PaymentProviderPage /> },
-  { path: ROUTES.paymentConnect, element: <PaymentProviderPage sheet="connect" /> },
+  {
+    path: ROUTES.paymentConnect,
+    element: <PaymentProviderPage sheet="connect" />,
+  },
   { path: ROUTES.paymentPrices, element: <PaymentPricesPage /> },
   { path: ROUTES.webhookEvents, element: <WebhookEventsPage /> },
   { path: ROUTES.billingSettings, element: <BillingSettingsPage /> },
