@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   integer,
+  pgPolicy,
   pgTable,
   primaryKey,
   smallint,
@@ -17,6 +19,10 @@ const applicationId = () =>
   text('application_id')
     .notNull()
     .default(sql`current_application_id()`);
+
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
 
 // The instance's outgoing email settings: a single row. The SMTP password is encrypted by the
 // application layer before it reaches this table.
@@ -40,6 +46,12 @@ export const emailSettings = pgTable(
       NOTIFICATIONS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(EMAIL_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('email_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -59,6 +71,12 @@ export const emailTemplates = pgTable(
     primaryKey({
       name: NOTIFICATIONS_CONSTRAINTS.templatesPrimaryKey,
       columns: [table.type, table.locale],
+    }),
+    // The rows of the current application only (#324).
+    pgPolicy('email_templates_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );

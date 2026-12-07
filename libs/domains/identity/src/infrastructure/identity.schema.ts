@@ -1,10 +1,12 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
   integer,
   jsonb,
+  pgPolicy,
   pgTable,
   primaryKey,
   smallint,
@@ -25,6 +27,10 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
+
 export const authUsers = pgTable(
   'auth_users',
   {
@@ -44,7 +50,15 @@ export const authUsers = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
-  (table) => [unique(IDENTITY_CONSTRAINTS.uniqueEmail).on(table.email)],
+  (table) => [
+    unique(IDENTITY_CONSTRAINTS.uniqueEmail).on(table.email),
+    // The rows of the current application only (#324).
+    pgPolicy('auth_users_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );
 
 export const authSessions = pgTable(
@@ -65,6 +79,12 @@ export const authSessions = pgTable(
   (table) => [
     unique(IDENTITY_CONSTRAINTS.uniqueSessionToken).on(table.token),
     index(IDENTITY_CONSTRAINTS.sessionsUserIndex).on(table.userId),
+    // The rows of the current application only (#324).
+    pgPolicy('auth_sessions_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -92,6 +112,12 @@ export const authAccounts = pgTable(
   (table) => [
     index(IDENTITY_CONSTRAINTS.accountsUserIndex).on(table.userId),
     index(IDENTITY_CONSTRAINTS.accountsProviderIndex).on(table.providerId, table.accountId),
+    // The rows of the current application only (#324).
+    pgPolicy('auth_accounts_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -107,7 +133,15 @@ export const authVerifications = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
-  (table) => [index(IDENTITY_CONSTRAINTS.verificationsIdentifierIndex).on(table.identifier)],
+  (table) => [
+    index(IDENTITY_CONSTRAINTS.verificationsIdentifierIndex).on(table.identifier),
+    // The rows of the current application only (#324).
+    pgPolicy('auth_verifications_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );
 
 // Consecutive failures per scope and subject (hashed email), shared by every API replica.
@@ -126,6 +160,12 @@ export const authenticationAttempts = pgTable(
       name: IDENTITY_CONSTRAINTS.attemptsPrimaryKey,
       columns: [table.scope, table.subjectHash],
     }),
+    // The rows of the current application only (#324).
+    pgPolicy('authentication_attempts_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -143,22 +183,39 @@ export const identitySettings = pgTable(
       IDENTITY_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(IDENTITY_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('identity_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
 // OAuth clients the instance registered at providers. Secrets (client secret, Apple private
 // key) are encrypted by the application layer before they reach this table.
-export const oauthProviders = pgTable('oauth_providers', {
-  provider: text('provider').primaryKey(),
-  applicationId: applicationId(),
-  type: text('type').notNull(),
-  displayName: text('display_name').notNull(),
-  clientId: text('client_id').notNull(),
-  encryptedClientSecret: text('client_secret_encrypted'),
-  encryptedPrivateKey: text('private_key_encrypted'),
-  redirectUri: text('redirect_uri').notNull(),
-  enabled: boolean('enabled').notNull(),
-  // Non-secret options of the type (tenantId, issuer, discoveryUrl, scopes, teamId, keyId).
-  options: jsonb('options').$type<OAuthProviderOptions>().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-});
+export const oauthProviders = pgTable(
+  'oauth_providers',
+  {
+    provider: text('provider').primaryKey(),
+    applicationId: applicationId(),
+    type: text('type').notNull(),
+    displayName: text('display_name').notNull(),
+    clientId: text('client_id').notNull(),
+    encryptedClientSecret: text('client_secret_encrypted'),
+    encryptedPrivateKey: text('private_key_encrypted'),
+    redirectUri: text('redirect_uri').notNull(),
+    enabled: boolean('enabled').notNull(),
+    // Non-secret options of the type (tenantId, issuer, discoveryUrl, scopes, teamId, keyId).
+    options: jsonb('options').$type<OAuthProviderOptions>().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('oauth_providers_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -66,6 +67,10 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
+
 export const catalogProductGroups = pgTable(
   'catalog_product_groups',
   {
@@ -84,6 +89,12 @@ export const catalogProductGroups = pgTable(
       CATALOG_CONSTRAINTS.groupSelectionCheck,
       sql`${table.selection} in (${inList(GROUP_SELECTIONS)})`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('catalog_product_groups_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -99,7 +110,15 @@ export const catalogMarkets = pgTable(
     active: boolean('active').notNull(),
     ...timestamps,
   },
-  (table) => [unique(CATALOG_CONSTRAINTS.uniqueMarketKey).on(table.key)],
+  (table) => [
+    unique(CATALOG_CONSTRAINTS.uniqueMarketKey).on(table.key),
+    // The rows of the current application only (#324).
+    pgPolicy('catalog_markets_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );
 
 export const catalogProducts = pgTable(
@@ -129,6 +148,12 @@ export const catalogProducts = pgTable(
       columns: [table.groupId],
       foreignColumns: [catalogProductGroups.id],
     }),
+    // The rows of the current application only (#324).
+    pgPolicy('catalog_products_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -150,6 +175,12 @@ export const catalogProductRevisions = pgTable(
       columns: [table.productId],
       foreignColumns: [catalogProducts.id],
     }).onDelete('cascade'),
+    // The rows of the current application only (#324).
+    pgPolicy('catalog_product_revisions_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -182,6 +213,12 @@ export const catalogPrices = pgTable(
       columns: [table.marketId],
       foreignColumns: [catalogMarkets.id],
     }),
+    // The rows of the current application only (#324).
+    pgPolicy('catalog_prices_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -208,6 +245,12 @@ export const catalogProductTranslations = pgTable(
       columns: [table.revisionId],
       foreignColumns: [catalogProductRevisions.id],
     }).onDelete('cascade'),
+    // The rows of the current application only (#324).
+    pgPolicy('catalog_product_translations_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -228,6 +271,12 @@ export const catalogSettings = pgTable(
       CATALOG_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(CATALOG_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('catalog_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -288,6 +337,13 @@ export const subscriptions = pgTable(
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('subscriptions_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -334,6 +390,13 @@ export const purchases = pgTable(
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('purchases_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -362,6 +425,13 @@ export const catalogAllocations = pgTable(
     pgPolicy(CATALOG_POLICIES.allocations, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('catalog_allocations_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );

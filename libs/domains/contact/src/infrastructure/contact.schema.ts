@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  type AnyPgColumn,
+  check,
+  index,
+  pgPolicy,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 import { CONTACT_CONSTRAINTS, CONTACT_SETTINGS_ROW_ID } from './contact.constants.js';
 
 // The application a row belongs to (#324): by default the transaction's, the default application
@@ -8,6 +17,10 @@ const applicationId = () =>
   text('application_id')
     .notNull()
     .default(sql`current_application_id()`);
+
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
 
 // Private to the contact domain. Not tenant-owned (public landing visitors).
 export const contactMessages = pgTable(
@@ -23,15 +36,34 @@ export const contactMessages = pgTable(
     message: text('message').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
-  (table) => [index(CONTACT_CONSTRAINTS.createdAtIndex).on(table.createdAt)],
+  (table) => [
+    index(CONTACT_CONSTRAINTS.createdAtIndex).on(table.createdAt),
+    // The rows of the current application only (#324).
+    pgPolicy('contact_messages_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );
 
 // The instance's topic whitelist, managed through the admin API.
-export const contactTopics = pgTable('contact_topics', {
-  code: text('code').primaryKey(),
-  applicationId: applicationId(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-});
+export const contactTopics = pgTable(
+  'contact_topics',
+  {
+    code: text('code').primaryKey(),
+    applicationId: applicationId(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('contact_topics_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
 
 // The instance's contact settings: a single row.
 export const contactSettings = pgTable(
@@ -47,5 +79,11 @@ export const contactSettings = pgTable(
       CONTACT_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(CONTACT_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('contact_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );

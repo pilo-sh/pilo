@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   foreignKey,
@@ -49,6 +50,10 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
+
 function inList(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
 }
@@ -88,6 +93,13 @@ export const organizations = pgTable(
       for: 'all',
       using: sql`${table.id} = ${currentOrganization} or ${table.id} in (select organization_id from organization_memberships where account_id = ${currentAccount}) or ${table.id} in (select organization_id from organization_invitations where token_hash = ${currentTokenHash} or email = ${currentEmail}) or ${crossTenant}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('organizations_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -111,6 +123,12 @@ export const roles = pgTable(
       ORGANIZATIONS_CONSTRAINTS.roleScopeCheck,
       sql`${table.scope} in (${inList(ROLE_SCOPES)})`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('roles_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -145,16 +163,34 @@ export const organizationMemberships = pgTable(
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${table.accountId} = ${currentAccount} or ${crossTenant}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('organization_memberships_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
 // Accounts for which an organization was created automatically: at most once per account.
-export const autoCreatedOrganizations = pgTable('auto_created_organizations', {
-  accountId: text('account_id').primaryKey(),
-  applicationId: applicationId(),
-  organizationId: text('organization_id').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-});
+export const autoCreatedOrganizations = pgTable(
+  'auto_created_organizations',
+  {
+    accountId: text('account_id').primaryKey(),
+    applicationId: applicationId(),
+    organizationId: text('organization_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('auto_created_organizations_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
 
 // The instance's organization settings: a single row.
 export const organizationSettings = pgTable(
@@ -177,6 +213,12 @@ export const organizationSettings = pgTable(
       ORGANIZATIONS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(ORGANIZATION_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('organization_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -224,6 +266,13 @@ export const organizationInvitations = pgTable(
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${table.tokenHash} = ${currentTokenHash} or ${table.email} = ${currentEmail}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('organization_invitations_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -267,6 +316,13 @@ export const organizationAccessRequests = pgTable(
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${table.accountId} = ${currentAccount}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('organization_access_requests_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -298,6 +354,13 @@ export const organizationActivity = pgTable(
     pgPolicy(ORGANIZATIONS_POLICIES.activity, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('organization_activity_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );

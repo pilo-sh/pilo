@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
+  boolean,
   check,
   foreignKey,
   index,
@@ -12,7 +14,6 @@ import {
   timestamp,
   unique,
   uniqueIndex,
-  boolean,
 } from 'drizzle-orm/pg-core';
 import {
   ACCESS_REQUEST_STATUSES,
@@ -52,6 +53,10 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
+
 // Tenant-owned: visible within the organization's context, by id when a use case reads one
 // project before checking rights, to its project members, and to people holding one of its
 // invitations (to show its name).
@@ -81,6 +86,13 @@ export const projects = pgTable(
     pgPolicy(PROJECTS_POLICIES.projects, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${table.id} = ${currentProject} or ${table.id} in (select project_id from project_members where account_id = ${currentAccount}) or ${table.id} in (select project_id from project_invitations where token_hash = ${currentTokenHash} or email = ${currentEmail})`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('projects_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );
@@ -112,6 +124,13 @@ export const projectMembers = pgTable(
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${table.projectId} = ${currentProject} or ${table.accountId} = ${currentAccount} or ${crossTenant}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('project_members_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -138,6 +157,13 @@ export const projectPins = pgTable(
       for: 'all',
       using: sql`${table.accountId} = ${currentAccount}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('project_pins_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -157,6 +183,12 @@ export const projectSettings = pgTable(
       PROJECTS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(PROJECT_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('project_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -200,6 +232,13 @@ export const projectInvitations = pgTable(
       for: 'all',
       using: sql`${table.projectId} = ${currentProject} or ${table.tokenHash} = ${currentTokenHash} or ${table.email} = ${currentEmail}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('project_invitations_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -238,6 +277,13 @@ export const projectAccessRequests = pgTable(
     pgPolicy(PROJECTS_POLICIES.accessRequests, {
       for: 'all',
       using: sql`${table.projectId} = ${currentProject} or ${table.accountId} = ${currentAccount}`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('project_access_requests_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );

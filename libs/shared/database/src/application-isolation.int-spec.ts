@@ -1,0 +1,156 @@
+import { Pool } from 'pg';
+import { testDatabaseUrl } from '@pilo/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DEFAULT_APPLICATION_ID } from './database.constants.js';
+import { runMigrations } from './migrations.js';
+
+// Row level security between applications (#324), on a database of its own.
+describe('application isolation', () => {
+  const NAME = 'application_isolation';
+  // Like the API's database user in production: neither superuser nor BYPASSRLS (the test
+  // container's user is a superuser, which always bypasses row level security).
+  const APP_ROLE = 'pilo_application_isolation_test';
+  const OTHER = 'app_50000000000000000000000000';
+  const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
+  let owner: Pool;
+
+  beforeAll(async () => {
+    await admin.query(`drop database if exists ${NAME} with (force)`);
+    await admin.query(`create database ${NAME}`);
+    const url = new URL(testDatabaseUrl());
+    url.pathname = `/${NAME}`;
+    await runMigrations({ url: url.toString(), poolMax: 1 });
+    owner = new Pool({ connectionString: url.toString(), max: 1 });
+    await owner.query(`
+      do $$ begin
+        if not exists (select from pg_roles where rolname = '${APP_ROLE}') then
+          create role ${APP_ROLE} nologin nosuperuser nobypassrls;
+        end if;
+      end $$;
+      grant usage on schema public to ${APP_ROLE};
+      grant select, insert, update, delete on all tables in schema public to ${APP_ROLE};
+      grant execute on function current_application_id() to ${APP_ROLE};
+      insert into applications (id, slug, name) values ('${OTHER}', 'other', 'Other');
+      insert into api_keys (id, application_id, name, prefix, hash, scopes, created_at) values
+        ('key_default', '${DEFAULT_APPLICATION_ID}', 'Default', 'pk_d', 'hd', '{}', now()),
+        ('key_other', '${OTHER}', 'Other', 'pk_o', 'ho', '{}', now());
+      insert into organizations (id, application_id, kind, created_by, created_at, updated_at) values
+        ('org_default', '${DEFAULT_APPLICATION_ID}', 'PERSONAL', 'acc_d', now(), now()),
+        ('org_other', '${OTHER}', 'PERSONAL', 'acc_o', now(), now());
+    `);
+  });
+
+  afterAll(async () => {
+    await owner.end();
+    await admin.query(`drop database if exists ${NAME} with (force)`);
+    await admin.end();
+  });
+
+  // Runs statements as the application's role, in one transaction rolled back afterwards.
+  async function asApplication<T>(
+    applicationId: string | undefined,
+    work: (query: (text: string) => Promise<{ rows: Record<string, unknown>[] }>) => Promise<T>,
+  ): Promise<T> {
+    const client = await owner.connect();
+    try {
+      await client.query('begin');
+      await client.query(`set local role ${APP_ROLE}`);
+      if (applicationId !== undefined) {
+        await client.query(`select set_config('app.application_id', $1, true)`, [applicationId]);
+      }
+      return await work((text) => client.query(text));
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+  }
+
+  const ids = async (applicationId: string | undefined, table: string, extra = '') =>
+    asApplication(applicationId, async (query) => {
+      if (extra) {
+        await query(extra);
+      }
+      return (await query(`select id from ${table} order by id`)).rows.map((row) => row.id);
+    });
+
+  it('forces row level security on every application-owned table, narrowed to its application', async () => {
+    const { rows } = await owner.query<{
+      table: string;
+      enabled: boolean;
+      forced: boolean;
+      policy: string | null;
+      permissive: boolean | null;
+      others: number;
+    }>(`
+      select c.relname as table, c.relrowsecurity as enabled, c.relforcerowsecurity as forced,
+        p.polname as policy, p.polpermissive as permissive,
+        (select count(*)::int from pg_policy o where o.polrelid = c.oid and o.oid <> p.oid) as others
+      from information_schema.columns col
+      join pg_class c on c.relname = col.table_name and c.relnamespace = 'public'::regnamespace
+      left join pg_policy p on p.polrelid = c.oid and p.polname = c.relname || '_application'
+        and pg_get_expr(p.polqual, p.polrelid) like '%current_application_id()%'
+        and pg_get_expr(p.polwithcheck, p.polrelid) like '%current_application_id()%'
+      where col.table_schema = 'public' and col.column_name = 'application_id'
+      order by c.relname`);
+    expect(rows.length).toBeGreaterThan(70);
+    for (const row of rows) {
+      expect(row, row.table).toMatchObject({ enabled: true, forced: true });
+      expect(row.policy, row.table).toBe(`${row.table}_application`);
+      // Next to other policies, it must narrow them (restrictive), never widen them.
+      expect(row.permissive, row.table).toBe(row.others === 0);
+    }
+  });
+
+  it("shows an application its own rows only, the default application's when none is set", async () => {
+    expect(await ids(undefined, 'api_keys')).toEqual(['key_default']);
+    expect(await ids(DEFAULT_APPLICATION_ID, 'api_keys')).toEqual(['key_default']);
+    expect(await ids(OTHER, 'api_keys')).toEqual(['key_other']);
+    expect(await ids('app_60000000000000000000000000', 'api_keys')).toEqual([]);
+  });
+
+  it('keeps an admin read across organizations inside its application', async () => {
+    const crossTenant = `select set_config('app.cross_tenant', 'on', true)`;
+    expect(await ids(undefined, 'organizations', crossTenant)).toEqual(['org_default']);
+    expect(await ids(OTHER, 'organizations', crossTenant)).toEqual(['org_other']);
+    // An organization's own context does not reach it from another application either.
+    expect(
+      await ids(
+        OTHER,
+        'organizations',
+        `select set_config('app.organization_id', 'org_default', true)`,
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses to write a row into another application, and writes new rows into the current one', async () => {
+    await asApplication(OTHER, async (query) => {
+      await expect(
+        query(
+          `insert into api_keys (id, application_id, name, prefix, hash, scopes, created_at) values ('key_x', '${DEFAULT_APPLICATION_ID}', 'X', 'pk_x', 'hx', '{}', now())`,
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+    await asApplication(OTHER, async (query) => {
+      await expect(
+        query(
+          `update api_keys set application_id = '${DEFAULT_APPLICATION_ID}' where id = 'key_other'`,
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+    await asApplication(OTHER, async (query) => {
+      await query(
+        `insert into api_keys (id, name, prefix, hash, scopes, created_at) values ('key_y', 'Y', 'pk_y', 'hy', '{}', now())`,
+      );
+      const { rows } = await query(`select application_id from api_keys where id = 'key_y'`);
+      expect(rows).toEqual([{ application_id: OTHER }]);
+    });
+    // Another application's row cannot be changed or deleted from here: it is not even seen.
+    await asApplication(OTHER, async (query) => {
+      const updated = await query(`update api_keys set name = 'Taken' where id = 'key_default'`);
+      const deleted = await query(`delete from api_keys where id = 'key_default'`);
+      expect(
+        [updated, deleted].map((result) => (result as { rowCount?: number }).rowCount),
+      ).toEqual([0, 0]);
+    });
+  });
+});

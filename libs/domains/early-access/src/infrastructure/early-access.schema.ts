@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, smallint, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import {
+  type AnyPgColumn,
+  check,
+  index,
+  pgPolicy,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core';
 import {
   EARLY_ACCESS_CONSTRAINTS,
   EARLY_ACCESS_SETTINGS_ROW_ID,
@@ -11,6 +21,10 @@ const applicationId = () =>
   text('application_id')
     .notNull()
     .default(sql`current_application_id()`);
+
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
 
 // Private to the early-access domain. Not tenant-owned: requests come from visitors without an
 // account or organization, so no organization_id / RLS policy applies.
@@ -39,15 +53,32 @@ export const earlyAccessRequests = pgTable(
       EARLY_ACCESS_CONSTRAINTS.lowercaseEmailCheck,
       sql`${table.email} = lower(${table.email})`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('early_access_requests_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
 // The instance's profile whitelist, managed through the admin API.
-export const earlyAccessProfiles = pgTable('early_access_profiles', {
-  code: text('code').primaryKey(),
-  applicationId: applicationId(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-});
+export const earlyAccessProfiles = pgTable(
+  'early_access_profiles',
+  {
+    code: text('code').primaryKey(),
+    applicationId: applicationId(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('early_access_profiles_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
 
 // The instance's early access settings: a single row.
 export const earlyAccessSettings = pgTable(
@@ -64,5 +95,11 @@ export const earlyAccessSettings = pgTable(
       EARLY_ACCESS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(EARLY_ACCESS_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('early_access_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
