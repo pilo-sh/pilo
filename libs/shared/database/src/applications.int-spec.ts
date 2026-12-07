@@ -30,6 +30,56 @@ describe('applications', () => {
     expect(rows).toEqual([{ id: DEFAULT_APPLICATION_ID, slug: DEFAULT_APPLICATION_SLUG }]);
   });
 
+  it("names the transaction's application, the default one when none is set", async () => {
+    const client = await pool.connect();
+    try {
+      const unset = await client.query('select current_application_id() as id');
+      expect(unset.rows[0].id).toBe(DEFAULT_APPLICATION_ID);
+      await client.query('begin');
+      await client.query(`select set_config('app.application_id', '', true)`);
+      expect((await client.query('select current_application_id() as id')).rows[0].id).toBe(
+        DEFAULT_APPLICATION_ID,
+      );
+      await client.query(
+        `select set_config('app.application_id', 'app_40000000000000000000000000', true)`,
+      );
+      expect((await client.query('select current_application_id() as id')).rows[0].id).toBe(
+        'app_40000000000000000000000000',
+      );
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+  });
+
+  it('gives a new row the application it is written for', async () => {
+    const client = await pool.connect();
+    try {
+      await client.query('begin');
+      // The table owner, outside any organization's context: the policies stay out of the way.
+      await client.query(`select set_config('app.cross_tenant', 'on', true)`);
+      await client.query(
+        `insert into organizations (id, kind, created_by, created_at, updated_at) values ('org_1', 'PERSONAL', 'acc_1', now(), now())`,
+      );
+      await client.query(
+        `select set_config('app.application_id', 'app_40000000000000000000000000', true)`,
+      );
+      await client.query(
+        `insert into organizations (id, kind, created_by, created_at, updated_at) values ('org_2', 'PERSONAL', 'acc_2', now(), now())`,
+      );
+      const { rows } = await client.query(
+        'select id, application_id from organizations order by id',
+      );
+      expect(rows).toEqual([
+        { id: 'org_1', application_id: DEFAULT_APPLICATION_ID },
+        { id: 'org_2', application_id: 'app_40000000000000000000000000' },
+      ]);
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+  });
+
   it('keeps slugs unique', async () => {
     await expect(
       pool.query(

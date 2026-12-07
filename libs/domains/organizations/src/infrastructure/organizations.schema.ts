@@ -42,6 +42,13 @@ const crossTenant = sql.raw(
   `current_setting('${TENANT_SETTING_NAMES.crossTenant}', true) = '${CROSS_TENANT_VALUE}'`,
 );
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 function inList(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
 }
@@ -53,6 +60,7 @@ export const organizations = pgTable(
   'organizations',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     // Existing organizations are teams (#50).
     kind: text('kind').$type<OrganizationKind>().notNull().default('TEAM'),
     name: text('name'),
@@ -88,6 +96,7 @@ export const roles = pgTable(
   'roles',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     key: text('key'),
     name: text('name').notNull(),
     scope: text('scope').notNull(),
@@ -110,6 +119,7 @@ export const organizationMemberships = pgTable(
   'organization_memberships',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     // Identity account id; no foreign key across domains.
     accountId: text('account_id').notNull(),
@@ -141,6 +151,7 @@ export const organizationMemberships = pgTable(
 // Accounts for which an organization was created automatically: at most once per account.
 export const autoCreatedOrganizations = pgTable('auto_created_organizations', {
   accountId: text('account_id').primaryKey(),
+  applicationId: applicationId(),
   organizationId: text('organization_id').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
@@ -150,6 +161,7 @@ export const organizationSettings = pgTable(
   'organization_settings',
   {
     id: smallint('id').primaryKey().default(ORGANIZATION_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     autoCreateOrganization: boolean('auto_create_organization').notNull(),
     personalOrganizationEnabled: boolean('personal_organization_enabled').notNull().default(false),
     ensurePersonalOrganization: boolean('ensure_personal_organization').notNull().default(false),
@@ -174,6 +186,7 @@ export const organizationInvitations = pgTable(
   'organization_invitations',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     email: text('email').notNull(),
     roleId: text('role_id').notNull(),
@@ -219,6 +232,7 @@ export const organizationAccessRequests = pgTable(
   'organization_access_requests',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     accountId: text('account_id').notNull(),
     message: text('message'),
@@ -262,6 +276,7 @@ export const organizationActivity = pgTable(
   'organization_activity',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     category: text('category').notNull(),
     type: text('type').notNull(),
