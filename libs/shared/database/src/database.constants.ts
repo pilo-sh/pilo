@@ -20,6 +20,7 @@ export const DEFAULT_APPLICATION_SLUG = 'default';
 
 // Session settings read by the row level security policies of tenant-owned tables.
 export const TENANT_SETTINGS = {
+  applicationId: 'app.application_id',
   organizationId: 'app.organization_id',
   accountId: 'app.account_id',
   accountEmail: 'app.account_email',
