@@ -104,11 +104,13 @@ export const organizations = pgTable(
   ],
 );
 
-// The instance's roles: built-in ones (with a key, seeded by the migration) and custom ones.
+// An application's roles: built-in ones (with a key, seeded by the migration for the default
+// application) and custom ones. Built-in roles can be adjusted, so each application holds its own
+// copy, under the same ids (#324).
 export const roles = pgTable(
   'roles',
   {
-    id: text('id').primaryKey(),
+    id: text('id').notNull(),
     applicationId: applicationId(),
     key: text('key'),
     name: text('name').notNull(),
@@ -118,8 +120,13 @@ export const roles = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    unique(ORGANIZATIONS_CONSTRAINTS.uniqueRoleKey).on(table.key),
-    unique(ORGANIZATIONS_CONSTRAINTS.uniqueRoleName).on(table.scope, table.name),
+    primaryKey({ name: 'roles_pk', columns: [table.applicationId, table.id] }),
+    unique(ORGANIZATIONS_CONSTRAINTS.uniqueRoleKey).on(table.applicationId, table.key),
+    unique(ORGANIZATIONS_CONSTRAINTS.uniqueRoleName).on(
+      table.applicationId,
+      table.scope,
+      table.name,
+    ),
     check(
       ORGANIZATIONS_CONSTRAINTS.roleScopeCheck,
       sql`${table.scope} in (${inList(ROLE_SCOPES)})`,
@@ -157,8 +164,8 @@ export const organizationMemberships = pgTable(
     // A role cannot be deleted while assigned.
     foreignKey({
       name: ORGANIZATIONS_CONSTRAINTS.membershipRoleForeignKey,
-      columns: [table.roleId],
-      foreignColumns: [roles.id],
+      columns: [table.applicationId, table.roleId],
+      foreignColumns: [roles.applicationId, roles.id],
     }).onDelete('restrict'),
     pgPolicy(ORGANIZATIONS_POLICIES.memberships, {
       for: 'all',
@@ -262,8 +269,8 @@ export const organizationInvitations = pgTable(
     }),
     foreignKey({
       name: ORGANIZATIONS_CONSTRAINTS.invitationRoleForeignKey,
-      columns: [table.roleId],
-      foreignColumns: [roles.id],
+      columns: [table.applicationId, table.roleId],
+      foreignColumns: [roles.applicationId, roles.id],
     }).onDelete('restrict'),
     pgPolicy(ORGANIZATIONS_POLICIES.invitations, {
       for: 'all',
@@ -312,8 +319,8 @@ export const organizationAccessRequests = pgTable(
     }),
     foreignKey({
       name: ORGANIZATIONS_CONSTRAINTS.accessRequestRoleForeignKey,
-      columns: [table.roleId],
-      foreignColumns: [roles.id],
+      columns: [table.applicationId, table.roleId],
+      foreignColumns: [roles.applicationId, roles.id],
     }).onDelete('restrict'),
     pgPolicy(ORGANIZATIONS_POLICIES.accessRequests, {
       for: 'all',
