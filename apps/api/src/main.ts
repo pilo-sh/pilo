@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
   // Fail closed before serving anything if the configured identity is not this instance's.
   await verifyInstanceIdentity(config.database, config.instanceId);
   const app = await createApp(config, loadAdminTrustPolicy());
-  await announceSetupToken(app.get(IssueSetupToken), config.consoleHost);
+  await announceSetupToken(app.get(IssueSetupToken), config.consoleHost, config.setupToken);
   await app.listen(config.port);
 }
 
@@ -24,18 +24,24 @@ async function bootstrap(): Promise<void> {
 // error or fatal.
 // The link leads to the console's first-run page, the token after its `#`: browsers never send a
 // fragment, so the token stays out of every request line and proxy log.
+// A token set in SETUP_TOKEN (#318) works too; its value is never logged.
 async function announceSetupToken(
   issue: IssueSetupToken,
   consoleHost: string | undefined,
+  configured: string | undefined,
 ): Promise<void> {
-  const token = await issue.execute();
-  if (token !== null) {
+  const issued = await issue.execute(configured);
+  if (issued !== null) {
     // With CONSOLE_HOST set, the console lives at the root of that host (#323).
     const page =
       consoleHost === undefined ? `/${CONSOLE_ROUTE}/setup` : `https://${consoleHost}/setup`;
-    new Logger('Setup').warn(
-      `No admin yet. Create the owner account at ${page}#${token} (on the console's host)`,
+    const logger = new Logger('Setup');
+    logger.warn(
+      `No admin yet. Create the owner account at ${page}#${issued.token} (on the console's host)`,
     );
+    if (issued.configuredAccepted) {
+      logger.warn(`The token set in SETUP_TOKEN is accepted too, at ${page}#<SETUP_TOKEN>`);
+    }
   }
 }
 

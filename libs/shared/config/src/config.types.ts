@@ -41,6 +41,8 @@ export interface ApiConfig extends WorkerConfig {
   consoleHost: string | undefined;
   // Undefined: the console signs in on its own page.
   consoleSignInUrl: string | undefined;
+  // Undefined: the first run accepts only the token written to the logs (#318).
+  setupToken: string | undefined;
 }
 
 export type WorkerEnv = z.output<typeof workerEnvSchema>;

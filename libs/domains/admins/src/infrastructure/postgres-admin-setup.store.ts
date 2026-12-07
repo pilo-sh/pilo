@@ -17,7 +17,8 @@ export class PostgresAdminSetupStore implements AdminSetupStore {
         await tx.delete(adminSetupTokens);
         return false;
       }
-      await tx.insert(adminSetupTokens).values({ tokenHash, createdAt: now });
+      // Every replica records the configured token (#318): once is enough.
+      await tx.insert(adminSetupTokens).values({ tokenHash, createdAt: now }).onConflictDoNothing();
       return true;
     });
   }

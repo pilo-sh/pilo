@@ -13,6 +13,8 @@ ENV_FILE="$(mktemp)"
 OWNER_EMAIL="owner@acceptance.test"
 OWNER_PASSWORD="acceptance-owner-password"
 SESSION_COOKIE="__Host-platform-console"
+# A setup token set in the configuration (#318): accepted next to the logged one, never logged.
+CONFIGURED_SETUP_TOKEN="acceptance-configured-setup-token-0123456789"
 INSTANCE_ID="ins_acceptance"
 POLICY="$(dirname "$0")/../apps/api/admin-trust-policy.json"
 # Runtime hardening Control applies (ADR-011 § 13, #97): read-only root filesystem, no Linux
@@ -59,6 +61,7 @@ DATABASE_URL=postgres://app:app@$RUN-db:5432/platform
 ENCRYPTION_KEY=bG9jYWwtZGV2ZWxvcG1lbnQta2V5LWNoYW5nZS1tZSE=
 INSTANCE_ID=$INSTANCE_ID
 AUTH_SECRET=acceptance-auth-secret-0123456789abcdef0123
+SETUP_TOKEN=$CONFIGURED_SETUP_TOKEN
 LOG_LEVEL=warn
 ENV
 
@@ -79,6 +82,8 @@ echo "3. first run: the setup token from the logs creates the owner, whose sessi
 api_logs="$(docker logs "$RUN-api" 2>&1)"
 setup_token="$(grep -m1 -oE '/console/setup#[A-Za-z0-9_-]+' <<<"$api_logs" | cut -d'#' -f2 || true)"
 [ -n "$setup_token" ] || fail "no setup token in the api logs"
+grep -q 'SETUP_TOKEN is accepted too' <<<"$api_logs" || fail "the configured setup token is not announced"
+if grep -qF "$CONFIGURED_SETUP_TOKEN" <<<"$api_logs"; then fail "the configured setup token is logged"; fi
 setup_headers="$(mktemp)"
 setup_body="$(curl -s -D "$setup_headers" -H 'content-type: application/json' \
   -d "{\"token\":\"$setup_token\",\"email\":\"$OWNER_EMAIL\",\"name\":\"Owner\",\"password\":\"$OWNER_PASSWORD\"}" \
@@ -95,6 +100,10 @@ status="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/j
   -d "{\"token\":\"$setup_token\",\"email\":\"again@acceptance.test\",\"name\":\"Again\",\"password\":\"$OWNER_PASSWORD\"}" \
   "http://127.0.0.1:$PORT/v1/admin/setup")"
 [ "$status" = 409 ] || fail "a spent setup token answered $status"
+status="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' \
+  -d "{\"token\":\"$CONFIGURED_SETUP_TOKEN\",\"email\":\"again@acceptance.test\",\"name\":\"Again\",\"password\":\"$OWNER_PASSWORD\"}" \
+  "http://127.0.0.1:$PORT/v1/admin/setup")"
+[ "$status" = 409 ] || fail "the configured setup token answered $status once the owner exists"
 status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Cookie: $SESSION_COOKIE=$session" \
   -H 'content-type: application/json' -d '{"code":"ACCEPTANCE"}' \
   "http://127.0.0.1:$PORT/v1/admin/early-access/profiles")"
