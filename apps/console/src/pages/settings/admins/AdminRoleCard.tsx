@@ -15,8 +15,9 @@ import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
 import { errorKey } from '@/lib/errors';
 import { queryClient } from '@/lib/query-client.constants';
-import type { AdminRole, ConsoleSession } from '@/session/session.types';
-import { SESSION_QUERY_KEY } from '@/session/session.constants';
+import type { AdminRole } from '@/session/session.types';
+import { currentApplication } from '@/session/session';
+import { ME_QUERY_KEY } from '@/session/session.constants';
 import { useChangeAdminRole } from './admins.queries';
 import type { InstanceAdmin } from './admins.types';
 import { RoleSelect } from './RoleSelect';
@@ -42,9 +43,9 @@ export function AdminRoleCard({ admin, self }: { admin: InstanceAdmin; self: boo
         onSuccess: async () => {
           setSaved(true);
           if (!self) return;
-          await queryClient.refetchQueries({ queryKey: SESSION_QUERY_KEY });
-          const session = queryClient.getQueryData<ConsoleSession | null>(SESSION_QUERY_KEY);
-          if (session && session.admin.role !== 'owner') void navigate(routePath('admins'));
+          // One's role is per application: /me says the new one in the open application.
+          await queryClient.refetchQueries({ queryKey: ME_QUERY_KEY });
+          if (currentApplication()?.role !== 'owner') void navigate(routePath('admins'));
         },
       },
     );

@@ -12,7 +12,7 @@ import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
-import { signOut, useAdmin } from '@/session/session';
+import { signOut, useAdmin, useApplication } from '@/session/session';
 import { THEME_PREFERENCES } from './shell.constants';
 import type { ThemePreference } from './shell.types';
 import { useTheme } from './useTheme';
@@ -26,10 +26,13 @@ function initials(name: string): string {
     .join('');
 }
 
-// The signed-in admin, at the sidebar's foot: who, which role, the theme, and signing out.
+// The signed-in admin, at the sidebar's foot: who, their role in the open application, the theme,
+// and signing out.
 export function AccountMenu() {
   const { t } = useI18n();
   const admin = useAdmin();
+  // The role shown is the one in the open application.
+  const { role } = useApplication();
   const navigate = useNavigate();
   const { preference, setPreference } = useTheme();
 
@@ -47,14 +50,14 @@ export function AccountMenu() {
         </span>
         <span className="flex min-w-0 flex-1 flex-col text-xs">
           <span className="truncate font-medium">{admin.email}</span>
-          <span className="truncate text-muted-foreground">{t(`roles.${admin.role}`)}</span>
+          <span className="truncate text-muted-foreground">{t(`roles.${role}`)}</span>
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-64">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="truncate">{admin.name}</span>
           <span className="truncate text-xs font-normal text-muted-foreground">
-            {admin.email} · {t(`roles.${admin.role}`)}
+            {admin.email} · {t(`roles.${role}`)}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

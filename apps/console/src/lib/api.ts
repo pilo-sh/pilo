@@ -1,4 +1,5 @@
 import {
+  APPLICATION_HEADER,
   CONTENT_DISPOSITION_NAME,
   CSRF_HEADER,
   DOWNLOAD_FALLBACK_NAME,
@@ -33,11 +34,21 @@ export class ApiError extends Error implements ApiFailure {
 }
 
 let csrfToken: string | undefined;
+let applicationId: string | undefined;
 let onUnauthorized: (() => void) | undefined;
 
 // The session sets the token it answered; signing out clears it.
 export function setCsrfToken(token: string | undefined): void {
   csrfToken = token;
+}
+
+// The application the console is open on: every admin call names it (#326).
+export function setApplication(id: string | undefined): void {
+  applicationId = id;
+}
+
+function applicationHeaders(): Record<string, string> {
+  return applicationId ? { [APPLICATION_HEADER]: applicationId } : {};
 }
 
 // What the console does when a call answers 401 with a session open: back to the sign-in.
@@ -95,7 +106,7 @@ function failureOf(status: number, body: unknown): ApiFailure {
 }
 
 export async function api<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { accept: 'application/json' };
+  const headers: Record<string, string> = { accept: 'application/json', ...applicationHeaders() };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (!SAFE_METHODS.includes(method) && csrfToken) headers[CSRF_HEADER] = csrfToken;
   let response: Response;
@@ -132,7 +143,10 @@ export async function api<T>(method: HttpMethod, path: string, body?: unknown): 
 export async function download(path: string, params?: QueryParams): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(withQuery(path, params), { credentials: 'same-origin' });
+    response = await fetch(withQuery(path, params), {
+      headers: applicationHeaders(),
+      credentials: 'same-origin',
+    });
   } catch {
     throw new ApiError({ status: 0, code: undefined, fields: [] });
   }

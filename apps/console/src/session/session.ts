@@ -1,15 +1,23 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ApiError, api, get, setCsrfToken } from '@/lib/api';
+import { ApiError, api, get, setApplication, setCsrfToken } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
-import { PASSWORD_API, SESSION_API, SETUP_API } from '@/lib/api.constants';
-import { SESSION_QUERY_KEY, SETUP_QUERY_KEY } from './session.constants';
-import type { ConsoleSession, SetupInput } from './session.types';
+import { ME_API, PASSWORD_API, SESSION_API, SETUP_API } from '@/lib/api.constants';
+import { ME_QUERY_KEY, SESSION_QUERY_KEY, SETUP_QUERY_KEY } from './session.constants';
+import type { AdminApplication, AdminMe, ConsoleSession, SetupInput } from './session.types';
 
 // The console's session (ADR-015 § 4): the cookie is HttpOnly, so the console only knows whom it
 // belongs to by asking the API.
 
+// The application the console is open on, chosen from the address before the pages mount; every
+// admin call then names it. Its role is read again from GET /v1/admin/me whenever that is.
+let entered: AdminApplication | undefined;
+
 function remember(session: ConsoleSession | null): ConsoleSession | null {
   setCsrfToken(session?.csrfToken);
+  if (session === null) {
+    entered = undefined;
+    setApplication(undefined);
+  }
   queryClient.setQueryData(SESSION_QUERY_KEY, session);
   return session;
 }
@@ -32,6 +40,43 @@ export function useAdmin(): ConsoleSession['admin'] {
   const session = queryClient.getQueryData<ConsoleSession | null>(SESSION_QUERY_KEY);
   if (!session) throw new Error('useAdmin is used without a session');
   return session.admin;
+}
+
+// The applications the signed-in person administers, read once the session is known.
+export function useMe(enabled: boolean) {
+  return useQuery({
+    queryKey: ME_QUERY_KEY,
+    queryFn: () => get<AdminMe>(ME_API),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+export function enterApplication(application: AdminApplication): void {
+  entered = application;
+  setApplication(application.id);
+}
+
+// The open application as the latest GET /v1/admin/me says, else as it was entered.
+function openIn(me: AdminMe | undefined): AdminApplication | undefined {
+  return me?.applications.find((one) => one.id === entered?.id) ?? entered;
+}
+
+// The open application, outside React (after a change to one's own role).
+export function currentApplication(): AdminApplication | undefined {
+  return openIn(queryClient.getQueryData<AdminMe>(ME_QUERY_KEY));
+}
+
+// The open application: only under the signed-in layout, which enters one first.
+export function useApplication(): AdminApplication {
+  const application = openIn(useMe(true).data);
+  if (!application) throw new Error('useApplication is used before an application is entered');
+  return application;
+}
+
+// Every application the signed-in person administers, for the switcher.
+export function useApplications(): AdminApplication[] {
+  return useMe(true).data?.applications ?? [];
 }
 
 export function useSetupRequired(enabled: boolean) {

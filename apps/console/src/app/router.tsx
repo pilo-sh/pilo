@@ -13,37 +13,39 @@ import { settingsRoutes } from '@/pages/settings/settings.routes';
 import { usageRoutes } from '@/pages/usage/usage.routes';
 import { ROUTES } from './routes.constants';
 import { lazyPage } from './lazy';
-import { consoleBasename } from './routes';
 
 // The first-run page opens once per instance: it loads only then.
 const SetupPage = lazyPage(() => import('@/pages/auth/SetupPage'), 'SetupPage');
 
 // The console's pages: the two without a session, then every page under the signed-in shell.
-// Each section declares its own routes (pages/<section>/<section>.routes.tsx).
-export const router = createBrowserRouter(
-  [
-    { path: ROUTES.signIn, element: <SignInPage /> },
-    {
-      path: ROUTES.setup,
-      element: (
-        <Suspense fallback={<PageFallback />}>
-          <SetupPage />
-        </Suspense>
-      ),
-    },
-    {
-      element: <AppShell />,
-      children: [
-        ...overviewRoutes,
-        ...customersRoutes,
-        ...salesRoutes,
-        ...catalogRoutes,
-        ...usageRoutes,
-        ...growthRoutes,
-        ...settingsRoutes,
-        { path: '*', element: <NotFoundPage /> },
-      ],
-    },
-  ],
-  { basename: consoleBasename() },
-);
+// Each section declares its own routes (pages/<section>/<section>.routes.tsx). Signed in, the
+// basename carries the open application (/<slug>), so every page's path stays as it is.
+export function createConsoleRouter(basename: string) {
+  return createBrowserRouter(
+    [
+      { path: ROUTES.signIn, element: <SignInPage /> },
+      {
+        path: ROUTES.setup,
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <SetupPage />
+          </Suspense>
+        ),
+      },
+      {
+        element: <AppShell />,
+        children: [
+          ...overviewRoutes,
+          ...customersRoutes,
+          ...salesRoutes,
+          ...catalogRoutes,
+          ...usageRoutes,
+          ...growthRoutes,
+          ...settingsRoutes,
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+    { basename },
+  );
+}

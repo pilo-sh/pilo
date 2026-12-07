@@ -1,11 +1,16 @@
 // Every request changing something, made with the session, carries its CSRF token (ADR-015 § 4).
 export const CSRF_HEADER = 'x-csrf-token';
+// The application an admin request acts for, by id (libs/domains/admins, ADMIN_APPLICATION_HEADER).
+// Without it the API acts for the default application.
+export const APPLICATION_HEADER = 'x-pilo-application';
 export const SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
 
 // The console's own session routes (libs/domains/admins, admin-session.controller.ts).
 export const SESSION_API = '/v1/admin/session';
 export const SETUP_API = '/v1/admin/setup';
 export const PASSWORD_API = '/v1/admin/session/password';
+// The signed-in person and the applications they administer, with their role in each.
+export const ME_API = '/v1/admin/me';
 
 // Platform's health routes, unversioned and public (apps/api, UNVERSIONED_ROUTES).
 export const HEALTH_API = { live: '/health/live', ready: '/health/ready' } as const;
