@@ -37,16 +37,15 @@ describe('applications', () => {
     expect(rows).toEqual([{ id: DEFAULT_APPLICATION_ID, slug: DEFAULT_APPLICATION_SLUG }]);
   });
 
-  it("names the transaction's application, the default one when none is set", async () => {
+  it("names the transaction's application, none when none is set", async () => {
     const client = await pool.connect();
     try {
+      // Fails closed (#324): never the default application by omission.
       const unset = await client.query('select current_application_id() as id');
-      expect(unset.rows[0].id).toBe(DEFAULT_APPLICATION_ID);
+      expect(unset.rows[0].id).toBeNull();
       await client.query('begin');
       await client.query(`select set_config('app.application_id', '', true)`);
-      expect((await client.query('select current_application_id() as id')).rows[0].id).toBe(
-        DEFAULT_APPLICATION_ID,
-      );
+      expect((await client.query('select current_application_id() as id')).rows[0].id).toBeNull();
       await client.query(
         `select set_config('app.application_id', 'app_40000000000000000000000000', true)`,
       );
@@ -65,6 +64,17 @@ describe('applications', () => {
       await client.query('begin');
       // The table owner, outside any organization's context: the policies stay out of the way.
       await client.query(`select set_config('app.cross_tenant', 'on', true)`);
+      await client.query(`savepoint unset`);
+      // Outside any application, a row has none, so it is refused.
+      await expect(
+        client.query(
+          `insert into organizations (id, kind, created_by, created_at, updated_at) values ('org_0', 'PERSONAL', 'acc_0', now(), now())`,
+        ),
+      ).rejects.toMatchObject({ code: '23502' });
+      await client.query(`rollback to savepoint unset`);
+      await client.query(
+        `select set_config('app.application_id', '${DEFAULT_APPLICATION_ID}', true)`,
+      );
       await client.query(
         `insert into organizations (id, kind, created_by, created_at, updated_at) values ('org_1', 'PERSONAL', 'acc_1', now(), now())`,
       );

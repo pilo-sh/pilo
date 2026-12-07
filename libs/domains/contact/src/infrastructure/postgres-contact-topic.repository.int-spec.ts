@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo/database';
+import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ContactTopic } from '../domain/contact-topic.js';
@@ -8,7 +8,13 @@ import { PostgresContactTopicRepository } from './postgres-contact-topic.reposit
 const now = new Date('2026-10-01T10:00:00.000Z');
 
 describe('PostgresContactTopicRepository', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const topics = new PostgresContactTopicRepository(db);
 
   beforeEach(() => truncateAllTables(pool));
@@ -25,7 +31,13 @@ describe('PostgresContactTopicRepository', () => {
 });
 
 describe('PostgresContactSettingsRepository', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const repository = new PostgresContactSettingsRepository(db);
 
   beforeEach(() => truncateAllTables(pool));

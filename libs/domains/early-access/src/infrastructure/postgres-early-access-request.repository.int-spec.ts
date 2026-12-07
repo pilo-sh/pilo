@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo/database';
+import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { EarlyAccessRequest } from '../domain/early-access-request.js';
@@ -18,7 +18,13 @@ function request(id: string, email: string, referralCode: string) {
 }
 
 describe('PostgresEarlyAccessRequestRepository', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const repository = new PostgresEarlyAccessRequestRepository(db);
 
   beforeEach(() => truncateAllTables(pool));

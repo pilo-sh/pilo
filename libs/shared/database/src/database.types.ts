@@ -39,3 +39,9 @@ export type ConnectCallback = (
   client: PoolClient | undefined,
   done: (release?: unknown) => void,
 ) => void;
+
+// An application whose share of instance-wide work failed (forEachApplication).
+export interface ApplicationFailure {
+  applicationId: string;
+  error: unknown;
+}

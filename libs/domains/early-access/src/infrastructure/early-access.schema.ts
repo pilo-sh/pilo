@@ -16,15 +16,15 @@ import {
   EARLY_ACCESS_SETTINGS_ROW_ID,
 } from './early-access.constants.js';
 
-// The application a row belongs to (#324): by default the transaction's, the default application
-// when none is set (current_application_id(), created by the shared migrations).
+// The application a row belongs to (#324): by default the transaction's (current_application_id(),
+// created by the shared migrations); none when none is set, so the insert fails.
 const applicationId = () =>
   text('application_id')
     .notNull()
     .default(sql`current_application_id()`);
 
 // Whether a row belongs to the current application (#324): current_application_id() is the
-// transaction's application, the default one when none is set.
+// transaction's application, null when none is set, which matches no row.
 const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
 
 // Private to the early-access domain. Not tenant-owned: requests come from visitors without an

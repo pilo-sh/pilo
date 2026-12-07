@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo/database';
+import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool, type PoolClient } from 'pg';
@@ -55,7 +55,13 @@ const definition = (key: string, changes: Partial<CollectionInput> = {}): Collec
 });
 
 describe('application data persistence (ADR-014 § 2)', () => {
-  const admin = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 4 });
+  const admin = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 4 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const restrictedPool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
   restrictedPool.on('connect', (client) => {
     void client.query(`set role ${APP_ROLE}`);

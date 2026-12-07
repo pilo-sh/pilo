@@ -46,15 +46,15 @@ function inList(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
 }
 
-// The application a row belongs to (#324): by default the transaction's, the default application
-// when none is set (current_application_id(), created by the shared migrations).
+// The application a row belongs to (#324): by default the transaction's (current_application_id(),
+// created by the shared migrations); none when none is set, so the insert fails.
 const applicationId = () =>
   text('application_id')
     .notNull()
     .default(sql`current_application_id()`);
 
 // Whether a row belongs to the current application (#324): current_application_id() is the
-// transaction's application, the default one when none is set.
+// transaction's application, null when none is set, which matches no row.
 const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
 
 // Tenant-owned: visible within the organization's context, by id when a use case reads one

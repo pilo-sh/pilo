@@ -94,6 +94,16 @@ select set_config('app.organization_id', 'org_xxx', true), set_config('app.accou
 Project members reference roles of the organizations domain through a foreign key declared in migration 0009 only: integrity across domains, without one domain's code reading the other's tables.
 - Without a context, nothing is visible and nothing can be written.
 
+### Applications
+
+Above organizations, every application-owned row carries its application (`application_id`, #324). One instance serves one application when self-hosted, several in Pilo's cloud; each sees only its own rows:
+
+- Every application-owned table has a policy `<table>_application`: `application_id = current_application_id()`, restrictive next to the table's other policies, so it narrows them and never widens them. The one exception is `api_keys_presented`: the API key whose secret a caller presents is read, whatever its application, to learn which application the request acts for (`app.token_hash`, read only).
+- `current_application_id()` is the `app.application_id` setting, and **null when it is not set**: work outside any application reads nothing and writes nothing (a row's `application_id` defaults to it and is not null). It never falls back to the default application.
+- The pool sets the setting on every connection it hands out, from the application of the current request or job (`runInApplication`, `libs/shared/database`), and empties it outside any: a connection never keeps its previous user's application.
+- A runtime request acts for its API key's application; the console's routes for the default application until admins name one (#326); a job for the application it was enqueued for; a worker's periodic sweep for each application in turn (`forEachApplication`).
+- Keys an application names (catalog keys, codes, collections, roles…) are unique within it, and references between its rows stay within it (composite foreign keys).
+
 Superusers and roles with `BYPASSRLS` ignore every policy: the API's database user must have neither (docs/DEPLOY.md → Database). Integration tests check the policies with such a restricted role.
 
 Never disable RLS to simplify repository implementation.
