@@ -31,6 +31,7 @@ import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 import { HealthController } from './health.controller.js';
 import { ConsoleController } from './console.controller.js';
+import { ConsoleSettingsController } from './console-settings.controller.js';
 import { ConsoleFiles } from './console-files.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';
 import { ApplicationScopeInterceptor } from './application-scope.interceptor.js';
@@ -68,6 +69,7 @@ export class AppModule {
         HealthController,
         ...(config.apiDocsEnabled ? [ApiDocsController] : []),
         ConsoleController,
+        ConsoleSettingsController,
       ],
       providers: [
         { provide: API_CONFIG, useValue: config },
