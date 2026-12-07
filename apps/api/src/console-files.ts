@@ -28,6 +28,16 @@ export class ConsoleFiles {
     return this.fallback !== undefined && (this.host === undefined || hostname === this.host);
   }
 
+  // Whether the console lives at the root of this host: CONSOLE_HOST is set and names it (#323).
+  atRootOn(hostname: string): boolean {
+    return this.fallback !== undefined && this.host !== undefined && hostname === this.host;
+  }
+
+  // Whether a path under the console is one of the app's client-side routes rather than a file.
+  isRoute(segments: readonly string[]): boolean {
+    return !this.files.has(segments.join('/')) && !(segments.at(-1) ?? '').includes('.');
+  }
+
   // A built file by its path under the console, or the app's page for a client-side route. A path
   // that names a file (it has an extension) and is not one is not found.
   find(segments: readonly string[]): ConsoleFile | undefined {

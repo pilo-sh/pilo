@@ -98,7 +98,8 @@ describe('ConsoleController', () => {
   it('answers only on CONSOLE_HOST when it is set', async () => {
     const server = (await serve(new ConsoleFiles(directory, 'admin.example.com'))).getHttpServer();
     const on = await request(server).get('/console/').set('Host', 'admin.example.com');
-    expect(on.status).toBe(200);
+    expect(on.status).toBe(302);
+    expect(on.headers.location).toBe('/');
     for (const path of ['/', '/console/', '/console/assets/entry.abc123.js']) {
       const off = await request(server).get(path).set('Host', 'api.example.com');
       expect(off.status, path).toBe(404);
@@ -128,12 +129,36 @@ describe('ConsoleController', () => {
       }
     });
 
-    it('keeps the console under /console, and its assets there', async () => {
+    it('sends a page asked under /console to the root, its query kept', async () => {
       const server = (await serve(files(), host)).getHttpServer();
-      expect((await request(server).get('/console/customers').set('Host', host)).text).toBe(PAGE);
+      const redirects = {
+        '/console': '/',
+        '/console/': '/',
+        '/console?page=2': '/?page=2',
+        '/console/setup': '/setup',
+        '/console/customers/org_1?page=2': '/customers/org_1?page=2',
+        // Never to another site: `//host` and `/\host` are other sites' addresses.
+        '/console//evil': '/evil',
+        '/console///evil': '/evil',
+        '/console/%5Cevil': '/%5Cevil',
+      };
+      for (const [path, location] of Object.entries(redirects)) {
+        const response = await request(server).get(path).set('Host', host);
+        expect(response.status, path).toBe(302);
+        expect(response.headers.location, path).toBe(location);
+      }
+    });
+
+    it("keeps the console's files under /console", async () => {
+      const server = (await serve(files(), host)).getHttpServer();
       const asset = await request(server).get('/console/assets/entry.abc123.js').set('Host', host);
       expect(asset.status).toBe(200);
       expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+      expect((await request(server).get('/console/favicon.svg').set('Host', host)).status).toBe(
+        200,
+      );
+      expect((await request(server).get('/console/index.html').set('Host', host)).text).toBe(PAGE);
+      expect((await request(server).get('/console/missing.js').set('Host', host)).status).toBe(404);
     });
 
     it("never takes the API's own paths, nor a request that is not a page", async () => {
@@ -157,6 +182,7 @@ describe('ConsoleController', () => {
       expect(root.status).toBe(302);
       expect(root.headers.location).toBe('/console/');
       expect((await request(anyHost).get('/customers')).status).toBe(404);
+      expect((await request(anyHost).get('/console/customers')).text).toBe(PAGE);
     });
   });
 });

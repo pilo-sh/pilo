@@ -30,9 +30,11 @@ async function announceSetupToken(
 ): Promise<void> {
   const token = await issue.execute();
   if (token !== null) {
-    const origin = consoleHost === undefined ? '' : `https://${consoleHost}`;
+    // With CONSOLE_HOST set, the console lives at the root of that host (#323).
+    const page =
+      consoleHost === undefined ? `/${CONSOLE_ROUTE}/setup` : `https://${consoleHost}/setup`;
     new Logger('Setup').warn(
-      `No admin yet. Create the owner account at ${origin}/${CONSOLE_ROUTE}/setup#${token} (on the console's host)`,
+      `No admin yet. Create the owner account at ${page}#${token} (on the console's host)`,
     );
   }
 }
