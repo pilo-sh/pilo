@@ -13,7 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@shadcnstack/react/components/dialog';
+import { Button } from '@shadcnstack/react/components/button';
 import { Kbd } from '@shadcnstack/react/components/kbd';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shadcnstack/react/components/tooltip';
 import { Building2, Package, Search, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -30,7 +32,7 @@ import { searchScore } from './search.rules';
 import { APPLE_PLATFORM, SEARCH_KEY } from './shell.constants';
 import type { SearchPageGroup } from './shell.types';
 
-// The sidebar's search (Polar-like): a field beside the mark that opens a palette, also on ⌘K /
+// The sidebar's search (Polar-like): an icon button beside the mark that opens a palette, also on ⌘K /
 // Ctrl+K. It finds the console's pages (typing a section's name finds its pages too) and, from
 // two characters, the application's accounts, organizations and products.
 export function SearchPalette() {
@@ -39,7 +41,7 @@ export function SearchPalette() {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const records = useSearchRecords(typed, open);
-  const apple = APPLE_PLATFORM.test(navigator.userAgent);
+  const shortcut = APPLE_PLATFORM.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -131,15 +133,21 @@ export function SearchPalette() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-background pr-1.5 pl-2.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Search className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="flex-1 truncate text-left">{t('shell.search.label')}</span>
-        <Kbd aria-hidden="true">{apple ? '⌘K' : 'Ctrl K'}</Kbd>
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`${t('shell.search.label')} (${shortcut})`}
+            onClick={() => setOpen(true)}
+          >
+            <Search aria-hidden="true" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          {t('shell.search.label')} <Kbd>{shortcut}</Kbd>
+        </TooltipContent>
+      </Tooltip>
 
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent className="overflow-hidden p-0">
