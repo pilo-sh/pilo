@@ -1,6 +1,7 @@
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
   DiscountDuration,
+  DiscountFilter,
   DiscountForm,
   DiscountStatus,
   PromotionCodeForm,
@@ -9,6 +10,9 @@ import type {
 // libs/domains/billing, discounts-admin.controller.ts (ADR-017).
 export const DISCOUNTS_API = '/v1/admin/billing/discounts';
 export const PROMOTION_CODES_API = '/v1/admin/billing/promotion-codes';
+
+// The list's status tiles: the live discounts first (the list opens on them), every one last.
+export const DISCOUNT_FILTERS: readonly DiscountFilter[] = ['ACTIVE', 'ARCHIVED', 'all'];
 
 export const DISCOUNTS_KEY = ['billing', 'discounts'] as const;
 
