@@ -27,7 +27,10 @@ export class ChangeOwnPassword {
     if (!admin) {
       throw new AdminNotFoundError();
     }
-    if (!(await this.passwords.verify(input.currentPassword, admin.passwordHash))) {
+    if (
+      admin.passwordHash === null ||
+      !(await this.passwords.verify(input.currentPassword, admin.passwordHash))
+    ) {
       throw new AdminPasswordInvalidError();
     }
     assertAdminPassword(input.newPassword);

@@ -1,5 +1,7 @@
 export const ADMIN_CONSTRAINTS = {
   uniqueEmail: 'admins_email_unique',
+  uniqueExternalId: 'admins_external_id_unique',
+  credentialCheck: 'admins_credential_check',
   lowercaseEmailCheck: 'admins_email_lowercase_check',
   roleCheck: 'admins_role_check',
   uniqueSessionToken: 'admin_sessions_token_hash_unique',

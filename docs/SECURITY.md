@@ -104,6 +104,8 @@ Above organizations, every application-owned row carries its application (`appli
 - A runtime request acts for its API key's application; the console's routes for the default application until admins name one (#326); a job for the application it was enqueued for; a worker's periodic sweep for each application in turn (`forEachApplication`).
 - Keys an application names (catalog keys, codes, collections, roles…) are unique within it, and references between its rows stay within it (composite foreign keys).
 
+Applications are created, and their cloud admins managed, only through the functions of the `cloud` schema, which no one may run unless the operator's infrastructure grants them (docs/DEPLOY.md → Cloud functions); every call is audited.
+
 Superusers and roles with `BYPASSRLS` ignore every policy: the API's database user must have neither (docs/DEPLOY.md → Database). Integration tests check the policies with such a restricted role.
 
 Never disable RLS to simplify repository implementation.

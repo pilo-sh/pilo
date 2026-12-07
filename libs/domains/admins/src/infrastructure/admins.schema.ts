@@ -21,13 +21,20 @@ export const admins = pgTable(
     email: text('email').notNull(),
     name: text('name').notNull(),
     role: text('role', { enum: ADMIN_ROLES }).notNull(),
-    passwordHash: text('password_hash').notNull(),
+    // None for an admin the cloud operator manages, known by its id (#325).
+    passwordHash: text('password_hash'),
+    externalId: text('external_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
     lastSignedInAt: timestamp('last_signed_in_at', { withTimezone: true }),
   },
   (table) => [
     unique(ADMIN_CONSTRAINTS.uniqueEmail).on(table.email),
+    unique(ADMIN_CONSTRAINTS.uniqueExternalId).on(table.externalId),
+    check(
+      ADMIN_CONSTRAINTS.credentialCheck,
+      sql`${table.passwordHash} is not null or ${table.externalId} is not null`,
+    ),
     check(ADMIN_CONSTRAINTS.lowercaseEmailCheck, sql`${table.email} = lower(${table.email})`),
     check(
       ADMIN_CONSTRAINTS.roleCheck,

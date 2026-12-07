@@ -34,7 +34,8 @@ export class SignInAdmin {
       throw new AdminCredentialsInvalidError();
     }
     const admin = await this.admins.findByEmail(email);
-    if (!admin) {
+    // An admin without a password (managed by the cloud operator, #325) never signs in with one.
+    if (!admin || admin.passwordHash === null) {
       await this.passwords.verifyNothing(input.password);
       throw new AdminCredentialsInvalidError();
     }

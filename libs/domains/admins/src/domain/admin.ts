@@ -50,6 +50,7 @@ export class Admin {
       name,
       role: input.role,
       passwordHash: input.passwordHash,
+      externalId: null,
       createdAt: input.now,
       updatedAt: input.now,
       lastSignedInAt: null,
@@ -72,7 +73,7 @@ export class Admin {
     return this.state.role;
   }
 
-  get passwordHash(): string {
+  get passwordHash(): string | null {
     return this.state.passwordHash;
   }
 

@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, isNotNull, sql } from 'drizzle-orm';
 import type { Database, DatabaseTransaction } from '@pilo/database';
 import type { AdminSetupStore } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
@@ -49,7 +49,17 @@ export class PostgresAdminSetupStore implements AdminSetupStore {
     });
   }
 
+  // An admin of the instance itself, with a password: admins the cloud operator manages (#325)
+  // never end the first run.
   private async hasAdmin(tx: DatabaseTransaction): Promise<boolean> {
-    return (await tx.select({ id: admins.id }).from(admins).limit(1)).length > 0;
+    return (
+      (
+        await tx
+          .select({ id: admins.id })
+          .from(admins)
+          .where(isNotNull(admins.passwordHash))
+          .limit(1)
+      ).length > 0
+    );
   }
 }

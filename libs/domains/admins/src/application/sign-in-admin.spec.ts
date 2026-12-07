@@ -79,6 +79,30 @@ describe('SignInAdmin', () => {
     expect(sessions.create).not.toHaveBeenCalled();
   });
 
+  it('never signs in with a password an admin the cloud operator manages (#325)', async () => {
+    const { signIn, admins, sessions, passwords } = setup();
+    const managed = Admin.restore({
+      ...Admin.create({
+        id: 'adm_2',
+        email: 'cloud@example.test',
+        name: 'Cloud',
+        role: 'admin',
+        passwordHash: 'unused',
+        now,
+      }).toState(),
+      passwordHash: null,
+      externalId: 'user-1',
+    });
+    admins.findByEmail.mockResolvedValueOnce(managed);
+    await expect(signIn.execute(input('cloud@example.test', 'anything at all'))).rejects.toThrow(
+      AdminCredentialsInvalidError,
+    );
+    // The same work as an unknown email.
+    expect(passwords.verifyNothing).toHaveBeenCalledTimes(1);
+    expect(passwords.verify).not.toHaveBeenCalled();
+    expect(sessions.create).not.toHaveBeenCalled();
+  });
+
   it('limits attempts per address and per email before checking anything', async () => {
     const { signIn, rateLimiter, passwords } = setup();
     rateLimiter.consume.mockRejectedValueOnce(new Error('limited'));
