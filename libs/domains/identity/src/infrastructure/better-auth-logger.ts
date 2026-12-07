@@ -4,7 +4,7 @@ import { BETTER_AUTH_LOG_MESSAGES, BETTER_AUTH_LOGGER_CONTEXT } from './identity
 import type { BetterAuthLogLevel } from './identity.types.js';
 
 // Better Auth's own log lines go to the process logger instead of the console (#70). Their text comes
-// from a third-party library and is never written: only a fixed Platform message, the level, the
+// from a third-party library and is never written: only a fixed Pilo message, the level, the
 // errors among the arguments reduced to safe errors, and how many other arguments were left out.
 export function betterAuthLogger() {
   const logger = new Logger(BETTER_AUTH_LOGGER_CONTEXT);

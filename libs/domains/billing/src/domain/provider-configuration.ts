@@ -108,7 +108,7 @@ export class ProviderConfiguration {
   }
 
   // Erases the secrets; the caller has checked that no financial relation uses it (ADR-009) and
-  // deleted the webhook endpoint Platform created.
+  // deleted the webhook endpoint Pilo created.
   retire(now: Date): void {
     if (this.state.active) {
       throw new ConfigurationActiveError();

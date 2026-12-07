@@ -30,7 +30,7 @@ export const adminTrustPolicySchema = z.strictObject({
 
 const claim = z.string().min(1).max(ADMIN_TOKEN_MAX_CLAIM_LENGTH);
 
-// Claims Platform reads once the token's signature, issuer, audience, type and dates are
+// Claims Pilo reads once the token's signature, issuer, audience, type and dates are
 // verified (RFC 9068, RFC 8693 `act`).
 export const adminTokenClaimsSchema = z.object({
   iss: z.string(),

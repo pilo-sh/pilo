@@ -1,14 +1,14 @@
-# Platform — API Conventions
+# Pilo — API Conventions
 
 ## Scope
 
-Platform exposes a product HTTP API: each instance is consumed by Pilo (admin API) and by the customer's backend (runtime API), see ADR-007.
+Pilo exposes a product HTTP API: each instance is consumed by its admin console (admin API) and by the customer's backend (runtime API), see ADR-015.
 
 The HTTP API is documented with OpenAPI 3.1 and Scalar.
 
 ## Base hostname
 
-Each instance has its own hostname, chosen by Pilo (for example `https://api.pilo.pilo.sh`). Nothing in Platform depends on it.
+Each instance has its own hostname, chosen by whoever runs the instance (for example `https://api.example.com`). Nothing in Pilo depends on it.
 
 ## Audiences
 
@@ -170,13 +170,13 @@ All credentials use `Authorization: Bearer <credential>`:
 - an API key never grants admin access, and neither an admin token nor the admin secret grants runtime access;
 - only `/health/*` is public.
 
-Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Platform's logs.
+Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Pilo's logs.
 
 Public routes of the customer's application (early access, contact…) act for anonymous visitors: the customer's backend forwards the visitor's IP address in `X-Client-IP`. It is trusted only because the request carries a valid API key, and is used for rate limiting.
 
 Authorization remains in application/domain logic, not only in HTTP guards.
 
-The issuer's side of this contract (how Pilo's STS proves a person's rights before minting a token, key publication, gaps) is `docs/STS_CONTRACT.md`.
+The issuer's side of this contract (how the issuer of the release's admin trust policy proves a person's rights before minting a token, key publication, gaps) is `docs/STS_CONTRACT.md`.
 
 Admin scopes by area (ADR-013 § 4):
 
@@ -259,7 +259,7 @@ and back.
 
 ## Outbound events (webhooks)
 
-Platform sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks`, ADR-018). Each request is a `POST` with a JSON body:
+Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks`, ADR-018). Each request is a `POST` with a JSON body:
 
 ```json
 { "type": "purchase.completed", "timestamp": "2026-12-02T10:00:00.000Z", "data": { "...": "ids" } }
@@ -268,7 +268,7 @@ Platform sends events to the HTTPS endpoints an admin registers (`/v1/admin/webh
 - **Headers**: [Standard Webhooks](https://www.standardwebhooks.com/): `webhook-id`, `webhook-timestamp`, `webhook-signature`. Verify them with any Standard Webhooks library and the endpoint's secret (`whsec_…`).
 - **At least once, unordered**: deduplicate on `webhook-id`, and read the current state from the API rather than relying on order.
 - **Success** is any 2xx answer within 10 seconds; redirects are not followed. Failed attempts are retried for about three days, and an endpoint failing for five days in a row is disabled.
-- `data` carries ids and the few fields needed to route the event, never personal data beyond ids. `timestamp` is when Platform recorded the change; the dates of the change itself are in `data`.
+- `data` carries ids and the few fields needed to route the event, never personal data beyond ids. `timestamp` is when Pilo recorded the change; the dates of the change itself are in `data`.
 - **Subscriptions** (any subscription: paid through billing, granted by an admin, or a default product). `data`: `subscriptionId`, `organizationId`, `productId`, `revisionId`, `priceId`, `quantity`, `status` (`active`, `canceled`, `ended`), `management` (`AUTONOMOUS`, `BILLING`), `currentPeriodStart`, `currentPeriodEnd`, `canceledAt`, `endsAt`.
   - `subscription.started`: a subscription was created.
   - `subscription.renewed`: it entered a new period (one event even when several periods passed). A subscription the catalog renews itself (`AUTONOMOUS`) moves within about a minute of its period end, even when nothing reads it; its end at the close of a canceled period too.

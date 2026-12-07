@@ -36,7 +36,7 @@ export class CheckoutsController {
   @ApiOperation({
     summary: "Start paying for a one-time price at the instance's provider",
     description:
-      "Send only the catalog price, or a checkout link's token, and the promotion code the buyer typed if any: Platform resolves what is sold, validates the code and freezes both. Redirect the person to `url`; the provider sends them back to the link's or the instance's return URLs.",
+      "Send only the catalog price, or a checkout link's token, and the promotion code the buyer typed if any: Pilo resolves what is sold, validates the code and freezes both. Redirect the person to `url`; the provider sends them back to the link's or the instance's return URLs.",
   })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiBody({ schema: CREATE_CHECKOUT_OPENAPI })

@@ -97,7 +97,7 @@ function assertSecret(field: string, value: string): void {
 }
 
 // Exactly one of them: the signing secret of an endpoint registered by hand, or the public base
-// URL Platform registers its own endpoint under. Platform never knows its own host name.
+// URL Pilo registers its own endpoint under. Pilo never knows its own host name.
 function webhookTarget(
   input: ConfigureProviderInput,
 ): { kind: 'manual'; secret: string } | { kind: 'created'; baseUrl: string } {

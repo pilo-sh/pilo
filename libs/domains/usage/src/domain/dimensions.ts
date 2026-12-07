@@ -6,7 +6,7 @@ import {
 import type { Dimensions } from './usage.types.js';
 import { UsageInvalidError } from './errors.js';
 
-// Free key/value pairs (provider, model…), meaningless to Platform: they select rating rules
+// Free key/value pairs (provider, model…), meaningless to Pilo: they select rating rules
 // and feed reporting.
 export function assertDimensions(dimensions: Dimensions): Dimensions {
   const entries = Object.entries(dimensions);

@@ -34,7 +34,7 @@ function toDate(value: string | null | undefined): Date | null | undefined {
   return value === null || value === undefined ? value : new Date(value);
 }
 
-// Discounts and promotion codes (ADR-017 § 1): Platform validates and freezes them at checkout;
+// Discounts and promotion codes (ADR-017 § 1): Pilo validates and freezes them at checkout;
 // the provider only applies them.
 @AdminRoute(ADMIN_AREAS.billing)
 @Controller('admin/billing')

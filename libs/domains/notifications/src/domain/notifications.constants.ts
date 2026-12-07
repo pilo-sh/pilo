@@ -1,4 +1,4 @@
-// Emails Platform features send. Each type declares the variables its templates may use.
+// Emails Pilo features send. Each type declares the variables its templates may use.
 export const EMAIL_TYPES = [
   'contact_message_received',
   'email_verification_code',

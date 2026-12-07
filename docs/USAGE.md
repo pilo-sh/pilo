@@ -1,18 +1,18 @@
-# Platform — Usage et crédits
+# Pilo — Usage et crédits
 
 > Statut : **étapes B et C implémentées** (Issues #40 et #42, ADR-008) : compteurs, sources, événements, règles de tarif, allocations de crédits, ledger, agrégats, réservations et règlement. Ce que le client consomme ; ce qu'il achète et obtient (produits, prix, droits, allocations, abonnements) est décrit dans `docs/CATALOG.md`. Complète `docs/DOMAIN_RULES.md` → Crédits d'usage.
 
 ## 1. Principe
 
-**Platform fournit des mécanismes ; chaque instance définit ses politiques.**
+**Pilo fournit des mécanismes ; chaque instance définit ses politiques.**
 
-Mécanismes de Platform (le code) : compteurs, sources d'usage, événements idempotents, dimensions, règles de tarif versionnées, allocations, réservations, règlement, ledger, politiques de réservation et de dépassement, agrégats.
+Mécanismes de Pilo (le code) : compteurs, sources d'usage, événements idempotents, dimensions, règles de tarif versionnées, allocations, réservations, règlement, ledger, politiques de réservation et de dépassement, agrégats.
 
 Politiques d'une instance (la configuration, par l'API admin) : quels compteurs, quels taux, quelle unité, dette autorisée ou non ; côté catalogue, quels produits, quelles allocations, quelle cadence. Le profil Pilo (§ 16) n'est qu'une configuration parmi d'autres.
 
 L'usage est **facultatif** : un SaaS sans usage mesuré n'a ni compteur, ni solde, ni ledger (ADR-008).
 
-Platform ne mesure rien : une source d'usage autorisée mesure la consommation et la remonte par l'API runtime. Platform ne connaît ni « build », ni « LLM », ni aucun concept du produit, et n'appelle jamais les systèmes du client.
+Pilo ne mesure rien : une source d'usage autorisée mesure la consommation et la remonte par l'API runtime. Pilo ne connaît ni « build », ni « LLM », ni aucun concept du produit, et n'appelle jamais les systèmes du client.
 
 Besoins couverts pour Pilo (`docs/platform-needs.md` → Credits, Workspaces) : consommation convertie en crédits et débitée, refus des nouvelles actions sans crédits (`INSUFFICIENT_CREDITS`), affichage consommé / total / renouvellement. Les plans et leurs crédits mensuels sont des produits du catalogue.
 
@@ -82,7 +82,7 @@ POST /v1/usage-events
 
 ## 5. Dimensions
 
-- Paires clé/valeur libres sur chaque ligne d'événement (`provider`, `model`, `region`…), sans signification pour Platform.
+- Paires clé/valeur libres sur chaque ligne d'événement (`provider`, `model`, `region`…), sans signification pour Pilo.
 - Elles servent à choisir la règle de tarif (§ 6) et au reporting.
 - Limites : 10 dimensions par ligne, clés et valeurs courtes, format vérifié.
 
@@ -101,7 +101,7 @@ Résolution **déterministe** pour une ligne d'événement :
 1. Une règle s'applique si son compteur correspond et si **toutes** ses dimensions correspondent à celles de la ligne.
 2. Le plus grand nombre de dimensions l'emporte.
 3. À égalité, la plus grande `priority` explicite l'emporte.
-4. Encore égalité possible pour un même événement → la version de tarif est **invalide** et refusée à la publication (Platform vérifie toutes les paires de règles concurrentes).
+4. Encore égalité possible pour un même événement → la version de tarif est **invalide** et refusée à la publication (Pilo vérifie toutes les paires de règles concurrentes).
 
 Un compteur sans règle applicable vaut 0 crédit (compteur de reporting seulement).
 
@@ -120,7 +120,7 @@ GET  /v1/admin/usage/pricing-versions
 - Montants stockés en **micro-crédits** (entiers, 1 crédit = 1 000 000 micro-crédits) : pas de calcul flottant. L'API expose des crédits décimaux (6 décimales au plus).
 - Taux en micro-crédits par unité ; coût d'une ligne = quantité × taux, arrondi au micro-crédit supérieur ; coût de l'événement = somme des lignes.
 - Le nom de l'unité commerciale est un réglage d'instance (`unitName`).
-- **Limite technique de Platform**, pas une règle métier : tout montant et tout résultat de calcul sur des montants (coût d'une ligne et d'un événement, solde après une allocation, dette, totaux de consommation) tient dans un entier sûr de micro-crédits, soit environ 9 milliards de crédits ; une quantité d'une ligne d'événement tient dans la même enveloppe (environ 9 milliards d'unités). Au-delà : 422 `CREDIT_LIMIT_EXCEEDED`. Le catalogue garde son domaine numérique générique ; c'est `usage` qui vérifie les **résultats**, pas seulement chaque entrée. Les colonnes sont déjà en `bigint` ; passer les montants en entiers 64 bits de bout en bout lèvera cette limite sans changer le modèle.
+- **Limite technique de Pilo**, pas une règle métier : tout montant et tout résultat de calcul sur des montants (coût d'une ligne et d'un événement, solde après une allocation, dette, totaux de consommation) tient dans un entier sûr de micro-crédits, soit environ 9 milliards de crédits ; une quantité d'une ligne d'événement tient dans la même enveloppe (environ 9 milliards d'unités). Au-delà : 422 `CREDIT_LIMIT_EXCEEDED`. Le catalogue garde son domaine numérique générique ; c'est `usage` qui vérifie les **résultats**, pas seulement chaque entrée. Les colonnes sont déjà en `bigint` ; passer les montants en entiers 64 bits de bout en bout lèvera cette limite sans changer le modèle.
 
 ## 8. Allocations
 
@@ -154,7 +154,7 @@ POST /v1/admin/organizations/{id}/credit-grants   { credits, reason, expiresAt? 
 
 ## 9. Réservations
 
-Avant une opération coûteuse, l'appelant réserve un budget ; Platform répond atomiquement. Platform n'estime rien : l'appelant dit combien réserver.
+Avant une opération coûteuse, l'appelant réserve un budget ; Pilo répond atomiquement. Pilo n'estime rien : l'appelant dit combien réserver.
 
 ```text
 POST /v1/organizations/{id}/credit-reservations
@@ -252,7 +252,7 @@ credit_ledger
 
 - Les allocations de crédits récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation ; les quantités incluses de compteurs se calculent sur la même période.
 - Renouvellement **paresseux mais déterministe** : chaque interaction pertinente (`GET /v1/organizations/{id}/credits`, crédits côté admin, événement d'usage, octroi manuel) fait avancer les périodes du catalogue, puis importe exactement une fois les allocations manquantes. Le solde est donc toujours juste quand on le lit par l'API ; aucun cron n'est nécessaire à sa correction.
-- Platform ne garantit pas qu'une allocation soit matérialisée **à l'instant** du changement de période sans interaction. Un écran, un export ou un futur webhook qui lirait la base sans passer par les cas d'usage verrait l'état de la dernière interaction. Un job périodique pourra rendre l'état proactif ; il n'est pas nécessaire à la correction.
+- Pilo ne garantit pas qu'une allocation soit matérialisée **à l'instant** du changement de période sans interaction. Un écran, un export ou un futur webhook qui lirait la base sans passer par les cas d'usage verrait l'état de la dernière interaction. Un job périodique pourra rendre l'état proactif ; il n'est pas nécessaire à la correction.
 - L'expiration (`end_of_period`, `never`, durée) vient de la définition ; les gestes manuels choisissent la leur.
 
 ## 13. Transitions et allocations
@@ -275,7 +275,7 @@ GET /v1/organizations/{id}/credits      (session, tout membre)
 
 ## 15. Agrégats
 
-- Platform agrège la consommation par organisation, compteur, jour et projet, pour la comptabilité et le reporting :
+- Pilo agrège la consommation par organisation, compteur, jour et projet, pour la comptabilité et le reporting :
 
 ```text
 GET /v1/organizations/{id}/usage?from&to&groupBy=day|meter|project   (session, billing.manage)
@@ -363,13 +363,13 @@ overage         RECORD_DEBT
 Déroulé d'une opération :
 
 ```text
-BFF  ── réserve un budget estimé pour l'opération ──▶ Platform   (402 INSUFFICIENT_CREDITS ou reservationId)
+BFF  ── réserve un budget estimé pour l'opération ──▶ Pilo   (402 INSUFFICIENT_CREDITS ou reservationId)
 BFF  ── reservationId ──▶ Core
-Core ── événements d'usage (source acme-core, reservationId) ──▶ Platform
-BFF ou Core ── settle à la fin de l'opération ──▶ Platform
+Core ── événements d'usage (source acme-core, reservationId) ──▶ Pilo
+BFF ou Core ── settle à la fin de l'opération ──▶ Pilo
 ```
 
-Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») restent du côté de Pilo : Platform ne les connaît pas.
+Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») restent du côté de Pilo : Pilo ne les connaît pas.
 
 ## Décisions
 

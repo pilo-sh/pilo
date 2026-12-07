@@ -1,6 +1,6 @@
-# Platform — Stack
+# Pilo — Stack
 
-> Technical stack of reference for Platform.
+> Technical stack of reference for Pilo.
 
 ## Runtime
 
@@ -55,13 +55,13 @@ The admin console (`apps/console`) administers its own instance only.
 - Geist through `@fontsource`, bundled at build time: no font request leaves the instance at runtime.
 - English and French: the message files in `src/i18n/locales`, read by a small `t()` (`{name}` interpolation, `one | many` plurals); no i18n library.
 
-The console talks to the API over HTTP only, on its own origin; it imports no Platform package (architecture test).
+The console talks to the API over HTTP only, on its own origin; it imports no Pilo package (architecture test).
 
 ## API
 
-Platform exposes an internal HTTP API.
+Pilo exposes an internal HTTP API.
 
-Frontend contracts are not derived directly from Platform persistence or DTOs.
+Frontend contracts are not derived directly from Pilo persistence or DTOs.
 
 ## API documentation
 
@@ -116,7 +116,7 @@ Better Auth owns authentication mechanisms such as:
 
 Admin access tokens (ADR-013) are verified with `jose` (already a dependency of Better Auth): JWT signature, issuer, audience, type and dates, against the release's trust policy.
 
-Platform owns business authorization:
+Pilo owns business authorization:
 
 - organizations;
 - memberships;
@@ -178,7 +178,7 @@ Do not introduce Redis/BullMQ/Kafka/RabbitMQ unless a measured need appears.
 
 ### Frontend E2E
 
-Handled in frontend repositories, not as Platform's primary testing strategy.
+Handled in frontend repositories, not as Pilo's primary testing strategy.
 
 ## Observability
 
@@ -218,16 +218,11 @@ Do not add ESLint or Prettier unless a concrete unsupported requirement exists.
 
 ## Deployment foundation
 
-- OCI/Docker images
-- OpenTofu
+- OCI images
 - GitHub Actions
 - GHCR
-- Cloudflare DNS
 
-Initial compute/database provider:
-
-- DigitalOcean App Platform
-- DigitalOcean Managed PostgreSQL
+Compute, PostgreSQL, DNS and the deployment tooling are chosen by whoever runs the instance, outside this repository (`docs/DEPLOY.md`).
 
 The application remains provider-independent.
 
@@ -272,7 +267,6 @@ oxlint
 oxfmt
 
 OCI
-OpenTofu
 GitHub Actions
 GHCR
 ```
@@ -289,7 +283,7 @@ GHCR
 - Kubernetes;
 - service mesh;
 - database per domain;
-- GraphQL inside Platform;
+- GraphQL inside Pilo;
 - generic global repository abstraction.
 
 A new technology is added only when it solves a concrete problem not covered well by the current stack.

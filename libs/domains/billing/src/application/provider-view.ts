@@ -5,7 +5,7 @@ import type {
   ProviderView,
 } from './billing.types.js';
 
-// What may be read about the configuration, Pilo included: never the secrets.
+// What may be read about the configuration: never the secrets.
 export function toProviderView(configuration: ProviderConfiguration | null): ProviderView {
   if (!configuration) {
     return {

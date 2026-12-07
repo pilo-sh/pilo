@@ -1,4 +1,4 @@
-# Platform — Testing
+# Pilo — Testing
 
 ## Goals
 
@@ -89,13 +89,13 @@ A permanent suite attacks the API as an outsider would (ADR-013 § 11). It runs 
 - **object level** (`app.int-spec.ts` → negative security suite): a person of another organization substituting organization A's identifiers on every person-scoped route gets `403` or `404`, A is left unchanged, an organization one cannot see answers exactly like an unknown one (status, code and message), and identifiers in bodies never widen access;
 - **audit** (`admin-auth.int-spec.ts` → security audit log, `app.int-spec.ts` → authentication failures of people): a key creation is recorded as a delegation attributed from the token, a refused delegation and other admin operations with their scope, revocations, an admin refused for a missing scope without the route running; the log is append only and never holds the token or the key's secret; failures of the calling service and of people (wrong passwords, invalid sessions) are counted once each and recorded once per window beyond the threshold; an audit write blocked by a lock never holds the answer and leaves no late row;
 - **instance identity**: the migration job, the API and the worker refuse another `INSTANCE_ID` (`instance-identity.int-spec.ts`, image acceptance).
-- **Stripe adapter** (`stripe-billing-provider.spec.ts`, ADR-016): Stripe's states become Platform's, a refused key is `ProviderCredentialsRejectedError` and a restricted key lacking reads is refused with every missing permission at once, the webhook endpoint is created for the translated events on the pinned API version (an address Stripe refuses is `WebhookUrlRejectedError`), only Stripe's error kind leaves the adapter, never its message, and a webhook verifies only with its configuration's signing secret. The API integration suite runs its billing scenarios against a fake Stripe intercepted at `fetch`.
+- **Stripe adapter** (`stripe-billing-provider.spec.ts`, ADR-016): Stripe's states become Pilo's, a refused key is `ProviderCredentialsRejectedError` and a restricted key lacking reads is refused with every missing permission at once, the webhook endpoint is created for the translated events on the pinned API version (an address Stripe refuses is `WebhookUrlRejectedError`), only Stripe's error kind leaves the adapter, never its message, and a webhook verifies only with its configuration's signing secret. The API integration suite runs its billing scenarios against a fake Stripe intercepted at `fetch`.
 
 Machine routes (usage events, credit reservations) act for any organization by design: their least privilege comes from runtime key scopes (`usage.write`, `usage.read`), and a usage key is further bound to its usage source.
 
 ## Upgrade tests
 
-Pilo upgrades every instance (ADR-007). From the first release on, every schema migration must be tested from the previous released version:
+Every instance, self-hosted or hosted, is upgraded in place (ADR-015). From the first release on, every schema migration must be tested from the previous released version:
 
 - apply the previous release's migrations and seed representative data;
 - apply the new migrations;

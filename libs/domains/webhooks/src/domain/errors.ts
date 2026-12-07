@@ -9,7 +9,7 @@ export class WebhooksInvalidError extends Error {
   }
 }
 
-// The endpoint's address could make Platform call its own network (ADR-018 § 4).
+// The endpoint's address could make Pilo call its own network (ADR-018 § 4).
 export class WebhookUrlRefusedError extends Error {
   readonly field = 'url';
 

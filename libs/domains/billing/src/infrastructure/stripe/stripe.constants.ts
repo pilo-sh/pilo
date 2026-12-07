@@ -1,6 +1,6 @@
 import type { WebhookEventKind } from '../../domain/billing.types.js';
 
-// Stripe events and what they mean for Platform (kinds): the only place their names appear.
+// Stripe events and what they mean for Pilo (kinds): the only place their names appear.
 export const STRIPE_EVENT_KINDS: Record<string, WebhookEventKind> = {
   'checkout.session.completed': 'CHECKOUT_UPDATED',
   'checkout.session.async_payment_succeeded': 'CHECKOUT_UPDATED',
@@ -58,7 +58,7 @@ export const STRIPE_PERMISSIONS = {
   webhookEndpoints: 'webhook_endpoints',
 } as const;
 
-// The coupons this adapter creates for Platform's discounts (ADR-017 § 2): one per discount in
+// The coupons this adapter creates for Pilo's discounts (ADR-017 § 2): one per discount in
 // an account, with an id derived from the discount's and recognised by this metadata. Stripe
 // limits a coupon's name to 40 characters.
 export const STRIPE_COUPON_ID_PREFIX = 'platform_';

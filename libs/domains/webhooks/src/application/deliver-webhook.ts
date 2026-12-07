@@ -16,7 +16,7 @@ import type {
 
 // One attempt of one delivery (ADR-018 § 3): signed with the endpoint's secret, logged without
 // the response body. A failure schedules the next attempt; an endpoint failing for 5 days in
-// a row is disabled. Nothing in Platform depends on the answer.
+// a row is disabled. Nothing in Pilo depends on the answer.
 export class DeliverWebhook {
   constructor(
     private readonly deps: {

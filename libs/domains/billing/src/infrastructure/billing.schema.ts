@@ -75,7 +75,7 @@ export const billingProviderConfigurations = pgTable(
     // Ciphertexts, erased when the configuration is retired.
     apiSecret: text('api_secret'),
     webhookSecret: text('webhook_secret'),
-    // The endpoint Platform created at the provider; null when given by hand.
+    // The endpoint Pilo created at the provider; null when given by hand.
     webhookEndpointId: text('webhook_endpoint_id'),
     active: boolean('active').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),

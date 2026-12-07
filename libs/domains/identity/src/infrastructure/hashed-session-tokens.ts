@@ -10,7 +10,7 @@ import type { AdapterCall, AdapterFactory, AdapterWhere } from './identity.types
 // The stored form of a session token. Always hashed, never idempotent: a stored value read from the
 // database and presented as a token is hashed again and matches nothing, which is the point.
 // Consequence: sessions are never looked up by a stored value (Better Auth's "revoke other
-// sessions" by token is not used by Platform; revocation by account, e.g. on password reset, is).
+// sessions" by token is not used by Pilo; revocation by account, e.g. on password reset, is).
 export function storedSessionToken(token: string): string {
   return `${SESSION_TOKEN_HASH_PREFIX}${createHash('sha256').update(token).digest('hex')}`;
 }

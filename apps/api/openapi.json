@@ -3794,7 +3794,7 @@
                       "properties": {
                         "token": {
                           "type": "string",
-                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Platform."
+                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Pilo."
                         },
                         "expiresAt": {
                           "type": "string",
@@ -4100,7 +4100,7 @@
                       "properties": {
                         "token": {
                           "type": "string",
-                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Platform."
+                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Pilo."
                         },
                         "expiresAt": {
                           "type": "string",
@@ -5028,7 +5028,7 @@
                       "properties": {
                         "token": {
                           "type": "string",
-                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Platform."
+                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Pilo."
                         },
                         "expiresAt": {
                           "type": "string",
@@ -5720,7 +5720,7 @@
                       "properties": {
                         "token": {
                           "type": "string",
-                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Platform."
+                          "description": "Session token: send it back in `X-Session-Token`. Never logged by Pilo."
                         },
                         "expiresAt": {
                           "type": "string",
@@ -8858,7 +8858,7 @@
                         "pattern": "^[A-Z0-9]{10}$"
                       },
                       "privateKey": {
-                        "description": "Write-only .p8 key (PEM): Platform signs the client secret with it.",
+                        "description": "Write-only .p8 key (PEM): Pilo signs the client secret with it.",
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 4096
@@ -21166,7 +21166,7 @@
             ]
           }
         ],
-        "summary": "Permissions Platform enforces, by role scope",
+        "summary": "Permissions Pilo enforces, by role scope",
         "tags": [
           "Admin · Identity"
         ]
@@ -21443,7 +21443,7 @@
                       "type": "string",
                       "pattern": "^[a-z][a-z0-9._:-]{0,95}$"
                     },
-                    "description": "Platform permissions of the role scope (see GET /v1/admin/permissions) and custom permissions `prefix:name`, enforced by your backend.",
+                    "description": "Pilo permissions of the role scope (see GET /v1/admin/permissions) and custom permissions `prefix:name`, enforced by your backend.",
                     "example": [
                       "projects.create",
                       "project.view",
@@ -21738,7 +21738,7 @@
                       "type": "string",
                       "pattern": "^[a-z][a-z0-9._:-]{0,95}$"
                     },
-                    "description": "Platform permissions of the role scope (see GET /v1/admin/permissions) and custom permissions `prefix:name`, enforced by your backend.",
+                    "description": "Pilo permissions of the role scope (see GET /v1/admin/permissions) and custom permissions `prefix:name`, enforced by your backend.",
                     "example": [
                       "projects.create",
                       "project.view",
@@ -24189,7 +24189,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Free reference to an object of your product (e.g. an app id). Platform never calls the referenced system.",
+                    "description": "Free reference to an object of your product (e.g. an app id). Pilo never calls the referenced system.",
                     "example": "app_42"
                   },
                   "metadata": {
@@ -25095,7 +25095,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Free reference to an object of your product (e.g. an app id). Platform never calls the referenced system.",
+                    "description": "Free reference to an object of your product (e.g. an app id). Pilo never calls the referenced system.",
                     "example": "app_42"
                   },
                   "metadata": {
@@ -31552,7 +31552,7 @@
                       "type": "string",
                       "maxLength": 500
                     },
-                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Pilo: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
                     "example": {
                       "icon": "rocket",
                       "cmsId": "4821"
@@ -33265,7 +33265,7 @@
                       "type": "string",
                       "maxLength": 500
                     },
-                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Pilo: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
                     "example": {
                       "icon": "rocket",
                       "cmsId": "4821"
@@ -35775,7 +35775,7 @@
                       "type": "string",
                       "maxLength": 500
                     },
-                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Pilo: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
                     "example": {
                       "icon": "rocket",
                       "cmsId": "4821"
@@ -36110,7 +36110,7 @@
                       "type": "string",
                       "maxLength": 500
                     },
-                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
+                    "description": "Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Pilo: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.",
                     "example": {
                       "icon": "rocket",
                       "cmsId": "4821"
@@ -45582,7 +45582,7 @@
     },
     "/v1/organizations/{id}/entitlements": {
       "get": {
-        "description": "Combined from its plan and add-ons. Platform enforces only entitlements on its own resources; your backend enforces the others.",
+        "description": "Combined from its plan and add-ons. Pilo enforces only entitlements on its own resources; your backend enforces the others.",
         "operationId": "CommerceController_entitlements",
         "parameters": [
           {
@@ -48801,7 +48801,7 @@
                         },
                         "dimensions": {
                           "default": {},
-                          "description": "Free key/value pairs (provider, model…), meaningless to Platform.",
+                          "description": "Free key/value pairs (provider, model…), meaningless to Pilo.",
                           "example": {
                             "provider": "p1",
                             "model": "m1"
@@ -50563,7 +50563,7 @@
                         },
                         "dimensions": {
                           "default": {},
-                          "description": "Free key/value pairs (provider, model…), meaningless to Platform.",
+                          "description": "Free key/value pairs (provider, model…), meaningless to Pilo.",
                           "example": {
                             "provider": "p1",
                             "model": "m1"
@@ -50627,7 +50627,7 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "description": "Platform id of the recorded event."
+                      "description": "Pilo id of the recorded event."
                     },
                     "source": {
                       "type": "string"
@@ -50725,7 +50725,7 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "description": "Platform id of the recorded event."
+                      "description": "Pilo id of the recorded event."
                     },
                     "source": {
                       "type": "string"
@@ -51655,7 +51655,7 @@
                   "amount": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "description": "Credits to engage, 6 decimals at most. Platform does not estimate it.",
+                    "description": "Credits to engage, 6 decimals at most. Pilo does not estimate it.",
                     "example": 500
                   },
                   "idempotencyKey": {
@@ -54063,7 +54063,7 @@
     },
     "/v1/admin/billing/provider": {
       "put": {
-        "description": "One key (ADR-016): Platform checks it with the provider (`PROVIDER_CREDENTIALS_REJECTED`, or `PROVIDER_CREDENTIALS_INSUFFICIENT` naming the missing permissions in `details.permissions`), then creates the webhook endpoint `/v1/billing/webhooks/{provider}/{key}` under `publicBaseUrl` and keeps its signing secret (`PROVIDER_WEBHOOK_URL_REJECTED` when the provider cannot use that address). For an instance the provider cannot reach, give the `webhookSecret` of an endpoint registered by hand instead. The secrets are encrypted and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
+        "description": "One key (ADR-016): Pilo checks it with the provider (`PROVIDER_CREDENTIALS_REJECTED`, or `PROVIDER_CREDENTIALS_INSUFFICIENT` naming the missing permissions in `details.permissions`), then creates the webhook endpoint `/v1/billing/webhooks/{provider}/{key}` under `publicBaseUrl` and keeps its signing secret (`PROVIDER_WEBHOOK_URL_REJECTED` when the provider cannot use that address). For an instance the provider cannot reach, give the `webhookSecret` of an endpoint registered by hand instead. The secrets are encrypted and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
         "operationId": "BillingAdminController_putProvider",
         "parameters": [],
         "requestBody": {
@@ -54074,7 +54074,7 @@
                 "type": "object",
                 "properties": {
                   "key": {
-                    "description": "Names the configuration in its webhook endpoint, `/v1/billing/webhooks/{provider}/{key}` on the instance. Platform chooses one when absent.",
+                    "description": "Names the configuration in its webhook endpoint, `/v1/billing/webhooks/{provider}/{key}` on the instance. Pilo chooses one when absent.",
                     "example": "stripe-main",
                     "type": "string",
                     "pattern": "^[a-z0-9][a-z0-9-]{1,49}$"
@@ -54090,17 +54090,17 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500,
-                    "description": "The SaaS's own key at its provider: a restricted key holding the permissions Platform uses is recommended. Write only."
+                    "description": "The SaaS's own key at its provider: a restricted key holding the permissions Pilo uses is recommended. Write only."
                   },
                   "publicBaseUrl": {
-                    "description": "Where the provider reaches this instance's runtime API (`https://api.example.com`): Platform creates the webhook endpoint under it and keeps its signing secret. Give this or `webhookSecret`.",
+                    "description": "Where the provider reaches this instance's runtime API (`https://api.example.com`): Pilo creates the webhook endpoint under it and keeps its signing secret. Give this or `webhookSecret`.",
                     "example": "https://api.example.com",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500
                   },
                   "webhookSecret": {
-                    "description": "The signing secret of an endpoint registered by hand, for an instance the provider cannot reach (e.g. `stripe listen`): Platform then creates none. Give this or `publicBaseUrl`. Write only.",
+                    "description": "The signing secret of an endpoint registered by hand, for an instance the provider cannot reach (e.g. `stripe listen`): Pilo then creates none. Give this or `publicBaseUrl`. Write only.",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500
@@ -54206,7 +54206,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "CREATED: Platform registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
+                      "description": "CREATED: Pilo registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
                     }
                   },
                   "required": [
@@ -54599,7 +54599,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "CREATED: Platform registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
+                      "description": "CREATED: Pilo registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
                     }
                   },
                   "required": [
@@ -55046,7 +55046,7 @@
     },
     "/v1/admin/billing/provider-configurations/{id}/retire": {
       "post": {
-        "description": "Deletes the webhook endpoint Platform created at the provider, and only that one, then erases the secrets; its webhook address answers 404 from then on. Refused while the configuration is active (`CONFIGURATION_ACTIVE`: disconnect it first) or while ongoing subscriptions or payable checkouts use it (`CONFIGURATION_IN_USE`, counts in `details`). Retiring again changes nothing.",
+        "description": "Deletes the webhook endpoint Pilo created at the provider, and only that one, then erases the secrets; its webhook address answers 404 from then on. Refused while the configuration is active (`CONFIGURATION_ACTIVE`: disconnect it first) or while ongoing subscriptions or payable checkouts use it (`CONFIGURATION_IN_USE`, counts in `details`). Retiring again changes nothing.",
         "operationId": "BillingAdminController_retireConfiguration",
         "parameters": [
           {
@@ -55171,7 +55171,7 @@
                     },
                     "webhookEndpointLeft": {
                       "type": "boolean",
-                      "description": "The provider refused the revoked key: the endpoint Platform created is left at the provider, to delete there."
+                      "description": "The provider refused the revoked key: the endpoint Pilo created is left at the provider, to delete there."
                     }
                   },
                   "required": [
@@ -56598,7 +56598,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "Platform's meaning of the event; null when Platform has nothing to do."
+                            "description": "Pilo's meaning of the event; null when Pilo has nothing to do."
                           },
                           "externalObjectId": {
                             "type": [
@@ -56910,7 +56910,7 @@
     },
     "/v1/organizations/{id}/checkouts": {
       "post": {
-        "description": "Send only the catalog price, or a checkout link's token, and the promotion code the buyer typed if any: Platform resolves what is sold, validates the code and freezes both. Redirect the person to `url`; the provider sends them back to the link's or the instance's return URLs.",
+        "description": "Send only the catalog price, or a checkout link's token, and the promotion code the buyer typed if any: Pilo resolves what is sold, validates the code and freezes both. Redirect the person to `url`; the provider sends them back to the link's or the instance's return URLs.",
         "operationId": "CheckoutsController_create",
         "parameters": [
           {
@@ -56940,7 +56940,7 @@
                 "type": "object",
                 "properties": {
                   "priceId": {
-                    "description": "A catalog price: Platform resolves the product, its revision, the provider price and the amount. Or checkoutLink.",
+                    "description": "A catalog price: Pilo resolves the product, its revision, the provider price and the amount. Or checkoutLink.",
                     "type": "string",
                     "minLength": 1
                   },
@@ -60765,7 +60765,7 @@
     },
     "/v1/organizations/{id}/billing/portal": {
       "post": {
-        "description": "Returns a short-lived URL. What the customer does there reaches Platform as provider events; coming back changes nothing by itself.",
+        "description": "Returns a short-lived URL. What the customer does there reaches Pilo as provider events; coming back changes nothing by itself.",
         "operationId": "BillingPortalController_open",
         "parameters": [
           {
@@ -60797,7 +60797,7 @@
                   "properties": {
                     "url": {
                       "type": "string",
-                      "description": "A short-lived session of the provider's customer portal: payment methods, invoices, billing details, cancellation. Plan changes go through Platform."
+                      "description": "A short-lived session of the provider's customer portal: payment methods, invoices, billing details, cancellation. Plan changes go through Pilo."
                     }
                   },
                   "required": [

@@ -29,7 +29,7 @@ const dimensionsSchema = z
   .record(z.string(), z.string())
   .default({})
   .meta({
-    description: 'Free key/value pairs (provider, model…), meaningless to Platform.',
+    description: 'Free key/value pairs (provider, model…), meaningless to Pilo.',
     example: { provider: 'p1', model: 'm1' },
   });
 const credits = (description: string) => z.number().meta({ description });
@@ -216,7 +216,7 @@ export const usageSettingsResponseSchema = z.object({
 
 export const reserveCreditsSchema = z.strictObject({
   amount: z.number().positive().meta({
-    description: 'Credits to engage, 6 decimals at most. Platform does not estimate it.',
+    description: 'Credits to engage, 6 decimals at most. Pilo does not estimate it.',
     example: 500,
   }),
   idempotencyKey: z.string().min(1).max(IDEMPOTENCY_KEY_MAX_LENGTH).meta({
@@ -253,7 +253,7 @@ export const reservationResponseSchema = z.object({
 });
 
 export const usageEventResponseSchema = z.object({
-  id: z.string().meta({ description: 'Platform id of the recorded event.' }),
+  id: z.string().meta({ description: 'Pilo id of the recorded event.' }),
   source: z.string(),
   eventId: z.string().meta({ description: 'The idempotency key sent by the source.' }),
   organizationId: z.string(),

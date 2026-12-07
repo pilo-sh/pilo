@@ -87,7 +87,7 @@ export interface OAuthProviderState {
   displayName: string;
   clientId: string;
   // Secrets are encrypted by the application layer (SecretCipher): the domain never sees them.
-  // Apple has no client secret: Platform signs one with the encrypted private key.
+  // Apple has no client secret: Pilo signs one with the encrypted private key.
   encryptedClientSecret: string | null;
   encryptedPrivateKey: string | null;
   // The caller's callback page registered at the provider (e.g. the BFF's /auth/callback).

@@ -1,8 +1,8 @@
-# Platform — Security
+# Pilo — Security
 
 ## Security model
 
-Platform handles:
+Pilo handles:
 
 - authentication context;
 - organizations;
@@ -18,23 +18,23 @@ Security rules are part of correctness, not optional hardening.
 
 Better Auth owns authentication mechanisms.
 
-Platform must not reimplement password/session/OAuth logic inside business domains.
+Pilo must not reimplement password/session/OAuth logic inside business domains.
 
 How it runs (domain `identity`):
 
 - Better Auth is embedded and called server side only: its HTTP handler is never mounted and no cookie is set. It stays behind the `Authenticator` port; its models and errors never leave the identity infrastructure.
 - `AUTH_SECRET` (injected at deployment) signs its data; passwords are hashed by Better Auth (scrypt); verification codes are stored hashed and expire after 10 minutes.
 - Sessions are opaque bearer tokens (30 days, extended while used), returned once to the caller, which sends them back in `X-Session-Token`. Better Auth stores session tokens as issued: database access must stay restricted (see Database below).
-- Attempt limits are Platform's and shared by every replica (PostgreSQL): 5 wrong passwords lock an address for 60 seconds, 3 wrong codes for 15 minutes. Unknown addresses are counted the same way, so sign-in never reveals whether an account exists. The « email first » check does reveal it, by product choice, and is rate limited per IP.
+- Attempt limits are Pilo's and shared by every replica (PostgreSQL): 5 wrong passwords lock an address for 60 seconds, 3 wrong codes for 15 minutes. Unknown addresses are counted the same way, so sign-in never reveals whether an account exists. The « email first » check does reveal it, by product choice, and is rate limited per IP.
 - One verification code per minute and per address; per-IP limits on every public authentication route.
 - Abandoned sign-ups (email never verified) are replaced when the address signs up again.
 - Admin suspension (#216): `POST /v1/admin/accounts/{id}/suspend` ends every session of the account and refuses every later sign-in (password, code, OAuth) with 403 `ACCOUNT_SUSPENDED`. A session created by such a sign-in is ended at once, and session resolution refuses a suspended account anyway. `DELETE /v1/admin/accounts/{id}/sessions` signs an account out everywhere without suspending it. `DELETE /v1/admin/accounts/{id}` deletes an account with its sessions and sign-in methods (its address can sign up again). The account's PERSONAL organization is deleted logically, the account leaves its other organizations and its pending access requests are cancelled. The deletion is refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while the account owns a TEAM organization, and with 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription.
 - Password reset: the request answers the same way for any address and only verified accounts receive a link (at most one per minute). Links point to the customer's front (instance template), are valid 1 hour and single-use; their tokens are stored hashed and travel in request bodies, never in API URLs (so they stay out of access logs). Setting the new password revokes every session of the account and clears its sign-in lockout.
-- OAuth: built-in providers (Google, GitHub, Microsoft, Apple, GitLab, LinkedIn, Discord, Slack) and any number of OpenID Connect providers declared by the admin (Okta, Entra ID, Keycloak, Auth0…). Each instance registers its own OAuth clients through the admin API; client secrets and the Apple private key are encrypted at rest (`ENCRYPTION_KEY`) and never returned. Apple client secrets are short-lived JWTs signed by Platform (ES256, 7 days, renewed daily). OIDC `id_token`s are verified against the provider's JWKS when its discovery document publishes one. The flow uses PKCE; its state (with the verifier) lives in the database, valid 10 minutes and single-use. Platform has no browser cookie: the caller must bind the returned `state` to the browser (its own cookie) and check it on its callback page before handing the code to Platform (CSRF protection). A provider is linked to the account that already holds its address only when both sides verified that address: the provider reports it verified (no provider is trusted without it) and the account confirmed it with its own code, so an address pre-registered by someone else never captures a later sign-in. Otherwise the sign-in is refused (`EMAIL_ALREADY_USED`). Each link emails the account (`sign_in_method_linked`), and each password reset sends a `password_changed` notice, so the owner learns of a change they did not make. Provider tokens are not used by Platform and are stored encrypted by Better Auth.
+- OAuth: built-in providers (Google, GitHub, Microsoft, Apple, GitLab, LinkedIn, Discord, Slack) and any number of OpenID Connect providers declared by the admin (Okta, Entra ID, Keycloak, Auth0…). Each instance registers its own OAuth clients through the admin API; client secrets and the Apple private key are encrypted at rest (`ENCRYPTION_KEY`) and never returned. Apple client secrets are short-lived JWTs signed by Pilo (ES256, 7 days, renewed daily). OIDC `id_token`s are verified against the provider's JWKS when its discovery document publishes one. The flow uses PKCE; its state (with the verifier) lives in the database, valid 10 minutes and single-use. Pilo has no browser cookie: the caller must bind the returned `state` to the browser (its own cookie) and check it on its callback page before handing the code to Pilo (CSRF protection). A provider is linked to the account that already holds its address only when both sides verified that address: the provider reports it verified (no provider is trusted without it) and the account confirmed it with its own code, so an address pre-registered by someone else never captures a later sign-in. Otherwise the sign-in is refused (`EMAIL_ALREADY_USED`). Each link emails the account (`sign_in_method_linked`), and each password reset sends a `password_changed` notice, so the owner learns of a change they did not make. Provider tokens are not used by Pilo and are stored encrypted by Better Auth.
 
 ## Authorization
 
-Platform owns business authorization.
+Pilo owns business authorization.
 
 Never trust a client-provided `organizationId`, `userId`, `role`, or ownership relation without authorization checks.
 
@@ -53,7 +53,7 @@ type ActorContext = {
 
 ### Roles and permissions
 
-Roles are instance data managed through the admin API: a name, a scope (`organization` or `project`) and permissions. Platform enforces its own permissions (`GET /v1/admin/permissions`); custom permissions `prefix:name` are stored and returned (`permissions` of an organization) for the customer's backend to enforce.
+Roles are instance data managed through the admin API: a name, a scope (`organization` or `project`) and permissions. Pilo enforces its own permissions (`GET /v1/admin/permissions`); custom permissions `prefix:name` are stored and returned (`permissions` of an organization) for the customer's backend to enforce.
 
 - The built-in `owner` role always holds every permission and cannot be changed; built-in roles cannot be deleted, nor roles still assigned.
 - The admin's role list (`GET /v1/admin/roles`) gives each role's `memberCount`: organization members for an organization role, project members for a project role, counted across the instance (#219). An organization's own role list never shows it.
@@ -148,7 +148,7 @@ Each instance has two kinds of credentials (ADR-013, ADR-015):
   - the **session** is a 256-bit random token in the `__Host-platform-console` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/`, no domain), stored as its SHA-256 digest only. It ends after 12 hours without a request, after 7 days in any case, and at sign-out;
   - **CSRF:** every request with the cookie whose method is not `GET`, `HEAD` or `OPTIONS` sends the session's CSRF token in `x-csrf-token`: an HMAC of the session token, returned at sign-in and by `GET /v1/admin/session`, compared in constant time;
   - with `CONSOLE_HOST` set, the console, its session routes and the admin API answer only on that host (`404` elsewhere);
-- **admin access tokens** (transitional, until their removal: ADR-015 § 5) still open the admin API. Platform is an OAuth resource server: it verifies short-lived JWT access tokens (RFC 9068) locally, against the trust policy shipped with the release (`apps/api/admin-trust-policy.json`: issuer, key source, algorithms, audience prefix, accepted principals). Neither the environment nor a token can change it: `jku`, `x5u` or `x5c` headers are never followed, only the policy's key source is fetched, and its keys are kept while the issuer is unreachable, at most 1 hour after the last successful refresh, then every admin token is refused (fail closed, never open). A delegated token's acting service is the client that obtained it (`act.sub = client_id`, no actor chain). A token must target this instance and only it (a single `aud`, built from `INSTANCE_ID`; a list is refused), last at most 10 minutes and hold the route's scope. The instance identifier is recorded by the first migration job and immutable afterwards: the migration job (before applying anything), the API and the worker refuse to start when the configured `INSTANCE_ID` differs;
+- **admin access tokens** (transitional, until their removal: ADR-015 § 5) still open the admin API. Pilo is an OAuth resource server: it verifies short-lived JWT access tokens (RFC 9068) locally, against the trust policy shipped with the release (`apps/api/admin-trust-policy.json`: issuer, key source, algorithms, audience prefix, accepted principals). Neither the environment nor a token can change it: `jku`, `x5u` or `x5c` headers are never followed, only the policy's key source is fetched, and its keys are kept while the issuer is unreachable, at most 1 hour after the last successful refresh, then every admin token is refused (fail closed, never open). A delegated token's acting service is the client that obtained it (`act.sub = client_id`, no actor chain). A token must target this instance and only it (a single `aud`, built from `INSTANCE_ID`; a list is refused), last at most 10 minutes and hold the route's scope. The instance identifier is recorded by the first migration job and immutable afterwards: the migration job (before applying anything), the API and the worker refuse to start when the configured `INSTANCE_ID` differs;
 - **API keys**, created through the admin API, protect the runtime API.
 
 Transitional: the **admin secret** (`ADMIN_SECRET`), when configured, is still accepted with every admin scope until its removal (ADR-015 § 5).
@@ -169,7 +169,7 @@ Network location is never sufficient trust: every request carries a credential, 
 This is the current state. The target is ADR-013, before the first paying customer:
 - `ADMIN_SECRET` is removed; while it is configured, it remains a static root token for the whole admin API, held by the deployer;
 
-Sessions at rest (ADR-013 § 9): Better Auth's session tokens are stored only as `sha256:<hex>` of the token, through a wrapper of its database adapter (`hashed-session-tokens.ts`). The opaque token is returned once to the caller and never stored; a value read from the database and presented as a token is hashed again and matches nothing. Revocation on password reset and sign-out are unchanged. Platform's first deployed release already hashes sessions; the migration that introduced it only hashes the sessions of development databases in place. A release that ignores the hashing is **never an approved rollback target**: it would look sessions up by the value it reads, so it would accept a stored hash as a session token.
+Sessions at rest (ADR-013 § 9): Better Auth's session tokens are stored only as `sha256:<hex>` of the token, through a wrapper of its database adapter (`hashed-session-tokens.ts`). The opaque token is returned once to the caller and never stored; a value read from the database and presented as a token is hashed again and matches nothing. Revocation on password reset and sign-out are unchanged. Pilo's first deployed release already hashes sessions; the migration that introduced it only hashes the sessions of development databases in place. A release that ignores the hashing is **never an approved rollback target**: it would look sessions up by the value it reads, so it would accept a stored hash as a session token.
 
 Security audit log (ADR-013 § 10): `security_audit_events`, append only (a trigger refuses updates and deletions).
 - Every admin operation that passed authentication is recorded, success or failure: event, route and resource, status, request id, the credential (`admin_session` with the admin account as subject and the session as token id; `admin_token` with issuer, subject, client, acting service, audience and `jti`; or the transitional `admin_secret`), the scope that authorized it.
@@ -178,7 +178,7 @@ Security audit log (ADR-013 § 10): `security_audit_events`, append only (a trig
 - Creating a key records the delegation (requested, delegable and granted scopes, expiry); revoking it, the key.
 - Authentication failures are counted wherever they are refused (the guard, or the identity domain: wrong password or code, invalid session or reset token), apart for the calling service (per caller address) and the person (per visitor address); more than 20 within 10 minutes are recorded once per window.
 - No token, secret, credential value or request body is ever stored.
-- **Best-effort, not transactional**, and bounded everywhere so that a failing audit never weighs on the rest of Platform: at most 8 writes admitted at once (beyond, dropped); the audit's own pool of one connection, whose wait is bounded (3 s); a write that gets a connection after its caller gave up writes nothing; lock and statement timeouts in the database; at most 16 authentication failures being counted at once. An event lost in such a failure is logged, and the answer never waits on a blocked audit nor changes because of it. A mutation is therefore not guaranteed to have its trace.
+- **Best-effort, not transactional**, and bounded everywhere so that a failing audit never weighs on the rest of Pilo: at most 8 writes admitted at once (beyond, dropped); the audit's own pool of one connection, whose wait is bounded (3 s); a write that gets a connection after its caller gave up writes nothing; lock and statement timeouts in the database; at most 16 authentication failures being counted at once. An event lost in such a failure is logged, and the answer never waits on a blocked audit nor changes because of it. A mutation is therefore not guaranteed to have its trace.
 
 Already in place: every route declares its audience, an undeclared route is refused to everyone (default deny), and a permanent **negative security test suite** covers authentication, function-level and object-level authorization (`docs/TESTING.md` → Negative security suite).
 
@@ -186,7 +186,7 @@ The API documentation is public by design: the boundary is the credentials and t
 
 ## Secrets configured at runtime
 
-Secrets configured through the admin API (for example email provider credentials) are encrypted at rest with a key injected by Pilo, never returned by the API after creation, and never logged. Payment provider credentials are the exception in the target model: Platform will hold only an opaque reference to them (ADR-011, below).
+Secrets configured through the admin API (for example email provider credentials) are encrypted at rest with a key injected by whoever runs the instance, never returned by the API after creation, and never logged. Payment provider credentials are the exception in the target model: Pilo will hold only an opaque reference to them (ADR-011, below).
 
 - Encryption: AES-256-GCM (`libs/shared/encryption`), a random IV per secret, stored as `enc:v1:…`.
 - Key: `ENCRYPTION_KEY`, 32 random bytes in base64, one per instance, injected at deployment and never stored in the database.
@@ -205,7 +205,7 @@ Webhook consumers must:
 
 ### Outbound events (ADR-018)
 
-Platform sends signed events to HTTPS endpoints an admin registers (`/v1/admin/webhooks`, area `webhooks`). It never reads from them and never waits on them.
+Pilo sends signed events to HTTPS endpoints an admin registers (`/v1/admin/webhooks`, area `webhooks`). It never reads from them and never waits on them.
 
 - **Signing secret**: Standard Webhooks format (`whsec_` and 32 random bytes), one per endpoint. It is returned only at creation and at rotation, and encrypted with `ENCRYPTION_KEY` like the secrets above, since signing needs it. Rotating replaces it at once.
 - **SSRF guard at registration**: the URL must use HTTPS and carry no credentials. Private, loopback, link-local (cloud metadata), unique-local, multicast and reserved addresses are refused, including IPv4 written as one number or in hexadecimal, and IPv4 inside IPv6 (mapped, NAT64). So are `localhost`, `*.localhost`, `*.local`, `*.internal` and single-label names (`WEBHOOK_URL_REFUSED`).
@@ -217,9 +217,9 @@ Platform sends signed events to HTTPS endpoints an admin registers (`/v1/admin/w
 
 ## Billing
 
-Billing is a capability of each instance: the SaaS's own provider account, never a Pilo one (ADR-009). The provider's API secret and webhook signing secret are checked with the provider before they are accepted, never returned and never logged. They are encrypted in Platform's database with `ENCRYPTION_KEY` like the secrets above, decrypted only to build the provider's adapter for one call, and appear in neither Control, environments, logs, job payloads nor release metadata (ADR-016). A restricted Stripe key, holding only the permissions Platform uses, is recommended over the account's secret key. Provider errors leave the adapter as a code only (`PROVIDER_UNAVAILABLE` with the provider's error kind), never with the provider's message.
+Billing is a capability of each instance: the SaaS's own provider account, never one of Pilo's (ADR-009). The provider's API secret and webhook signing secret are checked with the provider before they are accepted, never returned and never logged. They are encrypted in Pilo's database with `ENCRYPTION_KEY` like the secrets above, decrypted only to build the provider's adapter for one call, and appear in neither the operator's deployment tooling, environments, logs, job payloads nor release metadata (ADR-016). A restricted Stripe key, holding only the permissions Pilo uses, is recommended over the account's secret key. Provider errors leave the adapter as a code only (`PROVIDER_UNAVAILABLE` with the provider's error kind), never with the provider's message.
 
-The provider adapters run in Platform's processes (ADR-016): the Stripe SDK is in the `platform` image, with a pinned API version, and only `api` and `worker` reach Stripe.
+The provider adapters run in Pilo's processes (ADR-016): the Stripe SDK is in the `platform` image, with a pinned API version, and only `api` and `worker` reach Stripe.
 
 `POST /v1/billing/webhooks/{provider}/{key}` is a public route: it is authenticated by the provider's signature on the raw request body, with the secret of the configuration the key names (active or not), never by an API key. A forged or tampered event is refused with 400 and stored nowhere; a replayed one is stored once. The inbox keeps no provider payload (personal data stays at the provider).
 
@@ -227,7 +227,7 @@ Billing provider payloads are external input.
 
 Validate all relevant fields.
 
-Do not use provider state blindly as authorization state without mapping it into Platform's own subscription/entitlement model.
+Do not use provider state blindly as authorization state without mapping it into Pilo's own subscription/entitlement model.
 
 ## Input validation
 
@@ -263,8 +263,8 @@ Logs are structured and correlation-friendly: `requestId`, action, error code an
 
 Secrets never leave the process (#70, ADR-011 § 13), through two barriers:
 
-1. **Not producing them** (`libs/shared/redaction` → `safeError`). An error is reduced to its name, a message only for classes the caller explicitly trusts (Platform's `HttpError` in the error filter, billing's domain errors for webhooks and jobs; nothing by default, not even generic framework HTTP exceptions), technical codes only (SQLSTATE, Node `E…`/`ERR_…`; another code only on a trusted class), PostgreSQL object names (constraint, table) only on a database error, stack frames on request, and the same for its causes. Never SQL, parameters, `detail`, a provider's answer, a request or a credential: a database driver's error carries all of them in its message and properties. Every place that logs or stores an error uses it.
-2. **Defence in depth at the last point of output** (`redact`, `RedactingLogger` in `libs/shared/logging`): every line the API and the worker write, whoever wrote it (Platform, Nest's own exception handling, Better Auth routed to it), is redacted before it is written. Values under sensitive keys are masked in any case and at any depth (`authorization`, `cookie`, `x-session-token`, `password`, `secret`, `credentials`, `client_secret`, `token`, checkout and portal URLs…, exact names only: `tokenId` or `requestId` stay); errors become safe errors; bearer credentials and query dumps are masked in free text; stacks keep their frames only. It never excuses letting a raw error through: an arbitrary value written into free text is not recognizable.
+1. **Not producing them** (`libs/shared/redaction` → `safeError`). An error is reduced to its name, a message only for classes the caller explicitly trusts (Pilo's `HttpError` in the error filter, billing's domain errors for webhooks and jobs; nothing by default, not even generic framework HTTP exceptions), technical codes only (SQLSTATE, Node `E…`/`ERR_…`; another code only on a trusted class), PostgreSQL object names (constraint, table) only on a database error, stack frames on request, and the same for its causes. Never SQL, parameters, `detail`, a provider's answer, a request or a credential: a database driver's error carries all of them in its message and properties. Every place that logs or stores an error uses it.
+2. **Defence in depth at the last point of output** (`redact`, `RedactingLogger` in `libs/shared/logging`): every line the API and the worker write, whoever wrote it (Pilo, Nest's own exception handling, Better Auth routed to it), is redacted before it is written. Values under sensitive keys are masked in any case and at any depth (`authorization`, `cookie`, `x-session-token`, `password`, `secret`, `credentials`, `client_secret`, `token`, checkout and portal URLs…, exact names only: `tokenId` or `requestId` stay); errors become safe errors; bearer credentials and query dumps are masked in free text; stacks keep their frames only. It never excuses letting a raw error through: an arbitrary value written into free text is not recognizable.
 
 Covered outputs:
 - the API's and the worker's logs (`RedactingLogger`), including the error envelope filter, the audit and authentication-failure logs, the email bridges;

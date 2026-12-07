@@ -75,7 +75,7 @@ async function recordSignIn(
 
 // Better Auth (ADR-003) embedded and called server side only: no HTTP handler, no cookies.
 // Sessions are bearer tokens the BFF keeps in its own cookie. Rate limiting and lockouts are
-// Platform's (application layer), so Better Auth's are disabled. OAuth providers come from the
+// Pilo's (application layer), so Better Auth's are disabled. OAuth providers come from the
 // instance settings: the registry rebuilds the instance when they change.
 export function createBetterAuth(
   db: Database,
@@ -153,7 +153,7 @@ export function createBetterAuth(
     },
     account: {
       // State (with the PKCE verifier) is kept in the database. The caller binds it to the
-      // browser itself (its own cookie): there is no browser cookie on Platform's side.
+      // browser itself (its own cookie): there is no browser cookie on Pilo's side.
       storeStateStrategy: 'database',
       skipStateCookieCheck: true,
       // A provider is linked to the account holding its address only when both sides verified it:
@@ -166,7 +166,7 @@ export function createBetterAuth(
         allowDifferentEmails: false,
         requireLocalEmailVerified: true,
       },
-      // Provider tokens are not used by Platform; they are stored encrypted anyway.
+      // Provider tokens are not used by Pilo; they are stored encrypted anyway.
       encryptOAuthTokens: true,
     },
     socialProviders: providers.social,

@@ -86,7 +86,7 @@ export interface WebhookEventRepository {
 }
 
 // What the provider says about a webhook it signed, with the adapter's translation into
-// Platform's meaning (`kind`), so that no provider event name reaches the handlers.
+// Pilo's meaning (`kind`), so that no provider event name reaches the handlers.
 export interface ProviderEvent {
   id: string;
   type: string;
@@ -218,34 +218,34 @@ export interface SalesStore {
   ): Promise<string | null>;
 }
 
-// A payment provider, as Platform uses it (ADR-009 § 9): the journeys Platform supports, never
+// A payment provider, as Pilo uses it (ADR-009 § 9): the journeys Pilo supports, never
 // an imagined union of every provider. D1 needs these; checkouts, subscriptions, refunds and
 // the portal come with D2 to D5.
 export interface BillingProvider {
-  // The account behind the API secret, once the key holds every permission Platform uses but
+  // The account behind the API secret, once the key holds every permission Pilo uses but
   // the webhook endpoints'; throws ProviderCredentialsRejectedError or
   // ProviderCredentialsInsufficientError.
   verifyCredentials(): Promise<ProviderAccount>;
-  // Registers `url` to receive the events Platform handles; returns the endpoint and its signing
+  // Registers `url` to receive the events Pilo handles; returns the endpoint and its signing
   // secret (given once). Throws WebhookUrlRejectedError, or ProviderCredentialsInsufficientError
   // when the key may not manage webhook endpoints.
   createWebhookEndpoint(
     url: string,
     key: string,
   ): Promise<{ externalEndpointId: string; secret: string }>;
-  // Removes an endpoint Platform created; an endpoint already gone is not an error.
+  // Removes an endpoint Pilo created; an endpoint already gone is not an error.
   deleteWebhookEndpoint(externalEndpointId: string): Promise<void>;
   // The SaaS's end customer at the provider.
   createCustomer(input: {
     organizationId: string;
     email: string | null;
   }): Promise<{ externalCustomerId: string }>;
-  // The provider's coupon for a discount Platform validated (ADR-017 § 2): created once in the
-  // account, marked as Platform's, and found again when it exists. Throws
+  // The provider's coupon for a discount Pilo validated (ADR-017 § 2): created once in the
+  // account, marked as Pilo's, and found again when it exists. Throws
   // ProviderCredentialsInsufficientError when the key may not write coupons.
   ensureCoupon(discount: DiscountState): Promise<{ externalCouponId: string }>;
   // A payment session (a one-time price) or a subscription session (a recurring one);
-  // `reference` is Platform's checkout id. The coupon, when given, is the only discount: the
+  // `reference` is Pilo's checkout id. The coupon, when given, is the only discount: the
   // provider's own promotion-code field stays off.
   createCheckout(input: {
     mode: CheckoutMode;
@@ -264,7 +264,7 @@ export interface BillingProvider {
   // The subscription as it stands now.
   retrieveSubscription(externalSubscriptionId: string): Promise<ProviderSubscription>;
   // A short-lived session of the provider's customer portal (payment methods, invoices, billing
-  // details, cancellation), configured by Platform: never plan changes.
+  // details, cancellation), configured by Pilo: never plan changes.
   createPortalSession(input: {
     externalCustomerId: string;
     returnUrl: string;
@@ -294,7 +294,7 @@ export interface ProviderCredentials {
   webhookSecret: string;
 }
 
-// The providers Platform knows, by name; each is used through its adapter, built for one
+// The providers Pilo knows, by name; each is used through its adapter, built for one
 // account's secrets.
 export interface BillingProvidersRegistry {
   supports(provider: string): provider is BillingProviderName;
@@ -571,8 +571,8 @@ export interface ProviderAccount {
   livemode: boolean;
 }
 
-// One key, and either the instance's public base URL (Platform creates the webhook endpoint) or
-// the signing secret of an endpoint the admin registered (ADR-016). Without `key`, Platform
+// One key, and either the instance's public base URL (Pilo creates the webhook endpoint) or
+// the signing secret of an endpoint the admin registered (ADR-016). Without `key`, Pilo
 // chooses one.
 export interface ConfigureProviderInput {
   key?: string;
@@ -615,7 +615,7 @@ export interface ProviderConfigurationView {
 }
 
 export interface RetiredProviderConfiguration extends ProviderConfigurationView {
-  // The provider refused the erased key's last call: the endpoint Platform created is left at
+  // The provider refused the erased key's last call: the endpoint Pilo created is left at
   // the provider, for the admin to delete there.
   webhookEndpointLeft: boolean;
 }

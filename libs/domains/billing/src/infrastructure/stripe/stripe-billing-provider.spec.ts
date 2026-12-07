@@ -157,7 +157,7 @@ describe('Stripe behind the BillingProvider port', () => {
     expect((refused as ProviderCredentialsInsufficientError).permissions).toEqual(['coupons']);
   });
 
-  it("opens a session with Platform's coupon only", async () => {
+  it("opens a session with Pilo's coupon only", async () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async () =>
@@ -264,7 +264,7 @@ describe('Stripe behind the BillingProvider port', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('translates a Checkout Session into Platform states', async () => {
+  it('translates a Checkout Session into Pilo states', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       json({
         id: 'cs_1',

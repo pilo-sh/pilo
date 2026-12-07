@@ -22,7 +22,7 @@ function toDate(value: string | null | undefined): Date | null | undefined {
   return value === null || value === undefined ? value : new Date(value);
 }
 
-// Checkout links (ADR-017 § 4): records the SaaS's app resolves with its API key. Platform
+// Checkout links (ADR-017 § 4): records the SaaS's app resolves with its API key. Pilo
 // hosts no page.
 @AdminRoute(ADMIN_AREAS.billing)
 @Controller('admin/billing/checkout-links')

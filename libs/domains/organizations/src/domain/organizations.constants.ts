@@ -7,7 +7,7 @@ export const ROLE_SCOPES = ['organization', 'project'] as const;
 // PERSONAL: one person's own space, without a visible name; TEAM: several members, named.
 export const ORGANIZATION_KINDS = ['PERSONAL', 'TEAM'] as const;
 
-// Permissions Platform enforces itself. Organization roles may also hold project permissions:
+// Permissions Pilo enforces itself. Organization roles may also hold project permissions:
 // they then apply to every project of the organization the member can see.
 export const ORGANIZATION_PERMISSIONS = [
   'organization.update',
@@ -26,7 +26,7 @@ export const PROJECT_PERMISSIONS = [
 ] as const;
 
 // Permissions of the customer's own product (e.g. `studio:apps.publish`): stored and returned
-// by Platform, enforced by the customer's backend.
+// by Pilo, enforced by the customer's backend.
 export const CUSTOM_PERMISSION_PATTERN = /^[a-z][a-z0-9-]{0,30}:[a-z][a-z0-9._-]{0,63}$/;
 export const MAX_ROLE_PERMISSIONS = 100;
 

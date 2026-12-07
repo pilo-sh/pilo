@@ -84,7 +84,7 @@ const metadataSchema = z
   })
   .meta({
     description:
-      'Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Platform: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.',
+      'Your own key-value pairs (an icon key, a CMS id…), returned as is and never read by Pilo: at most 50 keys of 1 to 40 letters, digits, `_`, `.` or `-`, and string values of 500 characters at most. Given, it replaces the whole map.',
     example: { icon: 'rocket', cmsId: '4821' },
   });
 const metadataResponseSchema = z

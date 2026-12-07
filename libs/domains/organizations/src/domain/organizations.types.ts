@@ -15,7 +15,7 @@ export type RoleScope = (typeof ROLE_SCOPES)[number];
 export type OrganizationKind = (typeof ORGANIZATION_KINDS)[number];
 export type OrganizationPermission = (typeof ORGANIZATION_PERMISSIONS)[number];
 export type ProjectPermission = (typeof PROJECT_PERMISSIONS)[number];
-// A Platform permission or a customer permission (`prefix:name`).
+// A Pilo permission or a customer permission (`prefix:name`).
 export type Permission = string;
 export type BuiltInRoleKey = (typeof BUILT_IN_ROLE_KEYS)[number];
 

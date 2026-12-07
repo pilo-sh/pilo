@@ -90,9 +90,9 @@ describe('architecture boundaries', () => {
     ).toEqual([]);
   });
 
-  // The console only talks to the API over HTTP: it shares no Platform package, persistence model
+  // The console only talks to the API over HTTP: it shares no Pilo package, persistence model
   // or domain type (CLAUDE.md, core rule 9).
-  it('keeps the console away from every Platform package', () => {
+  it('keeps the console away from every Pilo package', () => {
     const files = sources(CONSOLE_SOURCES, ['.ts', '.tsx']);
     expect(files.length).toBeGreaterThan(0);
     expect(

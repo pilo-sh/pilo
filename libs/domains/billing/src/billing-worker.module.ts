@@ -33,7 +33,7 @@ import { SyncCheckout } from './application/sync-checkout.js';
 import { SyncSubscription } from './application/sync-subscription.js';
 import { billingInfrastructureProviders } from './billing.providers.js';
 
-// Worker side: processes the webhook inbox by Platform event kind, subscription syncs and
+// Worker side: processes the webhook inbox by Pilo event kind, subscription syncs and
 // expired payment graces. BILLING_CATALOG_FULFILMENT and BILLING_CATALOG_PRICES (catalog) are
 // provided by apps/worker bridges.
 @Module({

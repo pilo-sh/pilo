@@ -131,7 +131,7 @@ export const accountResponseSchema = z.object({
 export const signedInResponseSchema = z.object({
   session: z.object({
     token: z.string().meta({
-      description: 'Session token: send it back in `X-Session-Token`. Never logged by Platform.',
+      description: 'Session token: send it back in `X-Session-Token`. Never logged by Pilo.',
     }),
     expiresAt: z.iso.datetime(),
   }),
@@ -228,7 +228,7 @@ export const configureOAuthProviderSchema = z.discriminatedUnion('type', [
       .min(1)
       .max(APPLE_PRIVATE_KEY_MAX_LENGTH)
       .optional()
-      .meta({ description: 'Write-only .p8 key (PEM): Platform signs the client secret with it.' }),
+      .meta({ description: 'Write-only .p8 key (PEM): Pilo signs the client secret with it.' }),
   }),
   z.strictObject({
     type: z.literal('oidc'),

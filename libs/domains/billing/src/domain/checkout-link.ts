@@ -14,7 +14,7 @@ import { BillingInvalidError, CheckoutLinkArchivedError } from './errors.js';
 import { assertUrlTemplate } from './url-template.js';
 
 // A record an admin shares to buy one catalog price (ADR-017 § 4): the SaaS's app reads it with
-// its API key, shows its own page and creates the checkout. Platform hosts no page.
+// its API key, shows its own page and creates the checkout. Pilo hosts no page.
 export class CheckoutLink {
   private constructor(private state: CheckoutLinkState) {}
 

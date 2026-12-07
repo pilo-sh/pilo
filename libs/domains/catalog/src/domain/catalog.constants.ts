@@ -97,7 +97,7 @@ export const CATALOG_EVENT_TYPES = [
 ] as const;
 
 // Free key-value pairs a SaaS hangs on a product or a price (an icon key, a CMS id), never read
-// by Platform (#239).
+// by Pilo (#239).
 export const METADATA_KEYS_MAX = 50;
 export const METADATA_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,40}$/;
 export const METADATA_VALUE_MAX_LENGTH = 500;

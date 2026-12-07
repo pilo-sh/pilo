@@ -54,7 +54,7 @@ tools/architecture           domain boundary and code convention checks
 Recommended reading order:
 
 1. `CLAUDE.md`
-2. `docs/ADR/ADR-007-generic-product-per-instance.md`
+2. `docs/ADR/ADR-015-self-hosted-single-application.md`
 3. `docs/ARCHITECTURE.md`
 4. `docs/DOMAIN_RULES.md`
 5. `docs/STACK.md`

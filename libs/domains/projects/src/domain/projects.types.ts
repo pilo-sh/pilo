@@ -12,7 +12,7 @@ export interface ProjectState {
   organizationId: string;
   name: string;
   visibility: ProjectVisibility;
-  // Free reference to an object of the customer's product (e.g. an app id). Platform never
+  // Free reference to an object of the customer's product (e.g. an app id). Pilo never
   // calls the referenced system.
   externalReference: string | null;
   metadata: ProjectMetadata;

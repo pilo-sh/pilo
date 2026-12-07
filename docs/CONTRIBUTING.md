@@ -1,4 +1,4 @@
-# Platform — Contribution Workflow
+# Pilo — Contribution Workflow
 
 ## Mandatory workflow
 

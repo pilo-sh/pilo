@@ -54,7 +54,7 @@ export interface ProviderConfigurationState {
   accountName: string | null;
   // Live or test payments: the provider's own mode of the key.
   livemode: boolean;
-  // The webhook endpoint Platform created at the provider (ADR-016); null when the admin gave
+  // The webhook endpoint Pilo created at the provider (ADR-016); null when the admin gave
   // the signing secret by hand.
   webhookEndpointId: string | null;
   // Ciphertexts (SecretCipher): never returned, never logged. Erased when retired.
@@ -125,7 +125,7 @@ export interface WebhookEventState {
   providerConfigurationId: string;
   externalEventId: string;
   type: string;
-  // Platform's meaning of the event; null when Platform has nothing to do with it.
+  // Pilo's meaning of the event; null when Pilo has nothing to do with it.
   kind: WebhookEventKind | null;
   // The provider object the event is about: processing re-reads its current state.
   externalObjectId: string | null;
@@ -181,9 +181,9 @@ export interface CheckoutState extends SaleSnapshot {
 // The provider's checkout as it stands now, re-read by the worker.
 export interface ProviderCheckout {
   externalSessionId: string;
-  // Platform's checkout id, given to the provider when the session was created.
+  // Pilo's checkout id, given to the provider when the session was created.
   reference: string | null;
-  // Platform's states, whatever the provider calls them (ADR-010).
+  // Pilo's states, whatever the provider calls them (ADR-010).
   status: 'OPEN' | 'COMPLETE' | 'EXPIRED';
   paymentStatus: 'PAID' | 'UNPAID' | 'NO_PAYMENT_REQUIRED';
   externalPaymentId: string | null;
@@ -259,7 +259,7 @@ export interface CatalogPlan {
   quantity: number;
 }
 
-// A change Platform asked the provider for, until the provider applies it.
+// A change Pilo asked the provider for, until the provider applies it.
 export interface PendingPlanChange extends BillingPlan {
   revisionId: string;
   externalPriceId: string;
@@ -287,7 +287,7 @@ export interface BillingSubscriptionState {
   currentPeriodStart: Date;
   currentPeriodEnd: Date;
   cancelAtPeriodEnd: boolean;
-  // Set when Platform asked the provider to end it, so the end is attributed correctly.
+  // Set when Pilo asked the provider to end it, so the end is attributed correctly.
   endRequestedFor: SubscriptionEndReason | null;
   endReason: SubscriptionEndReason | null;
   endedAt: Date | null;

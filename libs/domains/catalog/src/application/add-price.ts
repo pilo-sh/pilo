@@ -13,7 +13,7 @@ import type {
 } from './catalog.types.js';
 
 // A price for a market, or the default price (no market). A market price is a commercial
-// decision: Platform never converts currencies.
+// decision: Pilo never converts currencies.
 export class AddPrice {
   constructor(
     private readonly products: ProductRepository,

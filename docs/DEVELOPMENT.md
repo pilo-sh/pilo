@@ -1,4 +1,4 @@
-# Platform — Development
+# Pilo — Development
 
 ## Requirements
 
@@ -140,7 +140,7 @@ Exceptions:
 
 ## Local instance
 
-A local instance starts empty, like a new Pilo instance. Configure it through the admin API with the `ADMIN_SECRET` of your `.env`. In production, the admin API takes short-lived admin tokens from the issuer of the release's trust policy (ADR-013); the admin secret is transitional and accepted with every admin scope until that issuer exists:
+A local instance starts empty, like any new instance. Configure it through the admin API with the `ADMIN_SECRET` of your `.env`. In production, the admin API takes short-lived admin tokens from the issuer of the release's trust policy (ADR-013); the admin secret is transitional and accepted with every admin scope until that issuer exists:
 
 ```bash
 ADMIN="Authorization: Bearer $ADMIN_SECRET"
@@ -240,8 +240,8 @@ curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $KEY" -
 curl -s localhost:3000/v1/admin/organizations/org_…/credits -H "$ADMIN"
 
 # Billing: plug a Stripe test account into the local instance. Stripe cannot reach localhost, so the
-# webhook secret comes from `stripe listen` (`--print-secret`), which forwards only the events Platform
-# handles. A public instance sends `publicBaseUrl` instead: Platform creates the endpoint itself.
+# webhook secret comes from `stripe listen` (`--print-secret`), which forwards only the events Pilo
+# handles. A public instance sends `publicBaseUrl` instead: Pilo creates the endpoint itself.
 stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev \
   --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed
 curl -s -X PUT localhost:3000/v1/admin/billing/provider -H "$ADMIN" -H 'content-type: application/json' \
@@ -269,7 +269,7 @@ Bench:
 1. Build the image (`docker build -t platform .`); run PostgreSQL, the migration job, `api` and `worker` (as the non-superuser `app` role) on one network.
 2. `stripe listen --forward-to localhost:<api port>/v1/billing/webhooks/stripe/<key> --events …` (DEVELOPMENT.md → Local instance).
 3. Configure the catalog (FREE default, PRO, TEAM), the provider, the price mappings and `gracePeriodDays`.
-4. `stripe test_helpers test_clocks create --frozen-time $(date +%s)`; for each organization, a customer on that clock (`stripe customers create -d test_clock=<clock>`), recorded as the organization's billing customer **on the bench only** (`insert into billing_customers …`): Platform reuses an existing billing customer, so the checkout's subscription lives on the clock.
+4. `stripe test_helpers test_clocks create --frozen-time $(date +%s)`; for each organization, a customer on that clock (`stripe customers create -d test_clock=<clock>`), recorded as the organization's billing customer **on the bench only** (`insert into billing_customers …`): Pilo reuses an existing billing customer, so the checkout's subscription lives on the clock.
 5. Create the PRO checkouts and pay them (card `4242 4242 4242 4242`).
 
 Scenarios (advance with `stripe test_helpers test_clocks advance <clock> --frozen-time <t>`, then wait until the clock is `ready` and the inbox is processed):
@@ -283,7 +283,7 @@ Scenarios (advance with `stripe test_helpers test_clocks advance <clock> --froze
 | 5 | fail again, make the grace job due | Stripe cancels first, then `ENDED (PAYMENT_FAILURE)`, the catalog ends it, FREE back |
 | 6 | `stripe subscriptions cancel <sub> --confirm` (another organization) | `ENDED (PROVIDER_CANCELLED)`, FREE back |
 
-Limits: a test clock moves Stripe's time only. Platform keeps the real clock, so a renewed period starts in the real future: check its period, not its credits (CI covers the grant); and the grace deadline is made due by hand, which simulates Platform's time passing.
+Limits: a test clock moves Stripe's time only. Pilo keeps the real clock, so a renewed period starts in the real future: check its period, not its credits (CI covers the grant); and the grace deadline is made due by hand, which simulates Pilo's time passing.
 
 ## HTTP contract
 

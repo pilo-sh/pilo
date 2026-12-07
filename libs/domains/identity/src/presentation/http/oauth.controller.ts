@@ -31,7 +31,7 @@ import type {
   StartOAuthBody,
 } from './identity.types.js';
 
-// OAuth sign-in through the caller's front: Platform gives the provider URL, the front's
+// OAuth sign-in through the caller's front: Pilo gives the provider URL, the front's
 // callback page receives the code and hands it back here.
 @ApiTags('Auth')
 @RuntimeRoute(RUNTIME_AREAS.authFlows)
