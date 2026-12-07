@@ -24,7 +24,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DataTable } from '@/components/patterns/DataTable';
@@ -63,6 +63,7 @@ import {
 import type {
   AccessFilter,
   AccountActionKind,
+  AccountsLocationState,
   CustomerAccount,
   PendingAccountAction,
   RowAction,
@@ -87,7 +88,16 @@ export function AccountsPage() {
   const deletion = useDeleteAccount();
   // The open account: its row while the list holds it, else as it was opened (a filtered list
   // loses an account whose access changed).
-  const [opened, setOpened] = useState<CustomerAccount>();
+  // The search palette opens an account by handing it over in the navigation's state, also
+  // when the page is already open (a new navigation has a new key).
+  const location = useLocation();
+  const handed = (location.state as AccountsLocationState | null)?.account;
+  const [opened, setOpened] = useState<CustomerAccount | undefined>(handed);
+  const [seen, setSeen] = useState(location.key);
+  if (location.key !== seen) {
+    setSeen(location.key);
+    if (handed) setOpened(handed);
+  }
   const [demoting, setDemoting] = useState<CustomerAccount>();
   const [confirming, setConfirming] = useState<PendingAccountAction>();
   // The account just signed out everywhere: a line says so until another action.

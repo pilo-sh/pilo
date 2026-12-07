@@ -16,10 +16,14 @@
     "documentation": "Documentation",
     "search": {
       "label": "Search",
-      "placeholder": "Go to a page…",
-      "description": "The console’s pages.",
+      "placeholder": "Find a page, an account, an organization, a product…",
+      "description": "The console’s pages and the application’s records.",
       "pages": "Pages",
-      "empty": "No page matches."
+      "empty": "No page matches.",
+      "accounts": "Accounts",
+      "organizations": "Organizations",
+      "products": "Products",
+      "loading": "Searching…"
     }
   },
   "nav": {
