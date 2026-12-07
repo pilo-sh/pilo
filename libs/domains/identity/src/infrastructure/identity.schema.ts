@@ -18,10 +18,18 @@ import { IDENTITY_CONSTRAINTS, IDENTITY_SETTINGS_ROW_ID } from './identity.const
 // Tables of the authentication provider (Better Auth, ADR-003). The JS keys are the field
 // names Better Auth expects; the SQL columns use Platform's vocabulary. Private to identity.
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 export const authUsers = pgTable(
   'auth_users',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull(),
     name: text('first_name').notNull(),
@@ -43,6 +51,7 @@ export const authSessions = pgTable(
   'auth_sessions',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     token: text('token').notNull(),
     userId: text('user_id')
       .notNull()
@@ -64,6 +73,7 @@ export const authAccounts = pgTable(
   'auth_accounts',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     accountId: text('account_id').notNull(),
     providerId: text('provider_id').notNull(),
     userId: text('user_id')
@@ -90,6 +100,7 @@ export const authVerifications = pgTable(
   'auth_verifications',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     identifier: text('identifier').notNull(),
     value: text('value').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -104,6 +115,7 @@ export const authenticationAttempts = pgTable(
   'authentication_attempts',
   {
     scope: text('scope').notNull(),
+    applicationId: applicationId(),
     subjectHash: text('subject_hash').notNull(),
     failures: integer('failures').notNull(),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
@@ -121,6 +133,7 @@ export const identitySettings = pgTable(
   'identity_settings',
   {
     id: smallint('id').primaryKey().default(IDENTITY_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     signUpAccess: text('sign_up_access').notNull(),
     passwordResetUrlTemplate: text('password_reset_url_template'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
@@ -137,6 +150,7 @@ export const identitySettings = pgTable(
 // key) are encrypted by the application layer before they reach this table.
 export const oauthProviders = pgTable('oauth_providers', {
   provider: text('provider').primaryKey(),
+  applicationId: applicationId(),
   type: text('type').notNull(),
   displayName: text('display_name').notNull(),
   clientId: text('client_id').notNull(),

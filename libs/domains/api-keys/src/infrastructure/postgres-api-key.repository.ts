@@ -5,8 +5,9 @@ import { ApiKey } from '../domain/api-key.js';
 import { apiKeys } from './api-keys.schema.js';
 import type { ApiKeyRow } from './api-keys.types.js';
 
-function toDomain(row: ApiKeyRow): ApiKey {
-  return ApiKey.restore(row);
+// The application a key belongs to stays in persistence (#324): the domain never sees it.
+function toDomain({ applicationId: _applicationId, ...state }: ApiKeyRow): ApiKey {
+  return ApiKey.restore(state);
 }
 
 export class PostgresApiKeyRepository implements ApiKeyRepository {

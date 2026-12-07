@@ -17,15 +17,20 @@ import type {
   RoleRow,
 } from './organizations.types.js';
 
-export function toOrganization(row: OrganizationRow): Organization {
+// The application a row belongs to stays in persistence (#324): the domain never sees it.
+
+export function toOrganization({
+  applicationId: _applicationId,
+  ...row
+}: OrganizationRow): Organization {
   return Organization.restore(row);
 }
 
-export function toMembership(row: MembershipRow): Membership {
+export function toMembership({ applicationId: _applicationId, ...row }: MembershipRow): Membership {
   return Membership.restore(row);
 }
 
-export function toRole(row: RoleRow): Role {
+export function toRole({ applicationId: _applicationId, ...row }: RoleRow): Role {
   return Role.restore({
     ...row,
     key: row.key as BuiltInRoleKey | null,
@@ -33,10 +38,13 @@ export function toRole(row: RoleRow): Role {
   });
 }
 
-export function toInvitation(row: InvitationRow): Invitation {
+export function toInvitation({ applicationId: _applicationId, ...row }: InvitationRow): Invitation {
   return Invitation.restore({ ...row, status: row.status as StoredInvitationStatus });
 }
 
-export function toAccessRequest(row: AccessRequestRow): AccessRequest {
+export function toAccessRequest({
+  applicationId: _applicationId,
+  ...row
+}: AccessRequestRow): AccessRequest {
   return AccessRequest.restore({ ...row, status: row.status as AccessRequestStatus });
 }

@@ -7,7 +7,11 @@ import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import { oauthProviders } from './identity.schema.js';
 import type { OAuthProviderRow } from './identity.types.js';
 
-function toDomain(row: OAuthProviderRow): OAuthProviderSettings | null {
+// The application a row belongs to stays in persistence (#324): the domain never sees it.
+function toDomain({
+  applicationId: _applicationId,
+  ...row
+}: OAuthProviderRow): OAuthProviderSettings | null {
   return (OAUTH_PROVIDER_TYPES as readonly string[]).includes(row.type)
     ? OAuthProviderSettings.restore({ ...row, type: row.type as OAuthProviderType })
     : null;
