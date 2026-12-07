@@ -40,7 +40,7 @@ const visibilitySchema = z.enum(PROJECT_VISIBILITIES).meta({
 });
 const externalReferenceSchema = z.string().max(EXTERNAL_REFERENCE_MAX_LENGTH).nullable().meta({
   description:
-    'Free reference to an object of your product (e.g. an app id). Platform never calls the referenced system.',
+    'Free reference to an object of your product (e.g. an app id). Pilo never calls the referenced system.',
   example: 'app_42',
 });
 const metadataSchema = z.record(z.string(), z.unknown()).meta({

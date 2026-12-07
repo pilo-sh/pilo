@@ -729,7 +729,7 @@ describe('Pilo API', () => {
     await app.init();
   });
 
-  // Each test starts from a fresh instance, configured through the admin API like Pilo does.
+  // Each test starts from a fresh instance, configured through the admin API like an admin does.
   beforeEach(async () => {
     await truncateAllTables(pool);
     await clearJobs(pool);
@@ -4495,7 +4495,7 @@ describe('Pilo API', () => {
 
   describe('billing (D1)', () => {
     const realFetch = globalThis.fetch;
-    // Webhook endpoints Platform asked the fake Stripe to create, by URL.
+    // Webhook endpoints Pilo asked the fake Stripe to create, by URL.
     const createdEndpoints: string[] = [];
     const deletedEndpoints: string[] = [];
     beforeAll(() => {
@@ -4564,7 +4564,7 @@ describe('Pilo API', () => {
           deletedEndpoints.push(endpoint);
           return json({ id: endpoint, object: 'webhook_endpoint', deleted: true });
         }
-        // The reads Platform probes when a key is connected (ADR-016).
+        // The reads Pilo probes when a key is connected (ADR-016).
         if (STRIPE_PROBED_LISTS.test(new URL(url).pathname)) {
           return json({ object: 'list', data: [], has_more: false });
         }
@@ -4576,7 +4576,7 @@ describe('Pilo API', () => {
       vi.restoreAllMocks();
     });
 
-    it('connects Stripe with one key: Platform creates the webhook endpoint', async () => {
+    it('connects Stripe with one key: Pilo creates the webhook endpoint', async () => {
       const connected = await http()
         .put('/v1/admin/billing/provider')
         .set(admin)
@@ -5161,7 +5161,7 @@ describe('Pilo API', () => {
       price_pro: 2900,
       price_team: 9900,
     };
-    // Coupons the adapter created for Platform's discounts (ADR-017), by id.
+    // Coupons the adapter created for Pilo's discounts (ADR-017), by id.
     const coupons = new Map<string, { id: string; percentOff: number; discountId: string }>();
     // Subscription schedules (changes at the renewal), by id.
     const schedules = new Map<string, Record<string, unknown>>();
@@ -5284,7 +5284,7 @@ describe('Pilo API', () => {
           coupons.set(coupon.id, coupon);
           return json({ id: coupon.id, object: 'coupon', metadata: {} });
         }
-        // The customer portal: Platform's own configuration, then short-lived sessions.
+        // The customer portal: Pilo's own configuration, then short-lived sessions.
         if (path === '/v1/billing_portal/configurations' && init?.method === 'POST') {
           const form = new URLSearchParams(String(init.body));
           const configuration = {
@@ -5346,7 +5346,7 @@ describe('Pilo API', () => {
           }
           return json(schedule);
         }
-        // The reads Platform probes when a key is connected (ADR-016).
+        // The reads Pilo probes when a key is connected (ADR-016).
         if (STRIPE_PROBED_LISTS.test(new URL(url).pathname)) {
           return json({ object: 'list', data: [], has_more: false });
         }
@@ -5675,7 +5675,7 @@ describe('Pilo API', () => {
       await http().get('/v1/admin/sales/subscriptions/export').set(z.owner.as()).expect(401);
     });
 
-    it('applies a promotion code through a coupon Platform creates, and counts it once paid (ADR-017)', async () => {
+    it('applies a promotion code through a coupon Pilo creates, and counts it once paid (ADR-017)', async () => {
       const z = await organizationOf('Olga', '203.0.113.113');
       await createProduct({
         key: 'credits-promo',
@@ -5745,7 +5745,7 @@ describe('Pilo API', () => {
         discountAmount: 500,
         promotionCode: 'PARTNER25',
       });
-      // Platform's coupon on the session, and Stripe's own code field off.
+      // Pilo's coupon on the session, and Stripe's own code field off.
       expect([...coupons.values()]).toEqual([
         { id: `platform_${discount.body.id}`, percentOff: 25, discountId: discount.body.id },
       ]);
@@ -6372,7 +6372,7 @@ describe('Pilo API', () => {
       expect(await creditGrants(z.organizationId)).toEqual([500, 10_000, 25_000]);
     });
 
-    it('opens the customer portal with Platform’s own configuration, without plan changes', async () => {
+    it('opens the customer portal with Pilo’s own configuration, without plan changes', async () => {
       const z = await organizationOf('Ana', '203.0.113.108');
       const pro = await setUpPaidPlans();
       const portal = () =>
@@ -6410,7 +6410,7 @@ describe('Pilo API', () => {
         configuration: 'bpc_portal_1',
       });
 
-      // Cancelled in the portal: it reaches Platform as provider events, like any end.
+      // Cancelled in the portal: it reaches Pilo as provider events, like any end.
       subscriptions.get('sub_test_1')!.cancel_at_period_end = true;
       await deliverEvent('evt_d5_cancel', 'customer.subscription.updated', {
         id: 'sub_test_1',

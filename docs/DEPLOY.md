@@ -1,13 +1,12 @@
-# Platform — Deployment
+# Pilo — Deployment
 
-> What Platform publishes and what it guarantees at runtime. Platform never deploys itself (ADR-012).
+> What Pilo publishes and what it guarantees at runtime. Pilo never deploys itself (ADR-012, kept by ADR-015).
 
 ## Who does what
 
 ```text
-Control knows where Platform runs.
-Platform knows how Platform is doing.
-Console composes both views.
+The operator knows where Pilo runs.
+Pilo knows how Pilo is doing.
 ```
 
 ```text
@@ -16,18 +15,18 @@ this repository
   → the release's technical metadata (version, digest, processes, migration job)
   → the runtime contract below: commands, environment, health, migration rules
 
-Pilo Control (separate repository)
-  → owns the Component Registry: releases, channels, lifecycle
+the operator's deployment tooling (outside this repository; for Pilo's own instance, the infrastructure repository)
+  → chooses the release each instance runs
   → composes and deploys each instance: placement, network, PostgreSQL, secrets, DNS, TLS
   → runs the migration job, then the processes, by image digest
-  → decides upgrades and rollbacks: a channel selects a release, it never authorizes an upgrade
+  → decides upgrades and rollbacks
 ```
 
-Platform contains no deployment mechanism and no knowledge of its host: no image pulls, restarts, cloud provider APIs, hosts, nodes, regions or placement. It never asks Control for anything. This repository holds no customer- or instance-specific deployment configuration.
+Pilo contains no deployment mechanism and no knowledge of its host: no image pulls, restarts, cloud provider APIs, hosts, nodes, regions or placement. It never asks the operator's tooling for anything. This repository holds no customer- or instance-specific deployment configuration.
 
 ## The `platform` component
 
-Platform is one component of an instance (Control's Component Registry: `componentId = platform`, `kind = core`). One release is **one image**, run three ways:
+`release.json` describes Pilo as the `platform` component (`componentId = platform`, `kind = core`). One release is **one image**, run three ways:
 
 ```text
 api        long-running HTTP process          node apps/api/dist/main.js
@@ -57,23 +56,19 @@ tag X.Y.Z on that digest (by reference, never rebuilt; checked to be the same di
 keyless signature of that digest, bundle published next to the image
   ↓
 release.json + GitHub release
-  ↓
-registration in Control's Component Registry   (when Control's routes exist)
-  ↓
-optional channel promotion by the pipeline     (when Control's routes exist)
 ```
 
 Rules:
 
-- **One version, one digest, forever.** `X.Y.Z` designates exactly one digest. The authority is Control's Component Registry, which refuses a second digest for a registered version; the workflow's own check is only a guard (two pipelines racing, or a manual push, could still reach the registry). A new artifact needs a new version.
+- **One version, one digest, forever.** `X.Y.Z` designates exactly one digest. The workflow refuses a version that already exists; this check is only a guard (two pipelines racing, or a manual push, could still reach the registry), so an operator that records releases refuses a second digest for a known version. A new artifact needs a new version.
 - **The digest is the identity.** Instances run `ghcr.io/pilo-sh/pilo@sha256:…`, never `pilo:X.Y.Z`; the version tag is for human discovery. Nothing deploys `latest` or a mutable tag.
 - **Accepted and scanned before published.** The image is pushed once, untagged; the acceptance (below) and the blocking scan run on that exact digest, pulled back from the registry. Only then does the version tag point at it. A refused digest stays untagged and unregistered: nothing deploys it.
 - **Build once.** The image accepted, scanned, tagged and described is the one built once: nothing is rebuilt after validation, nor for an environment.
-- **Publishing deploys nothing.** Registering a release and moving a channel are separate from any instance: an instance changes version only when Control's desired state changes explicitly.
-- **The pipeline publishes, never the runtime.** A running Platform registers nothing in Control.
+- **Publishing deploys nothing.** Publishing a release is separate from any instance: an instance changes version only when its operator decides it explicitly.
+- **The pipeline publishes, never the runtime.** A running Pilo registers itself nowhere.
 - Pull requests and `main` build the image in CI (`Container image` job) without pushing it.
 
-`release.json`, the technical release as Control's registry knows it:
+`release.json`, the technical release as an operator's tooling reads it:
 
 ```json
 {
@@ -99,7 +94,7 @@ Rules:
 }
 ```
 
-`schemaVersion` versions this format, so that its readers (Control, Console, audit) never guess which generation they read. `source.commit` links an installed digest back to its source revision.
+`schemaVersion` versions this format, so that its readers (operators' tooling, audit) never guess which generation they read. `source.commit` links an installed digest back to its source revision.
 
 `provides` and `requires` map protocols to versions. `platform` declares none yet: a release never claims a protocol it does not serve.
 
@@ -117,15 +112,15 @@ Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`
 
 - the base system's security fixes are applied at build;
 - no package manager at runtime: npm, corepack and yarn are removed (the image only runs `node`);
-- no development tool: better-auth's optional peers drizzle-kit and vitest (its CLI and test helpers, unused by Platform) are removed from its manifest at install (`.pnpmfile.cjs`, #94), so no production install brings development tools; the image acceptance checks it.
+- no development tool: better-auth's optional peers drizzle-kit and vitest (its CLI and test helpers, unused by Pilo) are removed from its manifest at install (`.pnpmfile.cjs`, #94), so no production install brings development tools; the image acceptance checks it.
 
 **Private dependency**: the console's design system (`@shadcnstack/react`, `@shadcnstack/themes`) is a private npm scope, pinned to exact versions in the lockfile. Its read-only token (`NPM_TOKEN`, a repository secret) reaches the build as a BuildKit secret, written for the install and removed in the same step: no image layer keeps it, and the image only carries the console's static output, never the package.
 
 **Provenance and SBOM**: attached to the image by the build (`provenance: true`, `sbom: true`).
 
-**Signature** (keyless, decided with Control). The release workflow signs the published digest with its own GitHub OIDC identity (cosign `sign-blob` on the image's manifest, whose sha256 is the digest; no stored key). The Sigstore bundle v0.3 (signature, certificate, transparency log entry, timestamp) is self-contained and published next to the image, with the manifest it signs: `ghcr.io/pilo-sh/pilo:v<version>.sigstore`, annotated `dev.pilo.signed-digest`. `release.json` gives `sourceCommit` and `signature.bundle`.
+**Signature** (keyless). The release workflow signs the published digest with its own GitHub OIDC identity (cosign `sign-blob` on the image's manifest, whose sha256 is the digest; no stored key). The Sigstore bundle v0.3 (signature, certificate, transparency log entry, timestamp) is self-contained and published next to the image, with the manifest it signs: `ghcr.io/pilo-sh/pilo:v<version>.sigstore`, annotated `dev.pilo.signed-digest`. `release.json` gives `sourceCommit` and `signature.bundle`.
 
-**What Control verifies, before deploying** (offline: no call to Rekor, Fulcio or TUF; cosign and the Sigstore trusted root belong to the Control host, never to the artifact). The expected identity comes from Control's own policy and the release's version, never from the artifact:
+**What an operator verifies, before deploying** (offline: no call to Rekor, Fulcio or TUF; cosign and the Sigstore trusted root belong to the operator's host, never to the artifact). The expected identity comes from the operator's own policy and the release's version, never from the artifact:
 
 ```text
 oras pull ghcr.io/pilo-sh/pilo:v<version>.sigstore        → signature.sigstore.json, manifest.json
@@ -141,9 +136,9 @@ cosign verify-blob --offline --trusted-root <host trusted root> \
   manifest.json
 ```
 
-The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which Control's policy requires. **Control does not verify signatures today**: implementing it belongs to its repository (with the Instance work); a release it cannot verify is not deployed.
+The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which the operator's policy should require. Verifying belongs to the operator's tooling, outside this repository; a release that cannot be verified should not be deployed.
 
-**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. It was explicitly accepted for this repository as `pilo-sh/pilo` (formerly `pilo-platform`), in exchange for having no long-lived signing key and sharing Control's trust model. The repository is now `pilo-sh/pilo` (#300): that name would be recorded from the next release, and the acceptance is to be confirmed again before it.
+**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. It was explicitly accepted for this repository as `pilo-sh/pilo` (formerly `pilo-platform`), in exchange for having no long-lived signing key. The repository is `pilo-sh/pilo` since 2026-12-06 (#300): the releases since then are recorded under that name, which the user accepted when releasing them.
 
 **Pinned actions.** Every action of the workflows is pinned to a full commit SHA (an architecture test checks it): the release jobs hold `contents`, `packages` and `id-token` write permissions, and a moved tag must never change the code that builds, pushes and signs.
 
@@ -151,14 +146,14 @@ The certificate also states a GitHub-hosted runner (Fulcio's runner environment 
 
 ## Runtime hardening
 
-The image supports the runtime hardening Control applies (ADR-011 § 13). Its acceptance runs every process (migration job, API, worker) under it, and check it is in effect:
+The image supports the runtime hardening an operator applies (ADR-011 § 13). Its acceptance runs every process (migration job, API, worker) under it, and check it is in effect:
 
 - **read-only root filesystem** (`--read-only`): no process writes to disk, so no `tmpfs` is needed;
 - **no Linux capability** (`--cap-drop=ALL`; the bounding set is empty);
 - **no privilege escalation** (`no-new-privileges`);
-- **CPU, memory and PID limits**. Tested with `api` and `worker`: 1 CPU, 512 MB, 256 PIDs. These are test values, not a sizing recommendation: Control sizes instances.
+- **CPU, memory and PID limits**. Tested with `api` and `worker`: 1 CPU, 512 MB, 256 PIDs. These are test values, not a sizing recommendation: the operator sizes instances.
 
-Applying them, with network policies, is Control's (ADR-011 § 13).
+Applying them, with network policies, is the operator's (ADR-011 § 13).
 
 ## Image
 
@@ -173,7 +168,7 @@ Applying them, with network policies, is Control's (ADR-011 § 13).
 
 ## Acceptance
 
-`scripts/image-acceptance.sh <image>` checks the contract Control relies on, without knowing what the application does. CI runs it on every pull request, and the release workflow before publishing:
+`scripts/image-acceptance.sh <image>` checks the contract operators rely on, without knowing what the application does. CI runs it on every pull request, and the release workflow before publishing:
 
 ```text
 fresh PostgreSQL
@@ -186,7 +181,7 @@ fresh PostgreSQL
   → both stop gracefully (exit 0)
 ```
 
-This is also the shape of the component's manifest for Control: artifact (digest), roles (`api`, `worker`), deployment job (`migration`), health (liveness, readiness), protocols (none yet), configuration (the runtime contract).
+This is also the shape of the component's description for an operator: artifact (digest), roles (`api`, `worker`), deployment job (`migration`), health (liveness, readiness), protocols (none yet), configuration (the runtime contract).
 
 ## Migration job
 
@@ -201,7 +196,7 @@ api + worker
 ```
 
 - It applies the versioned SQL migrations, then installs or upgrades the pg-boss schema. API and worker replicas never change the schema.
-- Migrations are backward compatible: the previous release keeps working on the new schema (Pilo upgrades every instance; a rollback redeploys a previous release on the migrated schema).
+- Migrations are backward compatible: the previous release keeps working on the new schema (every instance, self-hosted or hosted, is upgraded in place; a rollback redeploys a previous release on the migrated schema).
 - Prefer expand → deploy compatible code → backfill → switch → contract later; never a destructive migration and its code adoption in the same release.
 
 ## Environment contract
@@ -225,7 +220,7 @@ OTEL_SERVICE_NAME
 OTEL_EXPORTER_OTLP_ENDPOINT
 ```
 
-- `INSTANCE_ID`: the instance's identifier, chosen by Control, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional until Control provides it: without it, the instance accepts no admin token.
+- `INSTANCE_ID`: the instance's identifier, chosen by the operator, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional: without it, the instance accepts no admin token.
 - `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
 - `PORT`: the API's port (default `3000`). Optional for the worker: set, the worker serves `/health/live` and `/health/ready` on it, and nothing else (→ Health).
 - `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves. Set, the console lives at the root of that host (`https://admin.example.com/customers`) for every page request outside the API's own paths (`/v1`, `/health`, `/openapi.json`, `/docs`); a page asked under `/console/…` is redirected there, while the console's files stay under `/console/` (#323).
@@ -239,9 +234,9 @@ No provider-specific variable (`DIGITALOCEAN_*`, `GCP_*`, `AWS_*`…) appears in
 
 ## Secrets
 
-Injected at runtime by Control; Platform does not know which secret store provides them. Never in Git, images, Dockerfiles or logs. Rotating a secret never requires a rebuild.
+Injected at runtime by whoever runs the instance; Pilo does not know which secret store provides them. Never in Git, images, Dockerfiles or logs. Rotating a secret never requires a rebuild.
 
-Secrets configured through the admin API (OAuth clients, email settings) are instance data, encrypted at rest with `ENCRYPTION_KEY`; Control never receives them. Payment provider credentials are the same: entered by the admin, encrypted with `ENCRYPTION_KEY`, decrypted only for a call to the provider (ADR-016). Neither Control nor any deployment artifact ever carries them.
+Secrets configured through the admin API (OAuth clients, email settings) are instance data, encrypted at rest with `ENCRYPTION_KEY`; the operator's tooling never receives them. Payment provider credentials are the same: entered by the admin, encrypted with `ENCRYPTION_KEY`, decrypted only for a call to the provider (ADR-016). Neither the operator's tooling nor any deployment artifact ever carries them.
 
 ## Database
 
@@ -286,7 +281,7 @@ Admins created this way never sign in with a password. They do not count as the 
 /health/ready   able to serve traffic (PostgreSQL reachable)
 ```
 
-Platform is authoritative for its semantic health when reachable; external reachability is Control's (ADR-012). The worker must make visible: process alive, PostgreSQL reachable, pg-boss connected, consumers initialized.
+Pilo is authoritative for its semantic health when reachable; external reachability is the operator's (ADR-012). The worker must make visible: process alive, PostgreSQL reachable, pg-boss connected, consumers initialized.
 
 The worker serves the same two paths when `PORT` is set (#316), for platforms that health-check over HTTP: ready when PostgreSQL is reachable and it is not shutting down. It only starts serving once pg-boss and its consumers are started, and exits if they fail. Without `PORT`, it serves no HTTP at all.
 
@@ -299,7 +294,7 @@ API and worker handle `SIGTERM` and `SIGINT`.
 
 ## Network exposure
 
-The worker's outbound events go to addresses only the instance's admin knows: its egress cannot be a list of hosts. Platform itself refuses private, loopback, link-local and metadata addresses at each attempt (`docs/SECURITY.md` → Outbound events); a network policy that blocks the instance's private ranges from the worker is a second guard.
+The worker's outbound events go to addresses only the instance's admin knows: its egress cannot be a list of hosts. Pilo itself refuses private, loopback, link-local and metadata addresses at each attempt (`docs/SECURITY.md` → Outbound events); a network policy that blocks the instance's private ranges from the worker is a second guard.
 
 ```text
 api        ingress (API, and the console on CONSOLE_HOST when set); egress to Stripe
@@ -312,30 +307,30 @@ Network location alone is never trusted: service-to-service calls are authentica
 
 ## Observability
 
-Structured JSON logs, metrics and traces through OpenTelemetry; the backend is Control's or an optional component's concern (ADR-012). Logs never contain credentials, tokens, keys, secrets, checkout or portal URLs, except the first-run setup token, by design (→ First run).
+Structured JSON logs, metrics and traces through OpenTelemetry; the backend is the operator's concern (ADR-012). Logs never contain credentials, tokens, keys, secrets, checkout or portal URLs, except the first-run setup token, by design (→ First run).
 
-## What Control validates after a deployment
+## What the operator validates after a deployment
 
-Platform makes these verifiable: migration job succeeded, API ready, worker healthy, the expected release running, a basic authenticated request answered. A provider reporting « deployed » is not enough.
+Pilo makes these verifiable: migration job succeeded, API ready, worker healthy, the expected release running, a basic authenticated request answered. A provider reporting « deployed » is not enough.
 
 ## Rollback
 
-Redeploying a previous release (its digest) is Control's explicit decision. It never implies a database rollback: backward-compatible migrations keep the previous release working.
+Redeploying a previous release (its digest) is the operator's explicit decision. It never implies a database rollback: backward-compatible migrations keep the previous release working.
 
 The baseline of backward compatibility is the first release actually deployed to an instance. Releases from before it are never rollback targets, in particular those that store session tokens in clear (before #75): on a database with hashed sessions they would accept a stored hash as a session token (`docs/SECURITY.md` → Sessions at rest).
 
 ## Not owned by this repository
 
-Infrastructure tooling and provider implementations, placement, environments, DNS and TLS, backups and restores, database provider migrations, rollout and rollback decisions: Pilo Control (ADR-005, ADR-012).
+Infrastructure tooling and provider implementations, placement, environments, DNS and TLS, backups and restores, database provider migrations, rollout and rollback decisions: the operator's own tooling (ADR-012, kept by ADR-015; for Pilo's own instance, the infrastructure repository).
 
 ## Local development
 
-`docker compose up` provides PostgreSQL and Mailpit; the API and the worker run from the workspace with the same environment contract (`docs/DEVELOPMENT.md`). The image can be built and run locally with `docker build -t platform .`. The console runs with `pnpm nx serve console` on port 3001 (`/console/`), and reaches the local API on port 3000 through its development proxy.
+`docker compose up` provides PostgreSQL and Mailpit; the API and the worker run from the workspace with the same environment contract (`docs/DEVELOPMENT.md`). The image can be built and run locally with `docker build -t pilo .`. The console runs with `pnpm nx serve console` on port 3001 (`/console/`), and reaches the local API on port 3000 through its development proxy.
 
 ## Agent rules
 
-1. Never add a deployment mechanism or host knowledge to Platform.
-2. Never deploy, select a channel or upgrade an instance from this repository or the runtime.
+1. Never add a deployment mechanism or host knowledge to Pilo.
+2. Never deploy or upgrade an instance from this repository or the runtime.
 3. One version, one digest: never re-push an existing version, never deploy a mutable tag.
 4. Build once; never rebuild for an environment.
 5. Run migrations only from the migration job; keep them backward compatible.

@@ -10,7 +10,7 @@ import { BillingInvalidError } from './errors.js';
 import { assertUrlTemplate } from './url-template.js';
 
 // The instance's billing policies: return URLs and what happens after payment failures,
-// refunds and cancellations. Platform imposes none (ADR-009 § 7). Settings left out keep
+// refunds and cancellations. Pilo imposes none (ADR-009 § 7). Settings left out keep
 // their value.
 export class BillingSettings {
   private constructor(private state: BillingSettingsState) {}

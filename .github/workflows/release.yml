@@ -46,7 +46,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # A guard for humans only: Control's Component Registry is the authority that refuses a
+      # A guard for humans only: an operator recording releases is the authority that refuses a
       # second digest for a version (races or manual pushes cannot bypass it).
       - name: A version designates one digest, forever
         run: |
@@ -121,7 +121,7 @@ jobs:
       # the image's manifest (its sha256 is the digest) with this workflow's identity. The bundle
       # (signature, certificate, transparency log entry, timestamp; Sigstore bundle v0.3) is
       # self-contained for offline verification, and published next to the image with the
-      # manifest it signs. Control verifies it offline before deploying, against its own policy.
+      # manifest it signs. An operator verifies it offline before deploying, against its own policy.
       - name: Sign the published digest
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -131,7 +131,7 @@ jobs:
           crane manifest "$IMAGE@$DIGEST" > manifest.json
           echo "${DIGEST#sha256:}  manifest.json" | sha256sum --check --strict
           cosign sign-blob --yes --bundle signature.sigstore.json manifest.json
-          # A check of what was just produced; Control's verification is offline and its own.
+          # A check of what was just produced; an operator's verification is offline and its own.
           cosign verify-blob --bundle signature.sigstore.json \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
@@ -144,9 +144,8 @@ jobs:
             signature.sigstore.json:application/vnd.dev.sigstore.bundle.v0.3+json \
             manifest.json:application/json
           echo "SIGNATURE=$signature" >> "$GITHUB_ENV"
-      # The technical release, as Control's Component Registry knows it (componentId, version,
-      # digest, provides, requires). Registering it and promoting a channel come with Control's
-      # routes; until then it is published with the GitHub release.
+      # The technical release, as an operator's tooling reads it (componentId, version,
+      # digest, provides, requires), published with the GitHub release.
       - name: Release metadata
         env:
           VERSION: ${{ steps.version.outputs.version }}

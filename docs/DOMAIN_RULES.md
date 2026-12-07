@@ -1,14 +1,14 @@
-# Platform — Domain Rules
+# Pilo — Domain Rules
 
-> Règles métier et invariants de Platform, produit SaaS générique déployé par instance (ADR-007).
+> Règles métier et invariants de Pilo, produit SaaS générique dont chaque instance sert une application (ADR-015).
 
 ## Instance
 
-1. Une instance Platform sert le SaaS d'un seul client (le « fondateur ») ; Pilo est le premier client.
-2. Platform ne contient aucun concept, aucune valeur ni aucune intégration propre à un client.
+1. Une instance Pilo sert le SaaS d'un seul client (le « fondateur ») ; Pilo est le premier client.
+2. Pilo ne contient aucun concept, aucune valeur ni aucune intégration propre à un client.
 3. Les catalogues métier (profils, topics, plans, liens, réglages email…) sont des données de l'instance, créées via l'API admin. Une instance neuve démarre vide.
 4. Retirer une valeur d'un catalogue empêche son usage futur sans modifier les enregistrements existants.
-5. Platform n'appelle jamais les autres systèmes du client ; le backend du client s'en charge.
+5. Pilo n'appelle jamais les autres systèmes du client ; le backend du client s'en charge.
 
 ---
 
@@ -21,7 +21,7 @@
 
 ---
 
-5. Chaque front choisit son libellé (« workspace » pour Pilo) ; le concept Platform reste Organization.
+5. Chaque front choisit son libellé (« workspace » pour Pilo) ; le concept Pilo reste Organization.
 6. Une personne avec accès reçoit une Organization `TEAM` à sa première visite si l'instance l'active (`autoCreateOrganization`) et qu'elle n'en a aucune, une seule fois par compte.
 7. La suppression d'une Organization est logique (`deletedAt`, `deletedBy`).
 8. Une personne encore en liste d'attente (WAITLIST) n'accède à aucune Organization.
@@ -30,7 +30,7 @@
 
 9. L'Organization reste la seule racine de tenancy : aucun `ownerType = USER | ORGANIZATION` nulle part. Une organisation a un `kind` : `PERSONAL` ou `TEAM`.
 10. Une `PERSONAL` appartient à un seul compte, qui en est l'unique membre actif ; un compte en possède au plus une (non supprimée) dans l'instance, garanti par la base.
-11. Une `PERSONAL` n'a pas de nom (`name: null`) : Platform n'en invente jamais (pas de « Ada's Organization ») ; le front affiche son propre libellé. Une `TEAM` est toujours nommée, garanti par la base.
+11. Une `PERSONAL` n'a pas de nom (`name: null`) : Pilo n'en invente jamais (pas de « Ada's Organization ») ; le front affiche son propre libellé. Une `TEAM` est toujours nommée, garanti par la base.
 12. Inviter un membre, partager un projet ou renommer exige une `TEAM` (`409 ORGANIZATION_CONVERSION_REQUIRED`) : jamais de conversion silencieuse. Une demande d'accès à une `PERSONAL`, ou à l'un de ses projets, ne la révèle pas (`404`).
 13. La conversion `PERSONAL → TEAM` est explicite (`POST /v1/organizations/{id}/convert-to-team { name }`, `organization.update`) et à sens unique en V1 : une équipe revenue à un seul membre reste une `TEAM`.
 14. La conversion garde le même `organizationId` et ne déplace aucune ressource : projets, abonnements, achats, crédits, usage et facturation restent intacts. Les autres domaines ne connaissent que l'`organizationId`.
@@ -38,7 +38,7 @@
     - `personalOrganizationEnabled` (défaut `false`) : une `PERSONAL` est permise ;
     - `ensurePersonalOrganization` (défaut `false`) : garantie permanente, pas une création unique à l'inscription. Tant qu'il est actif, un compte avec accès a toujours une `PERSONAL` disponible, créée quand elle manque (en listant ses organisations) ; exige `personalOrganizationEnabled`, exclusif avec `autoCreateOrganization`. Après une conversion, la `TEAM` garde tout et une nouvelle `PERSONAL` vide apparaît. Après une suppression aussi : supprimer sa `PERSONAL` revient à **réinitialiser** son espace personnel, pas à ne plus en avoir ; le front le formule ainsi (« réinitialiser cet espace ») ;
     - `teamOrganizationsEnabled` (défaut `true`) : créer une `TEAM` et convertir sa `PERSONAL` ; `autoCreateOrganization` l'exige.
-    Au moins un des deux types est permis. Les valeurs par défaut reproduisent le comportement antérieur ; les organisations existantes sont des `TEAM`, Platform ne devine jamais lesquelles « ressemblent » à des personnelles.
+    Au moins un des deux types est permis. Les valeurs par défaut reproduisent le comportement antérieur ; les organisations existantes sont des `TEAM`, Pilo ne devine jamais lesquelles « ressemblent » à des personnelles.
 16. Exemples : SaaS B2C (`PERSONAL` seule, créée automatiquement, équipes désactivées) ; SaaS B2B (`TEAM` seule) ; type GitHub (`PERSONAL` automatique et équipes).
 
 ---
@@ -58,7 +58,7 @@
 1. Un rôle est une donnée de l'instance : nom, portée (`organization` ou `project`) et permissions.
 2. Les rôles par défaut (owner, admin, member ; editor, viewer pour les projets) sont créés par la migration. Ils sont modifiables, sauf owner, mais jamais supprimables.
 3. Un rôle d'organisation peut contenir des permissions de projet : elles s'appliquent aux projets visibles par le membre.
-4. Les permissions personnalisées (`prefix:name`) sont stockées et renvoyées par Platform ; le backend du client les applique.
+4. Les permissions personnalisées (`prefix:name`) sont stockées et renvoyées par Pilo ; le backend du client les applique.
 5. Un rôle encore attribué ne peut pas être supprimé ; les noms sont uniques par portée.
 
 ---
@@ -77,16 +77,16 @@
 ## Project
 
 1. Un Project appartient à exactement une Organization.
-2. Le Project est une entité Platform.
-3. Platform est la source de vérité pour :
+2. Le Project est une entité Pilo.
+3. Pilo est la source de vérité pour :
    - ownership ;
    - organization ;
    - metadata SaaS ;
    - visibilité et partage du Project.
 4. Un Project peut porter une référence externe libre (`externalReference`) et des `metadata` définies par l'appelant, pour le relier à n'importe quel objet du produit du client (pour Pilo : l'identifiant de l'App Core).
 5. La référence externe est une référence, pas une copie de l'objet référencé.
-6. Platform n'appelle jamais le système référencé : la création, la synchronisation et la suppression des objets liés relèvent du backend du client (pour Pilo : le BFF crée et supprime l'App Core).
-7. Platform ne réplique pas les états internes du système référencé.
+6. Pilo n'appelle jamais le système référencé : la création, la synchronisation et la suppression des objets liés relèvent du backend du client (pour Pilo : le BFF crée et supprime l'App Core).
+7. Pilo ne réplique pas les états internes du système référencé.
 8. Visibilité : `organization` (tous les membres de l'Organization le voient) ou `restricted` (ses membres de projet, et les rôles d'organisation ayant `projects.view_all`). La valeur par défaut est un réglage d'instance.
 9. Un membre de projet a un rôle de portée `project` ; un invité extérieur à l'Organization ne voit que ses projets.
 10. Le créateur d'un Project en devient membre avec le rôle `editor`.
@@ -112,13 +112,13 @@ Better Auth répond à :
 
 > Qui est l'utilisateur ?
 
-Platform répond à :
+Pilo répond à :
 
 > Dans quelle Organization agit-il et que peut-il faire ?
 
 Ces responsabilités restent séparées.
 
-Platform construit un contexte métier autorisé avant l'exécution des use cases.
+Pilo construit un contexte métier autorisé avant l'exécution des use cases.
 
 ---
 
@@ -127,7 +127,7 @@ Platform construit un contexte métier autorisé avant l'exécution des use case
 1. Une Organization peut avoir un abonnement à une offre `plan`, des abonnements ou achats d'offres `add_on`, et des achats uniques (`docs/CATALOG.md`).
 2. Prix, droits, allocations et usage sont indépendants (ADR-008) : une offre peut n'avoir aucun usage mesuré, un achat unique ne crée pas d'abonnement.
 3. Les offres sont créées via l'API admin de l'instance ; leurs noms commerciaux ne doivent pas être utilisés directement dans le métier.
-4. Les capacités concrètes passent par les droits (entitlements) ; Platform n'applique que ceux qui portent sur ses propres ressources.
+4. Les capacités concrètes passent par les droits (entitlements) ; Pilo n'applique que ceux qui portent sur ses propres ressources.
 5. Abonnements et achats existent sans paiement ; un prestataire de paiement les déclenchera plus tard sans changer le modèle.
 
 Éviter :
@@ -170,7 +170,7 @@ Une unité commerciale n'est jamais assimilée à une métrique technique (par e
 
 ### Consommation technique
 
-Une consommation technique est mesurée par le système du client qui la produit (pour Pilo : Core ou le fournisseur du modèle IA), puis remontée à Platform par l'API runtime.
+Une consommation technique est mesurée par le système du client qui la produit (pour Pilo : Core ou le fournisseur du modèle IA), puis remontée à Pilo par l'API runtime.
 
 ### Crédit d'usage
 
@@ -182,7 +182,7 @@ Un crédit d'usage est une unité commerciale propre au SaaS du client. Il peut 
 
 Chaque Organization dispose d'une quantité de crédits selon son abonnement.
 
-Les quantités par plan sont configurées par le client via l'API admin. Aucune quantité n'est figée dans Platform.
+Les quantités par plan sont configurées par le client via l'API admin. Aucune quantité n'est figée dans Pilo.
 
 ---
 
@@ -192,13 +192,13 @@ Les quantités par plan sont configurées par le client via l'API admin. Aucune 
 Systèmes du client
 → mesurent les consommations techniques réelles
 
-Platform
+Pilo
 → possède la logique commerciale des crédits (allocation, conversion, consommation)
 ```
 
 Les systèmes du client n'ont pas à connaître l'allocation par plan, le pricing ou les règles de conversion.
 
-Platform n'invente pas de métriques techniques dont le système du client est la source de vérité.
+Pilo n'invente pas de métriques techniques dont le système du client est la source de vérité.
 
 ---
 
@@ -224,7 +224,7 @@ Le modèle commercial suit l'ADR-008 : le catalogue (`docs/CATALOG.md`) décrit 
 
 1. Un crédit d'usage n'est jamais assimilé à une métrique technique.
 2. Les systèmes du client mesurent la consommation technique réelle.
-3. Platform possède la logique commerciale des crédits.
+3. Pilo possède la logique commerciale des crédits.
 4. Les règles de conversion sont de la configuration d'instance et peuvent évoluer sans modifier le code.
 5. Les consommations historiques restent traçables avec la règle tarifaire utilisée au moment du calcul.
 6. Tant que `USAGE.md` n'est pas validé, aucun agent ne doit inventer une formule de conversion.
@@ -246,7 +246,7 @@ Le modèle commercial suit l'ADR-008 : le catalogue (`docs/CATALOG.md`) décrit 
 
 ## Usage
 
-Platform sera la source de vérité pour l'usage commercial du SaaS servi par l'instance.
+Pilo sera la source de vérité pour l'usage commercial du SaaS servi par l'instance.
 
 La conception détaillée du domaine Usage est volontairement différée.
 
@@ -288,7 +288,7 @@ entitlements / billing
 ## Billing providers
 
 1. Les modèles Stripe ou d'un futur fournisseur sont des modèles externes.
-2. Platform traduit ces concepts vers son propre modèle métier.
+2. Pilo traduit ces concepts vers son propre modèle métier.
 3. La logique produit ne dépend pas directement des objets d'un provider de paiement.
 4. Les événements externes doivent être validés et traités de manière idempotente.
 
@@ -325,10 +325,10 @@ Exemples :
 
 ## General invariants
 
-1. Platform est la source de vérité du SaaS.
+1. Pilo est la source de vérité du SaaS.
 2. Les systèmes du client restent la source de vérité de leurs propres objets.
 3. Les domaines ne contournent pas leurs frontières.
-4. Les règles commerciales restent dans Platform.
+4. Les règles commerciales restent dans Pilo.
 5. Les métriques techniques restent chez le système qui les produit.
 6. Les intégrations externes ne deviennent jamais automatiquement le modèle métier.
 7. Les opérations rejouables doivent être idempotentes et récupérables.
@@ -340,6 +340,6 @@ Exemples :
 
 ## Déploiement et capacités d'exécution (ADR-012)
 
-1. L'infrastructure de déploiement n'est pas un domaine de Platform : Platform ne déploie rien, ne connaît ni son hébergeur, ni ses hôtes, ni ses images.
-2. Des capacités d'exécution peuvent être fournies par des composants déployés à l'extérieur ; Platform n'interagit avec eux qu'au travers de protocoles explicites et versionnés.
-3. Un composant déployé et une intégration métier configurée sont deux états distincts ; Platform fait autorité sur le second et sur sa propre santé sémantique.
+1. L'infrastructure de déploiement n'est pas un domaine de Pilo : Pilo ne déploie rien, ne connaît ni son hébergeur, ni ses hôtes, ni ses images.
+2. Des capacités d'exécution peuvent être fournies par des composants déployés à l'extérieur ; Pilo n'interagit avec eux qu'au travers de protocoles explicites et versionnés.
+3. Un composant déployé et une intégration métier configurée sont deux états distincts ; Pilo fait autorité sur le second et sur sa propre santé sémantique.

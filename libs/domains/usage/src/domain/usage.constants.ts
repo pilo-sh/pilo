@@ -6,7 +6,7 @@ export const RESERVATION_ID_PREFIX = 'crs';
 // Amounts are integers of micro-credits: 1 credit = 1 000 000 micro-credits, no floating point.
 export const MICRO = 1_000_000;
 export const MICRO_DIGITS = 6;
-// Platform's technical limit, not a business rule: every amount and every result of arithmetic
+// Pilo's technical limit, not a business rule: every amount and every result of arithmetic
 // on amounts (costs, balances, debt, totals) is a safe integer of millionths, so at most about
 // 9 billion credits, or units of a meter per event line.
 export const MAX_SAFE_UNITS = Math.floor(Number.MAX_SAFE_INTEGER / MICRO);

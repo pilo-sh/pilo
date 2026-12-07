@@ -1,4 +1,4 @@
-# Platform — Catalogue : produits, prix, droits et allocations
+# Pilo — Catalogue : produits, prix, droits et allocations
 
 > Statut : **validé** (ADR-008) ; étape A implémentée (Issue #38, domaine `catalog`). Ce que le client achète et obtient ; ce qu'il consomme est décrit dans `docs/USAGE.md`.
 
@@ -64,8 +64,8 @@ DELETE /v1/admin/catalog/products/{key}                   (si jamais vendu)
   - qui bouge (au plus 1 000, `truncated` au-delà) : organisation, révision de départ, prix, quantité, date d'effet (maintenant en `IMMEDIATE`, fin de période en `NEXT_PERIOD`) et `replacesScheduledChange` quand l'abonnement avait déjà un changement programmé (changement de plan, migration précédente) que la migration remplacerait ;
   - pour chaque révision de départ, les droits et allocations qui diffèrent de la cible (`from` / `to`, null du côté qui ne les a pas).
 - Un produit vendu (y compris par un changement programmé) ne peut pas être supprimé ni changer de groupe, seulement être désactivé.
-- Le prix d'un bundle est une décision commerciale : Platform ne le calcule jamais à partir de ses composants.
-- Une prestation peut n'avoir ni droit, ni allocation, ni usage. Platform n'en gère pas l'exécution (planification, intervenant, rendez-vous).
+- Le prix d'un bundle est une décision commerciale : Pilo ne le calcule jamais à partir de ses composants.
+- Une prestation peut n'avoir ni droit, ni allocation, ni usage. Pilo n'en gère pas l'exécution (planification, intervenant, rendez-vous).
 
 ## 3. Groupes de produits
 
@@ -91,7 +91,7 @@ DELETE /v1/admin/catalog/groups/{key}   (si vide)
 
 ## 4. Descriptions et traductions
 
-Platform fournit la représentation commerciale structurée d'un produit, pour qu'un front ou un BFF affiche une page de tarifs sans copier le contenu ailleurs.
+Pilo fournit la représentation commerciale structurée d'un produit, pour qu'un front ou un BFF affiche une page de tarifs sans copier le contenu ailleurs.
 
 ```text
 ProductTranslation (par révision et locale)
@@ -110,11 +110,11 @@ DELETE /v1/admin/catalog/products/{key}/revisions/{n}/translations/{locale}
 
 - Les traductions sont **rattachées à la révision** (« jusqu'à 20 projets » suit la révision qui donne 20 projets) mais restent **modifiables** : corriger un texte ne demande ni nouvelle révision, ni migration des clients.
 - Elles sont **éditoriales**. Si un jour une partie du texte devient contractuelle, le domaine qui en a besoin (billing, commandes) **snapshotte** les informations au moment de l'achat ; l'historique contractuel n'est jamais reconstitué à partir des traductions.
-- **Platform n'est pas un CMS** : pas d'image, de couleur, de mise en page, de témoignages ni de sections de landing. Le front ou le CMS du SaaS décide de la présentation.
+- **Pilo n'est pas un CMS** : pas d'image, de couleur, de mise en page, de témoignages ni de sections de landing. Le front ou le CMS du SaaS décide de la présentation.
 - Locales de l'instance (réglages) : `defaultLocale`, `supportedLocales` (liste vide : toute locale bien formée est acceptée ; sinon les traductions ne s'écrivent que dans ces locales).
 - Repli **déterministe** : la locale demandée, puis sa langue (`fr` exact, sinon le premier `fr-*` par ordre alphabétique), puis la locale par défaut et sa langue ; à défaut, le nom interne du produit sans description.
 - Catalog stocke, valide, résout et sert les traductions ; il ne les génère pas (pas de traduction automatique).
-- **Métadonnées** (#239) : des paires clé-valeur libres sur un produit (`metadata` à la création ou par `PATCH /v1/admin/catalog/products/{key}`) et sur un prix (à l'ajout ou par `PATCH /v1/admin/catalog/prices/{id}`, qui ne change jamais le montant). Le front du SaaS y accroche ses propres données (une clé d'icône, un id de CMS) sans que Platform devienne un CMS : Platform ne les lit jamais et les rend telles quelles, dans l'API admin et dans le catalogue runtime. Au plus 50 clés de 1 à 40 lettres, chiffres, `_`, `.` ou `-`, des valeurs chaînes de 500 caractères au plus ; une map donnée remplace la précédente en entier.
+- **Métadonnées** (#239) : des paires clé-valeur libres sur un produit (`metadata` à la création ou par `PATCH /v1/admin/catalog/products/{key}`) et sur un prix (à l'ajout ou par `PATCH /v1/admin/catalog/prices/{id}`, qui ne change jamais le montant). Le front du SaaS y accroche ses propres données (une clé d'icône, un id de CMS) sans que Pilo devienne un CMS : Pilo ne les lit jamais et les rend telles quelles, dans l'API admin et dans le catalogue runtime. Au plus 50 clés de 1 à 40 lettres, chiffres, `_`, `.` ou `-`, des valeurs chaînes de 500 caractères au plus ; une map donnée remplace la précédente en entier.
 
 ## 5. Prix et marchés
 
@@ -185,7 +185,7 @@ GET /v1/organizations/{id}/entitlements      (session, tout membre)
 ```
 
 - `primaryProduct` : le produit actif du **groupe principal** de l'instance (réglage `primaryGroupKey`), qu'il vienne d'un abonnement ou d'un achat. Sans groupe principal, `null`.
-- Platform **renvoie** les droits ; il ne les **applique** que sur les ressources qu'il possède, et seulement quand c'est configuré (par exemple `members.max` sur les membres d'organisation). Le backend du client applique les autres (pour Pilo : `projects.max`).
+- Pilo **renvoie** les droits ; il ne les **applique** que sur les ressources qu'il possède, et seulement quand c'est configuré (par exemple `members.max` sur les membres d'organisation). Le backend du client applique les autres (pour Pilo : `projects.max`).
 - D'autres modes (par exemple un minimum) pourront s'ajouter sans changer les révisions existantes.
 
 ## 7. Allocations

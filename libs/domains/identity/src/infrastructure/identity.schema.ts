@@ -18,7 +18,7 @@ import type { OAuthProviderOptions } from '../domain/identity.types.js';
 import { IDENTITY_CONSTRAINTS, IDENTITY_SETTINGS_ROW_ID } from './identity.constants.js';
 
 // Tables of the authentication provider (Better Auth, ADR-003). The JS keys are the field
-// names Better Auth expects; the SQL columns use Platform's vocabulary. Private to identity.
+// names Better Auth expects; the SQL columns use Pilo's vocabulary. Private to identity.
 
 // The application a row belongs to (#324): by default the transaction's (current_application_id(),
 // created by the shared migrations); none when none is set, so the insert fails.

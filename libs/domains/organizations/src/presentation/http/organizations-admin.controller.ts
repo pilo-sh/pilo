@@ -142,7 +142,7 @@ export class OrganizationsAdminController {
 
   @Get('permissions')
   @ApiOperation({
-    summary: 'Permissions Platform enforces, by role scope',
+    summary: 'Permissions Pilo enforces, by role scope',
     description: 'Roles may also hold custom permissions `prefix:name`, enforced by your backend.',
   })
   @ApiResponse({ status: 200, schema: PERMISSION_CATALOG_RESPONSE_OPENAPI })

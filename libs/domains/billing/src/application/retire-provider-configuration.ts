@@ -16,7 +16,7 @@ import type {
 } from './billing.types.js';
 
 // Retires a disconnected configuration once no financial relation uses it (ADR-009, ADR-016):
-// the webhook endpoint Platform created is deleted at the provider, and only that one, then the
+// the webhook endpoint Pilo created is deleted at the provider, and only that one, then the
 // secrets are erased. Its webhook address answers like an unknown one from then on.
 export class RetireProviderConfiguration {
   constructor(

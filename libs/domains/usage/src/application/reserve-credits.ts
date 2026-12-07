@@ -18,7 +18,7 @@ import type {
 
 // Authorizes an operation before it runs (docs/USAGE.md → Réservations): atomic under the
 // organization's lock, so two calls never reserve the same credits; idempotent per (source,
-// idempotency key). Platform does not estimate: the caller says how much to reserve.
+// idempotency key). Pilo does not estimate: the caller says how much to reserve.
 export class ReserveCredits {
   constructor(
     private readonly deps: {

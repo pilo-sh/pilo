@@ -13,7 +13,7 @@ import { securityAuditEvents } from './audit.schema.js';
 import type { AuditEvent, AuditLog, AuditLogLimits } from './audit.types.js';
 
 // Appends events to the security audit log, timed by the database clock. Bounded everywhere, so that
-// a failing audit never weighs on the rest of Platform (ADR-013 § 10, best-effort):
+// a failing audit never weighs on the rest of Pilo (ADR-013 § 10, best-effort):
 // - admission: at most `maxInFlight` writes, started or waiting, at once; beyond, dropped at once;
 // - connection: the audit's own pool bounds the wait for a connection (AuditModule);
 // - expiry: once the caller stopped waiting, a write that finally gets a connection writes nothing;

@@ -19,7 +19,7 @@ import type {
   PromotionCodeView,
 } from './billing.types.js';
 
-// Admin: the instance's discounts and their promotion codes (ADR-017 § 1). Platform is their
+// Admin: the instance's discounts and their promotion codes (ADR-017 § 1). Pilo is their
 // authority; the provider only applies them (a later step creates its coupons).
 export class Discounts {
   constructor(

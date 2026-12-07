@@ -53,7 +53,7 @@ const permissionsSchema = z
   .max(MAX_ROLE_PERMISSIONS)
   .meta({
     description:
-      'Platform permissions of the role scope (see GET /v1/admin/permissions) and custom permissions `prefix:name`, enforced by your backend.',
+      'Pilo permissions of the role scope (see GET /v1/admin/permissions) and custom permissions `prefix:name`, enforced by your backend.',
     example: PERMISSION_EXAMPLES,
   });
 

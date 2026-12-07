@@ -12,7 +12,7 @@ import type {
 import { CollectionChangeRefusedError, DataInvalidError } from './errors.js';
 import { assertAdditiveField, validField } from './field-definition.js';
 
-// A collection of application records a SaaS defines for itself (ADR-014). Platform never
+// A collection of application records a SaaS defines for itself (ADR-014). Pilo never
 // interprets its fields; it enforces the definition's rules and its additive evolution.
 export class Collection {
   private constructor(private state: CollectionState) {}

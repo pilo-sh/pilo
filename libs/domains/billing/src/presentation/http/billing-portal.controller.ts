@@ -26,7 +26,7 @@ export class BillingPortalController {
   @ApiOperation({
     summary: "Open the provider's customer portal",
     description:
-      'Returns a short-lived URL. What the customer does there reaches Platform as provider events; coming back changes nothing by itself.',
+      'Returns a short-lived URL. What the customer does there reaches Pilo as provider events; coming back changes nothing by itself.',
   })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: BILLING_PORTAL_OPENAPI })

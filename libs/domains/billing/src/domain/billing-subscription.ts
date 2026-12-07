@@ -146,7 +146,7 @@ export class BillingSubscription {
     return effects;
   }
 
-  // Platform asked the provider for this change: the convergence applies it with the revision
+  // Pilo asked the provider for this change: the convergence applies it with the revision
   // sold now.
   changeRequested(change: PendingPlanChange): void {
     this.state = { ...this.state, pendingChange: change, updatedAt: change.requestedAt };
@@ -186,7 +186,7 @@ export class BillingSubscription {
     };
   }
 
-  // Platform asks the provider to end it: the end that follows is attributed to this reason.
+  // Pilo asks the provider to end it: the end that follows is attributed to this reason.
   endRequested(reason: SubscriptionEndReason, now: Date): void {
     this.state = { ...this.state, endRequestedFor: reason, updatedAt: now };
   }

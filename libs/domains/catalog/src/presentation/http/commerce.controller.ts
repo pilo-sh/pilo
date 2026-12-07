@@ -54,7 +54,7 @@ export class CommerceController {
   @ApiOperation({
     summary: 'Effective entitlements of the organization',
     description:
-      'Combined from its plan and add-ons. Platform enforces only entitlements on its own resources; your backend enforces the others.',
+      'Combined from its plan and add-ons. Pilo enforces only entitlements on its own resources; your backend enforces the others.',
   })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: ENTITLEMENTS_RESPONSE_OPENAPI })

@@ -53,7 +53,7 @@ Application backend
 
 ## Architectural style
 
-Platform is a modular monolith.
+Pilo is a modular monolith.
 
 It is deployed as one domains service initially, while business domains remain isolated packages.
 
@@ -103,7 +103,7 @@ It contains no business rules, use cases, or direct access to business tables.
 
 The admin console: a React single-page app (Vite) built to static files. The API serves them under `/console/` (`ConsoleController`, public routes holding no data; `/` leads there), with the app's page for every client-side route, hashed assets cached for good and everything else revalidated. The files are listed once at start, so no request path reaches the file system; without a build, the console routes answer 404. With `CONSOLE_HOST` set, the console answers on that host only.
 
-The console administers its own instance. It calls the API on its own origin and holds no business rule: it imports no Platform package, and everything it shows comes from authorized API routes. Its screens are assembled from Trame blocks (docs/STACK.md → Console).
+The console administers its own instance. It calls the API on its own origin and holds no business rule: it imports no Pilo package, and everything it shows comes from authorized API routes. Its screens are assembled from Trame blocks (docs/STACK.md → Console).
 
 ## Domain package structure
 
@@ -201,7 +201,7 @@ Implemented:
 - `organizations`: organizations (the tenant), memberships, configurable roles and permissions, automatic first organization, invitations and access requests (emailed through `notifications`), organization settings; row level security on tenant-owned tables;
 - `catalog`: product groups (`SINGLE`/`MULTIPLE`), products (plans, bundles, modules, add-ons, services) with immutable revisions and editable translations, markets and prices, entitlements (`SET`/`INCREMENT`), allocation definitions, subscriptions and one-time purchases created by the admin API, transitions within a group with an allocation differential, revision migrations, group default products, lazy renewal, a machine-to-machine catalog for pricing pages (ADR-008, `docs/CATALOG.md`);
 - `usage`: meters, usage sources and the API keys allowed to report for them (one source per key), idempotent usage events rated by versioned rating rules, credit grants imported from the catalog's allocations (through the `ALLOCATION_SOURCE` port) or granted by hand, debt repaid by the next grant, lazy expiry, an append-only credit ledger, daily aggregates and included meter quantities (ADR-008, `docs/USAGE.md`); credit reservations (authorizations outside the ledger, owned by a usage source) settled against the usage events attributed to them;
-- `billing`: a capability of each instance with the SaaS's own payment provider (ADR-009, `docs/BILLING.md`): provider configurations with secrets encrypted in Platform (ADR-016) (one active for new payments, every one operational for its customers, addressed by its own webhook URL), instance billing policies, price mappings checked against the provider, billing customers, and a verified, idempotent webhook inbox per configuration, without provider payloads, processed by the worker; Stripe is the first adapter behind the `BillingProvider` port, in Platform's process (ADR-010, ADR-016); one-time checkouts that become catalog purchases once the provider confirms the payment, never from the browser (D2); paid subscriptions whose catalog periods advance only on periods the provider confirms, with grace after failed renewals and provider-first cancellation (D3); plan changes asked to the provider first, applied now with a differential or at the renewal (D4); the provider's customer portal, configured by Platform without plan changes (D5);
+- `billing`: a capability of each instance with the SaaS's own payment provider (ADR-009, `docs/BILLING.md`): provider configurations with secrets encrypted in Pilo (ADR-016) (one active for new payments, every one operational for its customers, addressed by its own webhook URL), instance billing policies, price mappings checked against the provider, billing customers, and a verified, idempotent webhook inbox per configuration, without provider payloads, processed by the worker; Stripe is the first adapter behind the `BillingProvider` port, in Pilo's process (ADR-010, ADR-016); one-time checkouts that become catalog purchases once the provider confirms the payment, never from the browser (D2); paid subscriptions whose catalog periods advance only on periods the provider confirms, with grace after failed renewals and provider-first cancellation (D3); plan changes asked to the provider first, applied now with a differential or at the renewal (D4); the provider's customer portal, configured by Pilo without plan changes (D5);
 - `projects`: projects of an organization with an external reference and metadata, visibility (`organization` or `restricted`), project members with a project role (including guests from outside the organization, invited by email), project access requests, personal pins, soft deletion, the access check of a project; memberships and roles come from `organizations` through the `OrganizationDirectory` port, emails go through `notifications`.
 - `data`: application data defined by the SaaS (ADR-014): collections defined through the admin API (fields, owner, a `service` policy, uniqueness, additive evolution, deprecation), stored in generic tables whose static constraints enforce every collection's uniqueness, with row level security forced on records. Records and their runtime routes, per-collection scopes and owner checks arrive with the next slices of D12 (#103);
 
@@ -227,7 +227,7 @@ It resolves the signed-in person and members' profiles, and gives access to invi
 
 ### projects
 
-Owns the Platform `Project` concept.
+Owns the Pilo `Project` concept.
 
 ```text
 Project
@@ -245,7 +245,7 @@ Project
 
 `externalReference` is a free reference set by the caller to relate the project to any object of its own application. `metadata` holds caller-defined JSON.
 
-Platform never calls the referenced system and never replicates its state.
+Pilo never calls the referenced system and never replicates its state.
 
 Effective permissions on a project: the project permissions (and custom ones) of the person's organization role when the project is visible to them (visibility `organization`, `projects.view_all`, or project membership), plus their project role. Without `project.view`, the project is not found.
 
@@ -262,7 +262,7 @@ What a customer buys and obtains (ADR-008, `docs/CATALOG.md`):
 
 A capability of each instance, with the SaaS's own payment provider; Pilo is never a financial intermediary. Billing says why an organization owns what it owns, financially (ADR-009, `docs/BILLING.md`):
 
-- provider configurations (the SaaS's own account: provider choice, secrets (level 1: encrypted in Platform; production: credential reference, ADR-011); one active for new payments, previous ones still operational) and billing customers (the SaaS's end customers);
+- provider configurations (the SaaS's own account: provider choice, secrets (level 1: encrypted in Pilo; production: credential reference, ADR-011); one active for new payments, previous ones still operational) and billing customers (the SaaS's end customers);
 - price mappings from catalog prices to provider prices, checked against the provider (the catalog never carries provider ids);
 - checkouts, paid subscriptions (linked to, not the same as, catalog subscriptions), payments and refunds;
 - a webhook inbox: verified, idempotent, out-of-order tolerant, processed by the worker;
@@ -332,7 +332,7 @@ A domain exposes a Nest module for the API and, when it has background work, a w
 
 ## Persistence
 
-Platform uses one PostgreSQL database initially.
+Pilo uses one PostgreSQL database initially.
 
 Each domain owns its tables and Drizzle declarations.
 
@@ -366,7 +366,7 @@ Row level security is forced on tenant-owned tables; see docs/SECURITY.md → Mu
 
 ## Admin
 
-Platform has no admin user interface: the founder administers the instance from pilo.sh (or any admin app), which calls the admin API.
+Pilo's admin user interface is the console, shipped in the same image (ADR-015): it administers its own instance and calls the admin API.
 
 Admin endpoints live under `/v1/admin/*` and reuse the same application use cases as everything else; nothing manipulates the database directly.
 

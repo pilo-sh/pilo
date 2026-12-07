@@ -48,7 +48,7 @@ export class SyncSubscription {
       input.providerConfigurationId,
       input.externalSubscriptionId,
     );
-    // A subscription Platform did not create, or not recorded yet (its checkout completes it).
+    // A subscription Pilo did not create, or not recorded yet (its checkout completes it).
     const configuration = organizationId
       ? await configurations.findById(input.providerConfigurationId)
       : null;

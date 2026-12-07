@@ -47,7 +47,7 @@ export class SyncCheckout {
     const organizationId = sessionId
       ? await store.organizationOfSession(event.providerConfigurationId, sessionId)
       : null;
-    // A session Platform did not create (another app on the same account): nothing to do.
+    // A session Pilo did not create (another app on the same account): nothing to do.
     if (!sessionId || !organizationId) {
       return;
     }

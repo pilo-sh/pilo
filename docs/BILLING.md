@@ -1,22 +1,22 @@
-# Platform — Billing : paiement des produits
+# Pilo — Billing : paiement des produits
 
 > Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements de produit, de prix ou de quantité ; **D5 implémentée** (Issue #57) : portail client du prestataire. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
-**Billing est une capacité de chaque instance Platform. L'instance choisit et configure son propre prestataire de paiement. Pilo n'est jamais intermédiaire financier entre le SaaS et ses clients.**
+**Billing est une capacité de chaque instance Pilo. L'instance choisit et configure son propre prestataire de paiement. Pilo, ni comme logiciel ni comme offre hébergée, n'est jamais intermédiaire financier entre le SaaS et ses clients (ADR-009, ADR-016).**
 
 ```text
-PILO (control plane)    provisionne l'instance ; peut savoir « billing : stripe, configuré »
+Opérateur                 déploie l'instance : le développeur lui-même, ou l'offre hébergée de Pilo
         │
         ▼
-Instance Platform         Catalog · Usage · Billing : exécute le billing du SaaS
+Instance Pilo             Catalog · Usage · Billing : exécute le billing du SaaS
         │
         ▼
 Prestataire du SaaS       son compte marchand, son contrat, ses paiements, remboursements, factures, fiscalité
 ```
 
 - Le SaaS possède son contrat avec le prestataire, son compte marchand, ses paiements, ses remboursements, ses factures et, selon le prestataire, sa fiscalité. Pilo fournit le logiciel qui les orchestre, pas un service de paiement centralisé.
-- Pilo branche son compte Stripe sur son instance ; un autre client peut brancher son compte Paddle sur la sienne. Les paiements ne transitent jamais par Pilo, qui ne voit ni clients finaux ni paiements.
-- Les webhooks arrivent sur l'instance du SaaS (`https://api.<instance>…/v1/billing/webhooks/stripe/<clé>`), jamais sur Pilo.
+- Pilo branche son compte Stripe sur son instance ; un autre client peut brancher son compte Paddle sur la sienne. Les paiements ne transitent jamais par Pilo ni par l'opérateur de l'instance : ils vont du client final au compte du SaaS chez son prestataire.
+- Les webhooks arrivent sur l'instance du SaaS (`https://api.<instance>…/v1/billing/webhooks/stripe/<clé>`), jamais sur un service central de Pilo.
 
 ## 1. Principe
 
@@ -37,7 +37,7 @@ Usage                    ce qu'elle consomme : crédits, ledger
 - **Un abonnement chez le prestataire n'est pas un abonnement du catalogue** : ils sont liés, pas confondus.
 - **Le prestataire ne crée jamais de droits.** Le catalogue ne change qu'après un état financier confirmé, par ses cas d'usage publics.
 - **Le catalogue reste la source de vérité commerciale** (produits, prix, droits) ; billing garde les correspondances avec le prestataire.
-- Platform fournit les mécanismes ; chaque instance choisit ses politiques (échec de paiement, annulation, URLs de retour).
+- Pilo fournit les mécanismes ; chaque instance choisit ses politiques (échec de paiement, annulation, URLs de retour).
 
 ## 2. Modes de prestataire
 
@@ -48,7 +48,7 @@ MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, fac
                       (Paddle, Lemon Squeezy…)
 ```
 
-- **Le prestataire est un choix de l'instance** (`provider = stripe`, `paddle`…) parmi les adapters que Platform fournit ; le mode découle du prestataire choisi. « TVA et factures chez Stripe » ne fait pas de Stripe un merchant of record.
+- **Le prestataire est un choix de l'instance** (`provider = stripe`, `paddle`…) parmi les adapters que Pilo fournit ; le mode découle du prestataire choisi. « TVA et factures chez Stripe » ne fait pas de Stripe un merchant of record.
 - Premier adapter : **Stripe** (`PAYMENT_PROCESSOR`), choisi par Pilo. Un adapter merchant of record (Paddle…) viendra quand un client le choisira ; le modèle ne prétend pas que les deux sont équivalents.
 
 ## 3. Objets du domaine
@@ -56,10 +56,10 @@ MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, fac
 ```text
 ProviderConfiguration      (le compte du SaaS chez son prestataire)
 - id (bpc_), key           clé choisie par le SaaS : adresse la configuration dans l'URL de ses webhooks
-- provider                 stripe | … (adapters fournis par Platform)
+- provider                 stripe | … (adapters fournis par Pilo)
 - active                   pour les nouveaux paiements ; une seule à la fois
 - mode                     découle du prestataire : PAYMENT_PROCESSOR (Stripe)
-- credentials              secret API, secret de signature des webhooks : jamais renvoyés ; chiffrés dans Platform
+- credentials              secret API, secret de signature des webhooks : jamais renvoyés ; chiffrés dans Pilo
                            avec ENCRYPTION_KEY (ADR-016)
 
 BillingSettings            (politiques de l'instance)
@@ -134,7 +134,7 @@ Invariants :
 
 1. **Aucun droit depuis le navigateur** : ni la réponse du checkout ni l'URL de retour n'accordent quoi que ce soit ; seul un paiement confirmé chez le prestataire, traité par le worker, crée l'achat.
 2. **Un checkout terminé n'est pas un checkout payé** : la session relue doit être payée (un moyen de paiement asynchrone peut terminer la session avant le paiement).
-3. **L'intention commerciale ne vient jamais du client** : le navigateur donne un prix du catalogue (et une quantité) ; Platform résout le produit, la révision, la correspondance et le montant. Jamais de prix du prestataire, de montant ni de crédits envoyés par le client.
+3. **L'intention commerciale ne vient jamais du client** : le navigateur donne un prix du catalogue (et une quantité) ; Pilo résout le produit, la révision, la correspondance et le montant. Jamais de prix du prestataire, de montant ni de crédits envoyés par le client.
 4. **Instantané de la vente** : le checkout retient prix et révision du catalogue, montant, devise, configuration et prix du prestataire. Un prix modifié entre le checkout et le paiement ne change pas ce qui a été vendu.
 5. **Deux niveaux d'idempotence** : le webhook (configuration, événement) ; le métier, avec un `BillingCheckout` unique par (configuration, session du prestataire) et un `BillingPurchase` unique par checkout, par (configuration, paiement du prestataire) et par achat du catalogue. Plusieurs événements sur un même paiement créent au plus un achat ; deux checkouts réellement payés sont deux achats.
 6. **Achat du catalogue idempotent** par une référence (l'id du `BillingPurchase`) : un crash entre l'achat et son enregistrement côté billing ne crée pas de second achat au rejeu.
@@ -147,7 +147,7 @@ Invariants :
 - La liste Ventes des checkouts (`GET /v1/admin/sales/checkouts`) montre chaque checkout de l'instance, du plus récent au plus ancien. Elle comprend ceux qui n'ont jamais été payés et que le catalogue ne voit pas : `PENDING` (encore payable), `FAILED` (session non ouverte), `EXPIRED`. Elle donne les comptes par statut pour la même recherche d'organisations, l'organisation (nom, e-mail du propriétaire), la session et le paiement du prestataire, mais jamais l'URL de paiement. Chaque checkout porte l'intervalle de facturation figé avec la vente (`interval`, `intervalCount` ; null pour un achat unique). Les filtres `from` / `to` et l'export CSV (`GET /v1/admin/sales/checkouts/export`, jamais l'URL de paiement) sont ceux des listes du catalogue (docs/CATALOG.md).
 - Le client du prestataire (`BillingCustomer`) est créé au premier checkout de l'organisation, puis réutilisé.
 - Un prix unique ouvre un checkout `payment`, un prix récurrent un checkout `subscription` (§ 5.2). Un prix sans correspondance (`PRICE_NOT_MAPPED`), non vendable (`NOT_SELLABLE`) ou dont le groupe `SINGLE` est déjà occupé (`GROUP_ALREADY_ACTIVE`) est refusé avant tout appel au prestataire.
-- Les noms d'événements du prestataire ne sortent pas de l'adapter : il les traduit en types Platform (`CHECKOUT_UPDATED`, `CHECKOUT_PAYMENT_FAILED`, `SUBSCRIPTION_UPDATED`), stockés dans l'inbox ; les gestionnaires du worker sont indexés sur ces types.
+- Les noms d'événements du prestataire ne sortent pas de l'adapter : il les traduit en types Pilo (`CHECKOUT_UPDATED`, `CHECKOUT_PAYMENT_FAILED`, `SUBSCRIPTION_UPDATED`), stockés dans l'inbox ; les gestionnaires du worker sont indexés sur ces types.
 - Le worker enregistre l'achat dans le catalogue par un module minimal (`CatalogWorkerModule`) et un bridge de `apps/worker` : il n'embarque pas tout le catalogue.
 
 ### 5.2 Souscription — D3
@@ -245,10 +245,10 @@ Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce
 POST /v1/organizations/{id}/billing/portal   (session, billing.manage)   → 200 { url }
 ```
 
-- Volontairement petit : Platform ne construit ni éditeur de carte ni visionneuse de factures ; le prestataire le fait. L'URL est courte durée, rendue à l'application, rien n'est stocké.
+- Volontairement petit : Pilo ne construit ni éditeur de carte ni visionneuse de factures ; le prestataire le fait. L'URL est courte durée, rendue à l'application, rien n'est stocké.
 - Client de facturation de l'organisation dans la configuration de son abonnement payé, sinon la configuration active ; retour vers `portalReturnUrlTemplate` (`{organizationId}` remplacé). `422 BILLING_PORTAL_NOT_CONFIGURED` tant qu'il n'est pas posé, `409 NO_BILLING_CUSTOMER` si l'organisation n'a jamais commencé à payer.
-- **Le portail ne contourne jamais billing** : ce qui s'y fait arrive en événements du prestataire (webhook → inbox → billing → catalogue), comme toute autre modification ; le retour depuis le portail ne produit aucun état métier. Une résiliation faite dans le portail se termine en `PROVIDER_CANCELLED` (Platform ne l'a pas demandée).
-- **Configuration propre à Platform**, jamais celle du compte par défaut : l'adapter Stripe crée puis réutilise une configuration reconnue par ses métadonnées (une par mode de résiliation, selon `cancellationTiming`) : moyens de paiement, factures, coordonnées de facturation, résiliation ; **pas de changement de produit**. Si le compte n'avait encore aucune configuration de portail, Stripe fait de la première celle par défaut du compte (constaté sur le sandbox) : les liens de portail générés depuis le tableau de bord n'offrent alors pas non plus de changement de produit, ce qui va dans le même sens. Les changements passent par `/change` (§ 5.5), pour que les règles du catalogue (groupe `SINGLE`, révisions, moment, différentiel) s'appliquent toujours : le prestataire ne permet jamais une transition que le catalogue refuserait.
+- **Le portail ne contourne jamais billing** : ce qui s'y fait arrive en événements du prestataire (webhook → inbox → billing → catalogue), comme toute autre modification ; le retour depuis le portail ne produit aucun état métier. Une résiliation faite dans le portail se termine en `PROVIDER_CANCELLED` (Pilo ne l'a pas demandée).
+- **Configuration propre à Pilo**, jamais celle du compte par défaut : l'adapter Stripe crée puis réutilise une configuration reconnue par ses métadonnées (une par mode de résiliation, selon `cancellationTiming`) : moyens de paiement, factures, coordonnées de facturation, résiliation ; **pas de changement de produit**. Si le compte n'avait encore aucune configuration de portail, Stripe fait de la première celle par défaut du compte (constaté sur le sandbox) : les liens de portail générés depuis le tableau de bord n'offrent alors pas non plus de changement de produit, ce qui va dans le même sens. Les changements passent par `/change` (§ 5.5), pour que les règles du catalogue (groupe `SINGLE`, révisions, moment, différentiel) s'appliquent toujours : le prestataire ne permet jamais une transition que le catalogue refuserait.
 - Plusieurs prestataires par organisation (routage par marché, #58) feront du portail une ressource par relation financière plutôt que par organisation.
 
 ### 5.8 Journal des revenus (#181)
@@ -291,10 +291,10 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - Une **remise** est une donnée de billing gérée par l'admin : un nom, une valeur (`percentOff` de 1 à 100, ou `amountOff` en unités mineures avec sa `currency`), une durée (`ONCE`, `REPEATING` pendant `durationMonths` mois, `FOREVER`), et en option des produits du catalogue (`productIds` ; aucun : tous), une limite d'utilisations et une expiration.
 - La valeur et la durée ne changent jamais ; le nom, les produits, la limite et l'expiration restent modifiables. Une remise est archivée, jamais supprimée : archivée, elle ne prend plus de nouvelle utilisation ni de nouveau code.
 - Un **code promo** est ce que tape l'acheteur : unique dans l'instance sans tenir compte de la casse, il pointe vers une remise et a sa propre limite et sa propre expiration. Son texte ne change jamais ; il peut être archivé, et son texte reste pris.
-- **Au checkout**, `promotionCode` est comparé sans tenir compte de la casse. Platform le valide avant toute session chez le prestataire : code et remise actifs, non expirés, sous leurs limites, produit du prix autorisé, devise du prix pour un montant fixe. Un code refusé donne `422 PROMOTION_CODE_INVALID`, sans checkout créé ; `details.reason` vaut `NOT_FOUND`, `ARCHIVED`, `EXPIRED`, `LIMIT_REACHED`, `PRODUCT_NOT_ELIGIBLE`, `CURRENCY_MISMATCH` ou `ZERO_AMOUNT` (un achat ponctuel que la remise rendrait gratuit : le prestataire ne prend pas de paiement nul ; un abonnement peut démarrer gratuit).
+- **Au checkout**, `promotionCode` est comparé sans tenir compte de la casse. Pilo le valide avant toute session chez le prestataire : code et remise actifs, non expirés, sous leurs limites, produit du prix autorisé, devise du prix pour un montant fixe. Un code refusé donne `422 PROMOTION_CODE_INVALID`, sans checkout créé ; `details.reason` vaut `NOT_FOUND`, `ARCHIVED`, `EXPIRED`, `LIMIT_REACHED`, `PRODUCT_NOT_ELIGIBLE`, `CURRENCY_MISMATCH` ou `ZERO_AMOUNT` (un achat ponctuel que la remise rendrait gratuit : le prestataire ne prend pas de paiement nul ; un abonnement peut démarrer gratuit).
 - **Le checkout gèle la remise** avec la vente : `discountId`, le code tel que l'admin l'a écrit (`promotionCode`), `discountAmount` retiré du premier paiement, et `amount`, ce qui est facturé après la remise. Un pourcentage est arrondi à l'unité mineure ; le prestataire arrondit de son côté, donc un montant payé à une unité près du montant gelé est accepté, et c'est le montant payé qui est gardé.
 - **Les limites comptent les paiements, avec les checkouts en attente réservés.** La réservation se fait sous le verrou de la remise et de son code, dans la transaction qui crée le checkout : la dernière place va à un seul checkout. Un checkout payé garde sa place (`REDEEMED`) ; échoué ou expiré, il la libère. Les utilisations sont des données de l'instance (`billing_redemptions`), comptées toutes organisations confondues.
-- **Coupon du prestataire** (ADR-017 § 2). Au premier checkout d'une remise dans une configuration, l'adapter crée le coupon correspondant dans le compte du SaaS, puis Platform le garde (`billing_coupon_mappings`). Chez Stripe, son id est `platform_<id de la remise>` et ses métadonnées portent l'id de la remise ; si un coupon existe déjà avec cet id sans être celui de la remise, il n'est jamais utilisé. La session porte ce coupon et seulement lui : le champ de code promo de Stripe reste fermé. La clé restreinte doit pouvoir écrire les coupons (`coupons`, § 7).
+- **Coupon du prestataire** (ADR-017 § 2). Au premier checkout d'une remise dans une configuration, l'adapter crée le coupon correspondant dans le compte du SaaS, puis Pilo le garde (`billing_coupon_mappings`). Chez Stripe, son id est `platform_<id de la remise>` et ses métadonnées portent l'id de la remise ; si un coupon existe déjà avec cet id sans être celui de la remise, il n'est jamais utilisé. La session porte ce coupon et seulement lui : le champ de code promo de Stripe reste fermé. La clé restreinte doit pouvoir écrire les coupons (`coupons`, § 7).
 - **Abonnements** (ADR-017 § 3). Un abonnement payé avec un code garde la remise : sa valeur et la date où elle cesse (`discount.endsAt`). Elle s'applique aux périodes qui commencent avant cette date : `ONCE` couvre la première période, `REPEATING` les périodes qui commencent pendant ses mois, à compter du début de l'abonnement, `FOREVER` toutes (`endsAt` null). Un changement de plan la garde pour la durée qui lui reste, comme Stripe, sans revérifier les produits autorisés. La réponse d'un abonnement l'expose (`discount`, avec `active` pour la période en cours). Les vues admin du catalogue (Ventes › Abonnements, commerce d'une organisation) la montrent aussi, avec le code tapé au checkout, et leur `mrr` est celui d'après la remise, comme dans les analytics.
 - **Utilisations** : chaque remise et chaque code de l'API admin donnent `redemptions: { redeemed, reserved }`, les checkouts payés et ceux qui attendent en gardant une place. Les limites comptent les deux. Un achat ponctuel utilise la remise une fois, quelle que soit sa durée.
 
@@ -334,7 +334,7 @@ Invariants :
 
 - Les événements inconnus ou inutiles sont `IGNORED`, pas en erreur.
 - **Rétention** : l'inbox ne conserve **aucun payload** du prestataire, seulement l'id de l'événement, son type, l'id de l'objet concerné et l'état du traitement. Le traitement relit l'état courant chez le prestataire, qui reste la source de ses données (e-mails, adresses, moyens de paiement, factures). Si un payload devait un jour être conservé (rejeu, audit), ce serait pour une durée bornée et configurable, jamais en archive permanente.
-- Les webhooks arrivent sur l'instance du SaaS, jamais sur Pilo. Platform ne connaît pas son nom d'hôte : l'admin lui donne l'adresse publique de l'instance avec la clé, et Platform crée lui-même l'endpoint `<adresse publique>/v1/billing/webhooks/{provider}/{clé}` dans le compte du SaaS, puis garde son secret de signature (ADR-016). Pour une instance que le prestataire ne peut pas joindre (`localhost`, `stripe listen`), l'admin donne à la place le secret de signature d'un endpoint enregistré à la main.
+- Les webhooks arrivent sur l'instance du SaaS, jamais sur un service central de Pilo. Pilo ne connaît pas son nom d'hôte : l'admin lui donne l'adresse publique de l'instance avec la clé, et Pilo crée lui-même l'endpoint `<adresse publique>/v1/billing/webhooks/{provider}/{clé}` dans le compte du SaaS, puis garde son secret de signature (ADR-016). Pour une instance que le prestataire ne peut pas joindre (`localhost`, `stripe listen`), l'admin donne à la place le secret de signature d'un endpoint enregistré à la main.
 
 ## 7. Configuration et secrets
 
@@ -343,7 +343,7 @@ PUT /v1/admin/billing/provider      { provider, apiSecret, publicBaseUrl | webho
                                     secrets en écriture seule ; vérifie la clé et ses permissions, crée
                                     l'endpoint du webhook (publicBaseUrl) ou prend son secret (webhookSecret),
                                     devient la configuration active pour les nouveaux paiements ; la
-                                    précédente reste opérationnelle. Sans key, Platform en choisit une
+                                    précédente reste opérationnelle. Sans key, Pilo en choisit une
 GET /v1/admin/billing/provider      { configured, id, key, webhookPath, provider, mode, externalAccountId,
                                       accountName, livemode, webhookSource: CREATED | MANUAL }
 DELETE /v1/admin/billing/provider   déconnecte la configuration active → 204 ; plus de nouveau paiement
@@ -357,8 +357,8 @@ PUT /v1/admin/billing/settings      URLs de retour, politiques (champs omis inch
 GET /v1/admin/billing/settings
 ```
 
-- Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par le SaaS, ou par Pilo pour son compte via l'API admin). Jamais renvoyés ni journalisés. Chiffrés avec `ENCRYPTION_KEY` dans la base de Platform, déchiffrés seulement pour construire l'adapter le temps d'un appel (ADR-016). Une clé restreinte Stripe, limitée aux permissions qu'utilise Platform, est recommandée plutôt que la clé secrète du compte.
-- **Permissions d'une clé restreinte Stripe.** Platform vérifie à la connexion les lectures de cette liste et renvoie `PROVIDER_CREDENTIALS_INSUFFICIENT` avec les noms qui manquent dans `details.permissions`. Le niveau requis dépend du nom, pas de ce qui manque : la console l'affiche à partir de ce tableau.
+- Ce sont les secrets **du compte du SaaS** chez son prestataire, posés sur son instance (par l'admin de l'instance, depuis la console ou l'API admin). Jamais renvoyés ni journalisés. Chiffrés avec `ENCRYPTION_KEY` dans la base de Pilo, déchiffrés seulement pour construire l'adapter le temps d'un appel (ADR-016). Une clé restreinte Stripe, limitée aux permissions qu'utilise Pilo, est recommandée plutôt que la clé secrète du compte.
+- **Permissions d'une clé restreinte Stripe.** Pilo vérifie à la connexion les lectures de cette liste et renvoie `PROVIDER_CREDENTIALS_INSUFFICIENT` avec les noms qui manquent dans `details.permissions`. Le niveau requis dépend du nom, pas de ce qui manque : la console l'affiche à partir de ce tableau.
 
   | `details.permissions` | Ressource Stripe | Niveau |
   | --- | --- | --- |
@@ -373,8 +373,8 @@ GET /v1/admin/billing/settings
   | `webhook_endpoints` | Webhook Endpoints | Écriture |
 
 - **Déconnecter** (`DELETE /v1/admin/billing/provider`) arrête les nouveaux paiements : les checkouts répondent `BILLING_NOT_CONFIGURED`. La configuration reste opérationnelle pour ses relations (renouvellements, changements, annulations, portail, webhooks), avec sa clé et son endpoint. Rien à déconnecter n'est pas une erreur.
-- **Retirer** une configuration déconnectée supprime chez le prestataire l'endpoint que Platform a créé, et lui seul, puis efface les secrets ; son adresse de webhook répond `404`. Refusé si elle est active (`409 CONFIGURATION_ACTIVE`) ou tant qu'un abonnement non terminé ou un checkout payable l'utilise (`409 CONFIGURATION_IN_USE`, comptes dans `details.subscriptions` et `details.checkouts`), comme l'exige l'ADR-009. Si la clé a été révoquée chez le prestataire, le retrait se fait quand même et `webhookEndpointLeft: true` signale l'endpoint à supprimer dans le tableau de bord du prestataire. La base refuse aussi, par contrainte, des secrets sur une configuration retirée ou le retrait d'une configuration active.
-- Ce que Pilo peut lire : `{ provider, configured }` (et le chemin du webhook). Jamais les secrets, les clients finaux ni les paiements.
+- **Retirer** une configuration déconnectée supprime chez le prestataire l'endpoint que Pilo a créé, et lui seul, puis efface les secrets ; son adresse de webhook répond `404`. Refusé si elle est active (`409 CONFIGURATION_ACTIVE`) ou tant qu'un abonnement non terminé ou un checkout payable l'utilise (`409 CONFIGURATION_IN_USE`, comptes dans `details.subscriptions` et `details.checkouts`), comme l'exige l'ADR-009. Si la clé a été révoquée chez le prestataire, le retrait se fait quand même et `webhookEndpointLeft: true` signale l'endpoint à supprimer dans le tableau de bord du prestataire. La base refuse aussi, par contrainte, des secrets sur une configuration retirée ou le retrait d'une configuration active.
+- Ce que la configuration laisse lire : `{ provider, configured }` (et le chemin du webhook). Jamais les secrets, les clients finaux ni les paiements.
 - Une instance sans billing configuré fonctionne comme aujourd'hui : attribution par l'admin, aucune route de paiement disponible (`BILLING_NOT_CONFIGURED`).
 
 ## 8. API
@@ -435,9 +435,9 @@ interface BillingProvider {
 }
 ```
 
-- Le port suit les parcours que Platform supporte, pas l'union imaginaire de tous les prestataires. Un seul adapter réel tant qu'un client n'en demande pas un autre.
-- Aucun contrat de billing ne suppose que le compte marchand appartient à un prestataire tiers : un futur service de paiement de Pilo serait un `BillingProvider` comme un autre, sans changer le catalogue ni l'usage.
-- L'usage d'un SDK du prestataire est une décision d'infrastructure de l'adapter, pas un principe du domaine. Pour Stripe, le SDK officiel est préféré (signatures, encodage, erreurs, versions d'API, clés d'idempotence) ; il vit dans l'adapter Stripe (`libs/domains/billing/src/infrastructure/stripe`), dans le processus de Platform (ADR-016).
+- Le port suit les parcours que Pilo supporte, pas l'union imaginaire de tous les prestataires. Un seul adapter réel tant qu'un client n'en demande pas un autre.
+- Aucun contrat de billing ne suppose que le compte marchand appartient à un prestataire tiers : un futur service de paiement serait un `BillingProvider` comme un autre, sans changer le catalogue ni l'usage.
+- L'usage d'un SDK du prestataire est une décision d'infrastructure de l'adapter, pas un principe du domaine. Pour Stripe, le SDK officiel est préféré (signatures, encodage, erreurs, versions d'API, clés d'idempotence) ; il vit dans l'adapter Stripe (`libs/domains/billing/src/infrastructure/stripe`), dans le processus de Pilo (ADR-016).
 - **Adapter dans le processus (ADR-016)** : chaque prestataire est un adapter de `libs/domains/billing` (infrastructure) derrière le port `BillingProvider` ; les cas d'usage ne connaissent que le port. Aucune variable d'environnement : le SaaS connecte son compte depuis la console. Prestataire injoignable : `502 PROVIDER_UNAVAILABLE` sur les parcours, job réessayé dans le worker.
 - Ports vers le catalogue (`PurchaseProduct`, `Subscribe` géré, extension de période, `ChangeSubscription`, `CancelSubscription`, `RefundPurchase`) et vers `organizations` (appartenance, `billing.manage`), branchés dans `apps/api/src/bridges`.
 
@@ -481,7 +481,7 @@ GET  /v1/admin/billing/webhook-events?status=FAILED
 9. Un remboursement intégral d'un achat le rembourse dans le catalogue ; les crédits importés restent (révocation différée).
 10. Une instance sans billing configuré fonctionne comme avant.
 11. Rien de propre à Stripe hors de l'adapter ; rien de propre à Pilo nulle part.
-12. Aucun paiement ne transite par Pilo ; Pilo ne connaît que le prestataire choisi et s'il est configuré.
+12. Aucun paiement ne transite par Pilo ni par l'opérateur de l'instance : ils vont du client final au compte du SaaS chez son prestataire.
 
 ## 12. Hors périmètre
 
@@ -509,4 +509,4 @@ annulation             END_OF_PERIOD
 7. Billing observe tous les remboursements ; seul un remboursement intégral peut, selon la politique de l'instance, rembourser l'achat du catalogue ; pas de révocation des crédits.
 8. SDK du prestataire : décision d'infrastructure de l'adapter (SDK officiel Stripe préféré), hors contrat du domaine.
 9. Ordre de livraison D1 → D5, le pack de crédits avant les abonnements.
-10. Aucun contrat ne suppose un prestataire tiers : un produit de paiement Pilo pourrait devenir un `BillingProvider` comme un autre.
+10. Aucun contrat ne suppose un prestataire tiers : un autre produit de paiement pourrait devenir un `BillingProvider` comme un autre.

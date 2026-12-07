@@ -2,7 +2,7 @@ import { RequestMethod } from '@nestjs/common';
 import type { SchemaObject } from '@nestjs/swagger';
 import type { RuntimeScopeName } from './http.types.js';
 
-// The customer's backend calls Platform server to server: the TCP peer is that backend, not the
+// The customer's backend calls Pilo server to server: the TCP peer is that backend, not the
 // visitor. It forwards the visitor's address in this header, trusted only because the request
 // carries a valid API key (apps/api InstanceAuthGuard).
 export const CLIENT_IP_HEADER = 'x-client-ip';

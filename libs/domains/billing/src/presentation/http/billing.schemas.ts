@@ -53,22 +53,22 @@ import {
 export const configureProviderSchema = z.strictObject({
   key: z.string().regex(CONFIGURATION_KEY_PATTERN).optional().meta({
     description:
-      'Names the configuration in its webhook endpoint, `/v1/billing/webhooks/{provider}/{key}` on the instance. Platform chooses one when absent.',
+      'Names the configuration in its webhook endpoint, `/v1/billing/webhooks/{provider}/{key}` on the instance. Pilo chooses one when absent.',
     example: CONFIGURATION_KEY_EXAMPLE,
   }),
   provider: z.enum(BILLING_PROVIDERS).meta({ example: PROVIDER_EXAMPLE }),
   apiSecret: z.string().min(1).max(SECRET_MAX_LENGTH).meta({
     description:
-      "The SaaS's own key at its provider: a restricted key holding the permissions Platform uses is recommended. Write only.",
+      "The SaaS's own key at its provider: a restricted key holding the permissions Pilo uses is recommended. Write only.",
   }),
   publicBaseUrl: z.string().min(1).max(PUBLIC_BASE_URL_MAX_LENGTH).optional().meta({
     description:
-      "Where the provider reaches this instance's runtime API (`https://api.example.com`): Platform creates the webhook endpoint under it and keeps its signing secret. Give this or `webhookSecret`.",
+      "Where the provider reaches this instance's runtime API (`https://api.example.com`): Pilo creates the webhook endpoint under it and keeps its signing secret. Give this or `webhookSecret`.",
     example: 'https://api.example.com',
   }),
   webhookSecret: z.string().min(1).max(SECRET_MAX_LENGTH).optional().meta({
     description:
-      'The signing secret of an endpoint registered by hand, for an instance the provider cannot reach (e.g. `stripe listen`): Platform then creates none. Give this or `publicBaseUrl`. Write only.',
+      'The signing secret of an endpoint registered by hand, for an instance the provider cannot reach (e.g. `stripe listen`): Pilo then creates none. Give this or `publicBaseUrl`. Write only.',
   }),
 });
 
@@ -131,7 +131,7 @@ export const providerResponseSchema = z.object({
     .meta({ description: "Live payments, or the provider's test mode." }),
   webhookSource: z.enum(WEBHOOK_SOURCES).nullable().meta({
     description:
-      'CREATED: Platform registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret.',
+      'CREATED: Pilo registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret.',
   }),
 });
 
@@ -163,7 +163,7 @@ export const providerConfigurationResponseSchema = z.object({
 export const retiredConfigurationResponseSchema = providerConfigurationResponseSchema.extend({
   webhookEndpointLeft: z.boolean().meta({
     description:
-      'The provider refused the revoked key: the endpoint Platform created is left at the provider, to delete there.',
+      'The provider refused the revoked key: the endpoint Pilo created is left at the provider, to delete there.',
   }),
 });
 
@@ -191,7 +191,7 @@ export const webhookEventResponseSchema = z.object({
   externalEventId: z.string(),
   type: z.string().meta({ description: "The provider's event name." }),
   kind: z.enum(WEBHOOK_EVENT_KINDS).nullable().meta({
-    description: "Platform's meaning of the event; null when Platform has nothing to do.",
+    description: "Pilo's meaning of the event; null when Pilo has nothing to do.",
   }),
   externalObjectId: z.string().nullable(),
   status: z.enum(WEBHOOK_EVENT_STATUSES),
@@ -211,7 +211,7 @@ export const createCheckoutSchema = z
   .strictObject({
     priceId: z.string().min(1).optional().meta({
       description:
-        'A catalog price: Platform resolves the product, its revision, the provider price and the amount. Or checkoutLink.',
+        'A catalog price: Pilo resolves the product, its revision, the provider price and the amount. Or checkoutLink.',
     }),
     checkoutLink: checkoutLinkTokenSchema.optional().meta({
       description:
@@ -335,7 +335,7 @@ export const billingSubscriptionResponseSchema = z.object({
 export const billingPortalResponseSchema = z.object({
   url: z.string().meta({
     description:
-      "A short-lived session of the provider's customer portal: payment methods, invoices, billing details, cancellation. Plan changes go through Platform.",
+      "A short-lived session of the provider's customer portal: payment methods, invoices, billing details, cancellation. Plan changes go through Pilo.",
   }),
 });
 export const BILLING_PORTAL_OPENAPI = toOpenApiSchema(billingPortalResponseSchema);

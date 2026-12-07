@@ -29,7 +29,7 @@ function assertContent(input: { name: string; countries: string[]; currency: str
 }
 
 // A commercial zone where prices apply. Independent from the locale (the language of the
-// content) and decided by the caller: Platform never infers it.
+// content) and decided by the caller: Pilo never infers it.
 export class Market {
   private constructor(private state: MarketState) {}
 

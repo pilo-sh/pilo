@@ -14,7 +14,7 @@ const field = (definition: Partial<FieldDefinition> & Pick<FieldDefinition, 'typ
   ...definition,
 });
 
-// ADR-014's example: Pilo's project → instance binding.
+// ADR-014's example: a project → instance binding.
 const projectInstances: CollectionInput = {
   key: 'project-instances',
   owner: 'project',

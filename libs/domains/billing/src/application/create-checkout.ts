@@ -35,7 +35,7 @@ import type {
 
 // Starts paying for a one-time price (a purchase, docs/BILLING.md § 5.1) or a recurring one (a
 // subscription, § 5.2). The browser only names a catalog
-// price; Platform resolves what is sold and freezes it in the checkout before the provider's
+// price; Pilo resolves what is sold and freezes it in the checkout before the provider's
 // session exists, with the discount of a promotion code it validated (ADR-017). Nothing is
 // granted here: only a payment the provider confirms will.
 export class CreateCheckout {

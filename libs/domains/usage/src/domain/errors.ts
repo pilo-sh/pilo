@@ -52,7 +52,7 @@ export class UnknownSourceError extends Error {
 // micro-credits (MAX_SAFE_UNITS).
 export class CreditLimitExceededError extends Error {
   constructor(what: string) {
-    super(`${what} exceeds the technical limit of Platform (about 9 billion credits)`);
+    super(`${what} exceeds the technical limit of Pilo (about 9 billion credits)`);
   }
 }
 

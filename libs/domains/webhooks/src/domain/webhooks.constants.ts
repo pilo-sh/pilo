@@ -1,4 +1,4 @@
-// What Platform may tell the customer's systems (ADR-018 § 2, v1). An endpoint subscribes to a list
+// What Pilo may tell the customer's systems (ADR-018 § 2, v1). An endpoint subscribes to a list
 // of these; there is no wildcard, so a type added later is not sent until the admin ticks it.
 export const WEBHOOK_EVENT_TYPES = [
   'subscription.started',

@@ -51,7 +51,7 @@ export const SESSION_TOKEN_ADAPTER_METHODS = new Set([
 // Password reset tokens are stored hashed: a database leak does not expose usable links.
 export const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
 
-// OAuth runs without a browser on Platform's side: Better Auth's redirects after the callback
+// OAuth runs without a browser on Pilo's side: Better Auth's redirects after the callback
 // are only read to learn the outcome (success, or the error code).
 export const OAUTH_SUCCESS_URL = `${BETTER_AUTH_INTERNAL_BASE_URL}/oauth/success`;
 export const OAUTH_ERROR_URL = `${BETTER_AUTH_INTERNAL_BASE_URL}/oauth/error`;
@@ -86,7 +86,7 @@ export const BETTER_AUTH_ERRORS = {
   invalidToken: 'INVALID_TOKEN',
 } as const;
 
-// Apple client secrets are JWTs signed by Platform (ES256), regenerated well before expiry:
+// Apple client secrets are JWTs signed by Pilo (ES256), regenerated well before expiry:
 // the registry rebuilds Better Auth (and so signs a new secret) at least once a day.
 export const APPLE_AUDIENCE = 'https://appleid.apple.com';
 export const APPLE_CLIENT_SECRET_TTL_SECONDS = 7 * 24 * 3600;

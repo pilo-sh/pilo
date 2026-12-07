@@ -67,7 +67,7 @@ export class StripeBillingProvider implements BillingProvider {
     });
   }
 
-  // The account, then every read Platform needs, probed at once: a restricted key missing any of
+  // The account, then every read Pilo needs, probed at once: a restricted key missing any of
   // them is refused with the list, so the admin fixes it in one go.
   async verifyCredentials(): Promise<ProviderAccount> {
     const livemode = keyMode(this.apiSecret);
@@ -213,7 +213,7 @@ export class StripeBillingProvider implements BillingProvider {
 
   // A Stripe Checkout Session, presented as a redirect.
   // Created once per discount in this account under an id derived from the discount's: a
-  // second call finds it. A coupon with that id that is not Platform's is never used.
+  // second call finds it. A coupon with that id that is not Pilo's is never used.
   async ensureCoupon(discount: DiscountState): Promise<{ externalCouponId: string }> {
     const id = `${STRIPE_COUPON_ID_PREFIX}${discount.id}`;
     try {
@@ -271,7 +271,7 @@ export class StripeBillingProvider implements BillingProvider {
           mode: input.mode,
           customer: input.externalCustomerId,
           line_items: [{ price: input.externalPriceId, quantity: input.quantity }],
-          // Platform's coupon only: Stripe's promotion-code field stays off.
+          // Pilo's coupon only: Stripe's promotion-code field stays off.
           ...(input.externalCouponId ? { discounts: [{ coupon: input.externalCouponId }] } : {}),
           client_reference_id: input.reference,
           metadata: { checkoutId: input.reference },
@@ -362,7 +362,7 @@ export class StripeBillingProvider implements BillingProvider {
   }
 
   // Payment methods, invoices, billing details and cancellation; plan changes stay with
-  // Platform (the catalog's rules apply to every transition). In an account without any portal
+  // Pilo (the catalog's rules apply to every transition). In an account without any portal
   // configuration yet, Stripe makes this first one the account's default.
   private async portalConfiguration(cancellation: CancellationTiming): Promise<string> {
     const mode = cancellation === 'IMMEDIATE' ? 'immediately' : 'at_period_end';
@@ -497,7 +497,7 @@ export class StripeBillingProvider implements BillingProvider {
       id?: unknown;
       parent?: { subscription_details?: { subscription?: unknown } | null } | null;
     };
-    // An invoice event is about its subscription, which Platform re-reads.
+    // An invoice event is about its subscription, which Pilo re-reads.
     const subject = STRIPE_INVOICE_EVENTS.includes(event.type)
       ? object.parent?.subscription_details?.subscription
       : object.id;

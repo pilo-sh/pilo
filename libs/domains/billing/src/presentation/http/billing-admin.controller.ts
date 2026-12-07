@@ -69,7 +69,7 @@ import type {
   WebhookEventsQuery,
 } from './billing.types.js';
 
-// The instance's billing: the SaaS's own provider account and its policies (ADR-009). Pilo
+// The instance's billing: the SaaS's own provider account and its policies (ADR-009). The admin
 // may read whether billing is configured, never the secrets.
 @AdminRoute(ADMIN_AREAS.billing)
 @Controller('admin/billing')
@@ -93,7 +93,7 @@ export class BillingAdminController {
   @ApiOperation({
     summary: "Plug the SaaS's own provider account into the instance",
     description:
-      "One key (ADR-016): Platform checks it with the provider (`PROVIDER_CREDENTIALS_REJECTED`, or `PROVIDER_CREDENTIALS_INSUFFICIENT` naming the missing permissions in `details.permissions`), then creates the webhook endpoint `/v1/billing/webhooks/{provider}/{key}` under `publicBaseUrl` and keeps its signing secret (`PROVIDER_WEBHOOK_URL_REJECTED` when the provider cannot use that address). For an instance the provider cannot reach, give the `webhookSecret` of an endpoint registered by hand instead. The secrets are encrypted and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
+      "One key (ADR-016): Pilo checks it with the provider (`PROVIDER_CREDENTIALS_REJECTED`, or `PROVIDER_CREDENTIALS_INSUFFICIENT` naming the missing permissions in `details.permissions`), then creates the webhook endpoint `/v1/billing/webhooks/{provider}/{key}` under `publicBaseUrl` and keeps its signing secret (`PROVIDER_WEBHOOK_URL_REJECTED` when the provider cannot use that address). For an instance the provider cannot reach, give the `webhookSecret` of an endpoint registered by hand instead. The secrets are encrypted and never returned. The new configuration becomes the active one for new payments; previous ones keep receiving their customers' events at their own path.",
   })
   @ApiBody({ schema: CONFIGURE_PROVIDER_OPENAPI })
   @ApiResponse({ status: 200, schema: PROVIDER_RESPONSE_OPENAPI })
@@ -145,7 +145,7 @@ export class BillingAdminController {
   @ApiOperation({
     summary: 'Retire a disconnected configuration no relation uses any more',
     description:
-      'Deletes the webhook endpoint Platform created at the provider, and only that one, then erases the secrets; its webhook address answers 404 from then on. Refused while the configuration is active (`CONFIGURATION_ACTIVE`: disconnect it first) or while ongoing subscriptions or payable checkouts use it (`CONFIGURATION_IN_USE`, counts in `details`). Retiring again changes nothing.',
+      'Deletes the webhook endpoint Pilo created at the provider, and only that one, then erases the secrets; its webhook address answers 404 from then on. Refused while the configuration is active (`CONFIGURATION_ACTIVE`: disconnect it first) or while ongoing subscriptions or payable checkouts use it (`CONFIGURATION_IN_USE`, counts in `details`). Retiring again changes nothing.',
   })
   @ApiParam({ name: 'id', type: String, example: CONFIGURATION_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: RETIRED_CONFIGURATION_OPENAPI })

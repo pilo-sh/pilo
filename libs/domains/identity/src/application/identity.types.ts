@@ -268,7 +268,7 @@ export interface ConfigureOAuthProviderInput {
   clientId: string;
   // Required the first time; omitted afterwards keeps the stored secret (same type only).
   clientSecret?: string;
-  // Apple only (.p8 key, PEM): Platform signs the client secret with it.
+  // Apple only (.p8 key, PEM): Pilo signs the client secret with it.
   privateKey?: string;
   redirectUri: string;
   enabled: boolean;

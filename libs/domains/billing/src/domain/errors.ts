@@ -20,7 +20,7 @@ export class ProviderCredentialsRejectedError extends Error {
   }
 }
 
-// The provider accepts the key, but it lacks permissions Platform uses (a restricted key):
+// The provider accepts the key, but it lacks permissions Pilo uses (a restricted key):
 // `permissions` names them in the provider's terms, never with the provider's text.
 export class ProviderCredentialsInsufficientError extends Error {
   constructor(readonly permissions: string[]) {

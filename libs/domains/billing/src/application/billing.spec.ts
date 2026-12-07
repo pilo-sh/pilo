@@ -155,7 +155,7 @@ describe('billing configuration', () => {
     expect(context.configurations.rows).toEqual([]);
   });
 
-  it('connects with one key: Platform creates the webhook endpoint and keeps its secret', async () => {
+  it('connects with one key: Pilo creates the webhook endpoint and keeps its secret', async () => {
     const context = setup();
     const connected = await context.configure.execute({
       provider: 'stripe',
@@ -169,7 +169,7 @@ describe('billing configuration', () => {
       livemode: false,
       webhookSource: 'CREATED',
     });
-    // A key Platform chose, in the endpoint it registered under the instance's public address.
+    // A key Pilo chose, in the endpoint it registered under the instance's public address.
     expect(connected.key).toMatch(/^stripe-[0-9a-f]{8}$/);
     expect(context.world.webhookEndpoints).toEqual([
       {
@@ -358,7 +358,7 @@ describe('disconnecting and retiring a configuration', () => {
       retiredAt: now,
       webhookEndpointLeft: false,
     });
-    // The secrets are erased, and the endpoint Platform created is deleted.
+    // The secrets are erased, and the endpoint Pilo created is deleted.
     expect(context.configurations.rows[0]).toMatchObject({
       apiSecret: null,
       webhookSecret: null,

@@ -4,7 +4,7 @@ import type { WebhookEvent } from '../domain/webhook-event.js';
 import { BILLING_TRUSTED_ERRORS } from './billing.constants.js';
 import type { Clock, WebhookEventRepository } from './billing.types.js';
 
-// Handles one inbox event in the worker, by Platform kind (never by provider event name).
+// Handles one inbox event in the worker, by Pilo kind (never by provider event name).
 // Handlers re-read the provider's current state, so an event received twice or out of order
 // leads to the same result. Events without a handler are ignored, not failed.
 export class ProcessWebhookEvent {
