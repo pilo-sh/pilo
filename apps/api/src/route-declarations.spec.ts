@@ -54,10 +54,12 @@ const ADMIN_SESSION_ROUTES = [
 ];
 const CONSOLE_AUDIENCES = ['admin', 'admin-session', 'admin-public'];
 // Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
-// the body parsers, Nest's error handler. Nothing else may be mounted with app.use (ADR-013 § 7).
+// the console page rewrite (#323, routes only to the console's own route), the body parsers, Nest's
+// error handler. Nothing else may be mounted with app.use (ADR-013 § 7).
 const EXPRESS_MIDDLEWARE = [
   '<anonymous>',
   'requestIdMiddleware',
+  'consoleAtRootMiddleware',
   'jsonParser',
   'urlencodedParser',
   '<anonymous>',

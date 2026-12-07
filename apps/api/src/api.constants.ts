@@ -13,6 +13,16 @@ export const API_GLOBAL_PREFIX = 'v1';
 // The admin console is served under its own path (apps/console builds with this base URL), and
 // the root leads to it.
 export const CONSOLE_ROUTE = 'console';
+// With CONSOLE_HOST set, the console also answers at the root of its host (#323): a page request
+// whose first segment is none of these is the console's.
+export const CONSOLE_ROOT_RESERVED_SEGMENTS: ReadonlySet<string> = new Set([
+  API_GLOBAL_PREFIX,
+  'health',
+  'openapi.json',
+  'docs',
+  CONSOLE_ROUTE,
+]);
+export const CONSOLE_PAGE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD']);
 export const UNVERSIONED_ROUTES = [
   'health/live',
   'health/ready',
