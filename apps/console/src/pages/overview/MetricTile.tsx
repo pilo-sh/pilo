@@ -50,7 +50,7 @@ export function MetricTile({ view, previous }: { view: MetricView; previous: str
           lines={view.lines}
           deltaLabel={t('analytics.vsPrevious', { range: previous })}
         />
-        {view.caption && <p className="text-[13px] text-foreground-secondary">{view.caption}</p>}
+        {view.caption && <p className="text-sm text-foreground-secondary">{view.caption}</p>}
       </div>
       {spark ? (
         <div className="mt-auto">
@@ -64,7 +64,7 @@ export function MetricTile({ view, previous }: { view: MetricView; previous: str
           />
         </div>
       ) : (
-        <p className="mt-auto text-[13px] text-foreground-secondary">{t('analytics.noTrend')}</p>
+        <p className="mt-auto text-sm text-foreground-secondary">{t('analytics.noTrend')}</p>
       )}
     </article>
   );
@@ -131,7 +131,7 @@ function FigureLine({
       {delta !== null && (
         <span
           className={cn(
-            'inline-flex items-center gap-0.5 text-[13px] font-medium tabular-nums',
+            'inline-flex items-center gap-0.5 text-sm font-medium tabular-nums',
             line.change.tone === 'positive' && 'text-success-foreground',
             line.change.tone === 'negative' && 'text-destructive',
             line.change.tone === 'neutral' && 'text-foreground-secondary',

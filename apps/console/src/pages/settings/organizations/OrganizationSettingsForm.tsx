@@ -67,7 +67,7 @@ export function OrganizationSettingsForm({
           {/* The page's one Save stays in reach under the four cards. */}
           <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-border bg-background/95 px-1 py-3 backdrop-blur-sm">
             {form.dirty && (
-              <span className="mr-auto text-[13px] text-foreground-secondary" role="status">
+              <span className="mr-auto text-sm text-foreground-secondary" role="status">
                 {t('organizations.unsaved')}
               </span>
             )}

@@ -99,13 +99,13 @@ function EndpointView({
     {
       id: 'id',
       label: t('webhooks.details.id'),
-      value: <span className="font-mono text-[13px]">{endpoint.id}</span>,
+      value: <span className="font-mono text-xs">{endpoint.id}</span>,
       copy: endpoint.id,
     },
     {
       id: 'url',
       label: t('webhooks.details.url'),
-      value: <span className="font-mono text-[13px]">{endpoint.url}</span>,
+      value: <span className="font-mono text-xs">{endpoint.url}</span>,
       copy: endpoint.url,
     },
     {
@@ -215,9 +215,9 @@ function EndpointView({
                   key={type}
                   className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:gap-6"
                 >
-                  <span className="shrink-0 font-mono text-[13px] sm:w-56">{type}</span>
+                  <span className="shrink-0 font-mono text-xs sm:w-56">{type}</span>
                   {te(`webhooks.eventHints.${eventKey(type)}`) && (
-                    <span className="text-[13px] text-foreground-secondary">
+                    <span className="text-sm text-foreground-secondary">
                       {t(`webhooks.eventHints.${eventKey(type)}`)}
                     </span>
                   )}
@@ -242,7 +242,7 @@ function EndpointView({
             <p className="max-w-2xl text-sm text-pretty text-foreground-secondary">
               {t('webhooks.endpoint.secretLead')}
             </p>
-            <code className="w-fit rounded-control border border-border bg-muted px-3 py-1.5 font-mono text-[13px] text-foreground-secondary">
+            <code className="w-fit rounded-control border border-border bg-muted px-3 py-1.5 font-mono text-xs text-foreground-secondary">
               whsec_••••••••••••••••
             </code>
           </Section>

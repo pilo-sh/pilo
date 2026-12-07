@@ -154,7 +154,7 @@ export function ProductTranslationsTab({ product }: { product: CatalogProduct })
         loading={settings.isPending}
         empty={{ title: t('product.translations.none') }}
       />
-      <p className="text-[13px] text-foreground-secondary">{t('product.translations.foot')}</p>
+      <p className="text-sm text-foreground-secondary">{t('product.translations.foot')}</p>
     </Section>
   );
 }

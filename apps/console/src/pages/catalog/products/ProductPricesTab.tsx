@@ -116,7 +116,7 @@ export function ProductPricesTab({ product }: { product: CatalogProduct }) {
           >
             {format.amount(price)}
           </span>
-          <span className="text-[13px] text-foreground-secondary">{facts(price)}</span>
+          <span className="text-sm text-foreground-secondary">{facts(price)}</span>
         </span>
       ),
     },

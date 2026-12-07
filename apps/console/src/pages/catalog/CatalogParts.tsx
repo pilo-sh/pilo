@@ -84,7 +84,7 @@ export function InlineHeading({ title, lead }: { title: ReactNode; lead?: ReactN
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <h3 className="text-sm font-semibold">{title}</h3>
-      {lead && <p className="text-[13px] text-foreground-secondary">{lead}</p>}
+      {lead && <p className="text-sm text-foreground-secondary">{lead}</p>}
     </div>
   );
 }
@@ -142,7 +142,7 @@ export function StatusCards<Value extends string>({
           >
             <span
               className={cn(
-                'truncate text-[13px] font-medium',
+                'truncate text-sm font-medium',
                 selected ? 'text-brand-text' : 'text-foreground-secondary',
               )}
             >
@@ -172,7 +172,7 @@ export function NameCell({
       <ObjectTile icon={icon} />
       <div className="flex min-w-0 flex-col items-start gap-0.5">
         <span className="flex flex-wrap items-center gap-2 font-medium break-words">{name}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-foreground-secondary">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm text-foreground-secondary">
           {meta}
         </span>
       </div>

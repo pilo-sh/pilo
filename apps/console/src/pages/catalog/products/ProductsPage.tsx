@@ -211,10 +211,7 @@ export function ProductsPage({ creating = false }: { creating?: boolean }) {
                   {t('products.filters.noGroup')}
                 </NativeSelectOption>
               </NativeSelect>
-              <p
-                className="ml-auto text-[13px] text-foreground-secondary tabular-nums"
-                role="status"
-              >
+              <p className="ml-auto text-sm text-foreground-secondary tabular-nums" role="status">
                 {t('products.count', shown.length)}
               </p>
             </ListToolbar>
@@ -254,7 +251,7 @@ function PricingCell({ product }: { product: CatalogProduct }) {
   return (
     <span className="flex flex-col">
       <span className="tabular-nums">{format.amount(pricing.price)}</span>
-      <span className="text-[13px] text-foreground-secondary">{format.cadence(pricing.price)}</span>
+      <span className="text-sm text-foreground-secondary">{format.cadence(pricing.price)}</span>
     </span>
   );
 }

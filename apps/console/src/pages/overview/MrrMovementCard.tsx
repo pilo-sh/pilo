@@ -50,7 +50,7 @@ export function MrrMovementCard({
         <h3 id="movement-title" className="text-sm font-medium text-foreground-secondary">
           {t('analytics.movement.title')}
         </h3>
-        <p className="text-[13px] text-foreground-secondary tabular-nums">{range}</p>
+        <p className="text-sm text-foreground-secondary tabular-nums">{range}</p>
       </header>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-5">
         {MOVEMENT_IDS.map((id) => {
@@ -63,7 +63,7 @@ export function MrrMovementCard({
                 effect === 'net' && 'col-span-2 border-border sm:col-span-1 sm:border-s sm:ps-6',
               )}
             >
-              <dt className="text-[13px] font-medium text-foreground-secondary">
+              <dt className="text-sm font-medium text-foreground-secondary">
                 {t(`analytics.movement.${id}`)}
               </dt>
               {signed(mrrMovement[id], effect === 'loss').map((line, index) => (
@@ -87,7 +87,7 @@ export function MrrMovementCard({
       <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-border pt-4 sm:grid-cols-3">
         {(['committedMrr', 'arpu'] as const).map((id) => (
           <div key={id} className="flex min-w-0 flex-col gap-1">
-            <dt className="text-[13px] font-medium text-foreground-secondary">
+            <dt className="text-sm font-medium text-foreground-secondary">
               {t(`analytics.now.${id}.label`)}
             </dt>
             {plain(analytics[id]).map((value, index) => (
@@ -101,14 +101,14 @@ export function MrrMovementCard({
                 {value}
               </dd>
             ))}
-            <dd className="text-[13px] text-pretty text-foreground-secondary">
+            <dd className="text-sm text-pretty text-foreground-secondary">
               {t(`analytics.now.${id}.description`)}
             </dd>
           </div>
         ))}
         {churn && (
           <div className="flex min-w-0 flex-col gap-1">
-            <dt className="text-[13px] font-medium text-foreground-secondary">
+            <dt className="text-sm font-medium text-foreground-secondary">
               {t('analytics.metrics.churnRate')}
             </dt>
             <dd>
@@ -119,7 +119,7 @@ export function MrrMovementCard({
               />
             </dd>
             {churn.caption && (
-              <dd className="text-[13px] text-pretty text-foreground-secondary">{churn.caption}</dd>
+              <dd className="text-sm text-pretty text-foreground-secondary">{churn.caption}</dd>
             )}
           </div>
         )}

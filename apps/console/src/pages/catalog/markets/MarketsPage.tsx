@@ -68,7 +68,7 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
             ))}
             {market.countries.length > MARKET_COUNTRIES_SHOWN && (
               <li
-                className="text-[13px] text-foreground-secondary tabular-nums"
+                className="text-sm text-foreground-secondary tabular-nums"
                 title={market.countries.slice(MARKET_COUNTRIES_SHOWN).join(', ')}
               >
                 +{market.countries.length - MARKET_COUNTRIES_SHOWN}
@@ -83,7 +83,7 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
       id: 'currency',
       header: t('markets.currency'),
       cell: (market) => (
-        <span className="font-mono text-[13px]" title={market.currency}>
+        <span className="font-mono text-xs" title={market.currency}>
           {market.currency}
         </span>
       ),
@@ -163,7 +163,7 @@ export function MarketsPage({ tab, sheet }: { tab: MarketsTab; sheet?: ListSheet
             }}
           />
           {Boolean(markets.data?.length) && (
-            <p className="text-[13px] text-foreground-secondary">{t('markets.foot')}</p>
+            <p className="text-sm text-foreground-secondary">{t('markets.foot')}</p>
           )}
         </>
       )}

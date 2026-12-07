@@ -23,7 +23,7 @@ export function SectionEmpty({
       <div className="flex min-w-0 flex-1 basis-48 flex-col">
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description && (
-          <p className="text-[13px] text-pretty text-foreground-secondary">{description}</p>
+          <p className="text-sm text-pretty text-foreground-secondary">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

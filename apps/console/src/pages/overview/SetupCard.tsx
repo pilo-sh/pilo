@@ -35,7 +35,7 @@ export function SetupCard({ items, sources }: { items: SetupItem[]; sources: Ove
 
   const progress = (
     <div className="flex items-center gap-3">
-      <p className="text-[13px] font-medium whitespace-nowrap text-foreground-secondary tabular-nums">
+      <p className="text-sm font-medium whitespace-nowrap text-foreground-secondary tabular-nums">
         {t('checklist.progress', { done, total: items.length })}
       </p>
       <Progress
@@ -84,7 +84,7 @@ export function SetupCard({ items, sources }: { items: SetupItem[]; sources: Ove
                 </span>
                 <span
                   className={cn(
-                    'hidden shrink-0 items-center gap-2 text-right text-[13px] text-foreground-secondary sm:inline-flex',
+                    'hidden shrink-0 items-center gap-2 text-right text-sm text-foreground-secondary sm:inline-flex',
                     !item.done && 'group-hover:text-brand-text',
                   )}
                 >

@@ -50,7 +50,7 @@ export function WebhooksPage({ sheet }: { sheet?: 'new' }) {
         <div className="flex min-w-0 flex-col gap-0.5">
           <Link
             to={endpointPath(endpoint)}
-            className="truncate font-mono text-[13px] font-medium text-foreground hover:underline"
+            className="truncate font-mono text-xs font-medium text-foreground hover:underline"
             title={endpoint.url}
           >
             {endpoint.url}

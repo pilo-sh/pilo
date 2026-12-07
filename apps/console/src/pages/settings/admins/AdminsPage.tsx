@@ -52,8 +52,8 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
               <span className="truncate">{admin.name}</span>
               {admin.id === me.id && <StatusBadge tone="neutral">{t('admins.you')}</StatusBadge>}
             </p>
-            <p className="truncate text-[13px] text-foreground-secondary">{admin.email}</p>
-            <p className="text-[13px] text-foreground-secondary sm:hidden">
+            <p className="truncate text-sm text-foreground-secondary">{admin.email}</p>
+            <p className="text-sm text-foreground-secondary sm:hidden">
               {t(`roles.${admin.role}`)}
             </p>
           </div>

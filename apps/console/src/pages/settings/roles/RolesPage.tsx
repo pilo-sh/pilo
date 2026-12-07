@@ -230,7 +230,7 @@ export function RolesPage({
               ),
             }}
           />
-          <p className="text-[13px] text-foreground-secondary">{t('memberRoles.note')}</p>
+          <p className="text-sm text-foreground-secondary">{t('memberRoles.note')}</p>
         </div>
       )}
 

@@ -89,7 +89,7 @@ export function EmailTestCard() {
             {send.isPending ? t('emails.test.sending') : t('emails.test.send')}
           </Button>
         </form>
-        <p className="text-[13px] text-foreground-secondary">{t('emails.test.note')}</p>
+        <p className="text-sm text-foreground-secondary">{t('emails.test.note')}</p>
         <div aria-live="polite" className="empty:hidden">
           {result?.ok === true && (
             <Alert variant="success">

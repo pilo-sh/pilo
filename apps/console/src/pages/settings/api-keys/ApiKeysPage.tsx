@@ -171,9 +171,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
           }}
         />
       )}
-      {query.data && (
-        <p className="-mt-3 text-[13px] text-foreground-secondary">{t('apiKeys.note')}</p>
-      )}
+      {query.data && <p className="-mt-3 text-sm text-foreground-secondary">{t('apiKeys.note')}</p>}
 
       {writable && (
         <ApiKeyCreateSheet

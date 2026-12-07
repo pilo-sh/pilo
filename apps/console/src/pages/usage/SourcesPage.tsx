@@ -93,7 +93,7 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-[13px] text-foreground-secondary">
+                    <span className="text-sm text-foreground-secondary">
                       {t('sources.keys.none')}
                     </span>
                   ),
@@ -148,7 +148,7 @@ export function SourcesPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
             }}
           />
           {sources.data?.length ? (
-            <p className="flex items-start gap-2 text-[13px] text-foreground-secondary">
+            <p className="flex items-start gap-2 text-sm text-foreground-secondary">
               <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {t('sources.rotate')}
             </p>

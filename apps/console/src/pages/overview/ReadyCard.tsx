@@ -39,7 +39,7 @@ export function ReadyCard({
             {t('ready.lead')}
           </p>
         </div>
-        <p className="text-[13px] font-medium text-foreground-secondary tabular-nums">
+        <p className="text-sm font-medium text-foreground-secondary tabular-nums">
           {t('checklist.progress', { done, total: steps.length })}
         </p>
       </header>
@@ -61,7 +61,7 @@ export function ReadyCard({
               )}
               <span
                 className={cn(
-                  'flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums',
+                  'flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums',
                   step.done && 'bg-success text-background',
                   isCurrent && 'bg-brand text-brand-foreground',
                   !step.done &&
@@ -87,7 +87,7 @@ export function ReadyCard({
                     <BrandMark id={provider} name={providerName(provider)} size="sm" />
                   )}
                 </p>
-                <p className="text-[13px] text-pretty text-foreground-secondary">
+                <p className="text-sm text-pretty text-foreground-secondary">
                   {t(`ready.steps.${step.id}.description`)}
                 </p>
               </div>

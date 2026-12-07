@@ -15,7 +15,7 @@ export function OrganizationLine({ id }: { id: string }) {
       <EntityAvatar seed={id} label={organizationTitle(t, ref)} shape="square" size="sm" />
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium">{organizationTitle(t, ref)}</span>
-        <span className="truncate text-[13px] text-foreground-secondary">
+        <span className="truncate text-sm text-foreground-secondary">
           {organizationSubtitle(t, ref)}
         </span>
       </div>

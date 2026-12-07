@@ -72,7 +72,7 @@ function OverviewBody({ sources }: { sources: OverviewSources }) {
       <AnalyticsSection />
       {setup.length > 0 && <SetupCard items={setup} sources={sources} />}
       {catalog.length > 0 && <FigureGrid title={t('overview.catalog')} figures={catalog} />}
-      <p className="text-[13px] text-pretty text-foreground-secondary">{t('overview.note')}</p>
+      <p className="text-sm text-pretty text-foreground-secondary">{t('overview.note')}</p>
     </>
   );
 }

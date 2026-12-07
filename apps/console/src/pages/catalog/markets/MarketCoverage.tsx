@@ -95,7 +95,7 @@ export function MarketCoverage() {
             empty={{ title: t('coverage.noProduct') }}
           />
           {shown.length > 0 && (
-            <p className="text-[13px] text-foreground-secondary">{t('coverage.foot')}</p>
+            <p className="text-sm text-foreground-secondary">{t('coverage.foot')}</p>
           )}
         </>
       )}
@@ -134,7 +134,7 @@ function CoverageCell({
             </span>
           ))}
           {fallbacks.length > 0 && (
-            <span className="text-[13px] text-foreground-secondary tabular-nums">
+            <span className="text-sm text-foreground-secondary tabular-nums">
               {t('coverage.restDefault', {
                 prices: fallbacks.map((one) => format.price(one.price)).join(', '),
               })}

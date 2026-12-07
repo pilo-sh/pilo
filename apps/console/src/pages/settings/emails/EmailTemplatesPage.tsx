@@ -74,7 +74,7 @@ function TemplateGroups({ templates }: { templates: readonly EmailTemplate[] }) 
           </Section>
         ))
       )}
-      <p className="text-[13px] text-foreground-secondary">{t('emailTemplates.note')}</p>
+      <p className="text-sm text-foreground-secondary">{t('emailTemplates.note')}</p>
     </div>
   );
 }
@@ -90,7 +90,7 @@ function TemplateRowLink({ row, locales }: { row: EmailTemplateRow; locales: rea
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium">{t(`emailTemplates.types.${row.type}.name`)}</span>
-        <span className="text-[13px] text-foreground-secondary">
+        <span className="text-sm text-foreground-secondary">
           {t(`emailTemplates.types.${row.type}.lead`)}
         </span>
       </div>
@@ -107,7 +107,7 @@ function TemplateRowLink({ row, locales }: { row: EmailTemplateRow; locales: rea
                   {code}
                 </abbr>
               </dt>
-              <dd className="text-[13px] text-foreground-secondary">
+              <dd className="text-sm text-foreground-secondary">
                 {customized ? (
                   <StatusBadge tone="info">{t('emailTemplates.customized')}</StatusBadge>
                 ) : customized === false ? (

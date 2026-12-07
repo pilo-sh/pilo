@@ -35,7 +35,7 @@ export function PricingVersionPage() {
             <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_272px]">
               <Section title={t('pricing.rules')}>
                 <RulesTable rules={version.rules} />
-                <p className="text-[13px] text-foreground-secondary">{t('pricing.foot')}</p>
+                <p className="text-sm text-foreground-secondary">{t('pricing.foot')}</p>
               </Section>
               <DetailsList
                 title={t('usageForms.details')}

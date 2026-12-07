@@ -63,7 +63,7 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                 cell: (meter) => (
                   <NameCell
                     icon={Gauge}
-                    name={<span className="font-mono text-[13px]">{meter.key}</span>}
+                    name={<span className="font-mono text-xs">{meter.key}</span>}
                     meta={
                       meter.description || (
                         <span className="italic">{t('meters.noDescription')}</span>
@@ -76,7 +76,7 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
                 id: 'unit',
                 header: t('meters.unit'),
                 className: 'w-36',
-                cell: (meter) => <span className="font-mono text-[13px]">{meter.unit}</span>,
+                cell: (meter) => <span className="font-mono text-xs">{meter.unit}</span>,
               },
               {
                 id: 'activity',
@@ -148,9 +148,7 @@ export function MetersPage({ mode }: { mode: 'list' | 'new' | 'edit' }) {
             {...(can ? { rowHref: (meter) => routePath('meter', { meter: meter.key }) } : {})}
             empty={{ title: t('meters.empty.title') }}
           />
-          {meters.data && (
-            <p className="text-[13px] text-foreground-secondary">{t('meters.foot')}</p>
-          )}
+          {meters.data && <p className="text-sm text-foreground-secondary">{t('meters.foot')}</p>}
         </>
       )}
       {mode === 'new' && meters.data && <MeterSheet onClose={close} />}
