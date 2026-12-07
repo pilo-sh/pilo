@@ -152,6 +152,7 @@ describe('console sessions (ADR-015 § 4)', () => {
       id: expect.any(String),
       email: 'owner@example.test',
       name: 'Ada Owner',
+      passwordSignIn: true,
       applications: [
         {
           id: 'app_00000000000000000000000000',
@@ -344,6 +345,7 @@ describe('console sessions (ADR-015 § 4)', () => {
     expect(me.body.applications).toEqual([
       expect.objectContaining({ slug: 'default', role: 'admin', default: true }),
     ]);
+    expect(me.body.passwordSignIn).toBe(false);
     // Spent at once; an unknown token gets the sign-in's answer.
     expect((await exchange().expect(401)).body.code).toBe('ADMIN_CREDENTIALS_INVALID');
     await http()
@@ -364,6 +366,12 @@ describe('console sessions (ADR-015 § 4)', () => {
     // Never with a password.
     await signIn('cloud@example.test', 'any password at all').expect(401);
     await pool.query(`select cloud.remove_admin('app_00000000000000000000000000', 'cloud-user')`);
+  });
+
+  it("gives the console its settings before anyone signs in, on the console's host only", async () => {
+    const settings = await http().get('/v1/admin/console').set(onConsole()).expect(200);
+    expect(settings.body).toEqual({ signInUrl: null });
+    await http().get('/v1/admin/console').set({ host: 'api.example.test' }).expect(404);
   });
 
   it('refuses the session routes without a session or with an unknown one', async () => {

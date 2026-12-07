@@ -105,6 +105,8 @@ export interface AuthenticatedAdmin {
   sessionId: string;
   sessionExpiresAt: Date;
   csrfToken: string;
+  // False for an admin the cloud operator manages, who has no password (#325).
+  passwordSignIn: boolean;
 }
 
 export interface CreateAdminInput {

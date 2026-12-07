@@ -1,10 +1,22 @@
 import { z } from 'zod';
+import { toOpenApiSchema } from '@pilo/http';
 import {
   ADMIN_PRINCIPAL_SHAPES,
   ADMIN_TOKEN_ALGORITHMS,
   ADMIN_TOKEN_MAX_CLAIM_LENGTH,
   ADMIN_TOKEN_MAX_SCOPE_LENGTH,
 } from './api.constants.js';
+
+// What the console needs to know before anyone signs in (#327).
+export const consoleSettingsResponseSchema = z.strictObject({
+  signInUrl: z.url().nullable().meta({
+    description:
+      "Where the console sends a visitor without a session instead of its own sign-in page: the cloud operator's sign-in. Null on a self-hosted instance.",
+    example: null,
+  }),
+});
+
+export const CONSOLE_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(consoleSettingsResponseSchema);
 
 // The release's admin trust policy (ADR-013 § 3, apps/api/admin-trust-policy.json).
 export const adminTrustPolicySchema = z.strictObject({

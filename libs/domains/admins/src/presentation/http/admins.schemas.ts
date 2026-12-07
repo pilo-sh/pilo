@@ -77,6 +77,10 @@ export const adminMeResponseSchema = z.object({
   id: z.string(),
   email: z.string(),
   name: z.string(),
+  passwordSignIn: z.boolean().meta({
+    description:
+      'Whether the person signs in with a password and can change it: false for an admin the cloud operator manages.',
+  }),
   applications: z
     .array(
       z.object({

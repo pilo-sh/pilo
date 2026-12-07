@@ -70,4 +70,7 @@ export const apiEnvSchema = processEnvSchema.extend({
   // The host the admin console answers on (`admin.example.com`), lower case. Unset: the console
   // answers on every host the API serves.
   CONSOLE_HOST: z.string().regex(HOST_NAME_PATTERN).optional(),
+  // Where the console sends a visitor without a session, instead of its own sign-in page: the
+  // cloud operator's sign-in (#327). Unset: the console's sign-in page.
+  CONSOLE_SIGN_IN_URL: z.url({ protocol: /^https$/ }).optional(),
 });

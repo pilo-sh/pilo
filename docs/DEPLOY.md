@@ -218,6 +218,7 @@ INSTANCE_ID
 AUTH_SECRET
 ENCRYPTION_KEY
 CONSOLE_HOST
+CONSOLE_SIGN_IN_URL
 LOG_LEVEL
 OTEL_SERVICE_NAME
 OTEL_EXPORTER_OTLP_ENDPOINT
@@ -227,6 +228,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 - `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
 - `PORT`: the API's port (default `3000`). Optional for the worker: set, the worker serves `/health/live` and `/health/ready` on it, and nothing else (→ Health).
 - `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves. Set, the console lives at the root of that host (`https://admin.example.com/customers`) for every page request outside the API's own paths (`/v1`, `/health`, `/openapi.json`, `/docs`); a page asked under `/console/…` is redirected there, while the console's files stay under `/console/` (#323).
+- `CONSOLE_SIGN_IN_URL` (optional, HTTPS): where the console sends a visitor without a session, or whose session ended, instead of its own sign-in page: the cloud operator's sign-in (#327). The console reads it from `GET /v1/admin/console`. Unset (self-hosted), the console's sign-in page is unchanged.
 
 First run (ADR-015 § 4): while the instance has no admin, the API writes a link to the console's first-run page to its logs at start, holding a one-time setup token after its `#` (warn level: keep `LOG_LEVEL` at `warn` or more verbose for the first start). The link is `https://<CONSOLE_HOST>/setup#<token>`, or `/console/setup#<token>` when `CONSOLE_HOST` is not set. Open it, create the owner account, and the token stops working. Browsers never send a fragment, so the token stays out of request lines and proxy logs. The console's session cookie is `Secure`: serve the console over HTTPS (TLS at the proxy or load balancer), or on `http://localhost` in development.
 - The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.

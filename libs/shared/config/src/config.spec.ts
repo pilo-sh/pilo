@@ -29,6 +29,19 @@ describe('loadApiConfig', () => {
     });
   });
 
+  it("reads the console's external sign-in as an HTTPS address", () => {
+    expect(loadApiConfig(validEnv).consoleSignInUrl).toBeUndefined();
+    expect(
+      loadApiConfig({ ...validEnv, CONSOLE_SIGN_IN_URL: 'https://pilo.sh/sign-in' })
+        .consoleSignInUrl,
+    ).toBe('https://pilo.sh/sign-in');
+    for (const url of ['http://pilo.sh/sign-in', 'pilo.sh/sign-in', 'javascript:alert(1)']) {
+      expect(() => loadApiConfig({ ...validEnv, CONSOLE_SIGN_IN_URL: url }), url).toThrow(
+        /CONSOLE_SIGN_IN_URL/,
+      );
+    }
+  });
+
   it('reads the console host as a host name alone', () => {
     expect(loadApiConfig({ ...validEnv, CONSOLE_HOST: 'admin.example.com' }).consoleHost).toBe(
       'admin.example.com',

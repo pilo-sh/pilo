@@ -95,6 +95,47 @@
         ]
       }
     },
+    "/v1/admin/console": {
+      "get": {
+        "operationId": "ConsoleSettingsController_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signInUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where the console sends a visitor without a session instead of its own sign-in page: the cloud operator's sign-in. Null on a self-hosted instance.",
+                      "example": null
+                    }
+                  },
+                  "required": [
+                    "signInUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The console's settings: where a visitor without a session signs in",
+        "tags": [
+          "Admin · Console session"
+        ]
+      }
+    },
     "/v1/admin/api-keys": {
       "post": {
         "description": "The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin token: `admin.api-keys.grant.<scope>` (ADR-013), otherwise `403 INSUFFICIENT_SCOPE`. A data scope (`data.<collection>.read|write`, ADR-014) also needs an existing, non-deprecated collection of the instance, otherwise `400 INVALID_REQUEST`.",
@@ -1683,6 +1724,10 @@
                     "name": {
                       "type": "string"
                     },
+                    "passwordSignIn": {
+                      "type": "boolean",
+                      "description": "Whether the person signs in with a password and can change it: false for an admin the cloud operator manages."
+                    },
                     "applications": {
                       "type": "array",
                       "items": {
@@ -1726,6 +1771,7 @@
                     "id",
                     "email",
                     "name",
+                    "passwordSignIn",
                     "applications"
                   ],
                   "additionalProperties": false

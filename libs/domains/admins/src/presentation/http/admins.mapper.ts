@@ -20,7 +20,7 @@ import type { AdminMeResponse, AdminResponse, AdminSessionResponse } from './adm
 
 // The admin a session stands for, as the guard and the audit see it.
 export function toAuthenticatedAdmin(opened: OpenedAdminSession): AuthenticatedAdmin {
-  const { id, email, name, role } = opened.admin.toState();
+  const { id, email, name, role, passwordHash } = opened.admin.toState();
   return {
     id,
     email,
@@ -29,6 +29,7 @@ export function toAuthenticatedAdmin(opened: OpenedAdminSession): AuthenticatedA
     sessionId: opened.session.id,
     sessionExpiresAt: opened.session.expiresAt,
     csrfToken: opened.csrfToken,
+    passwordSignIn: passwordHash !== null,
   };
 }
 
@@ -49,6 +50,7 @@ export function toAdminMeResponse(
     id: admin.id,
     email: admin.email,
     name: admin.name,
+    passwordSignIn: admin.passwordSignIn,
     applications: applications.map(({ id, slug, name, role, isDefault }) => ({
       id,
       slug,

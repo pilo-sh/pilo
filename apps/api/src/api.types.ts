@@ -2,7 +2,11 @@ import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
 import type { ErrorDetails } from '@pilo/http';
 import type { ADMIN_PRINCIPAL_SHAPES } from './api.constants.js';
-import type { adminTokenClaimsSchema, adminTrustPolicySchema } from './api.schemas.js';
+import type {
+  adminTokenClaimsSchema,
+  adminTrustPolicySchema,
+  consoleSettingsResponseSchema,
+} from './api.schemas.js';
 
 export interface MappedError {
   status: number;
@@ -17,6 +21,7 @@ export interface HealthStatus {
 }
 
 export type AdminTrustPolicy = z.output<typeof adminTrustPolicySchema>;
+export type ConsoleSettingsResponse = z.output<typeof consoleSettingsResponseSchema>;
 
 export type AdminTokenClaims = z.output<typeof adminTokenClaimsSchema>;
 

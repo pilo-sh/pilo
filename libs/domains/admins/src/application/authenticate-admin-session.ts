@@ -34,7 +34,7 @@ export class AuthenticateAdminSession {
     if (session.touch(now)) {
       await this.sessions.save(session);
     }
-    const { id, email, name, role } = admin.toState();
+    const { id, email, name, role, passwordHash } = admin.toState();
     return {
       id,
       email,
@@ -43,6 +43,7 @@ export class AuthenticateAdminSession {
       sessionId: session.id,
       sessionExpiresAt: session.expiresAt,
       csrfToken: this.tokens.csrfOf(sessionToken),
+      passwordSignIn: passwordHash !== null,
     };
   }
 }
