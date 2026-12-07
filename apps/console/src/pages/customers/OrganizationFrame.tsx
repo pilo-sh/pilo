@@ -233,7 +233,10 @@ function OrganizationFacts({ id }: { id: string }) {
             {fact.value || <Skeleton className="my-1 h-5 w-24" />}
           </dd>
           {fact.caption !== undefined ? (
-            <dd className="truncate text-sm text-foreground-secondary" title={fact.caption}>
+            <dd
+              className="line-clamp-2 text-xs leading-4 text-pretty text-foreground-secondary"
+              title={fact.caption}
+            >
               {fact.caption}
             </dd>
           ) : (
