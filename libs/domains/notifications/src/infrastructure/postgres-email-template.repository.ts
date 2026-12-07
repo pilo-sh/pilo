@@ -37,7 +37,7 @@ export class PostgresEmailTemplateRepository implements EmailTemplateRepository 
       .insert(emailTemplates)
       .values(values)
       .onConflictDoUpdate({
-        target: [emailTemplates.type, emailTemplates.locale],
+        target: [emailTemplates.applicationId, emailTemplates.type, emailTemplates.locale],
         set: {
           subject: values.subject,
           text: values.text,

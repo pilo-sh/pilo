@@ -67,11 +67,13 @@ export const earlyAccessRequests = pgTable(
 export const earlyAccessProfiles = pgTable(
   'early_access_profiles',
   {
-    code: text('code').primaryKey(),
+    code: text('code').notNull(),
     applicationId: applicationId(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // Within each application (#324).
+    primaryKey({ name: 'early_access_profiles_pk', columns: [table.applicationId, table.code] }),
     // The rows of the current application only (#324).
     pgPolicy('early_access_profiles_application', {
       for: 'all',

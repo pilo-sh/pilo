@@ -158,7 +158,7 @@ export const authenticationAttempts = pgTable(
   (table) => [
     primaryKey({
       name: IDENTITY_CONSTRAINTS.attemptsPrimaryKey,
-      columns: [table.scope, table.subjectHash],
+      columns: [table.applicationId, table.scope, table.subjectHash],
     }),
     // The rows of the current application only (#324).
     pgPolicy('authentication_attempts_application', {
@@ -199,7 +199,7 @@ export const identitySettings = pgTable(
 export const oauthProviders = pgTable(
   'oauth_providers',
   {
-    provider: text('provider').primaryKey(),
+    provider: text('provider').notNull(),
     applicationId: applicationId(),
     type: text('type').notNull(),
     displayName: text('display_name').notNull(),
@@ -213,6 +213,8 @@ export const oauthProviders = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // Within each application (#324).
+    primaryKey({ name: 'oauth_providers_pk', columns: [table.applicationId, table.provider] }),
     // The rows of the current application only (#324).
     pgPolicy('oauth_providers_application', {
       for: 'all',

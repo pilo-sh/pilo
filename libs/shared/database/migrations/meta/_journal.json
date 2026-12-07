@@ -456,6 +456,13 @@
       "when": 1796616547780,
       "tag": "0064_settings_per_application",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796640163560,
+      "tag": "0065_text_keys_per_application",
+      "breakpoints": true
     }
   ]
 }

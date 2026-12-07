@@ -146,6 +146,19 @@ describe('application isolation', () => {
     });
   });
 
+  it('keys what an application names within it only', async () => {
+    const topic = `insert into contact_topics (code, created_at) values ('sales', now())`;
+    await asApplication(undefined, async (query) => {
+      await query(topic);
+      await query(`select set_config('app.application_id', '${OTHER}', true)`);
+      await query(topic);
+      await expect(query(topic)).rejects.toMatchObject({
+        code: '23505',
+        constraint: 'contact_topics_pk',
+      });
+    });
+  });
+
   it('keeps what an application chooses unique within it only', async () => {
     await asApplication(undefined, async (query) => {
       await query(signUp('usr_1'));

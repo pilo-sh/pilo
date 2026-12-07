@@ -41,7 +41,11 @@ export class PostgresAttemptCounterRepository implements AttemptCounterRepositor
       .insert(authenticationAttempts)
       .values({ scope, subjectHash: hash(subject), ...values })
       .onConflictDoUpdate({
-        target: [authenticationAttempts.scope, authenticationAttempts.subjectHash],
+        target: [
+          authenticationAttempts.applicationId,
+          authenticationAttempts.scope,
+          authenticationAttempts.subjectHash,
+        ],
         set: values,
       });
   }
