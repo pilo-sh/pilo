@@ -29,13 +29,35 @@ export class ConsoleController {
   @Get(CONSOLE_ROUTE)
   page(@Req() request: Request, @Res() response: Response): void {
     this.answer(request);
-    send(response, this.files.page());
+    if (!this.leaveConsoleRoute(request, response, [])) {
+      send(response, this.files.page());
+    }
   }
 
   @Get(`${CONSOLE_ROUTE}/*path`)
   file(@Param('path') path: string[], @Req() request: Request, @Res() response: Response): void {
     this.answer(request);
-    send(response, this.files.find(path));
+    if (!this.leaveConsoleRoute(request, response, path)) {
+      send(response, this.files.find(path));
+    }
+  }
+
+  // On CONSOLE_HOST the console lives at the root (#323): a page asked under /console is sent
+  // there, its query kept (browsers keep the fragment, such as the setup token, across a redirect).
+  // Its files stay under /console. A page served at the root was rewritten to this route by
+  // consoleAtRoot, so only the URL the browser asked for tells them apart.
+  private leaveConsoleRoute(request: Request, response: Response, path: string[]): boolean {
+    const asked = request.originalUrl;
+    if (
+      !this.files.atRootOn(request.hostname) ||
+      !isUnderConsoleRoute(asked) ||
+      !this.files.isRoute(path)
+    ) {
+      return false;
+    }
+    // Leading slashes collapsed: `//host` would be another site's address.
+    response.redirect(302, `/${asked.slice(CONSOLE_ROUTE.length + 1).replace(/^[/\\]+/, '')}`);
+    return true;
   }
 
   // Off the console's host, or without a console build, nothing is there.
@@ -44,6 +66,13 @@ export class ConsoleController {
       throw notFound();
     }
   }
+}
+
+function isUnderConsoleRoute(url: string): boolean {
+  const prefix = `/${CONSOLE_ROUTE}`;
+  return (
+    url === prefix || (url.startsWith(prefix) && ['/', '?'].includes(url.charAt(prefix.length)))
+  );
 }
 
 function send(response: Response, found: ConsoleFile | undefined): void {
