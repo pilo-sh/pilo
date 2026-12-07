@@ -16,6 +16,7 @@ import { DiscountSheet } from './DiscountSheet';
 import { DiscountStatusBadge, RedemptionsCell, useDiscountLabels } from './DiscountParts';
 import { useDiscounts } from './discounts.queries';
 import { activeCodeCount, filterDiscounts } from './discounts.rules';
+import { DISCOUNT_FILTERS } from './discounts.constants';
 import type { Discount, DiscountFilter } from './discounts.types';
 
 // The discounts (ADR-017): what each takes off and for how long, the products it applies to, its
@@ -115,7 +116,7 @@ export function DiscountsPage({ creating }: { creating?: boolean }) {
               label={t('discounts.statusFilter')}
               value={filter}
               onChange={setFilter}
-              items={(['ACTIVE', 'ARCHIVED', 'all'] as const).map((value) => ({
+              items={DISCOUNT_FILTERS.map((value) => ({
                 value,
                 label: t(`discounts.filters.${value}`),
                 count: filterDiscounts(all, value).length,
