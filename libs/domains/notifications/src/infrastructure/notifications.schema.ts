@@ -72,7 +72,7 @@ export const emailTemplates = pgTable(
   (table) => [
     primaryKey({
       name: NOTIFICATIONS_CONSTRAINTS.templatesPrimaryKey,
-      columns: [table.type, table.locale],
+      columns: [table.applicationId, table.type, table.locale],
     }),
     // The rows of the current application only (#324).
     pgPolicy('email_templates_application', {

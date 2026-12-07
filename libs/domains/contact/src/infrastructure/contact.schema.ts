@@ -52,11 +52,13 @@ export const contactMessages = pgTable(
 export const contactTopics = pgTable(
   'contact_topics',
   {
-    code: text('code').primaryKey(),
+    code: text('code').notNull(),
     applicationId: applicationId(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // Within each application (#324).
+    primaryKey({ name: 'contact_topics_pk', columns: [table.applicationId, table.code] }),
     // The rows of the current application only (#324).
     pgPolicy('contact_topics_application', {
       for: 'all',

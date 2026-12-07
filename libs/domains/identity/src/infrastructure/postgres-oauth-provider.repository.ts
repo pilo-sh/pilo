@@ -39,7 +39,10 @@ export class PostgresOAuthProviderRepository implements OAuthProviderRepository 
     await this.db
       .insert(oauthProviders)
       .values(values)
-      .onConflictDoUpdate({ target: oauthProviders.provider, set: changes });
+      .onConflictDoUpdate({
+        target: [oauthProviders.applicationId, oauthProviders.provider],
+        set: changes,
+      });
   }
 
   async delete(provider: OAuthProviderId): Promise<boolean> {

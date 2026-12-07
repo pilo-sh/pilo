@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -67,7 +68,7 @@ const sameApplication = (column: AnyPgColumn) => sql`${column} = current_applica
 export const usageMeters = pgTable(
   'usage_meters',
   {
-    key: text('key').primaryKey(),
+    key: text('key').notNull(),
     applicationId: applicationId(),
     unit: text('unit').notNull(),
     description: text('description'),
@@ -76,6 +77,8 @@ export const usageMeters = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // Within each application (#324).
+    primaryKey({ name: 'usage_meters_pk', columns: [table.applicationId, table.key] }),
     // The rows of the current application only (#324).
     pgPolicy('usage_meters_application', {
       for: 'all',
@@ -88,7 +91,7 @@ export const usageMeters = pgTable(
 export const usageSources = pgTable(
   'usage_sources',
   {
-    key: text('key').primaryKey(),
+    key: text('key').notNull(),
     applicationId: applicationId(),
     displayName: text('display_name').notNull(),
     active: boolean('active').notNull(),
@@ -96,6 +99,8 @@ export const usageSources = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // Within each application (#324).
+    primaryKey({ name: 'usage_sources_pk', columns: [table.applicationId, table.key] }),
     // The rows of the current application only (#324).
     pgPolicy('usage_sources_application', {
       for: 'all',
@@ -112,13 +117,17 @@ export const usageSourceCredentials = pgTable(
   {
     apiKeyId: text('api_key_id').primaryKey(),
     applicationId: applicationId(),
-    sourceKey: text('source_key')
-      .notNull()
-      .references(() => usageSources.key),
+    sourceKey: text('source_key').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (table) => [
     index(USAGE_CONSTRAINTS.credentialSourceIndex).on(table.sourceKey),
+    // A source of the same application (#324).
+    foreignKey({
+      name: 'usage_source_credentials_source_fk',
+      columns: [table.applicationId, table.sourceKey],
+      foreignColumns: [usageSources.applicationId, usageSources.key],
+    }),
     // The rows of the current application only (#324).
     pgPolicy('usage_source_credentials_application', {
       for: 'all',
@@ -131,12 +140,14 @@ export const usageSourceCredentials = pgTable(
 export const usagePricingVersions = pgTable(
   'usage_pricing_versions',
   {
-    number: integer('number').primaryKey(),
+    number: integer('number').notNull(),
     applicationId: applicationId(),
     rules: jsonb('rules').$type<RatingRule[]>().notNull(),
     publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // Within each application (#324).
+    primaryKey({ name: 'usage_pricing_versions_pk', columns: [table.applicationId, table.number] }),
     // The rows of the current application only (#324).
     pgPolicy('usage_pricing_versions_application', {
       for: 'all',
