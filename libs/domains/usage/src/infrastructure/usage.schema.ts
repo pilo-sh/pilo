@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -59,24 +60,50 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
-export const usageMeters = pgTable('usage_meters', {
-  key: text('key').primaryKey(),
-  applicationId: applicationId(),
-  unit: text('unit').notNull(),
-  description: text('description'),
-  active: boolean('active').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-});
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
 
-export const usageSources = pgTable('usage_sources', {
-  key: text('key').primaryKey(),
-  applicationId: applicationId(),
-  displayName: text('display_name').notNull(),
-  active: boolean('active').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-});
+export const usageMeters = pgTable(
+  'usage_meters',
+  {
+    key: text('key').primaryKey(),
+    applicationId: applicationId(),
+    unit: text('unit').notNull(),
+    description: text('description'),
+    active: boolean('active').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('usage_meters_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+export const usageSources = pgTable(
+  'usage_sources',
+  {
+    key: text('key').primaryKey(),
+    applicationId: applicationId(),
+    displayName: text('display_name').notNull(),
+    active: boolean('active').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('usage_sources_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
 
 // The primary key on the API key enforces one source per key, whatever the application does.
 // api_key_id references the api-keys domain by value only (no cross-domain foreign key).
@@ -90,15 +117,34 @@ export const usageSourceCredentials = pgTable(
       .references(() => usageSources.key),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
-  (table) => [index(USAGE_CONSTRAINTS.credentialSourceIndex).on(table.sourceKey)],
+  (table) => [
+    index(USAGE_CONSTRAINTS.credentialSourceIndex).on(table.sourceKey),
+    // The rows of the current application only (#324).
+    pgPolicy('usage_source_credentials_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );
 
-export const usagePricingVersions = pgTable('usage_pricing_versions', {
-  number: integer('number').primaryKey(),
-  applicationId: applicationId(),
-  rules: jsonb('rules').$type<RatingRule[]>().notNull(),
-  publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
-});
+export const usagePricingVersions = pgTable(
+  'usage_pricing_versions',
+  {
+    number: integer('number').primaryKey(),
+    applicationId: applicationId(),
+    rules: jsonb('rules').$type<RatingRule[]>().notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('usage_pricing_versions_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
 
 export const usageSettings = pgTable(
   'usage_settings',
@@ -125,6 +171,12 @@ export const usageSettings = pgTable(
       USAGE_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(USAGE_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('usage_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -151,6 +203,13 @@ export const usageEvents = pgTable(
     unique(USAGE_CONSTRAINTS.uniqueEventSource).on(table.source, table.externalId),
     index(USAGE_CONSTRAINTS.eventOrganizationIndex).on(table.organizationId, table.occurredAt),
     tenantPolicy(USAGE_POLICIES.events, table.organizationId),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('usage_events_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -176,6 +235,13 @@ export const usageDailyAggregates = pgTable(
       for: 'select',
       using: crossTenant,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('usage_daily_aggregates_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -187,7 +253,16 @@ export const usageAccounts = pgTable(
     debtMicro: micro('debt_micro').notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
-  (table) => [tenantPolicy(USAGE_POLICIES.accounts, table.organizationId)],
+  (table) => [
+    tenantPolicy(USAGE_POLICIES.accounts, table.organizationId),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('usage_accounts_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );
 
 export const creditGrants = pgTable(
@@ -208,6 +283,13 @@ export const creditGrants = pgTable(
     unique(USAGE_CONSTRAINTS.uniqueGrantAllocation).on(table.allocationId),
     index(USAGE_CONSTRAINTS.grantOrganizationIndex).on(table.organizationId),
     tenantPolicy(USAGE_POLICIES.grants, table.organizationId),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('credit_grants_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -234,6 +316,13 @@ export const creditReservations = pgTable(
     unique(USAGE_CONSTRAINTS.uniqueReservationKey).on(table.sourceKey, table.idempotencyKey),
     index(USAGE_CONSTRAINTS.reservationOrganizationIndex).on(table.organizationId, table.status),
     tenantPolicy(USAGE_POLICIES.reservations, table.organizationId),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('credit_reservations_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -253,5 +342,12 @@ export const creditLedger = pgTable(
   (table) => [
     index(USAGE_CONSTRAINTS.ledgerOrganizationIndex).on(table.organizationId, table.createdAt),
     tenantPolicy(USAGE_POLICIES.ledger, table.organizationId),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('credit_ledger_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );

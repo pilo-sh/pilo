@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, pgPolicy, pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core';
 import { API_KEY_CONSTRAINTS } from './api-keys.constants.js';
 
 // The application a row belongs to (#324): by default the transaction's, the default application
@@ -8,6 +8,10 @@ const applicationId = () =>
   text('application_id')
     .notNull()
     .default(sql`current_application_id()`);
+
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
 
 // Private to the api-keys domain. Instance-level credentials: not tenant-owned.
 export const apiKeys = pgTable(
@@ -25,5 +29,13 @@ export const apiKeys = pgTable(
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
   },
-  (table) => [unique(API_KEY_CONSTRAINTS.uniqueHash).on(table.hash)],
+  (table) => [
+    unique(API_KEY_CONSTRAINTS.uniqueHash).on(table.hash),
+    // The rows of the current application only (#324).
+    pgPolicy('api_keys_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   foreignKey,
@@ -51,6 +52,10 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
+
 export const appCollections = pgTable(
   'app_collections',
   {
@@ -76,6 +81,12 @@ export const appCollections = pgTable(
       DATA_CONSTRAINTS.collectionOnePerOwnerCheck,
       sql`not ${table.onePerOwner} or ${table.owner} <> 'instance'`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('app_collections_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -117,6 +128,13 @@ export const appRecords = pgTable(
     pgPolicy(DATA_POLICIES.records, {
       for: 'all',
       using: sql`${table.organizationId} = ${currentOrganization} or ${crossTenant}`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('app_records_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );

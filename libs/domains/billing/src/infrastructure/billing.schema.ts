@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -57,6 +58,10 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
+
 export const billingProviderConfigurations = pgTable(
   'billing_provider_configurations',
   {
@@ -88,6 +93,12 @@ export const billingProviderConfigurations = pgTable(
       BILLING_CONSTRAINTS.retiredConfigurationCheck,
       sql`(${table.retiredAt} is null and ${table.apiSecret} is not null and ${table.webhookSecret} is not null) or (${table.retiredAt} is not null and ${table.apiSecret} is null and ${table.webhookSecret} is null and not ${table.active})`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_provider_configurations_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -113,6 +124,12 @@ export const billingSettings = pgTable(
       BILLING_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(BILLING_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -132,6 +149,12 @@ export const billingPriceMappings = pgTable(
     primaryKey({
       name: BILLING_CONSTRAINTS.mappingPrimaryKey,
       columns: [table.catalogPriceId, table.providerConfigurationId],
+    }),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_price_mappings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );
@@ -165,6 +188,12 @@ export const billingDiscounts = pgTable(
       BILLING_CONSTRAINTS.discountDurationCheck,
       sql`(${table.duration} = 'REPEATING' and ${table.durationMonths} is not null) or (${table.duration} in ('ONCE', 'FOREVER') and ${table.durationMonths} is null)`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_discounts_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -188,6 +217,12 @@ export const billingPromotionCodes = pgTable(
   (table) => [
     unique(BILLING_CONSTRAINTS.uniquePromotionCode).on(table.codeKey),
     index(BILLING_CONSTRAINTS.promotionCodeDiscountIndex).on(table.discountId),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_promotion_codes_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -210,7 +245,15 @@ export const billingCheckoutLinks = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
-  (table) => [unique(BILLING_CONSTRAINTS.uniqueCheckoutLinkToken).on(table.token)],
+  (table) => [
+    unique(BILLING_CONSTRAINTS.uniqueCheckoutLinkToken).on(table.token),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_checkout_links_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
 );
 
 // The provider's coupon of a discount, per configuration (ADR-017 § 2): created by the adapter at
@@ -234,6 +277,12 @@ export const billingCouponMappings = pgTable(
       table.discountId,
       table.providerConfigurationId,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_coupon_mappings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -263,6 +312,13 @@ export const billingCustomers = pgTable(
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('billing_customers_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -291,6 +347,12 @@ export const billingWebhookEvents = pgTable(
       table.externalEventId,
     ),
     index(BILLING_CONSTRAINTS.webhookStatusIndex).on(table.status, table.receivedAt),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_webhook_events_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -347,6 +409,13 @@ export const billingCheckouts = pgTable(
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('billing_checkouts_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -376,6 +445,12 @@ export const billingRedemptions = pgTable(
     unique(BILLING_CONSTRAINTS.uniqueRedemptionCheckout).on(table.checkoutId),
     index(BILLING_CONSTRAINTS.redemptionDiscountIndex).on(table.discountId),
     index(BILLING_CONSTRAINTS.redemptionPromotionCodeIndex).on(table.promotionCodeId),
+    // The rows of the current application only (#324).
+    pgPolicy('billing_redemptions_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -408,6 +483,13 @@ export const billingPurchases = pgTable(
     pgPolicy(BILLING_POLICIES.purchases, {
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization}`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('billing_purchases_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );
@@ -467,6 +549,13 @@ export const billingSubscriptions = pgTable(
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
     }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('billing_subscriptions_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -493,6 +582,13 @@ export const billingScheduledActions = pgTable(
     pgPolicy(BILLING_POLICIES.actions, {
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('billing_scheduled_actions_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );
@@ -526,6 +622,13 @@ export const billingRevenueEntries = pgTable(
     pgPolicy(BILLING_POLICIES.revenue, {
       for: 'all',
       using: sql`${sql.identifier('organization_id')} = ${currentOrganization} or ${crossTenant}`,
+    }),
+    // Narrows the policies above to the current application (#324).
+    pgPolicy('billing_revenue_entries_application', {
+      as: 'restrictive',
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
     }),
   ],
 );

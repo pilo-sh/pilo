@@ -1,10 +1,12 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
   integer,
   jsonb,
+  pgPolicy,
   pgTable,
   smallint,
   text,
@@ -31,6 +33,10 @@ const applicationId = () =>
     .notNull()
     .default(sql`current_application_id()`);
 
+// Whether a row belongs to the current application (#324): current_application_id() is the
+// transaction's application, the default one when none is set.
+const sameApplication = (column: AnyPgColumn) => sql`${column} = current_application_id()`;
+
 // The endpoints the admin registers (ADR-018): instance configuration, not tenant data. The signing
 // secret is encrypted by the application layer before it reaches this table.
 export const webhookEndpoints = pgTable(
@@ -53,6 +59,12 @@ export const webhookEndpoints = pgTable(
       WEBHOOKS_CONSTRAINTS.disabledReasonCheck,
       sql`${table.disabledReason} is null or ${table.disabledReason} in ('MANUAL', 'FAILING')`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('webhook_endpoints_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -70,6 +82,12 @@ export const webhookSettings = pgTable(
       WEBHOOKS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(WEBHOOK_SETTINGS_ROW_ID))}`,
     ),
+    // The rows of the current application only (#324).
+    pgPolicy('webhook_settings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -97,6 +115,12 @@ export const webhookEvents = pgTable(
       .on(table.occurredAt)
       .where(sql`${table.dispatchedAt} is null`),
     index(WEBHOOKS_CONSTRAINTS.occurredIndex).on(table.occurredAt),
+    // The rows of the current application only (#324).
+    pgPolicy('webhook_events_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -128,6 +152,12 @@ export const webhookDeliveries = pgTable(
     index(WEBHOOKS_CONSTRAINTS.deliveryDueIndex)
       .on(table.nextAttemptAt)
       .where(sql`${table.status} = 'PENDING'`),
+    // The rows of the current application only (#324).
+    pgPolicy('webhook_deliveries_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
 
@@ -151,5 +181,11 @@ export const webhookDeliveryAttempts = pgTable(
       sql`${table.error} is null or ${table.error} in (${quoted(WEBHOOK_ATTEMPT_ERRORS)})`,
     ),
     index(WEBHOOKS_CONSTRAINTS.attemptDeliveryIndex).on(table.deliveryId, table.attemptedAt),
+    // The rows of the current application only (#324).
+    pgPolicy('webhook_delivery_attempts_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
   ],
 );
