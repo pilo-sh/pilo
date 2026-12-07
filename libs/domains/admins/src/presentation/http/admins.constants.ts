@@ -8,6 +8,9 @@ export const ADMIN_SESSION_COOKIE = '__Host-platform-console';
 // Every unsafe request made with the session cookie carries this header, equal to the session's
 // CSRF token (returned at sign-in and by GET /v1/admin/session).
 export const ADMIN_CSRF_HEADER = 'x-csrf-token';
+// The application an admin request acts for (#326): the one the console's path names, sent by the
+// console with every admin request; the default application without it.
+export const ADMIN_APPLICATION_HEADER = 'x-pilo-application';
 
 const ALL_ADMIN_SCOPES: string[] = Object.values(ADMIN_AREAS).flatMap((area) => [
   area.read,

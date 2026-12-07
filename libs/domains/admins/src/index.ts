@@ -4,9 +4,11 @@
 export { AdminsModule } from './admins.module.js';
 export { AuthenticateAdminSession } from './application/authenticate-admin-session.js';
 export { IssueSetupToken } from './application/issue-setup-token.js';
-export type { AuthenticatedAdmin } from './application/admins.types.js';
+export { ListOwnApplications } from './application/list-own-applications.js';
+export type { AdminApplication, AuthenticatedAdmin } from './application/admins.types.js';
 export type { AdminRole } from './domain/admins.types.js';
 export {
+  ADMIN_APPLICATION_HEADER,
   ADMIN_CSRF_HEADER,
   ADMIN_ROLE_SCOPES,
   ADMIN_SESSION_COOKIE,

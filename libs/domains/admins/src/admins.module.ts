@@ -171,6 +171,6 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
       inject: [ADMIN_REPOSITORY, ADMIN_SESSION_REPOSITORY, SECRET_TOKENS],
     },
   ],
-  exports: [AuthenticateAdminSession, IssueSetupToken],
+  exports: [AuthenticateAdminSession, IssueSetupToken, ListOwnApplications],
 })
 export class AdminsModule {}

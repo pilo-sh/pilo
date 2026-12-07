@@ -1,9 +1,9 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { AdminRepository } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
 import { toAdmin, toAdminRow, toMembershipRow } from './admin-rows.js';
-import { adminMemberships, admins } from './admins.schema.js';
+import { adminMemberships, admins, inCurrentApplication } from './admins.schema.js';
 
 export class PostgresAdminRepository implements AdminRepository {
   constructor(private readonly db: Database) {}
@@ -13,9 +13,17 @@ export class PostgresAdminRepository implements AdminRepository {
     return rows.length > 0;
   }
 
+  // The admins of the current application, with their role in it (#326).
   async list(): Promise<Admin[]> {
-    const rows = await this.db.select().from(admins).orderBy(asc(admins.createdAt), asc(admins.id));
-    return rows.map(toAdmin);
+    const rows = await this.db
+      .select({ admin: admins, role: adminMemberships.role })
+      .from(admins)
+      .innerJoin(
+        adminMemberships,
+        and(eq(adminMemberships.adminId, admins.id), inCurrentApplication),
+      )
+      .orderBy(asc(admins.createdAt), asc(admins.id));
+    return rows.map(({ admin, role }) => toAdmin({ ...admin, role }));
   }
 
   // A new admin of the current application (#326).

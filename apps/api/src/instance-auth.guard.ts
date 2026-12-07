@@ -12,6 +12,8 @@ import {
   ADMIN_CSRF_HEADER,
   ADMIN_ROLE_SCOPES,
   AuthenticateAdminSession,
+  ListOwnApplications,
+  ADMIN_APPLICATION_HEADER,
   adminSessionTokenOf,
   type AuthenticatedAdmin,
 } from '@pilo/admins';
@@ -32,6 +34,7 @@ import {
   type RouteAudience,
   type RuntimeGrants,
 } from '@pilo/http';
+import { DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { adminActorOf, adminSessionActorOf } from './admin-actor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import {
@@ -90,6 +93,7 @@ export class InstanceAuthGuard implements CanActivate {
     @Inject(AuthenticateApiKey) private readonly authenticateApiKey: AuthenticateApiKey,
     @Inject(AdminTokenVerifier) private readonly adminTokens: AdminTokenVerifier,
     @Inject(AuthenticateAdminSession) private readonly adminSessions: AuthenticateAdminSession,
+    @Inject(ListOwnApplications) private readonly ownApplications: ListOwnApplications,
     @Inject(AUDIT_LOG) private readonly audit: AuditLog,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {
@@ -187,14 +191,26 @@ export class InstanceAuthGuard implements CanActivate {
         `A request changing something sends the session's CSRF token in ${ADMIN_CSRF_HEADER}`,
       );
     }
-    response.locals[ADMIN_ACCOUNT_LOCAL] = admin;
     if (audience === 'admin-session') {
+      response.locals[ADMIN_ACCOUNT_LOCAL] = admin;
       return true;
     }
-    const scopes = ADMIN_ROLE_SCOPES[admin.role];
+    // The application the console names (#326), the default one otherwise: the person must
+    // administer it, else it does not exist for them; their role there gives their scopes.
+    const applicationId = request.header(ADMIN_APPLICATION_HEADER) ?? DEFAULT_APPLICATION_ID;
+    const membership = (await this.ownApplications.execute(admin.id)).find(
+      (application) => application.id === applicationId,
+    );
+    if (!membership) {
+      throw notFound();
+    }
+    const scoped: AuthenticatedAdmin = { ...admin, role: membership.role };
+    response.locals[ADMIN_ACCOUNT_LOCAL] = scoped;
+    response.locals[APPLICATION_ID_LOCAL] = applicationId;
+    const scopes = ADMIN_ROLE_SCOPES[scoped.role];
     const scope = this.requiredScope(context);
     if (scope === undefined || !scopes.includes(scope)) {
-      await this.recordAccessDenied(context, adminSessionActorOf(admin), scope);
+      await this.recordAccessDenied(context, adminSessionActorOf(scoped), scope);
       throw insufficientScope();
     }
     const grants: RuntimeGrants = { scopes: grantableRuntimeScopes(scopes), everyDataScope: false };

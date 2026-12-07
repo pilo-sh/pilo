@@ -74,6 +74,9 @@ export const adminMemberships = pgTable(
   ],
 );
 
+// The current application's memberships, said in the query as well as by row level security.
+export const inCurrentApplication = sql`${adminMemberships.applicationId} = current_application_id()`;
+
 // Console sessions, found by the digest of their token (ADR-013 § 9).
 export const adminSessions = pgTable(
   'admin_sessions',
