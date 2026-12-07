@@ -1,4 +1,4 @@
-import { ROUTES } from './routes.constants';
+import { CONSOLE_BASENAME, ROUTES } from './routes.constants';
 import type { RouteName } from './routes.types';
 
 // A page's address, its `:name` segments filled (and encoded) from params.
@@ -9,4 +9,12 @@ export function routePath(
   return ROUTES[name].replace(/:(\w+)/g, (match, key: string) =>
     key in params ? encodeURIComponent(String(params[key])) : match,
   );
+}
+
+// The router's basename, read from the address the console was opened at: /console under it,
+// otherwise the root of the console's own host (#323). The assets stay under /console/assets.
+export function consoleBasename(pathname = window.location.pathname): string {
+  return pathname === CONSOLE_BASENAME || pathname.startsWith(`${CONSOLE_BASENAME}/`)
+    ? CONSOLE_BASENAME
+    : '';
 }

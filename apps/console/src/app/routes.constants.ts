@@ -83,5 +83,6 @@ export const ROUTES = {
   emailTemplate: '/emails/templates/:type/:locale',
 } as const;
 
-// Where the API serves the console (apps/api, CONSOLE_ROUTE): the router's basename.
+// Where the API serves the console (apps/api, CONSOLE_ROUTE). On its own host (CONSOLE_HOST) the
+// API also serves it at the root (#323): the router's basename is then empty (consoleBasename).
 export const CONSOLE_BASENAME = '/console';
