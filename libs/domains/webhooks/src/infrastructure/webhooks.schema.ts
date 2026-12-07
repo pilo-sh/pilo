@@ -8,6 +8,7 @@ import {
   jsonb,
   pgPolicy,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -72,12 +73,14 @@ export const webhookEndpoints = pgTable(
 export const webhookSettings = pgTable(
   'webhook_settings',
   {
-    id: smallint('id').primaryKey().default(WEBHOOK_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(WEBHOOK_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     allowPrivateAddresses: boolean('allow_private_addresses').notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'webhook_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       WEBHOOKS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(WEBHOOK_SETTINGS_ROW_ID))}`,

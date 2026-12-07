@@ -27,6 +27,9 @@ export class PostgresContactSettingsRepository implements ContactSettingsReposit
     await this.db
       .insert(contactSettings)
       .values({ id: CONTACT_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: contactSettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [contactSettings.applicationId, contactSettings.id],
+        set: values,
+      });
   }
 }

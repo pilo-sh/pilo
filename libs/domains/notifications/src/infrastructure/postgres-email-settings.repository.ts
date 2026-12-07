@@ -26,6 +26,6 @@ export class PostgresEmailSettingsRepository implements EmailSettingsRepository 
     await this.db
       .insert(emailSettings)
       .values({ id: EMAIL_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: emailSettings.id, set: values });
+      .onConflictDoUpdate({ target: [emailSettings.applicationId, emailSettings.id], set: values });
   }
 }

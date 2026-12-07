@@ -5,6 +5,7 @@ import {
   index,
   pgPolicy,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -69,12 +70,14 @@ export const contactTopics = pgTable(
 export const contactSettings = pgTable(
   'contact_settings',
   {
-    id: smallint('id').primaryKey().default(CONTACT_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(CONTACT_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     notificationRecipients: text('notification_recipients').array().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'contact_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       CONTACT_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(CONTACT_SETTINGS_ROW_ID))}`,

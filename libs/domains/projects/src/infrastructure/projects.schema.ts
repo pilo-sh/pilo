@@ -170,7 +170,7 @@ export const projectPins = pgTable(
 export const projectSettings = pgTable(
   'project_settings',
   {
-    id: smallint('id').primaryKey().default(PROJECT_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(PROJECT_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     defaultVisibility: text('default_visibility').notNull(),
     invitationUrlTemplate: text('invitation_url_template'),
@@ -179,6 +179,8 @@ export const projectSettings = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'project_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       PROJECTS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(PROJECT_SETTINGS_ROW_ID))}`,

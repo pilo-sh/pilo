@@ -8,6 +8,7 @@ import {
   jsonb,
   pgPolicy,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -196,7 +197,7 @@ export const autoCreatedOrganizations = pgTable(
 export const organizationSettings = pgTable(
   'organization_settings',
   {
-    id: smallint('id').primaryKey().default(ORGANIZATION_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(ORGANIZATION_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     autoCreateOrganization: boolean('auto_create_organization').notNull(),
     personalOrganizationEnabled: boolean('personal_organization_enabled').notNull().default(false),
@@ -209,6 +210,8 @@ export const organizationSettings = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'organization_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       ORGANIZATIONS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(ORGANIZATION_SETTINGS_ROW_ID))}`,

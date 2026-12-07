@@ -28,6 +28,9 @@ export class PostgresEarlyAccessSettingsRepository implements EarlyAccessSetting
     await this.db
       .insert(earlyAccessSettings)
       .values({ id: EARLY_ACCESS_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: earlyAccessSettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [earlyAccessSettings.applicationId, earlyAccessSettings.id],
+        set: values,
+      });
   }
 }

@@ -149,7 +149,7 @@ export const usagePricingVersions = pgTable(
 export const usageSettings = pgTable(
   'usage_settings',
   {
-    id: smallint('id').primaryKey().default(USAGE_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(USAGE_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     unitName: text('unit_name').notNull(),
     // Defaults keep the rows written before reservations existed valid.
@@ -167,6 +167,8 @@ export const usageSettings = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'usage_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       USAGE_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(USAGE_SETTINGS_ROW_ID))}`,

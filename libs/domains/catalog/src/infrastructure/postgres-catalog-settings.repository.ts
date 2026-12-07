@@ -23,6 +23,9 @@ export class PostgresCatalogSettingsRepository implements CatalogSettingsReposit
     await this.db
       .insert(catalogSettings)
       .values({ id: CATALOG_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: catalogSettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [catalogSettings.applicationId, catalogSettings.id],
+        set: values,
+      });
   }
 }

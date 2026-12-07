@@ -133,6 +133,19 @@ describe('application isolation', () => {
     ).toEqual([]);
   });
 
+  it('gives each application its own single row of settings', async () => {
+    const save = `insert into contact_settings (notification_recipients, updated_at) values ('{}', now())`;
+    await asApplication(undefined, async (query) => {
+      await query(save);
+      await query(`select set_config('app.application_id', '${OTHER}', true)`);
+      await query(save);
+      await expect(query(save)).rejects.toMatchObject({
+        code: '23505',
+        constraint: 'contact_settings_pk',
+      });
+    });
+  });
+
   it('keeps what an application chooses unique within it only', async () => {
     await asApplication(undefined, async (query) => {
       await query(signUp('usr_1'));

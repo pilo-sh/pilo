@@ -5,6 +5,7 @@ import {
   index,
   pgPolicy,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -84,13 +85,15 @@ export const earlyAccessProfiles = pgTable(
 export const earlyAccessSettings = pgTable(
   'early_access_settings',
   {
-    id: smallint('id').primaryKey().default(EARLY_ACCESS_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(EARLY_ACCESS_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     referralUrlTemplate: text('referral_url_template'),
     signUpUrl: text('sign_up_url'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'early_access_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       EARLY_ACCESS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(EARLY_ACCESS_SETTINGS_ROW_ID))}`,

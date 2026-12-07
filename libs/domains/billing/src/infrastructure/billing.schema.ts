@@ -105,7 +105,7 @@ export const billingProviderConfigurations = pgTable(
 export const billingSettings = pgTable(
   'billing_settings',
   {
-    id: smallint('id').primaryKey().default(BILLING_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(BILLING_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     successUrlTemplate: text('success_url_template'),
     cancelUrlTemplate: text('cancel_url_template'),
@@ -120,6 +120,8 @@ export const billingSettings = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'billing_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       BILLING_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(BILLING_SETTINGS_ROW_ID))}`,
