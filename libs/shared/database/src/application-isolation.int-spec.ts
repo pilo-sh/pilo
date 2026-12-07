@@ -159,6 +159,25 @@ describe('application isolation', () => {
     });
   });
 
+  it("gives each application its own roles, and refers only to its own application's", async () => {
+    await asApplication(OTHER, async (query) => {
+      await query(`select set_config('app.organization_id', 'org_other', true)`);
+      // Its own copy of a built-in role, under the default application's id.
+      await query(
+        `insert into roles (id, key, name, scope, permissions, created_at, updated_at) values ('rol_builtin_member', 'member', 'Member', 'organization', '{}', now(), now())`,
+      );
+      await query(
+        `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at) values ('mem_1', 'org_other', 'acc_o', 'rol_builtin_member', now(), now())`,
+      );
+      // The default application's admin role has no copy here: it cannot be referred to.
+      await expect(
+        query(
+          `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at) values ('mem_2', 'org_other', 'acc_p', 'rol_builtin_admin', now(), now())`,
+        ),
+      ).rejects.toMatchObject({ code: '23503' });
+    });
+  });
+
   it('keeps what an application chooses unique within it only', async () => {
     await asApplication(undefined, async (query) => {
       await query(signUp('usr_1'));
