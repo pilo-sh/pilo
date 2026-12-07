@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath } from 'node:url';
 
 // Nest injection tokens.
@@ -31,3 +32,6 @@ export const TENANT_SETTINGS = {
 
 // Value of the cross-tenant setting for explicit admin operations across organizations.
 export const CROSS_TENANT_ON = 'on';
+
+// The application the current request or job acts for (application-scope.ts, #324).
+export const APPLICATION_SCOPE = new AsyncLocalStorage<string>();

@@ -1,5 +1,5 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 // Repositories build queries with their own table declarations: no global relational schema,
 // so a domain never gets typed access to another domain's tables through this handle.
@@ -32,3 +32,10 @@ export interface TenantContext {
   // operations); only tables whose policy allows it are reached.
   crossTenant?: boolean;
 }
+
+// What `Pool.connect` calls back with, when given a callback (as `pool.query` does).
+export type ConnectCallback = (
+  error: Error | undefined,
+  client: PoolClient | undefined,
+  done: (release?: unknown) => void,
+) => void;

@@ -1,5 +1,6 @@
 import { clearJobs, testDatabaseUrl } from '@pilo/testing';
 import { Pool } from 'pg';
+import { DEFAULT_APPLICATION_ID, runInApplication, scopedApplicationId } from '@pilo/database';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { JobDefinition } from './jobs.types.js';
 import { createPgBoss, PgBossJobQueue } from './pg-boss-jobs.js';
@@ -67,6 +68,31 @@ describe('PgBossJobQueue', () => {
     await waitFor(() => received.filter((job) => job.value === 'flaky').length === 2);
     expect(received).toContainEqual({ value: 'hello', retryCount: 0 });
     expect(received).toContainEqual({ value: 'flaky', retryCount: 1 });
+  });
+
+  it('runs a job for the application it was enqueued for (#324)', async () => {
+    const scoped: JobDefinition<{ value: string }> = { ...definition, name: 'tests.scoped' };
+    const received: { data: object; applicationId: string | undefined }[] = [];
+    await worker.work(scoped, async (data) => {
+      received.push({ data, applicationId: scopedApplicationId() });
+    });
+
+    await runInApplication('app_70000000000000000000000000', () =>
+      producer.enqueue(scoped, { value: 'other' }),
+    );
+    // Enqueued outside any application, as jobs queued before applications existed.
+    await producer.enqueue(scoped, { value: 'none' });
+
+    await waitFor(() => received.length === 2);
+    // The handler never sees the key that carries the application.
+    expect(received).toContainEqual({
+      data: { value: 'other' },
+      applicationId: 'app_70000000000000000000000000',
+    });
+    expect(received).toContainEqual({
+      data: { value: 'none' },
+      applicationId: DEFAULT_APPLICATION_ID,
+    });
   });
 
   it('listens to its own background errors, so they never crash the process raw (#70)', () => {

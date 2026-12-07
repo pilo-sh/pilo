@@ -1075,6 +1075,9 @@ importers:
       '@pilo/config':
         specifier: workspace:^
         version: link:../config
+      '@pilo/database':
+        specifier: workspace:^
+        version: link:../database
       '@pilo/redaction':
         specifier: workspace:^
         version: link:../redaction

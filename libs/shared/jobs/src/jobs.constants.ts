@@ -11,3 +11,7 @@ export const JOBS_APPLICATION_NAME = 'platform-jobs';
 export const JOBS_SHUTDOWN_TIMEOUT_MS = 30_000;
 
 export const JOBS_LOGGER_CONTEXT = 'Jobs';
+
+// The key under which a job's data carries the application it was enqueued for (#324). The
+// worker strips it before calling the handler, which never sees it.
+export const JOB_APPLICATION_KEY = 'piloApplicationId';

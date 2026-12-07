@@ -33,6 +33,7 @@ import { HealthController } from './health.controller.js';
 import { ConsoleController } from './console.controller.js';
 import { ConsoleFiles } from './console-files.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';
+import { ApplicationScopeInterceptor } from './application-scope.interceptor.js';
 
 // Composition root: wires infrastructure and domain modules, holds no business logic.
 @Module({})
@@ -84,6 +85,8 @@ export class AppModule {
         },
         { provide: APP_GUARD, useClass: InstanceAuthGuard },
         { provide: APP_FILTER, useClass: ErrorEnvelopeFilter },
+        // First: the audit interceptor and the handler both run for the request's application.
+        { provide: APP_INTERCEPTOR, useClass: ApplicationScopeInterceptor },
         { provide: APP_INTERCEPTOR, useClass: AdminAuditInterceptor },
       ],
     };
