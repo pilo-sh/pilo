@@ -28,6 +28,7 @@ describe('runMigrations', () => {
       'admin_memberships',
       'admin_sessions',
       'admin_setup_tokens',
+      'admin_sign_in_tokens',
       'admins',
       'api_keys',
       'app_collections',

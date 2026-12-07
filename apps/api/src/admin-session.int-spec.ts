@@ -328,6 +328,44 @@ describe('console sessions (ADR-015 § 4)', () => {
     expect((await pool.query('select count(*)::int as n from admin_sessions')).rows[0].n).toBe(2);
   });
 
+  it('signs in with a one-time token the cloud operator opened, once (#325)', async () => {
+    // The operator's gateway, run here by the test's superuser.
+    const { rows } = await pool.query<{ token: string }>(
+      `select cloud.create_admin('app_00000000000000000000000000', 'cloud-user', 'cloud@example.test', 'Cloud', 'admin'),
+              cloud.open_session('cloud-user') as token`,
+    );
+    const token = rows[0]!.token;
+    const exchange = () =>
+      http().post('/v1/admin/session/exchange').set(onConsole()).send({ token });
+    const signedIn = await exchange().expect(201);
+    expect(signedIn.body.admin).toMatchObject({ email: 'cloud@example.test', role: 'admin' });
+    const session = sessionOf(signedIn);
+    const me = await http().get('/v1/admin/me').set(onConsole(session)).expect(200);
+    expect(me.body.applications).toEqual([
+      expect.objectContaining({ slug: 'default', role: 'admin', default: true }),
+    ]);
+    // Spent at once; an unknown token gets the sign-in's answer.
+    expect((await exchange().expect(401)).body.code).toBe('ADMIN_CREDENTIALS_INVALID');
+    await http()
+      .post('/v1/admin/session/exchange')
+      .set(onConsole())
+      .send({ token: 'not-a-token' })
+      .expect(401);
+    // Expired after a minute.
+    const late = (
+      await pool.query<{ token: string }>(`select cloud.open_session('cloud-user') as token`)
+    ).rows[0]!.token;
+    await pool.query(`update admin_sign_in_tokens set expires_at = now() - interval '1 second'`);
+    await http()
+      .post('/v1/admin/session/exchange')
+      .set(onConsole())
+      .send({ token: late })
+      .expect(401);
+    // Never with a password.
+    await signIn('cloud@example.test', 'any password at all').expect(401);
+    await pool.query(`select cloud.remove_admin('app_00000000000000000000000000', 'cloud-user')`);
+  });
+
   it('refuses the session routes without a session or with an unknown one', async () => {
     await http().get('/v1/admin/session').set(onConsole()).expect(401);
     await http().get('/v1/admin/organizations/settings').set(onConsole()).expect(401);

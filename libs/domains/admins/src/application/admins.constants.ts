@@ -2,6 +2,7 @@
 export const ADMIN_REPOSITORY = Symbol('ADMIN_REPOSITORY');
 export const ADMIN_SESSION_REPOSITORY = Symbol('ADMIN_SESSION_REPOSITORY');
 export const ADMIN_SETUP_STORE = Symbol('ADMIN_SETUP_STORE');
+export const ADMIN_SIGN_IN_TOKEN_STORE = Symbol('ADMIN_SIGN_IN_TOKEN_STORE');
 export const ADMIN_ROSTER = Symbol('ADMIN_ROSTER');
 export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
 export const SECRET_TOKENS = Symbol('SECRET_TOKENS');
@@ -16,6 +17,11 @@ export const ADMIN_RATE_LIMITS = {
   signInPerEmail: {
     name: 'admins.sign-in.email',
     limit: 10,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  signInTokenPerIp: {
+    name: 'admins.sign-in-token.ip',
+    limit: 30,
     windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
   },
   setupPerIp: { name: 'admins.setup.ip', limit: 10, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },

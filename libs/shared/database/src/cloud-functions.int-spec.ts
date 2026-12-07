@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 import { testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +16,7 @@ describe('cloud functions', () => {
     'create_admin(text, text, text, text, text)',
     'set_admin_role(text, text, text)',
     'remove_admin(text, text)',
+    'open_session(text)',
   ];
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   let database: Pool;
@@ -193,6 +195,25 @@ describe('cloud functions', () => {
     ).toEqual([]);
     await expect(
       call('select cloud.remove_admin($1, $2)', [application, 'mate']),
+    ).rejects.toMatchObject({ code: 'P0002' });
+  });
+
+  it('opens a one-time sign-in token for a person who administers an application', async () => {
+    const application = await createApplication('signin');
+    const id = await createAdmin(application, 'signer');
+    const { token } = await call('select cloud.open_session($1) as token', ['signer']);
+    // 256 bits in base64url, stored as its SHA-256 digest only, for a minute.
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const { rows } = await database.query(
+      `select admin_id, expires_at - created_at as lifetime from admin_sign_in_tokens where token_hash = $1`,
+      [createHash('sha256').update(token!).digest('hex')],
+    );
+    expect(rows).toEqual([{ admin_id: id, lifetime: { minutes: 1 } }]);
+    expect((await call('select cloud.open_session($1) as token', ['signer'])).token).not.toBe(
+      token,
+    );
+    await expect(
+      call('select cloud.open_session($1) as token', ['nobody-here']),
     ).rejects.toMatchObject({ code: 'P0002' });
   });
 

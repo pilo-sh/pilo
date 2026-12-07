@@ -9,10 +9,12 @@ import type {
   createAdminSchema,
   completeSetupSchema,
   setupStatusResponseSchema,
+  exchangeSignInTokenSchema,
   signInSchema,
 } from './admins.schemas.js';
 
 export type SignInBody = z.output<typeof signInSchema>;
+export type ExchangeSignInTokenBody = z.output<typeof exchangeSignInTokenSchema>;
 export type CompleteSetupBody = z.output<typeof completeSetupSchema>;
 export type SetupStatusResponse = z.infer<typeof setupStatusResponseSchema>;
 export type AdminSessionResponse = z.infer<typeof adminSessionResponseSchema>;

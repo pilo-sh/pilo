@@ -45,7 +45,12 @@ const PUBLIC_ROUTES = [
 ];
 // The console's routes without a credential (ADR-015 § 4): its first run and its sign-in, on the
 // console's host only.
-const ADMIN_PUBLIC_ROUTES = ['GET /admin/setup', 'POST /admin/setup', 'POST /admin/session'];
+const ADMIN_PUBLIC_ROUTES = [
+  'GET /admin/setup',
+  'POST /admin/setup',
+  'POST /admin/session',
+  'POST /admin/session/exchange',
+];
 // The console's session itself, open to any signed-in admin whatever their role.
 const ADMIN_SESSION_ROUTES = [
   'GET /admin/me',
