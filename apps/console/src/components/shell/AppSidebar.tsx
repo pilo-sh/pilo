@@ -27,7 +27,7 @@ export function AppSidebar() {
   return (
     <Sidebar variant="sidebar" collapsible="offcanvas" className="border-r border-sidebar-border">
       <SidebarHeader className="p-3 pb-0">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2">
           <Link
             to={ROUTES.overview}
             className="flex size-8 shrink-0 items-center justify-center rounded-md outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
