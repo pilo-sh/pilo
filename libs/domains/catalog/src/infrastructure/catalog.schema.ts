@@ -59,10 +59,18 @@ const timestamps = {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 };
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 export const catalogProductGroups = pgTable(
   'catalog_product_groups',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     key: text('key').notNull(),
     name: text('name').notNull(),
     selection: text('selection').notNull(),
@@ -83,6 +91,7 @@ export const catalogMarkets = pgTable(
   'catalog_markets',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     key: text('key').notNull(),
     name: text('name').notNull(),
     countries: text('countries').array().notNull(),
@@ -97,6 +106,7 @@ export const catalogProducts = pgTable(
   'catalog_products',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     key: text('key').notNull(),
     name: text('name').notNull(),
     kind: text('kind').notNull(),
@@ -126,6 +136,7 @@ export const catalogProductRevisions = pgTable(
   'catalog_product_revisions',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     productId: text('product_id').notNull(),
     number: integer('number').notNull(),
     entitlements: jsonb('entitlements').$type<EntitlementGrant[]>().notNull(),
@@ -146,6 +157,7 @@ export const catalogPrices = pgTable(
   'catalog_prices',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     productId: text('product_id').notNull(),
     marketId: text('market_id'),
     type: text('type').notNull(),
@@ -178,6 +190,7 @@ export const catalogProductTranslations = pgTable(
   'catalog_product_translations',
   {
     revisionId: text('revision_id').notNull(),
+    applicationId: applicationId(),
     locale: text('locale').notNull(),
     name: text('name').notNull(),
     shortDescription: text('short_description'),
@@ -202,6 +215,7 @@ export const catalogSettings = pgTable(
   'catalog_settings',
   {
     id: smallint('id').primaryKey().default(CATALOG_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     primaryGroupId: text('primary_group_id'),
     defaultLocale: text('default_locale').notNull(),
     supportedLocales: text('supported_locales').array().notNull(),
@@ -222,6 +236,7 @@ export const subscriptions = pgTable(
   'subscriptions',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     // Organization id; no foreign key across domains.
     organizationId: text('organization_id').notNull(),
     productId: text('product_id').notNull(),
@@ -280,6 +295,7 @@ export const purchases = pgTable(
   'purchases',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     productId: text('product_id').notNull(),
     revisionId: text('revision_id').notNull(),
@@ -327,6 +343,7 @@ export const catalogAllocations = pgTable(
   'catalog_allocations',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     subscriptionId: text('subscription_id'),
     purchaseId: text('purchase_id'),

@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { CatalogSettings } from '../domain/catalog-settings.js';
 import { Market } from '../domain/market.js';
 import { ProductGroup } from '../domain/product-group.js';
@@ -34,16 +35,16 @@ import type {
 } from './catalog.types.js';
 
 export function toProduct(row: ProductRow): Product {
-  return Product.restore({ ...row, kind: row.kind as ProductKind });
+  return Product.restore({ ...withoutApplication(row), kind: row.kind as ProductKind });
 }
 
 export function toRevision(row: ProductRevisionRow): ProductRevision {
-  return ProductRevision.restore(row);
+  return ProductRevision.restore(withoutApplication(row));
 }
 
 export function toPrice(row: PriceRow): Price {
   return Price.restore({
-    ...row,
+    ...withoutApplication(row),
     type: row.type as PriceType,
     interval: row.interval as PriceInterval | null,
   });
@@ -61,15 +62,18 @@ export function toSettings(row: CatalogSettingsRow): CatalogSettings {
 }
 
 export function toGroup(row: ProductGroupRow): ProductGroup {
-  return ProductGroup.restore({ ...row, selection: row.selection as GroupSelection });
+  return ProductGroup.restore({
+    ...withoutApplication(row),
+    selection: row.selection as GroupSelection,
+  });
 }
 
 export function toMarket(row: MarketRow): Market {
-  return Market.restore(row);
+  return Market.restore(withoutApplication(row));
 }
 
 export function toTranslation(row: ProductTranslationRow): ProductTranslation {
-  return ProductTranslation.restore(row);
+  return ProductTranslation.restore(withoutApplication(row));
 }
 
 export function toStoredPendingChange(change: PendingChange | null): StoredPendingChange | null {
@@ -78,7 +82,7 @@ export function toStoredPendingChange(change: PendingChange | null): StoredPendi
 
 export function toSubscription(row: SubscriptionRow): Subscription {
   return Subscription.restore({
-    ...row,
+    ...withoutApplication(row),
     status: row.status as SubscriptionStatus,
     management: row.management,
     pendingChange: row.pendingChange
@@ -87,15 +91,17 @@ export function toSubscription(row: SubscriptionRow): Subscription {
   });
 }
 
-export function toSubscriptionRow(subscription: Subscription): SubscriptionRow {
+export function toSubscriptionRow(
+  subscription: Subscription,
+): Omit<SubscriptionRow, 'applicationId'> {
   const state = subscription.toState();
   return { ...state, pendingChange: toStoredPendingChange(state.pendingChange) };
 }
 
 export function toPurchase(row: PurchaseRow): Purchase {
-  return Purchase.restore({ ...row, status: row.status as PurchaseStatus });
+  return Purchase.restore({ ...withoutApplication(row), status: row.status as PurchaseStatus });
 }
 
 export function toAllocation(row: AllocationRow): AllocationState {
-  return { ...row, reason: row.reason as AllocationReason };
+  return { ...withoutApplication(row), reason: row.reason as AllocationReason };
 }

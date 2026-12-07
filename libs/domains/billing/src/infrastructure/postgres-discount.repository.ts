@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
-import { type Database, uniqueViolationConstraint } from '@pilo/database';
+import { type Database, uniqueViolationConstraint, withoutApplication } from '@pilo/database';
 import type {
   CouponMappingState,
   DiscountRepository,
@@ -17,7 +17,7 @@ import {
 } from './billing.schema.js';
 
 function toDiscount(row: typeof billingDiscounts.$inferSelect): Discount {
-  return Discount.restore(row as DiscountState);
+  return Discount.restore(withoutApplication(row) as DiscountState);
 }
 
 export class PostgresDiscountRepository implements DiscountRepository {
@@ -54,7 +54,7 @@ export class PostgresDiscountRepository implements DiscountRepository {
       .from(billingPromotionCodes)
       .where(inArray(billingPromotionCodes.discountId, discountIds))
       .orderBy(asc(billingPromotionCodes.createdAt), asc(billingPromotionCodes.id));
-    return rows.map((row) => PromotionCode.restore(row));
+    return rows.map((row) => PromotionCode.restore(withoutApplication(row)));
   }
 
   async findCode(id: string): Promise<PromotionCode | null> {
@@ -62,7 +62,7 @@ export class PostgresDiscountRepository implements DiscountRepository {
       .select()
       .from(billingPromotionCodes)
       .where(eq(billingPromotionCodes.id, id));
-    return row ? PromotionCode.restore(row) : null;
+    return row ? PromotionCode.restore(withoutApplication(row)) : null;
   }
 
   async insertCode(code: PromotionCode): Promise<'saved' | 'code_taken'> {
@@ -87,7 +87,7 @@ export class PostgresDiscountRepository implements DiscountRepository {
       .select()
       .from(billingPromotionCodes)
       .where(eq(billingPromotionCodes.codeKey, PromotionCode.keyOf(code)));
-    return row ? PromotionCode.restore(row) : null;
+    return row ? PromotionCode.restore(withoutApplication(row)) : null;
   }
 
   async redemptions(discountIds: string[]): Promise<Map<string, RedemptionCounts>> {

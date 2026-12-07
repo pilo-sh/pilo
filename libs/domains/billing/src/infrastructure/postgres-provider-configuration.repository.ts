@@ -1,5 +1,10 @@
 import { and, count, desc, eq, ne } from 'drizzle-orm';
-import { type Database, uniqueViolationConstraint, withTenantContext } from '@pilo/database';
+import {
+  type Database,
+  uniqueViolationConstraint,
+  withTenantContext,
+  withoutApplication,
+} from '@pilo/database';
 import type {
   ProviderConfigurationRepository,
   ProviderConfigurationUsage,
@@ -20,7 +25,7 @@ export class PostgresProviderConfigurationRepository implements ProviderConfigur
       .select()
       .from(billingProviderConfigurations)
       .where(eq(billingProviderConfigurations.active, true));
-    return row ? ProviderConfiguration.restore(row) : null;
+    return row ? ProviderConfiguration.restore(withoutApplication(row)) : null;
   }
 
   async findById(id: string): Promise<ProviderConfiguration | null> {
@@ -28,7 +33,7 @@ export class PostgresProviderConfigurationRepository implements ProviderConfigur
       .select()
       .from(billingProviderConfigurations)
       .where(eq(billingProviderConfigurations.id, id));
-    return row ? ProviderConfiguration.restore(row) : null;
+    return row ? ProviderConfiguration.restore(withoutApplication(row)) : null;
   }
 
   async findByKey(key: string): Promise<ProviderConfiguration | null> {
@@ -36,7 +41,7 @@ export class PostgresProviderConfigurationRepository implements ProviderConfigur
       .select()
       .from(billingProviderConfigurations)
       .where(eq(billingProviderConfigurations.key, key));
-    return row ? ProviderConfiguration.restore(row) : null;
+    return row ? ProviderConfiguration.restore(withoutApplication(row)) : null;
   }
 
   async activate(configuration: ProviderConfiguration, now: Date): Promise<'saved' | 'key_taken'> {
@@ -62,7 +67,7 @@ export class PostgresProviderConfigurationRepository implements ProviderConfigur
       .select()
       .from(billingProviderConfigurations)
       .orderBy(desc(billingProviderConfigurations.createdAt));
-    return rows.map((row) => ProviderConfiguration.restore(row));
+    return rows.map((row) => ProviderConfiguration.restore(withoutApplication(row)));
   }
 
   async save(configuration: ProviderConfiguration): Promise<void> {

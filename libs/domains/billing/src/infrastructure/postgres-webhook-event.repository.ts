@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { desc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { WebhookEventRepository } from '../application/billing.types.js';
@@ -22,7 +23,7 @@ export class PostgresWebhookEventRepository implements WebhookEventRepository {
       .select()
       .from(billingWebhookEvents)
       .where(eq(billingWebhookEvents.id, id));
-    return row ? WebhookEvent.restore(row) : null;
+    return row ? WebhookEvent.restore(withoutApplication(row)) : null;
   }
 
   async save(event: WebhookEvent): Promise<void> {
@@ -39,6 +40,6 @@ export class PostgresWebhookEventRepository implements WebhookEventRepository {
       )
       .orderBy(desc(billingWebhookEvents.receivedAt))
       .limit(filter.limit);
-    return rows.map((row) => WebhookEvent.restore(row));
+    return rows.map((row) => WebhookEvent.restore(withoutApplication(row)));
   }
 }

@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { UsageSettingsRepository } from '../application/usage.types.js';
@@ -16,7 +17,7 @@ export class PostgresUsageSettingsRepository implements UsageSettingsRepository 
     if (!row) {
       return UsageSettings.initial();
     }
-    const { id: _id, ...state } = row;
+    const { id: _id, ...state } = withoutApplication(row);
     return UsageSettings.restore(state);
   }
 

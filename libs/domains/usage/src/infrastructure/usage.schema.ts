@@ -52,8 +52,16 @@ const tenantPolicy = (name: string, column: { name: string }) =>
     using: sql`${sql.identifier(column.name)} = ${currentOrganization}`,
   });
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 export const usageMeters = pgTable('usage_meters', {
   key: text('key').primaryKey(),
+  applicationId: applicationId(),
   unit: text('unit').notNull(),
   description: text('description'),
   active: boolean('active').notNull(),
@@ -63,6 +71,7 @@ export const usageMeters = pgTable('usage_meters', {
 
 export const usageSources = pgTable('usage_sources', {
   key: text('key').primaryKey(),
+  applicationId: applicationId(),
   displayName: text('display_name').notNull(),
   active: boolean('active').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
@@ -75,6 +84,7 @@ export const usageSourceCredentials = pgTable(
   'usage_source_credentials',
   {
     apiKeyId: text('api_key_id').primaryKey(),
+    applicationId: applicationId(),
     sourceKey: text('source_key')
       .notNull()
       .references(() => usageSources.key),
@@ -85,6 +95,7 @@ export const usageSourceCredentials = pgTable(
 
 export const usagePricingVersions = pgTable('usage_pricing_versions', {
   number: integer('number').primaryKey(),
+  applicationId: applicationId(),
   rules: jsonb('rules').$type<RatingRule[]>().notNull(),
   publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
 });
@@ -93,6 +104,7 @@ export const usageSettings = pgTable(
   'usage_settings',
   {
     id: smallint('id').primaryKey().default(USAGE_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     unitName: text('unit_name').notNull(),
     // Defaults keep the rows written before reservations existed valid.
     reservationPolicy: text('reservation_policy')
@@ -120,6 +132,7 @@ export const usageEvents = pgTable(
   'usage_events',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     // Organization id; no foreign key across domains.
     organizationId: text('organization_id').notNull(),
     source: text('source').notNull(),
@@ -145,6 +158,7 @@ export const usageDailyAggregates = pgTable(
   'usage_daily_aggregates',
   {
     organizationId: text('organization_id').notNull(),
+    applicationId: applicationId(),
     day: date('day', { mode: 'string' }).notNull(),
     meter: text('meter').notNull(),
     projectKey: text('project_key').notNull().default(NO_PROJECT),
@@ -169,6 +183,7 @@ export const usageAccounts = pgTable(
   'usage_accounts',
   {
     organizationId: text('organization_id').primaryKey(),
+    applicationId: applicationId(),
     debtMicro: micro('debt_micro').notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
@@ -179,6 +194,7 @@ export const creditGrants = pgTable(
   'credit_grants',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     origin: text('origin').notNull(),
     allocationId: text('allocation_id'),
@@ -201,6 +217,7 @@ export const creditReservations = pgTable(
   'credit_reservations',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     sourceKey: text('source_key').notNull(),
     idempotencyKey: text('idempotency_key').notNull(),
@@ -225,6 +242,7 @@ export const creditLedger = pgTable(
   'credit_ledger',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     organizationId: text('organization_id').notNull(),
     kind: text('kind').notNull(),
     amountMicro: micro('amount_micro').notNull(),

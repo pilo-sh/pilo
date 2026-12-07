@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { BillingSettingsRepository } from '../application/billing.types.js';
@@ -16,7 +17,7 @@ export class PostgresBillingSettingsRepository implements BillingSettingsReposit
     if (!row) {
       return BillingSettings.initial();
     }
-    const { id: _id, onGraceExpired: _unused, ...state } = row;
+    const { id: _id, onGraceExpired: _unused, ...state } = withoutApplication(row);
     return BillingSettings.restore(state);
   }
 
