@@ -25,6 +25,13 @@ describe('application isolation', () => {
     url.pathname = `/${NAME}`;
     await runMigrations({ url: url.toString(), poolMax: 1 });
     owner = new Pool({ connectionString: url.toString(), max: 1 });
+    // Dropping the database with (force) at the end may still find a connection of this pool
+    // closing: the server then terminates it (57P01), which is expected and nothing else is.
+    owner.on('error', (error: Error & { code?: string }) => {
+      if (error.code !== '57P01') {
+        throw error;
+      }
+    });
     await owner.query(`
       do $$ begin
         if not exists (select from pg_roles where rolname = '${APP_ROLE}') then
