@@ -1,8 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { consoleBasename } from '@/app/routes';
+import { ROUTES } from '@/app/routes.constants';
 import { ApiError, api, get, setApplication, setCsrfToken } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
-import { ME_API, PASSWORD_API, SESSION_API, SETUP_API } from '@/lib/api.constants';
-import { ME_QUERY_KEY, SESSION_QUERY_KEY, SETUP_QUERY_KEY } from './session.constants';
+import {
+  ME_API,
+  PASSWORD_API,
+  SESSION_API,
+  SESSION_EXCHANGE_API,
+  SETUP_API,
+} from '@/lib/api.constants';
+import {
+  ME_QUERY_KEY,
+  SESSION_QUERY_KEY,
+  SETUP_QUERY_KEY,
+  SIGN_IN_TOKEN_PARAM,
+} from './session.constants';
 import type { AdminApplication, AdminMe, ConsoleSession, SetupInput } from './session.types';
 
 // The console's session (ADR-015 § 4): the cookie is HttpOnly, so the console only knows whom it
@@ -11,6 +24,16 @@ import type { AdminApplication, AdminMe, ConsoleSession, SetupInput } from './se
 // The application the console is open on, chosen from the address before the pages mount; every
 // admin call then names it. Its role is read again from GET /v1/admin/me whenever that is.
 let entered: AdminApplication | undefined;
+
+// Drops every read but the session's when the person changes. The session's query stays so that
+// whoever watches it (the console's root) hears the new answer: clearing it would leave them on the
+// old one.
+function forgetOtherQueries(): void {
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0],
+  });
+  queryClient.getMutationCache().clear();
+}
 
 function remember(session: ConsoleSession | null): ConsoleSession | null {
   setCsrfToken(session?.csrfToken);
@@ -22,7 +45,44 @@ function remember(session: ConsoleSession | null): ConsoleSession | null {
   return session;
 }
 
+// A one-time sign-in token taken from the address, waiting to be exchanged, and whether the last
+// one failed (unknown, used, expired or limited: the sign-in page says only that the link expired).
+let signInToken: string | undefined;
+let signInLinkFailed = false;
+
+// Takes a one-time sign-in token (#325) out of the address before anything else runs, so it stays
+// neither in the history nor in a log. The session's first load exchanges it.
+export function takeSignInToken(): void {
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get(SIGN_IN_TOKEN_PARAM);
+  if (token === null) return;
+  url.searchParams.delete(SIGN_IN_TOKEN_PARAM);
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  signInToken = token || undefined;
+  signInLinkFailed = !token;
+}
+
+export function signInLinkExpired(): boolean {
+  return signInLinkFailed;
+}
+
+async function exchangeSignInToken(): Promise<ConsoleSession | undefined> {
+  const token = signInToken;
+  signInToken = undefined;
+  if (!token) return undefined;
+  try {
+    const session = await api<ConsoleSession>('POST', SESSION_EXCHANGE_API, { token });
+    remember(session);
+    return session;
+  } catch {
+    signInLinkFailed = true;
+    return undefined;
+  }
+}
+
 async function loadSession(): Promise<ConsoleSession | null> {
+  const exchanged = await exchangeSignInToken();
+  if (exchanged) return exchanged;
   try {
     return remember(await get<ConsoleSession>(SESSION_API));
   } catch (error) {
@@ -93,7 +153,8 @@ export function useSignIn() {
     mutationFn: (input: { email: string; password: string }) =>
       api<ConsoleSession>('POST', SESSION_API, input),
     onSuccess: (session) => {
-      queryClient.clear();
+      signInLinkFailed = false;
+      forgetOtherQueries();
       remember(session);
     },
   });
@@ -103,7 +164,7 @@ export function useCompleteSetup() {
   return useMutation({
     mutationFn: (input: SetupInput) => api<ConsoleSession>('POST', SETUP_API, input),
     onSuccess: (session) => {
-      queryClient.clear();
+      forgetOtherQueries();
       remember(session);
     },
   });
@@ -117,17 +178,20 @@ export function useChangePassword() {
   });
 }
 
+// Signing out leaves the application's address for the console's sign-in page, outside any
+// application, so the next sign-in starts afresh.
 export async function signOut(): Promise<void> {
   try {
     await api('DELETE', SESSION_API);
   } finally {
-    queryClient.clear();
+    window.history.replaceState(null, '', `${consoleBasename()}${ROUTES.signIn}`);
+    forgetOtherQueries();
     remember(null);
   }
 }
 
 // A 401 on any call: the session ended elsewhere.
 export function sessionEnded(): void {
-  queryClient.clear();
+  forgetOtherQueries();
   remember(null);
 }

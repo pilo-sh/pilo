@@ -11,7 +11,7 @@ import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
-import { useSession, useSignIn } from '@/session/session';
+import { signInLinkExpired, useSession, useSignIn } from '@/session/session';
 import { AuthLayout } from './AuthLayout';
 import { useCountdown } from './useCountdown';
 
@@ -62,6 +62,13 @@ export function SignInPage() {
   return (
     <AuthLayout title={t('signIn.title')} lead={t('signIn.lead')} footer={t('signIn.lost')}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {!error && signInLinkExpired() && (
+          <Alert>
+            <CircleAlert aria-hidden="true" />
+            <AlertTitle>{t('signIn.linkExpired.title')}</AlertTitle>
+            <AlertDescription>{t('signIn.linkExpired.hint')}</AlertDescription>
+          </Alert>
+        )}
         {error && (!(error instanceof ApiError && error.code === 'RATE_LIMITED') || limited) && (
           <Alert variant="destructive">
             <CircleAlert aria-hidden="true" />
