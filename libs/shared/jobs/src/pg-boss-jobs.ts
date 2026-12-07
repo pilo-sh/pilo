@@ -1,8 +1,14 @@
 import { Logger } from '@nestjs/common';
 import { PgBoss } from 'pg-boss';
+import { DEFAULT_APPLICATION_ID, runInApplication, scopedApplicationId } from '@pilo/database';
 import { safeErrorMessage, safeError } from '@pilo/redaction';
 import { JobFailedError } from './jobs.errors.js';
-import { JOBS_APPLICATION_NAME, JOBS_LOGGER_CONTEXT, JOBS_SCHEMA } from './jobs.constants.js';
+import {
+  JOB_APPLICATION_KEY,
+  JOBS_APPLICATION_NAME,
+  JOBS_LOGGER_CONTEXT,
+  JOBS_SCHEMA,
+} from './jobs.constants.js';
 import type {
   EnqueueOptions,
   JobDefinition,
@@ -129,10 +135,16 @@ export class PgBossJobQueue implements JobQueue, JobRunner {
   ): Promise<string | null> {
     await this.start();
     await this.queues.ensure(definition);
-    const id = await this.boss.send(definition.name, data, {
-      startAfter: options.startAfter,
-      singletonKey: options.singletonKey,
-    });
+    // A job runs for the application it was enqueued for (#324). The default application is
+    // not written: a job without one runs for it, as jobs queued before applications existed.
+    const applicationId = scopedApplicationId();
+    const id = await this.boss.send(
+      definition.name,
+      applicationId === undefined || applicationId === DEFAULT_APPLICATION_ID
+        ? data
+        : { ...data, [JOB_APPLICATION_KEY]: applicationId },
+      { startAfter: options.startAfter, singletonKey: options.singletonKey },
+    );
     // pg-boss returns null only when a singleton job is already queued.
     if (id === null && options.singletonKey === undefined) {
       throw new Error(`Job "${definition.name}" was not enqueued`);
@@ -153,8 +165,14 @@ export class PgBossJobQueue implements JobQueue, JobRunner {
       if (!job) {
         return;
       }
+      // Jobs enqueued before applications existed, or outside any, run for the default one.
+      const { [JOB_APPLICATION_KEY]: applicationId, ...data } = job.data as TData &
+        Record<typeof JOB_APPLICATION_KEY, unknown>;
       try {
-        await handler(job.data, { jobId: job.id, retryCount: job.retryCount });
+        await runInApplication(
+          typeof applicationId === 'string' ? applicationId : DEFAULT_APPLICATION_ID,
+          () => handler(data as TData, { jobId: job.id, retryCount: job.retryCount }),
+        );
       } catch (error) {
         throw new JobFailedError(safeErrorMessage(error, { trusted: definition.trustedErrors }));
       }

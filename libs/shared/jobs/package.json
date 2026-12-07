@@ -17,6 +17,7 @@
   "dependencies": {
     "@nestjs/common": "^12.3.2",
     "@pilo/config": "workspace:^",
+    "@pilo/database": "workspace:^",
     "@pilo/redaction": "workspace:^",
     "pg-boss": "^12.36.0",
     "reflect-metadata": "^0.2.2",

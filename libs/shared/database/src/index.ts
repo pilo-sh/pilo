@@ -1,4 +1,5 @@
 export { applications } from './applications.schema.js';
+export { runInApplication, scopedApplicationId } from './application-scope.js';
 export { withoutApplication } from './applications.js';
 export {
   DATABASE,

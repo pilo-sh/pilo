@@ -2,7 +2,8 @@ import { sql } from 'drizzle-orm';
 import { Logger } from '@nestjs/common';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { safeError } from '@pilo/redaction';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
+import { scopedApplicationId } from './application-scope.js';
 import type { DatabaseConfig } from '@pilo/config';
 import {
   CROSS_TENANT_ON,
@@ -13,11 +14,54 @@ import {
   TENANT_SETTINGS,
 } from './database.constants.js';
 import type {
+  ConnectCallback,
   Database,
   DatabaseConnection,
   DatabaseTransaction,
   TenantContext,
 } from './database.types.js';
+
+// Sets the application of the current scope on every connection it hands out, before any query
+// runs on it, including the queries the pool runs itself (`pool.query`). The setting is the
+// session's, so it holds for each query and transaction of that use; a connection that already
+// holds the right application is handed out as is. Without a scope it is emptied: a connection
+// never keeps the application of its previous user (#324).
+class ApplicationScopedPool extends Pool {
+  private readonly applied = new WeakMap<PoolClient, string>();
+
+  override connect(): Promise<PoolClient>;
+  override connect(callback: ConnectCallback): void;
+  override connect(callback?: ConnectCallback): Promise<PoolClient> | void {
+    // Read now: the scope is the caller's, not the one the pool resolves the connection in.
+    const applicationId = scopedApplicationId() ?? '';
+    const scoped = super.connect().then((client) => this.scope(client, applicationId));
+    if (!callback) {
+      return scoped;
+    }
+    scoped.then(
+      (client) => callback(undefined, client, (release) => client.release(release as Error)),
+      (error: unknown) => callback(error as Error, undefined, () => undefined),
+    );
+  }
+
+  private async scope(client: PoolClient, applicationId: string): Promise<PoolClient> {
+    if (this.applied.get(client) === applicationId) {
+      return client;
+    }
+    try {
+      await client.query('select set_config($1, $2, false)', [
+        TENANT_SETTINGS.applicationId,
+        applicationId,
+      ]);
+    } catch (error) {
+      this.applied.delete(client);
+      client.release(error as Error);
+      throw error;
+    }
+    this.applied.set(client, applicationId);
+    return client;
+  }
+}
 
 // `connectionTimeoutMs` bounds the wait for a pooled connection: a request still waiting then is
 // removed from the pool's queue and fails (no bound by default).
@@ -25,7 +69,7 @@ export function createDatabaseConnection(
   config: DatabaseConfig,
   options: { connectionTimeoutMs?: number } = {},
 ): DatabaseConnection {
-  const pool = new Pool({
+  const pool = new ApplicationScopedPool({
     connectionString: config.url,
     max: config.poolMax,
     ...(options.connectionTimeoutMs
