@@ -1,7 +1,7 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
-import { ChevronRight, Layers, Plus } from 'lucide-react';
+import { Layers, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -129,14 +129,6 @@ export function ProductsPage({ creating = false }: { creating?: boolean }) {
       header: t('products.updated'),
       className: 'hidden lg:table-cell whitespace-nowrap tabular-nums text-foreground-secondary',
       cell: (product) => formatDate(locale, product.updatedAt ?? product.createdAt),
-    },
-    {
-      id: 'open',
-      header: null,
-      className: 'w-8 text-right',
-      cell: () => (
-        <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
-      ),
     },
   ];
 
