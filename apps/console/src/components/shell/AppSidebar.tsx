@@ -11,6 +11,7 @@ import { MAIN_NAV, SETTINGS_NAV } from '@/app/nav.constants';
 import { ROUTES } from '@/app/routes.constants';
 import { useI18n } from '@/i18n/i18n';
 import { AccountMenu } from './AccountMenu';
+import { ApplicationSwitcher } from './ApplicationSwitcher';
 import { NavLinkItem, NavSubItem } from './NavLinkItem';
 import { SearchPalette } from './SearchPalette';
 import { PiloMark } from '@/components/brand/PiloLogo';
@@ -36,6 +37,7 @@ export function AppSidebar() {
           </Link>
           <SearchPalette />
         </div>
+        <ApplicationSwitcher />
       </SidebarHeader>
 
       <SidebarContent className="px-3 pt-3.5">

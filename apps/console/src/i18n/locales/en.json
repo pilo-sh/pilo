@@ -1,5 +1,11 @@
 {
   "shell": {
+    "applications": {
+      "label": "Applications",
+      "switch": "Switch application · {name}",
+      "none": "No application",
+      "noneLead": "This account does not administer any application yet. An owner can add you to one."
+    },
     "signOut": "Sign out",
     "account": "Account menu of {name}",
     "theme": {
