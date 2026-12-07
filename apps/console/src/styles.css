@@ -128,6 +128,16 @@
 }
 
 @layer base {
+  /* The scrollbar's room is kept on every page: a page no longer moves sideways by its width when
+     the next one is long enough to scroll. The track is transparent (shadcnstack's base), so a
+     short page shows nothing there. `scrollbar-gutter` alone is ignored with a styled scrollbar. */
+  html {
+    overflow-y: scroll;
+  }
+  /* The scrollbar stays while a sheet or a dialog locks the page: no room to make up for it. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
