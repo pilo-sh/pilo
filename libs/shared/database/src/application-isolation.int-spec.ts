@@ -117,8 +117,19 @@ describe('application isolation', () => {
     }
   });
 
-  it("shows an application its own rows only, the default application's when none is set", async () => {
-    expect(await ids(undefined, 'api_keys')).toEqual(['key_default']);
+  it('shows an application its own rows only, and nothing outside any application', async () => {
+    // Fails closed (#324): no application set, no row, even of the default application.
+    expect(await ids(undefined, 'api_keys')).toEqual([]);
+    expect(
+      await ids(undefined, 'organizations', `select set_config('app.cross_tenant', 'on', true)`),
+    ).toEqual([]);
+    await asApplication(undefined, async (query) => {
+      await expect(
+        query(
+          `insert into api_keys (id, name, prefix, hash, scopes, created_at) values ('key_none', 'k', 'sk_', 'hn', '{}', now())`,
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
     expect(await ids(DEFAULT_APPLICATION_ID, 'api_keys')).toEqual(['key_default']);
     expect(await ids(OTHER, 'api_keys')).toEqual(['key_other']);
     expect(await ids('app_60000000000000000000000000', 'api_keys')).toEqual([]);
@@ -126,7 +137,9 @@ describe('application isolation', () => {
 
   it('keeps an admin read across organizations inside its application', async () => {
     const crossTenant = `select set_config('app.cross_tenant', 'on', true)`;
-    expect(await ids(undefined, 'organizations', crossTenant)).toEqual(['org_default']);
+    expect(await ids(DEFAULT_APPLICATION_ID, 'organizations', crossTenant)).toEqual([
+      'org_default',
+    ]);
     expect(await ids(OTHER, 'organizations', crossTenant)).toEqual(['org_other']);
     // An organization's own context does not reach it from another application either.
     expect(
@@ -140,7 +153,7 @@ describe('application isolation', () => {
 
   it('gives each application its own single row of settings', async () => {
     const save = `insert into contact_settings (notification_recipients, updated_at) values ('{}', now())`;
-    await asApplication(undefined, async (query) => {
+    await asApplication(DEFAULT_APPLICATION_ID, async (query) => {
       await query(save);
       await query(`select set_config('app.application_id', '${OTHER}', true)`);
       await query(save);
@@ -153,7 +166,7 @@ describe('application isolation', () => {
 
   it('keys what an application names within it only', async () => {
     const topic = `insert into contact_topics (code, created_at) values ('sales', now())`;
-    await asApplication(undefined, async (query) => {
+    await asApplication(DEFAULT_APPLICATION_ID, async (query) => {
       await query(topic);
       await query(`select set_config('app.application_id', '${OTHER}', true)`);
       await query(topic);
@@ -184,7 +197,7 @@ describe('application isolation', () => {
   });
 
   it('finds the API key presented, whatever its application, and that one only', async () => {
-    await asApplication(undefined, async (query) => {
+    await asApplication(DEFAULT_APPLICATION_ID, async (query) => {
       const visible = async () =>
         (await query('select id, application_id from api_keys order by id')).rows;
       expect(await visible()).toEqual([
@@ -205,7 +218,7 @@ describe('application isolation', () => {
   });
 
   it('keeps what an application chooses unique within it only', async () => {
-    await asApplication(undefined, async (query) => {
+    await asApplication(DEFAULT_APPLICATION_ID, async (query) => {
       await query(signUp('usr_1'));
       // The same address in another application: another person.
       await query(`select set_config('app.application_id', '${OTHER}', true)`);

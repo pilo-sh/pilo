@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo/database';
+import { DATABASE, type Database, forEachApplication } from '@pilo/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, JOB_RUNNER, type JobQueue, type JobRunner } from '@pilo/jobs';
 import { safeErrorMessage } from '@pilo/redaction';
@@ -77,6 +77,7 @@ export class WebhooksWorkerModule implements OnApplicationBootstrap, OnApplicati
     @Inject(JOB_RUNNER) private readonly runner: JobRunner,
     @Inject(RunWebhookTick) private readonly tick: RunWebhookTick,
     @Inject(DeliverWebhook) private readonly deliver: DeliverWebhook,
+    @Inject(DATABASE) private readonly db: Database,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -95,8 +96,17 @@ export class WebhooksWorkerModule implements OnApplicationBootstrap, OnApplicati
     if (this.running) {
       return;
     }
-    this.running = this.tick
-      .execute()
+    // Each application's deliveries, in its scope (#324).
+    this.running = forEachApplication(this.db, () => this.tick.execute())
+      .then((failed) => {
+        for (const { applicationId, error } of failed) {
+          this.logger.error({
+            message: 'Webhook tick failed for an application',
+            applicationId,
+            error: safeErrorMessage(error),
+          });
+        }
+      })
       .catch((error: unknown) => {
         this.logger.error({ message: 'Webhook tick failed', error: safeErrorMessage(error) });
       })

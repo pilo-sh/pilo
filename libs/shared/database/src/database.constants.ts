@@ -35,3 +35,6 @@ export const CROSS_TENANT_ON = 'on';
 
 // The application the current request or job acts for (application-scope.ts, #324).
 export const APPLICATION_SCOPE = new AsyncLocalStorage<string>();
+
+// The setting of a connection the pool hands out outside any application: none.
+export const UNSCOPED = '';

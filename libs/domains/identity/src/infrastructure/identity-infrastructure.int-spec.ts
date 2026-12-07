@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo/database';
+import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { AttemptCounter } from '../domain/attempt-counter.js';
@@ -11,7 +11,13 @@ import { PostgresIdentitySettingsRepository } from './postgres-identity-settings
 const now = new Date('2026-10-01T10:00:00.000Z');
 
 describe('identity repositories', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const accounts = new PostgresAccountRepository(db);
   const counters = new PostgresAttemptCounterRepository(db);
   const settings = new PostgresIdentitySettingsRepository(db);

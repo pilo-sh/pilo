@@ -13,4 +13,8 @@ export const JOBS_TABLE = 'pgboss.job';
 
 // Tables holding rows seeded by migrations, with the condition selecting the rows tests add.
 // Tests changing seeded rows restore them.
-export const SEEDED_TABLES: Record<string, string> = { roles: 'key is null' };
+export const SEEDED_TABLES: Record<string, string> = {
+  roles: 'key is null',
+  // The default application, created by its migration: worker sweeps run for each application.
+  applications: "id <> 'app_00000000000000000000000000'",
+};

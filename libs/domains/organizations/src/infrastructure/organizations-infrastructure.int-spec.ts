@@ -1,4 +1,8 @@
-import { createDatabaseConnection, withTenantContext } from '@pilo/database';
+import {
+  createDatabaseConnection,
+  withTenantContext,
+  DEFAULT_APPLICATION_ID,
+} from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -60,7 +64,13 @@ function minutesLater(minutes: number): Date {
 }
 
 describe('organizations persistence', () => {
-  const admin = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const admin = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const restrictedPool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
   restrictedPool.on('connect', (client) => {
     void client.query(`set role ${APP_ROLE}`);

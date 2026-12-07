@@ -17,7 +17,13 @@ const key = () =>
   });
 
 describe('PostgresApiKeyRepository', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const repository = new PostgresApiKeyRepository(db);
 
   beforeEach(() => truncateAllTables(pool));

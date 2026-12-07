@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo/database';
+import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebhookDelivery } from '../domain/webhook-delivery.js';
@@ -34,7 +34,13 @@ function fanOutAll(event: { id: string }, targets: WebhookEndpoint[]) {
 }
 
 describe('PostgresWebhookEndpointRepository', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const endpoints = new PostgresWebhookEndpointRepository(db);
 
   beforeEach(() => truncateAllTables(pool));
@@ -70,7 +76,13 @@ describe('PostgresWebhookEndpointRepository', () => {
 });
 
 describe('PostgresWebhookSettingsRepository', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const settings = new PostgresWebhookSettingsRepository(db);
 
   beforeEach(() => truncateAllTables(pool));
@@ -91,7 +103,13 @@ describe('PostgresWebhookSettingsRepository', () => {
 });
 
 describe('PostgresWebhookDeliveryStore and PostgresWebhookOutbox', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 3 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 3 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const endpoints = new PostgresWebhookEndpointRepository(db);
   const store = new PostgresWebhookDeliveryStore(db);
   const outbox = new PostgresWebhookOutbox();
@@ -198,7 +216,13 @@ describe('PostgresWebhookDeliveryStore and PostgresWebhookOutbox', () => {
 });
 
 describe('PostgresWebhookDeliveryLog', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 3 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 3 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const endpoints = new PostgresWebhookEndpointRepository(db);
   const store = new PostgresWebhookDeliveryStore(db);
   const outbox = new PostgresWebhookOutbox();

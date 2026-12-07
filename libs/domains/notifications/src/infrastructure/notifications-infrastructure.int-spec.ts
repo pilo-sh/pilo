@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@pilo/database';
+import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import {
   clearReceivedEmails,
   receivedEmailText,
@@ -72,7 +72,13 @@ describe('NodemailerEmailTransport', () => {
 });
 
 describe('notifications repositories', () => {
-  const { pool, db } = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
   const settings = new PostgresEmailSettingsRepository(db);
   const templates = new PostgresEmailTemplateRepository(db);
 

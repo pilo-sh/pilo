@@ -6,7 +6,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo/database';
+import { DATABASE, type Database, forEachApplication } from '@pilo/database';
 import { safeErrorMessage } from '@pilo/redaction';
 import { CommerceEngine } from './application/commerce-engine.js';
 import {
@@ -102,7 +102,10 @@ export class CatalogWorkerModule implements OnApplicationBootstrap, OnApplicatio
   private timer: NodeJS.Timeout | undefined;
   private running: Promise<void> | undefined;
 
-  constructor(@Inject(RenewDueSubscriptions) private readonly sweep: RenewDueSubscriptions) {}
+  constructor(
+    @Inject(RenewDueSubscriptions) private readonly sweep: RenewDueSubscriptions,
+    @Inject(DATABASE) private readonly db: Database,
+  ) {}
 
   onApplicationBootstrap(): void {
     this.timer = setInterval(() => this.runSweep(), SUBSCRIPTION_SWEEP_INTERVAL_MS);
@@ -120,13 +123,23 @@ export class CatalogWorkerModule implements OnApplicationBootstrap, OnApplicatio
     if (this.running) {
       return;
     }
-    this.running = this.sweep
-      .execute()
-      .then(({ failed }) => {
-        for (const { organizationId, error } of failed) {
+    // Each application's subscriptions, in its scope (#324).
+    this.running = forEachApplication(this.db, async (applicationId) => {
+      const { failed } = await this.sweep.execute();
+      for (const { organizationId, error } of failed) {
+        this.logger.error({
+          message: 'Subscription sweep failed for an organization',
+          applicationId,
+          organizationId,
+          error: safeErrorMessage(error),
+        });
+      }
+    })
+      .then((failed) => {
+        for (const { applicationId, error } of failed) {
           this.logger.error({
-            message: 'Subscription sweep failed for an organization',
-            organizationId,
+            message: 'Subscription sweep failed for an application',
+            applicationId,
             error: safeErrorMessage(error),
           });
         }

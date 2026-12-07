@@ -1,6 +1,6 @@
 export { applications } from './applications.schema.js';
 export { runInApplication, scopedApplicationId } from './application-scope.js';
-export { withoutApplication } from './applications.js';
+export { forEachApplication, withoutApplication } from './applications.js';
 export {
   DATABASE,
   DATABASE_POOL,
@@ -20,6 +20,7 @@ export {
   withTenantContext,
 } from './database.js';
 export type {
+  ApplicationFailure,
   Database,
   DatabaseConnection,
   DatabaseExecutor,
