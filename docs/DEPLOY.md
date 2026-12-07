@@ -266,7 +266,7 @@ That role reaches no table: the functions run as their owner (`SECURITY DEFINER`
 
 | Function | Does | Raises |
 |---|---|---|
-| `create_application(slug, name)` → id | an application, with its own copy of the built-in roles | `23505` slug taken, `22023` invalid input |
+| `create_application(slug, name)` → id | an application, with its own copy of the built-in roles. The slug names it in the console's address, so the console's own words (`settings`, `sign-in`, `products`…) are refused | `23505` slug taken, `22023` invalid or reserved slug |
 | `create_admin(application_id, external_id, email, name, role)` → admin id | makes the person the operator knows as `external_id` an admin of the application, without a password; creates them the first time, refreshes their email and name otherwise | `P0002` unknown application, `23505` already an admin there or email taken, `22023` |
 | `set_admin_role(application_id, external_id, role)` | their role there (`owner`, `admin`, `read-only`) | `P0002` not an admin there, `23514` the application's last owner |
 | `remove_admin(application_id, external_id)` | takes them out of the application; a person left without any application is removed, with their sessions | `P0002`, `23514` |
