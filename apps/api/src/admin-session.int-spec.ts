@@ -39,7 +39,8 @@ const sessionOf = (response: request.Response) => ({
   csrfToken: response.body.csrfToken as string,
 });
 
-const issueSetupToken = () => app.get(IssueSetupToken).execute();
+const issueSetupToken = async (configured?: string) =>
+  (await app.get(IssueSetupToken).execute(configured))?.token ?? null;
 const signIn = (email: string, password: string) =>
   http().post('/v1/admin/session').set(onConsole()).send({ email, password });
 const auditEvents = async (event: string) =>
@@ -82,6 +83,11 @@ describe('console sessions (ADR-015 § 4)', () => {
     expect(token).toEqual(expect.any(String));
     // Another replica's token works as well.
     expect(await issueSetupToken()).not.toBe(token);
+    // A token the operator set in SETUP_TOKEN is accepted too (#318), recorded once whatever the
+    // replicas.
+    const configured = 'a configured setup token of the operator, 32+';
+    await issueSetupToken(configured);
+    await issueSetupToken(configured);
 
     const refused = await http()
       .post('/v1/admin/setup')
@@ -96,10 +102,11 @@ describe('console sessions (ADR-015 § 4)', () => {
       .expect(400);
     expect(tooShort.body.code).toBe('INVALID_REQUEST');
 
+    // The configured token creates the owner; every token stops working then.
     const created = await http()
       .post('/v1/admin/setup')
       .set(onConsole())
-      .send({ ...OWNER, token })
+      .send({ ...OWNER, token: configured })
       .expect(201);
     expect(created.body).toMatchObject({
       admin: { id: expect.stringMatching(/^adm_/), email: 'owner@example.test', role: 'owner' },

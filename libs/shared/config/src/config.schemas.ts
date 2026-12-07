@@ -7,6 +7,8 @@ import {
   NODE_ENVS,
   ADMIN_SECRET_MIN_LENGTH,
   AUTH_SECRET_MIN_LENGTH,
+  SETUP_TOKEN_MAX_LENGTH,
+  SETUP_TOKEN_MIN_LENGTH,
   DEFAULT_JOBS_POOL_MAX,
   ENCRYPTION_KEY_LENGTH,
   INSTANCE_ID_PATTERN,
@@ -73,4 +75,7 @@ export const apiEnvSchema = processEnvSchema.extend({
   // Where the console sends a visitor without a session, instead of its own sign-in page: the
   // cloud operator's sign-in (#327). Unset: the console's sign-in page.
   CONSOLE_SIGN_IN_URL: z.url({ protocol: /^https$/ }).optional(),
+  // A setup token the operator chooses, accepted at first run next to the one written to the logs
+  // (#318): for platforms whose logs are hard to read. Never logged.
+  SETUP_TOKEN: z.string().min(SETUP_TOKEN_MIN_LENGTH).max(SETUP_TOKEN_MAX_LENGTH).optional(),
 });

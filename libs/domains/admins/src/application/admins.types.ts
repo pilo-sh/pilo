@@ -74,6 +74,12 @@ export interface ExchangeSignInTokenInput {
   clientIp: string;
 }
 
+// The token written to the logs, and whether the configured one is accepted too (#318).
+export interface IssuedSetupToken {
+  token: string;
+  configuredAccepted: boolean;
+}
+
 export interface SignInInput {
   email: string;
   password: string;

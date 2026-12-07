@@ -6,6 +6,9 @@ export const DEFAULT_DATABASE_POOL_MAX = 10;
 export const MAX_DATABASE_POOL_SIZE = 100;
 export const ADMIN_SECRET_MIN_LENGTH = 32;
 export const AUTH_SECRET_MIN_LENGTH = 32;
+// A configured setup token is a secret: long enough not to be guessed (#318).
+export const SETUP_TOKEN_MIN_LENGTH = 32;
+export const SETUP_TOKEN_MAX_LENGTH = 256;
 export const ENCRYPTION_KEY_LENGTH = 32;
 export const DEFAULT_JOBS_POOL_MAX = 2;
 

@@ -42,6 +42,13 @@ describe('loadApiConfig', () => {
     }
   });
 
+  it('reads a configured setup token of 32 characters or more (#318)', () => {
+    expect(loadApiConfig(validEnv).setupToken).toBeUndefined();
+    const token = 'a'.repeat(32);
+    expect(loadApiConfig({ ...validEnv, SETUP_TOKEN: token }).setupToken).toBe(token);
+    expect(() => loadApiConfig({ ...validEnv, SETUP_TOKEN: 'short' })).toThrow(/SETUP_TOKEN/);
+  });
+
   it('reads the console host as a host name alone', () => {
     expect(loadApiConfig({ ...validEnv, CONSOLE_HOST: 'admin.example.com' }).consoleHost).toBe(
       'admin.example.com',

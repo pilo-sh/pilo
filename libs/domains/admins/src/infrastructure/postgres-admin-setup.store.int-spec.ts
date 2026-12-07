@@ -45,6 +45,13 @@ describe('first run setup store', () => {
     expect(await count('admin_setup_tokens')).toBe(0);
   });
 
+  it('records a token issued by several replicas once (#318)', async () => {
+    await expect(setup.issueToken('configured', now)).resolves.toBe(true);
+    await expect(setup.issueToken('configured', now)).resolves.toBe(true);
+    expect(await count('admin_setup_tokens')).toBe(1);
+    await expect(setup.createOwner('configured', owner('adm_a'))).resolves.toBe(true);
+  });
+
   it('creates nothing with a token it never issued', async () => {
     await setup.issueToken('token-a', now);
     await expect(setup.createOwner('forged', owner('adm_a'))).resolves.toBe(false);
