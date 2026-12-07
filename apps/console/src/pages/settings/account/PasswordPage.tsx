@@ -89,11 +89,11 @@ export function PasswordPage() {
           </CardContent>
           <CardFooter className="flex-col items-stretch gap-3 border-t border-border sm:flex-row sm:items-center sm:justify-between">
             {saved ? (
-              <span role="status" className="text-[13px] text-foreground-secondary">
+              <span role="status" className="text-sm text-foreground-secondary">
                 {t('password.done')}
               </span>
             ) : (
-              <span className="flex items-start gap-2 text-[13px] text-foreground-secondary">
+              <span className="flex items-start gap-2 text-sm text-foreground-secondary">
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   <span className="font-medium text-foreground">{t('password.noteTitle')}.</span>{' '}

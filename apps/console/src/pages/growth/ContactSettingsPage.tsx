@@ -115,7 +115,7 @@ function NotifyCard({ stored }: { stored: ContactSettings }) {
         {!emails.length && !can && (
           <p className="text-sm text-foreground-secondary">{t('contact.notify.none')}</p>
         )}
-        <p id="contact-recipients-hint" className="text-[13px] text-foreground-secondary">
+        <p id="contact-recipients-hint" className="text-sm text-foreground-secondary">
           {t('contact.notify.hint')}
         </p>
       </div>

@@ -326,7 +326,7 @@ function RequestSheet({
                 ) : (
                   invite.error && <ErrorAlert error={invite.error} />
                 )}
-                <p className="text-[13px] text-pretty text-foreground-secondary">
+                <p className="text-sm text-pretty text-foreground-secondary">
                   {t(
                     request.status === 'invited'
                       ? 'earlyAccess.requests.sheet.resendLead'

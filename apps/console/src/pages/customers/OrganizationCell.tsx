@@ -28,7 +28,7 @@ export function OrganizationCell({
         >
           {organizationTitle(t, organization)}
         </Link>
-        <span className="truncate text-[13px] text-foreground-secondary">
+        <span className="truncate text-sm text-foreground-secondary">
           {organizationSubtitle(t, organization)}
         </span>
       </div>

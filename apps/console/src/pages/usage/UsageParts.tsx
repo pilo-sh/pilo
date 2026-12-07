@@ -34,7 +34,7 @@ export function NameCell({
       </span>
       <div className="flex min-w-0 flex-col items-start gap-0.5">
         <span className="font-medium break-words">{name}</span>
-        <span className="min-w-0 text-[13px] break-words text-foreground-secondary">{meta}</span>
+        <span className="min-w-0 text-sm break-words text-foreground-secondary">{meta}</span>
       </div>
     </div>
   );

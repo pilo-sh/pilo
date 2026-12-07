@@ -20,7 +20,7 @@ export function SalesListFooter({
   const { t, locale } = useI18n();
   return (
     <div className="flex min-h-8 flex-wrap items-center justify-between gap-3 px-1">
-      <p className="text-[13px] text-foreground-secondary tabular-nums">
+      <p className="text-sm text-foreground-secondary tabular-nums">
         {t('sales.shown', shown, { count: formatNumber(locale, shown) })} · {note}
       </p>
       <LoadMore hasMore={hasMore} loading={loading} onLoad={onLoad} />

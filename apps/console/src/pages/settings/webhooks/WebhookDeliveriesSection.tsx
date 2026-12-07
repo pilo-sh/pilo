@@ -43,7 +43,7 @@ export function WebhookDeliveriesSection({ endpoint }: { endpoint: WebhookEndpoi
     {
       id: 'event',
       header: t('webhooks.deliveries.columns.event'),
-      cell: (one) => <span className="font-mono text-[13px]">{one.eventType}</span>,
+      cell: (one) => <span className="font-mono text-xs">{one.eventType}</span>,
     },
     {
       id: 'status',

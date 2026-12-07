@@ -228,12 +228,12 @@ function OrganizationFacts({ id }: { id: string }) {
             index === 3 && 'border-t @min-[46rem]:border-t-0',
           )}
         >
-          <dt className="text-[13px] font-medium text-foreground-secondary">{fact.label}</dt>
+          <dt className="text-sm font-medium text-foreground-secondary">{fact.label}</dt>
           <dd className="truncate text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums">
             {fact.value || <Skeleton className="my-1 h-5 w-24" />}
           </dd>
           {fact.caption !== undefined ? (
-            <dd className="truncate text-[13px] text-foreground-secondary" title={fact.caption}>
+            <dd className="truncate text-sm text-foreground-secondary" title={fact.caption}>
               {fact.caption}
             </dd>
           ) : (
@@ -280,7 +280,7 @@ function OrganizationDetails({ id }: { id: string }) {
     {
       id: 'id',
       label: t('customers.organization.details.id'),
-      value: <span className="font-mono text-[13px] break-all">{id}</span>,
+      value: <span className="font-mono text-xs break-all">{id}</span>,
       copy: id,
     },
   ];

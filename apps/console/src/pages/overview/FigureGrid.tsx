@@ -30,7 +30,7 @@ export function FigureGrid({ title, figures }: { title: string; figures: Figure[
                   to={routePath(figure.route)}
                   className="group flex h-full flex-col gap-1 px-4 py-3.5 transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                 >
-                  <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-foreground-secondary">
+                  <span className="flex items-center justify-between gap-2 text-sm font-medium text-foreground-secondary">
                     {label}
                     <ArrowUpRight
                       className="size-3.5 text-muted-foreground transition-colors group-hover:text-brand-text"
@@ -40,9 +40,7 @@ export function FigureGrid({ title, figures }: { title: string; figures: Figure[
                   <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
                     {formatNumber(locale, figure.value)}
                   </span>
-                  {caption && (
-                    <span className="text-[13px] text-foreground-secondary">{caption}</span>
-                  )}
+                  {caption && <span className="text-sm text-foreground-secondary">{caption}</span>}
                 </Link>
               </li>
             );

@@ -43,7 +43,7 @@ export function SalesStatusTiles<Status extends string>({
           >
             <span
               className={cn(
-                'flex items-center gap-2 text-[13px] font-medium whitespace-nowrap',
+                'flex items-center gap-2 text-sm font-medium whitespace-nowrap',
                 selected ? 'text-brand-text' : 'text-foreground-secondary',
               )}
             >
@@ -62,7 +62,7 @@ export function SalesStatusTiles<Status extends string>({
                 {formatNumber(locale, tile.count)}
               </span>
             )}
-            <span className="min-h-5 text-[13px] whitespace-nowrap text-foreground-secondary">
+            <span className="min-h-5 text-xs leading-5 whitespace-nowrap text-foreground-secondary">
               {tile.caption}
             </span>
           </button>

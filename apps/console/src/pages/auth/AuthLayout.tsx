@@ -38,7 +38,7 @@ export function AuthLayout({
             <p className="text-[14.5px] text-pretty text-muted-foreground">{lead}</p>
           </div>
           {children}
-          {footer && <p className="text-[13px] text-pretty text-muted-foreground">{footer}</p>}
+          {footer && <p className="text-sm text-pretty text-muted-foreground">{footer}</p>}
         </section>
         <p className="font-mono text-[11px] text-muted-foreground">
           {t('auth.instance', { host: window.location.host })}

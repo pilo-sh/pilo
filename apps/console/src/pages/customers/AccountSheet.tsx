@@ -60,7 +60,7 @@ export function AccountSheet({
         {
           id: 'id',
           label: t('accounts.id'),
-          value: <span className="font-mono text-[13px] break-all">{account.id}</span>,
+          value: <span className="font-mono text-xs break-all">{account.id}</span>,
           copy: account.id,
         },
         {
@@ -118,7 +118,7 @@ export function AccountSheet({
                 <SheetTitle className="truncate text-lg leading-6">
                   {account.firstName || account.email}
                 </SheetTitle>
-                <SheetDescription className="truncate text-[13px] text-foreground-secondary">
+                <SheetDescription className="truncate text-sm text-foreground-secondary">
                   {account.firstName ? `${account.email} · ` : ''}
                   {account.lastSignedInAt
                     ? t('customers.accounts.lastActive', {
@@ -262,13 +262,13 @@ function AccountOrganizations({ account }: { account: CustomerAccount }) {
                   >
                     {title}
                   </Link>
-                  <span className="truncate text-[13px] text-foreground-secondary">
+                  <span className="truncate text-sm text-foreground-secondary">
                     {t(`customers.organizations.kind.${organization.kind}`)} ·{' '}
                     {membership.role.name}
                   </span>
                 </div>
                 <span
-                  className="shrink-0 text-[13px] text-foreground-secondary"
+                  className="shrink-0 text-sm text-foreground-secondary"
                   title={formatDateTime(locale, membership.joinedAt)}
                 >
                   {t('customers.accounts.organizations.joined', {

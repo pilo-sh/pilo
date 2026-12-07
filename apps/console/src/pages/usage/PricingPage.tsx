@@ -60,14 +60,14 @@ export function PricingPage() {
                       {t('pricing.version', { number: inForce.number })}
                     </Link>
                     <StatusBadge tone="success">{t('pricing.inForce')}</StatusBadge>
-                    <span className="text-[13px] font-normal text-foreground-secondary tabular-nums">
+                    <span className="text-sm font-normal text-foreground-secondary tabular-nums">
                       {t('pricing.since', { date: formatDateTime(locale, inForce.publishedAt) })}
                     </span>
                   </span>
                 }
               >
                 <RulesTable rules={inForce.rules} />
-                <p className="text-[13px] text-foreground-secondary">{t('pricing.foot')}</p>
+                <p className="text-sm text-foreground-secondary">{t('pricing.foot')}</p>
               </Section>
               {earlier.length > 0 && (
                 <Section title={t('pricing.earlier')}>

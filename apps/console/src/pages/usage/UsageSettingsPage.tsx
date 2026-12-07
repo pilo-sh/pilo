@@ -179,7 +179,7 @@ function PolicyCard({ stored }: { stored: UsageSettings }) {
           </Choicebox>
         ))}
       </ChoiceboxGroup>
-      <p className="text-[13px] text-foreground-secondary">{t('usageSettings.policy.after')}</p>
+      <p className="text-sm text-foreground-secondary">{t('usageSettings.policy.after')}</p>
     </SettingsCard>
   );
 }
@@ -280,9 +280,7 @@ function ReservationsCard({ stored }: { stored: UsageSettings }) {
         {durationRow('defaultTtl', defaultTtl, setDefaultTtl)}
         {durationRow('maxTtl', maxTtl, setMaxTtl)}
       </div>
-      <p className="text-[13px] text-foreground-secondary">
-        {t('usageSettings.reservations.hint')}
-      </p>
+      <p className="text-sm text-foreground-secondary">{t('usageSettings.reservations.hint')}</p>
     </SettingsCard>
   );
 }

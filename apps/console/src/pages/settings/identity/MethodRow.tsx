@@ -42,7 +42,7 @@ export function MethodRow({
         <span className="text-sm font-medium text-foreground">{name}</span>
         <span
           className={cn(
-            'line-clamp-2 text-[13px] text-foreground-secondary sm:line-clamp-1',
+            'line-clamp-2 text-sm text-foreground-secondary sm:line-clamp-1',
             mono && 'font-mono text-xs break-all',
           )}
         >

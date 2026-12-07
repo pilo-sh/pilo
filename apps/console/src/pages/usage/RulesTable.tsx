@@ -51,7 +51,7 @@ export function Conditions({ dimensions }: { dimensions: Record<string, string> 
   const entries = sortedDimensions(dimensions);
   if (!entries.length) {
     return (
-      <span className="text-[13px] whitespace-nowrap text-foreground-secondary">
+      <span className="text-sm whitespace-nowrap text-foreground-secondary">
         {t('pricing.anyEvent')}
       </span>
     );

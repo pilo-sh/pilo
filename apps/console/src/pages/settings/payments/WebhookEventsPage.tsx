@@ -124,7 +124,7 @@ export function WebhookEventsPage() {
           }}
         />
       )}
-      <p className="-mt-3 text-[13px] text-foreground-secondary">{t('payments.webhooks.note')}</p>
+      <p className="-mt-3 text-sm text-foreground-secondary">{t('payments.webhooks.note')}</p>
     </PaymentsLayout>
   );
 }

@@ -94,7 +94,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
       cell: (group) => {
         if (group.selection === 'MULTIPLE') {
           return (
-            <span className="text-[13px] text-foreground-secondary">{t('groups.singleOnly')}</span>
+            <span className="text-sm text-foreground-secondary">{t('groups.singleOnly')}</span>
           );
         }
         const chosen = defaultProductOf(products.data ?? [], group);
@@ -102,7 +102,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
         return (
           <div className="flex flex-col">
             <span>{chosen.productName}</span>
-            <span className="text-[13px] text-foreground-secondary tabular-nums">
+            <span className="text-sm text-foreground-secondary tabular-nums">
               {format.price(chosen.price)}
             </span>
           </div>
@@ -177,7 +177,7 @@ export function GroupsPage({ sheet }: { sheet?: ListSheet }) {
             }}
           />
           {Boolean(groups.data?.length) && (
-            <p className="text-[13px] text-foreground-secondary">{t('groups.foot')}</p>
+            <p className="text-sm text-foreground-secondary">{t('groups.foot')}</p>
           )}
         </>
       )}

@@ -58,7 +58,7 @@ export function WebhookSecretDialog({
               {endpoint.url}
             </p>
             <div className="flex items-center gap-2 rounded-control border border-border bg-muted py-1.5 pr-1.5 pl-3">
-              <code className="min-w-0 flex-1 font-mono text-[13px] break-all text-foreground select-all">
+              <code className="min-w-0 flex-1 font-mono text-xs break-all text-foreground select-all">
                 {endpoint.secret}
               </code>
               <CopyButton

@@ -34,7 +34,7 @@ export function OrganizationKindsCard({
               </span>
               <span
                 id={`organization-kind-${kind}-hint`}
-                className="text-[13px] text-foreground-secondary"
+                className="text-sm text-foreground-secondary"
               >
                 {t(`organizations.kinds.${kind}.lead`)}
               </span>

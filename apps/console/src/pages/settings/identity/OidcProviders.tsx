@@ -61,7 +61,7 @@ export function OidcProviders({
         <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium">{t('identity.oidc.empty')}</span>
-            <span className="text-[13px] text-foreground-secondary">
+            <span className="text-sm text-foreground-secondary">
               {t('identity.oidc.emptyLead')}
             </span>
           </div>

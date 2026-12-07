@@ -95,13 +95,13 @@ function DeliveryView({
     {
       id: 'event',
       label: t('webhooks.delivery.eventId'),
-      value: <span className="font-mono text-[13px]">{delivery.eventId}</span>,
+      value: <span className="font-mono text-xs">{delivery.eventId}</span>,
       copy: delivery.eventId,
     },
     {
       id: 'delivery',
       label: t('webhooks.delivery.deliveryId'),
-      value: <span className="font-mono text-[13px]">{delivery.id}</span>,
+      value: <span className="font-mono text-xs">{delivery.id}</span>,
       copy: delivery.id,
     },
     {
@@ -127,7 +127,7 @@ function DeliveryView({
             {t(`webhooks.deliveries.status.${delivery.status}`)}
           </StatusBadge>
         </div>
-        <SheetDescription className="text-[13px] text-foreground-secondary">
+        <SheetDescription className="text-sm text-foreground-secondary">
           {delivery.attempts === 0 && delivery.attemptLog.length > 0
             ? t('webhooks.delivery.leadResent')
             : delivery.attempts === 0 && delivery.status === 'FAILED'
@@ -172,7 +172,7 @@ function DeliveryView({
           ) : (
             <ol className="flex flex-col divide-y divide-border">
               {attempts.map((attempt, index) => (
-                <li key={attempt.id} className="flex items-center gap-3 py-2.5 text-[13px]">
+                <li key={attempt.id} className="flex items-center gap-3 py-2.5 text-sm">
                   <span className="w-6 shrink-0 text-foreground-secondary tabular-nums">
                     #{attempts.length - index}
                   </span>

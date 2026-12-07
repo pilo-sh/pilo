@@ -83,9 +83,7 @@ export function AccountsPage() {
               {account.firstName || account.email}
             </span>
             {account.firstName && (
-              <span className="truncate text-[13px] text-foreground-secondary">
-                {account.email}
-              </span>
+              <span className="truncate text-sm text-foreground-secondary">{account.email}</span>
             )}
           </span>
         </button>

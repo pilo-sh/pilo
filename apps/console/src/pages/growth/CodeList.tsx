@@ -66,7 +66,7 @@ export function CodeList({
                   {row.code}
                 </code>
               </span>
-              <span className="hidden shrink-0 text-[13px] text-foreground-secondary tabular-nums sm:inline">
+              <span className="hidden shrink-0 text-sm text-foreground-secondary tabular-nums sm:inline">
                 {t('growthLists.addedOn', { date: formatDate(locale, row.createdAt) })}
               </span>
               {can && (
@@ -89,7 +89,7 @@ export function CodeList({
         </ul>
       )}
       {can && list.data && <AddCode id={id} text={text} add={add} />}
-      <p className="text-[13px] text-foreground-secondary">{text.hint}</p>
+      <p className="text-sm text-foreground-secondary">{text.hint}</p>
       <ConfirmDialog
         open={removing !== undefined}
         onOpenChange={(value) => !value && setRemoving(undefined)}

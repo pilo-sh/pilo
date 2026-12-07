@@ -49,7 +49,7 @@ export function AttentionCard({ items }: { items: AttentionItem[] }) {
                 <p className="text-sm font-medium">
                   {t(`attention.${item.id}.title`, item.count ?? 1, { count: shownCount(item) })}
                 </p>
-                <p className="text-[13px] text-pretty text-foreground-secondary">
+                <p className="text-sm text-pretty text-foreground-secondary">
                   {t(`attention.${item.id}.description`)}
                 </p>
               </div>

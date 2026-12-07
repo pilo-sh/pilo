@@ -278,7 +278,7 @@ function CommerceContent({
     {
       id: 'key',
       header: t('customers.commerce.entitlement'),
-      cell: (row) => <span className="font-mono text-[13px]">{row.key}</span>,
+      cell: (row) => <span className="font-mono text-xs">{row.key}</span>,
     },
     {
       id: 'value',
@@ -292,7 +292,7 @@ function CommerceContent({
     {
       id: 'unit',
       header: t('organizationCommerce.columns.unit'),
-      cell: (one) => <span className="font-mono text-[13px]">{one.unit}</span>,
+      cell: (one) => <span className="font-mono text-xs">{one.unit}</span>,
     },
     {
       id: 'why',
@@ -431,7 +431,7 @@ function CommerceContent({
 function ResultCount({ count }: { count: number }) {
   const { t } = useI18n();
   return (
-    <p className="text-[13px] text-foreground-secondary tabular-nums">
+    <p className="text-sm text-foreground-secondary tabular-nums">
       {t('customers.commerce.results', count)}
     </p>
   );
@@ -448,7 +448,7 @@ function BilledBy({ provider, hint }: { provider: string | null; hint?: string }
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="focus-ring inline-flex items-center gap-1.5 rounded-md text-[13px] whitespace-nowrap text-foreground-secondary"
+          className="focus-ring inline-flex items-center gap-1.5 rounded-md text-sm whitespace-nowrap text-foreground-secondary"
         >
           {provider ? (
             <BrandMark id={provider} name={`${name} · ${tip}`} size="sm" />

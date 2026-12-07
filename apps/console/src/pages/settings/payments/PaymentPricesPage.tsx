@@ -191,7 +191,7 @@ export function PaymentPricesPage() {
             }}
           />
           {connected && (
-            <p className="-mt-3 text-[13px] text-foreground-secondary">
+            <p className="-mt-3 text-sm text-foreground-secondary">
               {t('payments.prices.note', { provider: name })}
             </p>
           )}

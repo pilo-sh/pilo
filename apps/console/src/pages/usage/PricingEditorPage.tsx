@@ -281,7 +281,7 @@ function PricingEditor({
       </Section>
 
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
-        <div className="flex min-w-60 flex-1 flex-col gap-1 text-[13px]">
+        <div className="flex min-w-60 flex-1 flex-col gap-1 text-sm">
           <p className="text-foreground-secondary" role="status">
             {current
               ? t('pricingEditor.changes', changes.length, { current: current.number })
@@ -343,7 +343,7 @@ function ChangeList({ changes }: { changes: readonly PricingChange[] }) {
   };
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border px-3 py-2.5">
-      <p className="text-[13px] text-foreground-secondary">
+      <p className="text-sm text-foreground-secondary">
         {t('pricingPublish.changes', changes.length)}
       </p>
       <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto text-sm">

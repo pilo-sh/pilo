@@ -31,7 +31,7 @@ export function WebhookSettingsSection() {
               <p id="webhook-private-label" className="text-sm font-medium">
                 {t('webhooks.settings.privateAddresses')}
               </p>
-              <p id="webhook-private-hint" className="text-[13px] text-foreground-secondary">
+              <p id="webhook-private-hint" className="text-sm text-foreground-secondary">
                 {t('webhooks.settings.privateAddressesHint')}
               </p>
             </div>

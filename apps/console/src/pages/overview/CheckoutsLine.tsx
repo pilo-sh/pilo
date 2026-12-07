@@ -32,7 +32,7 @@ export function CheckoutsLine({
 
   const plain = (id: string, values: readonly string[]) => (
     <div key={id} className="flex min-w-0 flex-col gap-1">
-      <dt className="text-[13px] font-medium text-foreground-secondary">
+      <dt className="text-sm font-medium text-foreground-secondary">
         {t(`analytics.checkouts.${id}`)}
       </dt>
       {values.map((value, index) => (
@@ -69,7 +69,7 @@ export function CheckoutsLine({
         {plain('paid', [formatNumber(locale, checkoutsPaid.current)])}
         {conversion && (
           <div className="flex min-w-0 flex-col gap-1">
-            <dt className="text-[13px] font-medium text-foreground-secondary">
+            <dt className="text-sm font-medium text-foreground-secondary">
               {t('analytics.checkouts.conversion')}
             </dt>
             <dd>

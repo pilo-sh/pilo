@@ -15,7 +15,7 @@ export function HealthLine({ health, checked }: { health: InstanceHealth; checke
   return (
     <section
       aria-labelledby="health-title"
-      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm"
     >
       <h2 id="health-title" className="sr-only">
         {t('status.title')}

@@ -21,7 +21,7 @@ export function TrialsLine({
   const title = t('analytics.trials.title');
   const plain = (id: string, value: number) => (
     <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-[13px] font-medium text-foreground-secondary">
+      <dt className="text-sm font-medium text-foreground-secondary">
         {t(`analytics.trials.${id}`)}
       </dt>
       <dd className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
@@ -53,7 +53,7 @@ export function TrialsLine({
         {plain('converted', analytics.trialConversions.current)}
         {conversion && (
           <div className="flex min-w-0 flex-col gap-1">
-            <dt className="text-[13px] font-medium text-foreground-secondary">
+            <dt className="text-sm font-medium text-foreground-secondary">
               {t('analytics.trials.conversion')}
             </dt>
             <dd>

@@ -72,7 +72,7 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
     {
       id: 'meter',
       header: t('organizationCredits.included.meter'),
-      cell: (row) => <span className="font-mono text-[13px]">{row.meter}</span>,
+      cell: (row) => <span className="font-mono text-xs">{row.meter}</span>,
     },
     {
       id: 'period',
@@ -115,7 +115,7 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
                 index > 0 && 'sm:border-l sm:border-border sm:pl-5',
               )}
             >
-              <dt className="text-[13px] font-medium text-foreground-secondary">
+              <dt className="text-sm font-medium text-foreground-secondary">
                 {t(`organizationCredits.${figure.id}.title`)}
               </dt>
               <dd
@@ -126,7 +126,7 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
               >
                 {formatCredits(locale, figure.value)}
               </dd>
-              <dd className="text-[13px] text-foreground-secondary">
+              <dd className="text-sm text-foreground-secondary">
                 {t(`organizationCredits.${figure.id}.lead`, { unit: credits.unitName })}
               </dd>
             </div>
@@ -157,7 +157,7 @@ function CreditsContent({ credits }: { credits: OrganizationCredits }) {
               max={credits.allowance > 0 ? credits.allowance : 1}
               aria-labelledby={periodId}
             />
-            <p className="text-[13px] text-foreground-secondary">
+            <p className="text-sm text-foreground-secondary">
               {t('organizationCredits.periodLead')}
             </p>
           </div>

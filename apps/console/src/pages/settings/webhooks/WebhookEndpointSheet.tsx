@@ -161,7 +161,7 @@ export function WebhookEndpointSheet({
           }}
           placeholder="https://api.example.com/webhooks"
           maxLength={WEBHOOK_URL_MAX_LENGTH}
-          className="font-mono text-[13px]"
+          className="font-mono text-xs"
           autoComplete="off"
           spellCheck={false}
           autoFocus
@@ -198,9 +198,7 @@ export function WebhookEndpointSheet({
             {t('webhooks.sheet.selected', form.eventTypes.length)}
           </span>
         </legend>
-        <p className="-mt-1 text-[13px] text-foreground-secondary">
-          {t('webhooks.sheet.eventsHint')}
-        </p>
+        <p className="-mt-1 text-sm text-foreground-secondary">{t('webhooks.sheet.eventsHint')}</p>
         {eventTypes.isPending ? (
           <Skeleton className="h-48 w-full" />
         ) : eventTypes.isError ? (

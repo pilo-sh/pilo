@@ -75,7 +75,7 @@ function OrganizationList() {
         <h1 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
           {t('customerOrganizations.title')}
         </h1>
-        <p className="text-[13px] text-foreground-secondary">{t('customers.organizations.lead')}</p>
+        <p className="text-sm text-foreground-secondary">{t('customers.organizations.lead')}</p>
       </div>
       <div className="flex flex-col gap-2 px-2">
         <SearchField

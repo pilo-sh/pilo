@@ -102,7 +102,7 @@ function DiscountView({
     {
       id: 'id',
       label: t('discounts.details.id'),
-      value: <span className="font-mono text-[13px]">{discount.id}</span>,
+      value: <span className="font-mono text-xs">{discount.id}</span>,
       copy: discount.id,
     },
     { id: 'value', label: t('discounts.details.value'), value: labels.value(discount) },
@@ -147,7 +147,7 @@ function DiscountView({
       header: t('discounts.codes.columns.code'),
       cell: (one) => (
         <span className="flex items-center gap-1">
-          <span className="font-mono text-[13px] font-medium">{one.code}</span>
+          <span className="font-mono text-xs font-medium">{one.code}</span>
           <CopyButton
             value={one.code}
             label={t('patterns.copy')}
