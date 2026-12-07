@@ -15,6 +15,8 @@ describe('application isolation', () => {
   // container's user is a superuser, which always bypasses row level security).
   const APP_ROLE = 'pilo_application_isolation_test';
   const OTHER = 'app_50000000000000000000000000';
+  // Tables whose rows a presented secret opens across applications (#324).
+  const PRESENTED_ACROSS_APPLICATIONS = new Set(['api_keys']);
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   let owner: Pool;
 
@@ -107,8 +109,11 @@ describe('application isolation', () => {
     for (const row of rows) {
       expect(row, row.table).toMatchObject({ enabled: true, forced: true });
       expect(row.policy, row.table).toBe(`${row.table}_application`);
-      // Next to other policies, it must narrow them (restrictive), never widen them.
-      expect(row.permissive, row.table).toBe(row.others === 0);
+      // Next to other policies, it must narrow them (restrictive), never widen them. The one
+      // exception: a presented API key opens its own row, of any application, for reading only.
+      expect(row.permissive, row.table).toBe(
+        row.others === 0 || PRESENTED_ACROSS_APPLICATIONS.has(row.table),
+      );
     }
   });
 
@@ -175,6 +180,27 @@ describe('application isolation', () => {
           `insert into organization_memberships (id, organization_id, account_id, role_id, created_at, updated_at) values ('mem_2', 'org_other', 'acc_p', 'rol_builtin_admin', now(), now())`,
         ),
       ).rejects.toMatchObject({ code: '23503' });
+    });
+  });
+
+  it('finds the API key presented, whatever its application, and that one only', async () => {
+    await asApplication(undefined, async (query) => {
+      const visible = async () =>
+        (await query('select id, application_id from api_keys order by id')).rows;
+      expect(await visible()).toEqual([
+        { id: 'key_default', application_id: DEFAULT_APPLICATION_ID },
+      ]);
+      // The hash of key_other's secret, presented: that key opens, of its own application.
+      await query(`select set_config('app.token_hash', 'ho', true)`);
+      expect(await visible()).toEqual([
+        { id: 'key_default', application_id: DEFAULT_APPLICATION_ID },
+        { id: 'key_other', application_id: OTHER },
+      ]);
+      // Read only: the presented key of another application is not changed from here.
+      const { rows } = await query(
+        `update api_keys set name = 'changed' where id = 'key_other' returning id`,
+      );
+      expect(rows).toEqual([]);
     });
   });
 

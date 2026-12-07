@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, lt, or } from 'drizzle-orm';
-import type { Database } from '@pilo/database';
-import type { ApiKeyRepository } from '../application/api-keys.types.js';
+import { type Database, runInApplication, withTenantContext } from '@pilo/database';
+import type { ApiKeyRepository, PresentedApiKey } from '../application/api-keys.types.js';
 import { ApiKey } from '../domain/api-key.js';
 import { apiKeys } from './api-keys.schema.js';
 import type { ApiKeyRow } from './api-keys.types.js';
@@ -22,9 +22,12 @@ export class PostgresApiKeyRepository implements ApiKeyRepository {
     return row ? toDomain(row) : null;
   }
 
-  async findByHash(hash: string): Promise<ApiKey | null> {
-    const [row] = await this.db.select().from(apiKeys).where(eq(apiKeys.hash, hash));
-    return row ? toDomain(row) : null;
+  // The presented hash opens its own row, whatever the application (api_keys_presented policy).
+  async findByHash(hash: string): Promise<PresentedApiKey | null> {
+    const [row] = await withTenantContext(this.db, { tokenHash: hash }, (tx) =>
+      tx.select().from(apiKeys).where(eq(apiKeys.hash, hash)),
+    );
+    return row ? { apiKey: toDomain(row), applicationId: row.applicationId } : null;
   }
 
   async list(): Promise<ApiKey[]> {
@@ -37,15 +40,22 @@ export class PostgresApiKeyRepository implements ApiKeyRepository {
     await this.db.update(apiKeys).set({ name, revokedAt }).where(eq(apiKeys.id, id));
   }
 
-  async touchLastUsed(id: string, now: Date, staleBefore: Date): Promise<void> {
-    await this.db
-      .update(apiKeys)
-      .set({ lastUsedAt: now })
-      .where(
-        and(
-          eq(apiKeys.id, id),
-          or(isNull(apiKeys.lastUsedAt), lt(apiKeys.lastUsedAt, staleBefore)),
+  async touchLastUsed(
+    id: string,
+    applicationId: string,
+    now: Date,
+    staleBefore: Date,
+  ): Promise<void> {
+    await runInApplication(applicationId, () =>
+      this.db
+        .update(apiKeys)
+        .set({ lastUsedAt: now })
+        .where(
+          and(
+            eq(apiKeys.id, id),
+            or(isNull(apiKeys.lastUsedAt), lt(apiKeys.lastUsedAt, staleBefore)),
+          ),
         ),
-      );
+    );
   }
 }
