@@ -45,6 +45,13 @@ function inList(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
 }
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 // Tenant-owned: visible within the organization's context, by id when a use case reads one
 // project before checking rights, to its project members, and to people holding one of its
 // invitations (to show its name).
@@ -52,6 +59,7 @@ export const projects = pgTable(
   'projects',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     // Organization id; no foreign key across domains.
     organizationId: text('organization_id').notNull(),
     name: text('name').notNull(),
@@ -83,6 +91,7 @@ export const projectMembers = pgTable(
   'project_members',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     projectId: text('project_id').notNull(),
     organizationId: text('organization_id').notNull(),
     accountId: text('account_id').notNull(),
@@ -111,6 +120,7 @@ export const projectPins = pgTable(
   'project_pins',
   {
     accountId: text('account_id').notNull(),
+    applicationId: applicationId(),
     projectId: text('project_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
@@ -135,6 +145,7 @@ export const projectSettings = pgTable(
   'project_settings',
   {
     id: smallint('id').primaryKey().default(PROJECT_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     defaultVisibility: text('default_visibility').notNull(),
     invitationUrlTemplate: text('invitation_url_template'),
     accessRequestUrlTemplate: text('access_request_url_template'),
@@ -155,6 +166,7 @@ export const projectInvitations = pgTable(
   'project_invitations',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     projectId: text('project_id').notNull(),
     organizationId: text('organization_id').notNull(),
     email: text('email').notNull(),
@@ -196,6 +208,7 @@ export const projectAccessRequests = pgTable(
   'project_access_requests',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     projectId: text('project_id').notNull(),
     organizationId: text('organization_id').notNull(),
     accountId: text('account_id').notNull(),

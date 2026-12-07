@@ -11,12 +11,20 @@ import {
 } from 'drizzle-orm/pg-core';
 import { EMAIL_SETTINGS_ROW_ID, NOTIFICATIONS_CONSTRAINTS } from './notifications.constants.js';
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 // The instance's outgoing email settings: a single row. The SMTP password is encrypted by the
 // application layer before it reaches this table.
 export const emailSettings = pgTable(
   'email_settings',
   {
     id: smallint('id').primaryKey().default(EMAIL_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     smtpHost: text('smtp_host').notNull(),
     smtpPort: integer('smtp_port').notNull(),
     smtpSecure: boolean('smtp_secure').notNull(),
@@ -40,6 +48,7 @@ export const emailTemplates = pgTable(
   'email_templates',
   {
     type: text('type').notNull(),
+    applicationId: applicationId(),
     locale: text('locale').notNull(),
     subject: text('subject').notNull(),
     text: text('text_body').notNull(),

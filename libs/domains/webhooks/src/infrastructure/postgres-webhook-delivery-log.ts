@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { and, asc, desc, eq, gte, lt, sql, type AnyColumn } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type {
@@ -45,7 +46,7 @@ export class PostgresWebhookDeliveryLog implements WebhookDeliveryLogStore {
     const page = rows.slice(0, criteria.limit);
     return {
       items: page.map((row) => ({
-        delivery: row.delivery,
+        delivery: withoutApplication(row.delivery),
         eventType: row.eventType,
         occurredAt: row.occurredAt,
         lastAttempt: row.attempted ? { httpStatus: row.httpStatus, error: row.error } : null,
@@ -76,7 +77,11 @@ export class PostgresWebhookDeliveryLog implements WebhookDeliveryLogStore {
       .from(webhookDeliveryAttempts)
       .where(eq(webhookDeliveryAttempts.deliveryId, deliveryId))
       .orderBy(asc(webhookDeliveryAttempts.attemptedAt), asc(webhookDeliveryAttempts.id));
-    return { ...row, attempts };
+    return {
+      ...row,
+      delivery: withoutApplication(row.delivery),
+      attempts: attempts.map(withoutApplication),
+    };
   }
 
   async resendFailed(endpointId: string, period: WebhookResendPeriod, now: Date): Promise<number> {

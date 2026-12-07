@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { EmailSettingsRepository } from '../application/notifications.types.js';
@@ -16,7 +17,7 @@ export class PostgresEmailSettingsRepository implements EmailSettingsRepository 
     if (!row) {
       return null;
     }
-    const { id: _id, ...state } = row;
+    const { id: _id, ...state } = withoutApplication(row);
     return EmailSettings.restore(state);
   }
 

@@ -44,10 +44,18 @@ const timestamps = {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 };
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 export const appCollections = pgTable(
   'app_collections',
   {
     key: text('key').primaryKey(),
+    applicationId: applicationId(),
     owner: text('owner').$type<OwnerKind>().notNull(),
     onePerOwner: boolean('one_per_owner').notNull(),
     policy: text('policy').$type<CollectionPolicy>().notNull(),
@@ -78,6 +86,7 @@ export const appRecords = pgTable(
   'app_records',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     collection: text('collection')
       .notNull()
       .references(() => appCollections.key),

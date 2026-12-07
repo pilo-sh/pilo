@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { asc, count, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { WebhookEndpointRepository } from '../application/webhooks.types.js';
@@ -12,12 +13,12 @@ export class PostgresWebhookEndpointRepository implements WebhookEndpointReposit
       .select()
       .from(webhookEndpoints)
       .orderBy(asc(webhookEndpoints.createdAt), asc(webhookEndpoints.id));
-    return rows.map((row) => WebhookEndpoint.restore(row));
+    return rows.map((row) => WebhookEndpoint.restore(withoutApplication(row)));
   }
 
   async find(id: string): Promise<WebhookEndpoint | null> {
     const [row] = await this.db.select().from(webhookEndpoints).where(eq(webhookEndpoints.id, id));
-    return row ? WebhookEndpoint.restore(row) : null;
+    return row ? WebhookEndpoint.restore(withoutApplication(row)) : null;
   }
 
   async count(): Promise<number> {

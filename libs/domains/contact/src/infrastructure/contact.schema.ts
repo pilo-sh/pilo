@@ -2,11 +2,19 @@ import { sql } from 'drizzle-orm';
 import { check, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 import { CONTACT_CONSTRAINTS, CONTACT_SETTINGS_ROW_ID } from './contact.constants.js';
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 // Private to the contact domain. Not tenant-owned (public landing visitors).
 export const contactMessages = pgTable(
   'contact_messages',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     // Optional on the contact form.
     name: text('name'),
     email: text('email').notNull(),
@@ -21,6 +29,7 @@ export const contactMessages = pgTable(
 // The instance's topic whitelist, managed through the admin API.
 export const contactTopics = pgTable('contact_topics', {
   code: text('code').primaryKey(),
+  applicationId: applicationId(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
@@ -29,6 +38,7 @@ export const contactSettings = pgTable(
   'contact_settings',
   {
     id: smallint('id').primaryKey().default(CONTACT_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     notificationRecipients: text('notification_recipients').array().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

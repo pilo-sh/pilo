@@ -1,3 +1,4 @@
+import { withoutApplication } from '@pilo/database';
 import { and, asc, eq, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type {
@@ -40,7 +41,7 @@ export class PostgresWebhookDeliveryStore implements WebhookDispatchStore, Webho
       }
       const endpoints = (
         await tx.select().from(webhookEndpoints).where(eq(webhookEndpoints.enabled, true))
-      ).map((row) => WebhookEndpoint.restore(row));
+      ).map((row) => WebhookEndpoint.restore(withoutApplication(row)));
       const deliveries = events.flatMap((event) =>
         fanOut(event, endpoints).map((delivery) => delivery.toState()),
       );
@@ -104,9 +105,9 @@ export class PostgresWebhookDeliveryStore implements WebhookDispatchStore, Webho
       .where(eq(webhookDeliveries.id, deliveryId));
     return row
       ? {
-          delivery: WebhookDelivery.restore(row.delivery),
+          delivery: WebhookDelivery.restore(withoutApplication(row.delivery)),
           event: row.event,
-          endpoint: WebhookEndpoint.restore(row.endpoint),
+          endpoint: WebhookEndpoint.restore(withoutApplication(row.endpoint)),
         }
       : null;
   }

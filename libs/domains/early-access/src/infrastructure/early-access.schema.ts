@@ -5,12 +5,20 @@ import {
   EARLY_ACCESS_SETTINGS_ROW_ID,
 } from './early-access.constants.js';
 
+// The application a row belongs to (#324): by default the transaction's, the default application
+// when none is set (current_application_id(), created by the shared migrations).
+const applicationId = () =>
+  text('application_id')
+    .notNull()
+    .default(sql`current_application_id()`);
+
 // Private to the early-access domain. Not tenant-owned: requests come from visitors without an
 // account or organization, so no organization_id / RLS policy applies.
 export const earlyAccessRequests = pgTable(
   'early_access_requests',
   {
     id: text('id').primaryKey(),
+    applicationId: applicationId(),
     email: text('email').notNull(),
     // Code of the profile whitelist at request time; kept if the profile is removed later.
     profile: text('profile'),
@@ -37,6 +45,7 @@ export const earlyAccessRequests = pgTable(
 // The instance's profile whitelist, managed through the admin API.
 export const earlyAccessProfiles = pgTable('early_access_profiles', {
   code: text('code').primaryKey(),
+  applicationId: applicationId(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
@@ -45,6 +54,7 @@ export const earlyAccessSettings = pgTable(
   'early_access_settings',
   {
     id: smallint('id').primaryKey().default(EARLY_ACCESS_SETTINGS_ROW_ID),
+    applicationId: applicationId(),
     referralUrlTemplate: text('referral_url_template'),
     signUpUrl: text('sign_up_url'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
