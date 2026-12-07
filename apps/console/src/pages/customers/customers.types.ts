@@ -379,3 +379,6 @@ export interface OrganizationProject {
 export interface AccountsLocationState {
   account?: CustomerAccount;
 }
+
+// The actions on an account and their state (useAccountActions), handed to its dialogs.
+export type AccountActions = ReturnType<typeof import('./useAccountActions').useAccountActions>;
