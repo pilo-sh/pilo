@@ -31,6 +31,9 @@ export class PostgresIdentitySettingsRepository implements IdentitySettingsRepos
     await this.db
       .insert(identitySettings)
       .values({ id: IDENTITY_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: identitySettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [identitySettings.applicationId, identitySettings.id],
+        set: values,
+      });
   }
 }

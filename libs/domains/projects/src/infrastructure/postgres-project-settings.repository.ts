@@ -31,6 +31,9 @@ export class PostgresProjectSettingsRepository implements ProjectSettingsReposit
     await this.db
       .insert(projectSettings)
       .values({ id: PROJECT_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: projectSettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [projectSettings.applicationId, projectSettings.id],
+        set: values,
+      });
   }
 }

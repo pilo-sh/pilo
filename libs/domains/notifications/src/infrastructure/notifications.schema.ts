@@ -29,7 +29,7 @@ const sameApplication = (column: AnyPgColumn) => sql`${column} = current_applica
 export const emailSettings = pgTable(
   'email_settings',
   {
-    id: smallint('id').primaryKey().default(EMAIL_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(EMAIL_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     smtpHost: text('smtp_host').notNull(),
     smtpPort: integer('smtp_port').notNull(),
@@ -42,6 +42,8 @@ export const emailSettings = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'email_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       NOTIFICATIONS_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(EMAIL_SETTINGS_ROW_ID))}`,

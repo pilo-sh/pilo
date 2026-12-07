@@ -34,6 +34,9 @@ export class PostgresOrganizationSettingsRepository implements OrganizationSetti
     await this.db
       .insert(organizationSettings)
       .values({ id: ORGANIZATION_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: organizationSettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [organizationSettings.applicationId, organizationSettings.id],
+        set: values,
+      });
   }
 }

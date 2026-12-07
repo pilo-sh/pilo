@@ -27,6 +27,9 @@ export class PostgresBillingSettingsRepository implements BillingSettingsReposit
     await this.db
       .insert(billingSettings)
       .values({ id: BILLING_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: billingSettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [billingSettings.applicationId, billingSettings.id],
+        set: values,
+      });
   }
 }

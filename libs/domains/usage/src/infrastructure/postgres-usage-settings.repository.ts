@@ -27,6 +27,6 @@ export class PostgresUsageSettingsRepository implements UsageSettingsRepository 
     await this.db
       .insert(usageSettings)
       .values({ id: USAGE_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: usageSettings.id, set: values });
+      .onConflictDoUpdate({ target: [usageSettings.applicationId, usageSettings.id], set: values });
   }
 }

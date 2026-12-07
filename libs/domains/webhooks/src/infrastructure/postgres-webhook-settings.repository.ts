@@ -27,6 +27,9 @@ export class PostgresWebhookSettingsRepository implements WebhookSettingsReposit
     await this.db
       .insert(webhookSettings)
       .values({ id: WEBHOOK_SETTINGS_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: webhookSettings.id, set: values });
+      .onConflictDoUpdate({
+        target: [webhookSettings.applicationId, webhookSettings.id],
+        set: values,
+      });
   }
 }

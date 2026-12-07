@@ -257,7 +257,7 @@ export const catalogProductTranslations = pgTable(
 export const catalogSettings = pgTable(
   'catalog_settings',
   {
-    id: smallint('id').primaryKey().default(CATALOG_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(CATALOG_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     primaryGroupId: text('primary_group_id'),
     defaultLocale: text('default_locale').notNull(),
@@ -267,6 +267,8 @@ export const catalogSettings = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'catalog_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       CATALOG_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(CATALOG_SETTINGS_ROW_ID))}`,

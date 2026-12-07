@@ -172,13 +172,15 @@ export const authenticationAttempts = pgTable(
 export const identitySettings = pgTable(
   'identity_settings',
   {
-    id: smallint('id').primaryKey().default(IDENTITY_SETTINGS_ROW_ID),
+    id: smallint('id').notNull().default(IDENTITY_SETTINGS_ROW_ID),
     applicationId: applicationId(),
     signUpAccess: text('sign_up_access').notNull(),
     passwordResetUrlTemplate: text('password_reset_url_template'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    // One row per application (#324).
+    primaryKey({ name: 'identity_settings_pk', columns: [table.applicationId, table.id] }),
     check(
       IDENTITY_CONSTRAINTS.singleSettingsRowCheck,
       sql`${table.id} = ${sql.raw(String(IDENTITY_SETTINGS_ROW_ID))}`,
