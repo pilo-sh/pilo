@@ -8,6 +8,7 @@ import { API_GLOBAL_PREFIX, UNVERSIONED_ROUTES } from './api.constants.js';
 import { AppModule } from './app.module.js';
 import type { AdminTrustPolicy } from './api.types.js';
 import { createOpenApiDocument } from './openapi.js';
+import { consoleAtRoot } from './console-root.js';
 import { requestIdMiddleware } from './request-id.js';
 
 export async function createApp(
@@ -28,9 +29,11 @@ export async function createApp(
   );
   app.disable('x-powered-by');
   app.setGlobalPrefix(API_GLOBAL_PREFIX, { exclude: UNVERSIONED_ROUTES });
-  // The only middleware outside Nest's routing: every route is a controller route, behind the
-  // instance guard (route-declarations spec).
+  // The only middlewares outside Nest's routing: every route is a controller route, behind the
+  // instance guard (route-declarations spec). The second only rewrites a console page request
+  // to the console's route.
   app.use(requestIdMiddleware);
+  app.use(consoleAtRoot(config.consoleHost));
   app.enableShutdownHooks();
 
   if (config.apiDocsEnabled) {

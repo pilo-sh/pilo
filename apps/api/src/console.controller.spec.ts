@@ -9,6 +9,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ConsoleController } from './console.controller.js';
 import { ConsoleFiles } from './console-files.js';
+import { consoleAtRoot } from './console-root.js';
 import { AuthenticationFailures } from './authentication-failures.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 
@@ -33,7 +34,7 @@ afterEach(async () => {
   app = undefined;
 });
 
-async function serve(files: ConsoleFiles): Promise<INestApplication> {
+async function serve(files: ConsoleFiles, consoleHost?: string): Promise<INestApplication> {
   const module = await Test.createTestingModule({
     controllers: [ConsoleController],
     providers: [
@@ -44,6 +45,7 @@ async function serve(files: ConsoleFiles): Promise<INestApplication> {
     ],
   }).compile();
   app = module.createNestApplication();
+  app.use(consoleAtRoot(consoleHost));
   await app.init();
   return app;
 }
@@ -110,5 +112,51 @@ describe('ConsoleController', () => {
     for (const path of ['/', '/console/', '/console/customers']) {
       expect((await request(server).get(path)).status, path).toBe(404);
     }
+  });
+
+  describe('at the root of CONSOLE_HOST (#323)', () => {
+    const host = 'admin.example.com';
+    const files = () => new ConsoleFiles(directory, host);
+
+    it('serves the console page at the root and for its client-side routes', async () => {
+      const server = (await serve(files(), host)).getHttpServer();
+      for (const path of ['/', '/customers/org_1', '/setup', '/customers?page=2']) {
+        const response = await request(server).get(path).set('Host', host);
+        expect(response.status, path).toBe(200);
+        expect(response.text, path).toBe(PAGE);
+        expect(response.headers['x-frame-options'], path).toBe('DENY');
+      }
+    });
+
+    it('keeps the console under /console, and its assets there', async () => {
+      const server = (await serve(files(), host)).getHttpServer();
+      expect((await request(server).get('/console/customers').set('Host', host)).text).toBe(PAGE);
+      const asset = await request(server).get('/console/assets/entry.abc123.js').set('Host', host);
+      expect(asset.status).toBe(200);
+      expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    });
+
+    it("never takes the API's own paths, nor a request that is not a page", async () => {
+      const server = (await serve(files(), host)).getHttpServer();
+      for (const path of ['/v1/organizations', '/health/live', '/openapi.json', '/docs']) {
+        const response = await request(server).get(path).set('Host', host);
+        expect(response.status, path).toBe(404);
+        expect(response.text, path).not.toBe(PAGE);
+      }
+      expect((await request(server).post('/customers').set('Host', host)).status).toBe(404);
+    });
+
+    it('changes nothing off the console host, or without CONSOLE_HOST', async () => {
+      const onHost = (await serve(files(), host)).getHttpServer();
+      expect((await request(onHost).get('/customers').set('Host', 'api.example.com')).status).toBe(
+        404,
+      );
+      await app?.close();
+      const anyHost = (await serve(new ConsoleFiles(directory, undefined))).getHttpServer();
+      const root = await request(anyHost).get('/');
+      expect(root.status).toBe(302);
+      expect(root.headers.location).toBe('/console/');
+      expect((await request(anyHost).get('/customers')).status).toBe(404);
+    });
   });
 });
