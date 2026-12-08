@@ -14,6 +14,26 @@ describe('runMigrations', () => {
     await admin.end();
   });
 
+  // Like production, where the migration user is neither superuser nor BYPASSRLS (#373): the test
+  // container's own user is superuser, and some statements only fail without that.
+  it('migrates a database whose owner is not superuser', async () => {
+    await admin.query(
+      `create role migrations_owner login nosuperuser nobypassrls password 'migrations-owner'`,
+    );
+    try {
+      await admin.query('create database migrations_owned owner migrations_owner');
+      const owned = new URL(url);
+      owned.pathname = '/migrations_owned';
+      owned.username = 'migrations_owner';
+      owned.password = 'migrations-owner';
+      await runMigrations({ url: owned.toString(), poolMax: 1 });
+      await runMigrations({ url: owned.toString(), poolMax: 1 });
+    } finally {
+      await admin.query('drop database if exists migrations_owned with (force)');
+      await admin.query('drop role if exists migrations_owner');
+    }
+  });
+
   it('creates the schema on an empty database and can run again', async () => {
     await admin.query('create database migrations_test');
     await runMigrations({ url: url.toString(), poolMax: 1 });
