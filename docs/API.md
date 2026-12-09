@@ -108,6 +108,7 @@ An optional `details` object carries machine-readable context:
 
 - `remainingAttempts`: attempts left before a lockout;
 - `retryAfter`: seconds to wait (also in the `Retry-After` header) on `429`;
+- `organizations`: the organizations that block the deletion of an account (`[{ "id", "kind", "name" }]`) on `ACCOUNT_OWNS_ORGANIZATIONS` and `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS`;
 - `fields`: invalid inputs (`[{ "path": "email", "message": "…" }]`) on `INVALID_REQUEST`;
 - `reason`: the SMTP server's error code (`EAUTH`, `ECONNECTION`…) on `EMAIL_DELIVERY_FAILED`.
 - `fields`: the refused setting on `EMAIL_DESTINATION_REFUSED` (`smtpHost`, `smtpPort`) and `OAUTH_PROVIDER_URL_REFUSED` (`discoveryUrl`, `issuer`), both `422`: on an operated instance the server may not connect to a private or reserved address (`docs/SECURITY.md` → Outbound connections).
@@ -203,7 +204,7 @@ Runtime scopes by area (ADR-013 § 8): grant each key the least its caller needs
 ```text
 auth.flows                  email check, sign-up, sign-in, sign-out, password reset, OAuth
 forms.submit                early access requests, contact messages
-users.act                   session, profile, organizations, members, roles, invitations, access requests
+users.act                   session, profile, own password, email address and account deletion, organizations, members, roles, invitations, access requests
 organizations.read          organizations, members and pending invitations, read by the backend without a person
 projects.read / write       projects, their members, invitations and access requests
 catalog.read                the public catalog
@@ -244,6 +245,39 @@ The link's token proves the person reads that address. An id proves nothing, so 
 403 ACCESS_PENDING                       the person is on the waitlist and the instance does not enable invitationsGrantAccess
 409 INVITATION_NOT_PENDING               already accepted, declined, revoked or expired: details.status says which
 ```
+
+**The person's own account** (`users.act`, the person's session, #404). No account id is ever taken from the request: these routes act on the session's account only. The ones that check the current password or a code also require `X-Client-IP`.
+
+```text
+PUT    /v1/me/password              { currentPassword, newPassword }   204
+POST   /v1/me/email-change          { email, currentPassword }         202 { email, retryAfter }
+POST   /v1/me/email-change/code     no body                            202 { email, retryAfter }
+POST   /v1/me/email-change/verify   { code }                           200 the account
+DELETE /v1/me/email-change          no body                            204
+POST   /v1/me/deletion              { currentPassword }                204
+```
+
+- **Password.** The new password follows the rules of sign-up. The person's other sessions end, the session used stays valid, and the account's address receives the `password_changed` email.
+- **Email address.** A 6-digit code is emailed to the new address; until it is verified the account keeps its address (it signs in with it) and answers the new one in `pendingEmail`, a nullable field of the account wherever it is returned (`GET /v1/me`, the session, sign-in and the other answers that carry an account). Verifying changes `email`, keeps it verified, clears `pendingEmail`, ends the other sessions and emails the previous address (`email_changed`). One pending change per account: asking again replaces it, and the code sent before no longer works; cancelling succeeds as well when nothing is pending. The code is like the sign-up code: valid 10 minutes, single use, three attempts, one per minute and per account. The address must be free when asking and when verifying, as for a sign-up: an abandoned sign-up (never verified) is replaced, a verified account refuses the change.
+- **Deletion.** The same deletion as the admin's (`DELETE /v1/admin/accounts/{id}`), with the person as actor of the events: the PERSONAL organization is deleted (`organization.deleted`), the account leaves its other organizations (`member.removed`), its pending access requests are cancelled, then the account, its sessions and sign-in methods are deleted and its address can sign up again. What blocks is refused with its list, never cascaded.
+
+```text
+401 SESSION_REQUIRED / SESSION_INVALID     no session, or an invalid one
+400 INVALID_REQUEST                        a field is missing or malformed (a new password outside the rules, the account's own address as new address)
+400 CLIENT_IP_REQUIRED                     no X-Client-IP on a route that needs it
+403 INVALID_CURRENT_PASSWORD               wrong current password; details.remainingAttempts
+409 PASSWORD_NOT_SET                       the account signs in with a provider only: it sets a password with the password reset first
+429 TOO_MANY_ATTEMPTS                      5 wrong current passwords lock the account's password checks for 60 seconds, 3 wrong codes its verifications for 15 minutes; details.retryAfter
+429 RATE_LIMITED                           too many checks from one visitor address, or a second code within the minute; details.retryAfter
+409 EMAIL_ALREADY_USED                     a verified account holds the address (asking); or took it meanwhile (resending, verifying): the pending change is then cancelled
+409 EMAIL_CHANGE_NOT_PENDING               resending or verifying without a pending change
+400 INVALID_CODE                           wrong code; details.remainingAttempts
+400 CODE_EXPIRED                           the code expired or its attempts are spent: ask for a new one
+409 ACCOUNT_OWNS_ORGANIZATIONS             deletion: the account owns a TEAM organization; details.organizations
+409 ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS       deletion: one of its organizations has a running paid subscription; details.organizations
+```
+
+`details.organizations` is `[{ "id": "org_…", "kind": "TEAM", "name": "Acme" }]` (`name` is null for a PERSONAL organization). The wrong passwords of the three routes are counted together, per account, apart from the sign-in's: a stolen session cannot guess the password at will, and guessing never locks the person out of signing in. Only someone who gave the right password learns that an address is taken.
 
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
 

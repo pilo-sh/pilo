@@ -53,7 +53,7 @@ What accompanies one call:
 | Cancellation | `signal` | the `context.Context` | |
 
 - The **session token** is returned once by sign-in, sign-up verification, password reset and the OAuth callback. Keep it in your own httpOnly cookie; Pilo sets none.
-- The **visitor's address** is required by the routes a visitor reaches before signing in (sign-up, sign-in, password reset, forms): Pilo rate-limits on it, and trusts it because the request carries a valid key. Without it they answer `400 CLIENT_IP_REQUIRED`.
+- The **visitor's address** is required by the routes a visitor reaches before signing in (sign-up, sign-in, password reset, forms) and by the ones where a signed-in person proves their password or a code (password, email change, account deletion): Pilo rate-limits on it, and trusts it because the request carries a valid key. Without it they answer `400 CLIENT_IP_REQUIRED`.
 - In TypeScript the contract's requirements are types: a call that acts for a person does not compile without `sessionToken`, nor a visitor's call without `clientIp`. In Go each method's documentation says which option it requires.
 
 Methods are grouped by resource, with the same names in both languages (`pilo.organizations.listMembers` / `client.Organizations.ListMembers`):
@@ -62,7 +62,8 @@ Methods are grouped by resource, with the same names in both languages (`pilo.or
 auth                 checkEmail signUp resendSignUpCode verifySignUp signIn signOut getSession
                      requestPasswordReset inspectPasswordReset completePasswordReset
                      listOAuthProviders startOAuth completeOAuth
-account              get update
+account              get update changePassword startEmailChange resendEmailChangeCode
+                     verifyEmailChange cancelEmailChange delete
 organizations        list create get update delete convertToTeam listMembers changeMemberRole
                      removeMember listRoles listInvitations invite revokeInvitation
                      listAccessRequests requestAccess acceptAccessRequest refuseAccessRequest
@@ -141,6 +142,62 @@ fmt.Println(current.Account.Email, current.Session.ExpiresAt)
 
 err = client.Auth.SignOut(ctx, as)
 ```
+
+### Account: password, email address, deletion
+
+The signed-in person changes their own account. Each change that proves the current password or a code also needs the visitor's address, for rate limiting.
+
+```ts
+const as = { sessionToken: session.token, clientIp: ip };
+
+// Password: the other sessions end, this one stays valid.
+await pilo.account.changePassword({ currentPassword, newPassword }, as);
+
+// Email address: a 6-digit code goes to the new address; the account keeps its address meanwhile.
+await pilo.account.startEmailChange({ email: 'ada@new.example.com', currentPassword }, as);
+(await pilo.account.get({ sessionToken: session.token })).pendingEmail; // 'ada@new.example.com'
+// (another code, at most one per minute; or give up)
+await pilo.account.resendEmailChangeCode({ sessionToken: session.token });
+await pilo.account.cancelEmailChange({ sessionToken: session.token });
+// The code changes the address: the other sessions end, the previous address is told.
+const account = await pilo.account.verifyEmailChange({ code: '123456' }, as);
+
+// Deletion: refused while organizations block it, which the error lists.
+try {
+  await pilo.account.delete({ currentPassword }, as);
+} catch (error) {
+  if (error instanceof PiloError && error.code === 'ACCOUNT_OWNS_ORGANIZATIONS') {
+    error.details?.organizations; // [{ id, kind: 'TEAM', name }]: transfer or delete them first
+  } else if (error instanceof PiloError && error.code === 'INVALID_CURRENT_PASSWORD') {
+    error.details?.remainingAttempts; // then TOO_MANY_ATTEMPTS, with error.retryAfter
+  } else {
+    throw error;
+  }
+}
+```
+
+```go
+as := []pilo.RequestOption{pilo.WithSessionToken(token), pilo.WithClientIP(ip)}
+
+err := client.Account.ChangePassword(ctx,
+	pilo.AccountChangePasswordParams{CurrentPassword: current, NewPassword: next}, as...)
+
+sent, err := client.Account.StartEmailChange(ctx,
+	pilo.AccountStartEmailChangeParams{Email: "ada@new.example.com", CurrentPassword: current}, as...)
+// sent.RetryAfter seconds before ResendEmailChangeCode; CancelEmailChange gives up.
+sent, err = client.Account.ResendEmailChangeCode(ctx, pilo.WithSessionToken(token))
+account, err := client.Account.VerifyEmailChange(ctx,
+	pilo.AccountVerifyEmailChangeParams{Code: "123456"}, as...)
+// account.Email is the new address, account.PendingEmail is nil again.
+
+err = client.Account.Delete(ctx, pilo.AccountDeleteParams{CurrentPassword: current}, as...)
+var apiErr *pilo.Error
+if errors.As(err, &apiErr) && apiErr.Code == "ACCOUNT_OWNS_ORGANIZATIONS" {
+	// apiErr.Details["organizations"]: the organizations to transfer or delete first.
+}
+```
+
+An account that signs in with a provider only has no password: these calls answer `409 PASSWORD_NOT_SET` until it sets one with the password reset.
 
 ### OAuth (GitHub, Google…)
 
