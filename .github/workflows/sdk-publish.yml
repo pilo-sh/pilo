@@ -1,0 +1,116 @@
+name: Publish the SDKs
+
+# Publishes the SDKs of a Pilo release (docs/SDK.md → Publishing): the TypeScript package to
+# npm, and the Go module as a tag `sdks/go/vX.Y.Z`. SDK versions are Pilo's.
+#
+# Prepared, not in use: it only runs by hand, asks for a typed confirmation, and stops at once
+# while the npm publish token is absent. Nothing publishes an SDK on a tag or a merge. Names
+# and visibility are the owner's decision (the package is still `"private": true`, which npm
+# refuses to publish: the step that lifts it is part of that decision).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Pilo release to publish the SDKs of, without the v (its tag vX.Y.Z must exist)
+        required: true
+        type: string
+      npm_access:
+        description: Visibility of the npm package
+        required: true
+        type: choice
+        default: restricted
+        options: [restricted, public]
+      confirm:
+        description: Type "publish" to confirm
+        required: true
+        type: string
+
+concurrency:
+  group: sdk-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish the SDKs of a release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # Pushes the Go module's tag.
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      NPM_ACCESS: ${{ inputs.npm_access }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Confirmed, for a release, with the npm publish token
+        env:
+          NPM_PUBLISH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
+        run: |
+          [ "$CONFIRM" = "publish" ] \
+            || { echo "::error::Not confirmed: type \"publish\" in the confirm input"; exit 1; }
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
+            || { echo "::error::version must be X.Y.Z, a Pilo release"; exit 1; }
+          [ -n "$NPM_PUBLISH_TOKEN" ] \
+            || { echo "::error::The NPM_PUBLISH_TOKEN secret is absent: publishing the SDKs is not enabled. See docs/SDK.md → Publishing."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ inputs.version }}
+          fetch-depth: 0
+      - name: The release is on main, and its SDKs are not published yet
+        run: |
+          git merge-base --is-ancestor HEAD origin/main \
+            || { echo "::error::v$VERSION is not on main"; exit 1; }
+          if git rev-parse -q --verify "refs/tags/sdks/go/v$VERSION" > /dev/null; then
+            echo "::error::sdks/go/v$VERSION already exists: a version is published once"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: sdks/go/go.mod
+          cache: false
+      # The console's design system is a private npm scope (@shadcnstack): a read-only token.
+      - name: npm read token
+        run: |
+          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
+          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: The SDKs of this release, tested
+        run: |
+          pnpm nx build sdk
+          pnpm --filter @pilo-sh/sdk test
+          cd sdks/go && go vet ./... && go test ./...
+      - name: Publish the TypeScript SDK to npm
+        working-directory: sdks/typescript
+        env:
+          NPM_PUBLISH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
+        run: |
+          # The published manifest: the release's version, no workspace-only field.
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            manifest.version = process.env.VERSION;
+            delete manifest.private;
+            delete manifest.nx;
+            delete manifest.scripts;
+            delete manifest.exports["."]["@pilo/source"];
+            fs.writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+          # The publish token replaces the read token, for this step only.
+          echo "//registry.npmjs.org/:_authToken=${NPM_PUBLISH_TOKEN}" > ~/.npmrc
+          npm publish --access "$NPM_ACCESS"
+          rm ~/.npmrc
+      # A Go module in a subdirectory is versioned by tags prefixed with its path.
+      - name: Tag the Go module
+        run: |
+          git tag "sdks/go/v$VERSION"
+          git push origin "sdks/go/v$VERSION"
