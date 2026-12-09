@@ -6,6 +6,7 @@ import request from 'supertest';
 import { IssueSetupToken } from '@pilo/admins';
 import { loadApiConfig } from '@pilo/config';
 import { DEFAULT_APPLICATION_ID, runMigrations } from '@pilo/database';
+import { AesGcmSecretCipher } from '@pilo/encryption';
 import { installJobsSchema } from '@pilo/jobs';
 import { testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -1038,5 +1039,133 @@ describe('operator API: applications and the people who administer them', () => 
         `select id from security_audit_events where event like 'operator.%' and credential is distinct from 'operator'`,
       ),
     ).toEqual([]);
+  });
+});
+
+// An application, and a key its developer creates in it.
+const applicationWithKey = async (slug: string, scopes: string[]) => {
+  const id = await created(slug, `${slug}-developer`);
+  const { token } = (await openSession(`${slug}-developer`).expect(201)).body;
+  const developer = sessionOf(
+    await http().post('/v1/admin/session/exchange').set(onConsole()).send({ token }).expect(201),
+  );
+  const key = await http()
+    .post('/v1/admin/api-keys')
+    .set({ ...onConsole(developer), 'x-pilo-application': id })
+    .send({ name: `Backend of ${slug}`, scopes })
+    .expect(201);
+  return { id, key: bearer(key.body.secret as string) };
+};
+
+// What the directory reads of a person and their organization.
+const pathsOf = (member: { accountId: string; organizationId: string }) => [
+  `/v1/directory/organizations/${member.organizationId}`,
+  `/v1/directory/organizations/${member.organizationId}/members`,
+  `/v1/directory/organizations/${member.organizationId}/invitations`,
+  `/v1/directory/accounts/${member.accountId}/organizations`,
+];
+
+// A runtime key names its application (#324): what it reads with `organizations.read`, without a
+// person, is that application's alone. On this database row level security decides it, not the
+// route.
+describe("a runtime key reads its own application's organizations only (#389)", () => {
+  // Email jobs are sealed with the instance key (#88).
+  const cipher = new AesGcmSecretCipher(Buffer.alloc(32, 3));
+  const codeFor = async (email: string) => {
+    const jobs = await rows(
+      `select data from pgboss.job where name = 'notifications.deliver-email'
+       and data->>'type' = 'email_verification_code' order by created_on`,
+    );
+    return jobs
+      .map(
+        (job: { data: { sealed: string } }) =>
+          JSON.parse(cipher.decrypt(job.data.sealed)) as {
+            to: string;
+            variables: { code: string };
+          },
+      )
+      .findLast((job) => job.to === email)!.variables.code;
+  };
+  // A person of an application with an organization of theirs, through its runtime API.
+  const organizationIn = async (key: { authorization: string }, firstName: string, ip: string) => {
+    const email = `${firstName.toLowerCase()}@example.test`;
+    const visitor = { ...key, 'x-client-ip': ip };
+    await http()
+      .post('/v1/auth/sign-up')
+      .set(visitor)
+      .send({ email, password: 'correct-horse-battery', firstName, locale: 'en' })
+      .expect(202);
+    const verified = await http()
+      .post('/v1/auth/sign-up/verify')
+      .set(visitor)
+      .send({ email, code: await codeFor(email) })
+      .expect(200);
+    const organization = await http()
+      .post('/v1/organizations')
+      .set({ ...key, 'x-session-token': verified.body.session.token as string })
+      .send({ name: `Team of ${firstName}` })
+      .expect(201);
+    return {
+      accountId: verified.body.account.id as string,
+      organizationId: organization.body.id as string,
+    };
+  };
+
+  it("finds nothing of another application's, exactly like an unknown id", async () => {
+    const scopes = ['auth.flows', 'users.act', 'organizations.read'];
+    const first = await applicationWithKey('directory-one', scopes);
+    const second = await applicationWithKey('directory-two', scopes);
+    const ada = await organizationIn(first.key, 'Ada', '203.0.113.201');
+    const bob = await organizationIn(second.key, 'Bob', '203.0.113.202');
+    for (const [organizationId, applicationId] of [
+      [ada.organizationId, first.id],
+      [bob.organizationId, second.id],
+    ]) {
+      expect(
+        // oxlint-disable-next-line no-await-in-loop
+        await rows('select application_id from organizations where id = $1', [organizationId]),
+      ).toEqual([{ application_id: applicationId }]);
+    }
+
+    const unknown = pathsOf({
+      accountId: 'usr_01jbz3k6w0q8m2v4t6y8a0c2e4',
+      organizationId: 'org_01jbz3k6w0q8m2v4t6y8a0c2e4',
+    });
+    const answer = async (path: string, key: { authorization: string }) => {
+      const response = await http().get(path).set(key);
+      const { requestId: _requestId, ...body } = response.body as Record<string, unknown>;
+      return { status: response.status, body };
+    };
+    for (const [own, mine, other] of [
+      [first, ada, second],
+      [second, bob, first],
+    ] as const) {
+      for (const [index, path] of pathsOf(mine).entries()) {
+        // Its own application's: read.
+        // oxlint-disable-next-line no-await-in-loop
+        expect([path, (await answer(path, own.key)).status]).toEqual([path, 200]);
+        // The other application's key: not found, as an id that exists nowhere.
+        // oxlint-disable-next-line no-await-in-loop
+        const [hidden, missing] = await Promise.all([
+          answer(path, other.key),
+          answer(unknown[index]!, other.key),
+        ]);
+        expect([path, hidden.status]).toEqual([path, 404]);
+        expect(hidden).toEqual(missing);
+      }
+    }
+    // The default application's key reads neither.
+    const instanceKey = await http()
+      .post('/v1/admin/api-keys')
+      .set({ host: CONSOLE_HOST, ...bearer(ADMIN_SECRET) })
+      .send({ name: 'Backend of the default application', scopes: ['organizations.read'] })
+      .expect(201);
+    for (const path of [...pathsOf(ada), ...pathsOf(bob)]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await http()
+        .get(path)
+        .set(bearer(instanceKey.body.secret as string))
+        .expect(404);
+    }
   });
 });

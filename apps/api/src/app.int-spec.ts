@@ -7055,6 +7055,160 @@ describe('Pilo API', () => {
         .expect(403);
     });
 
+    it('reads organizations for a backend without a person, and never writes (#389)', async () => {
+      await configureLinks();
+      const { owner: ada, organizationId } = await organizationOf('Ada', '203.0.113.53');
+      const bob = await signUpAs('Bob', '203.0.113.54');
+      const requested = await http()
+        .post(`/v1/organizations/${organizationId}/access-requests`)
+        .set(bob.as())
+        .send({})
+        .expect(201);
+      await http()
+        .post(`/v1/organizations/${organizationId}/access-requests/${requested.body.id}/accept`)
+        .set(ada.as())
+        .send({ roleId: 'rol_builtin_member' })
+        .expect(200);
+      const invited = await http()
+        .post(`/v1/organizations/${organizationId}/invitations`)
+        .set(ada.as())
+        .send({ email: 'carol@example.com', roleId: 'rol_builtin_admin' })
+        .expect(201);
+      const directory = `/v1/directory/organizations/${organizationId}`;
+      const reader = await keyWith(['organizations.read']);
+      const read = (path: string) => http().get(path).set(reader.bearer);
+
+      // The key alone, no session: the same shapes as a member reads.
+      const organization = await read(directory).expect(200);
+      expect(organization.body).toEqual({
+        id: organizationId,
+        kind: 'TEAM',
+        name: 'Ada',
+        createdBy: ada.accountId,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+      });
+      const asMember = await http()
+        .get(`/v1/organizations/${organizationId}/members`)
+        .set(ada.as());
+      const members = await read(`${directory}/members`).expect(200);
+      expect(members.body).toEqual(asMember.body);
+      expect(
+        members.body.items.map((item: { accountId: string; role: { id: string } }) => [
+          item.accountId,
+          item.role.id,
+        ]),
+      ).toEqual([
+        [ada.accountId, 'rol_builtin_owner'],
+        [bob.accountId, 'rol_builtin_member'],
+      ]);
+      const invitations = await read(`${directory}/invitations`).expect(200);
+      expect(invitations.body.items).toEqual([invited.body]);
+      expect(JSON.stringify(invitations.body)).not.toContain('token');
+      const ofBob = await read(`/v1/directory/accounts/${bob.accountId}/organizations`).expect(200);
+      expect(ofBob.body.items).toEqual([
+        {
+          organization: { id: organizationId, kind: 'TEAM', name: 'Ada' },
+          membershipId: members.body.items[1].id,
+          role: { id: 'rol_builtin_member', name: 'Member' },
+          joinedAt: members.body.items[1].joinedAt,
+        },
+      ]);
+
+      // Unknown and malformed ids are not found, alike.
+      for (const [path, code] of [
+        ['/v1/directory/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e4', 'ORGANIZATION_NOT_FOUND'],
+        ['/v1/directory/organizations/nope', 'ORGANIZATION_NOT_FOUND'],
+        [
+          '/v1/directory/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e4/members',
+          'ORGANIZATION_NOT_FOUND',
+        ],
+        [
+          '/v1/directory/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e4/invitations',
+          'ORGANIZATION_NOT_FOUND',
+        ],
+        [
+          '/v1/directory/accounts/usr_01jbz3k6w0q8m2v4t6y8a0c2e4/organizations',
+          'ACCOUNT_NOT_FOUND',
+        ],
+        ['/v1/directory/accounts/nope/organizations', 'ACCOUNT_NOT_FOUND'],
+      ] as const) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await read(path);
+        expect([path, response.status, response.body.code]).toEqual([path, 404, code]);
+      }
+
+      // Without the scope, whatever else the key holds, and whoever is signed in: 403.
+      const session = { 'x-session-token': ada.as()['x-session-token'] };
+      const everythingElse = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({
+          name: 'Every other scope',
+          scopes: ALL_RUNTIME_SCOPES.filter((scope) => scope !== 'organizations.read'),
+        })
+        .expect(201);
+      const others = { bearer: { authorization: `Bearer ${everythingElse.body.secret}` } };
+      const paths = [
+        directory,
+        `${directory}/members`,
+        `${directory}/invitations`,
+        `/v1/directory/accounts/${bob.accountId}/organizations`,
+      ];
+      for (const path of paths) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await http()
+          .get(path)
+          .set({ ...others.bearer, ...session });
+        expect([path, refused.status, refused.body.code]).toEqual([
+          path,
+          403,
+          'INSUFFICIENT_SCOPE',
+        ]);
+        // No key, an unknown key, the admin secret or a session alone: 401.
+        for (const headers of [{}, { authorization: 'Bearer sk_unknown' }, admin, session]) {
+          // oxlint-disable-next-line no-await-in-loop
+          await http().get(path).set(headers).expect(401);
+        }
+      }
+
+      // The scope reads and does nothing else: no route of a person, no write, even with a session.
+      const asReader = { ...reader.bearer, ...session };
+      for (const send of [
+        () => http().get(`/v1/organizations/${organizationId}`),
+        () => http().get(`/v1/organizations/${organizationId}/members`),
+        () => http().patch(`/v1/organizations/${organizationId}`).send({ name: 'Taken' }),
+        () => http().delete(`/v1/organizations/${organizationId}`),
+        () =>
+          http().delete(`/v1/organizations/${organizationId}/members/${members.body.items[1].id}`),
+        () =>
+          http()
+            .post(`/v1/organizations/${organizationId}/invitations`)
+            .send({ email: 'dan@example.com', roleId: 'rol_builtin_member' }),
+        () => http().get('/v1/me'),
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await send().set(asReader);
+        expect([refused.status, refused.body.code]).toEqual([403, 'INSUFFICIENT_SCOPE']);
+      }
+      // The directory has no route that changes anything.
+      for (const method of ['post', 'put', 'patch', 'delete'] as const) {
+        for (const path of paths) {
+          // oxlint-disable-next-line no-await-in-loop
+          await http()[method](path).set(reader.bearer).send({}).expect(404);
+        }
+      }
+      expect((await read(`${directory}/members`).expect(200)).body).toEqual(members.body);
+
+      // A deleted organization is not found, and no longer among the account's.
+      await http().delete(`/v1/organizations/${organizationId}`).set(ada.as()).expect(204);
+      for (const path of paths.slice(0, 3)) {
+        // oxlint-disable-next-line no-await-in-loop
+        expect((await read(path).expect(404)).body.code).toBe('ORGANIZATION_NOT_FOUND');
+      }
+      expect((await read(paths[3]!).expect(200)).body.items).toEqual([]);
+    });
+
     it('refuses an expired key (401), like a revoked one', async () => {
       const key = await keyWith(['catalog.read'], new Date(Date.now() + 3_600_000).toISOString());
       await http().get('/v1/catalog/products').set(key.bearer).expect(200);

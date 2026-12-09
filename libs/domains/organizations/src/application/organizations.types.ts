@@ -118,6 +118,9 @@ export interface OrganizationRepository {
   create(organization: Organization, owner: Membership): Promise<void>;
   // Same for a PERSONAL organization: false when the account already has one (database).
   createPersonal(organization: Organization, owner: Membership): Promise<boolean>;
+  // An organization (not deleted) read without a person: for the application's backend, whose key
+  // names the application (`organizations.read`). null when unknown, deleted or another application's.
+  findById(organizationId: string): Promise<Organization | null>;
   // Kind and name of an organization (not deleted), read without membership: callers prove a
   // reason to know it (an invitation token, an organization id given by the front).
   findSummary(organizationId: string): Promise<OrganizationSummary | null>;

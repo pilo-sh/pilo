@@ -55,6 +55,16 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     return access ?? null;
   }
 
+  async findById(organizationId: string): Promise<Organization | null> {
+    const [row] = await withTenantContext(this.db, { organizationId }, (tx) =>
+      tx
+        .select()
+        .from(organizations)
+        .where(and(eq(organizations.id, organizationId), isNull(organizations.deletedAt))),
+    );
+    return row ? toOrganization(row) : null;
+  }
+
   async findSummary(organizationId: string): Promise<OrganizationSummary | null> {
     const [row] = await withTenantContext(this.db, { organizationId }, (tx) =>
       tx

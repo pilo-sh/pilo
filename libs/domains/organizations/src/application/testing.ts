@@ -239,6 +239,11 @@ export class InMemoryOrganizations implements OrganizationRepository {
     };
   }
 
+  async findById(organizationId: string) {
+    const row = this.rows.get(organizationId);
+    return row && row.deletedAt === null ? Organization.restore(row) : null;
+  }
+
   async findSummary(organizationId: string) {
     const row = this.rows.get(organizationId);
     return row && row.deletedAt === null ? { kind: row.kind, name: row.name } : null;

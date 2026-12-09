@@ -184,6 +184,34 @@ export const accountOrganizationsResponseSchema = z.object({
     .meta({ description: 'Organizations not deleted, oldest membership first.' }),
 });
 
+// What an application's backend reads with `organizations.read`, without a person: the
+// organization itself, nobody's role in it.
+export const directoryOrganizationResponseSchema = organizationResponseSchema.omit({
+  membershipId: true,
+  role: true,
+  permissions: true,
+});
+
+export const directoryAccountOrganizationsResponseSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        organization: z.object({
+          id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+          kind: z.enum(ORGANIZATION_KINDS),
+          name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
+        }),
+        membershipId: z.string().meta({
+          description: 'The account’s membership, as the `member.*` events name it.',
+          example: MEMBERSHIP_ID_EXAMPLE,
+        }),
+        role: roleSummarySchema,
+        joinedAt: z.iso.datetime(),
+      }),
+    )
+    .meta({ description: 'Organizations not deleted, oldest membership first.' }),
+});
+
 export const adminOrganizationListResponseSchema = z.object({
   items: z.array(adminOrganizationResponseSchema),
   pageInfo: z.object({
@@ -504,6 +532,12 @@ export const ADMIN_ORGANIZATION_DETAIL_RESPONSE_OPENAPI = toOpenApiSchema(
 );
 export const ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI = toOpenApiSchema(
   accountOrganizationsResponseSchema,
+);
+export const DIRECTORY_ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(
+  directoryOrganizationResponseSchema,
+);
+export const DIRECTORY_ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI = toOpenApiSchema(
+  directoryAccountOrganizationsResponseSchema,
 );
 export const MEMBER_RESPONSE_OPENAPI = toOpenApiSchema(memberResponseSchema);
 export const MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(memberListResponseSchema);

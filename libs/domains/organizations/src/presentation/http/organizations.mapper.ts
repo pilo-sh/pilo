@@ -40,6 +40,7 @@ import {
   RoleProtectedError,
 } from '../../domain/errors.js';
 import type { OrganizationSettings } from '../../domain/organization-settings.js';
+import type { Organization } from '../../domain/organization.js';
 import type { Role } from '../../domain/role.js';
 import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
@@ -49,6 +50,8 @@ import type {
   AccountOrganizationsResponse,
   AdminOrganizationDetailResponse,
   AdminOrganizationListResponse,
+  DirectoryAccountOrganizationsResponse,
+  DirectoryOrganizationResponse,
   InvitationResponse,
   MemberResponse,
   OrganizationResponse,
@@ -71,6 +74,37 @@ export function toOrganizationResponse(access: MemberAccess): OrganizationRespon
     membershipId: access.membership.id,
     role: { id: access.role.id, name: roleName },
     permissions: access.role.permissions,
+  };
+}
+
+// An organization as an application's backend reads it, without a person (`organizations.read`).
+export function toDirectoryOrganizationResponse(
+  organization: Organization,
+): DirectoryOrganizationResponse {
+  const { id, kind, name, createdBy, createdAt, updatedAt } = organization.toState();
+  return {
+    id,
+    kind,
+    name,
+    createdBy,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
+}
+
+export function toDirectoryAccountOrganizationsResponse(
+  accesses: MemberAccess[],
+): DirectoryAccountOrganizationsResponse {
+  return {
+    items: accesses.map(({ organization, membership, role }) => {
+      const { id, kind, name } = organization.toState();
+      return {
+        organization: { id, kind, name },
+        membershipId: membership.id,
+        role: { id: role.id, name: role.toState().name },
+        joinedAt: membership.toState().createdAt.toISOString(),
+      };
+    }),
   };
 }
 

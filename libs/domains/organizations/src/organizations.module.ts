@@ -27,6 +27,7 @@ import { GetAdminOrganization } from './application/get-admin-organization.js';
 import { ListOrganizationActivity } from './application/list-organization-activity.js';
 import { ListAdminMembers } from './application/list-admin-members.js';
 import { ListAccountOrganizations } from './application/list-account-organizations.js';
+import { ReadOrganizationDirectory } from './application/read-organization-directory.js';
 import { ReleaseAccount } from './application/release-account.js';
 import { ListAdminRoles } from './application/list-admin-roles.js';
 import { ListRoles } from './application/list-roles.js';
@@ -85,6 +86,7 @@ import { InvitationsController } from './presentation/http/invitations.controlle
 import { OrganizationAccessController } from './presentation/http/organization-access.controller.js';
 import { OrganizationsAdminController } from './presentation/http/organizations-admin.controller.js';
 import { OrganizationsController } from './presentation/http/organizations.controller.js';
+import { OrganizationsDirectoryController } from './presentation/http/organizations-directory.controller.js';
 
 // Global, so that the apps/api bridges (also global) can use the exported use cases.
 // Use cases stay framework-free: they are wired here with factories. PERSON_RESOLVER,
@@ -97,6 +99,7 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     OrganizationAccessController,
     InvitationsController,
     OrganizationsAdminController,
+    OrganizationsDirectoryController,
   ],
   providers: [
     {
@@ -442,6 +445,33 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         MEMBERSHIP_REPOSITORY,
         ROLE_REPOSITORY,
         ORGANIZATION_COMMERCE_DIRECTORY,
+      ],
+    },
+    {
+      provide: ReadOrganizationDirectory,
+      useFactory: (
+        organizations: OrganizationRepository,
+        memberships: MembershipRepository,
+        invitations: InvitationRepository,
+        roles: RoleRepository,
+        accounts: AccountDirectory,
+        views: InvitationViews,
+      ) =>
+        new ReadOrganizationDirectory(
+          organizations,
+          memberships,
+          invitations,
+          roles,
+          accounts,
+          views,
+        ),
+      inject: [
+        ORGANIZATION_REPOSITORY,
+        MEMBERSHIP_REPOSITORY,
+        INVITATION_REPOSITORY,
+        ROLE_REPOSITORY,
+        ACCOUNT_DIRECTORY,
+        InvitationViews,
       ],
     },
     {

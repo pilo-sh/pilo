@@ -22,6 +22,7 @@ import { InviteMember } from './invite-member.js';
 import { ListAccessRequests } from './list-access-requests.js';
 import { ListMyInvitations } from './list-my-invitations.js';
 import { OrganizationAccess } from './organization-access.js';
+import { ReadOrganizationDirectory } from './read-organization-directory.js';
 import { RequestAccess } from './request-access.js';
 import { AcceptInvitation, DeclineInvitation } from './respond-to-invitation.js';
 import { RevokeInvitation } from './revoke-invitation.js';
@@ -108,6 +109,16 @@ async function setup() {
       clock,
     }),
     revoke: new RevokeInvitation(access, invitations, clock),
+    directory: new ReadOrganizationDirectory(
+      organizations,
+      memberships,
+      invitations,
+      roles,
+      people,
+      views,
+      clock,
+    ),
+    organizations,
     inspect: new InspectInvitation(invitations, tokens, views, clock),
     accept: new AcceptInvitation(
       access,
@@ -360,5 +371,56 @@ describe('personal organizations', () => {
     await expect(
       context.requestAccess.execute({ sessionToken: 'bob', organizationId: organization.id }),
     ).rejects.toThrow(OrganizationNotFoundError);
+  });
+});
+
+describe('ReadOrganizationDirectory', () => {
+  it('reads an organization, its members and pending invitations without a person', async () => {
+    const context = await setup();
+    const { organizationId, directory } = context;
+    await context.invite.execute({
+      sessionToken: 'ada',
+      organizationId,
+      email: 'bob@example.com',
+      roleId: BUILT_IN_ROLE_IDS.member,
+    });
+
+    expect((await directory.organization(organizationId)).toState()).toMatchObject({
+      id: organizationId,
+      name: 'Acme',
+    });
+    const members = await directory.members(organizationId);
+    expect(
+      members.map((member) => [member.membership.accountId, member.role.id, member.profile?.email]),
+    ).toEqual([['usr_ada', BUILT_IN_ROLE_IDS.owner, 'ada@example.com']]);
+    const pending = await directory.pendingInvitations(organizationId);
+    expect(pending.map((view) => [view.invitation.email, view.status])).toEqual([
+      ['bob@example.com', 'pending'],
+    ]);
+    // Past its expiry it is still listed, as expired.
+    context.tick(EIGHT_DAYS_IN_MS);
+    expect((await directory.pendingInvitations(organizationId)).map((view) => view.status)).toEqual(
+      ['expired'],
+    );
+  });
+
+  it('finds neither an unknown nor a deleted organization', async () => {
+    const { organizationId, directory, organizations } = await setup();
+    for (const read of [
+      () => directory.organization('org_unknown'),
+      () => directory.members('org_unknown'),
+      () => directory.pendingInvitations('org_unknown'),
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(read()).rejects.toThrow(OrganizationNotFoundError);
+    }
+    const organization = await directory.organization(organizationId);
+    organization.delete('usr_ada', start);
+    await organizations.delete(organization);
+    await expect(directory.organization(organizationId)).rejects.toThrow(OrganizationNotFoundError);
+    await expect(directory.members(organizationId)).rejects.toThrow(OrganizationNotFoundError);
+    await expect(directory.pendingInvitations(organizationId)).rejects.toThrow(
+      OrganizationNotFoundError,
+    );
   });
 });
