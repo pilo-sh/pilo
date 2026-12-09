@@ -121,6 +121,23 @@ describe('loadApiConfig', () => {
     expect(loadApiConfig(operatedEnv).instanceMode).toBe('operated');
   });
 
+  it('refuses a mode that contradicts the operator key (#393)', () => {
+    expect(loadApiConfig({ ...operatedEnv, INSTANCE_MODE: 'operated' }).instanceMode).toBe(
+      'operated',
+    );
+    expect(loadApiConfig({ ...validEnv, INSTANCE_MODE: 'self-hosted' }).instanceMode).toBe(
+      'self-hosted',
+    );
+    expect(() => loadApiConfig({ ...operatedEnv, INSTANCE_MODE: 'self-hosted' })).toThrow(
+      /INSTANCE_MODE/,
+    );
+    // The API of an operated instance holds the key: the mode alone is not enough for it.
+    expect(() => loadApiConfig({ ...validEnv, INSTANCE_MODE: 'operated' })).toThrow(
+      /OPERATOR_API_KEY/,
+    );
+    expect(() => loadApiConfig({ ...validEnv, INSTANCE_MODE: 'cloud' })).toThrow(/INSTANCE_MODE/);
+  });
+
   it('takes the operator key and the console platform together or not at all (#387)', () => {
     const { CONSOLE_PLATFORM_URL: _platform, ...keyAlone } = operatedEnv;
     const { OPERATOR_API_KEY: _key, ...platformAlone } = operatedEnv;
@@ -166,6 +183,24 @@ describe('loadWorkerConfig', () => {
       databaseUrl: validEnv.DATABASE_URL,
       poolMax: 2,
     });
+  });
+
+  it('learns that the instance is operated without holding the operator key (#393)', () => {
+    const { ADMIN_SECRET: _admin, AUTH_SECRET: _auth, ...workerEnv } = validEnv;
+    expect(loadWorkerConfig(workerEnv).instanceMode).toBe('self-hosted');
+    expect(loadWorkerConfig({ ...workerEnv, INSTANCE_MODE: 'self-hosted' }).instanceMode).toBe(
+      'self-hosted',
+    );
+    expect(loadWorkerConfig({ ...workerEnv, INSTANCE_MODE: 'operated' }).instanceMode).toBe(
+      'operated',
+    );
+    // Given the API's environment, the key's presence says it too.
+    expect(loadWorkerConfig(operatedEnv).instanceMode).toBe('operated');
+    expect(() => loadWorkerConfig({ ...operatedEnv, INSTANCE_MODE: 'self-hosted' })).toThrow(
+      /INSTANCE_MODE/,
+    );
+    // The worker keeps nothing of the key.
+    expect(JSON.stringify(loadWorkerConfig(operatedEnv))).not.toContain(OPERATOR_KEY);
   });
 
   it('serves no health port unless PORT is set (#316)', () => {

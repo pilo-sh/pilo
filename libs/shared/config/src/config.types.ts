@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { INSTANCE_MODES } from './config.constants.js';
 import type { workerEnvSchema } from './config.schemas.js';
 
 export type NodeEnv = 'development' | 'test' | 'production';
@@ -15,8 +16,16 @@ export interface JobsConfig {
   poolMax: number;
 }
 
+// Who runs the instance (ADR-022 § 8). `self-hosted`: its own admins, who sign in with a password
+// and manage the instance itself. `operated`: an operator serves several applications from it,
+// through the operator API; the people who sign in are developers who manage an application.
+export type InstanceMode = (typeof INSTANCE_MODES)[number];
+
 export interface WorkerConfig {
   nodeEnv: NodeEnv;
+  // Read once, here: nothing else derives it from the environment. The API has it from its
+  // operator key; the worker, which holds no key, from INSTANCE_MODE (docs/DEPLOY.md).
+  instanceMode: InstanceMode;
   // The instance's immutable identity (ADR-013 § 3); absent until Control provides it.
   instanceId: string | undefined;
   logLevel: LogLevel;
@@ -31,15 +40,8 @@ export interface WorkerProcessConfig extends WorkerConfig {
   healthPort: number | undefined;
 }
 
-// Who runs the instance (ADR-022 § 8). `self-hosted`: its own admins, who sign in with a password
-// and manage the instance itself. `operated`: an operator serves several applications from it,
-// through the operator API; the people who sign in are developers who manage an application.
-export type InstanceMode = 'self-hosted' | 'operated';
-
 export interface ApiConfig extends WorkerConfig {
   port: number;
-  // Read once, here: nothing else derives it from the settings below.
-  instanceMode: InstanceMode;
   // Transitional (ADR-013 § 13).
   adminSecret: string | undefined;
   // Defined on an operated instance only: without it the operator API does not exist (ADR-022 § 5).

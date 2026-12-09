@@ -5,6 +5,7 @@ import {
   LOG_LEVELS,
   MAX_DATABASE_POOL_SIZE,
   NODE_ENVS,
+  INSTANCE_MODES,
   ADMIN_SECRET_MIN_LENGTH,
   OPERATOR_API_KEY_MIN_LENGTH,
   AUTH_SECRET_MIN_LENGTH,
@@ -44,6 +45,9 @@ const encryptionKeySchema = z
 
 const processEnvSchema = databaseEnvSchema.extend({
   ...instanceEnvSchema.shape,
+  // Who runs the instance (ADR-022 § 8), for a process that holds no operator key: the worker of
+  // an operated instance is given `operated`. Optional where the operator key says it already.
+  INSTANCE_MODE: z.enum(INSTANCE_MODES).optional(),
   NODE_ENV: z.enum(NODE_ENVS).default('development'),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('log'),
   ENCRYPTION_KEY: encryptionKeySchema,
@@ -64,10 +68,25 @@ function isPlatformBase(value: string): boolean {
 
 const portSchema = z.coerce.number().int().min(1).max(65535);
 
-export const workerEnvSchema = processEnvSchema.extend({
-  // Optional for the worker: set, it serves its liveness and readiness on it (#316).
-  PORT: portSchema.optional(),
-});
+// One fact, said once or twice but never two ways: the mode and the operator key agree.
+function modeAgreesWithKey(env: { INSTANCE_MODE?: string; OPERATOR_API_KEY?: string }): boolean {
+  return env.INSTANCE_MODE !== 'self-hosted' || env.OPERATOR_API_KEY === undefined;
+}
+
+const MODE_DISAGREEMENT = {
+  path: ['INSTANCE_MODE'],
+  message: 'contradicts OPERATOR_API_KEY: an instance with an operator key is operated',
+};
+
+export const workerEnvSchema = processEnvSchema
+  .extend({
+    // Optional for the worker: set, it serves its liveness and readiness on it (#316).
+    PORT: portSchema.optional(),
+    // The worker never uses the operator key. When its environment is the API's, the key's
+    // presence alone tells it the instance is operated; INSTANCE_MODE says it without the key.
+    OPERATOR_API_KEY: z.string().optional(),
+  })
+  .refine(modeAgreesWithKey, MODE_DISAGREEMENT);
 
 export const apiEnvSchema = processEnvSchema.extend({
   PORT: portSchema.default(DEFAULT_PORT),
@@ -97,6 +116,13 @@ export const apiEnvSchema = processEnvSchema.extend({
 
 // Each audience has its own credential (ADR-013 § 1): the operator key never opens the admin API.
 export const apiProcessEnvSchema = apiEnvSchema
+  .refine(modeAgreesWithKey, MODE_DISAGREEMENT)
+  // The API of an operated instance holds the operator key: the mode alone would leave an
+  // operated instance without its operator API.
+  .refine((env) => env.INSTANCE_MODE !== 'operated' || env.OPERATOR_API_KEY !== undefined, {
+    path: ['OPERATOR_API_KEY'],
+    message: 'is required with INSTANCE_MODE=operated',
+  })
   .refine(
     (env) => env.OPERATOR_API_KEY === undefined || env.OPERATOR_API_KEY !== env.ADMIN_SECRET,
     { path: ['OPERATOR_API_KEY'], message: 'must differ from ADMIN_SECRET' },
