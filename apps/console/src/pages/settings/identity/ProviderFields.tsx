@@ -22,16 +22,21 @@ export function ProviderFields({
   form,
   onChange,
   refused,
+  unreachable,
 }: {
   type: OAuthProviderType;
   stored?: OAuthProvider;
   form: OAuthProviderForm;
   onChange: (form: OAuthProviderForm) => void;
   refused: readonly string[];
+  // The addresses the API may not connect to: said under their field.
+  unreachable: readonly string[];
 }) {
   const { t } = useI18n();
   const shows = (field: string) => (PROVIDER_FIELDS[type] as readonly string[]).includes(field);
   const invalid = (field: string) => refused.includes(field) || undefined;
+  const refusedHere = (field: string) =>
+    unreachable.includes(field) ? t('identity.provider.urlRefused') : undefined;
   const set = <K extends keyof OAuthProviderForm>(field: K, value: OAuthProviderForm[K]) =>
     onChange({ ...form, [field]: value });
   const text = (field: keyof OAuthProviderForm) => ({
@@ -74,6 +79,7 @@ export function ProviderFields({
           id="provider-discovery"
           label={t('identity.provider.discovery')}
           description={t('identity.provider.httpsHint')}
+          error={refusedHere('discoveryUrl')}
         >
           <Input
             id="provider-discovery"
@@ -131,6 +137,7 @@ export function ProviderFields({
           id="provider-issuer"
           label={t('identity.provider.issuer')}
           description={t('identity.provider.issuerHint')}
+          error={refusedHere('issuer')}
         >
           <Input
             id="provider-issuer"

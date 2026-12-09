@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { FormSheet } from '@/components/patterns/FormSheet';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
-import { invalidFields } from '@/lib/errors';
+import { invalidFields, refusedDestinations } from '@/lib/errors';
 import { PROVIDER_NAMES } from './identity.constants';
 import {
   providerAvailable,
@@ -126,6 +126,7 @@ export function ProviderSheet({
               form={form}
               onChange={setForm}
               refused={refused}
+              unreachable={problems.length ? [] : refusedDestinations(configure.error)}
             />
           </>
         ) : (

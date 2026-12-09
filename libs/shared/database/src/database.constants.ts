@@ -38,3 +38,7 @@ export const APPLICATION_SCOPE = new AsyncLocalStorage<string>();
 
 // The setting of a connection the pool hands out outside any application: none.
 export const UNSCOPED = '';
+
+// How long a worker waits for the API to record the instance's mode before it gives up, and how
+// often it looks (#401): the two processes may start together on a fresh database.
+export const INSTANCE_MODE_WAIT = { timeoutMs: 60_000, intervalMs: 1000 } as const;

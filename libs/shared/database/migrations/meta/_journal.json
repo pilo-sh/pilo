@@ -547,6 +547,13 @@
       "when": 1796828155156,
       "tag": "0077_webhook_member_events",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796838499913,
+      "tag": "0078_instance_mode",
+      "breakpoints": true
     }
   ]
 }

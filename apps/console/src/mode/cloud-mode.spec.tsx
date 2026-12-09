@@ -95,8 +95,9 @@ describe('the console in cloud mode shows nothing of the instance', () => {
     await screen.findByRole('button', { name: 'Account menu of Ada' });
     expect(backends.callsTo('POST /sign-in')).toHaveLength(1);
     expect(backends.callsTo('POST /v1/admin/session')).toEqual([]);
-    // The address asked for names no page of an application.
-    expect(await screen.findByText('Page not found')).toBeTruthy();
+    // The address asked for names no page: it is not kept as the page to return to (#397).
+    expect(view.path()).toBe('/acme/');
+    expect(screen.queryByText('Page not found')).toBeNull();
   });
 
   it('lists who has access to the application, and offers nothing to change it', async () => {

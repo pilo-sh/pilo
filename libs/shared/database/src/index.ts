@@ -10,7 +10,7 @@ export {
   TENANT_SETTINGS,
 } from './database.constants.js';
 export { DatabaseModule } from './database.module.js';
-export { InstanceIdentityMismatchError } from './database.errors.js';
+export { InstanceIdentityMismatchError, InstanceModeMismatchError } from './database.errors.js';
 export {
   createDatabaseConnection,
   foreignKeyViolationConstraint,
@@ -33,3 +33,9 @@ export {
   verifyInstanceIdentity,
   verifyInstanceIdentityBeforeMigration,
 } from './instance-identity.js';
+export {
+  assertInstanceMode,
+  readInstanceMode,
+  recordInstanceMode,
+  verifyInstanceMode,
+} from './instance-mode.js';

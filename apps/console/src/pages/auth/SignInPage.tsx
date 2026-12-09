@@ -5,9 +5,8 @@ import { PasswordInput } from '@shadcnstack/react/components/password-input';
 import { CircleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { routePath } from '@/app/routes';
 import { FormRow } from '@/components/patterns/FormRow';
+import { PageFallback } from '@/components/patterns/PageFallback';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
@@ -21,18 +20,15 @@ import { useCountdown } from './useCountdown';
 // cloud mode /sign-in is the platform's developers' (CloudSignInPage) and this page is no route.
 export function SignInPage() {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
   const session = useSession();
   const signIn = useSignIn();
   const wait = useCountdown();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // The page to open once signed in: the one the visitor asked for, else the overview.
-  const next = params.get('next');
-  const after = next?.startsWith('/') && !next.startsWith('//') ? next : routePath('overview');
-  if (session.data) return <Navigate to={after} replace />;
+  // Signed in: the console opens the application and the page the address asked for, its `next`
+  // when it names a page the person may open (openApplication, #397). Nothing is followed here.
+  if (session.data) return <PageFallback />;
 
   const error = signIn.error;
   const limited = error instanceof ApiError && error.code === 'RATE_LIMITED' && wait.seconds > 0;
@@ -46,9 +42,6 @@ export function SignInPage() {
     signIn.mutate(
       { email, password },
       {
-        onSuccess: () => {
-          void navigate(after, { replace: true });
-        },
         onError: (failure) => {
           if (
             failure instanceof ApiError &&
