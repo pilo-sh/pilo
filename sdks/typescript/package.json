@@ -1,0 +1,43 @@
+{
+  "name": "@pilo-sh/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript SDK of the Pilo runtime API",
+  "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@pilo/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.lib.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "cd ../.. && vitest run --project unit sdks/",
+    "generate": "node ../scripts/generate.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "nx": {
+    "name": "sdk",
+    "targets": {
+      "generate": {
+        "dependsOn": [
+          {
+            "projects": [
+              "@pilo/webhooks"
+            ],
+            "target": "build"
+          }
+        ]
+      }
+    }
+  }
+}

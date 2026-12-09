@@ -26,7 +26,7 @@ RUN --mount=type=secret,id=npm_token \
   && find apps/console -mindepth 1 -maxdepth 1 ! -name .output -exec rm -rf {} + \
   && find apps/console/.output -mindepth 1 -maxdepth 1 ! -name public -exec rm -rf {} + \
   && find apps libs tools -type d \( -name src -o -name coverage \) -prune -exec rm -rf {} + \
-  && rm -rf .nx docs .github .husky scripts apps/api/openapi.json
+  && rm -rf .nx docs .github .husky scripts sdks apps/api/openapi.json
 
 FROM node:22-bookworm-slim AS runtime
 # The base system's security fixes, and no package manager at runtime (the image only runs node):
