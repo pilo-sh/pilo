@@ -110,6 +110,7 @@ An optional `details` object carries machine-readable context:
 - `retryAfter`: seconds to wait (also in the `Retry-After` header) on `429`;
 - `fields`: invalid inputs (`[{ "path": "email", "message": "…" }]`) on `INVALID_REQUEST`;
 - `reason`: the SMTP server's error code (`EAUTH`, `ECONNECTION`…) on `EMAIL_DELIVERY_FAILED`.
+- `fields`: the refused setting on `EMAIL_DESTINATION_REFUSED` (`smtpHost`, `smtpPort`) and `OAUTH_PROVIDER_URL_REFUSED` (`discoveryUrl`, `issuer`), both `422`: on an operated instance the server may not connect to a private or reserved address (`docs/SECURITY.md` → Outbound connections).
 
 Rules:
 

@@ -221,13 +221,46 @@ Pilo sends signed events to HTTPS endpoints an admin registers (`/v1/admin/webho
 
 - **Signing secret**: Standard Webhooks format (`whsec_` and 32 random bytes), one per endpoint. It is returned only at creation and at rotation, and encrypted with `ENCRYPTION_KEY` like the secrets above, since signing needs it. Rotating replaces it at once.
 - **SSRF guard at registration**: the URL must use HTTPS and carry no credentials. Private, loopback, link-local (cloud metadata), unique-local, multicast and reserved addresses are refused, including IPv4 written as one number or in hexadecimal, and IPv4 inside IPv6 (mapped, NAT64). So are `localhost`, `*.localhost`, `*.local`, `*.internal` and single-label names (`WEBHOOK_URL_REFUSED`).
-- **Private addresses** are allowed only when the admin turns on `allowPrivateAddresses` (`PUT /v1/admin/webhooks/settings`), for local testing; plain HTTP is then accepted too. It is off by default. On an operated instance nobody can turn it on (the route does not exist there, ADR-022 § 8): it would let a developer's endpoints reach the operator's own network.
+- **Private addresses** are allowed only when the admin turns on `allowPrivateAddresses` (`PUT /v1/admin/webhooks/settings`), for local testing; plain HTTP is then accepted too. It is off by default. On an operated instance nobody can turn it on (the route does not exist there, ADR-022 § 8) and a stored value is ignored (→ Outbound connections): it would let a developer's endpoints reach the operator's own network.
 - **At each delivery** the worker resolves the name again and connects to the address it checked: a name resolving to a private address, even one among public ones, or rebinding to one, is refused (`ADDRESS_REFUSED`). Plain HTTP is refused there too unless private addresses are allowed. Redirects are not followed (a 3xx is a failed attempt), and an attempt gives up after 10 seconds.
 - **Signature**: `webhook-id` (the event's id), `webhook-timestamp` and `webhook-signature` (`v1,` and the base64 HMAC-SHA256 of `id.timestamp.body`, keyed with the secret's decoded bytes). The secret is decrypted in the worker for one attempt only, and appears in neither job payloads nor logs.
 - **Resynchronizing**: an application's backend that missed events reads the current state with `organizations.read` (above, API keys), never from the events' order.
 - **Payloads** carry ids and the few fields needed to route an event, never personal data beyond ids and never a secret. The members' events (`member.joined`, `member.role_changed`, `member.removed`) and `organization.deleted` hold the ids of the organization, the membership, its account, its role and the account that acted: no email address, no name. An endpoint receives only the types an admin ticked for it (no wildcard), so a new type reaches no existing endpoint by itself.
 - **Delivery log**: time, HTTP status or error class, duration. Response bodies are never read or kept. Events, deliveries and attempts are deleted after 30 days.
 - Every change goes to the security audit log through the admin audit interceptor.
+
+### Outbound connections
+
+Some settings of an application hold a host or a URL the server connects to. On an operated instance (ADR-022 § 8), applications of developers who do not know each other share one API and one worker, on the operator's private network: such a setting must never reach that network (its database, its internal services, the cloud metadata address). One policy decides, in one place (`libs/shared/outbound`, `OutboundGate`), and every such connection goes through it (#393).
+
+**What is refused.** Loopback (`127.0.0.0/8`, `::1`), private (`10/8`, `172.16/12`, `192.168/16`), carrier-grade NAT (`100.64/10`), link-local with the metadata address (`169.254/16`, `fe80::/10`), unique-local and site-local IPv6 (`fc00::/7`, `fec0::/10`), multicast, unspecified, reserved, benchmarking and documentation ranges, and IPv4 inside IPv6 (mapped, compatible, NAT64, 6to4, Teredo). A host is read as the URL parser reads it, so `2130706433`, `0x7f.1`, `0177.0.0.1`, `[::1]` and a trailing dot are the address they mean; `localhost`, `*.localhost`, `*.local`, `*.internal` and single-label names are refused as written; credentials in a URL are refused. A name is refused when **any** address it resolves to is one of these.
+
+**When.** Twice:
+
+- **when the setting is saved**: a clear error for the admin, which names the rule and never the address a name resolved to. A name that does not resolve yet is accepted;
+- **when the connection is made**, which is the check that counts: the name is resolved again and the socket connects to the addresses that were just checked, never to the name a second time. A name that changed since it was saved, or that answers differently from one lookup to the next (DNS rebinding), is refused. A setting stored before this rule, or before a self-hosted instance became operated, is refused there too: stored data is not rewritten.
+
+**Per mode.** The API and the worker read the instance's mode once, with their configuration (`instanceMode`, `docs/DEPLOY.md` → Environment contract), and hand the resulting policy to the gate:
+
+- **operated instance** (`public-only`): the addresses above are always refused, for every destination below. No setting allows them, and a stored `allowPrivateAddresses` reads as `false`;
+- **self-hosted instance** (`operator-choice`): whoever sets the destinations is the one who runs the network. Webhooks follow the instance's `allowPrivateAddresses` (off by default, → Outbound events). The SMTP server and OAuth providers are not restricted, as before: a local relay (`localhost`, a container name, any port) and a local identity provider keep working, and nothing is resolved or checked for them.
+
+**Guarded destinations.**
+
+| Destination | Set by | Connected from | At save (operated) | At connection (operated) | Redirects |
+| --- | --- | --- | --- | --- | --- |
+| Webhook endpoint URL (`/v1/admin/webhooks/endpoints`) | an application's admin | worker, each delivery | `422 WEBHOOK_URL_REFUSED` | resolved through the gate's `lookup` on the delivery's own socket; attempt logged `ADDRESS_REFUSED` | never followed (a 3xx is a failed attempt) |
+| SMTP server, host and port (`PUT /v1/admin/email/settings`) | an application's admin | worker (each email), API (`POST /v1/admin/email/test`) | `422 EMAIL_DESTINATION_REFUSED` | resolved and checked, then the SMTP client is given the checked **address**, with the server's name kept as the TLS server name (SNI and certificate identity); certificate verification is never relaxed. `422 EMAIL_DESTINATION_REFUSED` on the test route; in the worker the attempt fails and the job retries on its usual schedule | none in SMTP |
+| OIDC discovery document (`discoveryUrl`) and self-hosted GitLab (`issuer`) (`PUT /v1/admin/identity/oauth-providers/{provider}`) | an application's admin | API, when sign-in providers are (re)built | `422 OAUTH_PROVIDER_URL_REFUSED` | fetched with the gate's fetch; a refused provider is unusable, sign-in with it fails | never followed |
+| Token, user info and JWKS endpoints of an OIDC provider | the provider's discovery document | API, during a sign-in (`/v1/auth/oauth/{provider}/…`) | not stored | fetched with the gate's fetch, each on a connection of its own | never followed |
+
+Better Auth makes the OAuth calls itself, with the global `fetch`, and takes no other. The API therefore runs every provider build and every OAuth sign-in inside `OutboundGate.run`, which makes the gate's fetch the global one for that work only (an `AsyncLocalStorage` scope); anything else in the process keeps the platform's fetch. The gate's fetch is built on `node:http(s)` with the gate's `lookup`, never reuses a pooled connection, follows no redirect, and bounds the wait (10 s) and the answer (1 MB).
+
+**SMTP ports.** On an operated instance the port must be a mail submission port: `25`, `465`, `587` or `2525`. Another port (`5432`, `6379`…) is refused at save and at connection, so that the email settings are not a way to open connections to whatever listens on a public host. A self-hosted instance accepts any port (Mailpit's `1025`). What a public host runs on a submission port is outside this policy.
+
+**Not application data** (fixed destinations, not guarded): Stripe's API (the SDK's host), the built-in OAuth providers (Google, GitHub, Microsoft, Apple, GitLab.com, LinkedIn, Discord, Slack: their hosts are in the library), and the admin trust policy's JWKS (`apps/api/admin-trust-policy.json`, shipped with the release; redirects refused). Addresses an application only **stores** for a browser or an email (redirect URIs, link templates, avatar URLs) are never fetched by the server.
+
+A network policy that blocks the instance's private ranges from the API and the worker remains a second guard (`docs/DEPLOY.md` → Network exposure).
 
 ## Billing
 

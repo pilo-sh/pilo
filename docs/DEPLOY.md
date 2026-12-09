@@ -213,6 +213,7 @@ INSTANCE_ID
 AUTH_SECRET
 ENCRYPTION_KEY
 OPERATOR_API_KEY
+INSTANCE_MODE
 CONSOLE_HOST
 CONSOLE_PLATFORM_URL
 SETUP_TOKEN
@@ -224,6 +225,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 - `INSTANCE_ID`: the instance's identifier, chosen by the operator, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional: without it, the instance accepts no admin token.
 - `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
 - `OPERATOR_API_KEY` (optional, secret, at least 32 characters, different from `ADMIN_SECRET`): the key of the operator API, for an operator serving several applications from the instance (→ Operator API). Unset, as on a self-hosted instance, that API does not exist. Set, the instance is **operated** (→ Operated instance); it is set together with `CONSOLE_PLATFORM_URL`, and the API refuses to start with one of the two alone.
+- `INSTANCE_MODE` (optional, `self-hosted` or `operated`): who runs the instance, for a process that does not hold the operator key. **The worker of an operated instance must be given `INSTANCE_MODE=operated`** (or the API's environment, where the presence of `OPERATOR_API_KEY` says the same; the worker never uses the key): the mode decides what the worker may connect to (`docs/SECURITY.md` → Outbound connections), and without either the worker takes the instance for a self-hosted one, where SMTP servers on private addresses are allowed. The worker writes its mode in its start line (`Worker started: consuming jobs (operated instance)`): check it after a deployment. The API needs no `INSTANCE_MODE`, its operator key says it; a mode that contradicts the key (`self-hosted` with a key, or, for the API, `operated` without one) refuses to start.
 - `PORT`: the API's port (default `3000`). Optional for the worker: set, the worker serves `/health/live` and `/health/ready` on it, and nothing else (→ Health).
 - `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves. Set, the console lives at the root of that host (`https://admin.example.com/customers`) for every page request outside the API's own paths (`/v1`, `/health`, `/openapi.json`, `/docs`); a page asked under `/console/…` is redirected there, while the console's files stay under `/console/` (#323).
 - `CONSOLE_PLATFORM_URL` (optional, HTTPS, no trailing slash, e.g. `https://platform.example.com/v1`): turns the console's cloud mode on (ADR-022 § 3). The console then shows its sign-up, sign-in and application screens and calls this platform API for them (`docs/CONSOLE_PLATFORM.md`, the contract any operator may implement), and nothing of the instance itself (→ Operated instance). Set together with `OPERATOR_API_KEY`, never alone. The console reads it from `GET /v1/admin/console`, and its page may then call that origin (`Content-Security-Policy: connect-src`), and no other. Unset (self-hosted), nothing changes: the console signs its admins in itself and none of these screens exists.
@@ -236,7 +238,7 @@ Operated instance (ADR-022 § 8, #387): an instance configured with `OPERATOR_AP
 - **no first run:** it issues no setup token at start, and `GET` and `POST /v1/admin/setup` do not exist. It needs no admin with a password, and can have none;
 - **no password:** `POST /v1/admin/session` (sign-in with a password) and `PUT /v1/admin/session/password` do not exist. People sign in with the one-time token the operator opens for them (→ Operator API);
 - **no admin management from the console:** `POST /v1/admin/admins`, `PATCH` and `DELETE /v1/admin/admins/{id}` do not exist; the operator API decides who administers an application. `GET /v1/admin/admins` still lists them;
-- **no instance setting:** `PUT /v1/admin/webhooks/settings` (private addresses for webhooks) does not exist. A value stored before the instance became operated keeps applying: check `webhook_settings` when turning a self-hosted instance into an operated one.
+- **no instance setting:** `PUT /v1/admin/webhooks/settings` (private addresses for webhooks) does not exist. A value stored before the instance became operated no longer applies: private addresses are always refused there (`docs/SECURITY.md` → Outbound connections).
 
 Each of these routes answers `404 NOT_ON_OPERATED_INSTANCE`, whatever is presented. Everything else of the admin API acts on one application and is unchanged. Turning a self-hosted instance into an operated one leaves its admins with a password in the database, unable to sign in: give them access again through the operator API (`PUT /v1/operator/applications/{applicationId}/principals/{externalId}`).
 - The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.
@@ -302,11 +304,11 @@ API and worker handle `SIGTERM` and `SIGINT`.
 
 ## Network exposure
 
-The worker's outbound events go to addresses only the instance's admin knows: its egress cannot be a list of hosts. Pilo itself refuses private, loopback, link-local and metadata addresses at each attempt (`docs/SECURITY.md` → Outbound events); a network policy that blocks the instance's private ranges from the worker is a second guard.
+The worker's outbound events and emails, and the API's calls to an application's OAuth providers, go to addresses only an application's admin knows: their egress cannot be a list of hosts. On an operated instance Pilo itself refuses private, loopback, link-local and metadata addresses at each connection, and SMTP ports other than 25, 465, 587 and 2525 (`docs/SECURITY.md` → Outbound connections); a self-hosted instance refuses them for webhooks unless its admin allows them. A network policy that blocks the instance's private ranges from the API and the worker is a second guard.
 
 ```text
-api        ingress (API, and the console on CONSOLE_HOST when set); egress to Stripe
-worker     no ingress but its health on PORT when set; egress to Stripe, and to the public HTTPS endpoints the admin registers (ADR-018)
+api        ingress (API, and the console on CONSOLE_HOST when set); egress to Stripe, to the OAuth providers and the SMTP server (test email) the admin sets
+worker     no ingress but its health on PORT when set; egress to Stripe, to the public HTTPS endpoints the admin registers (ADR-018) and to the SMTP server the admin sets
 migration  no ingress
 database   private
 ```
