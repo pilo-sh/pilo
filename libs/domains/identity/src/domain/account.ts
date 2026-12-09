@@ -72,6 +72,23 @@ export class Account {
     };
   }
 
+  // The account asks for another address (#404): it keeps signing in with the current one until
+  // the new one is verified. A new request replaces the pending one.
+  startEmailChange(newEmail: string, now: Date): void {
+    const pendingEmail = normalizeEmail(newEmail);
+    if (pendingEmail === this.state.email) {
+      throw new IdentityInvalidError('The new address is the one the account already has');
+    }
+    this.state = { ...this.state, pendingEmail, updatedAt: now };
+  }
+
+  // Idempotent.
+  cancelEmailChange(now: Date): void {
+    if (this.state.pendingEmail !== null) {
+      this.state = { ...this.state, pendingEmail: null, updatedAt: now };
+    }
+  }
+
   changeAccess(access: AccessLevel, now: Date): void {
     this.state = { ...this.state, access, updatedAt: now };
   }
@@ -99,6 +116,10 @@ export class Account {
 
   get email(): string {
     return this.state.email;
+  }
+
+  get pendingEmail(): string | null {
+    return this.state.pendingEmail;
   }
 
   get emailVerified(): boolean {

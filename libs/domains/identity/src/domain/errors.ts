@@ -1,4 +1,4 @@
-import type { AccountDeletionBlocker } from './identity.types.js';
+import type { AccountDeletionBlocker, BlockingOrganization } from './identity.types.js';
 
 export class IdentityInvalidError extends Error {
   constructor(message: string) {
@@ -22,9 +22,12 @@ export class AccountSuspendedError extends Error {
   }
 }
 
-// The admin cannot delete this account yet (#216): see the blocker.
+// The account cannot be deleted yet (#216, #404): see the blocker and the organizations that block.
 export class AccountDeletionBlockedError extends Error {
-  constructor(readonly blocker: AccountDeletionBlocker) {
+  constructor(
+    readonly blocker: AccountDeletionBlocker,
+    readonly organizations: BlockingOrganization[] = [],
+  ) {
     super(
       blocker === 'OWNS_ORGANIZATIONS'
         ? 'The account owns a team organization'
@@ -45,6 +48,38 @@ export class InvalidCredentialsError extends Error {
   constructor(readonly remainingAttempts: number) {
     super('Invalid email or password');
     this.name = 'InvalidCredentialsError';
+  }
+}
+
+// A signed-in person gave a wrong current password (#404): says nothing more than « wrong ».
+export class InvalidCurrentPasswordError extends Error {
+  constructor(readonly remainingAttempts: number) {
+    super('The current password is not right');
+    this.name = 'InvalidCurrentPasswordError';
+  }
+}
+
+// The account signs in with a provider only: it has no password to give or to change (#404).
+export class PasswordNotSetError extends Error {
+  constructor() {
+    super('This account has no password: set one with a password reset first');
+    this.name = 'PasswordNotSetError';
+  }
+}
+
+// The address an account asks for belongs to another account (#404).
+export class EmailAlreadyUsedError extends Error {
+  constructor() {
+    super('This address is already used by another account');
+    this.name = 'EmailAlreadyUsedError';
+  }
+}
+
+// No email change is waiting for its code on this account (#404).
+export class EmailChangeNotPendingError extends Error {
+  constructor() {
+    super('No email change is pending for this account');
+    this.name = 'EmailChangeNotPendingError';
   }
 }
 

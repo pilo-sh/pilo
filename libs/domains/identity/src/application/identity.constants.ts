@@ -39,6 +39,12 @@ export const IDENTITY_RATE_LIMITS = {
     limit: 50,
     windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
   },
+  // Current password checks of signed-in people (#404), like sign-in.
+  currentPasswordPerIp: {
+    name: 'identity.current-password.ip',
+    limit: 50,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
   oauthCallbackPerIp: {
     name: 'identity.oauth-callback.ip',
     limit: 30,
@@ -63,6 +69,18 @@ export const IDENTITY_RATE_LIMITS = {
   // One verification code per minute and per address (`retryAfter` otherwise).
   codePerEmail: {
     name: 'identity.code.email',
+    limit: 1,
+    windowSeconds: VERIFICATION_CODE_RESEND_SECONDS,
+  },
+  // The code of an email change (#404): verified like the sign-up code, and one code per minute
+  // and per account (`retryAfter` otherwise).
+  emailChangeVerifyPerIp: {
+    name: 'identity.email-change-verify.ip',
+    limit: 30,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  emailChangeCodePerAccount: {
+    name: 'identity.email-change-code.account',
     limit: 1,
     windowSeconds: VERIFICATION_CODE_RESEND_SECONDS,
   },

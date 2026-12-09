@@ -34,6 +34,8 @@ export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
 export const SESSION_TOKEN_HASH_PREFIX = 'sha256:';
 export const SESSION_MODEL = 'session';
 export const SESSION_TOKEN_FIELD = 'token';
+export const SESSION_ACCOUNT_FIELD = 'userId';
+export const SESSION_ID_FIELD = 'id';
 // Adapter calls whose argument may name session tokens (where, data, update).
 export const SESSION_TOKEN_ADAPTER_METHODS = new Set([
   'create',
@@ -47,6 +49,15 @@ export const SESSION_TOKEN_ADAPTER_METHODS = new Set([
   'consumeOne',
   'incrementOne',
 ]);
+
+// How Better Auth's email OTP plugin names the verification of an email change (its
+// `toOTPIdentifier('change-email', '<email>-<new email>')`): Pilo deletes it to cancel a change.
+export const EMAIL_CHANGE_CODE_TYPE = 'change-email';
+export const EMAIL_CHANGE_IDENTIFIER_PREFIX = 'change-email-otp-';
+// Its refusal of an address another account holds carries a message and no code.
+export const EMAIL_IN_USE_MESSAGE = 'Email already in use';
+// PostgreSQL's unique violation: two changes to the same address at once.
+export const UNIQUE_VIOLATION_CODE = '23505';
 
 // Password reset tokens are stored hashed: a database leak does not expose usable links.
 export const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
@@ -84,6 +95,8 @@ export const BETTER_AUTH_ERRORS = {
   tooManyCodeAttempts: 'TOO_MANY_ATTEMPTS',
   userNotFound: 'USER_NOT_FOUND',
   invalidToken: 'INVALID_TOKEN',
+  invalidPassword: 'INVALID_PASSWORD',
+  credentialAccountNotFound: 'CREDENTIAL_ACCOUNT_NOT_FOUND',
 } as const;
 
 // Apple client secrets are JWTs signed by Pilo (ES256), regenerated well before expiry:

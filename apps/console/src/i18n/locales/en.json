@@ -547,6 +547,14 @@
         "name": "Sign-in method linked",
         "lead": "A provider such as Google was linked to the account, on an address both sides verified."
       },
+      "email_change_code": {
+        "name": "Email change code",
+        "lead": "The 6-digit code sent to the new address when someone changes the email of their account."
+      },
+      "email_changed": {
+        "name": "Email changed",
+        "lead": "Tells the previous address that the account now uses another one, so a change the user did not make gets noticed."
+      },
       "organization_invitation": {
         "name": "Invitation",
         "lead": "Someone is invited to join an organization."

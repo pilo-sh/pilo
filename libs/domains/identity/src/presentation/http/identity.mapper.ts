@@ -19,10 +19,13 @@ import {
   AccountSuspendedError,
   AttemptsLockedError,
   CodeExpiredError,
+  EmailAlreadyUsedError,
+  EmailChangeNotPendingError,
   EmailNotVerifiedError,
   IdentityInvalidError,
   InvalidCodeError,
   InvalidCredentialsError,
+  InvalidCurrentPasswordError,
   OAuthDeniedError,
   OAuthEmailAlreadyUsedError,
   OAuthEmailMissingError,
@@ -30,6 +33,7 @@ import {
   OAuthProviderNotConfiguredError,
   OAuthProviderUrlRefusedError,
   OAuthStateInvalidError,
+  PasswordNotSetError,
   PasswordResetNotConfiguredError,
   ResetTokenInvalidError,
   SessionInvalidError,
@@ -145,6 +149,12 @@ export function toIdentityHttpError(error: unknown): unknown {
   if (error instanceof OAuthEmailAlreadyUsedError) {
     return new HttpError(409, IDENTITY_ERROR_CODES.emailAlreadyUsed, error.message);
   }
+  if (error instanceof EmailAlreadyUsedError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.emailAlreadyUsed, error.message);
+  }
+  if (error instanceof EmailChangeNotPendingError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.emailChangeNotPending, error.message);
+  }
   if (error instanceof OAuthEmailMissingError) {
     return new HttpError(422, IDENTITY_ERROR_CODES.oauthEmailRequired, error.message);
   }
@@ -157,6 +167,14 @@ export function toIdentityHttpError(error: unknown): unknown {
     return new HttpError(401, IDENTITY_ERROR_CODES.invalidCredentials, error.message, {
       details: { remainingAttempts: error.remainingAttempts },
     });
+  }
+  if (error instanceof InvalidCurrentPasswordError) {
+    return new HttpError(403, IDENTITY_ERROR_CODES.invalidCurrentPassword, error.message, {
+      details: { remainingAttempts: error.remainingAttempts },
+    });
+  }
+  if (error instanceof PasswordNotSetError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.passwordNotSet, error.message);
   }
   if (error instanceof InvalidCodeError) {
     return new HttpError(400, IDENTITY_ERROR_CODES.invalidCode, error.message, {
@@ -197,6 +215,7 @@ export function toIdentityHttpError(error: unknown): unknown {
         ? IDENTITY_ERROR_CODES.accountOwnsOrganizations
         : IDENTITY_ERROR_CODES.accountHasActiveSubscriptions,
       error.message,
+      { details: { organizations: error.organizations } },
     );
   }
   if (error instanceof AccountSuspendedError) {

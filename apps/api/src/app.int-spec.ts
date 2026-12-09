@@ -700,6 +700,53 @@ describe('Pilo API', () => {
       ])
     ).rows.map((row) => row.token);
   const asPerson = (token: string) => ({ ...runtime(), 'x-session-token': token });
+  // A person acting from a visitor address (the routes that check a password or a code, #404).
+  const person = (token: string, ip = '203.0.113.7') => ({ ...asPerson(token), 'x-client-ip': ip });
+  // The account a session answers for.
+  const me = async (token: string) =>
+    (await http().get('/v1/me').set(asPerson(token)).expect(200)).body;
+  // Email change (#404): the code is read from the email queued for the new address.
+  const startEmailChange = (token: string, email: string, currentPassword: string) =>
+    http().post('/v1/me/email-change').set(person(token)).send({ email, currentPassword });
+  const verifyEmailChange = (token: string, code: string) =>
+    http().post('/v1/me/email-change/verify').set(person(token)).send({ code });
+  const emailChangeCode = async (newEmail: string) =>
+    (await latestEmail('email_change_code', newEmail))?.code ?? '';
+  // Lets an account ask for its next code now (one per minute otherwise).
+  const allowNextEmailChangeCode = () =>
+    pool.query(
+      `delete from rate_limit_counters where key like 'identity.email-change-code.account:%'`,
+    );
+  const deleteOwnAccount = (token: string, currentPassword: string) =>
+    http().post('/v1/me/deletion').set(person(token)).send({ currentPassword });
+  // The outbound events naming an account, as member or as actor.
+  const eventsOf = async (accountId: string) =>
+    (
+      await pool.query<{ type: string; data: Record<string, unknown> }>(
+        `select type, data from webhook_events
+         where data->>'accountId' = $1 or data->>'actorAccountId' = $1
+         order by type`,
+        [accountId],
+      )
+    ).rows;
+  // Sets the hits of a rate limit already counting, for every subject.
+  const spend = (rule: string, hits: number) =>
+    pool.query(`update rate_limit_counters set hits = $2 where key like $1 || ':%'`, [rule, hits]);
+  // Every account gets a PERSONAL organization; links for invitations and access requests.
+  const personalOrganizations = () =>
+    http()
+      .put('/v1/admin/organizations/settings')
+      .set(admin)
+      .send({
+        autoCreateOrganization: false,
+        personalOrganizationEnabled: true,
+        ensurePersonalOrganization: true,
+        invitationUrlTemplate: 'https://app.example.com/invite?token={token}',
+        accessRequestUrlTemplate: 'https://app.example.com/o/{organizationId}/requests/{requestId}',
+      })
+      .expect(200);
+  const changePassword = (token: string, currentPassword: string, newPassword: string) =>
+    http().put('/v1/me/password').set(person(token)).send({ currentPassword, newPassword });
 
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
@@ -1454,6 +1501,10 @@ describe('Pilo API', () => {
         'contact_message_received:fr',
         'early_access_invitation:en',
         'early_access_invitation:fr',
+        'email_change_code:en',
+        'email_change_code:fr',
+        'email_changed:en',
+        'email_changed:fr',
         'email_verification_code:en',
         'email_verification_code:fr',
         'organization_invitation:en',
@@ -2173,6 +2224,813 @@ describe('Pilo API', () => {
       });
     });
 
+    // The signed-in person's own account (#404): the API key with `users.act`, and their session.
+    describe('account self-service (#404)', () => {
+      describe('password', () => {
+        it('changes it, ends the other sessions, keeps the one used and tells the address', async () => {
+          const { session, account } = await signUpAndVerify();
+          const other = await signIn('ada@example.com', password).expect(200);
+
+          const changed = await changePassword(
+            session.token,
+            password,
+            'brand-new-password',
+          ).expect(204);
+          expect(changed.body).toEqual({});
+
+          await http().get('/v1/me').set(asPerson(session.token)).expect(200);
+          await http().get('/v1/me').set(asPerson(other.body.session.token)).expect(401);
+          expect(await storedTokens(account.id)).toEqual([sha256(session.token)]);
+          await signIn('ada@example.com', password).expect(401);
+          await signIn('ada@example.com', 'brand-new-password').expect(200);
+          expect(await deliveryJobs('password_changed')).toMatchObject([
+            { to: 'ada@example.com', locale: 'fr', variables: { firstName: 'Ada' } },
+          ]);
+          const { rows } = await pool.query('select password from auth_accounts');
+          expect(JSON.stringify(rows)).not.toContain('brand-new-password');
+        });
+
+        it('refuses a wrong current password, then locks the account for 60 seconds', async () => {
+          const { session } = await signUpAndVerify();
+          for (const remaining of [4, 3, 2, 1]) {
+            const refused = await changePassword(
+              session.token,
+              'wrong-password',
+              'brand-new-password',
+            ).expect(403);
+            expect(refused.body).toMatchObject({
+              code: 'INVALID_CURRENT_PASSWORD',
+              details: { remainingAttempts: remaining },
+            });
+          }
+          const locked = await changePassword(
+            session.token,
+            'wrong-password',
+            'brand-new-password',
+          ).expect(429);
+          expect(locked.body).toMatchObject({
+            code: 'TOO_MANY_ATTEMPTS',
+            details: { retryAfter: 60 },
+          });
+          expect(locked.headers['retry-after']).toBe('60');
+          await changePassword(session.token, password, 'brand-new-password').expect(429);
+          // Nothing changed, nobody was told, and signing in is counted apart.
+          await signIn('ada@example.com', password).expect(200);
+          expect(await deliveryJobs('password_changed')).toEqual([]);
+        });
+
+        it('applies the password rules of sign-up, and needs the visitor address', async () => {
+          const { session } = await signUpAndVerify();
+          for (const body of [
+            { currentPassword: password, newPassword: 'short' },
+            { currentPassword: password, newPassword: 'x'.repeat(129) },
+            { currentPassword: password },
+            { newPassword: 'brand-new-password' },
+            { currentPassword: password, newPassword: 'brand-new-password', accountId: 'usr_x' },
+          ]) {
+            const refused = await http()
+              .put('/v1/me/password')
+              .set(person(session.token))
+              .send(body)
+              .expect(400);
+            expect(refused.body.code).toBe('INVALID_REQUEST');
+          }
+          const noAddress = await http()
+            .put('/v1/me/password')
+            .set(asPerson(session.token))
+            .send({ currentPassword: password, newPassword: 'brand-new-password' })
+            .expect(400);
+          expect(noAddress.body.code).toBe('CLIENT_IP_REQUIRED');
+          await signIn('ada@example.com', password).expect(200);
+        });
+
+        it('needs a valid session, and acts on the session’s account only', async () => {
+          const ada = await signUpAndVerify();
+          const bob = await signUpAndVerify('bob@example.com');
+          const body = { currentPassword: password, newPassword: 'brand-new-password' };
+          const missing = await http().put('/v1/me/password').set(visitor()).send(body).expect(401);
+          expect(missing.body.code).toBe('SESSION_REQUIRED');
+          const unknown = await http()
+            .put('/v1/me/password')
+            .set(person('unknown'))
+            .send(body)
+            .expect(401);
+          expect(unknown.body.code).toBe('SESSION_INVALID');
+
+          // Bob's session changes Bob's password: Ada's is untouched, her sessions too.
+          await changePassword(bob.session.token, password, 'brand-new-password').expect(204);
+          await http().get('/v1/me').set(asPerson(ada.session.token)).expect(200);
+          await signIn('ada@example.com', password).expect(200);
+          await signIn('ada@example.com', 'brand-new-password').expect(401);
+        });
+      });
+
+      describe('email change', () => {
+        const newEmail = 'ada@new.example.com';
+
+        it('emails a code to the new address, then changes the address and tells the old one', async () => {
+          const { session, account } = await signUpAndVerify();
+          expect((await me(session.token)).pendingEmail).toBeNull();
+
+          const started = await startEmailChange(
+            session.token,
+            'Ada@New.Example.com',
+            password,
+          ).expect(202);
+          expect(started.body).toEqual({ email: newEmail, retryAfter: 60 });
+          // Pending: the account keeps its address, everywhere it is answered.
+          expect(await me(session.token)).toMatchObject({
+            email: 'ada@example.com',
+            emailVerified: true,
+            pendingEmail: newEmail,
+          });
+          const current = await http()
+            .get('/v1/auth/session')
+            .set(asPerson(session.token))
+            .expect(200);
+          expect(current.body.account.pendingEmail).toBe(newEmail);
+          const other = await signIn('ada@example.com', password).expect(200);
+          expect(other.body.account).toMatchObject({
+            email: 'ada@example.com',
+            pendingEmail: newEmail,
+          });
+          await signIn(newEmail, password).expect(401);
+
+          // One code, to the new address only, stored hashed.
+          const codes = await deliveryJobs('email_change_code');
+          expect(codes).toMatchObject([
+            {
+              to: newEmail,
+              locale: 'fr',
+              variables: { firstName: 'Ada', newEmail, expiresInMinutes: '10' },
+            },
+          ]);
+          const code = codes[0]?.variables.code ?? '';
+          expect(code).toMatch(/^\d{6}$/);
+          const stored = await pool.query<{ value: string }>(
+            `select value from auth_verifications where identifier like 'change-email-otp-%'`,
+          );
+          expect(stored.rows).toHaveLength(1);
+          expect(stored.rows[0]?.value).not.toContain(code);
+
+          const verified = await verifyEmailChange(session.token, code).expect(200);
+          expect(verified.body).toMatchObject({
+            id: account.id,
+            email: newEmail,
+            emailVerified: true,
+            pendingEmail: null,
+            firstName: 'Ada',
+          });
+          expect(JSON.stringify([started.body, verified.body])).not.toContain(code);
+          expect(await me(session.token)).toMatchObject({ email: newEmail, pendingEmail: null });
+
+          // The other sessions ended, the one used stays; the account signs in with the new address.
+          await http().get('/v1/me').set(asPerson(other.body.session.token)).expect(401);
+          expect(await storedTokens(account.id)).toEqual([sha256(session.token)]);
+          await signIn('ada@example.com', password).expect(401);
+          await signIn(newEmail, password).expect(200);
+          const stillVerified = await pool.query(
+            'select email_verified, email_verified_at, pending_email from auth_users where id = $1',
+            [account.id],
+          );
+          expect(stillVerified.rows[0]).toMatchObject({
+            email_verified: true,
+            email_verified_at: expect.any(Date),
+            pending_email: null,
+          });
+
+          // The old address is told, and is free again.
+          expect(await deliveryJobs('email_changed')).toMatchObject([
+            { to: 'ada@example.com', locale: 'fr', variables: { firstName: 'Ada', newEmail } },
+          ]);
+          const check = await http()
+            .post('/v1/auth/email-check')
+            .set(visitor())
+            .send({ email: 'ada@example.com' })
+            .expect(200);
+          expect(check.body.exists).toBe(false);
+
+          // Single use.
+          const replayed = await verifyEmailChange(session.token, code).expect(409);
+          expect(replayed.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
+        });
+
+        it('needs the current password, limited with the other password checks', async () => {
+          const { session } = await signUpAndVerify();
+          for (const remaining of [4, 3]) {
+            const refused = await startEmailChange(
+              session.token,
+              newEmail,
+              'wrong-password',
+            ).expect(403);
+            expect(refused.body).toMatchObject({
+              code: 'INVALID_CURRENT_PASSWORD',
+              details: { remainingAttempts: remaining },
+            });
+          }
+          // One count per account, whatever the operation that checks the password.
+          const viaPassword = await changePassword(
+            session.token,
+            'wrong-password',
+            'brand-new-password',
+          ).expect(403);
+          expect(viaPassword.body.details).toEqual({ remainingAttempts: 2 });
+          await startEmailChange(session.token, newEmail, 'wrong-password').expect(403);
+          const locked = await startEmailChange(session.token, newEmail, 'wrong-password').expect(
+            429,
+          );
+          expect(locked.body).toMatchObject({
+            code: 'TOO_MANY_ATTEMPTS',
+            details: { retryAfter: 60 },
+          });
+          await startEmailChange(session.token, newEmail, password).expect(429);
+          expect(await deliveryJobs('email_change_code')).toEqual([]);
+          expect((await me(session.token)).pendingEmail).toBeNull();
+        });
+
+        it('validates the request', async () => {
+          const { session } = await signUpAndVerify();
+          for (const body of [
+            { email: 'not-an-address', currentPassword: password },
+            { email: 'ADA@example.com', currentPassword: password },
+            { email: newEmail },
+            { currentPassword: password },
+            { email: newEmail, currentPassword: password, accountId: 'usr_x' },
+          ]) {
+            const refused = await http()
+              .post('/v1/me/email-change')
+              .set(person(session.token))
+              .send(body)
+              .expect(400);
+            expect(refused.body.code).toBe('INVALID_REQUEST');
+          }
+          const noAddress = await http()
+            .post('/v1/me/email-change')
+            .set(asPerson(session.token))
+            .send({ email: newEmail, currentPassword: password })
+            .expect(400);
+          expect(noAddress.body.code).toBe('CLIENT_IP_REQUIRED');
+          for (const body of [{ code: '12345' }, { code: 'abcdef' }, {}]) {
+            await http()
+              .post('/v1/me/email-change/verify')
+              .set(person(session.token))
+              .send(body)
+              .expect(400);
+          }
+          expect(await deliveryJobs('email_change_code')).toEqual([]);
+        });
+
+        it('refuses an address a verified account holds, only to who gave the password', async () => {
+          const { session } = await signUpAndVerify();
+          await signUpAndVerify('bob@example.com');
+          // Without the password, a taken address and a free one answer alike.
+          const taken = await startEmailChange(
+            session.token,
+            'bob@example.com',
+            'wrong-password',
+          ).expect(403);
+          const free = await startEmailChange(session.token, newEmail, 'wrong-password').expect(
+            403,
+          );
+          expect(taken.body.code).toBe('INVALID_CURRENT_PASSWORD');
+          expect(free.body.code).toBe('INVALID_CURRENT_PASSWORD');
+
+          const refused = await startEmailChange(session.token, 'Bob@Example.com', password).expect(
+            409,
+          );
+          expect(refused.body.code).toBe('EMAIL_ALREADY_USED');
+          expect(await deliveryJobs('email_change_code')).toEqual([]);
+          expect((await me(session.token)).pendingEmail).toBeNull();
+        });
+
+        it('replaces an abandoned sign-up holding the address, as a sign-up does', async () => {
+          const { session, account } = await signUpAndVerify();
+          await signUp(newEmail, '198.51.100.9').expect(202);
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          const verified = await verifyEmailChange(
+            session.token,
+            await emailChangeCode(newEmail),
+          ).expect(200);
+          expect(verified.body).toMatchObject({ id: account.id, email: newEmail });
+          const { rows } = await pool.query('select id from auth_users where email = $1', [
+            newEmail,
+          ]);
+          expect(rows).toEqual([{ id: account.id }]);
+        });
+
+        it('refuses the verification when the address was taken meanwhile, and ends the change', async () => {
+          const { session, account } = await signUpAndVerify();
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          const code = await emailChangeCode(newEmail);
+          // Someone signs up with the address and verifies it first.
+          const nina = await signUpAndVerify(newEmail);
+
+          const refused = await verifyEmailChange(session.token, code).expect(409);
+          expect(refused.body.code).toBe('EMAIL_ALREADY_USED');
+          expect(await me(session.token)).toMatchObject({
+            id: account.id,
+            email: 'ada@example.com',
+            pendingEmail: null,
+          });
+          expect((await me(nina.session.token)).email).toBe(newEmail);
+          const again = await verifyEmailChange(session.token, code).expect(409);
+          expect(again.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
+          expect(await deliveryJobs('email_changed')).toEqual([]);
+          const { rows } = await pool.query(
+            `select 1 from auth_verifications where identifier like 'change-email-otp-%'`,
+          );
+          expect(rows).toEqual([]);
+        });
+
+        it('locks the verification for 15 minutes after 3 wrong codes', async () => {
+          const { session } = await signUpAndVerify();
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          for (const remaining of [2, 1]) {
+            const wrong = await verifyEmailChange(session.token, '000000').expect(400);
+            expect(wrong.body).toMatchObject({
+              code: 'INVALID_CODE',
+              details: { remainingAttempts: remaining },
+            });
+          }
+          const locked = await verifyEmailChange(session.token, '000000').expect(429);
+          expect(locked.body).toMatchObject({
+            code: 'TOO_MANY_ATTEMPTS',
+            details: { retryAfter: 900 },
+          });
+          expect(locked.headers['retry-after']).toBe('900');
+          await verifyEmailChange(session.token, await emailChangeCode(newEmail)).expect(429);
+          expect(await me(session.token)).toMatchObject({
+            email: 'ada@example.com',
+            pendingEmail: newEmail,
+          });
+        });
+
+        it('refuses an expired code, and a code whose attempts are spent', async () => {
+          const { session } = await signUpAndVerify();
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          const code = await emailChangeCode(newEmail);
+          await pool.query(
+            `update auth_verifications set expires_at = now() - interval '1 minute'
+             where identifier like 'change-email-otp-%'`,
+          );
+          const expired = await verifyEmailChange(session.token, code).expect(400);
+          expect(expired.body.code).toBe('CODE_EXPIRED');
+          expect((await me(session.token)).pendingEmail).toBe(newEmail);
+
+          // A new code works; once its three attempts are spent it is dead, lock or not.
+          await allowNextEmailChangeCode();
+          await http().post('/v1/me/email-change/code').set(asPerson(session.token)).expect(202);
+          const fresh = await emailChangeCode(newEmail);
+          expect(fresh).not.toBe(code);
+          await verifyEmailChange(session.token, '000000').expect(400);
+          await verifyEmailChange(session.token, '000000').expect(400);
+          await verifyEmailChange(session.token, '000000').expect(429);
+          await pool.query(`delete from authentication_attempts where scope = 'email-change-code'`);
+          const spent = await verifyEmailChange(session.token, fresh).expect(400);
+          expect(spent.body.code).toBe('CODE_EXPIRED');
+          expect((await me(session.token)).email).toBe('ada@example.com');
+        });
+
+        it('sends a new code at most once a minute; the previous one no longer works', async () => {
+          const { session } = await signUpAndVerify();
+          const resend = () => http().post('/v1/me/email-change/code').set(asPerson(session.token));
+          const nothing = await resend().expect(409);
+          expect(nothing.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
+
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          const first = await emailChangeCode(newEmail);
+          const throttled = await resend().expect(429);
+          expect(throttled.body.code).toBe('RATE_LIMITED');
+          expect(throttled.body.details.retryAfter).toBeGreaterThan(0);
+          expect(Number(throttled.headers['retry-after'])).toBeGreaterThan(0);
+          // Asking again for a change is throttled the same way.
+          await startEmailChange(session.token, 'ada@other.example.com', password).expect(429);
+          expect(await deliveryJobs('email_change_code')).toHaveLength(1);
+
+          await allowNextEmailChangeCode();
+          const resent = await resend().expect(202);
+          expect(resent.body).toEqual({ email: newEmail, retryAfter: 60 });
+          const second = await emailChangeCode(newEmail);
+          expect(second).not.toBe(first);
+          const { rows } = await pool.query(
+            `select 1 from auth_verifications where identifier like 'change-email-otp-%'`,
+          );
+          expect(rows).toHaveLength(1);
+          const old = await verifyEmailChange(session.token, first).expect(400);
+          expect(old.body.code).toBe('INVALID_CODE');
+          await verifyEmailChange(session.token, second).expect(200);
+        });
+
+        it('keeps one pending change per account: a new one replaces the previous', async () => {
+          const { session } = await signUpAndVerify();
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          const first = await emailChangeCode(newEmail);
+          await allowNextEmailChangeCode();
+          await startEmailChange(session.token, 'ada@other.example.com', password).expect(202);
+          expect((await me(session.token)).pendingEmail).toBe('ada@other.example.com');
+          const { rows } = await pool.query<{ identifier: string }>(
+            `select identifier from auth_verifications where identifier like 'change-email-otp-%'`,
+          );
+          expect(rows).toEqual([
+            { identifier: 'change-email-otp-ada@example.com-ada@other.example.com' },
+          ]);
+          const old = await verifyEmailChange(session.token, first).expect(400);
+          expect(old.body.code).toBe('INVALID_CODE');
+          const verified = await verifyEmailChange(
+            session.token,
+            await emailChangeCode('ada@other.example.com'),
+          ).expect(200);
+          expect(verified.body.email).toBe('ada@other.example.com');
+          await signIn(newEmail, password).expect(401);
+        });
+
+        it('cancels the pending change', async () => {
+          const { session } = await signUpAndVerify();
+          const cancel = () => http().delete('/v1/me/email-change').set(asPerson(session.token));
+          await cancel().expect(204);
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          const code = await emailChangeCode(newEmail);
+
+          const cancelled = await cancel().expect(204);
+          expect(cancelled.body).toEqual({});
+          expect(await me(session.token)).toMatchObject({
+            email: 'ada@example.com',
+            pendingEmail: null,
+          });
+          const { rows } = await pool.query(
+            `select 1 from auth_verifications where identifier like 'change-email-otp-%'`,
+          );
+          expect(rows).toEqual([]);
+          const refused = await verifyEmailChange(session.token, code).expect(409);
+          expect(refused.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
+          await cancel().expect(204);
+          await signIn('ada@example.com', password).expect(200);
+        });
+
+        it('needs a valid session, and acts on the session’s account only', async () => {
+          const ada = await signUpAndVerify();
+          const bob = await signUpAndVerify('bob@example.com');
+          await startEmailChange(ada.session.token, newEmail, password).expect(202);
+          const code = await emailChangeCode(newEmail);
+
+          for (const call of [
+            () =>
+              http()
+                .post('/v1/me/email-change')
+                .send({ email: newEmail, currentPassword: password }),
+            () => http().post('/v1/me/email-change/code'),
+            () => http().post('/v1/me/email-change/verify').send({ code }),
+            () => http().delete('/v1/me/email-change'),
+          ]) {
+            const missing = await call().set(visitor()).expect(401);
+            expect(missing.body.code).toBe('SESSION_REQUIRED');
+            const unknown = await call().set(person('unknown')).expect(401);
+            expect(unknown.body.code).toBe('SESSION_INVALID');
+          }
+
+          // Bob holds no pending change: Ada's code, resend and cancellation are out of his reach.
+          const stolen = await verifyEmailChange(bob.session.token, code).expect(409);
+          expect(stolen.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
+          await http()
+            .post('/v1/me/email-change/code')
+            .set(asPerson(bob.session.token))
+            .expect(409);
+          await http().delete('/v1/me/email-change').set(asPerson(bob.session.token)).expect(204);
+          expect(await me(bob.session.token)).toMatchObject({
+            email: 'bob@example.com',
+            pendingEmail: null,
+          });
+          expect((await me(ada.session.token)).pendingEmail).toBe(newEmail);
+          // Nor does Bob see it: the pending address is on Ada's account only.
+          await verifyEmailChange(ada.session.token, code).expect(200);
+          await http().get('/v1/me').set(asPerson(bob.session.token)).expect(200);
+        });
+
+        it('leaves invitations with the address they were sent to', async () => {
+          await configureLinks();
+          const { owner, organizationId } = await organizationOf('Olga', '203.0.113.50');
+          const invite = (email: string) =>
+            http()
+              .post(`/v1/organizations/${organizationId}/invitations`)
+              .set(owner.as())
+              .send({ email, roleId: 'rol_builtin_member' })
+              .expect(201);
+          const { session } = await signUpAndVerify();
+          const mine = async () =>
+            (
+              await http().get('/v1/invitations').set(asPerson(session.token)).expect(200)
+            ).body.items.map((item: { id: string }) => item.id);
+          const toOld = await invite('ada@example.com');
+          const toNew = await invite(newEmail);
+          expect(await mine()).toEqual([toOld.body.id]);
+
+          await startEmailChange(session.token, newEmail, password).expect(202);
+          // A pending address proves nothing yet.
+          expect(await mine()).toEqual([toOld.body.id]);
+          await verifyEmailChange(session.token, await emailChangeCode(newEmail)).expect(200);
+
+          // The account now answers for the new address only: the invitation sent to the old one
+          // stays pending for that address, out of this account's reach.
+          expect(await mine()).toEqual([toNew.body.id]);
+          const lost = await http()
+            .post(`/v1/invitations/${toOld.body.id}/accept`)
+            .set(asPerson(session.token))
+            .expect(404);
+          expect(lost.body.code).toBe('INVITATION_NOT_FOUND');
+          const pending = await http()
+            .get(`/v1/organizations/${organizationId}/invitations`)
+            .set(owner.as())
+            .expect(200);
+          expect(
+            pending.body.items.map((item: { email: string }) => item.email).toSorted(),
+          ).toEqual(['ada@example.com', newEmail]);
+          await http()
+            .post(`/v1/invitations/${toNew.body.id}/accept`)
+            .set(asPerson(session.token))
+            .expect(200);
+        });
+      });
+
+      describe('deletion', () => {
+        it('deletes the account as the admin would, with the person as actor', async () => {
+          await personalOrganizations();
+          const { owner: bob, organizationId } = await organizationOf('Bob', '203.0.113.60');
+          const { session, account } = await signUpAndVerify();
+          const other = await signIn('ada@example.com', password).expect(200);
+          const [personal] = (
+            await http().get('/v1/organizations').set(asPerson(session.token)).expect(200)
+          ).body.items;
+          expect(personal).toMatchObject({ kind: 'PERSONAL' });
+          // Ada is a member of Bob's team, and asks to join another one.
+          const requested = await http()
+            .post(`/v1/organizations/${organizationId}/access-requests`)
+            .set(asPerson(session.token))
+            .send({})
+            .expect(201);
+          await http()
+            .post(`/v1/organizations/${organizationId}/access-requests/${requested.body.id}/accept`)
+            .set(bob.as())
+            .send({ roleId: 'rol_builtin_member' })
+            .expect(200);
+          const eve = await organizationOf('Eve', '203.0.113.61');
+          await http()
+            .post(`/v1/organizations/${eve.organizationId}/access-requests`)
+            .set(asPerson(session.token))
+            .send({})
+            .expect(201);
+          const waiting = await http()
+            .get(`/v1/organizations/${eve.organizationId}/access-requests`)
+            .set(eve.owner.as())
+            .expect(200);
+          expect(waiting.body.items).toHaveLength(1);
+          const membership = (
+            await http()
+              .get(`/v1/organizations/${organizationId}/members`)
+              .set(bob.as())
+              .expect(200)
+          ).body.items.find((member: { accountId: string }) => member.accountId === account.id);
+          await pool.query('delete from webhook_events');
+
+          const deleted = await deleteOwnAccount(session.token, password).expect(204);
+          expect(deleted.body).toEqual({});
+
+          // The account, its sessions and its sign-in methods are gone; its address is free.
+          await http().get('/v1/me').set(asPerson(session.token)).expect(401);
+          await http().get('/v1/me').set(asPerson(other.body.session.token)).expect(401);
+          for (const table of ['auth_users', 'auth_sessions', 'auth_accounts']) {
+            const column = table === 'auth_users' ? 'id' : 'user_id';
+            const { rows } = await pool.query(`select 1 from ${table} where ${column} = $1`, [
+              account.id,
+            ]);
+            expect([table, rows]).toEqual([table, []]);
+          }
+          await signIn('ada@example.com', password).expect(401);
+          const check = await http()
+            .post('/v1/auth/email-check')
+            .set(visitor())
+            .send({ email: 'ada@example.com' })
+            .expect(200);
+          expect(check.body.exists).toBe(false);
+
+          // Its PERSONAL organization is deleted, it left Bob's team, its request is cancelled.
+          await http().get(`/v1/admin/organizations/${personal.id}`).set(admin).expect(404);
+          const members = await http()
+            .get(`/v1/organizations/${organizationId}/members`)
+            .set(bob.as())
+            .expect(200);
+          expect(
+            members.body.items.map((member: { accountId: string }) => member.accountId),
+          ).toEqual([bob.accountId]);
+          const pendingRequests = await http()
+            .get(`/v1/organizations/${eve.organizationId}/access-requests`)
+            .set(eve.owner.as())
+            .expect(200);
+          expect(pendingRequests.body.items).toEqual([]);
+
+          // The events of #388, with the person themselves as actor; ids only.
+          const events = await eventsOf(account.id);
+          expect(events).toEqual([
+            {
+              type: 'member.removed',
+              data: {
+                organizationId,
+                membershipId: membership.id,
+                accountId: account.id,
+                roleId: 'rol_builtin_member',
+                actorAccountId: account.id,
+              },
+            },
+            {
+              type: 'organization.deleted',
+              data: { organizationId: personal.id, actorAccountId: account.id },
+            },
+          ]);
+          expect(JSON.stringify(events)).not.toMatch(/@|Ada/);
+          const activity = await http()
+            .get(`/v1/admin/organizations/${organizationId}/activity`)
+            .query({ categories: 'members' })
+            .set(admin)
+            .expect(200);
+          expect(activity.body.items[0]).toMatchObject({
+            type: 'member.removed',
+            data: { accountId: account.id, actorAccountId: account.id },
+          });
+
+          // Bob is untouched, and the address signs up again as a new account.
+          await http().get('/v1/me').set(bob.as()).expect(200);
+          // (One sign-up code per minute and per address: the minute is skipped.)
+          await pool.query(
+            `delete from rate_limit_counters where key like 'identity.code.email:%'`,
+          );
+          const again = await signUpAndVerify();
+          expect(again.account.id).not.toBe(account.id);
+        });
+
+        it('refuses the owner of a team with the organizations that block, and cascades nothing', async () => {
+          await personalOrganizations();
+          const { session, account } = await signUpAndVerify();
+          const team = await http()
+            .post('/v1/organizations')
+            .set(asPerson(session.token))
+            .send({ name: 'Ada team' })
+            .expect(201);
+          const second = await http()
+            .post('/v1/organizations')
+            .set(asPerson(session.token))
+            .send({ name: 'Ada lab' })
+            .expect(201);
+          // Reading them once creates the PERSONAL organization: three from now on.
+          await http().get('/v1/organizations').set(asPerson(session.token)).expect(200);
+          await pool.query('delete from webhook_events');
+
+          const refused = await deleteOwnAccount(session.token, password).expect(409);
+          expect(refused.body).toMatchObject({
+            code: 'ACCOUNT_OWNS_ORGANIZATIONS',
+            message: 'The account owns a team organization',
+          });
+          expect(
+            refused.body.details.organizations.toSorted(
+              (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name),
+            ),
+          ).toEqual([
+            { id: second.body.id, kind: 'TEAM', name: 'Ada lab' },
+            { id: team.body.id, kind: 'TEAM', name: 'Ada team' },
+          ]);
+          // Nothing moved: the account, its session, its three organizations, no event.
+          await http().get('/v1/me').set(asPerson(session.token)).expect(200);
+          const listed = await http()
+            .get('/v1/organizations')
+            .set(asPerson(session.token))
+            .expect(200);
+          expect(listed.body.items).toHaveLength(3);
+          expect(await eventsOf(account.id)).toEqual([]);
+          // The admin's deletion says the same, with the same list.
+          const byAdmin = await http()
+            .delete(`/v1/admin/accounts/${account.id}`)
+            .set(admin)
+            .expect(409);
+          expect(byAdmin.body.details.organizations).toHaveLength(2);
+
+          // Once the teams are settled, the deletion goes through.
+          for (const organization of [team, second]) {
+            await http()
+              .delete(`/v1/organizations/${organization.body.id}`)
+              .set(asPerson(session.token))
+              .expect(204);
+          }
+          await deleteOwnAccount(session.token, password).expect(204);
+          await http().get('/v1/me').set(asPerson(session.token)).expect(401);
+        });
+
+        it('needs the current password before saying anything, limited like the other checks', async () => {
+          const { owner: ada } = await organizationOf('Ada', '203.0.113.62');
+          const token = ada.as()['x-session-token'];
+          // The owner of a team: the password comes first, what blocks is told afterwards.
+          for (const remaining of [4, 3, 2, 1]) {
+            const refused = await deleteOwnAccount(token, 'wrong-password').expect(403);
+            expect(refused.body).toMatchObject({
+              code: 'INVALID_CURRENT_PASSWORD',
+              details: { remainingAttempts: remaining },
+            });
+            expect(JSON.stringify(refused.body)).not.toContain('org_');
+          }
+          const locked = await deleteOwnAccount(token, 'wrong-password').expect(429);
+          expect(locked.body).toMatchObject({
+            code: 'TOO_MANY_ATTEMPTS',
+            details: { retryAfter: 60 },
+          });
+          await deleteOwnAccount(token, password).expect(429);
+          await http().get('/v1/me').set(ada.as()).expect(200);
+        });
+
+        it('needs a valid session, and deletes the session’s account only', async () => {
+          const ada = await signUpAndVerify();
+          const bob = await signUpAndVerify('bob@example.com');
+          const missing = await http()
+            .post('/v1/me/deletion')
+            .set(visitor())
+            .send({ currentPassword: password })
+            .expect(401);
+          expect(missing.body.code).toBe('SESSION_REQUIRED');
+          const unknown = await deleteOwnAccount('unknown', password).expect(401);
+          expect(unknown.body.code).toBe('SESSION_INVALID');
+          // No identifier is taken from the request: naming another account is refused.
+          for (const body of [
+            { currentPassword: password, accountId: ada.account.id },
+            { currentPassword: password, email: 'ada@example.com' },
+            {},
+          ]) {
+            await http()
+              .post('/v1/me/deletion')
+              .set(person(bob.session.token))
+              .send(body)
+              .expect(400);
+          }
+          const noAddress = await http()
+            .post('/v1/me/deletion')
+            .set(asPerson(bob.session.token))
+            .send({ currentPassword: password })
+            .expect(400);
+          expect(noAddress.body.code).toBe('CLIENT_IP_REQUIRED');
+
+          await deleteOwnAccount(bob.session.token, password).expect(204);
+          await http().get('/v1/me').set(asPerson(bob.session.token)).expect(401);
+          await http().get('/v1/me').set(asPerson(ada.session.token)).expect(200);
+          await signIn('ada@example.com', password).expect(200);
+          // A deleted account's session deletes nothing more.
+          await deleteOwnAccount(bob.session.token, password).expect(401);
+        });
+
+        it('forgets the pending email change with the account', async () => {
+          const { session } = await signUpAndVerify();
+          await startEmailChange(session.token, 'ada@new.example.com', password).expect(202);
+          await deleteOwnAccount(session.token, password).expect(204);
+          const { rows } = await pool.query(
+            `select 1 from auth_verifications where identifier like 'change-email-otp-%'`,
+          );
+          expect(rows).toEqual([]);
+        });
+      });
+
+      it('limits the password checks and the code verifications of one visitor address', async () => {
+        const { session } = await signUpAndVerify();
+        // 50 password checks per address and 15 minutes, whatever the operation and the account.
+        await changePassword(session.token, 'wrong-password', 'brand-new-password').expect(403);
+        await spend('identity.current-password.ip', 50);
+        for (const refused of [
+          await changePassword(session.token, password, 'brand-new-password').expect(429),
+          await startEmailChange(session.token, 'ada@new.example.com', password).expect(429),
+          await deleteOwnAccount(session.token, password).expect(429),
+        ]) {
+          expect(refused.body.code).toBe('RATE_LIMITED');
+          expect(refused.body.details.retryAfter).toBeGreaterThan(0);
+          expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+        }
+        // Another visitor address is not held back, and nothing was done meanwhile.
+        const elsewhere = person(session.token, '198.51.100.77');
+        await http()
+          .post('/v1/me/email-change')
+          .set(elsewhere)
+          .send({ email: 'ada@new.example.com', currentPassword: password })
+          .expect(202);
+        await signIn('ada@example.com', password).expect(200);
+
+        // 30 code verifications per address and 15 minutes.
+        await verifyEmailChange(session.token, '000000').expect(400);
+        await spend('identity.email-change-verify.ip', 30);
+        const limited = await verifyEmailChange(
+          session.token,
+          await emailChangeCode('ada@new.example.com'),
+        ).expect(429);
+        expect(limited.body.code).toBe('RATE_LIMITED');
+        await http()
+          .post('/v1/me/email-change/verify')
+          .set(elsewhere)
+          .send({ code: await emailChangeCode('ada@new.example.com') })
+          .expect(200);
+      });
+    });
+
     describe('OAuth', () => {
       const realFetch = globalThis.fetch;
       let githubProfile = { id: 4242, email: 'ada@github.test', verified: true };
@@ -2257,6 +3115,51 @@ describe('Pilo API', () => {
             enabled: true,
           })
           .expect(400);
+      });
+
+      it('refuses the password-proven changes of an account without a password, until it sets one (#404)', async () => {
+        await configureOAuthProvider('github').expect(200);
+        await http()
+          .put('/v1/admin/identity/settings')
+          .set(admin)
+          .send({
+            signUpAccess: 'GRANTED',
+            passwordResetUrlTemplate: 'https://auth.example.com/reset-password?token={token}',
+          })
+          .expect(200);
+        const started = await oauthStart('github').expect(200);
+        const signedIn = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'gh-code',
+        }).expect(200);
+        const token = signedIn.body.session.token as string;
+        expect(signedIn.body.account.pendingEmail).toBeNull();
+
+        for (const refused of [
+          await changePassword(token, 'anything-at-all', 'brand-new-password').expect(409),
+          await startEmailChange(token, 'ada@new.example.com', 'anything-at-all').expect(409),
+          await deleteOwnAccount(token, 'anything-at-all').expect(409),
+        ]) {
+          expect(refused.body.code).toBe('PASSWORD_NOT_SET');
+        }
+        // Not counted as wrong passwords, and nothing was done.
+        const { rows } = await pool.query(
+          `select 1 from authentication_attempts where scope = 'current-password'`,
+        );
+        expect(rows).toEqual([]);
+        expect(await deliveryJobs('email_change_code')).toEqual([]);
+
+        // The password reset sets a first password; the account then changes it like any other.
+        await requestReset('ada@github.test').expect(202);
+        const reset = await http()
+          .post('/v1/auth/password-reset/complete')
+          .set(visitor())
+          .send({ token: await latestResetToken(), newPassword: 'first-password-ever' })
+          .expect(200);
+        const fresh = reset.body.session.token as string;
+        await changePassword(fresh, 'first-password-ever', 'brand-new-password').expect(204);
+        await signIn('ada@github.test', 'brand-new-password').expect(200);
+        await deleteOwnAccount(fresh, 'brand-new-password').expect(204);
       });
 
       it('signs in with GitHub, creating the account the first time', async () => {
@@ -6448,6 +7351,41 @@ describe('Pilo API', () => {
       ]);
     });
 
+    it('refuses to delete one’s account while its organization has a paid subscription (#404)', async () => {
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({
+          autoCreateOrganization: false,
+          personalOrganizationEnabled: true,
+          ensurePersonalOrganization: true,
+          invitationUrlTemplate: 'https://app.example.com/invite?token={token}',
+        })
+        .expect(200);
+      const mia = await signUpAs('Mia', '203.0.113.106');
+      const [personal] = (await http().get('/v1/organizations').set(mia.as()).expect(200)).body
+        .items;
+      const z = { owner: mia, organizationId: personal.id as string };
+      const pro = await setUpPaidPlans();
+      await subscribeToPro(z, pro.id, {
+        start: new Date(Date.now() - 60_000),
+        end: new Date(Date.now() + 30 * DAY_MS),
+      });
+
+      const refused = await deleteOwnAccount(
+        mia.as()['x-session-token'],
+        'correct-horse-battery',
+      ).expect(409);
+      expect(refused.body).toMatchObject({
+        code: 'ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS',
+        details: { organizations: [{ id: personal.id, kind: 'PERSONAL', name: null }] },
+      });
+      // Nothing was cascaded: the account, its organization and its subscription are there.
+      await http().get('/v1/me').set(mia.as()).expect(200);
+      expect(await billingSubscriptions(z)).toHaveLength(1);
+      await http().get(`/v1/organizations/${z.organizationId}`).set(mia.as()).expect(200);
+    });
+
     it('converts a paying PERSONAL organization to a TEAM without moving anything', async () => {
       await http()
         .put('/v1/admin/organizations/settings')
@@ -7209,6 +8147,48 @@ describe('Pilo API', () => {
           'INSUFFICIENT_SCOPE',
         ]);
       }
+      // The person's own account (#404) needs `users.act` like the rest of their routes: neither
+      // the sign-in flows' scope nor a reading scope changes a password, an address or deletes.
+      const visitorFlows = await keyWith(['auth.flows', 'organizations.read']);
+      const own = { ...session, 'x-client-ip': '203.0.113.52' };
+      const call = (method: 'put' | 'post' | 'delete', path: string) =>
+        method === 'put'
+          ? http().put(path)
+          : method === 'post'
+            ? http().post(path)
+            : http().delete(path);
+      for (const [method, path, body] of [
+        ['put', '/v1/me/password', { currentPassword: 'correct-horse-battery', newPassword: 'x' }],
+        ['post', '/v1/me/email-change', { email: 'a@b.example', currentPassword: 'x' }],
+        ['post', '/v1/me/email-change/code', undefined],
+        ['post', '/v1/me/email-change/verify', { code: '000000' }],
+        ['delete', '/v1/me/email-change', undefined],
+        ['post', '/v1/me/deletion', { currentPassword: 'correct-horse-battery' }],
+      ] as const) {
+        for (const key of [usageOnly, visitorFlows]) {
+          // oxlint-disable-next-line no-await-in-loop
+          const response = await call(method, path)
+            .set({ ...key.bearer, ...own })
+            .send(body);
+          expect([path, response.status, response.body.code]).toEqual([
+            path,
+            403,
+            'INSUFFICIENT_SCOPE',
+          ]);
+        }
+        // Without any credential, or with the admin secret: never a person's route.
+        // oxlint-disable-next-line no-await-in-loop
+        expect((await call(method, path).set(own).send(body)).status).toBe(401);
+        // oxlint-disable-next-line no-await-in-loop
+        expect(
+          (
+            await call(method, path)
+              .set({ ...admin, ...own })
+              .send(body)
+          ).status,
+        ).toBe(401);
+      }
+      await http().get('/v1/me').set(ada.as()).expect(200);
       // A read scope does not write.
       const projectsRead = await keyWith(['projects.read']);
       await http()

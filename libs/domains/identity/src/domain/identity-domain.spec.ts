@@ -12,6 +12,7 @@ function account() {
     id: 'usr_01',
     email: 'ada@example.com',
     emailVerified: true,
+    pendingEmail: null,
     firstName: 'Ada',
     avatarUrl: null,
     locale: 'fr',
@@ -79,5 +80,29 @@ describe('Account', () => {
   it('normalizes emails', () => {
     expect(normalizeEmail(' Ada@Example.COM ')).toBe('ada@example.com');
     expect(() => normalizeEmail('nope')).toThrow(IdentityInvalidError);
+  });
+});
+
+describe('Account email change (#404)', () => {
+  it('holds one pending address, normalized, until it is cancelled', () => {
+    const ada = account();
+    ada.startEmailChange(' Ada@New.Example.com ', later(10));
+    expect(ada.toState()).toMatchObject({
+      email: 'ada@example.com',
+      pendingEmail: 'ada@new.example.com',
+      updatedAt: later(10),
+    });
+    ada.startEmailChange('ada@other.example.com', later(20));
+    expect(ada.pendingEmail).toBe('ada@other.example.com');
+    ada.cancelEmailChange(later(30));
+    ada.cancelEmailChange(later(40));
+    expect(ada.toState()).toMatchObject({ pendingEmail: null, updatedAt: later(30) });
+  });
+
+  it('refuses the account’s own address and an invalid one', () => {
+    const ada = account();
+    expect(() => ada.startEmailChange('ADA@example.com', now)).toThrow(IdentityInvalidError);
+    expect(() => ada.startEmailChange('not-an-address', now)).toThrow(IdentityInvalidError);
+    expect(ada.pendingEmail).toBeNull();
   });
 });

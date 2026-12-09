@@ -18,6 +18,7 @@ import {
 } from '../domain/identity.constants.js';
 import {
   BETTER_AUTH_INTERNAL_BASE_URL,
+  EMAIL_CHANGE_CODE_TYPE,
   PASSWORD_RESET_IDENTIFIER_PREFIX,
   SESSION_EXPIRES_IN_SECONDS,
   SESSION_UPDATE_AGE_SECONDS,
@@ -116,6 +117,8 @@ export function createBetterAuth(
         // Not required by Better Auth: the create hook below always sets them (NOT NULL columns).
         locale: { type: 'string', required: false },
         access: { type: 'string', required: false },
+        // Written by Pilo (pending email change, #404); cleared below when the address changes.
+        pendingEmail: { type: 'string', required: false, input: false },
       },
     },
     databaseHooks: {
@@ -131,6 +134,9 @@ export function createBetterAuth(
           after: (user: { id: string; emailVerified?: boolean }) => recordVerification(db, user),
         },
         update: {
+          // The address changes: the pending change is over, in the same write (#404).
+          before: async (changes: Record<string, unknown>) =>
+            'email' in changes ? { data: { ...changes, pendingEmail: null } } : undefined,
           after: (user: { id: string; emailVerified?: boolean }) => recordVerification(db, user),
         },
       },
@@ -191,7 +197,14 @@ export function createBetterAuth(
         sendVerificationOnSignUp: true,
         overrideDefaultEmailVerification: true,
         disableSignUp: true,
-        sendVerificationOTP: ({ email, otp }) => dependencies.sendVerificationCode(email, otp),
+        // An email change is verified with a code sent to the new address (#404).
+        changeEmail: { enabled: true },
+        sendVerificationOTP: ({ email, otp, type }, context) => {
+          const accountId = context?.context.session?.user.id;
+          return type === EMAIL_CHANGE_CODE_TYPE && accountId
+            ? dependencies.sendEmailChangeCode(accountId, email, otp)
+            : dependencies.sendVerificationCode(email, otp);
+        },
       }),
       // OIDC providers declared by the admin, used like built-in ones (same endpoints).
       genericOAuth({ config: providers.generic }),

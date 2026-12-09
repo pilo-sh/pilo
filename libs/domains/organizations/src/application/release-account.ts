@@ -1,6 +1,8 @@
 import type {
   AccessRequestRepository,
+  AccountReleaseBlock,
   AccountReleaseBlocker,
+  BlockingOrganization,
   Clock,
   CommerceDirectory,
   MemberAccess,
@@ -22,21 +24,32 @@ export class ReleaseAccount {
   ) {}
 
   async blockerOf(accountId: string): Promise<AccountReleaseBlocker | null> {
+    return (await this.blockOf(accountId))?.blocker ?? null;
+  }
+
+  // What blocks, with the organizations that block: the TEAM organizations the account owns,
+  // else its organizations with a running paid subscription (#404).
+  async blockOf(accountId: string): Promise<AccountReleaseBlock | null> {
     const accesses = await this.organizations.listForAccount(accountId);
     const owned = accesses.filter((access) => access.role.isOwner);
-    if (owned.some((access) => access.organization.kind === 'TEAM')) {
-      return 'OWNS_ORGANIZATIONS';
+    const teams = owned.filter((access) => access.organization.kind === 'TEAM');
+    if (teams.length > 0) {
+      return { blocker: 'OWNS_ORGANIZATIONS', organizations: teams.map(blockingOrganizationOf) };
     }
     const commerce = await this.commerce.commerceOf(owned.map(organizationIdOf));
-    return [...commerce.values()].some((item) => item.status !== 'FREE')
-      ? 'HAS_ACTIVE_SUBSCRIPTIONS'
+    const paid = owned.filter(
+      (access) => (commerce.get(access.organization.id)?.status ?? 'FREE') !== 'FREE',
+    );
+    return paid.length > 0
+      ? { blocker: 'HAS_ACTIVE_SUBSCRIPTIONS', organizations: paid.map(blockingOrganizationOf) }
       : null;
   }
 
-  // Nobody of the organization acts here: the removals are reported without an actor.
+  // When the admin deletes the account nobody of the organization acts: the removals are reported
+  // without an actor. When the person deletes their own account (#404) they are the actor.
   // Idempotent: a deleted organization or a removed membership is not seen again. Each step
   // touches another organization or request, so they run together.
-  async release(accountId: string): Promise<void> {
+  async release(accountId: string, actorAccountId?: string): Promise<void> {
     const now = this.clock();
     const accesses = await this.organizations.listForAccount(accountId);
     await Promise.all(
@@ -45,7 +58,9 @@ export class ReleaseAccount {
           organization.delete(accountId, now);
           return this.organizations.delete(organization);
         }
-        return this.memberships.change(organization.id, (members) => members.delete(membership.id));
+        return this.memberships.change(organization.id, (members) =>
+          members.delete(membership.id, actorAccountId),
+        );
       }),
     );
     const requests = await this.accessRequests.listPendingOf(accountId);
@@ -60,4 +75,9 @@ export class ReleaseAccount {
 
 function organizationIdOf(access: MemberAccess): string {
   return access.organization.id;
+}
+
+function blockingOrganizationOf({ organization }: MemberAccess): BlockingOrganization {
+  const { id, kind, name } = organization.toState();
+  return { id, kind, name };
 }

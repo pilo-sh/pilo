@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type {
+  EmailChangeCode,
+  EmailChangedNotice,
   IdentityEmailNotifier,
   PasswordChangedNotice,
   PasswordResetLink,
@@ -57,6 +59,31 @@ export class EmailIdentityNotifier implements IdentityEmailNotifier {
       to: notice.email,
       locale: notice.locale,
       variables: { firstName: notice.firstName, providerName: notice.providerName },
+    });
+  }
+
+  // To the new address: the code proves the person reads it.
+  sendEmailChangeCode(code: EmailChangeCode): Promise<void> {
+    return this.queue({
+      type: 'email_change_code',
+      to: code.newEmail,
+      locale: code.locale,
+      variables: {
+        code: code.code,
+        firstName: code.firstName,
+        newEmail: code.newEmail,
+        expiresInMinutes: String(code.expiresInMinutes),
+      },
+    });
+  }
+
+  // To the address the account had before.
+  sendEmailChanged(notice: EmailChangedNotice): Promise<void> {
+    return this.queue({
+      type: 'email_changed',
+      to: notice.previousEmail,
+      locale: notice.locale,
+      variables: { firstName: notice.firstName, newEmail: notice.newEmail },
     });
   }
 

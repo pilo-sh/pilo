@@ -299,7 +299,7 @@ describe('admin account deletion (#216)', () => {
     const context = setup();
     const { session, account } = await signedUp(context);
     await context.deleteAccount.execute(account.id);
-    expect(context.references.released).toEqual([account.id]);
+    expect(context.references.released).toEqual([{ accountId: account.id, actorAccountId: null }]);
     expect(await context.identity.findById(account.id)).toBeNull();
     await expect(context.session.execute({ sessionToken: session.token })).rejects.toBeInstanceOf(
       SessionInvalidError,
@@ -312,10 +312,17 @@ describe('admin account deletion (#216)', () => {
   it('refuses while another domain holds the account, and changes nothing', async () => {
     const context = setup();
     const { account } = await signedUp(context);
-    context.references.blockers.set(account.id, 'HAS_ACTIVE_SUBSCRIPTIONS');
+    const organizations = [{ id: 'org_ada', kind: 'PERSONAL', name: null }];
+    context.references.blocks.set(account.id, {
+      blocker: 'HAS_ACTIVE_SUBSCRIPTIONS',
+      organizations,
+    });
     const refused = context.deleteAccount.execute(account.id);
     await expect(refused).rejects.toBeInstanceOf(AccountDeletionBlockedError);
-    await expect(refused).rejects.toMatchObject({ blocker: 'HAS_ACTIVE_SUBSCRIPTIONS' });
+    await expect(refused).rejects.toMatchObject({
+      blocker: 'HAS_ACTIVE_SUBSCRIPTIONS',
+      organizations,
+    });
     expect(context.references.released).toEqual([]);
     expect(await context.identity.findById(account.id)).not.toBeNull();
   });

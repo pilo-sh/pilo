@@ -5,6 +5,8 @@ import { generateId } from '@pilo/ids';
 import { OUTBOUND_GATE, type OutboundGate } from '@pilo/outbound';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { ChangeAccountAccess } from './application/change-account-access.js';
+import { CancelEmailChange } from './application/cancel-email-change.js';
+import { ChangeMyPassword } from './application/change-my-password.js';
 import { CheckEmail } from './application/check-email.js';
 import { CompleteOAuth } from './application/complete-oauth.js';
 import { CompletePasswordReset } from './application/complete-password-reset.js';
@@ -12,6 +14,7 @@ import { ConfigureOAuthProvider } from './application/configure-oauth-provider.j
 import { FindAccount } from './application/find-account.js';
 import { ListAccounts } from './application/list-accounts.js';
 import { DeleteAccount } from './application/delete-account.js';
+import { DeleteMyAccount } from './application/delete-my-account.js';
 import { ManageAccount } from './application/manage-account.js';
 import { GetAccounts } from './application/get-accounts.js';
 import { GetCurrentSession } from './application/get-current-session.js';
@@ -45,14 +48,17 @@ import type {
   SignUpInvitations,
 } from './application/identity.types.js';
 import { RequestPasswordReset } from './application/request-password-reset.js';
+import { ResendEmailChangeCode } from './application/resend-email-change-code.js';
 import { ResendVerificationCode } from './application/resend-verification-code.js';
 import { SignIn } from './application/sign-in.js';
 import { SignOut } from './application/sign-out.js';
 import { ResolveSignUpAccess } from './application/resolve-sign-up-access.js';
 import { SignUp } from './application/sign-up.js';
+import { StartEmailChange } from './application/start-email-change.js';
 import { StartOAuth } from './application/start-oauth.js';
 import { UpdateIdentitySettings } from './application/update-identity-settings.js';
 import { UpdateMyProfile } from './application/update-my-profile.js';
+import { VerifyEmailChange } from './application/verify-email-change.js';
 import { VerifySignUpCode } from './application/verify-sign-up-code.js';
 import {
   ID_PREFIXES,
@@ -136,6 +142,18 @@ export class IdentityModule {
                   if (account) {
                     await notifier.sendVerificationCode({
                       email,
+                      code,
+                      firstName: account.firstName,
+                      locale: account.locale,
+                      expiresInMinutes: VERIFICATION_CODE_TTL_SECONDS / 60,
+                    });
+                  }
+                },
+                sendEmailChangeCode: async (accountId, newEmail, code) => {
+                  const account = await accounts.findById(accountId);
+                  if (account) {
+                    await notifier.sendEmailChangeCode({
+                      newEmail,
                       code,
                       firstName: account.firstName,
                       locale: account.locale,
@@ -277,6 +295,65 @@ export class IdentityModule {
           inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY],
         },
         {
+          provide: ChangeMyPassword,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            notifier: IdentityEmailNotifier,
+          ) => new ChangeMyPassword(authenticator, accounts, counters, rateLimiter, notifier),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            IDENTITY_EMAIL_NOTIFIER,
+          ],
+        },
+        {
+          provide: StartEmailChange,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+          ) => new StartEmailChange(authenticator, accounts, counters, rateLimiter),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, ATTEMPT_COUNTER_REPOSITORY, RATE_LIMITER],
+        },
+        {
+          provide: ResendEmailChangeCode,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            rateLimiter: RateLimiter,
+          ) => new ResendEmailChangeCode(authenticator, accounts, rateLimiter),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, RATE_LIMITER],
+        },
+        {
+          provide: VerifyEmailChange,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            notifier: IdentityEmailNotifier,
+          ) => new VerifyEmailChange(authenticator, accounts, counters, rateLimiter, notifier),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            IDENTITY_EMAIL_NOTIFIER,
+          ],
+        },
+        {
+          provide: CancelEmailChange,
+          useFactory: (authenticator: Authenticator, accounts: AccountRepository) =>
+            new CancelEmailChange(authenticator, accounts),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY],
+        },
+        {
           provide: RequestPasswordReset,
           useFactory: (
             authenticator: Authenticator,
@@ -377,6 +454,23 @@ export class IdentityModule {
           useFactory: (accounts: AccountRepository, references: AccountReferences) =>
             new DeleteAccount(accounts, references),
           inject: [ACCOUNT_REPOSITORY, ACCOUNT_REFERENCES],
+        },
+        {
+          provide: DeleteMyAccount,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            deleteAccount: DeleteAccount,
+          ) => new DeleteMyAccount(authenticator, accounts, counters, rateLimiter, deleteAccount),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            DeleteAccount,
+          ],
         },
         {
           provide: ChangeAccountAccess,

@@ -81,4 +81,44 @@ describe('ReleaseAccount', () => {
     commerce.rows.set('org_ada', { status: 'FREE', primaryProduct: null, mrr: [] });
     expect(await release.blockerOf('usr_ada')).toBeNull();
   });
+
+  it('names the organizations that block (#404)', async () => {
+    const { organizations, commerce, release } = await setup();
+    await organizations.create(
+      Organization.create({ id: 'org_second', name: 'Second', createdBy: 'usr_bob', now }),
+      join('org_second', 'usr_bob', BUILT_IN_ROLE_IDS.owner, 'mem_4'),
+    );
+    const block = await release.blockOf('usr_bob');
+    expect(block?.blocker).toBe('OWNS_ORGANIZATIONS');
+    expect(block?.organizations.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
+      { id: 'org_second', kind: 'TEAM', name: 'Second' },
+      { id: 'org_team', kind: 'TEAM', name: 'Team' },
+    ]);
+    // A team the account is a plain member of never blocks; its paid PERSONAL organization does.
+    commerce.rows.set('org_ada', { status: 'SUBSCRIBED', primaryProduct: null, mrr: [] });
+    commerce.rows.set('org_team', { status: 'SUBSCRIBED', primaryProduct: null, mrr: [] });
+    expect(await release.blockOf('usr_ada')).toEqual({
+      blocker: 'HAS_ACTIVE_SUBSCRIPTIONS',
+      organizations: [{ id: 'org_ada', kind: 'PERSONAL', name: null }],
+    });
+    commerce.rows.delete('org_ada');
+    expect(await release.blockOf('usr_ada')).toBeNull();
+  });
+
+  it('reports the person as the actor when they delete their own account (#404)', async () => {
+    const { organizations, memberships, release } = await setup();
+    await release.release('usr_ada', 'usr_ada');
+    expect(memberships.reported).toMatchObject([
+      {
+        type: 'member.removed',
+        data: { organizationId: 'org_team', accountId: 'usr_ada', actorAccountId: 'usr_ada' },
+      },
+    ]);
+    expect(organizations.reported).toMatchObject([
+      {
+        type: 'organization.deleted',
+        data: { organizationId: 'org_ada', actorAccountId: 'usr_ada' },
+      },
+    ]);
+  });
 });

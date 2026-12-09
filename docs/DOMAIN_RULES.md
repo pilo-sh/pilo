@@ -72,6 +72,7 @@
 4. Une demande d'accès vient d'une personne avec accès, non membre ; une seule demande en attente par personne et organisation.
 5. Les membres ayant `members.invite` sont prévenus par email, acceptent (avec un rôle) ou refusent ; le demandeur est prévenu par email et peut annuler sa demande.
 6. Les liens des emails pointent vers le front du client (modèles d'URL de l'instance) : sans modèle configuré, invitations et demandes sont refusées.
+7. Une invitation suit l'adresse à laquelle elle a été envoyée, pas le compte (#404). Quand une personne change l'adresse de son compte, les invitations en attente envoyées à l'ancienne adresse restent en attente pour cette adresse (jusqu'à leur expiration ou leur révocation) et ne sont plus visibles ni acceptables par ce compte ; celles envoyées à la nouvelle adresse le deviennent, une fois le code vérifié (une adresse en attente ne prouve rien). Les appartenances, elles, tiennent au compte et ne bougent pas. Il n'existe aucune règle d'accès par adresse ou par domaine d'adresse : rien d'autre ne dépend de l'adresse.
 
 ---
 
@@ -302,6 +303,8 @@ Les règles de suppression doivent être définies domaine par domaine.
 Ne jamais implémenter une suppression physique en cascade uniquement parce que la base le permet.
 
 Les conséquences métier, d'audit, de facturation et d'historique doivent être définies avant suppression.
+
+Suppression d'un compte (#216, #404), par l'admin ou par la personne elle-même avec son mot de passe : même logique, mêmes effets. L'organisation PERSONAL du compte est supprimée (logiquement, `organization.deleted`), le compte quitte ses autres organisations (`member.removed`, avec la personne pour acteur quand elle supprime son propre compte, sans acteur quand c'est l'admin), ses demandes d'accès en attente sont annulées, puis le compte, ses sessions et ses moyens de connexion sont supprimés : son adresse peut se réinscrire. Ce qui bloque est refusé avec la liste des organisations concernées, jamais emporté en cascade : être propriétaire d'une organisation TEAM (même à plusieurs propriétaires : la personne quitte ou supprime d'abord l'organisation), ou avoir une organisation dont un abonnement payant est en cours.
 
 ---
 

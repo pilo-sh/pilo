@@ -17,6 +17,7 @@ export function toAccount(row: AuthUserRow): Account {
     id: row.id,
     email: row.email,
     emailVerified: row.emailVerified,
+    pendingEmail: row.pendingEmail,
     firstName: row.name,
     avatarUrl: row.image,
     locale: row.locale,
@@ -114,6 +115,14 @@ export class PostgresAccountRepository implements AccountRepository {
         suspendedAt: state.suspendedAt,
         updatedAt: state.updatedAt,
       })
+      .where(eq(authUsers.id, state.id));
+  }
+
+  async savePendingEmail(account: Account): Promise<void> {
+    const state = account.toState();
+    await this.db
+      .update(authUsers)
+      .set({ pendingEmail: state.pendingEmail, updatedAt: state.updatedAt })
       .where(eq(authUsers.id, state.id));
   }
 

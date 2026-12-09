@@ -23,12 +23,14 @@ type SessionToken struct {
 
 // Account is a model of the runtime API.
 type Account struct {
-	ID            string  `json:"id"`
-	Email         string  `json:"email"`
-	EmailVerified bool    `json:"emailVerified"`
-	FirstName     string  `json:"firstName"`
-	AvatarURL     *string `json:"avatarUrl"`
-	Locale        string  `json:"locale"`
+	ID            string `json:"id"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"emailVerified"`
+	// The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.
+	PendingEmail *string `json:"pendingEmail"`
+	FirstName    string  `json:"firstName"`
+	AvatarURL    *string `json:"avatarUrl"`
+	Locale       string  `json:"locale"`
 	// One of: GRANTED, WAITLIST.
 	Access    string    `json:"access"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -513,6 +515,32 @@ type AccountUpdateParams struct {
 	// https URL; null removes it.
 	AvatarURL *Nullable[string] `json:"avatarUrl,omitempty"`
 	Locale    *string           `json:"locale,omitempty"`
+}
+
+// AccountChangePasswordParams is the input of AccountService.ChangePassword.
+type AccountChangePasswordParams struct {
+	// The password the person signs in with today.
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
+}
+
+// AccountStartEmailChangeParams is the input of AccountService.StartEmailChange.
+type AccountStartEmailChangeParams struct {
+	// The new address.
+	Email string `json:"email"`
+	// The password the person signs in with today.
+	CurrentPassword string `json:"currentPassword"`
+}
+
+// AccountVerifyEmailChangeParams is the input of AccountService.VerifyEmailChange.
+type AccountVerifyEmailChangeParams struct {
+	Code string `json:"code"`
+}
+
+// AccountDeleteParams is the input of AccountService.Delete.
+type AccountDeleteParams struct {
+	// The password the person signs in with today.
+	CurrentPassword string `json:"currentPassword"`
 }
 
 // OrganizationsListResponse is the answer of OrganizationsService.List.

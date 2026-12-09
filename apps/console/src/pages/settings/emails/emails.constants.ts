@@ -58,6 +58,8 @@ export const EMAIL_TEMPLATE_GROUPS: readonly EmailTemplateGroup[] = [
       'password_reset',
       'password_changed',
       'sign_in_method_linked',
+      'email_change_code',
+      'email_changed',
     ],
   },
   {

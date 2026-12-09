@@ -12,6 +12,8 @@ export {
 export type {
   AccountReferences,
   CurrentSession,
+  EmailChangeCode,
+  EmailChangedNotice,
   IdentityEmailNotifier,
   PasswordChangedNotice,
   PasswordResetLink,
@@ -21,5 +23,9 @@ export type {
 } from './application/identity.types.js';
 export type { Account } from './domain/account.js';
 export { SessionInvalidError } from './domain/errors.js';
-export type { AccessLevel, AccountDeletionBlocker } from './domain/identity.types.js';
+export type {
+  AccessLevel,
+  AccountDeletionBlock,
+  AccountDeletionBlocker,
+} from './domain/identity.types.js';
 export { IdentityModule } from './identity.module.js';
