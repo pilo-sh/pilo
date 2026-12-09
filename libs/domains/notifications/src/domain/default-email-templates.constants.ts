@@ -41,13 +41,13 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
   password_changed: {
     en: {
       subject: 'Your password was changed',
-      text: 'Hello {{firstName}},\n\nThe password of your account was just changed, and every session was signed out.\n\nIf it was not you, reset your password at once and contact us.\n',
-      html: '<p>Hello {{firstName}},</p><p>The password of your account was just changed, and every session was signed out.</p><p>If it was not you, reset your password at once and contact us.</p>',
+      text: 'Hello {{firstName}},\n\nThe password of your account was just changed, and its other sessions were signed out.\n\nIf it was not you, reset your password at once and contact us.\n',
+      html: '<p>Hello {{firstName}},</p><p>The password of your account was just changed, and its other sessions were signed out.</p><p>If it was not you, reset your password at once and contact us.</p>',
     },
     fr: {
       subject: 'Votre mot de passe a été changé',
-      text: "Bonjour {{firstName}},\n\nLe mot de passe de votre compte vient d'être changé, et toutes les sessions ont été fermées.\n\nSi ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.\n",
-      html: "<p>Bonjour {{firstName}},</p><p>Le mot de passe de votre compte vient d'être changé, et toutes les sessions ont été fermées.</p><p>Si ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.</p>",
+      text: "Bonjour {{firstName}},\n\nLe mot de passe de votre compte vient d'être changé, et ses autres sessions ont été fermées.\n\nSi ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.\n",
+      html: "<p>Bonjour {{firstName}},</p><p>Le mot de passe de votre compte vient d'être changé, et ses autres sessions ont été fermées.</p><p>Si ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.</p>",
     },
   },
   sign_in_method_linked: {
