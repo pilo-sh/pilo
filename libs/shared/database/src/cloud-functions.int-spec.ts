@@ -163,6 +163,36 @@ describe('cloud functions', () => {
     });
   });
 
+  // ADR-022 § 4: a developer who is also an admin of the instance, with the same email, stays
+  // two people; the email of someone the operator manages collides with nobody's.
+  it('makes a person an admin whoever else carries their email (#377)', async () => {
+    const application = await createApplication('shared-email');
+    await database.query(
+      `insert into admins (id, email, name, role, password_hash, created_at, updated_at)
+       values ('adm_operator', 'user-7@example.test', 'Operator', 'owner', 'h', now(), now())`,
+    );
+    const developer = await createAdmin(application, 'user-7');
+    expect(developer).not.toBe('adm_operator');
+    const twin = (
+      await call('select cloud.create_admin($1, $2, $3, $4, $5) as id', [
+        application,
+        'user-8',
+        'user-7@example.test',
+        'Twin',
+        'admin',
+      ])
+    ).id;
+    const { rows } = await database.query(
+      `select id, external_id, password_hash is not null as password from admins
+       where email = 'user-7@example.test' order by external_id nulls first`,
+    );
+    expect(rows).toEqual([
+      { id: 'adm_operator', external_id: null, password: true },
+      { id: developer, external_id: 'user-7', password: false },
+      { id: twin, external_id: 'user-8', password: false },
+    ]);
+  });
+
   it("changes and removes an admin, keeping each application's owner", async () => {
     const application = await createApplication('team');
     const other = await createApplication('elsewhere');
