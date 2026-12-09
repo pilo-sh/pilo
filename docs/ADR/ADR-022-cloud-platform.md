@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted with Issue #375. Amends ADR-015 § 3 (the hosted offer's shape) and § 4 (admin access), and keeps its § 1 for self-hosting. Keeps the cloud functions of #325.
+Accepted with Issue #375. Amends ADR-015 § 3 (the hosted offer's shape) and § 4 (admin access), and keeps its § 1 for self-hosting. Replaces the cloud functions of #325 with an operator API (§ 5).
 
 ## Context
 
@@ -26,7 +26,7 @@ The question raised was whether to fork Pilo into a cloud edition. Projects that
 
 - **This repository is the core.** It holds everything an application needs, self-hosted or hosted: the domains, the API, the worker, the migrations and the console. It is the part meant to be opened.
 - **The platform is a private repository** (`pilo-cloud`, today `pilo-sh/www`). It holds what exists only because Pilo sells hosting: the developers, their workspaces, which application belongs to whom, plans and quotas, and the site.
-- **The platform never copies the core.** It runs a released image, at a version it chooses, and talks to it through contracts this repository documents (§ 3, § 4). A release of the core reaches the cloud only when the platform moves to it.
+- **The platform never copies the core.** It runs a released image, at a version it chooses, and talks to it through contracts this repository documents (§ 3, § 5). A release of the core reaches the cloud only when the platform moves to it.
 - **Nothing specific to Pilo's offer enters the core** (rule 13 of the agent instructions): no plan, price, quota or workspace.
 
 ### 2. Several applications per instance stays in the core
@@ -52,13 +52,18 @@ The console stays one application, in the image. A setting read at run time (`CO
 ### 4. A developer is the platform's, and a principal for the instance
 
 - **The platform owns the developer's identity**: email, password, verification, and later single sign-on. The instance never holds a credential of theirs.
-- **The instance keeps a principal for them**: the admin row the cloud functions create (`external_id`, no password), with their memberships per application. It exists for roles and for the audit log; its email and name are a display copy.
+- **The instance keeps a principal for them**: an admin row the operator API creates (`external_id`, no password), with their memberships per application. It exists for roles and for the audit log; its email and name are a display copy.
 - **A principal's email is not an identity.** It is no longer unique against the instance's own admins: uniqueness holds among admins who sign in with a password, and `external_id` identifies the others. A developer and an operator admin may carry the same email and stay two principals; linking them is never automatic, since an email alone must not open the operator's account.
-- **Signing in:** the platform authenticates the developer, asks the instance for a one-time token (`cloud.open_session`), and the console exchanges it for a session (`POST /v1/admin/session/exchange`). This is the mechanism of #325 and #327, now called from the console's own sign-in screen.
+- **Signing in:** the platform authenticates the developer, asks the instance for a one-time token through the operator API (§ 5), and the console exchanges it for a session (`POST /v1/admin/session/exchange`).
 
-### 5. The operator's functions stay SQL, for now
+### 5. An operator API replaces the SQL functions
 
-The platform keeps managing applications through the `cloud.*` functions and a database role limited to them (#325). An HTTP operator API with a key would spare that role, but it adds an authenticated surface to every instance, self-hosted included, for a caller that sits on the same private network today. It is reconsidered when the platform runs apart from the instance's network.
+The first version let the platform reach the instance's database, as a role limited to the `cloud.*` functions (#325). That made the platform a database client of the core: a role and its privileges to manage at the host, a network path to the database, and SQL error codes as the only contract. Nothing is hosted yet, so it is replaced now, not kept beside its successor.
+
+- **`/v1/operator/…`, an HTTP API of the instance**: create an application, list those of a principal, give a principal a role in one, change or remove it, open a one-time console session for a principal. It does what the functions did, with the same rules (an application keeps an owner; the console's own words are refused as slugs) and the same audit entries.
+- **One credential, from the environment**: `OPERATOR_API_KEY`, compared in constant time. Without it the routes do not exist: a self-hosted instance exposes no operator surface.
+- **Its own audience.** An operator key opens nothing of the admin or runtime APIs, and no admin session or runtime key opens the operator API (ADR-013).
+- **Withdrawn in the same release:** the `cloud` schema and its functions, and the operator's database role. The platform holds no database credential of the instance.
 
 ### 6. Pilo's own business runs on Pilo
 
@@ -70,13 +75,13 @@ Developers, workspaces, plans, subscriptions and invoices are what Pilo provides
 
 ### 7. Steps
 
-Each is its own issue and pull request, and each leaves production working: the new path is added, the cloud moves to it, then the old one is removed.
+No application is hosted yet: the first version is replaced, not migrated. Each step is its own issue and pull request; the old path is removed with the step that replaces it.
 
 1. A principal's email no longer collides with an admin's (§ 4).
-2. The console's cloud mode: the setting, the platform contract, the sign-up, sign-in and application screens (§ 3).
-3. The platform's API in `pilo-cloud`, taking over the site's server side; the site loses its sign-in pages.
-4. `CONSOLE_SIGN_IN_URL` and the site's gateway (`/console/<app>`) are withdrawn.
-5. Later, with the offer: workspaces, plans and quotas in the platform; the instance of Pilo's own (§ 6).
+2. The operator API; the `cloud` schema and its functions are dropped (§ 5).
+3. The console's cloud mode: the setting, the platform contract, the sign-up, sign-in and application screens. `CONSOLE_SIGN_IN_URL` and its redirections (#327) are removed (§ 3).
+4. The platform's API in `pilo-cloud`, replacing the site's server side: the site loses its sign-in pages and its gateway, and the operator's database role is deleted at the host.
+5. With the offer: workspaces, plans and quotas in the platform; the instance of Pilo's own (§ 6).
 
 ## Options considered
 
@@ -87,11 +92,13 @@ Each is its own issue and pull request, and each leaves production working: the 
 | A private repository importing the core as packages, with a console of its own (Sentry's `getsentry`) | the cloud's screens stay private | the console and the API must first be cut into importable packages and versioned; two consoles to keep alike |
 | Everything in this repository under a commercial `ee/` directory | simplest: one repository, one pipeline | the platform's logic is public, protected by a licence only |
 | Keep v0.2.9's shape and link identities by email | no new work | the email of a developer would open an operator's account; two sign-in pages remain |
+| Keep the `cloud.*` SQL functions under the new console (#325) | already written and deployed; no HTTP surface | the platform stays a database client: a role to grant at the host, a path to the database, SQL states as a contract |
 
 ## Consequences
 
 - **The console gains screens it cannot serve alone.** They are tested against a stub of the platform contract.
 - **The console calls another origin in cloud mode.** The platform must allow the console's origin, with credentials, and nothing else; the contract says so.
 - **The instance's admins and the platform's principals share a table and differ by `external_id`.** Every rule on admins states which of the two it means, starting with uniqueness of email and the first-run check, which already ignores principals.
-- **The site's server side written for v0.2.9 becomes the platform's first version**, called by the console instead of the site's pages.
+- **The site's server side written for v0.2.9 becomes the platform's first version**, called by the console instead of the site's pages, and calling the operator API instead of the database.
+- **Every instance gains a route prefix that answers only with a key.** The negative security suite covers it: absent without the key, closed to every other credential.
 - **Opening the core is unblocked**: nothing of Pilo's offer is in it. The licence remains to be chosen (ADR-015 § 7).
