@@ -4,7 +4,7 @@ import { signedHeaders } from './signature.js';
 import { WebhookDelivery } from './webhook-delivery.js';
 import { WebhookEndpoint } from './webhook-endpoint.js';
 import { createWebhookEvent, webhookPayload } from './webhook-event.js';
-import { WEBHOOK_RETRY_DELAYS_SECONDS } from './webhooks.constants.js';
+import { WEBHOOK_EVENT_TYPES, WEBHOOK_RETRY_DELAYS_SECONDS } from './webhooks.constants.js';
 
 const now = new Date('2026-12-02T10:00:00Z');
 const answered = (httpStatus: number) => ({ httpStatus, error: null, durationMs: 12 });
@@ -122,5 +122,44 @@ describe('events', () => {
     expect(endpoint.receives('purchase.refunded')).toBe(false);
     endpoint.change({ enabled: false }, now);
     expect(endpoint.receives('purchase.completed')).toBe(false);
+  });
+
+  it('sends member and organization events only once an admin ticks them (#388)', () => {
+    const added = [
+      'member.joined',
+      'member.role_changed',
+      'member.removed',
+      'organization.deleted',
+    ] as const;
+    expect(WEBHOOK_EVENT_TYPES).toEqual(expect.arrayContaining([...added]));
+    // An endpoint registered with every type that existed before them: no wildcard.
+    const endpoint = WebhookEndpoint.create({
+      id: 'whe_1',
+      url: 'https://api.example.com/events',
+      eventTypes: WEBHOOK_EVENT_TYPES.filter(
+        (type) => !(added as readonly string[]).includes(type),
+      ),
+      encryptedSecret: 'enc',
+      now,
+    });
+    expect(added.filter((type) => endpoint.receives(type))).toEqual([]);
+    endpoint.change({ eventTypes: ['member.removed', 'purchase.completed'] }, now);
+    expect(added.filter((type) => endpoint.receives(type))).toEqual(['member.removed']);
+    expect(
+      JSON.parse(
+        webhookPayload(
+          createWebhookEvent({
+            id: 'evt_1',
+            type: 'member.removed',
+            data: { organizationId: 'org_1', accountId: 'usr_1' },
+            occurredAt: now,
+          }),
+        ),
+      ),
+    ).toEqual({
+      type: 'member.removed',
+      timestamp: '2026-12-02T10:00:00.000Z',
+      data: { organizationId: 'org_1', accountId: 'usr_1' },
+    });
   });
 });
