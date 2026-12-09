@@ -28,6 +28,17 @@ describe('runMigrations', () => {
       owned.password = 'migrations-owner';
       await runMigrations({ url: owned.toString(), poolMax: 1 });
       await runMigrations({ url: owned.toString(), poolMax: 1 });
+      // The schema of the cloud functions (#325) is created, then dropped with them (#381): the
+      // operator API replaced them (ADR-022 § 5).
+      const pool = new Pool({ connectionString: owned.toString(), max: 1 });
+      try {
+        const { rows } = await pool.query(
+          `select nspname from pg_namespace where nspname = 'cloud'`,
+        );
+        expect(rows).toEqual([]);
+      } finally {
+        await pool.end();
+      }
     } finally {
       await admin.query('drop database if exists migrations_owned with (force)');
       await admin.query('drop role if exists migrations_owner');

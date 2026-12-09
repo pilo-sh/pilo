@@ -533,6 +533,13 @@
       "when": 1796775475968,
       "tag": "0075_principal_email",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796777008697,
+      "tag": "0076_drop_cloud_schema",
+      "breakpoints": true
     }
   ]
 }
