@@ -45,13 +45,13 @@ JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": s
 | `GET /applications` | – | `200 { data: [{ id, slug, name, role }] }` | `401 unauthenticated` |
 | `POST /applications` | `{ slug, name }` | `201 { id, slug, name }`, the caller owns it | `401 unauthenticated`, `409 slug_taken`, `422 invalid` |
 | `POST /console-session` | – | `201 { token }` | `401 unauthenticated`, `409 no_application` |
-| `PATCH /account` | `{ firstName }` | `200 { account }` | `401 unauthenticated`, `422 invalid` |
-| `POST /account/password` | `{ currentPassword, newPassword }` | `204`, the developer's other sessions ended | `401 unauthenticated`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
-| `POST /account/email` | `{ email, password }` | `202 { email, retryAfter }`, a code sent to the new address | `401 unauthenticated`, `409 email_taken`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
-| `POST /account/email/code` | – | `202 { retryAfter }` | `401 unauthenticated`, `422 invalid`, `429 too_many_requests` |
-| `POST /account/email/verify` | `{ code }` | `200 { account }`, the address changed | `401 unauthenticated`, `422 invalid_code`, `429 too_many_requests` |
+| `PATCH /account` | `{ firstName }` | `200 { account }`, the name passed on to the instance | `401 unauthenticated`, `422 invalid` |
+| `POST /account/password` | `{ currentPassword, newPassword }` | `204`, the developer's other sessions ended | `401 unauthenticated`, `409 password_not_set`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
+| `POST /account/email` | `{ email, password }` | `202 { email, retryAfter }`, a code sent to the new address | `401 unauthenticated`, `409 email_taken`, `409 password_not_set`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
+| `POST /account/email/code` | – | `202 { retryAfter }` | `401 unauthenticated`, `409 email_taken`, `422 invalid`, `429 too_many_requests` |
+| `POST /account/email/verify` | `{ code }` | `200 { account }`, the address changed | `401 unauthenticated`, `409 email_taken`, `422 invalid_code`, `422 invalid`, `429 too_many_requests` |
 | `DELETE /account/email` | – | `204`, the pending address forgotten | `401 unauthenticated` |
-| `POST /account/deletion` | `{ password, confirmation }` | `204`, the account deleted and its session closed | `401 unauthenticated`, `409 sole_owner`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
+| `POST /account/deletion` | `{ password, confirmation }` | `204`, the account deleted and its session closed | `401 unauthenticated`, `409 sole_owner`, `409 owns_organizations`, `409 active_subscriptions`, `409 password_not_set`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
 
 - **`POST /sign-up`** creates an account waiting for its email code and sends the code (6 digits). `retryAfter` is the number of seconds before another code may be asked; the console counts it down on its "send a new code" button.
 - **`POST /sign-up/code`** sends a new code to an address whose sign-up waits for one, and answers the next wait.
@@ -60,11 +60,12 @@ JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": s
 - **`POST /applications`** creates the application on the instance, owned by the caller. The slug follows the instance's rule: lowercase letters, digits and dashes, 1 to 63 characters, no dash first or last; the console checks that much before calling. The instance also refuses the words the console uses for its own pages (`new`, `sign-in`, `settings`…): the platform answers `422 invalid` for them.
 - **`POST /console-session`** answers a one-time token for this instance, for the developer the session belongs to. The platform obtains it from the instance's operator API (ADR-022 § 5). `409 no_application` means the developer is signed in to the platform and owns no application yet, so the instance does not know them: the console takes it as "create an application", not as a failure.
 - **The developer's account** (`/account/*`, #402) is the platform's alone, like the credentials:
-  - **`PATCH /account`** changes the first name.
+  - **`PATCH /account`** changes the first name, and the platform passes it on to the instance (the name the console shows for the signed-in person).
+  - **An account without a password** (it signs in with GitHub or Google only) answers `409 password_not_set` to the routes that ask for one (`/account/password`, `/account/email`, `/account/deletion`): it sets one first through the platform's "forgot password".
   - **`POST /account/password`** asks the current password with the new one. It ends the developer's other platform sessions; the one that asked stays open.
-  - **`POST /account/email`** asks the current password with the new address, sends a 6-digit code there and answers the wait before another (`POST /account/email/code`). Until **`POST /account/email/verify`** takes the right code, the current address stays the one to sign in with, and `account.pendingEmail` names the new one. Once it is taken, the old address is told of the change, and the platform updates the developer's email on the instance through the operator API.
+  - **`POST /account/email`** asks the current password with the new address, sends a 6-digit code there and answers the wait before another (`POST /account/email/code`). `POST /account/email/verify` without a code answers `422 invalid`. If another account takes the address meanwhile, `/account/email/code` and `/account/email/verify` answer `409 email_taken` and the pending change is dropped. Until **`POST /account/email/verify`** takes the right code, the current address stays the one to sign in with, and `account.pendingEmail` names the new one. Once it is taken, the old address is told of the change, and the platform updates the developer's email on the instance through the operator API.
   - **`DELETE /account/email`** cancels a pending change. It has no body, so a `DELETE` suits it.
-  - **`POST /account/deletion`** asks the password and `confirmation`, the account's email typed again. It is a `POST` with a JSON body, not a `DELETE` with one: some proxies drop a `DELETE`'s body, and every request that changes something carries JSON. It deletes nothing the developer owns: while they are the only owner of an application, it answers `409 sole_owner` with `{ "applications": [{ "slug", "name" }] }`, and those go first. Once it succeeds, the platform removes the developer from every application on the instance through the operator API.
+  - **`POST /account/deletion`** asks the password and `confirmation`, the account's email typed again, compared without case or surrounding spaces. It is a `POST` with a JSON body, not a `DELETE` with one: some proxies drop a `DELETE`'s body, and every request that changes something carries JSON. It deletes nothing the developer owns: while they are the only owner of an application, it answers `409 sole_owner` with `{ "applications": [{ "slug", "name" }] }`, and those go first. It also refuses, without a list, while the account owns organizations on the platform (`409 owns_organizations`) or has active subscriptions there (`409 active_subscriptions`). The checks run in this order: the confirmation, sole ownership, then the password, so a wrong password with an application the developer alone owns answers `sole_owner`; nothing irreversible starts before every check passed. Once it succeeds, the platform removes the developer from every application on the instance through the operator API.
 - **`GET /applications`** lists the developer's applications for the platform's own needs. The console's screens read the applications from the instance once its session is open (`GET /v1/admin/me`), so that the roles shown are the ones the instance enforces.
 
 ### Errors
@@ -73,7 +74,7 @@ An error's body is `{ "code": string, "message": string }`. The console reads `c
 
 | Code | Status | Shown as |
 | --- | --- | --- |
-| `email_taken` | 409 | under the email field: an account already uses this address |
+| `email_taken` | 409 | under the email field: an account already uses this address; on `/account/email/code` and `/verify`, the pending change was dropped |
 | `invalid` | 422 | some of what was sent is malformed, missing or refused |
 | `invalid_code` | 422 | under the code field: wrong or expired |
 | `invalid_credentials` | 401 | email or password is incorrect (never which) |
@@ -84,6 +85,9 @@ An error's body is `{ "code": string, "message": string }`. The console reads `c
 | `no_application` | 409 | not an error: the console opens "create an application" |
 | `invalid_password` | 422 | under the password field: the current password is wrong |
 | `sole_owner` | 409 | in the deletion dialog: delete or transfer these applications first, with the list the answer names |
+| `owns_organizations` | 409 | in the deletion dialog: the account still owns organizations, to delete or transfer first |
+| `active_subscriptions` | 409 | in the deletion dialog: the account still has active subscriptions, to cancel first |
+| `password_not_set` | 409 | the account has no password yet: set one with "forgot password" on the sign-in page |
 
 - `429` may carry a `Retry-After` header, in seconds. The console then locks the action and counts the seconds down; without it, it only says to wait.
 - A `401` or a `429` without a code the table names (a proxy answering before the platform) is read as `unauthenticated` or `too_many_requests`.

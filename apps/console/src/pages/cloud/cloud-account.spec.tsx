@@ -128,4 +128,75 @@ describe('the developer account page', () => {
     });
     expect(backends.developers).toEqual([]);
   });
+
+  it('shows the new first name in the avatar, as the instance now has it', async () => {
+    const backends = signedIn();
+    const view = await openAccount(backends);
+    const field = await screen.findByLabelText('First name');
+    await view.user.clear(field);
+    await view.user.type(field, 'Augusta');
+    await view.user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('button', { name: 'Account menu of Augusta' })).toBeTruthy();
+  });
+
+  it('says an account without a password sets one first', async () => {
+    const backends = createBackends({
+      developers: [{ ...developer, password: '' }],
+      applications: [acme],
+      instanceSession: developer.email,
+      platformSession: developer.email,
+    });
+    const view = await openAccount(backends);
+    await view.user.type(screen.getByLabelText('Current password'), 'anything');
+    await view.user.type(screen.getByLabelText('New password'), 'a brand new secret');
+    await view.user.click(screen.getByRole('button', { name: 'Change password' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'This account has no password yet.',
+    );
+  });
+
+  it('drops a pending email another account took meanwhile, and says so', async () => {
+    const backends = signedIn();
+    const waiting = backends.developers[0];
+    if (waiting) waiting.pendingEmail = 'taken@example.test';
+    backends.developers.push({
+      ...backends.developers[0]!,
+      id: 'dev_2',
+      email: 'taken@example.test',
+      pendingEmail: null,
+    });
+    const view = await openAccount(backends);
+    await view.user.type(await screen.findByLabelText('Code'), '246810');
+    await view.user.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Another account just took this address.')).toBeTruthy();
+    expect(screen.queryByText(/Waiting for confirmation/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Change address' })).toBeTruthy();
+  });
+
+  it('takes the typed email whatever its case, and words each refusal', async () => {
+    const backends = signedIn();
+    const view = await openAccount(backends);
+    await view.user.click(screen.getByRole('button', { name: 'Delete account' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await view.user.type(within(dialog).getByLabelText('Password'), 'not the password');
+    await view.user.type(
+      within(dialog).getByLabelText(`Type ${developer.email} to confirm`),
+      `  ${developer.email.toUpperCase()} `,
+    );
+    const confirm = within(dialog).getByRole('button', { name: 'Delete permanently' });
+    expect(confirm.hasAttribute('disabled')).toBe(false);
+    // Sole ownership is checked before the password: nothing else is said yet.
+    await view.user.click(confirm);
+    expect((await within(dialog).findByRole('alert')).textContent).toContain(
+      'Delete or transfer these applications first.',
+    );
+    for (const [code, words] of [
+      ['owns_organizations', 'This account still owns organizations.'],
+      ['active_subscriptions', 'This account still has active subscriptions.'],
+    ] as const) {
+      backends.fail('POST /account/deletion', { status: 409, body: { code, message: '' } }, 1);
+      await view.user.click(confirm);
+      await waitFor(() => expect(within(dialog).getByRole('alert').textContent).toContain(words));
+    }
+  });
 });

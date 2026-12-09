@@ -145,6 +145,16 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
   }
 }
 
+// Whether another account took the address the developer waits for: the change is then dropped.
+function taken(backends: Backends, developer: StubDeveloper): boolean {
+  const pending = developer.pendingEmail;
+  if (!pending || !backends.developers.some((one) => one !== developer && one.email === pending)) {
+    return false;
+  }
+  developer.pendingEmail = null;
+  return true;
+}
+
 // The developer's own account (docs/CONSOLE_PLATFORM.md → The developer's account).
 function accountAnswer(
   backends: Backends,
@@ -158,15 +168,22 @@ function accountAnswer(
       const firstName = text(body['firstName']).trim();
       if (!firstName) return refusal(422, 'invalid');
       developer.firstName = firstName;
+      // The platform passes the name on to the instance.
+      if (backends.instanceSession?.id === `adm_${developer.id}`) {
+        backends.instanceSession.name = firstName;
+      }
       return answer(200, { account: accountOf(developer) });
     }
     case 'POST /account/password':
+      // An account that signs in with GitHub or Google only sets a password through a reset.
+      if (!developer.password) return refusal(409, 'password_not_set');
       if (body['currentPassword'] !== developer.password) return refusal(422, 'invalid_password');
       if (text(body['newPassword']).length < 8) return refusal(422, 'invalid');
       developer.password = text(body['newPassword']);
       return answer(204);
     case 'POST /account/email': {
       const email = text(body['email']);
+      if (!developer.password) return refusal(409, 'password_not_set');
       if (body['password'] !== developer.password) return refusal(422, 'invalid_password');
       if (!email.includes('@')) return refusal(422, 'invalid');
       if (backends.developers.some((one) => one.email === email)) {
@@ -178,9 +195,12 @@ function accountAnswer(
     }
     case 'POST /account/email/code':
       if (!developer.pendingEmail) return refusal(422, 'invalid');
+      if (taken(backends, developer)) return refusal(409, 'email_taken');
       developer.code = '135790';
       return answer(202, { retryAfter });
     case 'POST /account/email/verify':
+      if (!text(body['code'])) return refusal(422, 'invalid');
+      if (taken(backends, developer)) return refusal(409, 'email_taken');
       if (!developer.pendingEmail || body['code'] !== developer.code) {
         return refusal(422, 'invalid_code');
       }
@@ -191,8 +211,10 @@ function accountAnswer(
       developer.pendingEmail = null;
       return answer(204);
     case 'POST /account/deletion': {
-      if (body['password'] !== developer.password) return refusal(422, 'invalid_password');
-      if (body['confirmation'] !== developer.email) return refusal(422, 'invalid');
+      // The platform's order: the confirmation, then sole ownership, then the password. Nothing
+      // irreversible starts before every check passed.
+      const confirmation = text(body['confirmation']).trim().toLowerCase();
+      if (confirmation !== developer.email.toLowerCase()) return refusal(422, 'invalid');
       const owned = backends.applications.filter((one) => one.owner === developer.id);
       if (owned.length > 0) {
         return answer(409, {
@@ -200,6 +222,8 @@ function accountAnswer(
           applications: owned.map(({ slug, name }) => ({ slug, name })),
         });
       }
+      if (!developer.password) return refusal(409, 'password_not_set');
+      if (body['password'] !== developer.password) return refusal(422, 'invalid_password');
       backends.developers.splice(backends.developers.indexOf(developer), 1);
       backends.platformSession = null;
       return answer(204);

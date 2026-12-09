@@ -91,6 +91,18 @@
       "sole_owner": {
         "title": "Supprimez ou transférez d’abord ces applications.",
         "hint": "Vous en êtes le seul propriétaire : elles ne peuvent pas rester sans propriétaire."
+      },
+      "password_not_set": {
+        "title": "Ce compte n’a pas encore de mot de passe.",
+        "hint": "Vous vous connectez avec GitHub ou Google. Définissez d’abord un mot de passe avec « Mot de passe oublié » sur la page de connexion."
+      },
+      "owns_organizations": {
+        "title": "Ce compte possède encore des organisations.",
+        "hint": "Supprimez-les ou transférez-les d’abord, puis réessayez."
+      },
+      "active_subscriptions": {
+        "title": "Ce compte a encore des abonnements actifs.",
+        "hint": "Résiliez-les d’abord, puis réessayez."
       }
     },
     "account": {
@@ -128,7 +140,11 @@
         },
         "sent": "Un nouveau code est en route. Le précédent ne fonctionne plus.",
         "cancel": "Annuler le changement",
-        "changed": "Adresse e-mail changée."
+        "changed": "Adresse e-mail changée.",
+        "taken": {
+          "title": "Cette adresse vient d’être prise par un autre compte.",
+          "hint": "Le changement est annulé : votre adresse actuelle reste la même. Choisissez-en une autre."
+        }
       },
       "password": {
         "title": "Mot de passe",

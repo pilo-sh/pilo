@@ -14,6 +14,11 @@ import { useDeleteAccount } from './account.queries';
 // typed again (Vercel, Render, Resend). The platform refuses it while the developer is the only
 // owner of an application, and names them: they go first (Greptile), nothing is deleted with
 // the account. The console cannot delete an application yet, so it only names them.
+// The platform compares the typed email without case or surrounding spaces, and so does the button.
+function confirms(typed: string, email: string): boolean {
+  return typed.trim().toLowerCase() === email.toLowerCase();
+}
+
 export function DeleteAccountCard({ account }: { account: PlatformAccount }) {
   const { t } = useI18n();
   const remove = useDeleteAccount();
@@ -48,7 +53,7 @@ export function DeleteAccountCard({ account }: { account: PlatformAccount }) {
         description={t('cloud.account.danger.dialogLead')}
         confirmLabel={t('cloud.account.danger.confirm')}
         pending={remove.isPending}
-        confirmDisabled={!password || confirmation.trim() !== account.email}
+        confirmDisabled={!password || !confirms(confirmation, account.email)}
         onConfirm={() => remove.mutate({ password, confirmation: confirmation.trim() })}
       >
         <div className="flex flex-col gap-4">
