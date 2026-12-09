@@ -28,6 +28,7 @@ import {
   OAuthEmailMissingError,
   OAuthFailedError,
   OAuthProviderNotConfiguredError,
+  OAuthProviderUrlRefusedError,
   OAuthStateInvalidError,
   PasswordResetNotConfiguredError,
   ResetTokenInvalidError,
@@ -129,6 +130,11 @@ export function toOAuthProviderResponse(settings: OAuthProviderSettings): OAuthP
 export function toIdentityHttpError(error: unknown): unknown {
   if (error instanceof OAuthProviderNotConfiguredError) {
     return new HttpError(422, IDENTITY_ERROR_CODES.oauthProviderNotConfigured, error.message);
+  }
+  if (error instanceof OAuthProviderUrlRefusedError) {
+    return new HttpError(422, IDENTITY_ERROR_CODES.oauthProviderUrlRefused, error.message, {
+      details: { fields: [{ path: error.field, message: error.message }] },
+    });
   }
   if (error instanceof OAuthDeniedError) {
     return new HttpError(403, IDENTITY_ERROR_CODES.oauthDenied, error.message);

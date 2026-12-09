@@ -162,16 +162,18 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   async startOAuth(provider: OAuthProviderId, locale: string): Promise<OAuthStart> {
     const auth = await this.registry.refreshed();
-    const result = await auth.api.signInSocial({
-      body: {
-        provider,
-        disableRedirect: true,
-        callbackURL: OAUTH_SUCCESS_URL,
-        errorCallbackURL: OAUTH_ERROR_URL,
-        newUserCallbackURL: OAUTH_SUCCESS_URL,
-        additionalData: { locale },
-      },
-    });
+    const result = await this.registry.calling(() =>
+      auth.api.signInSocial({
+        body: {
+          provider,
+          disableRedirect: true,
+          callbackURL: OAUTH_SUCCESS_URL,
+          errorCallbackURL: OAUTH_ERROR_URL,
+          newUserCallbackURL: OAUTH_SUCCESS_URL,
+          additionalData: { locale },
+        },
+      }),
+    );
     if (!result.url) {
       throw new Error(`No authorization URL for ${provider}`);
     }
@@ -186,16 +188,19 @@ export class BetterAuthAuthenticator implements Authenticator {
   // or to the error URL with an error code. Both are only read here.
   async completeOAuth(provider: OAuthProviderId, callback: OAuthCallback): Promise<OAuthResult> {
     const auth = await this.registry.refreshed();
-    const response = await auth.api.callbackOAuth({
-      params: { id: provider },
-      query: {
-        state: callback.state,
-        ...(callback.code === undefined ? {} : { code: callback.code }),
-        ...(callback.error === undefined ? {} : { error: callback.error }),
-        ...(callback.user === undefined ? {} : { user: callback.user }),
-      },
-      asResponse: true,
-    });
+    // The token exchange, the user info and the provider's keys are fetched here.
+    const response = await this.registry.calling(() =>
+      auth.api.callbackOAuth({
+        params: { id: provider },
+        query: {
+          state: callback.state,
+          ...(callback.code === undefined ? {} : { code: callback.code }),
+          ...(callback.error === undefined ? {} : { error: callback.error }),
+          ...(callback.user === undefined ? {} : { user: callback.user }),
+        },
+        asResponse: true,
+      }),
+    );
     const location = response.headers.get('location') ?? '';
     if (!location.startsWith(OAUTH_SUCCESS_URL)) {
       return oauthFailure(

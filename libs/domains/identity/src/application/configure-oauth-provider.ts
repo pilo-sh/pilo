@@ -1,5 +1,5 @@
 import type { SecretCipher } from '@pilo/encryption';
-import { IdentityInvalidError } from '../domain/errors.js';
+import { IdentityInvalidError, OAuthProviderUrlRefusedError } from '../domain/errors.js';
 import {
   APPLE_PRIVATE_KEY_MAX_LENGTH,
   OAUTH_CLIENT_SECRET_MAX_LENGTH,
@@ -8,6 +8,7 @@ import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import type {
   Clock,
   ConfigureOAuthProviderInput,
+  OAuthDestinations,
   OAuthProviderRepository,
 } from './identity.types.js';
 
@@ -17,6 +18,7 @@ export class ConfigureOAuthProvider {
   constructor(
     private readonly providers: OAuthProviderRepository,
     private readonly cipher: SecretCipher,
+    private readonly destinations: OAuthDestinations,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
@@ -46,8 +48,21 @@ export class ConfigureOAuthProvider {
       options: input.options,
       now: this.clock(),
     });
+    await this.assertDestinations(settings);
     await this.providers.save(settings);
     return settings;
+  }
+
+  // The URLs the API will call for this provider: an OIDC discovery document, a self-hosted
+  // GitLab. A provider the instance may not call is not saved.
+  private async assertDestinations(settings: OAuthProviderSettings): Promise<void> {
+    const { discoveryUrl, issuer } = settings.toState().options;
+    if (discoveryUrl !== undefined && !(await this.destinations.allows(discoveryUrl))) {
+      throw new OAuthProviderUrlRefusedError('discoveryUrl');
+    }
+    if (issuer !== undefined && !(await this.destinations.allows(issuer))) {
+      throw new OAuthProviderUrlRefusedError('issuer');
+    }
   }
 
   private secret(

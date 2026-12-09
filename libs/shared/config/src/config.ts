@@ -9,6 +9,7 @@ import {
 import type {
   ApiConfig,
   DatabaseConfig,
+  InstanceMode,
   WorkerConfig,
   WorkerEnv,
   WorkerProcessConfig,
@@ -22,9 +23,19 @@ function parse<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.output
   return result.data;
 }
 
+// Operated when the environment says so, by the mode or by the operator key (ADR-022 § 8).
+function instanceModeOf(
+  parsed: Pick<WorkerEnv, 'INSTANCE_MODE' | 'OPERATOR_API_KEY'>,
+): InstanceMode {
+  return parsed.INSTANCE_MODE === 'operated' || parsed.OPERATOR_API_KEY !== undefined
+    ? 'operated'
+    : 'self-hosted';
+}
+
 function toWorkerConfig(parsed: WorkerEnv): WorkerConfig {
   return {
     nodeEnv: parsed.NODE_ENV,
+    instanceMode: instanceModeOf(parsed),
     instanceId: parsed.INSTANCE_ID,
     logLevel: parsed.LOG_LEVEL,
     database: { url: parsed.DATABASE_URL, poolMax: parsed.DATABASE_POOL_MAX },
@@ -53,7 +64,6 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   return {
     ...toWorkerConfig(parsed),
     port: parsed.PORT,
-    instanceMode: parsed.OPERATOR_API_KEY === undefined ? 'self-hosted' : 'operated',
     adminSecret: parsed.ADMIN_SECRET,
     operatorApiKey: parsed.OPERATOR_API_KEY,
     authSecret: parsed.AUTH_SECRET,

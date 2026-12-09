@@ -9928,7 +9928,7 @@
     },
     "/v1/admin/identity/oauth-providers/{provider}": {
       "put": {
-        "description": "Secrets (client secret, Apple private key) are encrypted and write-only. Register `redirectUri` at the provider. Types: google, github, microsoft (tenantId), apple (teamId, keyId, privateKey), gitlab (issuer), linkedin, discord, slack, oidc (displayName, discoveryUrl, scopes).",
+        "description": "Secrets (client secret, Apple private key) are encrypted and write-only. Register `redirectUri` at the provider. Types: google, github, microsoft (tenantId), apple (teamId, keyId, privateKey), gitlab (issuer), linkedin, discord, slack, oidc (displayName, discoveryUrl, scopes). On an operated instance `discoveryUrl` and `issuer` must name a public host: credentials in the URL, a private, loopback, link-local or reserved address, or a name resolving to one, is refused (422 OAUTH_PROVIDER_URL_REFUSED). A self-hosted instance accepts any HTTPS URL.",
         "operationId": "IdentityAdminController_configure",
         "parameters": [
           {
@@ -10371,6 +10371,44 @@
           },
           "403": {
             "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14243,6 +14281,7 @@
         ]
       },
       "put": {
+        "description": "On an operated instance the server must be public and answer on port 25, 465, 587 or 2525: a private, loopback, link-local or reserved address, or a name resolving to one, is refused (422 EMAIL_DESTINATION_REFUSED). A self-hosted instance accepts any server.",
         "operationId": "EmailAdminController_replaceSettings",
         "parameters": [],
         "requestBody": {
@@ -14532,6 +14571,44 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -14549,7 +14626,7 @@
     },
     "/v1/admin/email/test": {
       "post": {
-        "description": "Synchronous: a 502 reports the SMTP error code (e.g. EAUTH, ECONNECTION).",
+        "description": "Synchronous: a 502 reports the SMTP error code (e.g. EAUTH, ECONNECTION). On an operated instance the server is resolved and checked again: 422 EMAIL_DESTINATION_REFUSED when it is, or now resolves to, a private or reserved address.",
         "operationId": "EmailAdminController_test",
         "parameters": [],
         "requestBody": {

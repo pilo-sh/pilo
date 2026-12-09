@@ -5,6 +5,7 @@ import { SMTP_PASSWORD_MAX_LENGTH } from '../domain/notifications.constants.js';
 import type {
   Clock,
   EmailSettingsRepository,
+  SmtpDestinations,
   UpdateEmailSettingsInput,
 } from './notifications.types.js';
 
@@ -12,6 +13,7 @@ export class UpdateEmailSettings {
   constructor(
     private readonly settings: EmailSettingsRepository,
     private readonly cipher: SecretCipher,
+    private readonly destinations: SmtpDestinations,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
@@ -23,6 +25,8 @@ export class UpdateEmailSettings {
       encryptedSmtpPassword: this.encryptedPassword(smtpPassword, current),
       now: this.clock(),
     });
+    // After the shape of the settings: a server the instance may not connect to is not saved.
+    await this.destinations.assertAllowed(values.smtpHost, values.smtpPort);
     await this.settings.save(settings);
     return settings;
   }

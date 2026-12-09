@@ -214,6 +214,14 @@ export interface IdentityEmailNotifier {
   sendSignInMethodLinked(notice: SignInMethodLinkedNotice): Promise<void>;
 }
 
+// Whether the instance may call a provider URL an admin sets (docs/SECURITY.md → Outbound
+// connections): asked when a provider is saved. Every call made during a sign-in is checked
+// again, on the address it connects to.
+export interface OAuthDestinations {
+  // False for a URL with credentials, a private host, or a name resolving to a private address.
+  allows(url: string): Promise<boolean>;
+}
+
 export type Clock = () => Date;
 
 // Use case inputs and results.

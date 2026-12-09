@@ -1,4 +1,5 @@
 export const NODE_ENVS = ['development', 'test', 'production'] as const;
+export const INSTANCE_MODES = ['self-hosted', 'operated'] as const;
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'] as const;
 
 export const DEFAULT_PORT = 3000;

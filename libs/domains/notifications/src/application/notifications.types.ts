@@ -38,8 +38,16 @@ export interface EmailMessage {
 }
 
 export interface EmailTransport {
-  // Throws EmailDeliveryFailedError, never an error carrying credentials.
+  // Throws EmailDeliveryFailedError, or EmailDestinationRefusedError when the instance may not
+  // connect to the server; never an error carrying credentials.
   send(connection: SmtpConnection, message: EmailMessage): Promise<void>;
+}
+
+// Whether the instance may connect to an SMTP server an admin sets (docs/SECURITY.md → Outbound
+// connections): asked when the settings are saved. The transport asks again at each connection.
+export interface SmtpDestinations {
+  // Throws EmailDestinationRefusedError.
+  assertAllowed(host: string, port: number): Promise<void>;
 }
 
 export type Clock = () => Date;

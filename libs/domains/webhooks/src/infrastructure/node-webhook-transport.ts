@@ -1,26 +1,23 @@
-import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
-import { isIP, type LookupFunction } from 'node:net';
+import { OUTBOUND_ADDRESS_REFUSED_CODE, type OutboundGate } from '@pilo/outbound';
 import type { WebhookRequest, WebhookTransport } from '../application/webhooks.types.js';
-import { isPrivateAddress } from '../domain/endpoint-url.js';
 import { WEBHOOK_ATTEMPT_TIMEOUT_MS } from '../domain/webhooks.constants.js';
 import type { WebhookAttemptError, WebhookAttemptOutcome } from '../domain/webhooks.types.js';
 import {
-  ADDRESS_REFUSED_CODE,
   TIMEOUT_CODE,
   TLS_CODE_PATTERN,
   UNRESOLVED_CODES,
   WEBHOOK_USER_AGENT,
 } from './webhooks.constants.js';
-import type { Resolver } from './webhooks.types.js';
 
-// Sends one signed event (ADR-018 § 4). The host is resolved at each attempt and the connection
-// goes to the address that was checked, so a name pointing (or rebinding) to the instance's own
-// network is refused. Redirects are not followed; the response body is never read.
+// Sends one signed event (ADR-018 § 4). The host is resolved at each attempt, through the
+// instance's outbound gate, and the connection goes to the address that was checked, so a name
+// pointing (or rebinding) to the instance's own network is refused. Redirects are not followed;
+// the response body is never read.
 export class NodeWebhookTransport implements WebhookTransport {
   constructor(
-    private readonly resolve: Resolver = defaultResolver,
+    private readonly gate: OutboundGate,
     private readonly timeoutMs = WEBHOOK_ATTEMPT_TIMEOUT_MS,
   ) {}
 
@@ -28,10 +25,11 @@ export class NodeWebhookTransport implements WebhookTransport {
     const started = performance.now();
     const elapsed = () => Math.round(performance.now() - started);
     const url = new URL(request.url);
-    const literal = url.hostname.replace(/^\[(.*)\]$/, '$1');
+    // Private addresses: never on an operated instance, the instance's setting otherwise.
+    const allowed = this.gate.allowsPrivate(request.allowPrivateAddresses);
     const refused =
-      !request.allowPrivateAddresses &&
-      (url.protocol !== 'https:' || (isIP(literal) !== 0 && isPrivateAddress(literal)));
+      (!allowed && url.protocol !== 'https:') ||
+      this.gate.refusesLiteral(url.hostname, request.allowPrivateAddresses);
     if (refused) {
       return Promise.resolve({ httpStatus: null, error: 'ADDRESS_REFUSED', durationMs: elapsed() });
     }
@@ -53,7 +51,7 @@ export class NodeWebhookTransport implements WebhookTransport {
             'user-agent': WEBHOOK_USER_AGENT,
             ...request.headers,
           },
-          lookup: checkedLookup(this.resolve, request.allowPrivateAddresses),
+          lookup: this.gate.lookup(request.allowPrivateAddresses),
           timeout: this.timeoutMs,
         },
         (response) => {
@@ -68,43 +66,13 @@ export class NodeWebhookTransport implements WebhookTransport {
   }
 }
 
-function defaultResolver(hostname: string): Promise<LookupAddress[]> {
-  return new Promise((resolve, reject) => {
-    dnsLookup(hostname, { all: true }, (error, addresses) =>
-      error ? reject(error) : resolve(addresses),
-    );
-  });
-}
-
-// Every address the name resolves to must be public, unless private addresses are allowed.
-function checkedLookup(resolve: Resolver, allowPrivateAddresses: boolean): LookupFunction {
-  return (hostname, options, callback) => {
-    resolve(hostname).then(
-      (addresses) => {
-        const [first] = addresses;
-        if (
-          !first ||
-          (!allowPrivateAddresses && addresses.some((entry) => isPrivateAddress(entry.address)))
-        ) {
-          callback(codedError(first ? ADDRESS_REFUSED_CODE : 'ENOTFOUND'), '', 0);
-        } else if (options.all) {
-          callback(null, addresses);
-        } else {
-          callback(null, first.address, first.family);
-        }
-      },
-      (error: NodeJS.ErrnoException) => callback(error, '', 0),
-    );
-  };
-}
-
 function codedError(code: string): NodeJS.ErrnoException {
   return Object.assign(new Error(code), { code });
 }
 
 function classify(error: NodeJS.ErrnoException): WebhookAttemptError {
   const code = error.code ?? '';
-  if (code === ADDRESS_REFUSED_CODE) {
+  if (code === OUTBOUND_ADDRESS_REFUSED_CODE) {
     return 'ADDRESS_REFUSED';
   }
   if (UNRESOLVED_CODES.includes(code)) {

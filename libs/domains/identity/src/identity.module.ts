@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { generateId } from '@pilo/ids';
+import { OUTBOUND_GATE, type OutboundGate } from '@pilo/outbound';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { ChangeAccountAccess } from './application/change-account-access.js';
 import { CheckEmail } from './application/check-email.js';
@@ -30,6 +31,7 @@ import {
   IDENTITY_OPTIONS,
   IDENTITY_SETTINGS_REPOSITORY,
   OAUTH_PROVIDER_REPOSITORY,
+  OAUTH_DESTINATIONS,
 } from './application/identity.constants.js';
 import type {
   AccountReferences,
@@ -38,6 +40,7 @@ import type {
   Authenticator,
   IdentityEmailNotifier,
   IdentitySettingsRepository,
+  OAuthDestinations,
   OAuthProviderRepository,
   SignUpInvitations,
 } from './application/identity.types.js';
@@ -58,6 +61,7 @@ import {
 } from './domain/identity.constants.js';
 import type { IdentityModuleOptions } from './domain/identity.types.js';
 import { BetterAuthAuthenticator } from './infrastructure/better-auth-authenticator.js';
+import { GatedOAuthDestinations } from './infrastructure/gated-oauth-destinations.js';
 import { BetterAuthRegistry } from './infrastructure/better-auth-registry.js';
 import { PostgresAccountRepository } from './infrastructure/postgres-account.repository.js';
 import { PostgresAttemptCounterRepository } from './infrastructure/postgres-attempt-counter.repository.js';
@@ -105,6 +109,11 @@ export class IdentityModule {
           inject: [DATABASE],
         },
         {
+          provide: OAUTH_DESTINATIONS,
+          useFactory: (gate: OutboundGate) => new GatedOAuthDestinations(gate),
+          inject: [OUTBOUND_GATE],
+        },
+        {
           provide: BETTER_AUTH,
           useFactory: (
             db: Database,
@@ -115,6 +124,7 @@ export class IdentityModule {
             providers: OAuthProviderRepository,
             cipher: SecretCipher,
             resolveSignUpAccess: ResolveSignUpAccess,
+            gate: OutboundGate,
           ) =>
             new BetterAuthRegistry(
               db,
@@ -174,6 +184,7 @@ export class IdentityModule {
               },
               providers,
               cipher,
+              gate,
             ),
           inject: [
             DATABASE,
@@ -184,6 +195,7 @@ export class IdentityModule {
             OAUTH_PROVIDER_REPOSITORY,
             SECRET_CIPHER,
             ResolveSignUpAccess,
+            OUTBOUND_GATE,
           ],
         },
         {
@@ -321,9 +333,12 @@ export class IdentityModule {
         },
         {
           provide: ConfigureOAuthProvider,
-          useFactory: (providers: OAuthProviderRepository, cipher: SecretCipher) =>
-            new ConfigureOAuthProvider(providers, cipher),
-          inject: [OAUTH_PROVIDER_REPOSITORY, SECRET_CIPHER],
+          useFactory: (
+            providers: OAuthProviderRepository,
+            cipher: SecretCipher,
+            destinations: OAuthDestinations,
+          ) => new ConfigureOAuthProvider(providers, cipher, destinations),
+          inject: [OAUTH_PROVIDER_REPOSITORY, SECRET_CIPHER, OAUTH_DESTINATIONS],
         },
         {
           provide: RemoveOAuthProvider,

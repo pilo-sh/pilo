@@ -8,11 +8,13 @@ import {
   EMAIL_SETTINGS_REPOSITORY,
   EMAIL_TEMPLATE_REPOSITORY,
   EMAIL_TRANSPORT,
+  SMTP_DESTINATIONS,
 } from './application/notifications.constants.js';
 import type {
   EmailSettingsRepository,
   EmailTemplateRepository,
   EmailTransport,
+  SmtpDestinations,
 } from './application/notifications.types.js';
 import { PutEmailTemplate } from './application/put-email-template.js';
 import { QueueEmail } from './application/queue-email.js';
@@ -35,9 +37,12 @@ import { EmailAdminController } from './presentation/http/email-admin.controller
     },
     {
       provide: UpdateEmailSettings,
-      useFactory: (settings: EmailSettingsRepository, cipher: SecretCipher) =>
-        new UpdateEmailSettings(settings, cipher),
-      inject: [EMAIL_SETTINGS_REPOSITORY, SECRET_CIPHER],
+      useFactory: (
+        settings: EmailSettingsRepository,
+        cipher: SecretCipher,
+        destinations: SmtpDestinations,
+      ) => new UpdateEmailSettings(settings, cipher, destinations),
+      inject: [EMAIL_SETTINGS_REPOSITORY, SECRET_CIPHER, SMTP_DESTINATIONS],
     },
     {
       provide: SendTestEmail,

@@ -33,6 +33,7 @@
     "@pilo/logging": "workspace:^",
     "@pilo/notifications": "workspace:*",
     "@pilo/organizations": "workspace:*",
+    "@pilo/outbound": "workspace:^",
     "@pilo/projects": "workspace:*",
     "@pilo/rate-limit": "workspace:^",
     "@pilo/redaction": "workspace:^",

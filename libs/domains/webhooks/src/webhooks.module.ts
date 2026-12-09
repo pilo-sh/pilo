@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
+import { OUTBOUND_GATE, type OutboundGate } from '@pilo/outbound';
 import { ManageWebhookEndpoints } from './application/manage-webhook-endpoints.js';
 import { ManageWebhookSettings } from './application/manage-webhook-settings.js';
 import { WebhookDeliveryLog } from './application/webhook-delivery-log.js';
@@ -16,6 +17,7 @@ import type {
 } from './application/webhooks.types.js';
 import { PostgresWebhookDeliveryLog } from './infrastructure/postgres-webhook-delivery-log.js';
 import { PostgresWebhookEndpointRepository } from './infrastructure/postgres-webhook-endpoint.repository.js';
+import { GatedWebhookSettings } from './infrastructure/gated-webhook-settings.js';
 import { PostgresWebhookSettingsRepository } from './infrastructure/postgres-webhook-settings.repository.js';
 import { WebhooksAdminController } from './presentation/http/webhooks-admin.controller.js';
 
@@ -31,8 +33,9 @@ import { WebhooksAdminController } from './presentation/http/webhooks-admin.cont
     },
     {
       provide: WEBHOOK_SETTINGS_REPOSITORY,
-      useFactory: (db: Database) => new PostgresWebhookSettingsRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, gate: OutboundGate) =>
+        new GatedWebhookSettings(new PostgresWebhookSettingsRepository(db), gate),
+      inject: [DATABASE, OUTBOUND_GATE],
     },
     {
       provide: ManageWebhookEndpoints,

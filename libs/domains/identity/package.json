@@ -22,6 +22,7 @@
     "@pilo/encryption": "workspace:^",
     "@pilo/http": "workspace:^",
     "@pilo/ids": "workspace:^",
+    "@pilo/outbound": "workspace:^",
     "@pilo/rate-limit": "workspace:^",
     "@pilo/redaction": "workspace:^",
     "better-auth": "^1.7.7",

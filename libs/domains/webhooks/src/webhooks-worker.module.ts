@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { DATABASE, type Database, forEachApplication } from '@pilo/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
+import { OUTBOUND_GATE, type OutboundGate } from '@pilo/outbound';
 import { JOB_QUEUE, JOB_RUNNER, type JobQueue, type JobRunner } from '@pilo/jobs';
 import { safeErrorMessage } from '@pilo/redaction';
 import { DeliverWebhook } from './application/deliver-webhook.js';
@@ -27,6 +28,7 @@ import type {
 } from './application/webhooks.types.js';
 import { NodeWebhookTransport } from './infrastructure/node-webhook-transport.js';
 import { PostgresWebhookDeliveryStore } from './infrastructure/postgres-webhook-delivery.store.js';
+import { GatedWebhookSettings } from './infrastructure/gated-webhook-settings.js';
 import { PostgresWebhookSettingsRepository } from './infrastructure/postgres-webhook-settings.repository.js';
 
 // Worker side of outbound events (ADR-018 § 3): a tick every few seconds fans the outbox out
@@ -41,10 +43,15 @@ import { PostgresWebhookSettingsRepository } from './infrastructure/postgres-web
     { provide: WEBHOOK_DELIVERY_STORE, useExisting: WEBHOOK_DISPATCH_STORE },
     {
       provide: WEBHOOK_SETTINGS_REPOSITORY,
-      useFactory: (db: Database) => new PostgresWebhookSettingsRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, gate: OutboundGate) =>
+        new GatedWebhookSettings(new PostgresWebhookSettingsRepository(db), gate),
+      inject: [DATABASE, OUTBOUND_GATE],
     },
-    { provide: WEBHOOK_TRANSPORT, useFactory: () => new NodeWebhookTransport() },
+    {
+      provide: WEBHOOK_TRANSPORT,
+      useFactory: (gate: OutboundGate) => new NodeWebhookTransport(gate),
+      inject: [OUTBOUND_GATE],
+    },
     {
       provide: RunWebhookTick,
       useFactory: (store: WebhookDispatchStore, queue: JobQueue) =>

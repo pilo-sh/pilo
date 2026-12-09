@@ -57,10 +57,14 @@ export class EmailAdminController {
   }
 
   @Put('settings')
-  @ApiOperation({ summary: 'Replace the SMTP settings' })
+  @ApiOperation({
+    summary: 'Replace the SMTP settings',
+    description:
+      'On an operated instance the server must be public and answer on port 25, 465, 587 or 2525: a private, loopback, link-local or reserved address, or a name resolving to one, is refused (422 EMAIL_DESTINATION_REFUSED). A self-hosted instance accepts any server.',
+  })
   @ApiBody({ schema: UPDATE_EMAIL_SETTINGS_OPENAPI })
   @ApiResponse({ status: 200, schema: EMAIL_SETTINGS_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401)
+  @ApiErrorResponses(400, 401, 422)
   async replaceSettings(
     @Body(new ZodValidationPipe(updateEmailSettingsSchema)) body: UpdateEmailSettingsBody,
   ): Promise<EmailSettingsResponse> {
@@ -75,7 +79,8 @@ export class EmailAdminController {
   @HttpCode(204)
   @ApiOperation({
     summary: 'Send a test email now with the current settings',
-    description: 'Synchronous: a 502 reports the SMTP error code (e.g. EAUTH, ECONNECTION).',
+    description:
+      'Synchronous: a 502 reports the SMTP error code (e.g. EAUTH, ECONNECTION). On an operated instance the server is resolved and checked again: 422 EMAIL_DESTINATION_REFUSED when it is, or now resolves to, a private or reserved address.',
   })
   @ApiBody({ schema: SEND_TEST_EMAIL_OPENAPI })
   @ApiResponse({ status: 204, description: 'Email accepted by the SMTP server.' })

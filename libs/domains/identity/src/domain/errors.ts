@@ -143,3 +143,14 @@ export class SessionInvalidError extends Error {
     this.name = 'SessionInvalidError';
   }
 }
+
+// A provider URL the instance may not call (docs/SECURITY.md → Outbound connections). `field`
+// names the refused option; the message never carries an address the host resolved to.
+export class OAuthProviderUrlRefusedError extends Error {
+  constructor(readonly field: 'discoveryUrl' | 'issuer') {
+    super(
+      'The provider URL is refused: credentials in the URL, or a private, loopback, link-local or reserved address',
+    );
+    this.name = 'OAuthProviderUrlRefusedError';
+  }
+}

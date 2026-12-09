@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { createHash } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
 import request from 'supertest';
@@ -552,6 +554,247 @@ describe('an operated instance has nothing instance-level (ADR-022 § 8, #387)',
     // Signing out stays.
     await http().delete('/v1/admin/session').set(onConsole(reader)).expect(204);
     await http().get('/v1/admin/session').set(onConsole(reader)).expect(401);
+  });
+});
+
+// An application's settings that name a destination the server connects to (#393).
+const smtpSettings = (overrides: object) => ({
+  smtpHost: '93.184.215.14',
+  smtpPort: 587,
+  smtpSecure: false,
+  smtpUsername: null,
+  fromAddress: 'hello@example.com',
+  fromName: 'Example',
+  defaultLocale: 'en',
+  ...overrides,
+});
+const oidcProvider = (discoveryUrl: string) => ({
+  type: 'oidc',
+  displayName: 'Internal',
+  clientId: 'client',
+  clientSecret: 'secret',
+  redirectUri: 'https://app.example.com/auth/callback',
+  enabled: true,
+  discoveryUrl,
+});
+
+// Negative security suite (#393): on an operated instance, applications share the operator's
+// network, so no setting of an application may make the server connect to it. The only server
+// these tests could reach is their own, on the loopback address, and it must see nothing.
+describe('an operated instance connects to no private address for an application (#393)', () => {
+  let developer: { cookie: string; csrfToken: string };
+  let application: string;
+  let runtimeKey: string;
+  let local: Server;
+  let localPort: number;
+  let connections = 0;
+
+  const inApplication = () => ({ ...onConsole(developer), 'x-pilo-application': application });
+  const stored = (table: string) =>
+    rows(`select * from ${table} where application_id = $1`, [application]);
+
+  beforeAll(async () => {
+    local = createServer((_request, response) => response.writeHead(200).end('{}'));
+    local.on('connection', () => {
+      connections += 1;
+    });
+    await new Promise<void>((resolve) => local.listen(0, '127.0.0.1', resolve));
+    localPort = (local.address() as AddressInfo).port;
+    application = await created('outbound', 'outbound-developer');
+    const { token } = (await openSession('outbound-developer').expect(201)).body;
+    developer = sessionOf(
+      await http().post('/v1/admin/session/exchange').set(onConsole()).send({ token }).expect(201),
+    );
+    runtimeKey = (
+      await http()
+        .post('/v1/admin/api-keys')
+        .set(inApplication())
+        .send({ name: 'Sign-in flows', scopes: ['auth.flows'] })
+        .expect(201)
+    ).body.secret;
+  });
+
+  afterAll(async () => {
+    local.closeAllConnections();
+    await new Promise((resolve) => local.close(resolve));
+  });
+
+  it.each([
+    '127.0.0.1',
+    'localhost',
+    '10.0.0.5',
+    '169.254.169.254',
+    '2130706433',
+    '0x7f.1',
+    'postgres',
+    'db.internal',
+  ])('refuses the SMTP server %s when the email settings are saved', async (smtpHost) => {
+    const response = await http()
+      .put('/v1/admin/email/settings')
+      .set(inApplication())
+      .send(smtpSettings({ smtpHost }))
+      .expect(422);
+    expect(response.body.code).toBe('EMAIL_DESTINATION_REFUSED');
+    expect(response.body.details.fields[0].path).toBe('smtpHost');
+    expect(await stored('email_settings')).toEqual([]);
+  });
+
+  it('refuses an SMTP port that is not a mail submission port', async () => {
+    const response = await http()
+      .put('/v1/admin/email/settings')
+      .set(inApplication())
+      .send(smtpSettings({ smtpPort: 5432 }))
+      .expect(422);
+    expect(response.body.code).toBe('EMAIL_DESTINATION_REFUSED');
+    expect(response.body.details.fields[0].path).toBe('smtpPort');
+    expect(await stored('email_settings')).toEqual([]);
+  });
+
+  it('refuses SMTP settings stored before the rule, when an email is sent', async () => {
+    await database.query(
+      `insert into email_settings (application_id, smtp_host, smtp_port, smtp_secure,
+         from_address, default_locale, updated_at)
+       values ($1, '127.0.0.1', $2, false, 'hello@example.com', 'en', now())`,
+      [application, localPort],
+    );
+    const byPort = await http()
+      .post('/v1/admin/email/test')
+      .set(inApplication())
+      .send({ to: 'me@example.com' })
+      .expect(422);
+    expect(byPort.body.code).toBe('EMAIL_DESTINATION_REFUSED');
+    await database.query(`update email_settings set smtp_port = 587 where application_id = $1`, [
+      application,
+    ]);
+    const byAddress = await http()
+      .post('/v1/admin/email/test')
+      .set(inApplication())
+      .send({ to: 'me@example.com' })
+      .expect(422);
+    expect(byAddress.body.code).toBe('EMAIL_DESTINATION_REFUSED');
+    // The answer names the rule, never an address.
+    expect(JSON.stringify(byAddress.body)).not.toContain('127.0.0.1');
+    expect(connections).toBe(0);
+    await database.query(`delete from email_settings where application_id = $1`, [application]);
+  });
+
+  it.each([
+    'https://127.0.0.1/.well-known/openid-configuration',
+    'https://localhost/.well-known/openid-configuration',
+    'https://169.254.169.254/latest/meta-data',
+    'https://2130706433/.well-known/openid-configuration',
+    'https://[::1]/.well-known/openid-configuration',
+    'https://[::ffff:10.0.0.1]/.well-known/openid-configuration',
+    'https://keycloak/.well-known/openid-configuration',
+    'https://user:pass@93.184.215.14/.well-known/openid-configuration',
+  ])('refuses the OIDC discovery document %s', async (discoveryUrl) => {
+    const response = await http()
+      .put('/v1/admin/identity/oauth-providers/internal')
+      .set(inApplication())
+      .send(oidcProvider(discoveryUrl))
+      .expect(422);
+    expect(response.body.code).toBe('OAUTH_PROVIDER_URL_REFUSED');
+    expect(response.body.details.fields[0].path).toBe('discoveryUrl');
+    expect(await stored('oauth_providers')).toEqual([]);
+  });
+
+  it('refuses a self-hosted GitLab on a private address', async () => {
+    const response = await http()
+      .put('/v1/admin/identity/oauth-providers/gitlab')
+      .set(inApplication())
+      .send({
+        type: 'gitlab',
+        clientId: 'client',
+        clientSecret: 'secret',
+        redirectUri: 'https://app.example.com/auth/callback',
+        enabled: true,
+        issuer: 'https://192.168.1.10',
+      })
+      .expect(422);
+    expect(response.body.code).toBe('OAUTH_PROVIDER_URL_REFUSED');
+    expect(await stored('oauth_providers')).toEqual([]);
+  });
+
+  it('fetches no discovery document from a provider stored before the rule', async () => {
+    await database.query(
+      `insert into oauth_providers (application_id, provider, type, display_name, client_id,
+         client_secret_encrypted, redirect_uri, enabled, options, updated_at)
+       values ($1, 'internal', 'oidc', 'Internal', 'client', $2,
+         'https://app.example.com/auth/callback', true, $3, now())`,
+      [
+        application,
+        new AesGcmSecretCipher(Buffer.alloc(32, 3)).encrypt('secret'),
+        JSON.stringify({
+          discoveryUrl: `https://127.0.0.1:${localPort}/.well-known/openid-configuration`,
+          scopes: ['openid'],
+        }),
+      ],
+    );
+    const response = await http()
+      .post('/v1/auth/oauth/internal/start')
+      .set(bearer(runtimeKey))
+      .send({ locale: 'en' });
+    // The provider cannot be used, and the server was never contacted.
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(connections).toBe(0);
+    await database.query(`delete from oauth_providers where application_id = $1`, [application]);
+  });
+
+  it('refuses private webhook endpoints, whatever the stored setting says', async () => {
+    await database.query(
+      `insert into webhook_settings (application_id, allow_private_addresses, updated_at)
+       values ($1, true, now())`,
+      [application],
+    );
+    const settings = await http()
+      .get('/v1/admin/webhooks/settings')
+      .set(inApplication())
+      .expect(200);
+    expect(settings.body.allowPrivateAddresses).toBe(false);
+    for (const url of [
+      `http://127.0.0.1:${localPort}/events`,
+      'https://localhost/events',
+      'https://169.254.169.254/latest/meta-data',
+      'https://[::ffff:127.0.0.1]/events',
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      const response = await http()
+        .post('/v1/admin/webhooks/endpoints')
+        .set(inApplication())
+        .send({ url, eventTypes: ['purchase.completed'] })
+        .expect(422);
+      expect(response.body.code).toBe('WEBHOOK_URL_REFUSED');
+    }
+    expect(await stored('webhook_endpoints')).toEqual([]);
+    expect(connections).toBe(0);
+  });
+
+  it('accepts the same destinations on a self-hosted instance, on the same database', async () => {
+    const owner = sessionOf(
+      await http(withoutKey)
+        .post('/v1/admin/session')
+        .set(onConsole())
+        .send({ email: CONSOLE_OWNER.email, password: CONSOLE_OWNER.password })
+        .expect(201),
+    );
+    const selfHosted = onConsole(owner);
+    // A local relay, on any port.
+    const saved = await http(withoutKey)
+      .put('/v1/admin/email/settings')
+      .set(selfHosted)
+      .send(smtpSettings({ smtpHost: 'localhost', smtpPort: 1025 }))
+      .expect(200);
+    expect(saved.body).toMatchObject({ smtpHost: 'localhost', smtpPort: 1025 });
+    // A local identity provider.
+    await http(withoutKey)
+      .put('/v1/admin/identity/oauth-providers/internal')
+      .set(selfHosted)
+      .send(oidcProvider('https://keycloak/realms/main/.well-known/openid-configuration'))
+      .expect(200);
+    await http(withoutKey)
+      .delete('/v1/admin/identity/oauth-providers/internal')
+      .set(selfHosted)
+      .expect(204);
   });
 });
 

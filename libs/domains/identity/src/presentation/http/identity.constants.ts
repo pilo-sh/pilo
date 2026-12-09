@@ -14,6 +14,7 @@ export const IDENTITY_ERROR_CODES = {
   resetTokenInvalid: 'RESET_TOKEN_INVALID',
   passwordResetNotConfigured: 'PASSWORD_RESET_NOT_CONFIGURED',
   oauthProviderNotConfigured: 'OAUTH_PROVIDER_NOT_CONFIGURED',
+  oauthProviderUrlRefused: 'OAUTH_PROVIDER_URL_REFUSED',
   oauthDenied: 'OAUTH_DENIED',
   oauthStateInvalid: 'OAUTH_STATE_INVALID',
   emailAlreadyUsed: 'EMAIL_ALREADY_USED',
