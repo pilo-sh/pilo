@@ -33,8 +33,18 @@
     "emptyLead": "Créez-en une pour que votre backend appelle l'API."
   },
   "emails": {
+    "smtp": {
+      "refused": {
+        "smtpHost": "Cette adresse n’est pas joignable depuis le service : utilisez un serveur dont l’adresse est publique."
+      }
+    },
     "test": {
       "lead": "Vérifie que le serveur accepte un message de cette application."
+    }
+  },
+  "identity": {
+    "provider": {
+      "urlRefused": "Cette adresse n’est pas joignable depuis le service : utilisez une adresse HTTPS publique, sans identifiant ni mot de passe."
     }
   },
   "emailTemplates": {

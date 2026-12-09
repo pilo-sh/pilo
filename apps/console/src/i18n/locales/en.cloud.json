@@ -33,8 +33,18 @@
     "emptyLead": "Create one for your backend to call the API."
   },
   "emails": {
+    "smtp": {
+      "refused": {
+        "smtpHost": "This address is not reachable from the service: use a server with a public address."
+      }
+    },
     "test": {
       "lead": "Checks that the server accepts a message from this application."
+    }
+  },
+  "identity": {
+    "provider": {
+      "urlRefused": "This address is not reachable from the service: use a public HTTPS address, without a user name or password."
     }
   },
   "emailTemplates": {

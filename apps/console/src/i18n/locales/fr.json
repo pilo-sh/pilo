@@ -285,6 +285,8 @@
     "accountSuspended": "Ce compte est suspendu.",
     "accountOwnsOrganizations": "Ce compte possède une organisation d’équipe : supprimez-la ou transférez-la d’abord.",
     "accountHasActiveSubscriptions": "Une organisation de ce compte a un abonnement payant en cours : il doit d’abord prendre fin.",
+    "emailDestinationRefused": "Le serveur SMTP est refusé : son adresse n’est pas publique, ou son port n’est pas un port d’envoi d’e-mails.",
+    "oauthProviderUrlRefused": "L’adresse de ce fournisseur est refusée : elle doit être une adresse HTTPS publique, sans identifiant ni mot de passe.",
     "webhookUrlRefused": "Cette URL est refusée : elle doit utiliser HTTPS, ne contenir ni identifiant ni mot de passe, et ne pas viser une adresse privée, de loopback ou de métadonnées (sauf si les adresses privées sont autorisées dans les réglages des webhooks).",
     "webhookEndpointNotFound": "Cet endpoint n'existe plus.",
     "webhookEndpointsLimit": "Cette instance a déjà 20 endpoints, le maximum. Supprimez-en un avant d'en ajouter un autre.",
@@ -475,6 +477,10 @@
       "lead": "Tout fournisseur qui parle SMTP : votre propre serveur, Postmark, Resend, Amazon SES, Brevo…",
       "host": "Hôte",
       "port": "Port",
+      "refused": {
+        "smtpHost": "Cette adresse n’est pas joignable depuis cette instance : utilisez un serveur dont l’adresse est publique.",
+        "smtpPort": "Utilisez un port d’envoi d’e-mails : 25, 465, 587 ou 2525."
+      },
       "encryption": "Chiffrement",
       "encryptions": {
         "starttls": "STARTTLS quand le serveur le propose (587)",
@@ -709,6 +715,7 @@
       "tenantHint": "Facultatif. L'identifiant ou le domaine de votre tenant Entra ID ; vide : tout compte Microsoft (common).",
       "issuer": "Adresse GitLab",
       "issuerHint": "Facultatif. Un GitLab auto-hébergé, en https ; vide : gitlab.com.",
+      "urlRefused": "Cette adresse n’est pas joignable depuis cette instance : utilisez une adresse HTTPS publique, sans identifiant ni mot de passe.",
       "teamId": "Team id",
       "keyId": "Key id",
       "appleIdHint": "10 caractères.",

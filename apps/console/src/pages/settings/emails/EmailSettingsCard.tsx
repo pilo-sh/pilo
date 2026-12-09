@@ -14,7 +14,7 @@ import type { FormEvent } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useI18n } from '@/i18n/i18n';
-import { invalidFields } from '@/lib/errors';
+import { invalidFields, refusedDestinations } from '@/lib/errors';
 import { EMAIL_LOCALES, SMTP_ENCRYPTIONS } from './emails.constants';
 import { useSaveEmailSettings } from './emails.queries';
 import {
@@ -43,6 +43,10 @@ export function EmailSettingsCard({
   const [refusal, setRefusal] = useState<unknown>();
   const refused = invalidFields(refusal ?? save.error);
   const invalid = (field: string) => refused.includes(field) || undefined;
+  // A server the API may not connect to (a private address, another port): said under the field.
+  const unreachable = refusedDestinations(refusal ? undefined : save.error);
+  const refusedHere = (field: 'smtpHost' | 'smtpPort') =>
+    unreachable.includes(field) ? t(`emails.smtp.refused.${field}`) : undefined;
   const set = (patch: Partial<EmailSettingsForm>) =>
     setForm((current) => ({ ...current, ...patch }));
 
@@ -77,7 +81,7 @@ export function EmailSettingsCard({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_7.5rem]">
-            <FormRow id="smtp-host" label={t('emails.smtp.host')}>
+            <FormRow id="smtp-host" label={t('emails.smtp.host')} error={refusedHere('smtpHost')}>
               <Input
                 id="smtp-host"
                 value={form.host}
@@ -90,7 +94,7 @@ export function EmailSettingsCard({
                 aria-invalid={invalid('smtpHost')}
               />
             </FormRow>
-            <FormRow id="smtp-port" label={t('emails.smtp.port')}>
+            <FormRow id="smtp-port" label={t('emails.smtp.port')} error={refusedHere('smtpPort')}>
               <Input
                 id="smtp-port"
                 value={form.port}

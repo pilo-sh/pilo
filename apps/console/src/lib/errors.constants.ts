@@ -12,12 +12,14 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',
   API_KEY_NOT_FOUND: 'errors.apiKeyNotFound',
   EMAIL_NOT_CONFIGURED: 'errors.emailNotConfigured',
+  EMAIL_DESTINATION_REFUSED: 'errors.emailDestinationRefused',
   EMAIL_TEMPLATE_NOT_FOUND: 'errors.emailTemplateNotFound',
   UNKNOWN_EMAIL_TYPE: 'errors.emailTemplateNotFound',
   INSUFFICIENT_SCOPE: 'errors.insufficientScope',
   RATE_LIMITED: 'errors.rateLimited',
   INVALID_REQUEST: 'errors.invalid',
   OAUTH_PROVIDER_NOT_CONFIGURED: 'errors.providerNotFound',
+  OAUTH_PROVIDER_URL_REFUSED: 'errors.oauthProviderUrlRefused',
   PROVIDER_CREDENTIALS_REJECTED: 'errors.paymentCredentialsRejected',
   PROVIDER_UNAVAILABLE: 'errors.paymentProviderUnavailable',
   CONFIGURATION_KEY_TAKEN: 'errors.paymentKeyTaken',
@@ -76,5 +78,12 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   WEBHOOK_DELIVERY_NOT_FOUND: 'errors.webhookDeliveryNotFound',
   WEBHOOK_DELIVERY_PENDING: 'errors.webhookDeliveryPending',
 };
+
+// The codes of a destination the server may not connect to (docs/SECURITY.md → Outbound
+// connections): the form says so under the field the API names.
+export const DESTINATION_REFUSED_CODES: readonly string[] = [
+  'EMAIL_DESTINATION_REFUSED',
+  'OAUTH_PROVIDER_URL_REFUSED',
+];
 
 export const GENERIC_ERROR_KEY = 'errors.failed';

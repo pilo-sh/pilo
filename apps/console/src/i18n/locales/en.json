@@ -285,6 +285,8 @@
     "accountSuspended": "This account is suspended.",
     "accountOwnsOrganizations": "This account owns a team organization: delete it or hand it over first.",
     "accountHasActiveSubscriptions": "One of this account's organizations has a running paid subscription: it must end first.",
+    "emailDestinationRefused": "The SMTP server is refused: its address is not a public one, or its port is not one for sending email.",
+    "oauthProviderUrlRefused": "This provider's address is refused: it must be a public HTTPS address, without a user name or password.",
     "webhookUrlRefused": "This URL is refused: it must use HTTPS, hold no user name or password, and not point to a private, loopback or metadata address (unless private addresses are allowed in the webhook settings).",
     "webhookEndpointNotFound": "This endpoint no longer exists.",
     "webhookEndpointsLimit": "This instance already has 20 endpoints, the maximum. Delete one before adding another.",
@@ -475,6 +477,10 @@
       "lead": "Any provider that speaks SMTP: your own server, Postmark, Resend, Amazon SES, Brevo…",
       "host": "Host",
       "port": "Port",
+      "refused": {
+        "smtpHost": "This address is not reachable from this instance: use a server with a public address.",
+        "smtpPort": "Use a port for sending email: 25, 465, 587 or 2525."
+      },
       "encryption": "Encryption",
       "encryptions": {
         "starttls": "STARTTLS when the server offers it (587)",
@@ -709,6 +715,7 @@
       "tenantHint": "Optional. Your Entra ID tenant id or domain; empty: any Microsoft account (common).",
       "issuer": "GitLab address",
       "issuerHint": "Optional. A self-hosted GitLab, in https; empty: gitlab.com.",
+      "urlRefused": "This address is not reachable from this instance: use a public HTTPS address, without a user name or password.",
       "teamId": "Team id",
       "keyId": "Key id",
       "appleIdHint": "10 characters.",
