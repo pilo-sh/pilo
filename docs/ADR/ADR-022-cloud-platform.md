@@ -1,0 +1,97 @@
+# ADR-022 — Pilo cloud: a private platform beside the open core
+
+## Status
+
+Accepted with Issue #375. Amends ADR-015 § 3 (the hosted offer's shape) and § 4 (admin access), and keeps its § 1 for self-hosting. Keeps the cloud functions of #325.
+
+## Context
+
+ADR-015 left the hosted offer to "a separate layer outside this repository". Its first version (v0.2.9, December 2026) was built in three pieces:
+
+- **The instance serves several applications** (`application_id`, #324), one when self-hosted.
+- **The operator's functions** (`cloud.*`, #325) create applications, make a person an admin of one, and open a console session for them.
+- **The site** (pilo.sh) held the developers' sign-up and sign-in pages. Its server side kept their accounts in the instance's default application, called the functions, and sent the developer to the console with a one-time token.
+
+It showed its limits on the first day in production:
+
+- **Two sign-in pages.** A developer signed in on the site, an operator in the console, and the console had to send its visitors to the site and back.
+- **Two identities for one person.** A developer was an account for the site and an admin for the instance. An admin's email is unique across the instance, so a developer whose email an operator admin already held could create no application, and the site reported a taken slug.
+- **No place for the offer itself.** Plans, quotas, teams and the developers' invoices belonged neither to the site nor to the instance.
+
+The question raised was whether to fork Pilo into a cloud edition. Projects that sell a hosted version of an open core were looked at (see Options): none keeps a diverging copy, and those that had two code bases merged them back.
+
+## Decision
+
+### 1. One core, open; one platform, private
+
+- **This repository is the core.** It holds everything an application needs, self-hosted or hosted: the domains, the API, the worker, the migrations and the console. It is the part meant to be opened.
+- **The platform is a private repository** (`pilo-cloud`, today `pilo-sh/www`). It holds what exists only because Pilo sells hosting: the developers, their workspaces, which application belongs to whom, plans and quotas, and the site.
+- **The platform never copies the core.** It runs a released image, at a version it chooses, and talks to it through contracts this repository documents (§ 3, § 4). A release of the core reaches the cloud only when the platform moves to it.
+- **Nothing specific to Pilo's offer enters the core** (rule 13 of the agent instructions): no plan, price, quota or workspace.
+
+### 2. Several applications per instance stays in the core
+
+`application_id` is kept. One instance serves one application when self-hosted, where it never shows, and many in the cloud, on one database. Removing it would force either one instance per hosted application or a schema of the cloud's own, which is the diverging copy § 1 refuses.
+
+### 3. The console has a cloud mode
+
+The console stays one application, in the image. A setting read at run time (`CONSOLE_PLATFORM_URL`), never a build flag, turns its cloud mode on.
+
+| | Without the setting (self-hosted) | With it (cloud) |
+| --- | --- | --- |
+| Sign-in | the admin's email and password | the developer's platform account: sign-up, sign-in, email code |
+| After sign-in | the application | the developer's applications, and "new application" |
+| An application's screens | unchanged | the same screens |
+| Who answers | the instance's admin API | the admin API for an application's screens; the platform for everything else |
+
+- **The cloud screens live here, their logic does not.** Sign-up, sign-in, the application list and its creation are screens of the console that call the platform's HTTP API. Without a platform they are never shown, and do nothing.
+- **The platform's API is a contract of the console**, documented in this repository (`docs/CONSOLE_PLATFORM.md`): any operator may implement it for a cloud of their own.
+- **The site keeps no sign-in page.** It is a showcase whose links lead to the console. `CONSOLE_SIGN_IN_URL` (#327) is withdrawn once the cloud mode replaces it.
+- **The operator keeps a way in.** `/sign-in/operator` keeps the email and password form in cloud mode, for the instance's own admins.
+
+### 4. A developer is the platform's, and a principal for the instance
+
+- **The platform owns the developer's identity**: email, password, verification, and later single sign-on. The instance never holds a credential of theirs.
+- **The instance keeps a principal for them**: the admin row the cloud functions create (`external_id`, no password), with their memberships per application. It exists for roles and for the audit log; its email and name are a display copy.
+- **A principal's email is not an identity.** It is no longer unique against the instance's own admins: uniqueness holds among admins who sign in with a password, and `external_id` identifies the others. A developer and an operator admin may carry the same email and stay two principals; linking them is never automatic, since an email alone must not open the operator's account.
+- **Signing in:** the platform authenticates the developer, asks the instance for a one-time token (`cloud.open_session`), and the console exchanges it for a session (`POST /v1/admin/session/exchange`). This is the mechanism of #325 and #327, now called from the console's own sign-in screen.
+
+### 5. The operator's functions stay SQL, for now
+
+The platform keeps managing applications through the `cloud.*` functions and a database role limited to them (#325). An HTTP operator API with a key would spare that role, but it adds an authenticated surface to every instance, self-hosted included, for a caller that sits on the same private network today. It is reconsidered when the platform runs apart from the instance's network.
+
+### 6. Pilo's own business runs on Pilo
+
+Developers, workspaces, plans, subscriptions and invoices are what Pilo provides to any SaaS. The platform uses a Pilo application for them, through the runtime API with a scoped key, like any customer's backend, and writes none of it again.
+
+- **Today** this is the default application of the shared instance.
+- **The target** is an instance of its own, so that a hosted application in trouble cannot take Pilo's accounts and billing with it. Moving is the platform's concern: the core needs nothing for it.
+- **Naming:** the platform calls a group of developers who own applications a *workspace*. *Organization* keeps meaning an application's customer (`docs/DOMAIN_RULES.md`).
+
+### 7. Steps
+
+Each is its own issue and pull request, and each leaves production working: the new path is added, the cloud moves to it, then the old one is removed.
+
+1. A principal's email no longer collides with an admin's (§ 4).
+2. The console's cloud mode: the setting, the platform contract, the sign-up, sign-in and application screens (§ 3).
+3. The platform's API in `pilo-cloud`, taking over the site's server side; the site loses its sign-in pages.
+4. `CONSOLE_SIGN_IN_URL` and the site's gateway (`/console/<app>`) are withdrawn.
+5. Later, with the offer: workspaces, plans and quotas in the platform; the instance of Pilo's own (§ 6).
+
+## Options considered
+
+| Option | For | Against |
+| --- | --- | --- |
+| The core open, a private platform behind a console with a cloud mode (chosen) | one code base for an application's screens and API; what is sold stays private; Supabase's shape (`IS_PLATFORM` in its open dashboard, a private platform API) | the cloud screens are readable by anyone; a contract to keep between the console and the platform |
+| A cloud edition forked from the core | freedom to change anything | every fix and feature done twice; GitLab (CE and EE repositories) and PostHog (`posthog-cloud`) both gave it up for one code base |
+| A private repository importing the core as packages, with a console of its own (Sentry's `getsentry`) | the cloud's screens stay private | the console and the API must first be cut into importable packages and versioned; two consoles to keep alike |
+| Everything in this repository under a commercial `ee/` directory | simplest: one repository, one pipeline | the platform's logic is public, protected by a licence only |
+| Keep v0.2.9's shape and link identities by email | no new work | the email of a developer would open an operator's account; two sign-in pages remain |
+
+## Consequences
+
+- **The console gains screens it cannot serve alone.** They are tested against a stub of the platform contract.
+- **The console calls another origin in cloud mode.** The platform must allow the console's origin, with credentials, and nothing else; the contract says so.
+- **The instance's admins and the platform's principals share a table and differ by `external_id`.** Every rule on admins states which of the two it means, starting with uniqueness of email and the first-run check, which already ignores principals.
+- **The site's server side written for v0.2.9 becomes the platform's first version**, called by the console instead of the site's pages.
+- **Opening the core is unblocked**: nothing of Pilo's offer is in it. The licence remains to be chosen (ADR-015 § 7).
