@@ -34,11 +34,14 @@ export function ApplicationSwitcher() {
         className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm outline-none hover:bg-sidebar-accent focus-ring"
         aria-label={t('shell.applications.switch', { name: open.name })}
       >
-        <EntityAvatar seed={open.id} label={open.name} shape="square" size="sm" />
-        <span className="min-w-0 flex-1 truncate font-medium">{open.name}</span>
+        <EntityAvatar seed={open.id} label={open.name} shape="square" size="md" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{open.name}</span>
+          <span className="truncate text-xs text-muted-foreground">{t(`roles.${open.role}`)}</span>
+        </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent side="top" align="start" className="w-64">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           {t('shell.applications.label')}
         </DropdownMenuLabel>

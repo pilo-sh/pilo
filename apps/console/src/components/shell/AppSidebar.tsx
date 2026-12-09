@@ -10,7 +10,6 @@ import { inSettings, matches, settingsHome, useSettingsNav } from '@/app/nav';
 import { MAIN_NAV } from '@/app/nav.constants';
 import { ROUTES } from '@/app/routes.constants';
 import { useI18n } from '@/i18n/i18n';
-import { AccountMenu } from './AccountMenu';
 import { ApplicationSwitcher } from './ApplicationSwitcher';
 import { NavLinkItem, NavSubItem } from './NavLinkItem';
 import { SearchPalette } from './SearchPalette';
@@ -18,7 +17,8 @@ import { PiloMark } from '@/components/brand/PiloLogo';
 import { API_DOCS_PATH } from './shell.constants';
 
 // The console's single menu (Polar-like): the mark and the search on top, one list of entries where only the
-// open section shows its pages, and the documentation and the admin at the foot. On a settings
+// open section shows its pages, and the documentation and the open application at the foot (the
+// account sits at the top bar's right). On a settings
 // page, the settings menu replaces it.
 export function AppSidebar() {
   const { t } = useI18n();
@@ -38,7 +38,6 @@ export function AppSidebar() {
           </Link>
           <SearchPalette />
         </div>
-        <ApplicationSwitcher />
       </SidebarHeader>
 
       <SidebarContent className="px-3 pt-3.5">
@@ -130,7 +129,7 @@ export function AppSidebar() {
           <BookOpen className="size-4" aria-hidden="true" />
           {t('shell.documentation')}
         </a>
-        <AccountMenu />
+        <ApplicationSwitcher />
       </SidebarFooter>
     </Sidebar>
   );
