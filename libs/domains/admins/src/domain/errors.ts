@@ -1,3 +1,5 @@
+import type { SoleOwnerApplication } from './admins.types.js';
+
 export class AdminInvalidError extends Error {
   constructor(message: string) {
     super(message);
@@ -85,6 +87,16 @@ export class ApplicationLastOwnerError extends Error {
   constructor() {
     super('An application keeps at least one owner');
     this.name = 'ApplicationLastOwnerError';
+  }
+}
+
+// The person is the only owner of these applications: they are removed from none (#411). The
+// rule is the one that keeps an application its last owner, for every application at once.
+export class PrincipalSoleOwnerError extends ApplicationLastOwnerError {
+  constructor(readonly applications: readonly SoleOwnerApplication[]) {
+    super();
+    this.name = 'PrincipalSoleOwnerError';
+    this.message = 'The person is the only owner of an application';
   }
 }
 

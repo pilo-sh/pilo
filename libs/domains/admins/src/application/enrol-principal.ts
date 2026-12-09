@@ -2,6 +2,7 @@ import { generateId } from '@pilo/ids';
 import { ADMIN_ID_PREFIX } from '../domain/admins.constants.js';
 import type { AdminRole, PrincipalProfile } from '../domain/admins.types.js';
 import { ApplicationLastOwnerError } from '../domain/errors.js';
+import { isSoleOwner } from '../domain/principal.js';
 import type { LockedPrincipalRoster } from './admins.types.js';
 
 // Makes a person the operator manages an admin of an application, or changes their role there:
@@ -21,7 +22,7 @@ export async function enrolPrincipal(
   } else {
     await roster.describePrincipal(adminId, profile, now);
     const current = await roster.roleIn(applicationId, adminId);
-    if (current === 'owner' && role !== 'owner' && (await roster.countOwners(applicationId)) <= 1) {
+    if (role !== 'owner' && isSoleOwner(current, await roster.countOwners(applicationId))) {
       throw new ApplicationLastOwnerError();
     }
   }

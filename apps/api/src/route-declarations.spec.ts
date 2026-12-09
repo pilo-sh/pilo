@@ -70,6 +70,8 @@ const OPERATOR_ROUTES = [
   'PUT /operator/applications/:applicationId/principals/:externalId',
   'DELETE /operator/applications/:applicationId/principals/:externalId',
   'POST /operator/principals/:externalId/sessions',
+  'PATCH /operator/principals/:externalId',
+  'DELETE /operator/principals/:externalId',
 ];
 // The routes about the instance as a whole (ADR-022 § 8): they do not exist on an operated
 // instance, whose people manage an application. Its first run, signing in with a password and

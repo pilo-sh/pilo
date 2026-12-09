@@ -177,6 +177,26 @@ export const setPrincipalRoleSchema = z.strictObject({
   role: roleSchema,
 });
 
+// The display copy of a person, changed once for every application they administer (#411).
+export const updatePrincipalSchema = z
+  .strictObject({
+    email: principalEmailSchema.optional(),
+    name: principalNameSchema.optional(),
+  })
+  .refine(({ email, name }) => email !== undefined || name !== undefined, {
+    message: 'Give an email, a name or both',
+  })
+  .meta({
+    description: 'At least one of the two; what is left out is unchanged.',
+    minProperties: 1,
+  });
+
+export const principalResponseSchema = z.object({
+  externalId: z.string().meta({ example: EXTERNAL_ID_EXAMPLE }),
+  email: z.string().meta({ example: ADMIN_EMAIL_EXAMPLE }),
+  name: z.string().meta({ example: 'Ada Lovelace' }),
+});
+
 export const createdApplicationResponseSchema = z.object({
   id: z.string().meta({ example: APPLICATION_ID_EXAMPLE }),
   slug: z.string().meta({ example: APPLICATION_SLUG_EXAMPLE }),
@@ -191,6 +211,10 @@ export const principalApplicationsResponseSchema = z.object({
         slug: z.string().meta({ example: APPLICATION_SLUG_EXAMPLE }),
         name: z.string(),
         role: z.enum(ADMIN_ROLES),
+        soleOwner: z.boolean().meta({
+          description:
+            'True when the person is an owner of the application and no other admin of it is: deleting the person (`DELETE /v1/operator/principals/{externalId}`) is refused while it is true of an application.',
+        }),
         createdAt: z.iso.datetime(),
       }),
     )
@@ -212,6 +236,8 @@ export const openedPrincipalSessionResponseSchema = z.object({
 
 export const CREATE_APPLICATION_OPENAPI = toOpenApiSchema(createApplicationSchema, 'input');
 export const SET_PRINCIPAL_ROLE_OPENAPI = toOpenApiSchema(setPrincipalRoleSchema, 'input');
+export const UPDATE_PRINCIPAL_OPENAPI = toOpenApiSchema(updatePrincipalSchema, 'input');
+export const PRINCIPAL_RESPONSE_OPENAPI = toOpenApiSchema(principalResponseSchema);
 export const CREATED_APPLICATION_RESPONSE_OPENAPI = toOpenApiSchema(
   createdApplicationResponseSchema,
 );

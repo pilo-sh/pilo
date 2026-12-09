@@ -47,10 +47,12 @@ import { AdminsAdminController } from './presentation/http/admins-admin.controll
 import { ListOwnApplications } from './application/list-own-applications.js';
 import { CreateApplication } from './application/create-application.js';
 import { DeleteApplication } from './application/delete-application.js';
+import { DeletePrincipal } from './application/delete-principal.js';
 import { ListPrincipalApplications } from './application/list-principal-applications.js';
 import { OpenPrincipalSession } from './application/open-principal-session.js';
 import { RemovePrincipal } from './application/remove-principal.js';
 import { SetPrincipalRole } from './application/set-principal-role.js';
+import { UpdatePrincipal } from './application/update-principal.js';
 import {
   APPLICATION_DATA_PURGER,
   APPLICATION_ROLE_SEEDER,
@@ -133,6 +135,16 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
     {
       provide: RemovePrincipal,
       useFactory: (roster: PrincipalRoster) => new RemovePrincipal(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: UpdatePrincipal,
+      useFactory: (roster: PrincipalRoster) => new UpdatePrincipal(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: DeletePrincipal,
+      useFactory: (roster: PrincipalRoster) => new DeletePrincipal(roster),
       inject: [PRINCIPAL_ROSTER],
     },
     {

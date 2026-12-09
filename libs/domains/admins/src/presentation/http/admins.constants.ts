@@ -47,6 +47,7 @@ export const ADMIN_ERROR_CODES = {
   applicationDefault: 'APPLICATION_IS_DEFAULT',
   applicationDeletionBlocked: 'APPLICATION_DELETION_BLOCKED',
   principalNotFound: 'PRINCIPAL_NOT_FOUND',
+  principalSoleOwner: 'PRINCIPAL_SOLE_OWNER',
   invalidRequest: 'INVALID_REQUEST',
 } as const;
 
@@ -73,6 +74,8 @@ export const OPERATOR_AUDIT_EVENTS = {
   applicationDeleted: 'operator.application_deleted',
   principalRoleSet: 'operator.principal_role_set',
   principalRemoved: 'operator.principal_removed',
+  principalUpdated: 'operator.principal_updated',
+  principalDeleted: 'operator.principal_deleted',
   sessionOpened: 'operator.session_opened',
 } as const;
 

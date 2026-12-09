@@ -146,13 +146,21 @@ export interface AdminApplicationDirectory {
   listFor(adminId: string): Promise<AdminApplication[]>;
 }
 
-// An application a person the operator manages administers, as the operator lists them.
+// An application a person the operator manages administers, as the roster reads it.
 export interface PrincipalApplication {
   id: string;
   slug: string;
   name: string;
   role: AdminRole;
   createdAt: Date;
+  // How many owners the application counts, the person included when they are one.
+  owners: number;
+}
+
+// The same, as the operator lists them (#411).
+export interface ListedPrincipalApplication extends Omit<PrincipalApplication, 'owners'> {
+  // The person is the application's only owner: neither demoted nor removed while they are.
+  soleOwner: boolean;
 }
 
 export interface PrincipalApplications {
@@ -174,6 +182,9 @@ export interface LockedPrincipalRoster {
   createApplication(application: ApplicationState): Promise<boolean>;
   hasApplication(applicationId: string): Promise<boolean>;
   findPrincipalId(externalId: string): Promise<string | null>;
+  // The same person with the display copy of their email and name. Only somebody the operator
+  // manages: never an admin who signs in with a password.
+  findPrincipal(externalId: string): Promise<KnownPrincipal | null>;
   // A person without a password, who administers nothing yet.
   addPrincipal(id: string, profile: PrincipalProfile, now: Date): Promise<void>;
   // Refreshes the display copy of their email and name.
@@ -185,12 +196,46 @@ export interface LockedPrincipalRoster {
   // Out of the application; a person left without any application is removed, with their
   // sessions.
   remove(applicationId: string, adminId: string): Promise<void>;
+  // Every application the person administers, by name, with their role and its owners' count.
+  applicationsOf(adminId: string): Promise<PrincipalApplication[]>;
+  // Removes the person from every application, with their sessions and sign-in tokens. Never an
+  // admin who signs in with a password.
+  deletePrincipal(adminId: string): Promise<PrincipalRemoval>;
   // The application's slug, and whether it is the instance's default one; null when unknown.
   findApplication(applicationId: string): Promise<ApplicationIdentity | null>;
   // Deletes the application with everything it owns, whatever the domain: its rows, its admins'
   // memberships, its queued jobs, and the people left without any application, with their
   // sessions and sign-in tokens. An admin who signs in with a password is never removed.
   deleteApplication(applicationId: string): Promise<ApplicationRemoval>;
+}
+
+export interface KnownPrincipal {
+  id: string;
+  email: string;
+  name: string;
+}
+
+// What removing a person removed: counts only.
+export interface PrincipalRemoval {
+  // Applications they administered.
+  applications: number;
+  sessions: number;
+  signInTokens: number;
+}
+
+export interface DeletedPrincipal extends PrincipalRemoval {
+  adminId: string;
+}
+
+// At least one of the email and the name.
+export interface UpdatePrincipalInput {
+  externalId: string;
+  email?: string | undefined;
+  name?: string | undefined;
+}
+
+export interface UpdatedPrincipal extends PrincipalProfile {
+  adminId: string;
 }
 
 export interface ApplicationIdentity {
