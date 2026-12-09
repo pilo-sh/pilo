@@ -45,3 +45,9 @@ export interface ApplicationFailure {
   applicationId: string;
   error: unknown;
 }
+
+// How long, and how often, a worker looks for the instance's recorded mode before giving up.
+export interface InstanceModeWait {
+  timeoutMs: number;
+  intervalMs: number;
+}

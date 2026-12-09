@@ -108,6 +108,7 @@ describe('runMigrations', () => {
       'email_templates',
       'identity_settings',
       'instance_identity',
+      'instance_mode',
       'oauth_providers',
       'organization_access_requests',
       'organization_activity',
