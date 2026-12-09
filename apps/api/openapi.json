@@ -21710,6 +21710,289 @@
         ]
       }
     },
+    "/v1/invitations/{id}/accept": {
+      "post": {
+        "description": "For an invitation of the signed-in person’s own list (`GET /v1/invitations`), without the emailed link: an \"accept\" button, a command line. The person’s email address must be verified (`EMAIL_NOT_VERIFIED` otherwise) and equal to the invitation’s. An invitation sent to another address is not found, like an unknown id. Same effect as accepting with the link: the membership, `ACCESS_PENDING` for a person on the waitlist unless the instance enables `invitationsGrantAccess`, `INVITATION_NOT_PENDING` once accepted, declined, revoked or expired (`details.status`).",
+        "operationId": "InvitationsController_acceptWithId",
+        "parameters": [
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "inv_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "org_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PERSONAL",
+                        "TEAM"
+                      ]
+                    },
+                    "name": {
+                      "description": "null for a PERSONAL organization: the front shows its own label, never a made-up name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "example": "usr_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "membershipId": {
+                      "type": "string",
+                      "description": "The signed-in person’s membership (to leave the organization).",
+                      "example": "mem_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "example": "rol_builtin_member"
+                        },
+                        "name": {
+                          "type": "string",
+                          "example": "Member"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The signed-in person’s role."
+                    },
+                    "permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Effective permissions of the signed-in person in this organization.",
+                      "example": [
+                        "projects.create",
+                        "project.view",
+                        "studio:apps.publish"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "membershipId",
+                    "role",
+                    "permissions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "Accept an invitation by its id, as the signed-in person it was sent to",
+        "tags": [
+          "Invitations"
+        ]
+      }
+    },
     "/v1/invitations/decline": {
       "post": {
         "operationId": "InvitationsController_decline",

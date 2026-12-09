@@ -82,6 +82,8 @@ export interface Person {
   email: string;
   firstName: string;
   hasAccess: boolean;
+  // Whether the person proved they read this email address (identity).
+  emailVerified: boolean;
 }
 
 export type StoredInvitationStatus = (typeof INVITATION_STATUSES)[number];

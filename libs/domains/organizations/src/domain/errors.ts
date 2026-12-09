@@ -121,6 +121,14 @@ export class InvitationEmailMismatchError extends Error {
   }
 }
 
+// Without the link, only a verified email address proves an invitation was sent to this person.
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super('Verify your email address before accepting an invitation without its link');
+    this.name = 'EmailNotVerifiedError';
+  }
+}
+
 export class InvitationsNotConfiguredError extends Error {
   constructor() {
     super('Invitations are not configured on this instance (invitationUrlTemplate)');

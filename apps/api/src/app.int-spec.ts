@@ -2977,6 +2977,179 @@ describe('Pilo API', () => {
       expect(revoked.body.status).toBe('revoked');
     });
 
+    it('accepts an invitation by its id for the signed-in person it was sent to (#390)', async () => {
+      await configureLinks();
+      const ada = await signUpAs('Ada', '203.0.113.35');
+      const created = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: 'Acme' })
+        .expect(201);
+      const organizationId = created.body.id as string;
+      const invite = async (email: string) =>
+        (
+          await http()
+            .post(`/v1/organizations/${organizationId}/invitations`)
+            .set(ada.as())
+            .send({ email, roleId: 'rol_builtin_admin' })
+            .expect(201)
+        ).body.id as string;
+      const accept = (id: string, headers: Record<string, string>) =>
+        http().post(`/v1/invitations/${id}/accept`).set(headers);
+      const answer = async (id: string, headers: Record<string, string>) => {
+        const response = await accept(id, headers);
+        const { requestId: _requestId, ...body } = response.body as Record<string, unknown>;
+        return { status: response.status, body };
+      };
+      const invitationId = await invite('Bob@Example.com');
+      const bob = await signUpAs('Bob', '203.0.113.36');
+      const eve = await signUpAs('Eve', '203.0.113.37');
+
+      // Without a session, with an invalid one, or with a key that does not act for people.
+      expect((await accept(invitationId, runtime()).expect(401)).body.code).toBe(
+        'SESSION_REQUIRED',
+      );
+      expect((await accept(invitationId, asPerson('nope')).expect(401)).body.code).toBe(
+        'SESSION_INVALID',
+      );
+      const reader = await keyWith(['organizations.read']);
+      await accept(invitationId, {
+        ...reader.bearer,
+        'x-session-token': bob.as()['x-session-token'],
+      }).expect(403);
+
+      // Another account, the inviter included: exactly the answer of an id that does not exist.
+      const unknown = await answer('inv_01jbz3k6w0q8m2v4t6y8a0c2e4', eve.as());
+      expect(unknown).toEqual({
+        status: 404,
+        body: { code: 'INVITATION_NOT_FOUND', message: 'Invitation not found' },
+      });
+      expect(await answer(invitationId, eve.as())).toEqual(unknown);
+      expect(await answer(invitationId, ada.as())).toEqual(unknown);
+      expect(await answer('nope', bob.as())).toEqual(unknown);
+
+      // The invited address, not verified: refused, and told nothing of the invitation.
+      await pool.query('update auth_users set email_verified = false where id = $1', [
+        bob.accountId,
+      ]);
+      const unverified = await answer(invitationId, bob.as());
+      expect(unverified).toMatchObject({ status: 403, body: { code: 'EMAIL_NOT_VERIFIED' } });
+      expect(await answer('inv_01jbz3k6w0q8m2v4t6y8a0c2e4', bob.as())).toEqual(unverified);
+      await pool.query('update auth_users set email_verified = true where id = $1', [
+        bob.accountId,
+      ]);
+      const outbox = async () =>
+        (
+          await pool.query<{ type: string; data: Record<string, unknown> }>(
+            `select type, data from webhook_events where data->>'accountId' = $1`,
+            [bob.accountId],
+          )
+        ).rows;
+      expect(await outbox()).toEqual([]);
+
+      // The invitation is in the person's own list, which gives its id; accepting attaches them.
+      const mine = await http().get('/v1/invitations').set(bob.as()).expect(200);
+      expect(mine.body.items.map((item: { id: string }) => item.id)).toEqual([invitationId]);
+      const joined = await accept(invitationId, bob.as()).expect(200);
+      expect(joined.body).toMatchObject({
+        id: organizationId,
+        name: 'Acme',
+        membershipId: expect.stringMatching(/^mem_/),
+        role: { id: 'rol_builtin_admin', name: 'Admin' },
+      });
+      await http().get(`/v1/organizations/${organizationId}`).set(bob.as()).expect(200);
+      expect((await http().get('/v1/invitations').set(bob.as()).expect(200)).body.items).toEqual(
+        [],
+      );
+      // The same effects as with the link: the activity entry and the member.joined event (#388).
+      const joinedData = {
+        organizationId,
+        membershipId: joined.body.membershipId,
+        accountId: bob.accountId,
+        roleId: 'rol_builtin_admin',
+        actorAccountId: bob.accountId,
+        via: 'invitation',
+      };
+      expect(await outbox()).toEqual([{ type: 'member.joined', data: joinedData }]);
+      const activity = await http()
+        .get(`/v1/admin/organizations/${organizationId}/activity`)
+        .query({ categories: 'members' })
+        .set(admin)
+        .expect(200);
+      expect(activity.body.items[0]).toMatchObject({ type: 'member.joined', data: joinedData });
+
+      // Already accepted, by id as by link.
+      const used = await accept(invitationId, bob.as()).expect(409);
+      expect(used.body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'accepted' },
+      });
+      const link = tokenOf(
+        (await latestEmail('organization_invitation', 'bob@example.com'))?.invitationUrl,
+      );
+      expect(
+        (
+          await http()
+            .post('/v1/invitations/accept')
+            .set(bob.as())
+            .send({ token: link })
+            .expect(409)
+        ).body.details,
+      ).toEqual({ status: 'accepted' });
+
+      // Revoked, then expired: refused with the status, and nobody joins.
+      const revokedId = await invite('eve@example.com');
+      await http()
+        .delete(`/v1/organizations/${organizationId}/invitations/${revokedId}`)
+        .set(ada.as())
+        .expect(204);
+      expect((await accept(revokedId, eve.as()).expect(409)).body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'revoked' },
+      });
+      const expiredId = await invite('eve@example.com');
+      await pool.query(
+        `update organization_invitations set expires_at = now() - interval '1 minute' where id = $1`,
+        [expiredId],
+      );
+      expect((await accept(expiredId, eve.as()).expect(409)).body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'expired' },
+      });
+      await http().get(`/v1/organizations/${organizationId}`).set(eve.as()).expect(404);
+
+      // The emailed link keeps working, unchanged; a person on the waitlist follows the same rule.
+      const carolId = await invite('carol@example.com');
+      const carol = await signUpAs('Carol', '203.0.113.38');
+      await http()
+        .patch(`/v1/admin/accounts/${carol.accountId}`)
+        .set(admin)
+        .send({ access: 'WAITLIST' })
+        .expect(200);
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({ invitationsGrantAccess: false })
+        .expect(200);
+      expect((await accept(carolId, carol.as()).expect(403)).body.code).toBe('ACCESS_PENDING');
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({ invitationsGrantAccess: true })
+        .expect(200);
+      const carolLink = tokenOf(
+        (await latestEmail('organization_invitation', 'carol@example.com'))?.invitationUrl,
+      );
+      await http()
+        .post('/v1/invitations/accept')
+        .set(carol.as())
+        .send({ token: carolLink })
+        .expect(200);
+      expect((await accept(carolId, carol.as()).expect(409)).body.details).toEqual({
+        status: 'accepted',
+      });
+    });
+
     it('emails access requests to members who can invite, then the decision', async () => {
       await configureLinks();
       const ada = await signUpAs('Ada', '203.0.113.33');

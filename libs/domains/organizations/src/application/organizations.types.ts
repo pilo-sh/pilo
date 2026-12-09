@@ -219,6 +219,9 @@ export interface InvitationRepository {
   // Reached by the invitee: through the link token, or their email address.
   findByTokenHash(tokenHash: string): Promise<Invitation | null>;
   listPendingForEmail(email: string): Promise<Invitation[]>;
+  // An invitation by its id, only when it was sent to this email address: null otherwise, as for
+  // an unknown id.
+  findByIdForEmail(invitationId: string, email: string): Promise<Invitation | null>;
   // 'pending_exists' when another pending invitation exists for the same email.
   insert(invitation: Invitation): Promise<InvitationWriteResult>;
   save(invitation: Invitation): Promise<void>;
@@ -341,6 +344,10 @@ export interface InviteMemberInput extends OrganizationInput {
 
 export interface InvitationTokenInput extends SessionInput {
   token: string;
+}
+
+export interface InvitationIdInput extends SessionInput {
+  invitationId: string;
 }
 
 export interface AccessRequestView {

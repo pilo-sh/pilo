@@ -13,6 +13,7 @@ export class IdentityPersonResolver implements PersonResolver {
         email: account.email,
         firstName: account.firstName,
         hasAccess: account.toState().access === 'GRANTED',
+        emailVerified: account.emailVerified,
       };
     } catch (error) {
       if (error instanceof SessionInvalidError) {

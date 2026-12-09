@@ -342,8 +342,16 @@ export class InMemoryOrganizationSettings implements OrganizationSettingsReposit
 export class InMemoryPeople implements PersonResolver, AccountDirectory {
   readonly people = new Map<string, Person>();
 
-  add(token: string, person: Omit<Person, 'email'> & { email?: string }): void {
-    this.people.set(token, { ...person, email: person.email ?? `${person.accountId}@example.com` });
+  // A verified email address unless told otherwise, like a person who signed up with a code.
+  add(
+    token: string,
+    person: Omit<Person, 'email' | 'emailVerified'> & { email?: string; emailVerified?: boolean },
+  ): void {
+    this.people.set(token, {
+      ...person,
+      email: person.email ?? `${person.accountId}@example.com`,
+      emailVerified: person.emailVerified ?? true,
+    });
   }
 
   async resolve(sessionToken: string): Promise<Person | null> {
@@ -408,6 +416,10 @@ export class InMemoryInvitations implements InvitationRepository {
     return [...this.rows.values()]
       .filter((row) => row.email === email && row.status === 'pending')
       .map((row) => Invitation.restore(row));
+  }
+
+  async findByIdForEmail(id: string, email: string) {
+    return this.find((row) => row.id === id && row.email === email);
   }
 
   async insert(invitation: Invitation): Promise<InvitationWriteResult> {

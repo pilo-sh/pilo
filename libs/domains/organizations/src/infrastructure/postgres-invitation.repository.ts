@@ -101,6 +101,23 @@ export class PostgresInvitationRepository implements InvitationRepository {
     return rows.map(toInvitation);
   }
 
+  // In the invitee's own context: row level security shows them the invitations sent to their
+  // email address and no other.
+  async findByIdForEmail(invitationId: string, email: string): Promise<Invitation | null> {
+    const [row] = await withTenantContext(this.db, { accountEmail: email }, (tx) =>
+      tx
+        .select()
+        .from(organizationInvitations)
+        .where(
+          and(
+            eq(organizationInvitations.id, invitationId),
+            eq(organizationInvitations.email, email),
+          ),
+        ),
+    );
+    return row ? toInvitation(row) : null;
+  }
+
   async insert(invitation: Invitation): Promise<InvitationWriteResult> {
     try {
       await withTenantContext(

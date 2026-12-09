@@ -10,7 +10,11 @@ import { ListAccessRequests } from './application/list-access-requests.js';
 import { ListInvitations } from './application/list-invitations.js';
 import { ListMyInvitations } from './application/list-my-invitations.js';
 import { RequestAccess } from './application/request-access.js';
-import { AcceptInvitation, DeclineInvitation } from './application/respond-to-invitation.js';
+import {
+  AcceptInvitation,
+  AcceptInvitationById,
+  DeclineInvitation,
+} from './application/respond-to-invitation.js';
 import { RevokeInvitation } from './application/revoke-invitation.js';
 import { ChangeMemberRole } from './application/change-member-role.js';
 import { CreateOrganization } from './application/create-organization.js';
@@ -232,6 +236,23 @@ import { OrganizationsDirectoryController } from './presentation/http/organizati
         OrganizationAccess,
         INVITATION_REPOSITORY,
         TOKEN_GENERATOR,
+        ORGANIZATION_REPOSITORY,
+        ORGANIZATION_SETTINGS_REPOSITORY,
+        ACCESS_GRANTER,
+      ],
+    },
+    {
+      provide: AcceptInvitationById,
+      useFactory: (
+        access: OrganizationAccess,
+        invitations: InvitationRepository,
+        organizations: OrganizationRepository,
+        settings: OrganizationSettingsRepository,
+        accessGranter: AccessGranter,
+      ) => new AcceptInvitationById(access, invitations, organizations, settings, accessGranter),
+      inject: [
+        OrganizationAccess,
+        INVITATION_REPOSITORY,
         ORGANIZATION_REPOSITORY,
         ORGANIZATION_SETTINGS_REPOSITORY,
         ACCESS_GRANTER,

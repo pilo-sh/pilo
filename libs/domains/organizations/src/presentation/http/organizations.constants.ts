@@ -16,6 +16,7 @@ export const ORGANIZATIONS_ERROR_CODES = {
   invitationNotFound: 'INVITATION_NOT_FOUND',
   invitationNotPending: 'INVITATION_NOT_PENDING',
   invitationEmailMismatch: 'INVITATION_EMAIL_MISMATCH',
+  emailNotVerified: 'EMAIL_NOT_VERIFIED',
   invitationsNotConfigured: 'INVITATIONS_NOT_CONFIGURED',
   accessRequestNotFound: 'ACCESS_REQUEST_NOT_FOUND',
   accessRequestNotPending: 'ACCESS_REQUEST_NOT_PENDING',

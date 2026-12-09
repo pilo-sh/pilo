@@ -4,6 +4,7 @@ import {
   AccessRequestNotPendingError,
   AccessRequestsNotConfiguredError,
   AlreadyMemberError,
+  EmailNotVerifiedError,
   InvitationEmailMismatchError,
   InvitationNotPendingError,
   InvitationsNotConfiguredError,
@@ -24,7 +25,11 @@ import { ListMyInvitations } from './list-my-invitations.js';
 import { OrganizationAccess } from './organization-access.js';
 import { ReadOrganizationDirectory } from './read-organization-directory.js';
 import { RequestAccess } from './request-access.js';
-import { AcceptInvitation, DeclineInvitation } from './respond-to-invitation.js';
+import {
+  AcceptInvitation,
+  AcceptInvitationById,
+  DeclineInvitation,
+} from './respond-to-invitation.js';
 import { RevokeInvitation } from './revoke-invitation.js';
 import {
   CountingRateLimiter,
@@ -42,6 +47,14 @@ import {
 
 const start = new Date('2026-10-05T10:00:00Z');
 const EIGHT_DAYS_IN_MS = 8 * 86_400_000;
+
+// How an attempt was refused; null when it was not.
+function failure(attempt: Promise<unknown>) {
+  return attempt.then(
+    () => null,
+    (error: Error) => ({ name: error.name, message: error.message }),
+  );
+}
 
 async function setup() {
   let now = start;
@@ -124,6 +137,14 @@ async function setup() {
       access,
       invitations,
       tokens,
+      organizations,
+      settings,
+      granter,
+      clock,
+    ),
+    acceptById: new AcceptInvitationById(
+      access,
+      invitations,
       organizations,
       settings,
       granter,
@@ -278,6 +299,130 @@ describe('invitations', () => {
       invitationId: revoked.invitation.id,
     });
     expect((await context.inspect.execute({ token: 'token-2' })).status).toBe('revoked');
+  });
+
+  it('is accepted by its id by the person it was sent to, like with its link (#390)', async () => {
+    const context = await setup();
+    const { organizationId } = context;
+    const invite = (email: string) =>
+      context.invite.execute({
+        sessionToken: 'ada',
+        organizationId,
+        email,
+        roleId: BUILT_IN_ROLE_IDS.admin,
+      });
+    const { invitation } = await invite(' Bob@Example.com ');
+    const [listed] = await context.mine.execute({ sessionToken: 'bob' });
+    expect(listed?.invitation.id).toBe(invitation.id);
+
+    const joined = await context.acceptById.execute({
+      sessionToken: 'bob',
+      invitationId: invitation.id,
+    });
+    expect(joined.organization.id).toBe(organizationId);
+    expect(joined.role.id).toBe(BUILT_IN_ROLE_IDS.admin);
+    expect(await context.memberships.isMember(organizationId, 'usr_bob')).toBe(true);
+    expect((await context.inspect.execute({ token: 'token-1' })).status).toBe('accepted');
+    // Once accepted, by id or by link, it is no longer pending.
+    await expect(
+      context.acceptById.execute({ sessionToken: 'bob', invitationId: invitation.id }),
+    ).rejects.toThrow(expect.objectContaining({ status: 'accepted' }));
+    await expect(context.accept.execute({ sessionToken: 'bob', token: 'token-1' })).rejects.toThrow(
+      InvitationNotPendingError,
+    );
+
+    // The link keeps working for the next one, and an id accepted by link is spent too.
+    context.people.add('dan', {
+      accountId: 'usr_dan',
+      firstName: 'Dan',
+      hasAccess: true,
+      email: 'dan@example.com',
+    });
+    const second = await invite('dan@example.com');
+    await context.accept.execute({ sessionToken: 'dan', token: 'token-2' });
+    await expect(
+      context.acceptById.execute({ sessionToken: 'dan', invitationId: second.invitation.id }),
+    ).rejects.toThrow(InvitationNotPendingError);
+  });
+
+  it('refuses by id whoever it was not sent to, exactly like an unknown id', async () => {
+    const context = await setup();
+    const { organizationId } = context;
+    const { invitation } = await context.invite.execute({
+      sessionToken: 'ada',
+      organizationId,
+      email: 'bob@example.com',
+      roleId: BUILT_IN_ROLE_IDS.member,
+    });
+    const accept = (sessionToken: string, invitationId = invitation.id) =>
+      context.acceptById.execute({ sessionToken, invitationId });
+
+    // Another account, a member who can invite included: not found, as an id that does not exist.
+    const unknown = await failure(accept('bob', 'inv_unknown'));
+    expect(unknown?.name).toBe('InvitationNotFoundError');
+    expect(await failure(accept('eve'))).toEqual(unknown);
+    expect(await failure(accept('ada'))).toEqual(unknown);
+    await expect(accept('nobody')).rejects.toThrow('The session is invalid');
+
+    // The same address, not verified: refused, whether or not the invitation exists.
+    context.people.add('unverified', {
+      accountId: 'usr_unverified',
+      firstName: 'Bob',
+      hasAccess: true,
+      email: 'bob@example.com',
+      emailVerified: false,
+    });
+    await expect(accept('unverified')).rejects.toThrow(EmailNotVerifiedError);
+    await expect(accept('unverified', 'inv_unknown')).rejects.toThrow(EmailNotVerifiedError);
+    expect(await context.memberships.isMember(organizationId, 'usr_unverified')).toBe(false);
+    expect((await context.inspect.execute({ token: 'token-1' })).status).toBe('pending');
+
+    // Revoked, then expired.
+    await context.revoke.execute({
+      sessionToken: 'ada',
+      organizationId,
+      invitationId: invitation.id,
+    });
+    await expect(accept('bob')).rejects.toThrow(expect.objectContaining({ status: 'revoked' }));
+    const again = await context.invite.execute({
+      sessionToken: 'ada',
+      organizationId,
+      email: 'bob@example.com',
+      roleId: BUILT_IN_ROLE_IDS.member,
+    });
+    context.tick(EIGHT_DAYS_IN_MS);
+    await expect(accept('bob', again.invitation.id)).rejects.toThrow(
+      expect.objectContaining({ status: 'expired' }),
+    );
+    expect(await context.memberships.isMember(organizationId, 'usr_bob')).toBe(false);
+    expect(await failure(accept('bob', 'inv_unknown'))).toEqual(unknown);
+  });
+
+  it('declined by link, it is no longer accepted by id; the waitlist rule is the same', async () => {
+    const context = await setup();
+    const { organizationId } = context;
+    const invite = (email: string) =>
+      context.invite.execute({
+        sessionToken: 'ada',
+        organizationId,
+        email,
+        roleId: BUILT_IN_ROLE_IDS.member,
+      });
+    const declined = await invite('bob@example.com');
+    await context.decline.execute({ sessionToken: 'bob', token: 'token-1' });
+    await expect(
+      context.acceptById.execute({ sessionToken: 'bob', invitationId: declined.invitation.id }),
+    ).rejects.toThrow(expect.objectContaining({ status: 'declined' }));
+
+    // Eve is on the waitlist.
+    const waiting = await invite('eve@example.com');
+    const accept = () =>
+      context.acceptById.execute({ sessionToken: 'eve', invitationId: waiting.invitation.id });
+    context.settings.state.invitationsGrantAccess = false;
+    await expect(accept()).rejects.toThrow(AccessPendingError);
+    context.settings.state.invitationsGrantAccess = true;
+    await accept();
+    expect(context.granter.granted).toEqual(['usr_eve']);
   });
 });
 

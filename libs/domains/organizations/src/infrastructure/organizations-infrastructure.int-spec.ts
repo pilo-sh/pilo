@@ -615,6 +615,11 @@ describe('organizations persistence', () => {
     expect(
       (await invitations.listPendingForEmail('bob@example.com')).map((item) => item.id),
     ).toEqual(['inv_h1']);
+    // By its id, only for the address it was sent to (#390): another's is as an unknown one.
+    expect((await invitations.findByIdForEmail('inv_h1', 'bob@example.com'))?.id).toBe('inv_h1');
+    await expect(invitations.findByIdForEmail('inv_h1', 'carol@example.com')).resolves.toBeNull();
+    await expect(invitations.findByIdForEmail('inv_h3', 'bob@example.com')).resolves.toBeNull();
+    await expect(invitations.findByIdForEmail('inv_none', 'bob@example.com')).resolves.toBeNull();
     // The invitation also shows its organization's name, nothing more.
     const visible = await withTenantContext(db, { tokenHash: 'h1' }, async (tx) => {
       const result = await tx.execute('select id from organizations');

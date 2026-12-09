@@ -18,6 +18,7 @@ import {
   AccessRequestNotPendingError,
   AccessRequestsNotConfiguredError,
   AlreadyMemberError,
+  EmailNotVerifiedError,
   OrganizationAlreadyTeamError,
   OrganizationConversionRequiredError,
   OrganizationKindDisabledError,
@@ -292,6 +293,9 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   }
   if (error instanceof InvitationEmailMismatchError) {
     return new HttpError(403, ORGANIZATIONS_ERROR_CODES.invitationEmailMismatch, error.message);
+  }
+  if (error instanceof EmailNotVerifiedError) {
+    return new HttpError(403, ORGANIZATIONS_ERROR_CODES.emailNotVerified, error.message);
   }
   if (error instanceof InvitationsNotConfiguredError) {
     return new HttpError(422, ORGANIZATIONS_ERROR_CODES.invitationsNotConfigured, error.message);
