@@ -123,7 +123,7 @@
   },
   "webhooks": {
     "title": "Webhooks",
-    "lead": "Platform envoie des événements signés aux endpoints que vous déclarez ici : votre backend apprend au fil de l’eau ce qui arrive aux abonnements, achats et paiements.",
+    "lead": "Platform envoie des événements signés aux endpoints que vous déclarez ici : votre backend apprend au fil de l’eau ce qui arrive aux abonnements, achats, paiements, membres et organisations.",
     "add": "Ajouter un endpoint",
     "endpoints": "Endpoints",
     "columns": {
@@ -150,7 +150,11 @@
       "subscription_changed": "Un abonnement est passé à une autre offre ou un autre prix.",
       "purchase_completed": "Un achat ponctuel a été payé.",
       "purchase_refunded": "Un achat a été remboursé.",
-      "checkout_expired": "Un paiement a expiré avant d’être réglé."
+      "checkout_expired": "Un paiement a expiré avant d’être réglé.",
+      "member_joined": "Une personne est devenue membre d’une organisation.",
+      "member_role_changed": "Le rôle d’un membre a changé.",
+      "member_removed": "Un membre a été retiré d’une organisation, ou l’a quittée.",
+      "organization_deleted": "Une organisation a été supprimée."
     },
     "sheet": {
       "newTitle": "Ajouter un endpoint",
