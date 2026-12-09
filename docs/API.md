@@ -203,6 +203,7 @@ Runtime scopes by area (ADR-013 § 8): grant each key the least its caller needs
 auth.flows                  email check, sign-up, sign-in, sign-out, password reset, OAuth
 forms.submit                early access requests, contact messages
 users.act                   session, profile, organizations, members, roles, invitations, access requests
+organizations.read          organizations, members and pending invitations, read by the backend without a person
 projects.read / write       projects, their members, invitations and access requests
 catalog.read                the public catalog
 billing.read / manage       entitlements, subscriptions, purchases, allocations / checkouts, portal, plan changes, cancellation
@@ -214,6 +215,17 @@ Reading routes (GET) require the area's read scope, the others its write scope.
 Creating a key delegates runtime authority: the admin token needs `admin.api-keys.manage` **and**, for each requested scope, `admin.api-keys.grant.<scope>` (e.g. `admin.api-keys.grant.usage.write`); otherwise `403 INSUFFICIENT_SCOPE` and nothing is created. A runtime scope carried directly in an admin token delegates nothing, and read never implies write.
 
 Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per collection: `data.<collection>.read` / `data.<collection>.write`, delegated with `admin.api-keys.grant.data.<collection>.read|write`. A key receives one only if the collection exists and is not deprecated, otherwise `400 INVALID_REQUEST` and nothing is created; the admin token's issuer never vouches for a collection. A key never gains the scope of a collection defined after it. The records routes that require these scopes come with the last slice of D12 (#103).
+
+**Reading organizations without a person** (`organizations.read`, #389). Every `users.act` route acts for a signed-in person and needs their `X-Session-Token`. A backend that works alone, for example to resynchronize after missed events (below), reads with its key only:
+
+```text
+GET /v1/directory/organizations/{id}                    the organization: id, kind, name, createdBy, createdAt, updatedAt
+GET /v1/directory/organizations/{id}/members            its members with their roles (as GET /v1/organizations/{id}/members)
+GET /v1/directory/organizations/{id}/invitations        its pending invitations (as GET /v1/organizations/{id}/invitations), never a link token
+GET /v1/directory/accounts/{accountId}/organizations    the organizations of an account: organization, membershipId, role, joinedAt
+```
+
+They take no session and ignore one. The scope only reads: it opens no other route, and the directory has no route that changes anything. The key names its application: an organization or an account of another application, a deleted organization and an unknown or malformed id answer the same `404` (`ORGANIZATION_NOT_FOUND`, `ACCOUNT_NOT_FOUND`). These routes return members' email addresses and names: keep the key on a server, like every `sk_…` key (Pilo has no publishable key, so nothing meant for a browser can hold this scope).
 
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
 
