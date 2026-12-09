@@ -15,8 +15,11 @@ import type {
   PlatformEmailChangeInput,
   PlatformPasswordInput,
 } from '@/platform/platform.types';
+import { queryClient } from '@/lib/query-client.constants';
 import { usePlatformUrl } from '@/mode/mode';
+import { failureReason } from '@/platform/platform';
 import { rememberPlatformAccount, signOut } from '@/session/session';
+import { SESSION_QUERY_KEY } from '@/session/session.constants';
 
 // The developer's own account, on the platform (docs/CONSOLE_PLATFORM.md → The developer's
 // account). What an answer says of the account replaces what the console knew of it.
@@ -30,7 +33,11 @@ export function useUpdateAccount() {
   const base = usePlatformUrl();
   return useMutation({
     mutationFn: (input: { firstName: string }) => updateAccount(platformOf(base), input),
-    onSuccess: rememberPlatformAccount,
+    onSuccess: (account) => {
+      rememberPlatformAccount(account);
+      // The platform passes the name on to the instance: the avatar reads it from there.
+      void queryClient.refetchQueries({ queryKey: SESSION_QUERY_KEY });
+    },
   });
 }
 
@@ -51,16 +58,30 @@ export function useStartEmailChange(account: PlatformAccount) {
   });
 }
 
-export function useSendEmailChangeCode() {
-  const base = usePlatformUrl();
-  return useMutation({ mutationFn: () => sendEmailChangeCode(platformOf(base)) });
+// Another account took the address meanwhile: the platform dropped the change, and so does the
+// console, saying why (`onTaken`).
+function droppedWhenTaken(account: PlatformAccount, onTaken: () => void) {
+  return (error: unknown) => {
+    if (failureReason(error) !== 'email_taken') return;
+    rememberPlatformAccount({ ...account, pendingEmail: null });
+    onTaken();
+  };
 }
 
-export function useVerifyEmailChange() {
+export function useSendEmailChangeCode(account: PlatformAccount, onTaken: () => void) {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: () => sendEmailChangeCode(platformOf(base)),
+    onError: droppedWhenTaken(account, onTaken),
+  });
+}
+
+export function useVerifyEmailChange(account: PlatformAccount, onTaken: () => void) {
   const base = usePlatformUrl();
   return useMutation({
     mutationFn: (code: string) => verifyEmailChange(platformOf(base), code),
     onSuccess: rememberPlatformAccount,
+    onError: droppedWhenTaken(account, onTaken),
   });
 }
 

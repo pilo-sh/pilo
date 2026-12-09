@@ -22,6 +22,7 @@ export interface StubCall {
 export interface StubDeveloper {
   id: string;
   email: string;
+  // Empty: the account signs in with GitHub or Google only.
   password: string;
   firstName: string;
   verified: boolean;

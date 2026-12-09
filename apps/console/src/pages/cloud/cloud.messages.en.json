@@ -91,6 +91,18 @@
       "sole_owner": {
         "title": "Delete or transfer these applications first.",
         "hint": "You are their only owner: they cannot be left without one."
+      },
+      "password_not_set": {
+        "title": "This account has no password yet.",
+        "hint": "You sign in with GitHub or Google. Set a password first with “Forgot password” on the sign-in page."
+      },
+      "owns_organizations": {
+        "title": "This account still owns organizations.",
+        "hint": "Delete or transfer them first, then try again."
+      },
+      "active_subscriptions": {
+        "title": "This account still has active subscriptions.",
+        "hint": "Cancel them first, then try again."
       }
     },
     "account": {
@@ -128,7 +140,11 @@
         },
         "sent": "A new code is on its way. The previous one no longer works.",
         "cancel": "Cancel the change",
-        "changed": "Email address changed."
+        "changed": "Email address changed.",
+        "taken": {
+          "title": "Another account just took this address.",
+          "hint": "The change is cancelled: your current address stays. Choose another one."
+        }
       },
       "password": {
         "title": "Password",

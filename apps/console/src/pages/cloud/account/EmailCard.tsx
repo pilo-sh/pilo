@@ -10,7 +10,7 @@ import {
 } from '@shadcnstack/react/components/dialog';
 import { Input } from '@shadcnstack/react/components/input';
 import { PasswordInput } from '@shadcnstack/react/components/password-input';
-import { MailCheck } from 'lucide-react';
+import { CircleAlert, MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';
@@ -35,6 +35,8 @@ export function EmailCard({ account }: { account: PlatformAccount }) {
   const { t } = useI18n();
   const [asking, setAsking] = useState(false);
   const [changed, setChanged] = useState(false);
+  // Another account took the address the change waited for.
+  const [taken, setTaken] = useState(false);
   const resend = useCountdown();
 
   return (
@@ -47,8 +49,22 @@ export function EmailCard({ account }: { account: PlatformAccount }) {
         onSubmit={() => setAsking(true)}
       >
         <p className="text-sm font-medium break-all">{account.email}</p>
+        {taken && (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden="true" />
+            <AlertTitle className="line-clamp-none">
+              {t('cloud.account.email.taken.title')}
+            </AlertTitle>
+            <AlertDescription>{t('cloud.account.email.taken.hint')}</AlertDescription>
+          </Alert>
+        )}
         {account.pendingEmail && (
-          <PendingEmail account={account} resend={resend} onConfirmed={() => setChanged(true)} />
+          <PendingEmail
+            account={account}
+            resend={resend}
+            onConfirmed={() => setChanged(true)}
+            onTaken={() => setTaken(true)}
+          />
         )}
       </AccountCard>
       <EmailChangeDialog
@@ -57,6 +73,7 @@ export function EmailCard({ account }: { account: PlatformAccount }) {
         onClose={() => setAsking(false)}
         onSent={(seconds) => {
           setChanged(false);
+          setTaken(false);
           resend.start(seconds);
           setAsking(false);
         }}
@@ -69,14 +86,16 @@ function PendingEmail({
   account,
   resend,
   onConfirmed,
+  onTaken,
 }: {
   account: PlatformAccount;
   resend: ReturnType<typeof useCountdown>;
   onConfirmed: () => void;
+  onTaken: () => void;
 }) {
   const { t } = useI18n();
-  const verify = useVerifyEmailChange();
-  const send = useSendEmailChangeCode();
+  const verify = useVerifyEmailChange(account, onTaken);
+  const send = useSendEmailChangeCode(account, onTaken);
   const cancel = useCancelEmailChange(account);
   const [code, setCode] = useState('');
   const wrong = verify.error ? failureReason(verify.error) === 'invalid_code' : false;

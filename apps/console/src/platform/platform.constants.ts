@@ -30,6 +30,9 @@ export const PLATFORM_FAILURE_REASONS = [
   'no_application',
   'invalid_password',
   'sole_owner',
+  'password_not_set',
+  'owns_organizations',
+  'active_subscriptions',
   'unavailable',
 ] as const;
 
