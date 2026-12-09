@@ -127,3 +127,11 @@ export const ACTIVITY_CATEGORIES = ['members', 'sales', 'credits', 'projects'] a
 // How a member joined.
 export const MEMBER_JOIN_ROUTES = ['creation', 'invitation', 'access_request'] as const;
 export const ACTIVITY_TYPES = Object.values(ACTIVITY_TYPES_BY_CATEGORY).flat();
+// What the organizations domain also tells the endpoints an admin registers (ADR-018 § 2): an
+// application's backend revokes what it gave a member, or an organization, as soon as they go.
+export const OUTBOUND_EVENT_TYPES = [
+  'member.joined',
+  'member.role_changed',
+  'member.removed',
+  'organization.deleted',
+] as const;

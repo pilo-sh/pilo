@@ -53,3 +53,6 @@ export const CROSS_TENANT_VALUE = 'on';
 export const TOKEN_HASH_ALGORITHM = 'sha256';
 // 32 random bytes, base64url: 256 bits, a fast hash is enough.
 export const TOKEN_BYTES = 32;
+
+// Port implemented by apps/api with the webhooks domain's outbox (ADR-018 § 3).
+export const ORGANIZATION_EVENT_WRITER = Symbol('ORGANIZATION_EVENT_WRITER');

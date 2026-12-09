@@ -9,12 +9,18 @@ import type { Membership } from '../domain/membership.js';
 import { memberRemoved, memberRoleChanged } from '../domain/organization-activity.js';
 import { toMembership } from './organizations.mapping.js';
 import { organizationMemberships, organizations } from './organizations.schema.js';
-import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
+import type { OrganizationEventWriter } from './organizations.types.js';
+import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresMembershipRepository implements MembershipRepository {
-  private readonly activity = new PostgresOrganizationActivityRecorder();
+  private readonly events: PostgresOrganizationEvents;
 
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    outbound: OrganizationEventWriter,
+  ) {
+    this.events = new PostgresOrganizationEvents(outbound);
+  }
 
   list(organizationId: string): Promise<Membership[]> {
     return withTenantContext(this.db, { organizationId }, async (tx) => {
@@ -96,7 +102,7 @@ export class PostgresMembershipRepository implements MembershipRepository {
           );
         return row?.total ?? 0;
       },
-      save: async (membership) => {
+      save: async (membership, actorAccountId) => {
         const { id, roleId, updatedAt } = membership.toState();
         const [before] = await tx.select().from(organizationMemberships).where(inOrganization(id));
         await tx
@@ -104,20 +110,26 @@ export class PostgresMembershipRepository implements MembershipRepository {
           .set({ roleId, updatedAt })
           .where(inOrganization(id));
         if (before) {
-          await this.activity.record(
+          await this.events.record(
             tx,
-            memberRoleChanged(toMembership(before).toState(), membership.toState()),
+            memberRoleChanged(
+              toMembership(before).toState(),
+              membership.toState(),
+              actorAccountId ?? null,
+            ),
           );
         }
       },
-      delete: async (id) => {
+      delete: async (id, actorAccountId) => {
         const removed = await tx
           .delete(organizationMemberships)
           .where(inOrganization(id))
           .returning();
-        await this.activity.record(
+        await this.events.record(
           tx,
-          removed.map((row) => memberRemoved(toMembership(row).toState(), new Date())),
+          removed.map((row) =>
+            memberRemoved(toMembership(row).toState(), actorAccountId ?? null, new Date()),
+          ),
         );
       },
     };

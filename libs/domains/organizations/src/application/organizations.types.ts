@@ -124,6 +124,9 @@ export interface OrganizationRepository {
   // Same, at most once per account: false when one was already created automatically.
   createAutomatically(organization: Organization, owner: Membership): Promise<boolean>;
   save(organization: Organization): Promise<void>;
+  // Saves a logical deletion and, in the same transaction, tells the endpoints an admin registers
+  // (`organization.deleted`, ADR-018 § 2). Nothing when it was already deleted.
+  delete(organization: Organization): Promise<void>;
   // Every organization of the instance (not deleted), across tenants: admin reads only.
   list(criteria: OrganizationListCriteria): Promise<OrganizationListing[]>;
 }
@@ -133,8 +136,10 @@ export interface OrganizationRepository {
 export interface LockedMemberships {
   findById(membershipId: string): Promise<Membership | null>;
   countWithRole(roleId: string): Promise<number>;
-  save(membership: Membership): Promise<void>;
-  delete(membershipId: string): Promise<void>;
+  // `actorAccountId`: the account whose action makes the change, reported with it (ADR-018 § 2,
+  // ADR-021); absent when no member's does.
+  save(membership: Membership, actorAccountId?: string): Promise<void>;
+  delete(membershipId: string, actorAccountId?: string): Promise<void>;
 }
 
 export interface MembershipRepository {

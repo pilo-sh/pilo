@@ -1724,6 +1724,116 @@ describe('Pilo API', () => {
       expect(noEndpoint.body.code).toBe('WEBHOOK_ENDPOINT_NOT_FOUND');
       await http().get(`/v1/admin/webhooks/deliveries/${deliveryId}`).set(runtime()).expect(401);
     });
+
+    it('writes an event for each change of members and for a deleted organization (#388)', async () => {
+      await configureLinks();
+      const types = await http().get('/v1/admin/webhooks/event-types').set(admin).expect(200);
+      expect(types.body.items).toEqual(
+        expect.arrayContaining([
+          'member.joined',
+          'member.role_changed',
+          'member.removed',
+          'organization.deleted',
+        ]),
+      );
+      const endpoint = await http()
+        .post('/v1/admin/webhooks/endpoints')
+        .set(admin)
+        .send({
+          url: 'https://api.example.com/platform/events',
+          eventTypes: ['organization.deleted', 'member.removed'],
+        })
+        .expect(201);
+      expect(endpoint.body.eventTypes).toEqual(['member.removed', 'organization.deleted']);
+
+      const ada = await organizationOf('Ada', '203.0.113.60');
+      const bob = await signUpAs('Bob', '203.0.113.61');
+      const organizationId = ada.organizationId;
+      const requested = await http()
+        .post(`/v1/organizations/${organizationId}/access-requests`)
+        .set(bob.as())
+        .send({})
+        .expect(201);
+      await http()
+        .post(`/v1/organizations/${organizationId}/access-requests/${requested.body.id}/accept`)
+        .set(ada.owner.as())
+        .send({ roleId: 'rol_builtin_member' })
+        .expect(200);
+      const members = await http()
+        .get(`/v1/organizations/${organizationId}/members`)
+        .set(ada.owner.as())
+        .expect(200);
+      const membershipOf = (accountId: string) =>
+        (members.body.items as { id: string; accountId: string }[]).find(
+          (member) => member.accountId === accountId,
+        )!.id;
+      const bobMembership = membershipOf(bob.accountId);
+      await http()
+        .patch(`/v1/organizations/${organizationId}/members/${bobMembership}`)
+        .set(ada.owner.as())
+        .send({ roleId: 'rol_builtin_admin' })
+        .expect(200);
+      // A change that is refused emits nothing: the last owner cannot leave.
+      const refused = await http()
+        .delete(`/v1/organizations/${organizationId}/members/${membershipOf(ada.owner.accountId)}`)
+        .set(ada.owner.as())
+        .expect(409);
+      expect(refused.body.code).toBe('LAST_OWNER');
+      // Bob leaves by himself, then Ada deletes the organization.
+      await http()
+        .delete(`/v1/organizations/${organizationId}/members/${bobMembership}`)
+        .set(bob.as())
+        .expect(204);
+      await http().delete(`/v1/organizations/${organizationId}`).set(ada.owner.as()).expect(204);
+      await http().get(`/v1/organizations/${organizationId}`).set(ada.owner.as()).expect(404);
+
+      const { rows } = await pool.query<{ type: string; data: Record<string, unknown> }>(
+        `select type, data from webhook_events where data->>'organizationId' = $1
+         order by occurred_at, id`,
+        [organizationId],
+      );
+      const adaMember = {
+        organizationId,
+        membershipId: membershipOf(ada.owner.accountId),
+        accountId: ada.owner.accountId,
+        roleId: 'rol_builtin_owner',
+      };
+      const bobMember = { organizationId, membershipId: bobMembership, accountId: bob.accountId };
+      expect(rows).toEqual([
+        {
+          type: 'member.joined',
+          data: { ...adaMember, actorAccountId: ada.owner.accountId, via: 'creation' },
+        },
+        {
+          type: 'member.joined',
+          data: {
+            ...bobMember,
+            roleId: 'rol_builtin_member',
+            actorAccountId: ada.owner.accountId,
+            via: 'access_request',
+          },
+        },
+        {
+          type: 'member.role_changed',
+          data: {
+            ...bobMember,
+            roleId: 'rol_builtin_admin',
+            previousRoleId: 'rol_builtin_member',
+            actorAccountId: ada.owner.accountId,
+          },
+        },
+        {
+          type: 'member.removed',
+          data: { ...bobMember, roleId: 'rol_builtin_admin', actorAccountId: bob.accountId },
+        },
+        {
+          type: 'organization.deleted',
+          data: { organizationId, actorAccountId: ada.owner.accountId },
+        },
+      ]);
+      // Ids only: no email address, no name.
+      expect(JSON.stringify(rows)).not.toMatch(/@|Ada|Bob/);
+    });
   });
 
   describe('contact notifications', () => {

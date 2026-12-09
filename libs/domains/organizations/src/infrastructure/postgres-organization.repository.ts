@@ -30,13 +30,19 @@ import {
   organizations,
   roles,
 } from './organizations.schema.js';
-import { memberJoined } from '../domain/organization-activity.js';
-import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
+import { memberJoined, organizationDeleted } from '../domain/organization-activity.js';
+import type { OrganizationEventWriter } from './organizations.types.js';
+import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresOrganizationRepository implements OrganizationRepository {
-  private readonly activity = new PostgresOrganizationActivityRecorder();
+  private readonly events: PostgresOrganizationEvents;
 
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    outbound: OrganizationEventWriter,
+  ) {
+    this.events = new PostgresOrganizationEvents(outbound);
+  }
 
   listForAccount(accountId: string): Promise<MemberAccess[]> {
     return withTenantContext(this.db, { accountId }, (tx) => this.accesses(tx, accountId));
@@ -63,7 +69,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     await withTenantContext(this.db, { organizationId: organization.id }, async (tx) => {
       await tx.insert(organizations).values(organization.toState());
       await tx.insert(organizationMemberships).values(owner.toState());
-      await this.activity.record(tx, [memberJoined(owner.toState(), 'creation')]);
+      await this.events.record(tx, [memberJoined(owner.toState(), 'creation')]);
     });
   }
 
@@ -79,7 +85,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
         return false;
       }
       await tx.insert(organizationMemberships).values(owner.toState());
-      await this.activity.record(tx, [memberJoined(owner.toState(), 'creation')]);
+      await this.events.record(tx, [memberJoined(owner.toState(), 'creation')]);
       return true;
     });
   }
@@ -101,7 +107,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
       }
       await tx.insert(organizations).values(organization.toState());
       await tx.insert(organizationMemberships).values(owner.toState());
-      await this.activity.record(tx, [memberJoined(owner.toState(), 'creation')]);
+      await this.events.record(tx, [memberJoined(owner.toState(), 'creation')]);
       return true;
     });
   }
@@ -111,6 +117,21 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     await withTenantContext(this.db, { organizationId: id }, (tx) =>
       tx.update(organizations).set(state).where(eq(organizations.id, id)),
     );
+  }
+
+  // The event is written with the deletion, once: deleting again changes nothing and emits nothing.
+  async delete(organization: Organization): Promise<void> {
+    const { id, ...state } = organization.toState();
+    await withTenantContext(this.db, { organizationId: id }, async (tx) => {
+      const deleted = await tx
+        .update(organizations)
+        .set(state)
+        .where(and(eq(organizations.id, id), isNull(organizations.deletedAt)))
+        .returning({ id: organizations.id });
+      if (deleted.length > 0) {
+        await this.events.record(tx, organizationDeleted(organization.toState()));
+      }
+    });
   }
 
   list(criteria: OrganizationListCriteria): Promise<OrganizationListing[]> {

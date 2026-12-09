@@ -4,6 +4,7 @@ import {
   DEFAULT_APPLICATION_ID,
 } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
+import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -14,6 +15,7 @@ import { Membership } from '../domain/membership.js';
 import { Organization } from '../domain/organization.js';
 import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import type { RoleState } from '../domain/organizations.types.js';
+import type { OrganizationEventWriter } from './organizations.types.js';
 import { Role } from '../domain/role.js';
 import { PostgresAccessRequestRepository } from './postgres-access-request.repository.js';
 import { PostgresInvitationRepository } from './postgres-invitation.repository.js';
@@ -58,6 +60,11 @@ function event(type: string, organizationId: string, minute: number) {
   };
 }
 
+// A member of Ada's organization, as an event names them.
+function memberOf(accountId: string, membershipId: string, roleId: string) {
+  return { organizationId: 'org_ada', membershipId, accountId, roleId };
+}
+
 // Distinct times keep the activity's order (ids grow with time).
 function minutesLater(minutes: number): Date {
   return new Date(now.getTime() + minutes * 60_000);
@@ -76,11 +83,34 @@ describe('organizations persistence', () => {
     void client.query(`set role ${APP_ROLE}`);
   });
   const db = drizzle({ client: restrictedPool });
-  const organizations = new PostgresOrganizationRepository(db);
-  const memberships = new PostgresMembershipRepository(db);
+  // The outbox as the apps/api bridge writes it (ADR-018 § 3): a row per event, in the transaction
+  // of the change. `failing` makes the write fail, as a refused event would.
+  const outbox = { failing: false, sequence: 0 };
+  const outbound: OrganizationEventWriter = {
+    record: async (tx, events) => {
+      if (outbox.failing) {
+        throw new Error('The outbox refused the event');
+      }
+      for (const sent of events) {
+        outbox.sequence += 1;
+        // oxlint-disable-next-line no-await-in-loop -- in order, in the same transaction
+        await tx.execute(
+          sql`insert into webhook_events (id, type, data, occurred_at) values (${`evt_test_${String(outbox.sequence).padStart(4, '0')}`}, ${sent.type}, ${JSON.stringify(sent.data)}::jsonb, ${sent.occurredAt.toISOString()}::timestamptz)`,
+        );
+      }
+    },
+  };
+  const sentEvents = async () =>
+    (
+      await admin.pool.query<{ type: string; data: Record<string, unknown> }>(
+        'select type, data from webhook_events order by id',
+      )
+    ).rows.map((row) => [row.type, row.data]);
+  const organizations = new PostgresOrganizationRepository(db, outbound);
+  const memberships = new PostgresMembershipRepository(db, outbound);
   const roles = new PostgresRoleRepository(db);
-  const invitations = new PostgresInvitationRepository(db);
-  const accessRequests = new PostgresAccessRequestRepository(db);
+  const invitations = new PostgresInvitationRepository(db, outbound);
+  const accessRequests = new PostgresAccessRequestRepository(db, outbound);
 
   beforeAll(async () => {
     await admin.pool.query(`
@@ -93,7 +123,10 @@ describe('organizations persistence', () => {
       grant select, insert, update, delete on all tables in schema public to ${APP_ROLE};
     `);
   });
-  beforeEach(() => truncateAllTables(admin.pool));
+  beforeEach(async () => {
+    outbox.failing = false;
+    await truncateAllTables(admin.pool);
+  });
   afterAll(async () => {
     await restrictedPool.end();
     await admin.pool.end();
@@ -176,11 +209,11 @@ describe('organizations persistence', () => {
     await memberships.change('org_ada', async (members) => {
       const found = await members.findById('mem_bob');
       found?.changeRole(BUILT_IN_ROLE_IDS.admin, minutesLater(3));
-      await members.save(found!);
+      await members.save(found!, 'usr_ada');
       // Saving the same role again reports nothing.
-      await members.save(found!);
+      await members.save(found!, 'usr_ada');
     });
-    await memberships.change('org_ada', (members) => members.delete('mem_bob'));
+    await memberships.change('org_ada', (members) => members.delete('mem_bob', 'usr_ada'));
 
     const activity = new PostgresOrganizationActivityRepository(db);
     const entries = await activity.list({ organizationId: 'org_ada', limit: 10 });
@@ -193,6 +226,7 @@ describe('organizations persistence', () => {
           membershipId: 'mem_bob',
           accountId: 'usr_bob',
           roleId: BUILT_IN_ROLE_IDS.admin,
+          actorAccountId: 'usr_ada',
         },
       ],
       [
@@ -227,6 +261,156 @@ describe('organizations persistence', () => {
     expect(
       await activity.list({ organizationId: 'org_ada', limit: 10, categories: ['sales'] }),
     ).toEqual([]);
+
+    // The same changes are in the outbox (ADR-018 § 2), ids only; an invitation sent is not.
+    expect(await sentEvents()).toEqual([
+      [
+        'member.joined',
+        {
+          ...memberOf('usr_ada', 'mem_ada', BUILT_IN_ROLE_IDS.owner),
+          actorAccountId: 'usr_ada',
+          via: 'creation',
+        },
+      ],
+      [
+        'member.joined',
+        {
+          ...memberOf('usr_bob', 'mem_bob', BUILT_IN_ROLE_IDS.member),
+          actorAccountId: 'usr_bob',
+          via: 'invitation',
+        },
+      ],
+      [
+        'member.role_changed',
+        {
+          ...memberOf('usr_bob', 'mem_bob', BUILT_IN_ROLE_IDS.admin),
+          actorAccountId: 'usr_ada',
+          previousRoleId: BUILT_IN_ROLE_IDS.member,
+        },
+      ],
+      [
+        'member.removed',
+        { ...memberOf('usr_bob', 'mem_bob', BUILT_IN_ROLE_IDS.admin), actorAccountId: 'usr_ada' },
+      ],
+    ]);
+  });
+
+  it('reports a member accepted from an access request with who accepted it', async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    await organizations.create(ada.organization, ada.owner);
+    const request = AccessRequest.create({
+      id: 'acr_bob',
+      organizationId: 'org_ada',
+      accountId: 'usr_bob',
+      message: null,
+      now: minutesLater(1),
+    });
+    await accessRequests.insert(request);
+    request.accept(BUILT_IN_ROLE_IDS.member, 'usr_ada', minutesLater(2));
+    await accessRequests.accept(
+      request,
+      Membership.create({
+        id: 'mem_bob',
+        organizationId: 'org_ada',
+        accountId: 'usr_bob',
+        roleId: BUILT_IN_ROLE_IDS.member,
+        now: minutesLater(2),
+      }),
+    );
+
+    expect((await sentEvents()).at(-1)).toEqual([
+      'member.joined',
+      {
+        organizationId: 'org_ada',
+        membershipId: 'mem_bob',
+        accountId: 'usr_bob',
+        roleId: BUILT_IN_ROLE_IDS.member,
+        actorAccountId: 'usr_ada',
+        via: 'access_request',
+      },
+    ]);
+  });
+
+  it('writes an event with its change or neither', async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    await organizations.create(ada.organization, ada.owner);
+    const bob = Membership.create({
+      id: 'mem_bob',
+      organizationId: 'org_ada',
+      accountId: 'usr_bob',
+      roleId: BUILT_IN_ROLE_IDS.member,
+      now: minutesLater(1),
+    });
+    const invitation = Invitation.issue({
+      id: 'inv_bob',
+      organizationId: 'org_ada',
+      email: 'bob@example.com',
+      roleId: BUILT_IN_ROLE_IDS.member,
+      tokenHash: 'hash_bob',
+      invitedBy: 'usr_ada',
+      now: minutesLater(1),
+    });
+    await invitations.insert(invitation);
+    const accepted = Invitation.restore(invitation.toState());
+    accepted.accept('usr_bob', minutesLater(1));
+    const activity = new PostgresOrganizationActivityRepository(db);
+    const typesOf = async () =>
+      (await activity.list({ organizationId: 'org_ada', limit: 10 })).map((entry) => entry.type);
+
+    // An event the outbox refuses takes the change with it: no member, no activity entry, and the
+    // invitation stays pending.
+    outbox.failing = true;
+    await expect(invitations.accept(accepted, bob)).rejects.toThrow('The outbox refused');
+    expect(await memberships.isMember('org_ada', 'usr_bob')).toBe(false);
+    expect((await invitations.findById('org_ada', 'inv_bob'))?.statusAt(minutesLater(1))).toBe(
+      'pending',
+    );
+    expect(await typesOf()).toEqual(['invitation.sent', 'member.joined']);
+    outbox.failing = false;
+    await invitations.accept(accepted, bob);
+
+    // A change that rolls back emits nothing: the removal below is undone with its event.
+    const before = await sentEvents();
+    await expect(
+      memberships.change('org_ada', async (members) => {
+        await members.delete('mem_bob', 'usr_ada');
+        throw new Error('The change failed afterwards');
+      }),
+    ).rejects.toThrow('The change failed afterwards');
+    expect(await memberships.isMember('org_ada', 'usr_bob')).toBe(true);
+    expect(await sentEvents()).toEqual(before);
+    expect(await typesOf()).not.toContain('member.removed');
+  });
+
+  it('reports the deletion of an organization once, with who deleted it', async () => {
+    const ada = organizationOf('usr_ada', 'ada');
+    const bob = organizationOf('usr_bob', 'bob');
+    await organizations.create(ada.organization, ada.owner);
+    await organizations.create(bob.organization, bob.owner);
+    const deletions = async () =>
+      (await sentEvents()).filter(([type]) => type === 'organization.deleted');
+
+    // Renaming is not a deletion.
+    ada.organization.rename('Ada & co', minutesLater(1));
+    await organizations.save(ada.organization);
+    expect(await deletions()).toEqual([]);
+
+    // An event the outbox refuses leaves the organization in place.
+    ada.organization.delete('usr_ada', minutesLater(2));
+    outbox.failing = true;
+    await expect(organizations.delete(ada.organization)).rejects.toThrow('The outbox refused');
+    expect(await organizations.findSummary('org_ada')).not.toBeNull();
+    outbox.failing = false;
+
+    await organizations.delete(ada.organization);
+    await organizations.delete(ada.organization);
+    expect(await organizations.findSummary('org_ada')).toBeNull();
+    expect(await organizations.findSummary('org_bob')).not.toBeNull();
+    expect(await deletions()).toEqual([
+      ['organization.deleted', { organizationId: 'org_ada', actorAccountId: 'usr_ada' }],
+    ]);
+    // Its memberships are kept: no member is reported removed.
+    expect((await sentEvents()).map(([type]) => type)).not.toContain('member.removed');
   });
 
   it('seeds the built-in roles of the domain', async () => {

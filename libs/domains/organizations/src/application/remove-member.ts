@@ -35,7 +35,7 @@ export class RemoveMember {
           throw new LastOwnerError();
         }
       }
-      await members.delete(target.id);
+      await members.delete(target.id, caller.person.accountId);
     });
   }
 }

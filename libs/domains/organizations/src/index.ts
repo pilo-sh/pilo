@@ -41,3 +41,5 @@ export { OrganizationsModule } from './organizations.module.js';
 export { PostgresOrganizationActivityRecorder } from './infrastructure/postgres-organization-activity-recorder.js';
 export { PostgresBuiltInRoleSeeder } from './infrastructure/postgres-built-in-role-seeder.js';
 export type { ReportedEvent as OrganizationReportedEvent } from './domain/organizations.types.js';
+export { ORGANIZATION_EVENT_WRITER } from './infrastructure/organizations.constants.js';
+export type { OrganizationEventWriter } from './infrastructure/organizations.types.js';

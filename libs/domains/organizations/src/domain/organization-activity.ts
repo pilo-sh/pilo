@@ -1,5 +1,9 @@
 import { generateId } from '@pilo/ids';
-import { ACTIVITY_ID_PREFIX, ACTIVITY_TYPES_BY_CATEGORY } from './organizations.constants.js';
+import {
+  ACTIVITY_ID_PREFIX,
+  ACTIVITY_TYPES_BY_CATEGORY,
+  OUTBOUND_EVENT_TYPES,
+} from './organizations.constants.js';
 import type {
   ActivityCategory,
   ActivityEntry,
@@ -7,6 +11,7 @@ import type {
   InvitationState,
   MemberJoinRoute,
   MembershipState,
+  OrganizationState,
   ReportedEvent,
 } from './organizations.types.js';
 
@@ -38,21 +43,35 @@ export function activityEntryOf(event: ReportedEvent): ActivityEntry | null {
   };
 }
 
-// The members' events (ADR-021): ids only, never the email of an invitee.
+// Whether a reported event is also sent to the endpoints an admin registers (ADR-018 § 2).
+export function isOutboundEvent(event: ReportedEvent): boolean {
+  return (OUTBOUND_EVENT_TYPES as readonly string[]).includes(event.type);
+}
 
-function memberData(membership: MembershipState) {
+// The members' events (ADR-021, ADR-018 § 2): ids only, never the email of an invitee.
+// `actorAccountId` is the account whose action made the change, null when no member's did (an
+// admin deleting an account).
+
+function memberData(membership: MembershipState, actorAccountId: string | null) {
   return {
     organizationId: membership.organizationId,
     membershipId: membership.id,
     accountId: membership.accountId,
     roleId: membership.roleId,
+    actorAccountId,
   };
 }
 
-export function memberJoined(membership: MembershipState, via: MemberJoinRoute): ReportedEvent {
+// The actor is the member when they created the organization or accepted an invitation, the member
+// who accepted their access request otherwise.
+export function memberJoined(
+  membership: MembershipState,
+  via: MemberJoinRoute,
+  actorAccountId: string | null = membership.accountId,
+): ReportedEvent {
   return {
     type: 'member.joined',
-    data: { ...memberData(membership), via },
+    data: { ...memberData(membership, actorAccountId), via },
     occurredAt: membership.createdAt,
   };
 }
@@ -61,20 +80,43 @@ export function memberJoined(membership: MembershipState, via: MemberJoinRoute):
 export function memberRoleChanged(
   before: MembershipState,
   after: MembershipState,
+  actorAccountId: string | null,
 ): ReportedEvent[] {
   return before.roleId === after.roleId
     ? []
     : [
         {
           type: 'member.role_changed',
-          data: { ...memberData(after), previousRoleId: before.roleId },
+          data: { ...memberData(after, actorAccountId), previousRoleId: before.roleId },
           occurredAt: after.updatedAt,
         },
       ];
 }
 
-export function memberRemoved(membership: MembershipState, now: Date): ReportedEvent {
-  return { type: 'member.removed', data: memberData(membership), occurredAt: now };
+export function memberRemoved(
+  membership: MembershipState,
+  actorAccountId: string | null,
+  now: Date,
+): ReportedEvent {
+  return {
+    type: 'member.removed',
+    data: memberData(membership, actorAccountId),
+    occurredAt: now,
+  };
+}
+
+// The organization is gone for every member (logical deletion): its memberships are kept, so no
+// `member.removed` follows. Nothing when it is not deleted.
+export function organizationDeleted(organization: OrganizationState): ReportedEvent[] {
+  return organization.deletedAt === null
+    ? []
+    : [
+        {
+          type: 'organization.deleted',
+          data: { organizationId: organization.id, actorAccountId: organization.deletedBy },
+          occurredAt: organization.deletedAt,
+        },
+      ];
 }
 
 export function invitationSent(invitation: InvitationState): ReportedEvent {

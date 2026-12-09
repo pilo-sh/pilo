@@ -437,7 +437,7 @@ export const activityResponseSchema = z.object({
   category: z.enum(ACTIVITY_CATEGORIES),
   type: z.enum(ACTIVITY_TYPES).meta({
     description:
-      'What happened. Sales types are the outbound events of the same name, with the same `data`.',
+      'What happened. Sales types and the members’ `member.*` types are the outbound events of the same name, with the same `data`.',
   }),
   occurredAt: z.iso.datetime(),
   data: z.record(z.string(), z.unknown()).meta({

@@ -56,7 +56,7 @@ export class ChangeMemberRole {
         throw new LastOwnerError();
       }
       target.changeRole(role.id, this.clock());
-      await members.save(target);
+      await members.save(target, caller.person.accountId);
       return target;
     });
     const [profile] = await this.accounts.profiles([membership.accountId]);

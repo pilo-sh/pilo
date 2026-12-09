@@ -72,6 +72,8 @@ import type {
   TokenGenerator,
 } from './application/organizations.types.js';
 import { CryptoTokenGenerator } from './infrastructure/crypto-token-generator.js';
+import { ORGANIZATION_EVENT_WRITER } from './infrastructure/organizations.constants.js';
+import type { OrganizationEventWriter } from './infrastructure/organizations.types.js';
 import { PostgresAccessRequestRepository } from './infrastructure/postgres-access-request.repository.js';
 import { PostgresInvitationRepository } from './infrastructure/postgres-invitation.repository.js';
 import { PostgresMembershipRepository } from './infrastructure/postgres-membership.repository.js';
@@ -86,8 +88,8 @@ import { OrganizationsController } from './presentation/http/organizations.contr
 
 // Global, so that the apps/api bridges (also global) can use the exported use cases.
 // Use cases stay framework-free: they are wired here with factories. PERSON_RESOLVER,
-// ACCOUNT_DIRECTORY, ACCESS_GRANTER (identity) and ORGANIZATION_NOTIFIER (notifications) are
-// provided by apps/api bridges.
+// ACCOUNT_DIRECTORY, ACCESS_GRANTER (identity), ORGANIZATION_NOTIFIER (notifications) and
+// ORGANIZATION_EVENT_WRITER (webhooks) are provided by apps/api bridges.
 @Global()
 @Module({
   controllers: [
@@ -99,13 +101,15 @@ import { OrganizationsController } from './presentation/http/organizations.contr
   providers: [
     {
       provide: ORGANIZATION_REPOSITORY,
-      useFactory: (db: Database) => new PostgresOrganizationRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresOrganizationRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     {
       provide: MEMBERSHIP_REPOSITORY,
-      useFactory: (db: Database) => new PostgresMembershipRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresMembershipRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     {
       provide: ROLE_REPOSITORY,
@@ -127,13 +131,15 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     },
     {
       provide: INVITATION_REPOSITORY,
-      useFactory: (db: Database) => new PostgresInvitationRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresInvitationRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     {
       provide: ACCESS_REQUEST_REPOSITORY,
-      useFactory: (db: Database) => new PostgresAccessRequestRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresAccessRequestRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     { provide: TOKEN_GENERATOR, useClass: CryptoTokenGenerator },
     {

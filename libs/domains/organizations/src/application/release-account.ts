@@ -33,6 +33,7 @@ export class ReleaseAccount {
       : null;
   }
 
+  // Nobody of the organization acts here: the removals are reported without an actor.
   // Idempotent: a deleted organization or a removed membership is not seen again. Each step
   // touches another organization or request, so they run together.
   async release(accountId: string): Promise<void> {
@@ -42,7 +43,7 @@ export class ReleaseAccount {
       accesses.map(({ organization, membership, role }) => {
         if (role.isOwner && organization.kind === 'PERSONAL') {
           organization.delete(accountId, now);
-          return this.organizations.save(organization);
+          return this.organizations.delete(organization);
         }
         return this.memberships.change(organization.id, (members) => members.delete(membership.id));
       }),

@@ -279,6 +279,10 @@ describe('organization management', () => {
     const { organizationId } = await withTeam(context);
     await context.remove.execute({ sessionToken: 'ada', organizationId });
     expect(context.organizations.rows.get(organizationId)).toMatchObject({ deletedBy: 'usr_ada' });
+    // Reported once, with who deleted it (ADR-018 § 2).
+    expect(context.organizations.reported).toMatchObject([
+      { type: 'organization.deleted', data: { organizationId, actorAccountId: 'usr_ada' } },
+    ]);
     await expect(context.members.execute({ sessionToken: 'ada', organizationId })).rejects.toThrow(
       OrganizationNotFoundError,
     );
@@ -312,6 +316,20 @@ describe('member roles', () => {
       roleId: BUILT_IN_ROLE_IDS.admin,
     });
     expect(changed.role.id).toBe(BUILT_IN_ROLE_IDS.admin);
+    // Reported with who changed it; the refused changes below report nothing.
+    const reported = [
+      {
+        type: 'member.role_changed',
+        data: {
+          membershipId: 'mem_eve',
+          accountId: 'usr_eve',
+          roleId: BUILT_IN_ROLE_IDS.admin,
+          previousRoleId: BUILT_IN_ROLE_IDS.member,
+          actorAccountId: 'usr_bob',
+        },
+      },
+    ];
+    expect(context.memberships.reported).toMatchObject(reported);
     await expect(
       context.changeRole.execute({
         sessionToken: 'bob',
@@ -328,6 +346,7 @@ describe('member roles', () => {
         roleId: BUILT_IN_ROLE_IDS.member,
       }),
     ).rejects.toThrow(OwnerRequiredError);
+    expect(context.memberships.reported).toHaveLength(reported.length);
   });
 
   it('keeps at least one owner', async () => {
@@ -372,12 +391,20 @@ describe('member roles', () => {
         membershipId: adaMembershipId,
       }),
     ).rejects.toThrow(PermissionDeniedError);
+    expect(context.memberships.reported).toEqual([]);
     await context.removeMember.execute({
       sessionToken: 'bob',
       organizationId,
       membershipId: 'mem_bob',
     });
     expect(context.memberships.rows.has('mem_bob')).toBe(false);
+    // Whoever leaves is the actor of their own removal.
+    expect(context.memberships.reported).toMatchObject([
+      {
+        type: 'member.removed',
+        data: { organizationId, accountId: 'usr_bob', actorAccountId: 'usr_bob' },
+      },
+    ]);
   });
 });
 
