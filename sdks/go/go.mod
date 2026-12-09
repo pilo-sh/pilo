@@ -1,3 +1,3 @@
-module github.com/pilo-sh/pilo/sdks/go
+module github.com/pilo-sh/pilo-go
 
 go 1.22

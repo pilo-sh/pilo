@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"os"
 
-	pilo "github.com/pilo-sh/pilo/sdks/go"
+	pilo "github.com/pilo-sh/pilo-go"
 )
 
 // Sign up with an email code, then act for the signed-in person.
