@@ -36,21 +36,12 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex w-full items-center gap-2.5 rounded-lg py-1 pr-2 pl-1.5 text-left outline-none hover:bg-sidebar-accent focus-ring"
+        className="flex size-8 items-center justify-center rounded-full border border-border bg-muted text-xs font-medium outline-none hover:border-border-strong focus-ring"
         aria-label={t('shell.account', { name: admin.name })}
       >
-        <span
-          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs"
-          aria-hidden="true"
-        >
-          {initials(admin.name)}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col text-xs">
-          <span className="truncate font-medium">{admin.email}</span>
-          <span className="truncate text-muted-foreground">{t(`roles.${role}`)}</span>
-        </span>
+        <span aria-hidden="true">{initials(admin.name)}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-64">
+      <DropdownMenuContent side="bottom" align="end" className="w-64">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="truncate">{admin.name}</span>
           <span className="truncate text-xs font-normal text-muted-foreground">

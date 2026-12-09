@@ -2,8 +2,10 @@ import { SidebarTrigger } from '@shadcnstack/react/components/sidebar';
 import { useLocation } from 'react-router';
 import { navTrail } from '@/app/nav';
 import { useI18n } from '@/i18n/i18n';
+import { AccountMenu } from './AccountMenu';
 
-// Above every page: where it sits (section / page), and the menu on a small screen.
+// Above every page: where it sits (section / page), the menu on a small screen, and the signed-in
+// person's avatar at the right.
 export function TopBar() {
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -32,6 +34,9 @@ export function TopBar() {
           )}
         </ol>
       </nav>
+      <div className="ml-auto shrink-0">
+        <AccountMenu />
+      </div>
     </header>
   );
 }
