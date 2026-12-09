@@ -182,7 +182,7 @@ export class IdentityAdminController {
   @ApiOperation({
     summary: 'Delete an account',
     description:
-      'Deletes the account, its sessions and sign-in methods; its PERSONAL organization is deleted and it leaves the other organizations. Its address can sign up again. Refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while it owns a TEAM organization, and 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription.',
+      'Deletes the account, its sessions and sign-in methods; its PERSONAL organization is deleted and it leaves the other organizations. Its address can sign up again. Refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while it owns a TEAM organization, and 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription; `details.organizations` lists the organizations that block.',
   })
   @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
   @ApiResponse({ status: 204 })

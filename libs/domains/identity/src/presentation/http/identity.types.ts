@@ -11,6 +11,7 @@ import type {
   configureOAuthProviderSchema,
   completePasswordResetSchema,
   currentSessionResponseSchema,
+  deleteMyAccountSchema,
   emailCheckResponseSchema,
   emailCheckSchema,
   identitySettingsResponseSchema,
@@ -41,6 +42,7 @@ export type VerifyCodeBody = z.output<typeof verifyCodeSchema>;
 export type SignInBody = z.output<typeof signInSchema>;
 export type UpdateProfileBody = z.output<typeof updateProfileSchema>;
 export type ChangePasswordBody = z.output<typeof changePasswordSchema>;
+export type DeleteMyAccountBody = z.output<typeof deleteMyAccountSchema>;
 export type StartEmailChangeBody = z.output<typeof startEmailChangeSchema>;
 export type VerifyEmailChangeBody = z.output<typeof verifyEmailChangeSchema>;
 export type AccountResponse = z.infer<typeof accountResponseSchema>;

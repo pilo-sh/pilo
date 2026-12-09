@@ -6,6 +6,20 @@ import type {
 
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 export type AccountDeletionBlocker = (typeof ACCOUNT_DELETION_BLOCKERS)[number];
+
+// An organization that blocks the deletion of an account, as another domain names it: `kind` is
+// that domain's (PERSONAL, TEAM), and a PERSONAL organization has no name.
+export interface BlockingOrganization {
+  id: string;
+  kind: string;
+  name: string | null;
+}
+
+// Why an account cannot be deleted yet, and the organizations to settle first.
+export interface AccountDeletionBlock {
+  blocker: AccountDeletionBlocker;
+  organizations: BlockingOrganization[];
+}
 // `password`, or the id of the OAuth provider the account signs in with.
 export type SignInMethod = string;
 export type OAuthProviderType = (typeof OAUTH_PROVIDER_TYPES)[number];

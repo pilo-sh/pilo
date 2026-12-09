@@ -537,6 +537,12 @@ type AccountVerifyEmailChangeParams struct {
 	Code string `json:"code"`
 }
 
+// AccountDeleteParams is the input of AccountService.Delete.
+type AccountDeleteParams struct {
+	// The password the person signs in with today.
+	CurrentPassword string `json:"currentPassword"`
+}
+
 // OrganizationsListResponse is the answer of OrganizationsService.List.
 type OrganizationsListResponse struct {
 	Items []Organization `json:"items"`

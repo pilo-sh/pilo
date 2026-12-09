@@ -296,6 +296,15 @@ func (s *AccountService) CancelEmailChange(ctx context.Context, opts ...RequestO
 	return s.client.do(ctx, http.MethodDelete, "/v1/me/email-change", nil, nil, nil, nil, opts)
 }
 
+// Delete: delete the own account.
+//
+// Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). Deletes the account, its sessions and sign-in methods: its address can sign up again. Its PERSONAL organization is deleted (`organization.deleted`), it leaves the other organizations (`member.removed`, with the person as actor) and its pending access requests are cancelled. Nothing else is cascaded: refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while the account owns a TEAM organization, and 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription; `details.organizations` lists the organizations that block (`id`, `kind`, `name`, null for a PERSONAL one).
+//
+// POST /v1/me/deletion. Scope: users.act. Requires WithSessionToken and WithClientIP.
+func (s *AccountService) Delete(ctx context.Context, params AccountDeleteParams, opts ...RequestOption) error {
+	return s.client.do(ctx, http.MethodPost, "/v1/me/deletion", nil, nil, params, nil, opts)
+}
+
 // OrganizationsService holds the organizations operations of the runtime API.
 type OrganizationsService struct {
 	client *Client

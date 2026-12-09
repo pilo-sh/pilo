@@ -218,6 +218,17 @@ export function createResources(transport: Transport) {
       cancelEmailChange(options: SessionCallOptions): Promise<void> {
         return transport.request('DELETE', '/v1/me/email-change', {  }, options);
       },
+
+      /**
+       * Delete the own account
+       *
+       * Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). Deletes the account, its sessions and sign-in methods: its address can sign up again. Its PERSONAL organization is deleted (`organization.deleted`), it leaves the other organizations (`member.removed`, with the person as actor) and its pending access requests are cancelled. Nothing else is cascaded: refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while the account owns a TEAM organization, and 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription; `details.organizations` lists the organizations that block (`id`, `kind`, `name`, null for a PERSONAL one).
+       *
+       * `POST /v1/me/deletion` · scope `users.act`
+       */
+      delete(body: models.AccountDeleteParams, options: SessionVisitorCallOptions): Promise<void> {
+        return transport.request('POST', '/v1/me/deletion', { body }, options);
+      },
     },
     organizations: {
       /**

@@ -127,6 +127,7 @@ export const changePasswordSchema = z.strictObject({
   newPassword: passwordSchema,
 });
 
+export const deleteMyAccountSchema = z.strictObject({ currentPassword: currentPasswordSchema });
 export const startEmailChangeSchema = z.strictObject({
   email: emailSchema.meta({ description: 'The new address.', example: 'ada@new.example.com' }),
   currentPassword: currentPasswordSchema,
@@ -353,6 +354,7 @@ export const VERIFY_CODE_OPENAPI = toOpenApiSchema(verifyCodeSchema, 'input');
 export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
 export const UPDATE_PROFILE_OPENAPI = toOpenApiSchema(updateProfileSchema, 'input');
 export const CHANGE_PASSWORD_OPENAPI = toOpenApiSchema(changePasswordSchema, 'input');
+export const DELETE_MY_ACCOUNT_OPENAPI = toOpenApiSchema(deleteMyAccountSchema, 'input');
 export const START_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(startEmailChangeSchema, 'input');
 export const VERIFY_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(verifyEmailChangeSchema, 'input');
 export const REQUEST_PASSWORD_RESET_OPENAPI = toOpenApiSchema(requestPasswordResetSchema, 'input');

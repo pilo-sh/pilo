@@ -6,7 +6,7 @@ import type { IdentitySettings } from '../domain/identity-settings.js';
 import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import type {
   AccessLevel,
-  AccountDeletionBlocker,
+  AccountDeletionBlock,
   IdentitySettingsChanges,
   OAuthProviderId,
   OAuthProviderOptions,
@@ -162,9 +162,10 @@ export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 // What the other domains hold about an account (organizations, memberships…), provided by
 // apps/api: whether it may be deleted, and letting it go before it is (#216).
 export interface AccountReferences {
-  blockerOf(accountId: string): Promise<AccountDeletionBlocker | null>;
-  // Idempotent: called again when a deletion is retried.
-  release(accountId: string): Promise<void>;
+  blockOf(accountId: string): Promise<AccountDeletionBlock | null>;
+  // Idempotent: called again when a deletion is retried. The actor is the person deleting their
+  // own account (#404); none when the admin deletes it.
+  release(accountId: string, actorAccountId?: string): Promise<void>;
 }
 
 export interface ListAccountsInput {
@@ -344,6 +345,12 @@ export interface ChangeMyPasswordInput {
   sessionToken: string;
   currentPassword: string;
   newPassword: string;
+  clientIp: string;
+}
+
+export interface DeleteMyAccountInput {
+  sessionToken: string;
+  currentPassword: string;
   clientIp: string;
 }
 

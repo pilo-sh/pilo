@@ -12,6 +12,7 @@ import {
 } from '@pilo/http';
 import { CancelEmailChange } from '../../application/cancel-email-change.js';
 import { ChangeMyPassword } from '../../application/change-my-password.js';
+import { DeleteMyAccount } from '../../application/delete-my-account.js';
 import { GetCurrentSession } from '../../application/get-current-session.js';
 import { ResendEmailChangeCode } from '../../application/resend-email-change-code.js';
 import { StartEmailChange } from '../../application/start-email-change.js';
@@ -29,6 +30,8 @@ import {
   changePasswordSchema,
   CODE_SENT_RESPONSE_OPENAPI,
   CURRENT_SESSION_RESPONSE_OPENAPI,
+  DELETE_MY_ACCOUNT_OPENAPI,
+  deleteMyAccountSchema,
   START_EMAIL_CHANGE_OPENAPI,
   startEmailChangeSchema,
   UPDATE_PROFILE_OPENAPI,
@@ -41,6 +44,7 @@ import type {
   ChangePasswordBody,
   CodeSentResponse,
   CurrentSessionResponse,
+  DeleteMyAccountBody,
   StartEmailChangeBody,
   UpdateProfileBody,
   VerifyEmailChangeBody,
@@ -61,6 +65,7 @@ export class MeController {
     @Inject(ResendEmailChangeCode) private readonly resendEmailChange: ResendEmailChangeCode,
     @Inject(VerifyEmailChange) private readonly verifyEmailChange: VerifyEmailChange,
     @Inject(CancelEmailChange) private readonly cancelEmailChange: CancelEmailChange,
+    @Inject(DeleteMyAccount) private readonly deleteMyAccount: DeleteMyAccount,
   ) {}
 
   @Get('auth/session')
@@ -209,6 +214,29 @@ export class MeController {
   async abandonEmailChange(@SessionToken() sessionToken: string): Promise<void> {
     try {
       await this.cancelEmailChange.execute({ sessionToken });
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Post('me/deletion')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete the own account',
+    description:
+      'Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). Deletes the account, its sessions and sign-in methods: its address can sign up again. Its PERSONAL organization is deleted (`organization.deleted`), it leaves the other organizations (`member.removed`, with the person as actor) and its pending access requests are cancelled. Nothing else is cascaded: refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while the account owns a TEAM organization, and 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription; `details.organizations` lists the organizations that block (`id`, `kind`, `name`, null for a PERSONAL one).',
+  })
+  @ApiClientIpHeader()
+  @ApiBody({ schema: DELETE_MY_ACCOUNT_OPENAPI })
+  @ApiResponse({ status: 204, description: 'Account deleted.' })
+  @ApiErrorResponses(400, 401, 403, 409, 429)
+  async deleteAccount(
+    @SessionToken() sessionToken: string,
+    @Body(new ZodValidationPipe(deleteMyAccountSchema)) body: DeleteMyAccountBody,
+    @ClientIp() clientIp: string,
+  ): Promise<void> {
+    try {
+      await this.deleteMyAccount.execute({ ...body, sessionToken, clientIp });
     } catch (error) {
       throw toIdentityHttpError(error);
     }

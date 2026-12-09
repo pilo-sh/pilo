@@ -21,6 +21,7 @@
     "POST /v1/me/email-change/code": "account.resendEmailChangeCode",
     "POST /v1/me/email-change/verify": "account.verifyEmailChange",
     "DELETE /v1/me/email-change": "account.cancelEmailChange",
+    "POST /v1/me/deletion": "account.delete",
 
     "GET /v1/organizations": "organizations.list",
     "POST /v1/organizations": "organizations.create",

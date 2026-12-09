@@ -1,6 +1,7 @@
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import {
+  AccountDeletionBlockedError,
   AttemptsLockedError,
   CodeExpiredError,
   EmailAlreadyUsedError,
@@ -13,6 +14,8 @@ import {
 } from '../domain/errors.js';
 import { CancelEmailChange } from './cancel-email-change.js';
 import { ChangeMyPassword } from './change-my-password.js';
+import { DeleteAccount } from './delete-account.js';
+import { DeleteMyAccount } from './delete-my-account.js';
 import { ResendEmailChangeCode } from './resend-email-change-code.js';
 import { StartEmailChange } from './start-email-change.js';
 import { VerifyEmailChange } from './verify-email-change.js';
@@ -22,6 +25,7 @@ import { SignIn } from './sign-in.js';
 import { SignUp } from './sign-up.js';
 import {
   CountingRateLimiter,
+  InMemoryAccountReferences,
   InMemoryAttemptCounters,
   InMemoryIdentity,
   InMemoryIdentityNotifier,
@@ -40,6 +44,7 @@ function setup() {
   const counters = new InMemoryAttemptCounters();
   const rateLimiter = new CountingRateLimiter();
   const notifier = new InMemoryIdentityNotifier();
+  const references = new InMemoryAccountReferences();
   const signUp = new SignUp(
     identity,
     identity,
@@ -55,6 +60,15 @@ function setup() {
     notifier,
     signIn,
     signUp,
+    references,
+    deleteMyAccount: new DeleteMyAccount(
+      identity,
+      identity,
+      counters,
+      rateLimiter,
+      new DeleteAccount(identity, references),
+      clock,
+    ),
     startEmailChange: new StartEmailChange(identity, identity, counters, rateLimiter, clock),
     resendEmailChange: new ResendEmailChangeCode(identity, identity, rateLimiter, clock),
     verifyEmailChange: new VerifyEmailChange(
@@ -520,5 +534,101 @@ describe('changing the own email address (#404)', () => {
     await context.cancelEmailChange.execute({ sessionToken: bob.session.token });
     expect((await context.identity.findById(ada.account.id))?.pendingEmail).toBe(newEmail);
     await verify(context, ada.session.token, code);
+  });
+});
+
+describe('deleting the own account (#404)', () => {
+  it('lets the other domains go with the person as actor, then deletes the account', async () => {
+    const context = setup();
+    const ada = await context.person('ada@example.com');
+    const other = await context.signIn.execute({
+      email: 'ada@example.com',
+      password,
+      clientIp: ip,
+    });
+    const bob = await context.person('bob@example.com', 'Bob');
+
+    await context.deleteMyAccount.execute({
+      sessionToken: ada.session.token,
+      currentPassword: password,
+      clientIp: ip,
+    });
+
+    expect(context.references.released).toEqual([
+      { accountId: ada.account.id, actorAccountId: ada.account.id },
+    ]);
+    expect(await context.identity.findById(ada.account.id)).toBeNull();
+    expect(await context.identity.findSession(ada.session.token)).toBeNull();
+    expect(await context.identity.findSession(other.session.token)).toBeNull();
+    // Nobody else is touched, and the session is no longer one.
+    expect(await context.identity.findById(bob.account.id)).not.toBeNull();
+    expect(await context.identity.findSession(bob.session.token)).not.toBeNull();
+    await expect(
+      context.deleteMyAccount.execute({
+        sessionToken: ada.session.token,
+        currentPassword: password,
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(SessionInvalidError);
+  });
+
+  it('refuses what blocks with the organizations to settle, and cascades nothing', async () => {
+    const context = setup();
+    const ada = await context.person('ada@example.com');
+    const organizations = [{ id: 'org_team', kind: 'TEAM', name: 'Team' }];
+    context.references.blocks.set(ada.account.id, { blocker: 'OWNS_ORGANIZATIONS', organizations });
+    const refused = await context.deleteMyAccount
+      .execute({ sessionToken: ada.session.token, currentPassword: password, clientIp: ip })
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(AccountDeletionBlockedError);
+    expect(refused).toMatchObject({ blocker: 'OWNS_ORGANIZATIONS', organizations });
+    expect(context.references.released).toEqual([]);
+    expect(await context.identity.findById(ada.account.id)).not.toBeNull();
+    expect(await context.identity.findSession(ada.session.token)).not.toBeNull();
+  });
+
+  it('needs the current password, before saying what blocks, and locks like the other checks', async () => {
+    const context = setup();
+    const ada = await context.person('ada@example.com');
+    context.references.blocks.set(ada.account.id, {
+      blocker: 'OWNS_ORGANIZATIONS',
+      organizations: [],
+    });
+    const attempt = (currentPassword: string) =>
+      context.deleteMyAccount.execute({
+        sessionToken: ada.session.token,
+        currentPassword,
+        clientIp: ip,
+      });
+    for (const remaining of [4, 3, 2, 1]) {
+      const refused = await attempt('wrong-password').catch((error: unknown) => error);
+      expect(refused).toBeInstanceOf(InvalidCurrentPasswordError);
+      expect((refused as InvalidCurrentPasswordError).remainingAttempts).toBe(remaining);
+    }
+    await expect(attempt('wrong-password')).rejects.toBeInstanceOf(AttemptsLockedError);
+    await expect(attempt(password)).rejects.toBeInstanceOf(AttemptsLockedError);
+    context.advance(61);
+    await expect(attempt(password)).rejects.toBeInstanceOf(AccountDeletionBlockedError);
+    expect(await context.identity.findById(ada.account.id)).not.toBeNull();
+  });
+
+  it('refuses an account without a password, and forgets a pending email change', async () => {
+    const context = setup();
+    const ada = await context.person('ada@example.com');
+    await context.startEmailChange.execute({
+      sessionToken: ada.session.token,
+      email: 'ada@new.example.com',
+      currentPassword: password,
+      clientIp: ip,
+    });
+    const input = { sessionToken: ada.session.token, currentPassword: password, clientIp: ip };
+    const stored = context.identity.passwords.get(ada.account.id) ?? '';
+    context.identity.passwords.delete(ada.account.id);
+    await expect(context.deleteMyAccount.execute(input)).rejects.toBeInstanceOf(
+      PasswordNotSetError,
+    );
+    context.identity.passwords.set(ada.account.id, stored);
+    await context.deleteMyAccount.execute(input);
+    expect(context.identity.emailChangeCodes.size).toBe(0);
   });
 });

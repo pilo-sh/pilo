@@ -14,6 +14,7 @@ import { ConfigureOAuthProvider } from './application/configure-oauth-provider.j
 import { FindAccount } from './application/find-account.js';
 import { ListAccounts } from './application/list-accounts.js';
 import { DeleteAccount } from './application/delete-account.js';
+import { DeleteMyAccount } from './application/delete-my-account.js';
 import { ManageAccount } from './application/manage-account.js';
 import { GetAccounts } from './application/get-accounts.js';
 import { GetCurrentSession } from './application/get-current-session.js';
@@ -453,6 +454,23 @@ export class IdentityModule {
           useFactory: (accounts: AccountRepository, references: AccountReferences) =>
             new DeleteAccount(accounts, references),
           inject: [ACCOUNT_REPOSITORY, ACCOUNT_REFERENCES],
+        },
+        {
+          provide: DeleteMyAccount,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            deleteAccount: DeleteAccount,
+          ) => new DeleteMyAccount(authenticator, accounts, counters, rateLimiter, deleteAccount),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            DeleteAccount,
+          ],
         },
         {
           provide: ChangeAccountAccess,

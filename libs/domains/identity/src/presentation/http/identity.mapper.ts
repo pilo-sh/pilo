@@ -215,6 +215,7 @@ export function toIdentityHttpError(error: unknown): unknown {
         ? IDENTITY_ERROR_CODES.accountOwnsOrganizations
         : IDENTITY_ERROR_CODES.accountHasActiveSubscriptions,
       error.message,
+      { details: { organizations: error.organizations } },
     );
   }
   if (error instanceof AccountSuspendedError) {

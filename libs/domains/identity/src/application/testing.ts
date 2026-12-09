@@ -1,5 +1,5 @@
 import type { RateLimiter, RateLimitRule } from '@pilo/rate-limit';
-import type { AccountDeletionBlocker } from '../domain/identity.types.js';
+import type { AccountDeletionBlock } from '../domain/identity.types.js';
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
@@ -46,7 +46,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   oauthOutcome: OAuthResult['status'] = 'signed-in';
   readonly oauthStarts: { provider: OAuthProviderId; locale: string }[] = [];
   expiredCodes = new Set<string>();
-  // The valid code of each pending email change (`<account id>:<new email>`), and every code sent.
+  // The valid code of each pending email change (`<email>:<new email>`), and every code sent.
   readonly emailChangeCodes = new Map<string, string>();
   readonly sentEmailChangeCodes: { accountId: string; newEmail: string; code: string }[] = [];
   // Addresses another account takes between the code check and the change (a race).
@@ -155,11 +155,12 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
 
   async startEmailChange(sessionToken: string, newEmail: string) {
     const session = this.sessions.get(sessionToken);
-    if (session) {
+    const account = session ? this.accounts.get(session.accountId) : undefined;
+    if (account) {
       this.sequence += 1;
       const code = String(100000 + this.sequence);
-      this.emailChangeCodes.set(`${session.accountId}:${newEmail}`, code);
-      this.sentEmailChangeCodes.push({ accountId: session.accountId, newEmail, code });
+      this.emailChangeCodes.set(`${account.email}:${newEmail}`, code);
+      this.sentEmailChangeCodes.push({ accountId: account.id, newEmail, code });
     }
   }
 
@@ -170,7 +171,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   ): Promise<EmailChangeResult> {
     const session = this.sessions.get(sessionToken);
     const account = session ? this.accounts.get(session.accountId) : undefined;
-    const key = `${account?.id}:${newEmail}`;
+    const key = `${account?.email}:${newEmail}`;
     if (this.expiredCodes.has(newEmail)) {
       return 'expired';
     }
@@ -191,8 +192,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   }
 
   async cancelEmailChange(email: string, newEmail: string) {
-    const account = [...this.accounts.values()].find((candidate) => candidate.email === email);
-    this.emailChangeCodes.delete(`${account?.id}:${newEmail}`);
+    this.emailChangeCodes.delete(`${email}:${newEmail}`);
   }
 
   async findSession(token: string) {
@@ -427,17 +427,18 @@ export class InMemoryOAuthProviders implements OAuthProviderRepository {
   }
 }
 
-// What other domains hold about accounts: a blocker per account, and the released ones.
+// What other domains hold about accounts: what blocks each one, and the released ones with
+// their actor.
 export class InMemoryAccountReferences implements AccountReferences {
-  readonly blockers = new Map<string, AccountDeletionBlocker>();
-  readonly released: string[] = [];
+  readonly blocks = new Map<string, AccountDeletionBlock>();
+  readonly released: { accountId: string; actorAccountId: string | null }[] = [];
 
-  async blockerOf(accountId: string) {
-    return this.blockers.get(accountId) ?? null;
+  async blockOf(accountId: string) {
+    return this.blocks.get(accountId) ?? null;
   }
 
-  async release(accountId: string) {
-    this.released.push(accountId);
+  async release(accountId: string, actorAccountId?: string) {
+    this.released.push({ accountId, actorAccountId: actorAccountId ?? null });
   }
 }
 
