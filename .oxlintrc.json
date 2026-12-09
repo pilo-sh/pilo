@@ -18,7 +18,7 @@
   "overrides": [
     {
       // Tests drive sequential scenarios (successive requests against a limit).
-      "files": ["**/*.spec.ts", "**/*.int-spec.ts"],
+      "files": ["**/*.spec.ts", "**/*.spec.tsx", "**/*.int-spec.ts"],
       "rules": { "no-await-in-loop": "off" }
     },
     {

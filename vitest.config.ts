@@ -37,8 +37,14 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'unit', include: ['{apps,libs,tools}/**/src/**/*.spec.ts'] },
+        test: {
+          name: 'unit',
+          include: ['{apps,libs,tools}/**/src/**/*.spec.ts'],
+          // The console's tests need a browser-like environment: its own project below.
+          exclude: ['**/node_modules/**', '**/dist/**', 'apps/console/**'],
+        },
       },
+      './apps/console/vitest.config.ts',
       {
         extends: true,
         test: {
