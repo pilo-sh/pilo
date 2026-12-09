@@ -34,4 +34,27 @@ describe('runProcess (#70)', () => {
       'uncaughtException',
     ]);
   });
+
+  it('says why a start was refused, for the errors a process declares explained (#401)', async () => {
+    class Refused extends Error {}
+    const lines: string[] = [];
+    const capture = (chunk: unknown) => {
+      lines.push(String(chunk));
+      return true;
+    };
+    vi.spyOn(process.stdout, 'write').mockImplementation(capture);
+    vi.spyOn(process.stderr, 'write').mockImplementation(capture);
+    vi.spyOn(process, 'on').mockImplementation(() => process);
+    const refuse = async () => {
+      throw new Refused('set INSTANCE_MODE=operated on the worker');
+    };
+    await runProcess('Test', refuse, [Refused]);
+    expect(process.exitCode).toBe(1);
+    expect(lines.join('')).toContain('set INSTANCE_MODE=operated on the worker');
+
+    // Any other class keeps its message withheld.
+    lines.length = 0;
+    await runProcess('Test', refuse);
+    expect(lines.join('')).not.toContain('INSTANCE_MODE');
+  });
 });
