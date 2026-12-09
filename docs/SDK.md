@@ -219,6 +219,8 @@ const pending = await pilo.invitations.inspect({ token });
 // …then, signed in as the invited person:
 const organization = await pilo.invitations.accept({ token }, as);
 // or: await pilo.invitations.decline({ token }, as);
+// Without the link, from the person's own list below (their email address must be verified):
+// await pilo.invitations.acceptById(invitationId, as);
 
 // The invitations waiting for the signed-in person.
 const { items } = await pilo.invitations.list(as);
@@ -230,6 +232,7 @@ invitation, err := client.Organizations.Invite(ctx, organizationID,
 
 pending, err := client.Invitations.Inspect(ctx, pilo.InvitationsInspectParams{Token: token})
 organization, err := client.Invitations.Accept(ctx, pilo.InvitationsAcceptParams{Token: token}, as)
+// Without the link: organization, err := client.Invitations.AcceptById(ctx, invitationID, as)
 
 mine, err := client.Invitations.List(ctx, as)
 ```

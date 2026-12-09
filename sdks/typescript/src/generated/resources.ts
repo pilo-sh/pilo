@@ -380,6 +380,17 @@ export function createResources(transport: Transport) {
       },
 
       /**
+       * Accept an invitation by its id, as the signed-in person it was sent to
+       *
+       * For an invitation of the signed-in person’s own list (`GET /v1/invitations`), without the emailed link: an "accept" button, a command line. The person’s email address must be verified (`EMAIL_NOT_VERIFIED` otherwise) and equal to the invitation’s. An invitation sent to another address is not found, like an unknown id. Same effect as accepting with the link: the membership, `ACCESS_PENDING` for a person on the waitlist unless the instance enables `invitationsGrantAccess`, `INVITATION_NOT_PENDING` once accepted, declined, revoked or expired (`details.status`).
+       *
+       * `POST /v1/invitations/{id}/accept` · scope `users.act`
+       */
+      acceptById(invitationId: string, options: SessionCallOptions): Promise<models.Organization> {
+        return transport.request('POST', '/v1/invitations/{id}/accept', { path: { id: invitationId } }, options);
+      },
+
+      /**
        * Decline an invitation sent to the signed-in person’s email address
        *
        * `POST /v1/invitations/decline` · scope `users.act`

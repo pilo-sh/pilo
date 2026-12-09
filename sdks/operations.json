@@ -39,6 +39,7 @@
     "GET /v1/invitations": "invitations.list",
     "POST /v1/invitations/inspect": "invitations.inspect",
     "POST /v1/invitations/accept": "invitations.accept",
+    "POST /v1/invitations/{id}/accept": "invitations.acceptById",
     "POST /v1/invitations/decline": "invitations.decline",
 
     "GET /v1/directory/organizations/{id}": "directory.getOrganization",

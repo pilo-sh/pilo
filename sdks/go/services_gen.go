@@ -488,6 +488,19 @@ func (s *InvitationsService) Accept(ctx context.Context, params InvitationsAccep
 	return &out, nil
 }
 
+// AcceptById: accept an invitation by its id, as the signed-in person it was sent to.
+//
+// For an invitation of the signed-in person’s own list (`GET /v1/invitations`), without the emailed link: an "accept" button, a command line. The person’s email address must be verified (`EMAIL_NOT_VERIFIED` otherwise) and equal to the invitation’s. An invitation sent to another address is not found, like an unknown id. Same effect as accepting with the link: the membership, `ACCESS_PENDING` for a person on the waitlist unless the instance enables `invitationsGrantAccess`, `INVITATION_NOT_PENDING` once accepted, declined, revoked or expired (`details.status`).
+//
+// POST /v1/invitations/{id}/accept. Scope: users.act. Requires WithSessionToken.
+func (s *InvitationsService) AcceptById(ctx context.Context, invitationID string, opts ...RequestOption) (*Organization, error) {
+	var out Organization
+	if err := s.client.do(ctx, http.MethodPost, "/v1/invitations/{id}/accept", []string{invitationID}, nil, nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // Decline: decline an invitation sent to the signed-in person’s email address.
 //
 // POST /v1/invitations/decline. Scope: users.act. Requires WithSessionToken.

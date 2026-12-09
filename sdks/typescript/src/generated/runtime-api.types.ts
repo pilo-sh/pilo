@@ -3982,6 +3982,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invitations/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invitation by its id, as the signed-in person it was sent to
+         * @description For an invitation of the signed-in person’s own list (`GET /v1/invitations`), without the emailed link: an "accept" button, a command line. The person’s email address must be verified (`EMAIL_NOT_VERIFIED` otherwise) and equal to the invitation’s. An invitation sent to another address is not found, like an unknown id. Same effect as accepting with the link: the membership, `ACCESS_PENDING` for a person on the waitlist unless the instance enables `invitationsGrantAccess`, `INVITATION_NOT_PENDING` once accepted, declined, revoked or expired (`details.status`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Session token of the signed-in person the caller acts for. */
+                    "x-session-token": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example org_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "PERSONAL" | "TEAM";
+                            /** @description null for a PERSONAL organization: the front shows its own label, never a made-up name. */
+                            name: string | null;
+                            /** @example usr_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            createdBy: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /**
+                             * @description The signed-in person’s membership (to leave the organization).
+                             * @example mem_01jbz3k6w0q8m2v4t6y8a0c2e4
+                             */
+                            membershipId: string;
+                            /** @description The signed-in person’s role. */
+                            role: {
+                                /** @example rol_builtin_member */
+                                id: string;
+                                /** @example Member */
+                                name: string;
+                            };
+                            /**
+                             * @description Effective permissions of the signed-in person in this organization.
+                             * @example [
+                             *       "projects.create",
+                             *       "project.view",
+                             *       "studio:apps.publish"
+                             *     ]
+                             */
+                            permissions: string[];
+                        };
+                    };
+                };
+                /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /**
+                 * @description Error.
+                 *
+                 *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+                 */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Resource not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Business or resource conflict. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invitations/decline": {
         parameters: {
             query?: never;
