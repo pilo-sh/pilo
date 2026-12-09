@@ -36,6 +36,13 @@ export interface ApplicationState {
   createdAt: Date;
 }
 
+// An application whose only owner a person is, as their removal is refused for it (#411).
+export interface SoleOwnerApplication {
+  id: string;
+  slug: string;
+  name: string;
+}
+
 // A person the operator manages (ADR-022 § 4): identified by the operator's id for them, never by
 // their email, which is a display copy like their name.
 export interface PrincipalProfile {

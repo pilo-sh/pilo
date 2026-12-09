@@ -3,7 +3,7 @@ import {
   ApplicationNotFoundError,
   PrincipalNotFoundError,
 } from '../domain/errors.js';
-import { assertExternalId } from '../domain/principal.js';
+import { assertExternalId, isSoleOwner } from '../domain/principal.js';
 import type { PrincipalRoster, RemovePrincipalInput } from './admins.types.js';
 
 // An operator takes a person out of an application (ADR-022 § 5). The application's last owner
@@ -23,7 +23,7 @@ export class RemovePrincipal {
       if (adminId === null || role === null) {
         throw new PrincipalNotFoundError();
       }
-      if (role === 'owner' && (await roster.countOwners(input.applicationId)) <= 1) {
+      if (isSoleOwner(role, await roster.countOwners(input.applicationId))) {
         throw new ApplicationLastOwnerError();
       }
       await roster.remove(input.applicationId, adminId);

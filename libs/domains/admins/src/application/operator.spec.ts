@@ -9,6 +9,7 @@ import {
   ApplicationSlugReservedError,
   ApplicationSlugTakenError,
   PrincipalNotFoundError,
+  PrincipalSoleOwnerError,
 } from '../domain/errors.js';
 import type {
   AdminSignInTokenStore,
@@ -18,10 +19,12 @@ import type {
 } from './admins.types.js';
 import { CreateApplication } from './create-application.js';
 import { DeleteApplication } from './delete-application.js';
+import { DeletePrincipal } from './delete-principal.js';
 import { ListPrincipalApplications } from './list-principal-applications.js';
 import { OpenPrincipalSession } from './open-principal-session.js';
 import { RemovePrincipal } from './remove-principal.js';
 import { SetPrincipalRole } from './set-principal-role.js';
+import { UpdatePrincipal } from './update-principal.js';
 
 const now = new Date('2026-12-09T10:00:00.000Z');
 const clock = () => now;
@@ -41,6 +44,9 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
   // Rows other domains hold for an application, by table: what deleting it removes.
   data = new Map<string, Record<string, number>>();
   jobs = new Map<string, number>();
+  // Console sessions and one-time sign-in tokens, counted by admin id.
+  sessions = new Map<string, number>();
+  signInTokens = new Map<string, number>();
   // Steps the store refuses, for a test.
   failing: Partial<LockedPrincipalRoster> = {};
 
@@ -63,6 +69,8 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
       ),
       data: new Map(this.data),
       jobs: new Map(this.jobs),
+      sessions: new Map(this.sessions),
+      signInTokens: new Map(this.signInTokens),
     };
     try {
       return await work(this.lockedRoster());
@@ -77,14 +85,18 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
     if (!person) {
       return null;
     }
-    const applications = [...this.memberships]
-      .filter(([, members]) => members.has(person.id))
+    return { adminId: person.id, applications: this.applicationsOf(person.id) };
+  }
+
+  private applicationsOf(adminId: string) {
+    return [...this.memberships]
+      .filter(([, members]) => members.has(adminId))
       .map(([id, members]) => {
         const { slug, name, createdAt } = this.applications.get(id)!;
-        return { id, slug, name, createdAt, role: members.get(person.id)! };
+        const owners = [...members.values()].filter((role) => role === 'owner').length;
+        return { id, slug, name, createdAt, role: members.get(adminId)!, owners };
       })
       .toSorted((a, b) => a.name.localeCompare(b.name));
-    return { adminId: person.id, applications };
   }
 
   rolesIn(applicationId: string): Record<string, AdminRole> {
@@ -120,6 +132,10 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
       hasApplication: async (id) => this.applications.has(id),
       findPrincipalId: async (externalId) =>
         [...this.people.values()].find((one) => one.externalId === externalId)?.id ?? null,
+      findPrincipal: async (externalId) => {
+        const known = [...this.people.values()].find((one) => one.externalId === externalId);
+        return known ? { id: known.id, email: known.email, name: known.name } : null;
+      },
       addPrincipal: async (id, profile) => {
         this.people.set(id, { id, ...profile });
       },
@@ -140,6 +156,21 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
         if (![...this.memberships.values()].some((members) => members.has(adminId))) {
           this.people.delete(adminId);
         }
+      },
+      applicationsOf: async (adminId) => this.applicationsOf(adminId),
+      deletePrincipal: async (adminId) => {
+        const removal = {
+          applications: this.applicationsOf(adminId).length,
+          sessions: this.sessions.get(adminId) ?? 0,
+          signInTokens: this.signInTokens.get(adminId) ?? 0,
+        };
+        for (const members of this.memberships.values()) {
+          members.delete(adminId);
+        }
+        this.sessions.delete(adminId);
+        this.signInTokens.delete(adminId);
+        this.people.delete(adminId);
+        return removal;
       },
       findApplication: async (id) => {
         const application = this.applications.get(id);
@@ -185,6 +216,8 @@ function setup() {
     remove: new RemovePrincipal(roster),
     deleteApplication: new DeleteApplication(roster),
     list: new ListPrincipalApplications(roster),
+    update: new UpdatePrincipal(roster, clock),
+    deletePrincipal: new DeletePrincipal(roster),
   };
 }
 
@@ -434,7 +467,14 @@ describe('DeleteApplication', () => {
     expect(roster.people.has(adminId)).toBe(true);
     expect(roster.rolesIn(kept.id)).toEqual({ 'user-bob': 'owner', 'user-carol': 'read-only' });
     expect(await list.execute('user-carol')).toEqual([
-      { id: kept.id, slug: 'kept', name: 'Kept', role: 'read-only', createdAt: now },
+      {
+        id: kept.id,
+        slug: 'kept',
+        name: 'Kept',
+        role: 'read-only',
+        createdAt: now,
+        soleOwner: false,
+      },
     ]);
     expect(await list.execute('user-ada')).toEqual([]);
   });
@@ -489,11 +529,195 @@ describe('ListPrincipalApplications', () => {
     await setRole.execute({ applicationId: alpha.id, ...ada, role: 'read-only' });
     await create.execute({ slug: 'gamma', name: 'Gamma', owner: person('user-bob') });
     expect(await list.execute('user-ada')).toEqual([
-      { id: alpha.id, slug: 'alpha', name: 'Alpha', role: 'read-only', createdAt: now },
-      { id: beta.id, slug: 'beta', name: 'Beta', role: 'owner', createdAt: now },
+      {
+        id: alpha.id,
+        slug: 'alpha',
+        name: 'Alpha',
+        role: 'read-only',
+        createdAt: now,
+        soleOwner: false,
+      },
+      { id: beta.id, slug: 'beta', name: 'Beta', role: 'owner', createdAt: now, soleOwner: true },
     ]);
     expect(await list.execute('nobody-known')).toEqual([]);
     await expect(list.execute('bad id!')).rejects.toThrow(AdminInvalidError);
+  });
+
+  it('says whose only owner a person is, as the roles change (#411)', async () => {
+    const { create, setRole, list } = setup();
+    const { id } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    const soleOwner = async (externalId: string) =>
+      (await list.execute(externalId)).map((application) => application.soleOwner);
+    expect(await soleOwner('user-ada')).toEqual([true]);
+    // Another admin changes nothing: they are no owner.
+    await setRole.execute({ applicationId: id, ...person('user-bob'), role: 'admin' });
+    expect(await soleOwner('user-ada')).toEqual([true]);
+    expect(await soleOwner('user-bob')).toEqual([false]);
+    // A second owner: neither is the only one.
+    await setRole.execute({ applicationId: id, ...person('user-bob'), role: 'owner' });
+    expect(await soleOwner('user-ada')).toEqual([false]);
+    expect(await soleOwner('user-bob')).toEqual([false]);
+    await setRole.execute({ applicationId: id, ...ada, role: 'read-only' });
+    expect(await soleOwner('user-ada')).toEqual([false]);
+    expect(await soleOwner('user-bob')).toEqual([true]);
+  });
+});
+
+describe('UpdatePrincipal', () => {
+  it('changes the email, the name or both, normalized, and leaves the rest', async () => {
+    const { roster, create, update } = setup();
+    const { ownerId } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    await expect(
+      update.execute({ externalId: 'user-ada', email: ' New@Example.TEST ' }),
+    ).resolves.toEqual({
+      adminId: ownerId,
+      externalId: 'user-ada',
+      email: 'new@example.test',
+      name: 'Ada',
+    });
+    await expect(update.execute({ externalId: 'user-ada', name: ' Ada L. ' })).resolves.toEqual({
+      adminId: ownerId,
+      externalId: 'user-ada',
+      email: 'new@example.test',
+      name: 'Ada L.',
+    });
+    await update.execute({ externalId: 'user-ada', email: 'both@example.test', name: 'Both' });
+    expect(roster.people.get(ownerId)).toEqual({
+      id: ownerId,
+      externalId: 'user-ada',
+      email: 'both@example.test',
+      name: 'Both',
+    });
+    // Their roles are no part of it.
+    expect(roster.rolesIn((await roster.find('user-ada'))!.applications[0]!.id)).toEqual({
+      'user-ada': 'owner',
+    });
+  });
+
+  it('takes the email of somebody else: a display copy identifies nobody', async () => {
+    const { create, setRole, update } = setup();
+    const { id } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    await setRole.execute({ applicationId: id, ...person('user-bob'), role: 'admin' });
+    await expect(
+      update.execute({ externalId: 'user-bob', email: 'ada@example.test' }),
+    ).resolves.toMatchObject({ email: 'ada@example.test', name: 'user-bob' });
+  });
+
+  it('refuses nothing to change, an invalid value or an unknown person, changing nothing', async () => {
+    const { roster, create, update } = setup();
+    const { ownerId } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    const before = { ...roster.people.get(ownerId) };
+    for (const invalid of [
+      {},
+      { email: 'not-an-email' },
+      { email: `${'a'.repeat(250)}@example.test` },
+      { name: '   ' },
+      { name: 'a'.repeat(121) },
+      // One valid field does not carry an invalid one.
+      { email: 'valid@example.test', name: '' },
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(async () =>
+        update.execute({ externalId: 'user-ada', ...invalid }),
+      ).rejects.toThrow(AdminInvalidError);
+    }
+    await expect(async () =>
+      update.execute({ externalId: 'bad id!', name: 'Ada' }),
+    ).rejects.toThrow(AdminInvalidError);
+    await expect(update.execute({ externalId: 'nobody', name: 'Nobody' })).rejects.toThrow(
+      PrincipalNotFoundError,
+    );
+    expect(roster.people.get(ownerId)).toEqual(before);
+    expect(roster.people.size).toBe(1);
+  });
+});
+
+describe('DeletePrincipal', () => {
+  it('removes a person from every application, with their sessions and tokens', async () => {
+    const { roster, create, setRole, deletePrincipal } = setup();
+    const first = await create.execute({ slug: 'first', name: 'First', owner: ada });
+    const second = await create.execute({ slug: 'second', name: 'Second', owner: ada });
+    const third = await create.execute({ slug: 'third', name: 'Third', owner: ada });
+    const bob = person('user-bob');
+    const { adminId } = await setRole.execute({ applicationId: first.id, ...bob, role: 'owner' });
+    await setRole.execute({ applicationId: second.id, ...bob, role: 'admin' });
+    await setRole.execute({ applicationId: third.id, ...bob, role: 'read-only' });
+    roster.sessions.set(adminId, 2);
+    roster.signInTokens.set(adminId, 1);
+    await expect(deletePrincipal.execute('user-bob')).resolves.toEqual({
+      adminId,
+      applications: 3,
+      sessions: 2,
+      signInTokens: 1,
+    });
+    expect(roster.people.has(adminId)).toBe(false);
+    expect(roster.sessions.has(adminId)).toBe(false);
+    expect(roster.signInTokens.has(adminId)).toBe(false);
+    for (const { id } of [first, second, third]) {
+      expect(roster.rolesIn(id)).toEqual({ 'user-ada': 'owner' });
+    }
+    await expect(deletePrincipal.execute('user-bob')).rejects.toThrow(PrincipalNotFoundError);
+  });
+
+  it('names every application whose only owner they are, and removes nothing', async () => {
+    const { roster, create, setRole, list, deletePrincipal } = setup();
+    const zeta = await create.execute({ slug: 'zeta', name: 'Zeta', owner: ada });
+    const alpha = await create.execute({ slug: 'alpha', name: 'Alpha', owner: ada });
+    const shared = await create.execute({ slug: 'shared', name: 'Shared', owner: ada });
+    const guest = await create.execute({ slug: 'guest', name: 'Guest', owner: person('user-bob') });
+    await setRole.execute({ applicationId: shared.id, ...person('user-bob'), role: 'owner' });
+    await setRole.execute({ applicationId: guest.id, ...ada, role: 'admin' });
+    const refused = await deletePrincipal.execute('user-ada').catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(PrincipalSoleOwnerError);
+    // The rule that keeps an application its last owner, for every application at once.
+    expect(refused).toBeInstanceOf(ApplicationLastOwnerError);
+    expect((refused as PrincipalSoleOwnerError).applications).toEqual([
+      { id: alpha.id, slug: 'alpha', name: 'Alpha' },
+      { id: zeta.id, slug: 'zeta', name: 'Zeta' },
+    ]);
+    // Exactly the applications the listing marks.
+    expect(
+      (await list.execute('user-ada')).filter(({ soleOwner }) => soleOwner).map(({ id }) => id),
+    ).toEqual([alpha.id, zeta.id]);
+    expect(await list.execute('user-ada')).toHaveLength(4);
+    expect(roster.rolesIn(guest.id)).toEqual({ 'user-bob': 'owner', 'user-ada': 'admin' });
+    // Once each has another owner, they go.
+    await setRole.execute({ applicationId: zeta.id, ...person('user-bob'), role: 'owner' });
+    await setRole.execute({ applicationId: alpha.id, ...person('user-eve'), role: 'owner' });
+    await expect(deletePrincipal.execute('user-ada')).resolves.toMatchObject({ applications: 4 });
+    expect(await list.execute('user-ada')).toEqual([]);
+  });
+
+  it('removes somebody who administers nothing any more', async () => {
+    const { roster, deletePrincipal } = setup();
+    await roster.locked((locked) => locked.addPrincipal('adm_alone', person('user-alone'), now));
+    await expect(deletePrincipal.execute('user-alone')).resolves.toEqual({
+      adminId: 'adm_alone',
+      applications: 0,
+      sessions: 0,
+      signInTokens: 0,
+    });
+    expect(roster.people.size).toBe(0);
+  });
+
+  it('leaves the person whole when something of them cannot be removed', async () => {
+    const { roster, create, setRole, deletePrincipal } = setup();
+    const { id } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    await setRole.execute({ applicationId: id, ...person('user-bob'), role: 'admin' });
+    roster.failing = {
+      deletePrincipal: async (adminId) => {
+        await roster.lockedRosterForTests().deletePrincipal(adminId);
+        throw new Error('storage refused');
+      },
+    };
+    await expect(deletePrincipal.execute('user-bob')).rejects.toThrow('storage refused');
+    expect(roster.rolesIn(id)).toEqual({ 'user-ada': 'owner', 'user-bob': 'admin' });
+  });
+
+  it('answers an unknown person as not found, and refuses a malformed id', async () => {
+    const { deletePrincipal } = setup();
+    await expect(deletePrincipal.execute('nobody')).rejects.toThrow(PrincipalNotFoundError);
+    await expect(async () => deletePrincipal.execute('bad id!')).rejects.toThrow(AdminInvalidError);
   });
 });
 

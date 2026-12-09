@@ -61,6 +61,8 @@ const ROUTES: {
     path: `/v1/operator/applications/${DEFAULT_APPLICATION_ID}/principals/never`,
   },
   { method: 'post', path: '/v1/operator/principals/never/sessions' },
+  { method: 'patch', path: '/v1/operator/principals/never', body: { name: 'Never' } },
+  { method: 'delete', path: '/v1/operator/principals/never' },
   { method: 'delete', path: `/v1/operator/applications/${UNKNOWN_APPLICATION}` },
 ];
 
@@ -1047,6 +1049,7 @@ describe('operator API: applications and the people who administer them', () => 
           slug: 'listed-alpha',
           name: 'App listed-alpha',
           role: 'owner',
+          soleOwner: true,
           createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
         },
         {
@@ -1054,6 +1057,7 @@ describe('operator API: applications and the people who administer them', () => 
           slug: 'listed-beta',
           name: 'App listed-beta',
           role: 'read-only',
+          soleOwner: false,
           createdAt: expect.any(String),
         },
       ],
@@ -1959,5 +1963,486 @@ describe('operator API: deleting an application (#384)', () => {
     );
     await deleteApplication(blocked).expect(204);
     expect(await heldBy(blocked)).toEqual({});
+  });
+});
+
+// A person as a whole (#411), on the same database, under row level security as it is: their
+// display copy changed once, and their removal from every application at once or not at all.
+const updatePrincipal = (externalId: string, body: object) =>
+  http().patch(`/v1/operator/principals/${externalId}`).set(operator).send(body);
+const deletePrincipal = (externalId: string) =>
+  http().delete(`/v1/operator/principals/${externalId}`).set(operator);
+const applicationsOf = async (externalId: string) =>
+  (await listApplications(externalId).expect(200)).body.items as {
+    id: string;
+    slug: string;
+    name: string;
+    soleOwner: boolean;
+  }[];
+const soleOwnerBySlug = async (externalId: string) =>
+  Object.fromEntries(
+    (await applicationsOf(externalId)).map(({ slug, soleOwner }) => [slug, soleOwner]),
+  );
+const profile = (externalId: string) =>
+  rows(`select email, name from admins where external_id = $1`, [externalId]);
+const signedInAs = async (externalId: string) => {
+  const { token } = (await openSession(externalId).expect(201)).body;
+  return sessionOf(
+    await http().post('/v1/admin/session/exchange').set(onConsole()).send({ token }).expect(201),
+  );
+};
+// What a person holds: their memberships, sessions and unspent sign-in tokens.
+const heldByPerson = async (externalId: string) =>
+  (
+    await rows(
+      `select (select count(*)::int from admins where external_id = $1) as people,
+              (select count(*)::int from admin_memberships m join admins a on a.id = m.admin_id
+                where a.external_id = $1) as memberships,
+              (select count(*)::int from admin_sessions s join admins a on a.id = s.admin_id
+                where a.external_id = $1) as sessions,
+              (select count(*)::int from admin_sign_in_tokens t join admins a on a.id = t.admin_id
+                where a.external_id = $1) as tokens`,
+      [externalId],
+    )
+  )[0];
+const ownersOf = (application: string) =>
+  rows(
+    `select a.external_id from admin_memberships m join admins a on a.id = m.admin_id
+     where m.application_id = $1 and m.role = 'owner' order by a.external_id`,
+    [application],
+  );
+const passwordAdmin = () =>
+  rows(`select id, email, name, updated_at from admins where external_id is null order by id`);
+
+describe('operator API: a person as a whole (#411)', () => {
+  it('says whose only owner a person is, as the roles of an application change', async () => {
+    const application = await created('sole', 'sole-first');
+    expect(await soleOwnerBySlug('sole-first')).toEqual({ sole: true });
+    // An admin who is no owner changes nothing.
+    await putPrincipal(application, 'sole-second', 'admin').expect(200);
+    expect(await soleOwnerBySlug('sole-first')).toEqual({ sole: true });
+    expect(await soleOwnerBySlug('sole-second')).toEqual({ sole: false });
+    // A second owner: neither is the only one.
+    await putPrincipal(application, 'sole-second', 'owner').expect(200);
+    expect(await soleOwnerBySlug('sole-first')).toEqual({ sole: false });
+    expect(await soleOwnerBySlug('sole-second')).toEqual({ sole: false });
+    // After a role change, the one who stays an owner is.
+    await putPrincipal(application, 'sole-first', 'read-only').expect(200);
+    expect(await soleOwnerBySlug('sole-first')).toEqual({ sole: false });
+    expect(await soleOwnerBySlug('sole-second')).toEqual({ sole: true });
+    // Per application, and whoever the other owner is: an admin with a password counts.
+    const other = await created('sole-other', 'sole-second');
+    const shared = await created('sole-shared', 'sole-second');
+    await database.query(
+      `insert into admin_memberships (application_id, admin_id, role, created_at)
+       select $1, id, 'owner', now() from admins where external_id is null order by id limit 1`,
+      [shared],
+    );
+    expect(await soleOwnerBySlug('sole-second')).toEqual({
+      sole: true,
+      'sole-other': true,
+      'sole-shared': false,
+    });
+    expect(await applicationsOf('sole-second')).toContainEqual({
+      id: other,
+      slug: 'sole-other',
+      name: 'App sole-other',
+      role: 'owner',
+      soleOwner: true,
+      createdAt: expect.any(String),
+    });
+  });
+
+  it("changes a person's email, name or both, once for every application", async () => {
+    const first = await created('profile-first', 'profiled');
+    const second = await created('profile-second');
+    await putPrincipal(second, 'profiled', 'read-only').expect(200);
+    const session = await signedInAs('profiled');
+    expect(await profile('profiled')).toEqual([
+      { email: 'profiled@example.test', name: 'profiled' },
+    ]);
+
+    await updatePrincipal('profiled', { email: ' New@Example.TEST ' }).expect(200, {
+      externalId: 'profiled',
+      email: 'new@example.test',
+      name: 'profiled',
+    });
+    await updatePrincipal('profiled', { name: ' Ada Lovelace ' }).expect(200, {
+      externalId: 'profiled',
+      email: 'new@example.test',
+      name: 'Ada Lovelace',
+    });
+    await updatePrincipal('profiled', { email: 'both@example.test', name: 'Both' }).expect(200, {
+      externalId: 'profiled',
+      email: 'both@example.test',
+      name: 'Both',
+    });
+    // One row, whatever the application, and nothing else of them changed.
+    expect(await profile('profiled')).toEqual([{ email: 'both@example.test', name: 'Both' }]);
+    expect(await memberships('profiled')).toEqual(
+      [
+        { application_id: first, role: 'owner' },
+        { application_id: second, role: 'read-only' },
+      ].toSorted((a, b) => a.application_id.localeCompare(b.application_id)),
+    );
+    for (const application of [first, second]) {
+      // oxlint-disable-next-line no-await-in-loop
+      const team = await http()
+        .get('/v1/admin/admins')
+        .set({ ...onConsole(session), 'x-pilo-application': application })
+        .expect(200);
+      expect(team.body.items).toContainEqual(
+        expect.objectContaining({ email: 'both@example.test', name: 'Both' }),
+      );
+    }
+    // Their open session shows it at its next request.
+    const current = await http().get('/v1/admin/session').set(onConsole(session)).expect(200);
+    expect(current.body.admin).toMatchObject({ email: 'both@example.test', name: 'Both' });
+  });
+
+  it('takes an email somebody else carries: a display copy collides with nobody (#377)', async () => {
+    const application = await created('profile-twin', 'twin-a');
+    await putPrincipal(application, 'twin-b', 'admin').expect(200);
+    const before = await passwordAdmin();
+    await updatePrincipal('twin-a', { email: 'twin-b@example.test' }).expect(200);
+    await updatePrincipal('twin-b', { email: CONSOLE_OWNER.email.toUpperCase() }).expect(200, {
+      externalId: 'twin-b',
+      email: CONSOLE_OWNER.email,
+      name: 'twin-b',
+    });
+    expect(await profile('twin-a')).toEqual([{ email: 'twin-b@example.test', name: 'twin-a' }]);
+    // The admin who signs in with that email is untouched, and still signs in.
+    expect(await passwordAdmin()).toEqual(before);
+    await http(withoutKey)
+      .post('/v1/admin/session')
+      .set(onConsole())
+      .send({ email: CONSOLE_OWNER.email, password: CONSOLE_OWNER.password })
+      .expect(201);
+  });
+
+  it('refuses nothing to change, an invalid value, an unknown person and a password admin', async () => {
+    await created('profile-refused', 'refused');
+    const before = await profile('refused');
+    for (const body of [
+      {},
+      { email: 'not-an-email' },
+      { email: `${'a'.repeat(250)}@example.test` },
+      { email: null },
+      { name: '' },
+      { name: '   ' },
+      { name: 'a'.repeat(121) },
+      { name: 7 },
+      // One valid field does not carry an invalid one, nor a field the route does not know.
+      { email: 'valid@example.test', name: '' },
+      { name: 'Valid', role: 'owner' },
+      { name: 'Valid', externalId: 'someone-else' },
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      const invalid = await updatePrincipal('refused', body);
+      expect([body, invalid.status, invalid.body.code]).toEqual([body, 400, 'INVALID_REQUEST']);
+    }
+    expect(await profile('refused')).toEqual(before);
+    expect((await updatePrincipal('bad%20id!', { name: 'Valid' }).expect(400)).body.code).toBe(
+      'INVALID_REQUEST',
+    );
+    const unknown = await updatePrincipal('nobody-here', { name: 'Nobody' }).expect(404);
+    expect(unknown.body.code).toBe('PRINCIPAL_NOT_FOUND');
+    expect(await rows(`select id from admins where external_id = 'nobody-here'`)).toEqual([]);
+    // An admin who signs in with a password is nobody the operator manages, whatever names them.
+    const admins = await passwordAdmin();
+    expect(admins.length).toBeGreaterThan(0);
+    for (const { id, email } of admins) {
+      for (const name of [id as string, email as string]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await updatePrincipal(encodeURIComponent(name), {
+          email: 'taken-over@example.test',
+          name: 'Taken over',
+        }).expect(404);
+        expect(refused.body.code).toBe('PRINCIPAL_NOT_FOUND');
+        // oxlint-disable-next-line no-await-in-loop
+        expect((await deletePrincipal(encodeURIComponent(name)).expect(404)).body.code).toBe(
+          'PRINCIPAL_NOT_FOUND',
+        );
+      }
+    }
+    expect(await passwordAdmin()).toEqual(admins);
+  });
+
+  it('removes a person from every application, with their sessions and sign-in tokens', async () => {
+    const owned = await created('leave-owned', 'stayer');
+    const administered = await created('leave-administered', 'stayer');
+    const read = await created('leave-read', 'stayer');
+    await putPrincipal(owned, 'leaver', 'owner').expect(200);
+    await putPrincipal(administered, 'leaver', 'admin').expect(200);
+    await putPrincipal(read, 'leaver', 'read-only').expect(200);
+    const leaver = await signedInAs('leaver');
+    await signedInAs('leaver');
+    await openSession('leaver').expect(201);
+    const stayer = await signedInAs('stayer');
+    await openSession('stayer').expect(201);
+    expect(await heldByPerson('leaver')).toEqual({
+      people: 1,
+      memberships: 3,
+      sessions: 2,
+      tokens: 1,
+    });
+    const [{ id: adminId }] = await rows(`select id from admins where external_id = 'leaver'`);
+    const stayerBefore = await heldByPerson('stayer');
+
+    await deletePrincipal('leaver').expect(204, '');
+
+    expect(await heldByPerson('leaver')).toEqual({
+      people: 0,
+      memberships: 0,
+      sessions: 0,
+      tokens: 0,
+    });
+    for (const table of ['admin_memberships', 'admin_sessions', 'admin_sign_in_tokens']) {
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await rows(`select 1 from ${table} where admin_id = $1`, [adminId])).toEqual([]);
+    }
+    await http().get('/v1/admin/session').set(onConsole(leaver)).expect(401);
+    expect((await listApplications('leaver').expect(200)).body).toEqual({ items: [] });
+    expect((await openSession('leaver').expect(404)).body.code).toBe('PRINCIPAL_NOT_FOUND');
+    // The applications and the other person are as they were.
+    expect(await heldByPerson('stayer')).toEqual(stayerBefore);
+    await http().get('/v1/admin/session').set(onConsole(stayer)).expect(200);
+    expect(await soleOwnerBySlug('stayer')).toEqual({
+      'leave-owned': true,
+      'leave-administered': true,
+      'leave-read': true,
+    });
+    // Asked again, they are nobody.
+    expect((await deletePrincipal('leaver').expect(404)).body.code).toBe('PRINCIPAL_NOT_FOUND');
+    expect((await deletePrincipal('nobody-here').expect(404)).body.code).toBe(
+      'PRINCIPAL_NOT_FOUND',
+    );
+    expect((await deletePrincipal('bad%20id!').expect(400)).body.code).toBe('INVALID_REQUEST');
+    expect(
+      await rows(
+        `select event, result, status, credential, details from security_audit_events
+         where event = 'operator.principal_deleted' and details->>'externalId' = 'leaver'
+         order by occurred_at`,
+      ),
+    ).toEqual([
+      {
+        event: 'operator.principal_deleted',
+        result: 'success',
+        status: 204,
+        credential: 'operator',
+        details: {
+          externalId: 'leaver',
+          adminId,
+          applicationsRemoved: 3,
+          sessionsRemoved: 2,
+          signInTokensRemoved: 1,
+        },
+      },
+      {
+        event: 'operator.principal_deleted',
+        result: 'failure',
+        status: 404,
+        credential: 'operator',
+        details: { externalId: 'leaver' },
+      },
+    ]);
+  });
+
+  it('removes a person who administers no application any more', async () => {
+    await database.query(
+      `insert into admins (id, email, name, role, password_hash, external_id, created_at, updated_at)
+       values ('adm_orphan', 'orphan@example.test', 'Orphan', 'read-only', null, 'orphan', now(), now())`,
+    );
+    expect(await soleOwnerBySlug('orphan')).toEqual({});
+    await deletePrincipal('orphan').expect(204);
+    expect(await rows(`select id from admins where external_id = 'orphan'`)).toEqual([]);
+  });
+
+  it('refuses while they are the only owner of an application, naming each, and removes nothing', async () => {
+    // By name: the answer lists them as the listing does.
+    const second = await created('block-b', 'keeper');
+    const first = await created('block-a', 'keeper');
+    const shared = await created('block-shared', 'keeper');
+    const guest = await created('block-guest', 'block-host');
+    await putPrincipal(shared, 'block-host', 'owner').expect(200);
+    await putPrincipal(guest, 'keeper', 'admin').expect(200);
+    const session = await signedInAs('keeper');
+    await openSession('keeper').expect(201);
+    const before = await heldByPerson('keeper');
+    expect(before).toEqual({ people: 1, memberships: 4, sessions: 1, tokens: 1 });
+    const held = await memberships('keeper');
+
+    const refused = await deletePrincipal('keeper').expect(409);
+    expect(refused.body).toEqual({
+      code: 'PRINCIPAL_SOLE_OWNER',
+      message: expect.any(String),
+      requestId: expect.any(String),
+      details: {
+        applications: [
+          { id: first, slug: 'block-a', name: 'App block-a' },
+          { id: second, slug: 'block-b', name: 'App block-b' },
+        ],
+      },
+    });
+    // The applications the listing marks, and no other.
+    expect(
+      (await applicationsOf('keeper'))
+        .filter(({ soleOwner }) => soleOwner)
+        .map(({ id, slug, name }) => ({ id, slug, name })),
+    ).toEqual(refused.body.details.applications);
+    expect(await heldByPerson('keeper')).toEqual(before);
+    expect(await memberships('keeper')).toEqual(held);
+    await http().get('/v1/admin/session').set(onConsole(session)).expect(200);
+    const [{ id: adminId }] = await rows(`select id from admins where external_id = 'keeper'`);
+    expect(
+      await rows(
+        `select result, status, details from security_audit_events
+         where event = 'operator.principal_deleted' and details->>'externalId' = 'keeper'`,
+      ),
+    ).toEqual([
+      {
+        result: 'failure',
+        status: 409,
+        details: { externalId: 'keeper', soleOwnerOf: [first, second] },
+      },
+    ]);
+
+    // One application gets another owner: the other still holds them.
+    await putPrincipal(first, 'block-heir', 'owner').expect(200);
+    expect((await deletePrincipal('keeper').expect(409)).body.details).toEqual({
+      applications: [{ id: second, slug: 'block-b', name: 'App block-b' }],
+    });
+    // The other is deleted: nothing holds them any more.
+    await http().delete(`/v1/operator/applications/${second}`).set(operator).expect(204);
+    await deletePrincipal('keeper').expect(204);
+    expect(await heldByPerson('keeper')).toEqual({
+      people: 0,
+      memberships: 0,
+      sessions: 0,
+      tokens: 0,
+    });
+    expect(await rows(`select 1 from admin_sessions where admin_id = $1`, [adminId])).toEqual([]);
+    expect(await ownersOf(first)).toEqual([{ external_id: 'block-heir' }]);
+    expect(await ownersOf(shared)).toEqual([{ external_id: 'block-host' }]);
+    expect(await ownersOf(guest)).toEqual([{ external_id: 'block-host' }]);
+  });
+
+  it('removes them from every application or from none', async () => {
+    const first = await created('whole-first', 'whole-host');
+    const second = await created('whole-second', 'whole-host');
+    await putPrincipal(first, 'whole', 'admin').expect(200);
+    await putPrincipal(second, 'whole', 'owner').expect(200);
+    await signedInAs('whole');
+    await openSession('whole').expect(201);
+    const before = await heldByPerson('whole');
+    const held = await memberships('whole');
+    // The person's own row cannot be deleted, after their sessions, tokens and memberships were:
+    // the transaction fails as a whole.
+    await database.query(`
+      create function refuse_admin_removal() returns trigger language plpgsql as $$
+      begin raise exception 'removal refused'; end $$;
+      create trigger refuse_admin_removal before delete on admins
+        for each row execute function refuse_admin_removal();
+    `);
+    try {
+      const failed = await deletePrincipal('whole').expect(500);
+      expect(failed.body.code).toBe('INTERNAL_ERROR');
+      expect(JSON.stringify(failed.body)).not.toContain('removal refused');
+    } finally {
+      await database.query(`
+        drop trigger refuse_admin_removal on admins;
+        drop function refuse_admin_removal();
+      `);
+    }
+    expect(await heldByPerson('whole')).toEqual(before);
+    expect(await memberships('whole')).toEqual(held);
+    await deletePrincipal('whole').expect(204);
+    expect(await heldByPerson('whole')).toEqual({
+      people: 0,
+      memberships: 0,
+      sessions: 0,
+      tokens: 0,
+    });
+  });
+
+  it('keeps an owner when a role change or another removal races the removal', async () => {
+    for (const round of [1, 2, 3]) {
+      // Two owners: one is removed as a whole while the other is demoted.
+      // oxlint-disable-next-line no-await-in-loop
+      const application = await created(`raced-whole-${round}`, `gone-${round}`);
+      // oxlint-disable-next-line no-await-in-loop
+      await putPrincipal(application, `left-${round}`, 'owner').expect(200);
+      // oxlint-disable-next-line no-await-in-loop
+      const [removal, demotion] = await Promise.all([
+        deletePrincipal(`gone-${round}`),
+        putPrincipal(application, `left-${round}`, 'admin'),
+      ]);
+      // Whichever came first, the other was refused by the same rule.
+      expect([
+        [204, 409, 'APPLICATION_LAST_OWNER'],
+        [409, 200, 'PRINCIPAL_SOLE_OWNER'],
+      ]).toContainEqual([
+        removal.status,
+        demotion.status,
+        (removal.status === 409 ? removal : demotion).body.code,
+      ]);
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await ownersOf(application)).toEqual([
+        { external_id: removal.status === 204 ? `left-${round}` : `gone-${round}` },
+      ]);
+    }
+    // Two owners removed as a whole at once: one stays.
+    const application = await created('raced-both', 'both-a');
+    await putPrincipal(application, 'both-b', 'owner').expect(200);
+    const removed = await Promise.all([deletePrincipal('both-a'), deletePrincipal('both-b')]);
+    expect(removed.map((response) => response.status).toSorted()).toEqual([204, 409]);
+    expect(removed.find((response) => response.status === 409)!.body).toMatchObject({
+      code: 'PRINCIPAL_SOLE_OWNER',
+      details: { applications: [{ id: application, slug: 'raced-both', name: 'App raced-both' }] },
+    });
+    expect(await ownersOf(application)).toHaveLength(1);
+  });
+
+  it('records a change with the fields it names, never their value', async () => {
+    await created('profile-audited', 'profile-audited');
+    await updatePrincipal('profile-audited', { email: 'secret-value@example.test' }).expect(200);
+    await updatePrincipal('profile-audited', { email: 'x@example.test', name: 'Y' }).expect(200);
+    await updatePrincipal('profile-audited', {}).expect(400);
+    const [{ id: adminId }] = await rows(
+      `select id from admins where external_id = 'profile-audited'`,
+    );
+    const entry = {
+      event: 'operator.principal_updated',
+      action: 'PATCH /v1/operator/principals/:externalId',
+      resource: '/v1/operator/principals/profile-audited',
+      credential: 'operator',
+      subject: null,
+    };
+    expect(
+      await rows(
+        `select event, action, resource, result, status, credential, subject, details
+         from security_audit_events
+         where details->>'externalId' = 'profile-audited' and action like 'PATCH %'
+         order by occurred_at`,
+      ),
+    ).toEqual([
+      {
+        ...entry,
+        result: 'success',
+        status: 200,
+        details: { externalId: 'profile-audited', adminId, fields: ['email'] },
+      },
+      {
+        ...entry,
+        result: 'success',
+        status: 200,
+        details: { externalId: 'profile-audited', adminId, fields: ['email', 'name'] },
+      },
+    ]);
+    expect(
+      await rows(
+        `select id from security_audit_events e where e::text like '%secret-value@example.test%'`,
+      ),
+    ).toEqual([]);
   });
 });

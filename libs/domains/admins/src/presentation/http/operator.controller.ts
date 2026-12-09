@@ -7,6 +7,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Put,
 } from '@nestjs/common';
@@ -20,20 +21,23 @@ import {
 } from '@pilo/http';
 import { CreateApplication } from '../../application/create-application.js';
 import { DeleteApplication } from '../../application/delete-application.js';
+import { DeletePrincipal } from '../../application/delete-principal.js';
 import { ListPrincipalApplications } from '../../application/list-principal-applications.js';
 import { OpenPrincipalSession } from '../../application/open-principal-session.js';
 import { RemovePrincipal } from '../../application/remove-principal.js';
 import { SetPrincipalRole } from '../../application/set-principal-role.js';
+import { UpdatePrincipal } from '../../application/update-principal.js';
 import {
   APPLICATION_ID_EXAMPLE,
   EXTERNAL_ID_EXAMPLE,
   NO_STORE,
   OPERATOR_AUDIT_EVENTS,
 } from './admins.constants.js';
-import { ApplicationDeletionBlockedError } from '../../domain/errors.js';
+import { ApplicationDeletionBlockedError, PrincipalSoleOwnerError } from '../../domain/errors.js';
 import {
   toAdminsHttpError,
   toApplicationDeletionAudit,
+  toPrincipalDeletionAudit,
   toPrincipalApplicationsResponse,
 } from './admins.mapper.js';
 import {
@@ -45,8 +49,11 @@ import {
   OPENED_PRINCIPAL_SESSION_RESPONSE_OPENAPI,
   PRINCIPAL_APPLICATIONS_RESPONSE_OPENAPI,
   PRINCIPAL_MEMBERSHIP_RESPONSE_OPENAPI,
+  PRINCIPAL_RESPONSE_OPENAPI,
   SET_PRINCIPAL_ROLE_OPENAPI,
   setPrincipalRoleSchema,
+  UPDATE_PRINCIPAL_OPENAPI,
+  updatePrincipalSchema,
 } from './admins.schemas.js';
 import type {
   CreateApplicationBody,
@@ -54,7 +61,9 @@ import type {
   OpenedPrincipalSessionResponse,
   PrincipalApplicationsResponse,
   PrincipalMembershipResponse,
+  PrincipalResponse,
   SetPrincipalRoleBody,
+  UpdatePrincipalBody,
 } from './admins.types.js';
 
 // The operator API (ADR-022 § 5): what an operator serving several applications from one instance
@@ -72,6 +81,8 @@ export class OperatorController {
     private readonly listApplications: ListPrincipalApplications,
     @Inject(SetPrincipalRole) private readonly setRole: SetPrincipalRole,
     @Inject(RemovePrincipal) private readonly removePrincipal: RemovePrincipal,
+    @Inject(UpdatePrincipal) private readonly updatePrincipal: UpdatePrincipal,
+    @Inject(DeletePrincipal) private readonly deletePrincipal: DeletePrincipal,
     @Inject(OpenPrincipalSession) private readonly openSession: OpenPrincipalSession,
   ) {}
 
@@ -131,7 +142,8 @@ export class OperatorController {
   @Get('principals/:externalId/applications')
   @ApiOperation({
     summary: 'List the applications a person administers',
-    description: 'With their role in each. Empty for a person the instance does not know.',
+    description:
+      'With their role in each, and whether they are its only owner (`soleOwner`). Empty for a person the instance does not know.',
   })
   @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: PRINCIPAL_APPLICATIONS_RESPONSE_OPENAPI })
@@ -197,6 +209,62 @@ export class OperatorController {
     try {
       audit.details({ adminId: await this.removePrincipal.execute({ applicationId, externalId }) });
     } catch (error) {
+      throw toAdminsHttpError(error);
+    }
+  }
+
+  @Patch('principals/:externalId')
+  @ApiOperation({
+    summary: "Change the display copy of a person's email and name",
+    description:
+      'Once for every application the person administers: they are one person, whatever the application. At least one of `email` and `name`; what is left out is unchanged. The email stays a display copy: it identifies nobody and may be the email of another admin. An admin who signs in with a password is nobody the operator manages, and is never reached.',
+  })
+  @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
+  @ApiBody({ schema: UPDATE_PRINCIPAL_OPENAPI })
+  @ApiResponse({ status: 200, schema: PRINCIPAL_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404)
+  async update(
+    @Param('externalId', new ZodValidationPipe(externalIdSchema)) externalId: string,
+    @Body(new ZodValidationPipe(updatePrincipalSchema)) body: UpdatePrincipalBody,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<PrincipalResponse> {
+    audit.event(OPERATOR_AUDIT_EVENTS.principalUpdated);
+    // Which fields, never their value.
+    audit.details({
+      externalId,
+      fields: (['email', 'name'] as const).filter((field) => body[field] !== undefined),
+    });
+    try {
+      const { adminId, email, name } = await this.updatePrincipal.execute({ externalId, ...body });
+      audit.details({ adminId });
+      return { externalId, email, name };
+    } catch (error) {
+      throw toAdminsHttpError(error);
+    }
+  }
+
+  @Delete('principals/:externalId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Remove a person from every application',
+    description:
+      'The person, their membership of every application, their console sessions and their one-time sign-in tokens are removed together or not at all, and a person who administers no application any more is removed too. Refused with `409 PRINCIPAL_SOLE_OWNER` while they are the only owner of an application: `details.applications` lists every such application (`id`, `slug`, `name`), the ones `soleOwner` marks in the listing, and nothing is removed. Give each of them another owner or delete it, then ask again.',
+  })
+  @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Removed, with their sessions and sign-in tokens.' })
+  @ApiErrorResponses(400, 401, 404, 409)
+  async deleteWhole(
+    @Param('externalId', new ZodValidationPipe(externalIdSchema)) externalId: string,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<void> {
+    audit.event(OPERATOR_AUDIT_EVENTS.principalDeleted);
+    audit.details({ externalId });
+    try {
+      audit.details(toPrincipalDeletionAudit(await this.deletePrincipal.execute(externalId)));
+    } catch (error) {
+      if (error instanceof PrincipalSoleOwnerError) {
+        audit.details({ soleOwnerOf: error.applications.map(({ id }) => id) });
+      }
       throw toAdminsHttpError(error);
     }
   }

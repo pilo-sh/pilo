@@ -10,15 +10,18 @@ import {
 import type {
   ApplicationIdentity,
   ApplicationRemoval,
+  KnownPrincipal,
   LockedPrincipalRoster,
+  PrincipalApplication,
   PrincipalApplications,
+  PrincipalRemoval,
   PrincipalRoster,
 } from '../application/admins.types.js';
 import { PRINCIPAL_DEFAULT_ROLE } from '../domain/admins.constants.js';
 import type { AdminRole } from '../domain/admins.types.js';
 import { ApplicationDeletionBlockedError } from '../domain/errors.js';
 import { ADMIN_ROSTER_LOCK, CURRENT_ADMIN_SETTING } from './admins.constants.js';
-import { adminMemberships, admins } from './admins.schema.js';
+import { adminMemberships, admins, adminSessions, adminSignInTokens } from './admins.schema.js';
 import type { ApplicationDataPurger, ApplicationRoleSeeder } from './admins.types.js';
 
 // The operator's changes (ADR-022 § 5), each in one transaction under the advisory lock the
@@ -49,23 +52,57 @@ export class PostgresPrincipalRoster implements PrincipalRoster {
       if (!person) {
         return null;
       }
-      // Their memberships in every application (admin_memberships_own), nobody else's.
-      await tx.execute(sql`select set_config(${CURRENT_ADMIN_SETTING}, ${person.id}, true)`);
-      const rows = await tx
-        .select({
-          id: applications.id,
-          slug: applications.slug,
-          name: applications.name,
-          role: adminMemberships.role,
-          createdAt: applications.createdAt,
-        })
-        .from(adminMemberships)
-        .innerJoin(applications, eq(applications.id, adminMemberships.applicationId))
-        .where(eq(adminMemberships.adminId, person.id))
-        .orderBy(asc(applications.name), asc(applications.id));
-      return { adminId: person.id, applications: rows };
+      return { adminId: person.id, applications: await applicationsOf(tx, person.id) };
     });
   }
+}
+
+// The following statements of the transaction run for this application.
+function actInApplication(tx: DatabaseTransaction, applicationId: string) {
+  return tx.execute(
+    sql`select set_config(${TENANT_SETTINGS.applicationId}, ${applicationId}, true)`,
+  );
+}
+
+async function countOwners(tx: DatabaseTransaction, applicationId: string): Promise<number> {
+  await actInApplication(tx, applicationId);
+  const [row] = await tx
+    .select({ owners: count() })
+    .from(adminMemberships)
+    .where(
+      and(eq(adminMemberships.applicationId, applicationId), eq(adminMemberships.role, 'owner')),
+    );
+  return row?.owners ?? 0;
+}
+
+// The applications a person administers, by name, each with its owners' count: the one read that
+// says whose only owner they are, for the listing and for their removal alike (#411).
+async function applicationsOf(
+  tx: DatabaseTransaction,
+  adminId: string,
+): Promise<PrincipalApplication[]> {
+  // Their memberships in every application (admin_memberships_own), nobody else's.
+  await tx.execute(sql`select set_config(${CURRENT_ADMIN_SETTING}, ${adminId}, true)`);
+  const rows = await tx
+    .select({
+      id: applications.id,
+      slug: applications.slug,
+      name: applications.name,
+      role: adminMemberships.role,
+      createdAt: applications.createdAt,
+    })
+    .from(adminMemberships)
+    .innerJoin(applications, eq(applications.id, adminMemberships.applicationId))
+    .where(eq(adminMemberships.adminId, adminId))
+    .orderBy(asc(applications.name), asc(applications.id));
+  const listed: PrincipalApplication[] = [];
+  for (const row of rows) {
+    // The owners of an application are read as that application, one after the other on the
+    // transaction's single connection.
+    // oxlint-disable-next-line no-await-in-loop
+    listed.push({ ...row, owners: await countOwners(tx, row.id) });
+  }
+  return listed;
 }
 
 function membershipOf(applicationId: string, adminId: string) {
@@ -80,9 +117,7 @@ function lockedRoster(
   roles: ApplicationRoleSeeder,
   data: ApplicationDataPurger,
 ): LockedPrincipalRoster {
-  // The following statements of the transaction run for this application.
-  const actIn = (applicationId: string) =>
-    tx.execute(sql`select set_config(${TENANT_SETTINGS.applicationId}, ${applicationId}, true)`);
+  const actIn = (applicationId: string) => actInApplication(tx, applicationId);
 
   // Their memberships in every application (admin_memberships_own).
   const membershipsOf = async (adminId: string): Promise<number> => {
@@ -125,6 +160,14 @@ function lockedRoster(
       return row?.id ?? null;
     },
 
+    async findPrincipal(externalId): Promise<KnownPrincipal | null> {
+      const [row] = await tx
+        .select({ id: admins.id, email: admins.email, name: admins.name })
+        .from(admins)
+        .where(eq(admins.externalId, externalId));
+      return row ?? null;
+    },
+
     async addPrincipal(id, profile, now): Promise<void> {
       await tx.insert(admins).values({
         id,
@@ -153,18 +196,8 @@ function lockedRoster(
       return row?.role ?? null;
     },
 
-    async countOwners(applicationId): Promise<number> {
-      await actIn(applicationId);
-      const [row] = await tx
-        .select({ owners: count() })
-        .from(adminMemberships)
-        .where(
-          and(
-            eq(adminMemberships.applicationId, applicationId),
-            eq(adminMemberships.role, 'owner'),
-          ),
-        );
-      return row?.owners ?? 0;
+    countOwners(applicationId): Promise<number> {
+      return countOwners(tx, applicationId);
     },
 
     async setRole(applicationId, adminId, role, now): Promise<void> {
@@ -188,6 +221,37 @@ function lockedRoster(
       if ((await membershipsOf(adminId)) === 0) {
         await tx.delete(admins).where(eq(admins.id, adminId));
       }
+    },
+
+    applicationsOf(adminId): Promise<PrincipalApplication[]> {
+      return applicationsOf(tx, adminId);
+    },
+
+    async deletePrincipal(adminId): Promise<PrincipalRemoval> {
+      const sessions = await tx
+        .delete(adminSessions)
+        .where(eq(adminSessions.adminId, adminId))
+        .returning({ id: adminSessions.id });
+      const signInTokens = await tx
+        .delete(adminSignInTokens)
+        .where(eq(adminSignInTokens.adminId, adminId))
+        .returning({ tokenHash: adminSignInTokens.tokenHash });
+      const administered = await applicationsOf(tx, adminId);
+      for (const { id } of administered) {
+        // Each membership is deleted as its application, one after the other on the transaction's
+        // single connection.
+        // oxlint-disable-next-line no-await-in-loop
+        await actIn(id);
+        // oxlint-disable-next-line no-await-in-loop
+        await tx.delete(adminMemberships).where(membershipOf(id, adminId));
+      }
+      // Somebody the operator manages only: an admin who signs in with a password stays.
+      await tx.delete(admins).where(and(eq(admins.id, adminId), isNotNull(admins.externalId)));
+      return {
+        applications: administered.length,
+        sessions: sessions.length,
+        signInTokens: signInTokens.length,
+      };
     },
 
     async findApplication(applicationId): Promise<ApplicationIdentity | null> {

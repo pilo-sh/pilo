@@ -3,8 +3,9 @@ import type {
   AdminApplication,
   AuthenticatedAdmin,
   DeletedApplication,
+  DeletedPrincipal,
+  ListedPrincipalApplication,
   OpenedAdminSession,
-  PrincipalApplication,
 } from '../../application/admins.types.js';
 import type { Admin } from '../../domain/admin.js';
 import {
@@ -23,6 +24,7 @@ import {
   ApplicationSlugReservedError,
   ApplicationSlugTakenError,
   PrincipalNotFoundError,
+  PrincipalSoleOwnerError,
 } from '../../domain/errors.js';
 import { ADMIN_ERROR_CODES } from './admins.constants.js';
 import type {
@@ -88,14 +90,15 @@ export function toAdminResponse(admin: Admin): AdminResponse {
 
 // A person's applications, as the operator lists them (ADR-022 § 5).
 export function toPrincipalApplicationsResponse(
-  applications: PrincipalApplication[],
+  applications: ListedPrincipalApplication[],
 ): PrincipalApplicationsResponse {
   return {
-    items: applications.map(({ id, slug, name, role, createdAt }) => ({
+    items: applications.map(({ id, slug, name, role, soleOwner, createdAt }) => ({
       id,
       slug,
       name,
       role,
+      soleOwner,
       createdAt: createdAt.toISOString(),
     })),
   };
@@ -114,6 +117,16 @@ export function toApplicationDeletionAudit(deleted: DeletedApplication): AuditTr
   };
 }
 
+// What the security audit log keeps of a removed person: how much went with them.
+export function toPrincipalDeletionAudit(deleted: DeletedPrincipal): AuditTrailDetails {
+  return {
+    adminId: deleted.adminId,
+    applicationsRemoved: deleted.applications,
+    sessionsRemoved: deleted.sessions,
+    signInTokensRemoved: deleted.signInTokens,
+  };
+}
+
 export function toAdminsHttpError(error: unknown): unknown {
   if (error instanceof ApplicationNotFoundError) {
     return new HttpError(404, ADMIN_ERROR_CODES.applicationNotFound, error.message);
@@ -123,6 +136,14 @@ export function toAdminsHttpError(error: unknown): unknown {
   }
   if (error instanceof ApplicationSlugTakenError) {
     return new HttpError(409, ADMIN_ERROR_CODES.applicationSlugTaken, error.message);
+  }
+  // Before the rule it specializes (ApplicationLastOwnerError).
+  if (error instanceof PrincipalSoleOwnerError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.principalSoleOwner, error.message, {
+      details: {
+        applications: error.applications.map(({ id, slug, name }) => ({ id, slug, name })),
+      },
+    });
   }
   if (error instanceof ApplicationLastOwnerError) {
     return new HttpError(409, ADMIN_ERROR_CODES.applicationLastOwner, error.message);
