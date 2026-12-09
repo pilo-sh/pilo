@@ -45,8 +45,22 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
+import { operationsOf } from './openapi-runtime.js';
+import { createOpenApiDocument } from './openapi.js';
 import { CatalogBillingPrices } from './bridges/catalog-billing-prices.js';
 import { WebhooksDomainEvents } from './bridges/webhooks-domain-events.js';
+
+// What any route answers before it is reached (an unsupported media type, a body too large…):
+// documented once for the whole API (docs/API.md → Errors), not on each operation.
+const TRANSPORT_ERROR_CODES = new Set([
+  'UNSUPPORTED_MEDIA_TYPE',
+  'PAYLOAD_TOO_LARGE',
+  'METHOD_NOT_ALLOWED',
+]);
+interface IncomingAnswer {
+  request: { method: string; route?: { path: string } };
+  response: { statusCode: number; json: (body: unknown) => unknown };
+}
 
 const ADMIN_SECRET = 'integration-test-admin-secret-0123456789';
 // The tests' main key holds every runtime scope; the negative suite narrows it.
@@ -449,7 +463,7 @@ describe('Pilo API', () => {
         ...overrides,
       });
   const oauthStart = (provider: string, locale = 'fr') =>
-    http().post(`/v1/auth/oauth/${provider}/start`).set(runtime()).send({ locale });
+    http().post(`/v1/auth/oauth/${provider}/start`).set(visitor()).send({ locale });
   const oauthCallback = (provider: string, body: object) =>
     http().post(`/v1/auth/oauth/${provider}/callback`).set(visitor()).send(body);
   const requestReset = (email = 'ada@example.com') =>
@@ -771,8 +785,31 @@ describe('Pilo API', () => {
     };
   };
 
+  // Every refusal a runtime route answers during this suite, by route: checked against the
+  // contract once the suite is over (#395).
+  const refusals = new Map<string, Set<string>>();
+
   beforeAll(async () => {
     app = await createApp(configFor(testDatabaseUrl()), loadAdminTrustPolicy());
+    app.use(
+      (
+        incoming: IncomingAnswer['request'],
+        outgoing: IncomingAnswer['response'],
+        next: () => void,
+      ) => {
+        const send = outgoing.json.bind(outgoing);
+        outgoing.json = (body: unknown) => {
+          const code = (body as { code?: unknown } | null)?.code;
+          const route = incoming.route?.path;
+          if (outgoing.statusCode >= 400 && typeof code === 'string' && route !== undefined) {
+            const key = `${incoming.method} ${route.replaceAll(/:(\w+)/g, '{$1}')} ${outgoing.statusCode}`;
+            refusals.set(key, (refusals.get(key) ?? new Set()).add(code));
+          }
+          return send(body);
+        };
+        next();
+      },
+    );
     await app.init();
   });
 
@@ -2010,7 +2047,7 @@ describe('Pilo API', () => {
 
       const resent = await http()
         .post('/v1/auth/sign-up/code')
-        .set(runtime())
+        .set(visitor())
         .send({ email: 'ada@example.com' })
         .expect(429);
       expect(resent.body.details.retryAfter).toBeGreaterThan(0);
@@ -2579,7 +2616,7 @@ describe('Pilo API', () => {
 
           // A new code works; once its three attempts are spent it is dead, lock or not.
           await allowNextEmailChangeCode();
-          await http().post('/v1/me/email-change/code').set(asPerson(session.token)).expect(202);
+          await http().post('/v1/me/email-change/code').set(person(session.token)).expect(202);
           const fresh = await emailChangeCode(newEmail);
           expect(fresh).not.toBe(code);
           await verifyEmailChange(session.token, '000000').expect(400);
@@ -2593,7 +2630,7 @@ describe('Pilo API', () => {
 
         it('sends a new code at most once a minute; the previous one no longer works', async () => {
           const { session } = await signUpAndVerify();
-          const resend = () => http().post('/v1/me/email-change/code').set(asPerson(session.token));
+          const resend = () => http().post('/v1/me/email-change/code').set(person(session.token));
           const nothing = await resend().expect(409);
           expect(nothing.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
 
@@ -2691,10 +2728,7 @@ describe('Pilo API', () => {
           // Bob holds no pending change: Ada's code, resend and cancellation are out of his reach.
           const stolen = await verifyEmailChange(bob.session.token, code).expect(409);
           expect(stolen.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
-          await http()
-            .post('/v1/me/email-change/code')
-            .set(asPerson(bob.session.token))
-            .expect(409);
+          await http().post('/v1/me/email-change/code').set(person(bob.session.token)).expect(409);
           await http().delete('/v1/me/email-change').set(asPerson(bob.session.token)).expect(204);
           expect(await me(bob.session.token)).toMatchObject({
             email: 'bob@example.com',
@@ -3370,8 +3404,8 @@ describe('Pilo API', () => {
         expect(missing.body.code).toBe('OAUTH_PROVIDER_NOT_CONFIGURED');
         await configureOAuthProvider('github', { enabled: false }).expect(200);
         await oauthStart('github').expect(422);
-        await http().post('/v1/auth/oauth/facebook/start').set(runtime()).send({}).expect(422);
-        await http().post('/v1/auth/oauth/Not_A_Slug/start').set(runtime()).send({}).expect(400);
+        await http().post('/v1/auth/oauth/facebook/start').set(visitor()).send({}).expect(422);
+        await http().post('/v1/auth/oauth/Not_A_Slug/start').set(visitor()).send({}).expect(400);
       });
     });
 
@@ -5303,6 +5337,26 @@ describe('Pilo API', () => {
       // Retrying is safe; a different content under the same id is refused.
       const replay = await reportUsage(x.organizationId, event).expect(200);
       expect(replay.body.id).toBe(recorded.body.id);
+      // The key also travels in the Idempotency-Key header (#395): alone, or equal to the body's.
+      const { id: eventId, ...withoutId } = event;
+      const keyed = (key: string | undefined, body: object) =>
+        http()
+          .post('/v1/usage-events')
+          .set(key === undefined ? runtime() : { ...runtime(), 'idempotency-key': key })
+          .send({ organizationId: x.organizationId, ...body });
+      expect((await keyed(eventId, withoutId).expect(200)).body.id).toBe(recorded.body.id);
+      expect((await keyed(eventId, event).expect(200)).body.id).toBe(recorded.body.id);
+      const differing = await keyed('run-other', event).expect(400);
+      expect(differing.body).toMatchObject({
+        code: 'INVALID_REQUEST',
+        details: { fields: [{ path: 'id' }] },
+      });
+      const keyless = await keyed(undefined, withoutId).expect(400);
+      expect(keyless.body).toMatchObject({
+        code: 'INVALID_REQUEST',
+        details: { fields: [{ path: 'id' }] },
+      });
+      await keyed('x'.repeat(201), withoutId).expect(400);
       const conflict = await reportUsage(x.organizationId, {
         ...event,
         items: [event.items[0]],
@@ -5427,6 +5481,18 @@ describe('Pilo API', () => {
         reference: 'build 1',
       }).expect(200);
       expect(replay.body.id).toBe(created.body.id);
+      // The key also travels in the Idempotency-Key header (#395): alone, or equal to the body's.
+      const keyed = (key: string, body: object) =>
+        reserve(body).set({ ...runtime(), 'idempotency-key': key });
+      const byHeader = await keyed('op_1', { amount: 60, reference: 'build 1' }).expect(200);
+      expect(byHeader.body).toMatchObject({ id: created.body.id, idempotencyKey: 'op_1' });
+      await keyed('op_1', { amount: 60, idempotencyKey: 'op_1', reference: 'build 1' }).expect(200);
+      const differing = await keyed('op_9', { amount: 60, idempotencyKey: 'op_1' }).expect(400);
+      expect(differing.body).toMatchObject({
+        code: 'INVALID_REQUEST',
+        details: { fields: [{ path: 'idempotencyKey' }] },
+      });
+      expect((await reserve({ amount: 60 }).expect(400)).body.code).toBe('INVALID_REQUEST');
       const conflict = await reserve({ amount: 61, idempotencyKey: 'op_1' }).expect(409);
       expect(conflict.body.code).toBe('RESERVATION_CONFLICT');
       const short = await reserve({ amount: 50, idempotencyKey: 'op_2' }).expect(402);
@@ -8475,6 +8541,230 @@ describe('Pilo API', () => {
       }
       await eventually(personHits, (hits) => hits === 25);
       expect(await exceeded()).toEqual([]);
+    });
+  });
+  // What #395 changed for every caller of the runtime API.
+  describe('runtime contract (#395)', () => {
+    it('pages a list: a hundred items by default, a cursor to the rest, in a stable order', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.40');
+      const created: string[] = [];
+      for (const name of ['One', 'Two', 'Three']) {
+        const { body } = await http()
+          .post('/v1/organizations')
+          .set(ada.as())
+          .send({ name })
+          .expect(201);
+        created.push(body.id as string);
+      }
+      const list = (query: Record<string, string> = {}) =>
+        http().get('/v1/organizations').query(query).set(ada.as());
+
+      // A caller that asks nothing gets everything while it fits in a page, and no cursor.
+      const whole = await list().expect(200);
+      expect(whole.body.items.map((item: { id: string }) => item.id)).toEqual(created);
+      expect(whole.body.pageInfo).toEqual({ nextCursor: null });
+
+      const first = await list({ limit: '2' }).expect(200);
+      expect(first.body.items.map((item: { id: string }) => item.id)).toEqual(created.slice(0, 2));
+      expect(first.body.pageInfo.nextCursor).toEqual(expect.any(String));
+      const second = await list({ limit: '2', cursor: first.body.pageInfo.nextCursor }).expect(200);
+      expect(second.body.items.map((item: { id: string }) => item.id)).toEqual(created.slice(2));
+      expect(second.body.pageInfo).toEqual({ nextCursor: null });
+      // The same cursor reads the same page again.
+      const again = await list({ limit: '2', cursor: first.body.pageInfo.nextCursor }).expect(200);
+      expect(again.body).toEqual(second.body);
+
+      const refusedQueries: Record<string, string>[] = [
+        { limit: '0' },
+        { limit: '101' },
+        { limit: 'many' },
+        { cursor: 'nope' },
+      ];
+      for (const query of refusedQueries) {
+        const refused = await list(query).expect(400);
+        expect(refused.body.code).toBe('INVALID_REQUEST');
+      }
+      expect((await list({ limit: '100' }).expect(200)).body.items).toHaveLength(3);
+      // A query parameter these lists never read is still ignored.
+      await list({ unknown: 'value' }).expect(200);
+    });
+
+    it('never pages into what another person may not see', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.41');
+      const bob = await signUpAs('Bob', '203.0.113.42');
+      for (const name of ['A1', 'A2', 'A3']) {
+        await http().post('/v1/organizations').set(ada.as()).send({ name }).expect(201);
+      }
+      const bobs = await http()
+        .post('/v1/organizations')
+        .set(bob.as())
+        .send({ name: 'B1' })
+        .expect(201);
+      const adaFirst = await http()
+        .get('/v1/organizations')
+        .query({ limit: '1' })
+        .set(ada.as())
+        .expect(200);
+      // Ada's cursor in Bob's hands reads Bob's list only.
+      const crossed = await http()
+        .get('/v1/organizations')
+        .query({ cursor: adaFirst.body.pageInfo.nextCursor })
+        .set(bob.as())
+        .expect(200);
+      expect(crossed.body.items.every((item: { id: string }) => item.id === bobs.body.id)).toBe(
+        true,
+      );
+      // A member's list of another organization stays not found, cursor or not.
+      const adaOrganization = adaFirst.body.items[0].id as string;
+      for (const path of ['members', 'roles', 'invitations']) {
+        await http()
+          .get(`/v1/organizations/${adaOrganization}/${path}`)
+          .query({ limit: '1' })
+          .set(bob.as())
+          .expect(404);
+      }
+      // The lists of an organization are paged alike.
+      const roles = await http()
+        .get(`/v1/organizations/${adaOrganization}/roles`)
+        .query({ limit: '1' })
+        .set(ada.as())
+        .expect(200);
+      expect(roles.body.items).toHaveLength(1);
+      expect(roles.body.pageInfo.nextCursor).toEqual(expect.any(String));
+      const members = await http()
+        .get(`/v1/directory/organizations/${adaOrganization}/members`)
+        .set(runtime())
+        .expect(200);
+      expect(members.body.pageInfo).toEqual({ nextCursor: null });
+      const memberships = await http()
+        .get(`/v1/directory/accounts/${ada.accountId}/organizations`)
+        .query({ limit: '2' })
+        .set(runtime())
+        .expect(200);
+      expect(memberships.body.items).toHaveLength(2);
+      const rest = await http()
+        .get(`/v1/directory/accounts/${ada.accountId}/organizations`)
+        .query({ limit: '2', cursor: memberships.body.pageInfo.nextCursor })
+        .set(runtime())
+        .expect(200);
+      expect(rest.body.items).toHaveLength(1);
+      expect(rest.body.pageInfo).toEqual({ nextCursor: null });
+    });
+
+    it('requires the visitor address on every rate-limited route of sign-in and of the account', async () => {
+      const { session } = (
+        await (async () => {
+          await http()
+            .post('/v1/auth/sign-up')
+            .set(visitor())
+            .send({
+              email: 'ada@example.com',
+              password: 'correct-horse-battery',
+              firstName: 'Ada',
+              locale: 'fr',
+            })
+            .expect(202);
+          return verifyAdaCode(await latestCode('ada@example.com')).expect(200);
+        })()
+      ).body as { session: { token: string } };
+      await configureOAuthProvider('github').expect(200);
+
+      const calls = [
+        () => http().post('/v1/auth/sign-up/code').send({ email: 'ada@example.com' }),
+        () => http().post('/v1/auth/oauth/github/start').send({ locale: 'fr' }),
+        () => http().post('/v1/me/email-change/code'),
+      ];
+      for (const call of calls) {
+        const missing = await call().set(asPerson(session.token)).expect(400);
+        expect(missing.body.code).toBe('CLIENT_IP_REQUIRED');
+        const malformed = await call()
+          .set({ ...asPerson(session.token), 'x-client-ip': 'not-an-address' })
+          .expect(400);
+        expect(malformed.body.code).toBe('CLIENT_IP_REQUIRED');
+      }
+      // The address is trusted only with a valid API key.
+      await http()
+        .post('/v1/auth/oauth/github/start')
+        .set({ 'x-client-ip': '203.0.113.7' })
+        .send({ locale: 'fr' })
+        .expect(401);
+      // With it they answer as before.
+      await http()
+        .post('/v1/auth/oauth/github/start')
+        .set(visitor())
+        .send({ locale: 'fr' })
+        .expect(200);
+      const resent = await http()
+        .post('/v1/me/email-change/code')
+        .set(person(session.token))
+        .expect(409);
+      expect(resent.body.code).toBe('EMAIL_CHANGE_NOT_PENDING');
+
+      // Each is counted per visitor address, on top of its own limit.
+      await spend('identity.oauth-start.ip', 30);
+      const limited = await http()
+        .post('/v1/auth/oauth/github/start')
+        .set(visitor())
+        .send({ locale: 'fr' })
+        .expect(429);
+      expect(limited.body.code).toBe('RATE_LIMITED');
+      await http()
+        .post('/v1/auth/oauth/github/start')
+        .set(visitor('203.0.113.99'))
+        .send({ locale: 'fr' })
+        .expect(200);
+    });
+
+    it('answers the request id on success as on error, the caller’s when it sent one', async () => {
+      const generated = await http().get('/v1/auth/oauth/providers').set(runtime()).expect(200);
+      expect(generated.headers['x-request-id']).toMatch(/^req_/);
+      const kept = await http()
+        .get('/v1/auth/oauth/providers')
+        .set({ ...runtime(), 'x-request-id': 'my-trace.42' })
+        .expect(200);
+      expect(kept.headers['x-request-id']).toBe('my-trace.42');
+      const refused = await http()
+        .get('/v1/me')
+        .set({ ...runtime(), 'x-request-id': 'my-trace.43' })
+        .expect(401);
+      expect(refused.headers['x-request-id']).toBe('my-trace.43');
+      expect(refused.body.requestId).toBe('my-trace.43');
+    });
+  });
+
+  // Runs last: every code a runtime route answered in this suite is one its contract declares
+  // for that status (apps/api openapi-runtime, #395).
+  describe('declared error codes', () => {
+    it('declares every code the runtime routes answered in this suite', () => {
+      const declared = new Map<string, string[]>();
+      for (const { id, operation, runtime: isRuntime } of operationsOf(
+        createOpenApiDocument(app),
+      )) {
+        if (!isRuntime) {
+          continue;
+        }
+        for (const [status, response] of Object.entries(operation.responses)) {
+          const [, narrowed] = (response.content?.['application/json']?.schema?.['allOf'] ??
+            []) as { properties?: { code?: { enum?: string[] } } }[];
+          declared.set(`${id} ${status}`, narrowed?.properties?.code?.enum ?? []);
+        }
+      }
+      const runtimeRoutes = new Set(
+        [...declared.keys()].map((key) => key.split(' ').slice(0, 2).join(' ')),
+      );
+      const undeclared = [...refusals].flatMap(([key, codes]) => {
+        const [method, route, status] = key.split(' ');
+        // Admin, operator and public routes keep their contract; a 5xx is never a declared answer.
+        if (!runtimeRoutes.has(`${method} ${route}`) || Number(status) >= 500) {
+          return [];
+        }
+        return [...codes]
+          .filter((code) => !TRANSPORT_ERROR_CODES.has(code))
+          .filter((code) => !(declared.get(key) ?? []).includes(code))
+          .map((code) => `${key} ${code}`);
+      });
+      expect(refusals.size).toBeGreaterThan(50);
+      expect(undeclared.toSorted()).toEqual([]);
     });
   });
 });

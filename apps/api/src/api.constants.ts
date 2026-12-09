@@ -114,6 +114,16 @@ export const CONSOLE_CONTENT_SECURITY_POLICY_HEADER = 'Content-Security-Policy';
 export const CONSOLE_CONNECT_SOURCES = "connect-src 'self'";
 export const OPENAPI_JSON_ROUTE = 'openapi.json';
 export const OPENAPI_VERSION = '3.1.0';
+export const JSON_CONTENT_TYPE = 'application/json';
+export const OPENAPI_METHODS = [
+  'get',
+  'put',
+  'post',
+  'delete',
+  'patch',
+  'head',
+  'options',
+] as const;
 export const API_VERSION = '0.1.0';
 
 // Environment used to build the OpenAPI document without a real database or secret: the pool

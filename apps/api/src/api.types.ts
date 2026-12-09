@@ -56,3 +56,30 @@ export interface ConsoleFile {
   file: string;
   cacheControl: string;
 }
+
+// The OpenAPI document as the contract's finishing steps read it (apps/api openapi-runtime).
+export type JsonSchema = Record<string, unknown>;
+
+export interface ContractResponse {
+  description?: string;
+  headers?: Record<string, unknown>;
+  content?: Record<string, { schema?: JsonSchema }>;
+}
+
+export interface ContractParameter {
+  name: string;
+  in: string;
+  required?: boolean;
+  description?: string;
+  schema?: JsonSchema;
+}
+
+export interface ContractOperation {
+  operationId?: string;
+  tags?: string[];
+  parameters?: ContractParameter[];
+  requestBody?: { required?: boolean; content?: Record<string, { schema?: JsonSchema }> };
+  responses: Record<string, ContractResponse>;
+  security?: Record<string, string[]>[];
+  [extension: `x-${string}`]: unknown;
+}

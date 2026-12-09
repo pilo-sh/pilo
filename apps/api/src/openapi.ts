@@ -8,6 +8,7 @@ import {
   OPERATOR_SECURITY_SCHEME,
 } from '@pilo/http';
 import { API_VERSION, OPENAPI_TAG_GROUPS, OPENAPI_VERSION } from './api.constants.js';
+import { finishRuntimeContract } from './openapi-runtime.js';
 
 function parameterKey(parameter: unknown): string {
   const { in: location, name } = parameter as { in?: string; name?: string };
@@ -76,10 +77,12 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     )
     .build();
   const document = sortParameters(
-    SwaggerModule.createDocument(app, config, {
-      // Sections come from the declared tags only (admin ones from each route's scope).
-      autoTagControllers: false,
-    }),
+    finishRuntimeContract(
+      SwaggerModule.createDocument(app, config, {
+        // Sections come from the declared tags only (admin ones from each route's scope).
+        autoTagControllers: false,
+      }),
+    ),
   );
   // Sections in a fixed order, grouped by audience (#92).
   document.tags = OPENAPI_TAG_GROUPS.flatMap((group) =>
