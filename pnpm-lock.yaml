@@ -121,6 +121,9 @@ importers:
       '@pilo/organizations':
         specifier: workspace:*
         version: link:../../libs/domains/organizations
+      '@pilo/outbound':
+        specifier: workspace:^
+        version: link:../../libs/shared/outbound
       '@pilo/projects':
         specifier: workspace:*
         version: link:../../libs/domains/projects
@@ -291,6 +294,9 @@ importers:
       '@pilo/organizations':
         specifier: workspace:*
         version: link:../../libs/domains/organizations
+      '@pilo/outbound':
+        specifier: workspace:^
+        version: link:../../libs/shared/outbound
       '@pilo/redaction':
         specifier: workspace:^
         version: link:../../libs/shared/redaction
@@ -677,6 +683,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/outbound':
+        specifier: workspace:^
+        version: link:../../shared/outbound
       '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
@@ -738,6 +747,9 @@ importers:
       '@pilo/jobs':
         specifier: workspace:^
         version: link:../../shared/jobs
+      '@pilo/outbound':
+        specifier: workspace:^
+        version: link:../../shared/outbound
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -943,6 +955,9 @@ importers:
       '@pilo/jobs':
         specifier: workspace:^
         version: link:../../shared/jobs
+      '@pilo/outbound':
+        specifier: workspace:^
+        version: link:../../shared/outbound
       '@pilo/redaction':
         specifier: workspace:^
         version: link:../../shared/redaction
@@ -1140,6 +1155,18 @@ importers:
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+
+  libs/shared/outbound:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.3.2
+        version: 12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
 
   libs/shared/rate-limit:
     dependencies:

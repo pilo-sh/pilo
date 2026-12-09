@@ -45,6 +45,7 @@ export default {
         'ids',
         'jobs',
         'logging',
+        'outbound',
         'rate-limit',
         'redaction',
         'testing',

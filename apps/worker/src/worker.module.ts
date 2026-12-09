@@ -4,6 +4,7 @@ import { DatabaseModule } from '@pilo/database';
 import { EncryptionModule } from '@pilo/encryption';
 import { JobsModule } from '@pilo/jobs';
 import { NotificationsWorkerModule } from '@pilo/notifications';
+import { OutboundModule, outboundPolicyFor } from '@pilo/outbound';
 import { BillingWorkerModule } from '@pilo/billing';
 import { CatalogWorkerModule } from '@pilo/catalog';
 import { WebhooksWorkerModule } from '@pilo/webhooks';
@@ -26,6 +27,9 @@ export class WorkerModule {
       imports: [
         DatabaseModule.forRoot(config.database),
         EncryptionModule.forRoot(config.encryptionKey),
+        // The worker is where most outbound connections are made: same policy as the API
+        // (docs/SECURITY.md → Outbound connections).
+        OutboundModule.forRoot(outboundPolicyFor(config.instanceMode)),
         JobsModule.forRoot({ ...config.jobs, role: 'worker' }),
         NotificationsWorkerModule,
         CatalogWorkerModule,

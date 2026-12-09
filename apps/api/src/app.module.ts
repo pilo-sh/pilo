@@ -15,6 +15,7 @@ import { IdentityModule } from '@pilo/identity';
 import { JobsModule } from '@pilo/jobs';
 import { NotificationsModule } from '@pilo/notifications';
 import { OrganizationsModule } from '@pilo/organizations';
+import { OutboundModule, outboundPolicyFor } from '@pilo/outbound';
 import { ProjectsModule } from '@pilo/projects';
 import { UsageModule } from '@pilo/usage';
 import { BillingModule } from '@pilo/billing';
@@ -45,6 +46,9 @@ export class AppModule {
       imports: [
         DatabaseModule.forRoot(config.database),
         EncryptionModule.forRoot(config.encryptionKey),
+        // What the destinations set by an application may reach: public addresses only when
+        // the instance is operated (docs/SECURITY.md → Outbound connections).
+        OutboundModule.forRoot(outboundPolicyFor(config.instanceMode)),
         // The API only enqueues: jobs are consumed by apps/worker.
         JobsModule.forRoot({ ...config.jobs, role: 'producer' }),
         RateLimitModule,
