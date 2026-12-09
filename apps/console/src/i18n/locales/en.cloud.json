@@ -1,0 +1,98 @@
+{
+  "nav": {
+    "groups": {
+      "instance": "Application"
+    }
+  },
+  "overview": {
+    "lead": "This application at a glance, as its API reports it.",
+    "loading": "Reading this application…"
+  },
+  "ready": {
+    "title": "Get your application ready",
+    "steps": {
+      "apiKey": {
+        "description": "Your app calls the API with it."
+      }
+    }
+  },
+  "errors": {
+    "webhookEndpointsLimit": "This application already has 20 endpoints, the maximum. Delete one before adding another."
+  },
+  "shell": {
+    "applications": {
+      "noneLead": "This account does not administer any application yet. Create one to get started."
+    }
+  },
+  "admins": {
+    "lead": "The people who have access to this application, and their role in it."
+  },
+  "apiKeys": {
+    "lead": "Keys your backend uses to call this application's API. Each key does only what its scopes allow.",
+    "empty": "No API key yet. Create one for your backend to call the API.",
+    "emptyLead": "Create one for your backend to call the API."
+  },
+  "emails": {
+    "test": {
+      "lead": "Checks that the server accepts a message from this application."
+    }
+  },
+  "emailTemplates": {
+    "emptyLead": "The API lists no email this application sends."
+  },
+  "emailTemplate": {
+    "fallback": "Sent in {language} to users whose language it is. Others get their own language, then the application's default (Emails › Sending), then English."
+  },
+  "payments": {
+    "sheet": {
+      "manualHint": "For an address {provider} cannot reach, such as localhost. No endpoint is then created in {provider}."
+    },
+    "providers": {
+      "stripe": {
+        "connectLead": "Paste a restricted Stripe key. The account and the key's permissions are checked, then a webhook endpoint is created in Stripe."
+      },
+      "default": {
+        "connectLead": "Paste your {provider} secret key. It is checked, then a webhook endpoint is registered at {provider}."
+      }
+    },
+    "webhooks": {
+      "emptyLead": "Events your payment provider sends show here, with what was done with them."
+    },
+    "webhookSources": {
+      "CREATED": "Created in {provider} for this application"
+    },
+    "previous": {
+      "lead": "{provider} accounts this application used before. A connection can be retired once no subscription or checkout uses it any more: its webhook endpoint is then deleted and its key forgotten."
+    },
+    "retire": {
+      "whatCreated": "The webhook endpoint in {provider} is deleted and the key of {id} forgotten. Nothing uses this connection any more.",
+      "whatManual": "The key of {id} is forgotten. Nothing uses this connection any more.",
+      "leftLead": "The key had already been revoked in {provider}, so the webhook endpoint could not be deleted. Delete it yourself in {provider} › Developers › Webhooks:"
+    }
+  },
+  "products": {
+    "empty": {
+      "lead": "A new application starts empty. Create a first product, then add its prices. Groups and markets are optional."
+    }
+  },
+  "sales": {
+    "subscriptions": {
+      "lead": "Every subscription of this application, all organizations together."
+    },
+    "purchases": {
+      "lead": "Every one-time purchase of this application, all organizations together."
+    }
+  },
+  "codeSheet": {
+    "codeHint": "3 to 40 letters, digits, - or _. Unique in the application, whatever its case."
+  },
+  "checkoutLinkSheet": {
+    "successUrlHint": "Replaces the application’s address for this link; {checkoutId} is replaced.",
+    "cancelUrlHint": "Replaces the application’s address for this link."
+  },
+  "webhooks": {
+    "sheet": {
+      "urlHintPrivate": "Private addresses are allowed for this application: plain HTTP and localhost are accepted."
+    }
+  }
+}
