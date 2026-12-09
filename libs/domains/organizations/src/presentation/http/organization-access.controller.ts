@@ -1,13 +1,28 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Res,
+  Query,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
+  ApiQueryParams,
+  pageOf,
+  pageQuerySchema,
+  type PageQuery,
 } from '@pilo/http';
 import { CancelAccessRequest } from '../../application/cancel-access-request.js';
 import { DecideAccessRequest } from '../../application/decide-access-request.js';
@@ -20,6 +35,7 @@ import {
   ACCESS_REQUEST_ID_EXAMPLE,
   INVITATION_ID_EXAMPLE,
   ORGANIZATION_ID_EXAMPLE,
+  ORGANIZATIONS_ERROR_CODES,
 } from './organizations.constants.js';
 import { assertOrganizationId, isAccessRequestId, isInvitationId } from './organizations.ids.js';
 import {
@@ -61,7 +77,7 @@ function assertAccessRequestId(id: string): void {
 @ApiTags('Organizations · Access')
 @RuntimeRoute(RUNTIME_AREAS.users)
 @ApiSessionTokenHeader()
-@Controller('organizations/:id')
+@Controller('organizations/:organizationId')
 export class OrganizationAccessController {
   constructor(
     @Inject(InviteMember) private readonly inviteMember: InviteMember,
@@ -76,17 +92,38 @@ export class OrganizationAccessController {
   @Post('invitations')
   @HttpCode(201)
   @ApiOperation({
+    operationId: 'organizations.invite',
     summary: 'Invite an email with a role (members.invite)',
     description:
       'Emails a link built from `invitationUrlTemplate`, valid 7 days. Inviting an email with a pending invitation sends a new link with the new role. Only owners invite as owner.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiBody({ schema: INVITE_MEMBER_OPENAPI })
   @ApiResponse({ status: 201, schema: INVITATION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 409, 422, 429)
+  @ApiErrorCodes({
+    400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [
+      ORGANIZATIONS_ERROR_CODES.accessPending,
+      ORGANIZATIONS_ERROR_CODES.forbidden,
+      ORGANIZATIONS_ERROR_CODES.ownerRequired,
+    ],
+    404: [
+      ORGANIZATIONS_ERROR_CODES.invitationNotFound,
+      ORGANIZATIONS_ERROR_CODES.organizationNotFound,
+      ORGANIZATIONS_ERROR_CODES.roleNotFound,
+    ],
+    409: [
+      ORGANIZATIONS_ERROR_CODES.alreadyMember,
+      ORGANIZATIONS_ERROR_CODES.invitationNotPending,
+      ORGANIZATIONS_ERROR_CODES.conversionRequired,
+    ],
+    422: [ORGANIZATIONS_ERROR_CODES.invitationsNotConfigured],
+    429: [],
+  })
   async invite(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Body(new ZodValidationPipe(inviteMemberSchema)) body: InviteMemberBody,
   ): Promise<InvitationResponse> {
     assertOrganizationId(organizationId);
@@ -101,20 +138,28 @@ export class OrganizationAccessController {
 
   @Get('invitations')
   @ApiOperation({
+    operationId: 'organizations.listInvitations',
     summary: 'Pending invitations (members.invite)',
     description: 'Invitations past their expiry are listed as `expired` until reissued.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: INVITATION_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+  })
   async invitations(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<InvitationListResponse> {
     assertOrganizationId(organizationId);
     try {
       const views = await this.listInvitations.execute({ sessionToken, organizationId });
-      return { items: views.map(toInvitationResponse) };
+      return pageOf(views.map(toInvitationResponse), page, (item) => item.id);
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }
@@ -122,14 +167,25 @@ export class OrganizationAccessController {
 
   @Delete('invitations/:invitationId')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Revoke a pending invitation (members.invite)' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiOperation({
+    operationId: 'organizations.revokeInvitation',
+    summary: 'Revoke a pending invitation (members.invite)',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'invitationId', type: String, example: INVITATION_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Invitation revoked.' })
-  @ApiErrorResponses(401, 403, 404, 409)
+  @ApiErrorCodes({
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [
+      ORGANIZATIONS_ERROR_CODES.invitationNotFound,
+      ORGANIZATIONS_ERROR_CODES.organizationNotFound,
+    ],
+    409: [ORGANIZATIONS_ERROR_CODES.invitationNotPending],
+  })
   async revoke(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('invitationId') invitationId: string,
   ): Promise<void> {
     assertOrganizationId(organizationId);
@@ -145,11 +201,12 @@ export class OrganizationAccessController {
 
   @Post('access-requests')
   @ApiOperation({
+    operationId: 'organizations.requestAccess',
     summary: 'Ask to join an organization',
     description:
       'For a person with access who is not a member. Members holding `members.invite` are emailed a link built from `accessRequestUrlTemplate`. Asking again returns the pending request (200) instead of creating one (201).',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiBody({ schema: REQUEST_ACCESS_OPENAPI })
   @ApiResponse({
     status: 201,
@@ -161,10 +218,18 @@ export class OrganizationAccessController {
     description: 'A request was already pending.',
     schema: ACCESS_REQUEST_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401, 403, 404, 409, 422, 429)
+  @ApiErrorCodes({
+    400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+    409: [ORGANIZATIONS_ERROR_CODES.alreadyMember],
+    422: [ORGANIZATIONS_ERROR_CODES.accessRequestsNotConfigured],
+    429: [],
+  })
   async request(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Body(new ZodValidationPipe(requestAccessSchema)) body: RequestAccessBody,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AccessRequestResponse> {
@@ -179,18 +244,28 @@ export class OrganizationAccessController {
   }
 
   @Get('access-requests')
-  @ApiOperation({ summary: 'Pending access requests (members.invite)' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiOperation({
+    operationId: 'organizations.listAccessRequests',
+    summary: 'Pending access requests (members.invite)',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: ACCESS_REQUEST_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+  })
   async accessRequests(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<AccessRequestListResponse> {
     assertOrganizationId(organizationId);
     try {
       const views = await this.listAccessRequests.execute({ sessionToken, organizationId });
-      return { items: views.map(toAccessRequestResponse) };
+      return pageOf(views.map(toAccessRequestResponse), page, (item) => item.id);
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }
@@ -199,17 +274,32 @@ export class OrganizationAccessController {
   @Post('access-requests/:requestId/accept')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'organizations.acceptAccessRequest',
     summary: 'Accept an access request with a role (members.invite)',
     description: 'The requester becomes a member and is emailed. Only owners give the owner role.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'requestId', type: String, example: ACCESS_REQUEST_ID_EXAMPLE })
   @ApiBody({ schema: ACCEPT_ACCESS_REQUEST_OPENAPI })
   @ApiResponse({ status: 200, schema: ACCESS_REQUEST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 409)
+  @ApiErrorCodes({
+    400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [
+      ORGANIZATIONS_ERROR_CODES.accessPending,
+      ORGANIZATIONS_ERROR_CODES.forbidden,
+      ORGANIZATIONS_ERROR_CODES.ownerRequired,
+    ],
+    404: [
+      ORGANIZATIONS_ERROR_CODES.accessRequestNotFound,
+      ORGANIZATIONS_ERROR_CODES.organizationNotFound,
+      ORGANIZATIONS_ERROR_CODES.roleNotFound,
+    ],
+    409: [ORGANIZATIONS_ERROR_CODES.accessRequestNotPending],
+  })
   async accept(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('requestId') requestId: string,
     @Body(new ZodValidationPipe(acceptAccessRequestSchema)) body: AcceptAccessRequestBody,
   ): Promise<AccessRequestResponse> {
@@ -226,14 +316,25 @@ export class OrganizationAccessController {
 
   @Post('access-requests/:requestId/refuse')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Refuse an access request (members.invite); the requester is emailed' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiOperation({
+    operationId: 'organizations.refuseAccessRequest',
+    summary: 'Refuse an access request (members.invite); the requester is emailed',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'requestId', type: String, example: ACCESS_REQUEST_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: ACCESS_REQUEST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404, 409)
+  @ApiErrorCodes({
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [
+      ORGANIZATIONS_ERROR_CODES.accessRequestNotFound,
+      ORGANIZATIONS_ERROR_CODES.organizationNotFound,
+    ],
+    409: [ORGANIZATIONS_ERROR_CODES.accessRequestNotPending],
+  })
   async refuse(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('requestId') requestId: string,
   ): Promise<AccessRequestResponse> {
     assertOrganizationId(organizationId);
@@ -249,14 +350,25 @@ export class OrganizationAccessController {
 
   @Delete('access-requests/:requestId')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Cancel the own pending access request' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiOperation({
+    operationId: 'organizations.cancelAccessRequest',
+    summary: 'Cancel the own pending access request',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'requestId', type: String, example: ACCESS_REQUEST_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Request cancelled.' })
-  @ApiErrorResponses(401, 404, 409)
+  @ApiErrorCodes({
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [],
+    404: [
+      ORGANIZATIONS_ERROR_CODES.accessRequestNotFound,
+      ORGANIZATIONS_ERROR_CODES.organizationNotFound,
+    ],
+    409: [ORGANIZATIONS_ERROR_CODES.accessRequestNotPending],
+  })
   async cancel(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('requestId') requestId: string,
   ): Promise<void> {
     assertOrganizationId(organizationId);
