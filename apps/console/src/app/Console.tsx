@@ -6,13 +6,9 @@ import { RouterProvider } from 'react-router';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useI18n } from '@/i18n/i18n';
-import {
-  enterApplication,
-  signOut,
-  useConsoleSettings,
-  useMe,
-  useSession,
-} from '@/session/session';
+import { useConsoleModeQuery } from '@/mode/mode';
+import { SELF_HOSTED } from '@/mode/mode.constants';
+import { enterApplication, signOut, useMe, useSession } from '@/session/session';
 import { openApplication } from './application';
 import { createConsoleRouter, createNewApplicationRouter } from './router';
 import { consoleBasename, loadConsole } from './routes';
@@ -33,7 +29,7 @@ function atNewApplication(): boolean {
   return path === ROUTES.newApplication;
 }
 
-// The console: its settings and the session first, then the applications the person administers,
+// The console: its mode and the session first, then the applications the person administers,
 // then the pages of the one the address names (#327). Signed out, the pages sit at the console's
 // base and the shell sends to the sign-in. Signed in, the router's basename carries the
 // application's slug, and the address is rewritten to it when it named none. Choosing another
@@ -42,10 +38,10 @@ function atNewApplication(): boolean {
 // application.
 export function Console() {
   const { t } = useI18n();
-  const settings = useConsoleSettings();
-  // Settings that cannot be read leave the console as self-hosted.
-  const ready = !settings.isPending;
-  const cloud = Boolean(settings.data?.platformUrl);
+  const read = useConsoleModeQuery();
+  // No page before the mode is known; a mode that cannot be read leaves the console self-hosted.
+  const ready = !read.isPending;
+  const mode = read.data ?? SELF_HOSTED;
   const session = useSession();
   const signedIn = Boolean(session.data);
   const me = useMe(signedIn);
@@ -53,20 +49,20 @@ export function Console() {
   // Opened once per person and address: a later read of /me (a role changed) keeps the router.
   const opened = useMemo(() => {
     if (!signedIn || !me.data || !ready) return undefined;
-    return openApplication(currentAddress(), me.data.applications, cloud);
-  }, [signedIn, me.data !== undefined, ready, cloud]);
+    return openApplication(currentAddress(), me.data.applications, mode);
+  }, [signedIn, me.data !== undefined, ready, mode]);
   const router = useMemo(() => {
     if (!ready) return undefined;
-    if (!signedIn) return createConsoleRouter(BASE, cloud);
-    if (cloud && atNewApplication()) {
+    if (!signedIn) return createConsoleRouter(BASE, mode, false);
+    if (mode.kind === 'cloud' && atNewApplication()) {
       return createNewApplicationRouter(BASE);
     }
     if (!opened) return undefined;
     enterApplication(opened.application);
     const basename = `${BASE}/${opened.application.slug}`;
     window.history.replaceState(window.history.state, '', `${basename}${opened.page}`);
-    return createConsoleRouter(basename);
-  }, [signedIn, opened, ready, cloud]);
+    return createConsoleRouter(basename, mode, true);
+  }, [signedIn, opened, ready, mode]);
   // A router replaced by another stops listening to the history. Not on unmount: StrictMode runs
   // an effect's cleanup and then the effect again with the same router.
   const previous = useRef(router);
@@ -92,7 +88,7 @@ export function Console() {
           description={t('shell.applications.noneLead')}
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              {cloud && !me.data.passwordSignIn && (
+              {mode.kind === 'cloud' && (
                 <Button onClick={() => loadConsole(ROUTES.newApplication)}>
                   {t('shell.applications.new')}
                 </Button>

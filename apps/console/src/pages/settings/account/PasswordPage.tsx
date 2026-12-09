@@ -9,18 +9,15 @@ import { Page } from '@/components/patterns/Page';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
-import { Navigate } from 'react-router';
-import { settingsHome } from '@/app/nav';
-import { routePath } from '@/app/routes';
-import { useChangePassword, usePasswordSignIn } from '@/session/session';
+import { useChangePassword } from '@/session/session';
 import { PASSWORD_MIN_LENGTH } from './account.constants';
 
 // The signed-in admin changes their own password, with the current one. The API ends their other
-// sessions; this one stays open.
+// sessions; this one stays open. A page of self-hosted mode only: a developer's password is their
+// platform's.
 export function PasswordPage() {
   const { t } = useI18n();
   const change = useChangePassword();
-  const password = usePasswordSignIn();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [tried, setTried] = useState(false);
@@ -51,9 +48,6 @@ export function PasswordPage() {
       },
     );
   };
-
-  // A developer the platform signs in has no password here.
-  if (!password) return <Navigate to={routePath(settingsHome())} replace />;
 
   return (
     <Page width="narrow" title={t('password.title')} description={t('password.lead')}>

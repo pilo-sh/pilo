@@ -14,7 +14,7 @@ import { AdminRemoveCard } from './AdminRemoveCard';
 import { AdminRoleCard } from './AdminRoleCard';
 import { useAdmins } from './admins.queries';
 
-// One admin, an owner's page (the others go back to the list): who they are, their role, then the
+// One admin, an owner's page in self-hosted mode (the others go back to the list): who they are, their role, then the
 // danger zone; their details in the right column. The instance keeps at least one owner: the last one is not removed.
 export function AdminPage() {
   const { t, locale } = useI18n();

@@ -67,6 +67,7 @@ async function checkHealth(): Promise<InstanceHealth> {
   return { api, database, checkedAt: new Date() };
 }
 
+// Asked only where the health line is shown (HealthLine).
 export function useInstanceHealth(): InstanceHealth {
   const query = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: checkHealth });
   return query.data ?? { api: 'unknown', database: 'unknown', checkedAt: null };

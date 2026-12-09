@@ -18,8 +18,8 @@ import { PlatformFailureAlert } from './PlatformFailureAlert';
 
 // Cloud mode's sign-in (ADR-022 § 3): the developer's platform account, by email and password.
 // The platform checks them and opens its session; the console then exchanges its one-time token
-// for the instance's. A developer without an application yet goes on to create one. The
-// instance's own admins sign in at /sign-in/operator.
+// for the instance's. A developer without an application yet goes on to create one. Nobody signs
+// in to an operated instance with a password of its own (ADR-022 § 8).
 export function CloudSignInPage() {
   const { t } = useI18n();
   const navigate = useNavigate();

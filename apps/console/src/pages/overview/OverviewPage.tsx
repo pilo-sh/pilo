@@ -3,15 +3,16 @@ import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { RefreshCw } from 'lucide-react';
 import { Page } from '@/components/patterns/Page';
 import { useI18n } from '@/i18n/i18n';
+import { useManagesInstance } from '@/mode/mode';
 import { AnalyticsSection } from './AnalyticsSection';
 import { AttentionCard } from './AttentionCard';
 import { FigureGrid } from './FigureGrid';
 import { HealthLine } from './HealthLine';
-import { useInstanceHealth, useOverviewRefresh, useOverviewSources } from './overview.queries';
+import { useOverviewRefresh, useOverviewSources } from './overview.queries';
 import {
   attentionItems,
   catalogFigures,
-  instanceReady,
+  applicationReady,
   readySteps,
   setupItems,
 } from './overview.rules';
@@ -19,20 +20,16 @@ import type { OverviewSources } from './overview.types';
 import { ReadyCard } from './ReadyCard';
 import { SetupCard } from './SetupCard';
 
-// The instance at a glance, from the admin API's own reads. A new instance sees its steps until it
+// The application at a glance, from the admin API's own reads. A new one sees its steps until it
 // has a product and an API key; a running one sees what needs attention, its sales over a period,
-// its catalog and its setup. A block whose reads the admin's role cannot make is not shown.
+// its catalog and its setup. A block whose reads the admin's role cannot make is not shown. The
+// health of the instance itself (its API, its database) is for whoever runs it: under the title in
+// self-hosted mode, nowhere in cloud mode.
 export function OverviewPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const sources = useOverviewSources();
-  const health = useInstanceHealth();
+  const instance = useManagesInstance();
   const { refresh, refreshing } = useOverviewRefresh();
-
-  const checked = health.checkedAt
-    ? t('status.checked', {
-        at: new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(health.checkedAt),
-      })
-    : undefined;
 
   const actions = (
     <Button size="sm" variant="outline" disabled={refreshing} onClick={refresh}>
@@ -45,7 +42,7 @@ export function OverviewPage() {
     <Page
       title={t('overview.title')}
       description={t('overview.lead')}
-      meta={<HealthLine health={health} {...(checked ? { checked } : {})} />}
+      meta={instance ? <HealthLine /> : undefined}
       actions={actions}
     >
       {sources ? (
@@ -60,7 +57,7 @@ export function OverviewPage() {
 function OverviewBody({ sources }: { sources: OverviewSources }) {
   const { t } = useI18n();
   const steps = readySteps(sources);
-  if (!instanceReady(steps))
+  if (!applicationReady(steps))
     return <ReadyCard steps={steps} provider={sources.provider?.provider} />;
 
   const attention = attentionItems(sources);

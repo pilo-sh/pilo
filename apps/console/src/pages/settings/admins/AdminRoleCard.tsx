@@ -19,13 +19,13 @@ import type { AdminRole } from '@/session/session.types';
 import { currentApplication } from '@/session/session';
 import { ME_QUERY_KEY } from '@/session/session.constants';
 import { useChangeAdminRole } from './admins.queries';
-import type { InstanceAdmin } from './admins.types';
+import type { ApplicationAdmin } from './admins.types';
 import { RoleSelect } from './RoleSelect';
 
 // An admin's role, changed in place. It applies to their open sessions at once: changing one's
 // own reloads this session, and an owner who is one no more leaves for the list (this page is the
 // owners'). Nothing is held back beforehand: the API says when the last owner would be lost.
-export function AdminRoleCard({ admin, self }: { admin: InstanceAdmin; self: boolean }) {
+export function AdminRoleCard({ admin, self }: { admin: ApplicationAdmin; self: boolean }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const change = useChangeAdminRole();

@@ -11,6 +11,7 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
+import { useManagesInstance } from '@/mode/mode';
 import { WebhookEndpointSheet } from './WebhookEndpointSheet';
 import { WebhookSecretDialog } from './WebhookSecretDialog';
 import { WebhookSettingsSection } from './WebhookSettingsSection';
@@ -19,14 +20,16 @@ import { WEBHOOK_EVENTS_SHOWN } from './webhooks.constants';
 import { useWebhookEndpoints } from './webhooks.queries';
 import type { WebhookEndpoint, WebhookEndpointWithSecret } from './webhooks.types';
 
-// The endpoints Platform sends signed events to, oldest first, then the instance's webhook
-// settings. Every role sees them; owners and admins add and change them. The "new" route opens
+// The endpoints Pilo sends signed events to, oldest first, then the instance's webhook settings
+// where the people who sign in manage the instance (self-hosted mode). Every role sees them;
+// owners and admins add and change them. The "new" route opens
 // the sheet over the list; once added, the signing secret is shown once, and Done opens the
 // endpoint's page.
 export function WebhooksPage({ sheet }: { sheet?: 'new' }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const writable = useCan('write');
+  const instance = useManagesInstance();
   const query = useWebhookEndpoints();
   const [created, setCreated] = useState<WebhookEndpointWithSecret>();
 
@@ -123,7 +126,7 @@ export function WebhooksPage({ sheet }: { sheet?: 'new' }) {
         )}
       </Section>
 
-      <WebhookSettingsSection />
+      {instance && <WebhookSettingsSection />}
 
       {writable && (
         <WebhookEndpointSheet

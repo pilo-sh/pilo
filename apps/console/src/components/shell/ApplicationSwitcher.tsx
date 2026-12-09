@@ -13,24 +13,19 @@ import { loadConsole } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';
 import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { useI18n } from '@/i18n/i18n';
-import {
-  useApplication,
-  useApplications,
-  usePasswordSignIn,
-  usePlatformUrl,
-} from '@/session/session';
+import { useConsoleMode } from '@/mode/mode';
+import { useApplication, useApplications } from '@/session/session';
 
 // The application the console is open on, and the others the person administers (#327). Shown
 // only to someone with more than one: a self-hosted instance has its default application alone.
 // Another one opens at its overview, the console loaded again under its slug. In cloud mode a
-// developer the platform signs in also creates one from here, so the menu shows with a single
-// application too (ADR-022 § 3); the instance's own admins have no account on the platform.
+// developer also creates one from here, so the menu shows with a single application too
+// (ADR-022 § 3).
 export function ApplicationSwitcher() {
   const { t } = useI18n();
   const open = useApplication();
   const applications = useApplications();
-  const developer = !usePasswordSignIn();
-  const creates = usePlatformUrl() !== null && developer;
+  const creates = useConsoleMode().kind === 'cloud';
   if (applications.length < 2 && !creates) return null;
 
   return (

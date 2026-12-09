@@ -1,8 +1,8 @@
 export type AdminRole = 'owner' | 'admin' | 'read-only';
 
-// The signed-in admin, as GET /v1/admin/session answers.
+// Who is signed in, as GET /v1/admin/session answers: a person, without a role of their own.
 export interface ConsoleSession {
-  admin: { id: string; email: string; name: string; role: AdminRole };
+  admin: { id: string; email: string; name: string };
   csrfToken: string;
   expiresAt: string;
 }
@@ -23,14 +23,6 @@ export interface AdminMe {
   email: string;
   name: string;
   applications: AdminApplication[];
-  // False for a developer the platform signs in (cloud mode): they have no password here.
-  passwordSignIn: boolean;
-}
-
-// GET /v1/admin/console: the platform API of the console's cloud mode (ADR-022 § 3). Null: a
-// self-hosted instance, whose console signs its admins in itself.
-export interface ConsoleSettings {
-  platformUrl: string | null;
 }
 
 export interface SetupInput {

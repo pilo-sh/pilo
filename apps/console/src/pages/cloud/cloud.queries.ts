@@ -14,7 +14,8 @@ import type {
   PlatformSignInInput,
   PlatformSignUpInput,
 } from '@/platform/platform.types';
-import { enterWithPlatform, openInstanceSession, usePlatformUrl } from '@/session/session';
+import { usePlatformUrl } from '@/mode/mode';
+import { enterWithPlatform, openInstanceSession } from '@/session/session';
 
 // The cloud pages' calls to the platform (docs/CONSOLE_PLATFORM.md). Nothing is kept of what a
 // form sends: a password goes to the platform and nowhere else.

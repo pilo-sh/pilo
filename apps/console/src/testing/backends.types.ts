@@ -55,13 +55,14 @@ export interface StubPrincipal {
 }
 
 export interface BackendsOptions {
-  // Null: a self-hosted instance.
+  // Null: a self-hosted instance. Otherwise an operated one, in cloud mode.
   platformUrl?: string | null;
   developers?: Partial<StubDeveloper>[];
   applications?: Partial<StubApplication>[];
   // The developer the platform's session belongs to, by email.
   platformSession?: string;
-  // Whom the instance's session belongs to, by email: an admin or a developer.
+  // Whom the instance's session belongs to, by email: an admin of a self-hosted instance, or a
+  // developer of an operated one.
   instanceSession?: string;
   // Seconds before a new sign-up code may be asked.
   retryAfter?: number;

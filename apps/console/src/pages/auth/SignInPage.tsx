@@ -17,9 +17,8 @@ import { useCountdown } from './useCountdown';
 
 // Sign-in v2: email and password. Wrong credentials mark the password (the API does not say
 // which of the two is wrong). Too many attempts lock the button for the seconds the API gives,
-// counted down: « 58 s » under a minute, « 15 min » above. The instance's own admins sign in here
-// in every mode: at /sign-in, or at /sign-in/operator when the console is in cloud mode and
-// /sign-in is the platform's developers' (ADR-022 § 3).
+// counted down: « 58 s » under a minute, « 15 min » above. The sign-in of self-hosted mode: in
+// cloud mode /sign-in is the platform's developers' (CloudSignInPage) and this page is no route.
 export function SignInPage() {
   const { t } = useI18n();
   const navigate = useNavigate();

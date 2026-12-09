@@ -15,7 +15,7 @@ import { useCan } from '@/lib/roles';
 import { useAdmin } from '@/session/session';
 import { AdminAddSheet } from './AdminAddSheet';
 import { useAdmins } from './admins.queries';
-import type { InstanceAdmin } from './admins.types';
+import type { ApplicationAdmin } from './admins.types';
 
 // Today's sign-ins show their time, older ones their day.
 function signedIn(locale: ConsoleLocale, at: string, today: (time: string) => string): string {
@@ -24,8 +24,10 @@ function signedIn(locale: ConsoleLocale, at: string, today: (time: string) => st
   return today(new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(date));
 }
 
-// The people who sign in to this console: every role sees them, owners add and manage them. The
-// "new" route opens the add sheet over the list (owners only).
+// The people who administer the open application: every role sees them, with their role in it.
+// Self-hosted, owners add and manage them, and the "new" route opens the add sheet over the list.
+// In cloud mode nobody does (`manageAdmins`): the page is the list alone, and who has access is
+// decided on the operator's platform.
 export function AdminsPage({ sheet }: { sheet?: 'new' }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
@@ -35,7 +37,7 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
 
   if (sheet === 'new' && !canManage) return <Navigate to={routePath('admins')} replace />;
 
-  const columns: DataColumn<InstanceAdmin>[] = [
+  const columns: DataColumn<ApplicationAdmin>[] = [
     {
       id: 'admin',
       header: t('admins.columns.admin'),

@@ -10,7 +10,8 @@ import { useUpdateWebhookSettings, useWebhookSettings } from './webhooks.queries
 
 // The instance's webhook settings: whether endpoints may point to private addresses, for a
 // developer testing on localhost (ADR-018 § 4). Off by default; on, the page says so in amber.
-// A read-only admin sees the setting without changing it.
+// A read-only admin sees the setting without changing it. It is whoever runs the instance who
+// decides what its worker may reach: the section belongs to self-hosted mode (WebhooksPage).
 export function WebhookSettingsSection() {
   const { t } = useI18n();
   const writable = useCan('write');

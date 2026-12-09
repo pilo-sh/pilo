@@ -1,7 +1,7 @@
 import type { AdminRole } from '@/session/session.types';
 
-// An admin of the instance, as GET /v1/admin/admins lists them.
-export interface InstanceAdmin {
+// An admin of the open application, with their role in it, as GET /v1/admin/admins lists them.
+export interface ApplicationAdmin {
   id: string;
   email: string;
   name: string;

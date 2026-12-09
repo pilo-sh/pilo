@@ -53,7 +53,7 @@ function defined<T>(list: (T | undefined | false)[]): T[] {
   return list.filter((one): one is T => one !== undefined && one !== false);
 }
 
-// A new instance's five steps, in order.
+// A new application's five steps, in order.
 export function readySteps(sources: OverviewSources, now = new Date()): ReadyStep[] {
   const { email, identity, products, provider, apiKeys } = sources;
   return defined<ReadyStep>([
@@ -91,7 +91,7 @@ export function readySteps(sources: OverviewSources, now = new Date()): ReadySte
 }
 
 // Ready once the product is wired and can sell (READY_WHEN).
-export function instanceReady(steps: ReadyStep[]): boolean {
+export function applicationReady(steps: ReadyStep[]): boolean {
   return steps.every((step) => step.done || !READY_WHEN.includes(step.id));
 }
 
@@ -124,7 +124,7 @@ export function attentionItems(sources: OverviewSources): AttentionItem[] {
   ]);
 }
 
-// A running instance's setup, each item where the console sets it.
+// A running application's setup, each item where the console sets it.
 export function setupItems(sources: OverviewSources): SetupItem[] {
   const { email, identity, provider, billing, organizations, projects, products } = sources;
   return defined<SetupItem>([

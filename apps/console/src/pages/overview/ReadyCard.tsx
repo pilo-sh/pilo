@@ -9,7 +9,7 @@ import { useCan } from '@/lib/roles';
 import { actionHref } from './overview.rules';
 import type { ReadyStep } from './overview.types';
 
-// A new instance's checklist: done steps are checked, the first one left is selected (brand tint,
+// A new application's checklist: done steps are checked, the first one left is selected (brand tint,
 // its number in the accent, the primary button). A write step's button shows only when the
 // admin's role may use it.
 export function ReadyCard({

@@ -4,13 +4,13 @@ import { ROUTES } from '@/app/routes.constants';
 import { ApiError, api, get, setApplication, setCsrfToken } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
 import {
-  CONSOLE_API,
   ME_API,
   PASSWORD_API,
   SESSION_API,
   SESSION_EXCHANGE_API,
   SETUP_API,
 } from '@/lib/api.constants';
+import { consoleMode, useManagesInstance, usePlatformUrl } from '@/mode/mode';
 import {
   PlatformError,
   currentAccount,
@@ -19,20 +19,13 @@ import {
 } from '@/platform/platform';
 import type { PlatformAccount } from '@/platform/platform.types';
 import {
-  CONSOLE_SETTINGS_QUERY_KEY,
   KEPT_QUERY_KEYS,
   ME_QUERY_KEY,
   PLATFORM_ACCOUNT_QUERY_KEY,
   SESSION_QUERY_KEY,
   SETUP_QUERY_KEY,
 } from './session.constants';
-import type {
-  AdminApplication,
-  AdminMe,
-  ConsoleSession,
-  ConsoleSettings,
-  SetupInput,
-} from './session.types';
+import type { AdminApplication, AdminMe, ConsoleSession, SetupInput } from './session.types';
 
 // The console's session (ADR-015 § 4): the cookie is HttpOnly, so the console only knows whom it
 // belongs to by asking the API.
@@ -59,40 +52,6 @@ function remember(session: ConsoleSession | null): ConsoleSession | null {
   }
   queryClient.setQueryData(SESSION_QUERY_KEY, session);
   return session;
-}
-
-function loadSettings(): Promise<ConsoleSettings> {
-  return get<ConsoleSettings>(CONSOLE_API);
-}
-
-// The console's settings, read once (public, before any session): whether it has a cloud mode.
-export function useConsoleSettings() {
-  return useQuery({
-    queryKey: CONSOLE_SETTINGS_QUERY_KEY,
-    queryFn: loadSettings,
-    staleTime: Infinity,
-    retry: 1,
-  });
-}
-
-// The platform's address in cloud mode, null otherwise (and while the settings are unknown).
-export function usePlatformUrl(): string | null {
-  return useConsoleSettings().data?.platformUrl ?? null;
-}
-
-// The same outside React. Settings that cannot be read leave the console as self-hosted: its own
-// sign-in keeps working.
-async function platformUrl(): Promise<string | null> {
-  try {
-    const settings = await queryClient.fetchQuery({
-      queryKey: CONSOLE_SETTINGS_QUERY_KEY,
-      queryFn: loadSettings,
-      staleTime: Infinity,
-    });
-    return settings.platformUrl;
-  } catch {
-    return null;
-  }
 }
 
 // Cloud mode (ADR-022 § 4). The platform authenticates the developer and keeps their session; the
@@ -155,11 +114,11 @@ export async function openInstanceSession(base: string): Promise<void> {
 // opens the instance's. A platform out of reach leaves the visitor signed out: the sign-in page
 // says so when they try.
 async function loadPlatformSession(): Promise<ConsoleSession | null> {
-  const base = await platformUrl();
-  if (!base) return remember(null);
+  const mode = await consoleMode();
+  if (mode.kind !== 'cloud') return remember(null);
   try {
-    const account = await currentAccount(base);
-    const session = account ? await exchangePlatformSession(base) : null;
+    const account = await currentAccount(mode.platformUrl);
+    const session = account ? await exchangePlatformSession(mode.platformUrl) : null;
     remember(session);
     rememberPlatformAccount(account);
     return session;
@@ -181,7 +140,8 @@ export function useSession() {
   return useQuery({ queryKey: SESSION_QUERY_KEY, queryFn: loadSession, staleTime: Infinity });
 }
 
-// The signed-in admin: only under the signed-in layout, which waits for the session.
+// The signed-in person: only under the signed-in layout, which waits for the session. Their role
+// is not theirs but each application's (useApplication).
 export function useAdmin(): ConsoleSession['admin'] {
   const session = queryClient.getQueryData<ConsoleSession | null>(SESSION_QUERY_KEY);
   if (!session) throw new Error('useAdmin is used without a session');
@@ -225,17 +185,14 @@ export function useApplications(): AdminApplication[] {
   return useMe(true).data?.applications ?? [];
 }
 
-// Whether the signed-in person has a password here to change (not a developer the platform signs
-// in).
-export function usePasswordSignIn(): boolean {
-  return useMe(true).data?.passwordSignIn !== false;
-}
-
+// Whether the instance still waits for its first admin. Never asked in cloud mode: an operated
+// instance has no first run.
 export function useSetupRequired(enabled: boolean) {
+  const firstRun = useManagesInstance();
   return useQuery({
     queryKey: SETUP_QUERY_KEY,
     queryFn: () => get<{ required: boolean }>(SETUP_API).then((answer) => answer.required),
-    enabled,
+    enabled: enabled && firstRun,
     staleTime: Infinity,
   });
 }
@@ -273,15 +230,15 @@ export function useChangePassword() {
 // application, so the next sign-in starts afresh. In cloud mode the platform's session ends too,
 // after the instance's: otherwise the sign-in page would sign the developer straight back in.
 export async function signOut(): Promise<void> {
-  const base = await platformUrl();
+  const mode = await consoleMode();
   try {
     if (queryClient.getQueryData(SESSION_QUERY_KEY)) await api('DELETE', SESSION_API);
   } catch {
     // Already ended, or out of reach: this console forgets the session either way.
   }
-  if (base) {
+  if (mode.kind === 'cloud') {
     try {
-      await signOutOfPlatform(base);
+      await signOutOfPlatform(mode.platformUrl);
     } catch {
       // The same for the platform's.
     }

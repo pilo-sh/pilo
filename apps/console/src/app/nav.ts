@@ -1,4 +1,4 @@
-import { usePasswordSignIn } from '@/session/session';
+import { hasRoute, useConsoleMode } from '@/mode/mode';
 import { MAIN_NAV, SETTINGS_NAV } from './nav.constants';
 import type { NavGroup, NavTrail } from './nav.types';
 import { ROUTES } from './routes.constants';
@@ -34,12 +34,12 @@ export function navTrail(pathname: string): NavTrail {
   return {};
 }
 
-// The settings menu the signed-in person sees: without a password here (the platform signs
-// them in), no page to change it.
+// The settings menu in the console's mode: only the pages that exist there, and no group left
+// without one.
 export function useSettingsNav(): readonly NavGroup[] {
-  const password = usePasswordSignIn();
+  const mode = useConsoleMode();
   return SETTINGS_NAV.map((group): NavGroup => ({
     id: group.id,
-    items: group.items.filter((item) => password || item.route !== 'accountPassword'),
+    items: group.items.filter((item) => hasRoute(mode, item.route)),
   })).filter((group) => group.items.length > 0);
 }

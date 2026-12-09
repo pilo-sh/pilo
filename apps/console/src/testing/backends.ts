@@ -1,3 +1,4 @@
+import { APPLICATION_READS, INSTANCE_LEVEL_ROUTES } from './backends.constants';
 import type {
   Backends,
   BackendsOptions,
@@ -138,7 +139,7 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
 
 function sessionOf(principal: StubPrincipal) {
   return {
-    admin: { id: principal.id, email: principal.email, name: principal.name, role: 'owner' },
+    admin: { id: principal.id, email: principal.email, name: principal.name },
     csrfToken: 'csrf-token',
     expiresAt: '2999-01-01T00:00:00.000Z',
   };
@@ -147,7 +148,18 @@ function sessionOf(principal: StubPrincipal) {
 function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
   const body = (call.body ?? {}) as Record<string, unknown>;
   const principal = backends.instanceSession;
-  switch (`${call.method} ${call.url.split('?')[0]}`) {
+  const route = `${call.method} ${call.url.split('?')[0]}`;
+  // An operated instance has none of them, whatever is presented.
+  if (backends.platformUrl !== null && INSTANCE_LEVEL_ROUTES.some((one) => one.test(route))) {
+    return refusal(404, 'NOT_ON_OPERATED_INSTANCE');
+  }
+  // The application's own reads need a session.
+  const read = APPLICATION_READS[route];
+  if (read !== undefined) return principal ? answer(200, read) : refusal(401, 'UNAUTHENTICATED');
+  switch (route) {
+    case 'GET /health/live':
+    case 'GET /health/ready':
+      return answer(200, { status: 'ok' });
     case 'GET /v1/admin/console':
       return answer(200, { platformUrl: backends.platformUrl });
     case 'GET /v1/admin/setup':
@@ -190,11 +202,25 @@ function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
         email: principal.email,
         name: principal.name,
         applications,
-        passwordSignIn: !principal.developer,
       });
     }
+    case 'GET /v1/admin/admins':
+      return principal
+        ? answer(200, {
+            items: [
+              {
+                id: principal.id,
+                email: principal.email,
+                name: principal.name,
+                role: 'owner',
+                createdAt: '2026-12-01T09:00:00.000Z',
+                lastSignedInAt: null,
+              },
+            ],
+          })
+        : refusal(401, 'UNAUTHENTICATED');
     default:
-      // The pages under the shell read much more: nothing of it matters to these tests.
+      // The pages under the shell read much more: a read that is not there leaves its block out.
       return refusal(404, 'NOT_FOUND');
   }
 }
@@ -244,7 +270,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
       id: 'adm_owner',
       email: 'owner@example.test',
       name: 'Olive Owner',
-      password: 'operator pass',
+      password: 'owner pass',
     },
   ];
   const signedInDeveloper = developers.find((one) => one.email === options.instanceSession);

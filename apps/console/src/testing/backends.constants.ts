@@ -1,0 +1,23 @@
+// What the stub of the instance answers (backends.ts).
+
+// What only a self-hosted instance has (ADR-022 § 8): its first run, the password of its admins,
+// managing them from the console, and what whoever runs the instance decides.
+export const INSTANCE_LEVEL_ROUTES: readonly RegExp[] = [
+  /^(GET|POST) \/v1\/admin\/setup$/,
+  /^POST \/v1\/admin\/session$/,
+  /^PUT \/v1\/admin\/session\/password$/,
+  /^POST \/v1\/admin\/admins$/,
+  /^(PATCH|DELETE) \/v1\/admin\/admins\/[^/]+$/,
+  /^PUT \/v1\/admin\/webhooks\/settings$/,
+];
+
+// A new application, as its admin API reads it: nothing set up yet.
+export const APPLICATION_READS: Readonly<Record<string, unknown>> = {
+  'GET /v1/admin/email/settings': { configured: false },
+  'GET /v1/admin/identity/settings': { passwordResetUrlTemplate: null },
+  'GET /v1/admin/catalog/products': { items: [] },
+  'GET /v1/admin/api-keys': { items: [] },
+  'GET /v1/admin/billing/provider': { configured: false, provider: null, mode: null },
+  'GET /v1/admin/webhooks/endpoints': { items: [] },
+  'GET /v1/admin/webhooks/settings': { allowPrivateAddresses: false, updatedAt: null },
+};
