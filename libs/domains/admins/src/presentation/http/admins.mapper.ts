@@ -3,6 +3,7 @@ import type {
   AdminApplication,
   AuthenticatedAdmin,
   OpenedAdminSession,
+  PrincipalApplication,
 } from '../../application/admins.types.js';
 import type { Admin } from '../../domain/admin.js';
 import {
@@ -14,9 +15,19 @@ import {
   AdminPasswordInvalidError,
   AdminSetupClosedError,
   AdminSetupTokenInvalidError,
+  ApplicationLastOwnerError,
+  ApplicationNotFoundError,
+  ApplicationSlugReservedError,
+  ApplicationSlugTakenError,
+  PrincipalNotFoundError,
 } from '../../domain/errors.js';
 import { ADMIN_ERROR_CODES } from './admins.constants.js';
-import type { AdminMeResponse, AdminResponse, AdminSessionResponse } from './admins.types.js';
+import type {
+  AdminMeResponse,
+  AdminResponse,
+  AdminSessionResponse,
+  PrincipalApplicationsResponse,
+} from './admins.types.js';
 
 // The admin a session stands for, as the guard and the audit see it.
 export function toAuthenticatedAdmin(opened: OpenedAdminSession): AuthenticatedAdmin {
@@ -74,7 +85,37 @@ export function toAdminResponse(admin: Admin): AdminResponse {
   };
 }
 
+// A person's applications, as the operator lists them (ADR-022 § 5).
+export function toPrincipalApplicationsResponse(
+  applications: PrincipalApplication[],
+): PrincipalApplicationsResponse {
+  return {
+    items: applications.map(({ id, slug, name, role, createdAt }) => ({
+      id,
+      slug,
+      name,
+      role,
+      createdAt: createdAt.toISOString(),
+    })),
+  };
+}
+
 export function toAdminsHttpError(error: unknown): unknown {
+  if (error instanceof ApplicationNotFoundError) {
+    return new HttpError(404, ADMIN_ERROR_CODES.applicationNotFound, error.message);
+  }
+  if (error instanceof PrincipalNotFoundError) {
+    return new HttpError(404, ADMIN_ERROR_CODES.principalNotFound, error.message);
+  }
+  if (error instanceof ApplicationSlugTakenError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.applicationSlugTaken, error.message);
+  }
+  if (error instanceof ApplicationLastOwnerError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.applicationLastOwner, error.message);
+  }
+  if (error instanceof ApplicationSlugReservedError) {
+    return new HttpError(422, ADMIN_ERROR_CODES.applicationSlugReserved, error.message);
+  }
   if (error instanceof AdminNotFoundError) {
     return new HttpError(404, ADMIN_ERROR_CODES.notFound, error.message);
   }

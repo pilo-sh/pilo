@@ -78,7 +78,8 @@ function insufficientScope(): HttpError {
 // docs/SECURITY.md): admin routes need a console session (or an admin token) whose scopes hold the
 // route's, runtime routes a usable API key holding it. The console's routes (admin, session,
 // sign-in) answer on the console's host only when it is set, and a request made with the session
-// cookie that changes something carries the session's CSRF token.
+// cookie that changes something carries the session's CSRF token. Operator routes take the
+// operator key and nothing else, and do not exist on an instance without one (ADR-022 § 5).
 // Default deny (ADR-013 § 7): a route that declares no audience is refused to everyone.
 // An authenticated admin credential refused for lacking the route's scope is recorded in the security
 // audit log here (ADR-013 § 10): the audit interceptor only sees requests the guard let through.
@@ -86,6 +87,7 @@ function insufficientScope(): HttpError {
 @Injectable()
 export class InstanceAuthGuard implements CanActivate {
   private readonly adminSecretDigest: Buffer | undefined;
+  private readonly operatorKeyDigest: Buffer | undefined;
   private readonly logger = new Logger('InstanceAuthGuard');
 
   constructor(
@@ -99,6 +101,8 @@ export class InstanceAuthGuard implements CanActivate {
   ) {
     this.adminSecretDigest =
       config.adminSecret === undefined ? undefined : digest(config.adminSecret);
+    this.operatorKeyDigest =
+      config.operatorApiKey === undefined ? undefined : digest(config.operatorApiKey);
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -116,6 +120,9 @@ export class InstanceAuthGuard implements CanActivate {
     const http = context.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
+    if (audience === 'operator') {
+      return this.authorizeOperator(request);
+    }
     if (CONSOLE_AUDIENCES.includes(audience)) {
       this.assertConsoleHost(request);
     }
@@ -161,6 +168,21 @@ export class InstanceAuthGuard implements CanActivate {
 
   private requiredScope(context: ExecutionContext): string | undefined {
     return this.reflector.get<string | undefined>(ROUTE_SCOPE_METADATA, context.getHandler());
+  }
+
+  // The operator API (ADR-022 § 5) is an audience of its own: without an operator key its routes
+  // do not exist, like an unknown path, whatever is presented; with one, that key alone opens
+  // them, never an admin session, an admin token, the admin secret or an API key. Comparing
+  // fixed-length digests keeps the comparison constant-time whatever the input.
+  private authorizeOperator(request: Request): boolean {
+    if (this.operatorKeyDigest === undefined) {
+      throw notFound();
+    }
+    const token = bearerToken(request);
+    if (!token || !timingSafeEqual(digest(token), this.operatorKeyDigest)) {
+      throw unauthenticated();
+    }
+    return true;
   }
 
   // With CONSOLE_HOST set, the console and the admin API do not exist on any other host.

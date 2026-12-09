@@ -1,6 +1,6 @@
 import type { Admin } from '../domain/admin.js';
 import type { AdminSession } from '../domain/admin-session.js';
-import type { AdminRole } from '../domain/admins.types.js';
+import type { AdminRole, ApplicationState, PrincipalProfile } from '../domain/admins.types.js';
 
 export type Clock = () => Date;
 
@@ -63,8 +63,10 @@ export interface SecretTokens {
   csrfOf(sessionToken: string): string;
 }
 
-// One-time sign-in tokens opened by the cloud operator (#325).
+// One-time sign-in tokens an operator opens for a person (ADR-022 § 4).
 export interface AdminSignInTokenStore {
+  // Stores a token's digest, and forgets the expired ones.
+  issue(token: { tokenHash: string; adminId: string; now: Date; expiresAt: Date }): Promise<void>;
   // Spends the token: the admin it opened a sign-in for, if it exists and has not expired.
   consume(tokenHash: string, now: Date): Promise<string | null>;
 }
@@ -143,4 +145,80 @@ export interface AdminApplication {
 // The applications of one person, whatever the request's application.
 export interface AdminApplicationDirectory {
   listFor(adminId: string): Promise<AdminApplication[]>;
+}
+
+// An application a person the operator manages administers, as the operator lists them.
+export interface PrincipalApplication {
+  id: string;
+  slug: string;
+  name: string;
+  role: AdminRole;
+  createdAt: Date;
+}
+
+export interface PrincipalApplications {
+  adminId: string;
+  applications: PrincipalApplication[];
+}
+
+// The applications and the people an operator manages in them (ADR-022 § 5).
+export interface PrincipalRoster {
+  // One transaction, serialized with every other change of the admins' roles: what the work reads
+  // of an application's owners stays true until it commits, and it is stored whole or not at all.
+  locked<T>(work: (roster: LockedPrincipalRoster) => Promise<T>): Promise<T>;
+  // The person and the applications they administer, by name; null for nobody known.
+  find(externalId: string): Promise<PrincipalApplications | null>;
+}
+
+export interface LockedPrincipalRoster {
+  // With its own copy of the built-in roles. False, storing nothing, when its slug is taken.
+  createApplication(application: ApplicationState): Promise<boolean>;
+  hasApplication(applicationId: string): Promise<boolean>;
+  findPrincipalId(externalId: string): Promise<string | null>;
+  // A person without a password, who administers nothing yet.
+  addPrincipal(id: string, profile: PrincipalProfile, now: Date): Promise<void>;
+  // Refreshes the display copy of their email and name.
+  describePrincipal(id: string, profile: PrincipalProfile, now: Date): Promise<void>;
+  roleIn(applicationId: string, adminId: string): Promise<AdminRole | null>;
+  countOwners(applicationId: string): Promise<number>;
+  // Makes the person an admin of the application, or changes their role there.
+  setRole(applicationId: string, adminId: string, role: AdminRole, now: Date): Promise<void>;
+  // Out of the application; a person left without any application is removed, with their
+  // sessions.
+  remove(applicationId: string, adminId: string): Promise<void>;
+}
+
+export interface CreateApplicationInput {
+  slug: string;
+  name: string;
+  owner: PrincipalProfile;
+}
+
+export interface CreatedApplication {
+  id: string;
+  slug: string;
+  name: string;
+  ownerId: string;
+}
+
+export interface SetPrincipalRoleInput extends PrincipalProfile {
+  applicationId: string;
+  role: AdminRole;
+}
+
+export interface PrincipalMembership {
+  adminId: string;
+  role: AdminRole;
+}
+
+export interface RemovePrincipalInput {
+  applicationId: string;
+  externalId: string;
+}
+
+// The token is returned once and stored as its digest only.
+export interface OpenedPrincipalSession {
+  adminId: string;
+  token: string;
+  expiresAt: Date;
 }

@@ -4,6 +4,7 @@ export const ADMIN_SESSION_REPOSITORY = Symbol('ADMIN_SESSION_REPOSITORY');
 export const ADMIN_SETUP_STORE = Symbol('ADMIN_SETUP_STORE');
 export const ADMIN_SIGN_IN_TOKEN_STORE = Symbol('ADMIN_SIGN_IN_TOKEN_STORE');
 export const ADMIN_ROSTER = Symbol('ADMIN_ROSTER');
+export const PRINCIPAL_ROSTER = Symbol('PRINCIPAL_ROSTER');
 export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
 export const SECRET_TOKENS = Symbol('SECRET_TOKENS');
 

@@ -1,0 +1,787 @@
+import 'reflect-metadata';
+import { createHash } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { Pool } from 'pg';
+import request from 'supertest';
+import { IssueSetupToken } from '@pilo/admins';
+import { loadApiConfig } from '@pilo/config';
+import { DEFAULT_APPLICATION_ID, runMigrations } from '@pilo/database';
+import { installJobsSchema } from '@pilo/jobs';
+import { testDatabaseUrl } from '@pilo/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { loadAdminTrustPolicy } from './admin-trust-policy.js';
+import { createApp } from './app.js';
+
+// The operator API (ADR-022 § 5), end to end, on a database of its own whose owner is, as in
+// production, neither superuser nor BYPASSRLS: row level security applies to every statement the
+// API makes, so an operation that reached another application than the one it names would fail
+// here. Two instances share that database: one with an operator key, one without.
+const NAME = 'operator_api';
+const OWNER_ROLE = 'pilo_operator_api_owner_test';
+const OWNER_PASSWORD = 'operator-api-owner';
+const OPERATOR_KEY = 'operator-api-test-key-0123456789-abcdef';
+const ADMIN_SECRET = 'operator-api-test-admin-secret-0123456789';
+const CONSOLE_HOST = 'console.example.test';
+const COOKIE = '__Host-platform-console';
+const CONSOLE_OWNER = {
+  email: 'owner@example.test',
+  name: 'Console Owner',
+  password: 'correct horse battery',
+};
+const UNKNOWN_APPLICATION = 'app_90000000000000000000000000';
+
+// The operator API's routes, each with a body it would accept.
+const ROUTES: { method: 'get' | 'post' | 'put' | 'delete'; path: string; body?: object }[] = [
+  {
+    method: 'post',
+    path: '/v1/operator/applications',
+    body: {
+      slug: 'never-created',
+      name: 'Never',
+      owner: { externalId: 'never', email: 'never@example.test', name: 'Never' },
+    },
+  },
+  { method: 'get', path: '/v1/operator/principals/never/applications' },
+  {
+    method: 'put',
+    path: `/v1/operator/applications/${DEFAULT_APPLICATION_ID}/principals/never`,
+    body: { email: 'never@example.test', name: 'Never', role: 'owner' },
+  },
+  {
+    method: 'delete',
+    path: `/v1/operator/applications/${DEFAULT_APPLICATION_ID}/principals/never`,
+  },
+  { method: 'post', path: '/v1/operator/principals/never/sessions' },
+];
+
+let app: INestApplication;
+let withoutKey: INestApplication;
+// The test container's superuser, on the server and on the database: fixtures and assertions.
+const server = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
+let database: Pool;
+
+const bearer = (credential: string) => ({ authorization: `Bearer ${credential}` });
+const operator = bearer(OPERATOR_KEY);
+const http = (instance: INestApplication = app) => request(instance.getHttpServer());
+const send = (
+  route: (typeof ROUTES)[number],
+  headers: Record<string, string>,
+  instance: INestApplication = app,
+) => {
+  const sent = http(instance)[route.method](route.path).set(headers);
+  return route.body ? sent.send(route.body) : sent;
+};
+const onConsole = (session?: { cookie: string; csrfToken: string }) => ({
+  host: CONSOLE_HOST,
+  ...(session ? { cookie: `${COOKIE}=${session.cookie}`, 'x-csrf-token': session.csrfToken } : {}),
+});
+const sessionOf = (response: request.Response) => ({
+  cookie: ([] as string[])
+    .concat(response.headers['set-cookie'] ?? [])
+    .find((value) => value.startsWith(`${COOKIE}=`))!
+    .split(';')[0]!
+    .slice(COOKIE.length + 1),
+  csrfToken: response.body.csrfToken as string,
+});
+
+const person = (externalId: string) => ({
+  externalId,
+  email: `${externalId}@Example.test`,
+  name: ` ${externalId} `,
+});
+const createApplication = (slug: string, owner = `${slug}-owner`) =>
+  http()
+    .post('/v1/operator/applications')
+    .set(operator)
+    .send({ slug, name: `App ${slug}`, owner: person(owner) });
+const created = async (slug: string, owner?: string) =>
+  (await createApplication(slug, owner).expect(201)).body.id as string;
+const putPrincipal = (application: string, externalId: string, role: string) =>
+  http()
+    .put(`/v1/operator/applications/${application}/principals/${encodeURIComponent(externalId)}`)
+    .set(operator)
+    .send({ email: `${externalId}@Example.test`, name: ` ${externalId} `, role });
+const removePrincipal = (application: string, externalId: string) =>
+  http().delete(`/v1/operator/applications/${application}/principals/${externalId}`).set(operator);
+const openSession = (externalId: string) =>
+  http().post(`/v1/operator/principals/${externalId}/sessions`).set(operator);
+const listApplications = (externalId: string) =>
+  http().get(`/v1/operator/principals/${externalId}/applications`).set(operator);
+
+const rows = async (text: string, values: unknown[] = []) =>
+  (await database.query(text, values)).rows;
+const memberships = (externalId: string) =>
+  rows(
+    `select m.application_id, m.role from admin_memberships m join admins a on a.id = m.admin_id
+     where a.external_id = $1 order by m.application_id`,
+    [externalId],
+  );
+// An application's roles, as stored.
+const roles = (application: string) =>
+  rows(
+    `select id, key, name, scope, permissions from roles where application_id = $1 order by id`,
+    [application],
+  );
+const audited = (applicationId: string) =>
+  rows(
+    `select event, action, resource, result, status, credential, subject, required_scope, details
+     from security_audit_events
+     where details->>'applicationId' = $1 order by occurred_at`,
+    [applicationId],
+  );
+
+beforeAll(async () => {
+  await server.query(`drop database if exists ${NAME} with (force)`);
+  await server.query(`drop role if exists ${OWNER_ROLE}`);
+  await server.query(
+    `create role ${OWNER_ROLE} login nosuperuser nobypassrls password '${OWNER_PASSWORD}'`,
+  );
+  await server.query(`create database ${NAME} owner ${OWNER_ROLE}`);
+  const superuser = new URL(testDatabaseUrl());
+  superuser.pathname = `/${NAME}`;
+  const owner = new URL(superuser);
+  owner.username = OWNER_ROLE;
+  owner.password = OWNER_PASSWORD;
+  await runMigrations({ url: owner.toString(), poolMax: 1 });
+  await installJobsSchema(owner.toString());
+  database = new Pool({ connectionString: superuser.toString(), max: 1 });
+  // Dropping the database with (force) at the end may still find a connection of this pool
+  // closing: the server then terminates it (57P01), which is expected and nothing else is.
+  database.on('error', (error: Error & { code?: string }) => {
+    if (error.code !== '57P01') {
+      throw error;
+    }
+  });
+  const env = {
+    NODE_ENV: 'test',
+    DATABASE_URL: owner.toString(),
+    DATABASE_POOL_MAX: '4',
+    ADMIN_SECRET,
+    AUTH_SECRET: 'operator-api-test-auth-secret-0123456789',
+    ENCRYPTION_KEY: Buffer.alloc(32, 3).toString('base64'),
+    CONSOLE_HOST,
+    LOG_LEVEL: 'fatal',
+  };
+  app = await createApp(
+    loadApiConfig({ ...env, OPERATOR_API_KEY: OPERATOR_KEY }),
+    loadAdminTrustPolicy(),
+  );
+  withoutKey = await createApp(loadApiConfig(env), loadAdminTrustPolicy());
+  await Promise.all([app.init(), withoutKey.init()]);
+});
+
+afterAll(async () => {
+  await Promise.all([app?.close(), withoutKey?.close()]);
+  await database?.end();
+  await server.query(`drop database if exists ${NAME} with (force)`);
+  await server.query(`drop role if exists ${OWNER_ROLE}`);
+  await server.end();
+});
+
+describe('operator API: its own audience (ADR-022 § 5, ADR-013)', () => {
+  let session: { cookie: string; csrfToken: string };
+  let apiKey: string;
+
+  // An admin of the instance signed in to the console, and a runtime API key.
+  beforeAll(async () => {
+    const token = (await app.get(IssueSetupToken).execute())!.token;
+    session = sessionOf(
+      await http()
+        .post('/v1/admin/setup')
+        .set(onConsole())
+        .send({ ...CONSOLE_OWNER, token })
+        .expect(201),
+    );
+    apiKey = (
+      await http()
+        .post('/v1/admin/api-keys')
+        .set({ host: CONSOLE_HOST, ...bearer(ADMIN_SECRET) })
+        .send({ name: 'Runtime', scopes: ['auth.flows'] })
+        .expect(201)
+    ).body.secret;
+  });
+
+  it('does not exist on an instance without an operator key, like an unknown path', async () => {
+    const unknown = await http(withoutKey).get('/v1/operator/nothing-here').expect(404);
+    expect(unknown.body.code).toBe('NOT_FOUND');
+    for (const route of ROUTES) {
+      for (const headers of [
+        {},
+        operator,
+        bearer(ADMIN_SECRET),
+        bearer(apiKey),
+        onConsole(session),
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await send(route, headers, withoutKey);
+        expect([route.path, response.status, response.body.code]).toEqual([
+          route.path,
+          404,
+          'NOT_FOUND',
+        ]);
+      }
+    }
+    // Nothing was done, and the instance with a key knows nobody of it.
+    expect(await rows(`select id from applications where slug = 'never-created'`)).toEqual([]);
+    expect(await rows(`select id from admins where external_id = 'never'`)).toEqual([]);
+  });
+
+  it('refuses a missing or wrong key', async () => {
+    for (const route of ROUTES) {
+      const refused: Record<string, string>[] = [
+        {},
+        bearer('not-the-operator-key-0123456789-abcdef'),
+        bearer(`${OPERATOR_KEY}x`),
+        bearer(OPERATOR_KEY.slice(0, -1)),
+        { authorization: `Basic ${OPERATOR_KEY}` },
+        { authorization: OPERATOR_KEY },
+        { 'x-api-key': OPERATOR_KEY },
+      ];
+      for (const headers of refused) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await send(route, headers);
+        expect([route.path, response.status, response.body.code]).toEqual([
+          route.path,
+          401,
+          'UNAUTHENTICATED',
+        ]);
+      }
+    }
+  });
+
+  it('opens to no admin session, admin secret or runtime API key', async () => {
+    // Each of them is valid where it belongs.
+    await http().get('/v1/admin/session').set(onConsole(session)).expect(200);
+    await http()
+      .get('/v1/admin/admins')
+      .set({ host: CONSOLE_HOST, ...bearer(ADMIN_SECRET) })
+      .expect(200);
+    await http().get('/v1/auth/oauth/providers').set(bearer(apiKey)).expect(200);
+    for (const route of ROUTES) {
+      for (const headers of [
+        onConsole(session),
+        { ...onConsole(session), authorization: 'Bearer ' },
+        bearer(session.cookie),
+        bearer(ADMIN_SECRET),
+        bearer(apiKey),
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await send(route, headers);
+        expect([route.path, response.status, response.body.code]).toEqual([
+          route.path,
+          401,
+          'UNAUTHENTICATED',
+        ]);
+      }
+    }
+    expect(await rows(`select id from applications where slug = 'never-created'`)).toEqual([]);
+  });
+
+  it('opens nothing of the admin or runtime APIs to the operator key', async () => {
+    for (const path of [
+      '/v1/admin/admins',
+      '/v1/admin/api-keys',
+      '/v1/admin/session',
+      '/v1/admin/me',
+      '/v1/auth/oauth/providers',
+      '/v1/organizations',
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      const response = await http()
+        .get(path)
+        .set({ host: CONSOLE_HOST, ...operator });
+      expect([path, response.status, response.body.code]).toEqual([path, 401, 'UNAUTHENTICATED']);
+    }
+    await http()
+      .post('/v1/admin/api-keys')
+      .set({ host: CONSOLE_HOST, ...operator })
+      .send({ name: 'Stolen', scopes: ['auth.flows'] })
+      .expect(401);
+  });
+
+  it("answers on any host, the console's included", async () => {
+    await listApplications('nobody-known').set({ host: 'api.example.test' }).expect(200);
+    await listApplications('nobody-known').set({ host: CONSOLE_HOST }).expect(200);
+  });
+});
+
+describe('operator API: applications and the people who administer them', () => {
+  it('creates an application with its own copy of the built-in roles, and its owner', async () => {
+    const response = await createApplication('acme', 'user-0').expect(201);
+    const id = response.body.id as string;
+    expect(response.body).toEqual({ id, slug: 'acme', name: 'App acme' });
+    expect(id).toMatch(/^app_[0-9a-hjkmnp-tv-z]{26}$/);
+    expect(await roles(id)).toEqual(await roles(DEFAULT_APPLICATION_ID));
+    expect(await roles(id)).toHaveLength(5);
+    expect(await memberships('user-0')).toEqual([{ application_id: id, role: 'owner' }]);
+
+    const taken = await createApplication('acme', 'user-late').expect(409);
+    expect(taken.body.code).toBe('APPLICATION_SLUG_TAKEN');
+    expect(await rows(`select id from admins where external_id = 'user-late'`)).toEqual([]);
+    // The console's own words: its pages would be hidden behind the application.
+    for (const reserved of ['settings', 'sign-in', 'products']) {
+      // oxlint-disable-next-line no-await-in-loop
+      const refused = await createApplication(reserved).expect(422);
+      expect(refused.body.code).toBe('APPLICATION_SLUG_RESERVED');
+    }
+    const valid = { slug: 'valid', name: 'Valid', owner: person('user-valid') };
+    for (const body of [
+      { ...valid, slug: 'Not A Slug' },
+      { ...valid, slug: '-valid' },
+      { ...valid, slug: 'a'.repeat(64) },
+      { ...valid, name: '   ' },
+      { ...valid, name: 'a'.repeat(101) },
+      { ...valid, owner: { ...valid.owner, externalId: 'bad id!' } },
+      { ...valid, owner: { ...valid.owner, email: 'not-an-email' } },
+      { ...valid, owner: { ...valid.owner, name: '' } },
+      { ...valid, owner: { ...valid.owner, role: 'owner' } },
+      { slug: 'valid', name: 'Valid' },
+      { ...valid, id: 'app_chosen' },
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      const invalid = await http().post('/v1/operator/applications').set(operator).send(body);
+      expect([body, invalid.status, invalid.body.code]).toEqual([body, 400, 'INVALID_REQUEST']);
+    }
+    expect(await rows(`select slug from applications where slug in ('valid', 'settings')`)).toEqual(
+      [],
+    );
+    expect(await rows(`select id from admins where external_id = 'user-valid'`)).toEqual([]);
+  });
+
+  it('creates the application and its owner together or not at all', async () => {
+    // The owner's membership cannot be stored: the transaction that created the application and
+    // its roles fails as a whole.
+    await database.query(`
+      create function refuse_membership() returns trigger language plpgsql as $$
+      begin raise exception 'membership refused'; end $$;
+      create trigger refuse_membership before insert on admin_memberships
+        for each row execute function refuse_membership();
+    `);
+    try {
+      const failed = await createApplication('atomic', 'user-atomic').expect(500);
+      expect(failed.body.code).toBe('INTERNAL_ERROR');
+      expect(JSON.stringify(failed.body)).not.toContain('membership refused');
+    } finally {
+      await database.query(`
+        drop trigger refuse_membership on admin_memberships;
+        drop function refuse_membership();
+      `);
+    }
+    expect(await rows(`select id from applications where slug = 'atomic'`)).toEqual([]);
+    expect(await rows(`select id from admins where external_id = 'user-atomic'`)).toEqual([]);
+    expect(
+      await rows(`select application_id from roles where application_id <> all($1)`, [
+        (await rows('select id from applications')).map((row) => row.id),
+      ]),
+    ).toEqual([]);
+    // Nothing of the failure is left in the way.
+    const id = await created('atomic', 'user-atomic');
+    expect(await memberships('user-atomic')).toEqual([{ application_id: id, role: 'owner' }]);
+  });
+
+  it('makes a person an admin of several applications, without a password', async () => {
+    const first = await created('first', 'user-1');
+    const second = await created('second');
+    const [{ id }] = await rows(`select id from admins where external_id = 'user-1'`);
+    const added = await putPrincipal(second, 'user-1', 'read-only').expect(200);
+    expect(added.body).toEqual({ adminId: id, role: 'read-only' });
+    // Not an admin of the default application: the column read before #326 stays read only.
+    expect(
+      await rows('select email, name, role, password_hash from admins where id = $1', [id]),
+    ).toEqual([
+      { email: 'user-1@example.test', name: 'user-1', role: 'read-only', password_hash: null },
+    ]);
+    expect(await memberships('user-1')).toEqual(
+      [
+        { application_id: first, role: 'owner' },
+        { application_id: second, role: 'read-only' },
+      ].toSorted((a, b) => a.application_id.localeCompare(b.application_id)),
+    );
+    // Saying it again changes nothing; saying it otherwise refreshes the display copy.
+    expect((await putPrincipal(second, 'user-1', 'read-only').expect(200)).body).toEqual(
+      added.body,
+    );
+    await http()
+      .put(`/v1/operator/applications/${second}/principals/user-1`)
+      .set(operator)
+      .send({ email: 'Renamed@Example.test', name: 'Renamed', role: 'admin' })
+      .expect(200, { adminId: id, role: 'admin' });
+    expect(await rows('select email, name, role from admins where id = $1', [id])).toEqual([
+      { email: 'renamed@example.test', name: 'Renamed', role: 'read-only' },
+    ]);
+    expect(
+      await rows(`select count(*)::int as n from admins where external_id = 'user-1'`),
+    ).toEqual([{ n: 1 }]);
+
+    const unknown = await putPrincipal(UNKNOWN_APPLICATION, 'user-1', 'owner').expect(404);
+    expect(unknown.body.code).toBe('APPLICATION_NOT_FOUND');
+    expect(
+      (await putPrincipal(UNKNOWN_APPLICATION, 'user-new', 'owner').expect(404)).body.code,
+    ).toBe('APPLICATION_NOT_FOUND');
+    expect(await rows(`select id from admins where external_id = 'user-new'`)).toEqual([]);
+    expect((await putPrincipal(first, 'bad id!', 'owner').expect(400)).body.code).toBe(
+      'INVALID_REQUEST',
+    );
+    expect((await putPrincipal(first, 'user-2', 'superuser').expect(400)).body.code).toBe(
+      'INVALID_REQUEST',
+    );
+    expect(await rows(`select id from admins where external_id = 'user-2'`)).toEqual([]);
+  });
+
+  it("keeps the default application's role in the admins table, for the previous release", async () => {
+    await putPrincipal(DEFAULT_APPLICATION_ID, 'user-default', 'admin').expect(200);
+    const role = () => rows(`select role from admins where external_id = 'user-default'`);
+    expect(await role()).toEqual([{ role: 'admin' }]);
+    const other = await created('beside-default');
+    await putPrincipal(other, 'user-default', 'owner').expect(200);
+    expect(await role()).toEqual([{ role: 'admin' }]);
+    await putPrincipal(DEFAULT_APPLICATION_ID, 'user-default', 'read-only').expect(200);
+    expect(await role()).toEqual([{ role: 'read-only' }]);
+    // The instance's own admin stays the default application's owner, whoever the operator adds.
+    expect(
+      await rows(
+        `select a.email, m.role from admin_memberships m join admins a on a.id = m.admin_id
+         where m.application_id = $1 and m.role = 'owner'`,
+        [DEFAULT_APPLICATION_ID],
+      ),
+    ).toEqual([{ email: CONSOLE_OWNER.email, role: 'owner' }]);
+  });
+
+  // ADR-022 § 4: a developer who is also an admin of the instance, with the same email, stays
+  // two people; the email of someone the operator manages collides with nobody's.
+  it('makes a person an admin whoever else carries their email (#377)', async () => {
+    const application = await created('shared-email');
+    const put = (externalId: string) =>
+      http()
+        .put(`/v1/operator/applications/${application}/principals/${externalId}`)
+        .set(operator)
+        .send({ email: CONSOLE_OWNER.email, name: externalId, role: 'admin' })
+        .expect(200);
+    const developer = (await put('user-7')).body.adminId as string;
+    const twin = (await put('user-8')).body.adminId as string;
+    expect(
+      await rows(
+        `select id, external_id, password_hash is not null as password from admins
+         where email = $1 order by external_id nulls first`,
+        [CONSOLE_OWNER.email],
+      ),
+    ).toEqual([
+      { id: expect.any(String), external_id: null, password: true },
+      { id: developer, external_id: 'user-7', password: false },
+      { id: twin, external_id: 'user-8', password: false },
+    ]);
+    // The instance's admin still signs in with that email and their own password.
+    await http()
+      .post('/v1/admin/session')
+      .set(onConsole())
+      .send({ email: CONSOLE_OWNER.email, password: CONSOLE_OWNER.password })
+      .expect(201);
+  });
+
+  it("changes and removes an admin, keeping each application's owner", async () => {
+    const application = await created('team', 'lead');
+    const other = await created('elsewhere', 'lead');
+    await putPrincipal(application, 'mate', 'admin').expect(200);
+    expect((await putPrincipal(application, 'lead', 'admin').expect(409)).body.code).toBe(
+      'APPLICATION_LAST_OWNER',
+    );
+    expect((await removePrincipal(application, 'lead').expect(409)).body.code).toBe(
+      'APPLICATION_LAST_OWNER',
+    );
+    expect(await memberships('lead')).toHaveLength(2);
+    await putPrincipal(application, 'mate', 'owner').expect(200);
+    await putPrincipal(application, 'lead', 'read-only').expect(200);
+    expect(await memberships('mate')).toEqual([{ application_id: application, role: 'owner' }]);
+    // Out of one application, still an admin of the other.
+    await removePrincipal(application, 'lead').expect(204, '');
+    expect(await memberships('lead')).toEqual([{ application_id: other, role: 'owner' }]);
+    // Out of every application: the person is removed, with their sessions.
+    await database.query(
+      `insert into admin_sessions (id, admin_id, token_hash, created_at, last_seen_at, expires_at)
+       select 'ads_mate', id, 'hash-mate', now(), now(), now() + interval '1 day' from admins where external_id = 'mate'`,
+    );
+    await putPrincipal(application, 'heir', 'owner').expect(200);
+    await removePrincipal(application, 'mate').expect(204);
+    expect(await rows(`select id from admins where external_id = 'mate'`)).toEqual([]);
+    expect(await rows(`select id from admin_sessions where id = 'ads_mate'`)).toEqual([]);
+
+    expect((await removePrincipal(application, 'mate').expect(404)).body.code).toBe(
+      'PRINCIPAL_NOT_FOUND',
+    );
+    // Known elsewhere, no admin here.
+    expect((await removePrincipal(application, 'lead').expect(404)).body.code).toBe(
+      'PRINCIPAL_NOT_FOUND',
+    );
+    expect((await removePrincipal(UNKNOWN_APPLICATION, 'lead').expect(404)).body.code).toBe(
+      'APPLICATION_NOT_FOUND',
+    );
+    expect((await removePrincipal(application, 'bad%20id!').expect(400)).body.code).toBe(
+      'INVALID_REQUEST',
+    );
+    expect(await memberships('lead')).toEqual([{ application_id: other, role: 'owner' }]);
+  });
+
+  it('keeps an owner when two owners are demoted or removed at once', async () => {
+    const application = await created('raced', 'racer-a');
+    await putPrincipal(application, 'racer-b', 'owner').expect(200);
+    const demoted = await Promise.all([
+      putPrincipal(application, 'racer-a', 'admin'),
+      putPrincipal(application, 'racer-b', 'admin'),
+    ]);
+    expect(demoted.map((response) => response.status).toSorted()).toEqual([200, 409]);
+    const removed = await Promise.all([
+      removePrincipal(application, 'racer-a'),
+      removePrincipal(application, 'racer-b'),
+    ]);
+    expect(removed.map((response) => response.status).toSorted()).toEqual([204, 409]);
+    expect(
+      await rows(`select role from admin_memberships where application_id = $1`, [application]),
+    ).toEqual([{ role: 'owner' }]);
+  });
+
+  it("lists a person's applications with their role in each, and nobody else's (#370)", async () => {
+    const beta = await created('listed-beta', 'other-lister');
+    const alpha = await created('listed-alpha', 'lister');
+    await putPrincipal(beta, 'lister', 'read-only').expect(200);
+    await created('listed-gamma', 'other-lister');
+    const listed = await listApplications('lister').expect(200);
+    expect(listed.body).toEqual({
+      items: [
+        {
+          id: alpha,
+          slug: 'listed-alpha',
+          name: 'App listed-alpha',
+          role: 'owner',
+          createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
+        },
+        {
+          id: beta,
+          slug: 'listed-beta',
+          name: 'App listed-beta',
+          role: 'read-only',
+          createdAt: expect.any(String),
+        },
+      ],
+    });
+    expect((await listApplications('nobody-known').expect(200)).body).toEqual({ items: [] });
+    expect((await listApplications('bad%20id!').expect(400)).body.code).toBe('INVALID_REQUEST');
+  });
+
+  it('opens a one-time sign-in token for a person who administers an application', async () => {
+    const application = await created('signin', 'signer');
+    const opened = await openSession('signer').expect(201);
+    const token = opened.body.token as string;
+    expect(opened.headers['cache-control']).toBe('no-store');
+    // 256 bits in base64url, stored as its SHA-256 digest only, for a minute.
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const stored = await rows(
+      `select a.external_id, t.expires_at, t.expires_at - t.created_at as lifetime
+       from admin_sign_in_tokens t join admins a on a.id = t.admin_id where t.token_hash = $1`,
+      [createHash('sha256').update(token).digest('hex')],
+    );
+    expect(stored).toEqual([
+      {
+        external_id: 'signer',
+        expires_at: new Date(opened.body.expiresAt),
+        lifetime: { minutes: 1 },
+      },
+    ]);
+    expect(await rows(`select 1 from admin_sign_in_tokens where token_hash = $1`, [token])).toEqual(
+      [],
+    );
+    expect((await openSession('signer').expect(201)).body.token).not.toBe(token);
+    // Expired ones are forgotten when another is opened.
+    await database.query(
+      `update admin_sign_in_tokens set expires_at = now() - interval '1 second'`,
+    );
+    await openSession('signer').expect(201);
+    expect(await rows(`select count(*)::int as n from admin_sign_in_tokens`)).toEqual([{ n: 1 }]);
+
+    expect((await openSession('nobody-here').expect(404)).body.code).toBe('PRINCIPAL_NOT_FOUND');
+    expect((await openSession('bad%20id!').expect(400)).body.code).toBe('INVALID_REQUEST');
+    // The instance's own admin is nobody the operator manages, whatever their id or email.
+    const [{ id: consoleOwner }] = await rows(`select id from admins where external_id is null`);
+    for (const name of [consoleOwner as string, CONSOLE_OWNER.email]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await openSession(encodeURIComponent(name)).expect(404);
+    }
+    // Out of their only application, the person is gone and so are their tokens.
+    await putPrincipal(application, 'signer-heir', 'owner').expect(200);
+    await removePrincipal(application, 'signer').expect(204);
+    await openSession('signer').expect(404);
+    expect(await rows(`select count(*)::int as n from admin_sign_in_tokens`)).toEqual([{ n: 0 }]);
+  });
+
+  it('gives a developer a working console session on their application, from end to end', async () => {
+    const application = (await createApplication('flow', 'developer').expect(201)).body;
+    expect((await listApplications('developer').expect(200)).body.items).toEqual([
+      expect.objectContaining({ id: application.id, slug: 'flow', role: 'owner' }),
+    ]);
+    const { token } = (await openSession('developer').expect(201)).body;
+    const exchange = () =>
+      http().post('/v1/admin/session/exchange').set(onConsole()).send({ token });
+    const signedIn = await exchange().expect(201);
+    const session = sessionOf(signedIn);
+    expect(signedIn.body.admin).toMatchObject({
+      email: 'developer@example.test',
+      name: 'developer',
+    });
+
+    const me = await http().get('/v1/admin/me').set(onConsole(session)).expect(200);
+    expect(me.body.passwordSignIn).toBe(false);
+    expect(me.body.applications).toEqual([
+      { id: application.id, slug: 'flow', name: 'App flow', role: 'owner', default: false },
+    ]);
+    // Their application's admin API, as its owner: its admins, and its own copy of the roles.
+    const inApplication = { ...onConsole(session), 'x-pilo-application': application.id };
+    const admins = await http().get('/v1/admin/admins').set(inApplication).expect(200);
+    expect(admins.body.items).toEqual([
+      expect.objectContaining({ email: 'developer@example.test', role: 'owner' }),
+    ]);
+    await http()
+      .post('/v1/admin/api-keys')
+      .set(inApplication)
+      .send({ name: 'Backend', scopes: ['auth.flows'] })
+      .expect(201);
+    expect(await rows(`select application_id from api_keys where name = 'Backend'`)).toEqual([
+      { application_id: application.id },
+    ]);
+    // No other application exists for them: the default one, or another developer's.
+    await http().get('/v1/admin/admins').set(onConsole(session)).expect(404);
+    const others = await created('flow-of-another');
+    await http()
+      .get('/v1/admin/admins')
+      .set({ ...onConsole(session), 'x-pilo-application': others })
+      .expect(404);
+    // The session is no operator credential, and the token is spent.
+    await listApplications('developer')
+      .set({ authorization: '', ...onConsole(session) })
+      .expect(401);
+    expect((await exchange().expect(401)).body.code).toBe('ADMIN_CREDENTIALS_INVALID');
+    // Never with a password.
+    await http()
+      .post('/v1/admin/session')
+      .set(onConsole())
+      .send({ email: 'developer@example.test', password: 'any password at all' })
+      .expect(401);
+    // Taken out of the application, their session ends with them.
+    await putPrincipal(application.id, 'successor', 'owner').expect(200);
+    await removePrincipal(application.id, 'developer').expect(204);
+    await http().get('/v1/admin/me').set(onConsole(session)).expect(401);
+  });
+
+  it("leaves the instance's own application as it was", async () => {
+    // The operator's work for other applications never shows in the default one, whose requests
+    // reuse the same pooled connections.
+    const listed = await http()
+      .get('/v1/admin/admins')
+      .set({ host: CONSOLE_HOST, ...bearer(ADMIN_SECRET) })
+      .expect(200);
+    expect(
+      (listed.body.items as { email: string }[]).map((admin) => admin.email).toSorted(),
+    ).toEqual([CONSOLE_OWNER.email, 'user-default@example.test']);
+  });
+
+  it('records every operation in the security audit log, under the operator credential', async () => {
+    const application = await created('audited', 'audited-person');
+    await putPrincipal(application, 'audited-mate', 'admin').expect(200);
+    await putPrincipal(application, 'audited-person', 'admin').expect(409);
+    await removePrincipal(application, 'audited-mate').expect(204);
+    const [{ id: adminId }] = await rows(
+      `select id from admins where external_id = 'audited-person'`,
+    );
+    const route = '/v1/operator/applications/:applicationId/principals/:externalId';
+    const entry = { credential: 'operator', subject: null, required_scope: null };
+    expect(await audited(application)).toEqual([
+      {
+        ...entry,
+        event: 'operator.application_created',
+        action: 'POST /v1/operator/applications',
+        resource: '/v1/operator/applications',
+        result: 'success',
+        status: 201,
+        details: {
+          applicationId: application,
+          slug: 'audited',
+          externalId: 'audited-person',
+          adminId,
+          role: 'owner',
+        },
+      },
+      {
+        ...entry,
+        event: 'operator.principal_role_set',
+        action: `PUT ${route}`,
+        resource: `/v1/operator/applications/${application}/principals/audited-mate`,
+        result: 'success',
+        status: 200,
+        details: {
+          applicationId: application,
+          externalId: 'audited-mate',
+          adminId: expect.stringMatching(/^adm_/),
+          role: 'admin',
+        },
+      },
+      {
+        ...entry,
+        event: 'operator.principal_role_set',
+        action: `PUT ${route}`,
+        resource: `/v1/operator/applications/${application}/principals/audited-person`,
+        result: 'failure',
+        status: 409,
+        details: { applicationId: application, externalId: 'audited-person', role: 'admin' },
+      },
+      {
+        ...entry,
+        event: 'operator.principal_removed',
+        action: `DELETE ${route}`,
+        resource: `/v1/operator/applications/${application}/principals/audited-mate`,
+        result: 'success',
+        status: 204,
+        details: {
+          applicationId: application,
+          externalId: 'audited-mate',
+          adminId: expect.stringMatching(/^adm_/),
+        },
+      },
+    ]);
+
+    // A sign-in is recorded without its token, and a listing as the generic operation.
+    const { token } = (await openSession('audited-person').expect(201)).body;
+    await listApplications('audited-person').expect(200);
+    expect(
+      await rows(
+        `select event, status, credential, details from security_audit_events
+         where details->>'externalId' = 'audited-person' and action like '%/principals/:externalId/%'
+         order by occurred_at`,
+      ),
+    ).toEqual([
+      {
+        event: 'operator.session_opened',
+        status: 201,
+        credential: 'operator',
+        details: { externalId: 'audited-person', adminId },
+      },
+      {
+        event: 'operator.operation',
+        status: 200,
+        credential: 'operator',
+        details: { externalId: 'audited-person' },
+      },
+    ]);
+    for (const secret of [token as string, OPERATOR_KEY]) {
+      expect(
+        // oxlint-disable-next-line no-await-in-loop
+        await rows(`select id from security_audit_events e where e::text like '%' || $1 || '%'`, [
+          secret,
+        ]),
+      ).toEqual([]);
+    }
+    // A request the guard refused is no operator operation.
+    expect(
+      await rows(
+        `select id from security_audit_events where event like 'operator.%' and credential is distinct from 'operator'`,
+      ),
+    ).toEqual([]);
+  });
+});

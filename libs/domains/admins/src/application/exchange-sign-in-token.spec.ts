@@ -21,6 +21,7 @@ function setup() {
     now,
   });
   const signInTokens = {
+    issue: vi.fn(async () => undefined),
     consume: vi.fn(async (hash: string) => (hash === 'digest:good' ? 'adm_1' : null)),
   };
   const admins = {

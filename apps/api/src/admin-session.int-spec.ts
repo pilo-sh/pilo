@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
 import request from 'supertest';
@@ -336,13 +337,26 @@ describe('console sessions (ADR-015 § 4)', () => {
     expect((await pool.query('select count(*)::int as n from admin_sessions')).rows[0].n).toBe(2);
   });
 
-  it('signs in with a one-time token the cloud operator opened, once (#325)', async () => {
-    // The operator's gateway, run here by the test's superuser.
-    const { rows } = await pool.query<{ token: string }>(
-      `select cloud.create_admin('app_00000000000000000000000000', 'cloud-user', 'cloud@example.test', 'Cloud', 'admin'),
-              cloud.open_session('cloud-user') as token`,
+  it('signs in with a one-time token an operator opened, once (ADR-022 § 4)', async () => {
+    // What the operator API stores (operator-api.int-spec): a person without a password, admin
+    // of the default application, and the digests of their one-time tokens.
+    await pool.query(
+      `insert into admins (id, email, name, role, password_hash, external_id, created_at, updated_at)
+       values ('adm_operated', 'cloud@example.test', 'Cloud', 'admin', null, 'cloud-user', now(), now())`,
     );
-    const token = rows[0]!.token;
+    await pool.query(
+      `insert into admin_memberships (application_id, admin_id, role, created_at)
+       values ('app_00000000000000000000000000', 'adm_operated', 'admin', now())`,
+    );
+    const open = async (token: string) => {
+      await pool.query(
+        `insert into admin_sign_in_tokens (token_hash, admin_id, created_at, expires_at)
+         values ($1, 'adm_operated', now(), now() + interval '60 seconds')`,
+        [createHash('sha256').update(token).digest('hex')],
+      );
+      return token;
+    };
+    const token = await open('a-one-time-token-of-the-operator-0123456789');
     const exchange = () =>
       http().post('/v1/admin/session/exchange').set(onConsole()).send({ token });
     const signedIn = await exchange().expect(201);
@@ -361,9 +375,7 @@ describe('console sessions (ADR-015 § 4)', () => {
       .send({ token: 'not-a-token' })
       .expect(401);
     // Expired after a minute.
-    const late = (
-      await pool.query<{ token: string }>(`select cloud.open_session('cloud-user') as token`)
-    ).rows[0]!.token;
+    const late = await open('a-late-one-time-token-of-the-operator-012345');
     await pool.query(`update admin_sign_in_tokens set expires_at = now() - interval '1 second'`);
     await http()
       .post('/v1/admin/session/exchange')
@@ -372,7 +384,9 @@ describe('console sessions (ADR-015 § 4)', () => {
       .expect(401);
     // Never with a password.
     await signIn('cloud@example.test', 'any password at all').expect(401);
-    await pool.query(`select cloud.remove_admin('app_00000000000000000000000000', 'cloud-user')`);
+    // An instance without an operator key has no operator API to open such a token.
+    await http().post('/v1/operator/principals/cloud-user/sessions').expect(404);
+    await pool.query(`delete from admins where id = 'adm_operated'`);
   });
 
   it("gives the console its settings before anyone signs in, on the console's host only", async () => {
