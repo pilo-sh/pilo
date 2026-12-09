@@ -45,6 +45,50 @@ describe('the cloud sign-in page', () => {
     await waitFor(() => expect(view.path()).toBe('/acme/products'));
   });
 
+  // #397: seen in production, a path that is no longer a route was kept as the page to return to.
+  it('keeps no page to return to when the address names none', async () => {
+    const backends = createBackends({ developers: [developer], applications: [acme] });
+    const view = await openConsole('/sign-in/operator', backends);
+    await screen.findByLabelText('Email');
+    expect(view.path()).toBe('/sign-in');
+    expect(window.location.search).toBe('');
+    await view.user.type(screen.getByLabelText('Email'), developer.email);
+    await view.user.type(screen.getByLabelText('Password'), developer.password);
+    await view.user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(view.path()).toBe('/acme/'));
+    await screen.findByRole('button', { name: 'Account menu of Ada' });
+    expect(screen.queryByText('Page not found')).toBeNull();
+  });
+
+  it.each([
+    '/sign-in/operator',
+    '/nowhere',
+    // Pages of a self-hosted instance only.
+    '/account/password',
+    '/acme/admins/new',
+    '/setup',
+    // An application of somebody else.
+    '/somebody-else/products',
+    'https://evil.example/products',
+    '//evil.example/products',
+    '/\\evil.example/products',
+    '\\\\evil.example/products',
+    '/\t/evil.example/products',
+    'javascript:alert(1)',
+  ])('opens its default page after sign-in when next is %j', async (next) => {
+    const origin = window.location.origin;
+    const backends = createBackends({ developers: [developer], applications: [acme] });
+    const view = await openConsole(`/sign-in?next=${encodeURIComponent(next)}`, backends);
+    await view.user.type(await screen.findByLabelText('Email'), developer.email);
+    await view.user.type(screen.getByLabelText('Password'), developer.password);
+    await view.user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(view.path()).toBe('/acme/'));
+    await screen.findByRole('button', { name: 'Account menu of Ada' });
+    expect(screen.queryByText('Page not found')).toBeNull();
+    expect(window.location.origin).toBe(origin);
+    expect(window.location.search).toBe('');
+  });
+
   it('sends a developer without an application to create one', async () => {
     const backends = createBackends({ developers: [developer] });
     const view = await openSignIn(backends);

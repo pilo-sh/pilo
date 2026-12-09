@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { Navigate, createBrowserRouter } from 'react-router';
 import type { RouteObject } from 'react-router';
 import { PageFallback } from '@/components/patterns/PageFallback';
 import { AppShell } from '@/components/shell/AppShell';
@@ -35,10 +35,17 @@ const selfHostedRoutes: RouteObject[] = [
 ];
 
 // The pages without a session. In cloud mode the platform's developers sign in and sign up; once
-// signed in, under an application, those addresses name no page.
+// signed in, under an application, those addresses name no page. Self-hosted and signed in, the
+// sign-in's address leads to the application's overview: the page to return to was decided when
+// the application was opened (openApplication), never from inside it (#397).
 function entryRoutes(mode: ConsoleMode, signedIn: boolean): RouteObject[] {
   if (mode.kind === 'cloud') return signedIn ? [] : cloudRoutes;
-  return selfHostedRoutes;
+  if (!signedIn) return selfHostedRoutes;
+  return selfHostedRoutes.map((route) =>
+    route.path === ROUTES.signIn
+      ? { path: ROUTES.signIn, element: <Navigate to={ROUTES.overview} replace /> }
+      : route,
+  );
 }
 
 // The console's pages in a mode: those without a session, then every page under the signed-in

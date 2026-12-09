@@ -49,6 +49,33 @@ describe('the console in cloud mode, on opening', () => {
     await waitFor(() => expect(view.path()).toBe('/second/products'));
   });
 
+  // #397: the same rule when the platform's session signs the developer in without a form.
+  it.each([
+    ['/second/products', '/second/products'],
+    ['/products', '/acme/products'],
+    // The developer's own account, under an application they administer (#402).
+    ['/second/account', '/second/account'],
+    ['/somebody-else/account', '/acme/'],
+    ['/sign-in/operator', '/acme/'],
+    ['/second/sign-in/operator', '/acme/'],
+    ['/account/password', '/acme/'],
+    ['/somebody-else/products', '/acme/'],
+    ['https://evil.example/products', '/acme/'],
+    ['//evil.example/products', '/acme/'],
+    ['/\\evil.example/products', '/acme/'],
+  ])('at a sign-in address whose next is %j, opens %s', async (next, lands) => {
+    const backends = createBackends({
+      developers: [developer],
+      applications: [acme, { slug: 'second', name: 'Second' }],
+      platformSession: developer.email,
+    });
+    const view = await openConsole(`/sign-in?next=${encodeURIComponent(next)}`, backends);
+    await waitFor(() => expect(view.path()).toBe(lands));
+    await screen.findByRole('button', { name: 'Account menu of Ada' });
+    expect(screen.queryByText('Page not found')).toBeNull();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+  });
+
   it('shows the sign-in to a visitor the platform does not know', async () => {
     const backends = createBackends({ developers: [developer], applications: [acme] });
     const view = await openConsole('/acme/products', backends);

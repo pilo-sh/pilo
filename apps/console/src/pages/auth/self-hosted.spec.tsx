@@ -2,9 +2,18 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBackends } from '@/testing/backends';
 import { openConsole } from '@/testing/console';
+import type { ConsoleView } from '@/testing/console.types';
 
 // The owner signed in to their self-hosted instance.
 const signedIn = () => createBackends({ platformUrl: null, instanceSession: 'owner@example.test' });
+
+const origin = window.location.origin;
+
+async function signIn(view: ConsoleView) {
+  await view.user.type(await screen.findByLabelText('Email'), 'owner@example.test');
+  await view.user.type(screen.getByLabelText('Password'), 'owner pass');
+  await view.user.click(screen.getByRole('button', { name: 'Sign in' }));
+}
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -42,6 +51,62 @@ describe('the console of a self-hosted instance', () => {
     await view.user.type(screen.getByLabelText('Password'), 'owner pass');
     await view.user.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(view.path()).toBe('/default/products'));
+  });
+
+  // #397: the page to return to is one of this console's pages, or it is not kept.
+  it('keeps no page to return to when the address names none', async () => {
+    const view = await openConsole('/sign-in/operator', createBackends({ platformUrl: null }));
+    await screen.findByLabelText('Email');
+    expect(view.path()).toBe('/sign-in');
+    expect(window.location.search).toBe('');
+    await signIn(view);
+    await waitFor(() => expect(view.path()).toBe('/default/'));
+    await screen.findByRole('button', { name: 'Account menu of Olive Owner' });
+    expect(screen.queryByText('Page not found')).toBeNull();
+  });
+
+  it.each([
+    '/sign-in/operator',
+    '/nowhere',
+    '/sign-up',
+    '/somebody-else/products',
+    'https://evil.example/products',
+    '//evil.example/products',
+    '/\\evil.example/products',
+    '\\\\evil.example/products',
+    '/\t/evil.example/products',
+    'javascript:alert(1)',
+  ])('opens its default page after sign-in when next is %j', async (next) => {
+    const backends = createBackends({ platformUrl: null });
+    const view = await openConsole(`/sign-in?next=${encodeURIComponent(next)}`, backends);
+    await signIn(view);
+    await waitFor(() => expect(view.path()).toBe('/default/'));
+    await screen.findByRole('button', { name: 'Account menu of Olive Owner' });
+    expect(screen.queryByText('Page not found')).toBeNull();
+    expect(window.location.origin).toBe(origin);
+    expect(window.location.search).toBe('');
+  });
+
+  it('follows a next that names one of its pages', async () => {
+    const view = await openConsole(
+      `/sign-in?next=${encodeURIComponent('/account/password')}`,
+      createBackends({ platformUrl: null }),
+    );
+    await signIn(view);
+    await waitFor(() => expect(view.path()).toBe('/default/account/password'));
+    expect(await screen.findByText('Change your password')).toBeTruthy();
+  });
+
+  it('signed in, leaves the address of its sign-in for the overview, whatever its next', async () => {
+    for (const path of ['/default/sign-in', '/default/sign-in?next=%2F%2Fevil.example']) {
+      // oxlint-disable-next-line no-await-in-loop
+      const view = await openConsole(path, signedIn());
+      // oxlint-disable-next-line no-await-in-loop
+      await waitFor(() => expect(view.path(), path).toBe('/default'));
+      expect(window.location.search, path).toBe('');
+      expect(screen.queryByLabelText('Password'), path).toBeNull();
+      view.close();
+    }
   });
 
   it('has no cloud page: signed out, their addresses lead to the admin sign-in', async () => {

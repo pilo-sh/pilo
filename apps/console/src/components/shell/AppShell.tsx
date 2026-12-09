@@ -2,10 +2,13 @@ import { SidebarInset, SidebarProvider } from '@shadcnstack/react/components/sid
 import { Spinner } from '@shadcnstack/react/components/spinner';
 import { Suspense, type CSSProperties } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { mayNamePage } from '@/app/application';
+import { NEXT_PARAM } from '@/app/application.constants';
 import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { PageFallback } from '@/components/patterns/PageFallback';
+import { useConsoleMode } from '@/mode/mode';
 import { useSession, useSetupRequired } from '@/session/session';
 import { AppSidebar } from './AppSidebar';
 import { SIDEBAR_WIDTH } from './shell.constants';
@@ -17,6 +20,7 @@ import { TopBar } from './TopBar';
 export function AppShell() {
   const { t } = useI18n();
   const location = useLocation();
+  const mode = useConsoleMode();
   const session = useSession();
   const setup = useSetupRequired(session.data === null);
 
@@ -36,7 +40,11 @@ export function AppShell() {
   }
   if (session.data === null) {
     if (setup.data) return <Navigate to={routePath('setup')} replace />;
-    const next = location.pathname === '/' ? '' : `?next=${encodeURIComponent(location.pathname)}`;
+    // The page to return to once signed in, when the address may name one (#397).
+    const next =
+      location.pathname !== '/' && mayNamePage(mode, location.pathname)
+        ? `?${NEXT_PARAM}=${encodeURIComponent(location.pathname)}`
+        : '';
     return <Navigate to={`${routePath('signIn')}${next}`} replace />;
   }
 
