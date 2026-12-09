@@ -547,6 +547,14 @@
         "name": "Méthode de connexion liée",
         "lead": "Un prestataire comme Google a été lié au compte, sur une adresse vérifiée des deux côtés."
       },
+      "email_change_code": {
+        "name": "Code de changement d'email",
+        "lead": "Le code à 6 chiffres envoyé à la nouvelle adresse quand quelqu'un change l'email de son compte."
+      },
+      "email_changed": {
+        "name": "Email modifié",
+        "lead": "Prévient l'ancienne adresse que le compte en utilise maintenant une autre, pour qu'un changement que l'utilisateur n'a pas fait se remarque."
+      },
       "organization_invitation": {
         "name": "Invitation",
         "lead": "Quelqu'un est invité à rejoindre une organisation."

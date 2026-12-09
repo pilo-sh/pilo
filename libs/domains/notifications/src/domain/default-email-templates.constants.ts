@@ -62,6 +62,30 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: "<p>Bonjour {{firstName}},</p><p><strong>{{providerName}}</strong> a été lié à votre compte : vous pouvez maintenant vous connecter avec.</p><p>Si ce n'était pas vous, contactez-nous tout de suite.</p>",
     },
   },
+  email_change_code: {
+    en: {
+      subject: 'Confirm your new email address: {{code}}',
+      text: 'Hello {{firstName}},\n\nTo use {{newEmail}} for your account, enter this code: {{code}}. It expires in {{expiresInMinutes}} minutes.\n\nIf you did not ask for it, you can ignore this email: nothing changes.\n',
+      html: '<p>Hello {{firstName}},</p><p>To use <strong>{{newEmail}}</strong> for your account, enter this code: <strong style="font-size:20px;letter-spacing:4px">{{code}}</strong>.<br>It expires in {{expiresInMinutes}} minutes.</p><p>If you did not ask for it, you can ignore this email: nothing changes.</p>',
+    },
+    fr: {
+      subject: 'Confirmez votre nouvelle adresse email : {{code}}',
+      text: "Bonjour {{firstName}},\n\nPour utiliser {{newEmail}} pour votre compte, saisissez ce code : {{code}}. Il expire dans {{expiresInMinutes}} minutes.\n\nSi vous ne l'avez pas demandé, ignorez cet email : rien ne change.\n",
+      html: '<p>Bonjour {{firstName}},</p><p>Pour utiliser <strong>{{newEmail}}</strong> pour votre compte, saisissez ce code : <strong style="font-size:20px;letter-spacing:4px">{{code}}</strong>.<br>Il expire dans {{expiresInMinutes}} minutes.</p><p>Si vous ne l\'avez pas demandé, ignorez cet email : rien ne change.</p>',
+    },
+  },
+  email_changed: {
+    en: {
+      subject: 'Your email address was changed',
+      text: 'Hello {{firstName}},\n\nThe email address of your account is now {{newEmail}}. This address no longer signs in, and the other sessions were signed out.\n\nIf it was not you, contact us at once.\n',
+      html: '<p>Hello {{firstName}},</p><p>The email address of your account is now <strong>{{newEmail}}</strong>. This address no longer signs in, and the other sessions were signed out.</p><p>If it was not you, contact us at once.</p>',
+    },
+    fr: {
+      subject: 'Votre adresse email a été changée',
+      text: "Bonjour {{firstName}},\n\nL'adresse email de votre compte est maintenant {{newEmail}}. Cette adresse ne permet plus de se connecter, et les autres sessions ont été fermées.\n\nSi ce n'était pas vous, contactez-nous tout de suite.\n",
+      html: "<p>Bonjour {{firstName}},</p><p>L'adresse email de votre compte est maintenant <strong>{{newEmail}}</strong>. Cette adresse ne permet plus de se connecter, et les autres sessions ont été fermées.</p><p>Si ce n'était pas vous, contactez-nous tout de suite.</p>",
+    },
+  },
   organization_invitation: {
     en: {
       subject: '{{inviterName}} invites you to join {{organizationName}}',
