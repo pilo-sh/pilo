@@ -1,0 +1,35 @@
+// The routes of the platform's API, under CONSOLE_PLATFORM_URL (docs/CONSOLE_PLATFORM.md).
+export const PLATFORM_ROUTES = {
+  signUp: '/sign-up',
+  signUpCode: '/sign-up/code',
+  signUpVerify: '/sign-up/verify',
+  signIn: '/sign-in',
+  session: '/session',
+  signOut: '/sign-out',
+  applications: '/applications',
+  consoleSession: '/console-session',
+} as const;
+
+// Every reason a call to the platform can fail for, as the console words them. The first ones are
+// the contract's error codes; `unavailable` is everything else.
+export const PLATFORM_FAILURE_REASONS = [
+  'email_taken',
+  'invalid',
+  'invalid_code',
+  'invalid_credentials',
+  'blocked',
+  'too_many_requests',
+  'unauthenticated',
+  'slug_taken',
+  'no_application',
+  'unavailable',
+] as const;
+
+// What a status means when its answer carries no code the contract names: a proxy in front of the
+// platform may limit or refuse a call without the platform's body.
+export const PLATFORM_STATUS_REASONS: Readonly<Record<number, string>> = {
+  401: 'unauthenticated',
+  429: 'too_many_requests',
+};
+
+export const PLATFORM_RETRY_AFTER_HEADER = 'retry-after';

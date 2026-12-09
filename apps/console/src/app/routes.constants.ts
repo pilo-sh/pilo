@@ -3,9 +3,14 @@
 export const ROUTES = {
   overview: '/',
   signIn: '/sign-in',
-  // The operator's password sign-in when the console signs its admins in elsewhere (Pilo Cloud):
-  // customers never see it. Under /sign-in, a slug no application can take.
+  // The password sign-in of the instance's own admins, in every mode: in cloud mode /sign-in is
+  // the platform's developers' (ADR-022 § 3). Under /sign-in, a slug no application can take.
   signInOperator: '/sign-in/operator',
+  // Cloud mode only (CONSOLE_PLATFORM_URL): a developer's sign-up, its email code, and creating an
+  // application. Their first segments are slugs no application can take (#362).
+  signUp: '/sign-up',
+  signUpVerify: '/sign-up/verify',
+  newApplication: '/new',
   setup: '/setup',
   admins: '/admins',
   adminNew: '/admins/new',

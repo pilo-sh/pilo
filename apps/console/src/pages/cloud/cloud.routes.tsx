@@ -1,0 +1,34 @@
+import { Suspense } from 'react';
+import type { ReactNode } from 'react';
+import type { RouteObject } from 'react-router';
+import { lazyPage } from '@/app/lazy';
+import { ROUTES } from '@/app/routes.constants';
+import { PageFallback } from '@/components/patterns/PageFallback';
+
+// Loaded on their first visit, and never by a self-hosted console.
+const CloudSignInPage = lazyPage(() => import('./CloudSignInPage'), 'CloudSignInPage');
+const SignUpPage = lazyPage(() => import('./SignUpPage'), 'SignUpPage');
+const VerifyPage = lazyPage(() => import('./VerifyPage'), 'VerifyPage');
+const NewApplicationPage = lazyPage(() => import('./NewApplicationPage'), 'NewApplicationPage');
+const LeaveForConsole = lazyPage(() => import('./NewApplicationPage'), 'LeaveForConsole');
+
+// These pages sit outside the signed-in shell, which waits for the others.
+function page(element: ReactNode): ReactNode {
+  return <Suspense fallback={<PageFallback />}>{element}</Suspense>;
+}
+
+// Cloud mode's pages without a session on the instance (ADR-022 § 3): the developer's sign-in in
+// place of the admins', their sign-up and its email code, and creating an application. Without a
+// platform (CONSOLE_PLATFORM_URL) none of them is a route.
+export const cloudRoutes: RouteObject[] = [
+  { path: ROUTES.signIn, element: page(<CloudSignInPage />) },
+  { path: ROUTES.signUp, element: page(<SignUpPage />) },
+  { path: ROUTES.signUpVerify, element: page(<VerifyPage />) },
+  { path: ROUTES.newApplication, element: page(<NewApplicationPage />) },
+];
+
+// Signed in to the instance, a developer opens only "new application" outside an application.
+export const newApplicationRoutes: RouteObject[] = [
+  { path: ROUTES.newApplication, element: page(<NewApplicationPage />) },
+  { path: '*', element: page(<LeaveForConsole />) },
+];

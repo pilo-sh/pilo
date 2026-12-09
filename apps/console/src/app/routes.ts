@@ -11,6 +11,12 @@ export function routePath(
   );
 }
 
+// Loads the console again at an address under its base: entering another application, or leaving
+// one, starts from fresh reads so that nothing of one is shown under another.
+export function loadConsole(path: string): void {
+  window.location.assign(`${consoleBasename()}${path}`);
+}
+
 // The router's basename, read from the address the console was opened at: /console under it,
 // otherwise the root of the console's own host (#323). The assets stay under /console/assets.
 export function consoleBasename(pathname = window.location.pathname): string {

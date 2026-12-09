@@ -23,14 +23,14 @@ export interface AdminMe {
   email: string;
   name: string;
   applications: AdminApplication[];
-  // False for someone who signs in elsewhere (Pilo Cloud) and has no password here.
+  // False for a developer the platform signs in (cloud mode): they have no password here.
   passwordSignIn: boolean;
 }
 
-// GET /v1/admin/console: where a visitor without a session signs in. Null: this console's own
-// sign-in page (self-hosted).
-export interface ConsoleSignIn {
-  signInUrl: string | null;
+// GET /v1/admin/console: the platform API of the console's cloud mode (ADR-022 § 3). Null: a
+// self-hosted instance, whose console signs its admins in itself.
+export interface ConsoleSettings {
+  platformUrl: string | null;
 }
 
 export interface SetupInput {

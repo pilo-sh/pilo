@@ -2,6 +2,7 @@
   "shell": {
     "applications": {
       "label": "Applications",
+      "new": "New application",
       "switch": "Switch application · {name}",
       "none": "No application",
       "noneLead": "This account does not administer any application yet. An owner can add you to one."
@@ -215,11 +216,6 @@
         "seconds": "Try again in {count} s",
         "minutes": "Try again in {count} min"
       }
-    },
-    "linkExpired": {
-      "title": "This sign-in link is no longer valid",
-      "hint": "A sign-in link works once and expires after a minute. Open the console again from your space to get a new one.",
-      "action": "Back to sign-in"
     }
   },
   "setup": {

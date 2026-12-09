@@ -7,11 +7,8 @@ import { Console } from '@/app/Console';
 import { I18nProvider } from '@/i18n/i18n';
 import { handleUnauthorized } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
-import { sessionEnded, takeSignInToken } from '@/session/session';
+import { sessionEnded } from '@/session/session';
 import './styles.css';
-
-// A one-time sign-in link's token leaves the address before anything renders or logs it.
-takeSignInToken();
 
 // A call answering 401 while signed in: the session ended elsewhere. Without a session the
 // console's shell sends to the sign-in, keeping the page to come back to.

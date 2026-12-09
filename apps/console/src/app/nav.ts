@@ -34,8 +34,8 @@ export function navTrail(pathname: string): NavTrail {
   return {};
 }
 
-// The settings menu the signed-in person sees: without a password here (Pilo Cloud signs them
-// in), no page to change it.
+// The settings menu the signed-in person sees: without a password here (the platform signs
+// them in), no page to change it.
 export function useSettingsNav(): readonly NavGroup[] {
   const password = usePasswordSignIn();
   return SETTINGS_NAV.map((group): NavGroup => ({
