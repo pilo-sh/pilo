@@ -2,13 +2,13 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Put } fro
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiClientIpHeader,
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   ClientIp,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
 } from '@pilo/http';
 import { CancelEmailChange } from '../../application/cancel-email-change.js';
 import { ChangeMyPassword } from '../../application/change-my-password.js';
@@ -49,10 +49,11 @@ import type {
   UpdateProfileBody,
   VerifyEmailChangeBody,
 } from './identity.types.js';
+import { IDENTITY_ERROR_CODES } from './identity.constants.js';
 
 // Routes acting as the signed-in person: the API key authenticates the caller, the session
 // token (X-Session-Token) the person.
-@ApiTags('Account')
+// Each route names its section: the session belongs with the other auth routes (#395).
 @RuntimeRoute(RUNTIME_AREAS.users)
 @ApiSessionTokenHeader()
 @Controller()
@@ -68,14 +69,19 @@ export class MeController {
     @Inject(DeleteMyAccount) private readonly deleteMyAccount: DeleteMyAccount,
   ) {}
 
+  @ApiTags('Auth')
   @Get('auth/session')
   @ApiOperation({
+    operationId: 'auth.getSession',
     summary: '« Who is this session token, with which access »',
     description:
       'Checked on every request by the BFF. `SESSION_INVALID` when unknown, revoked or expired.',
   })
   @ApiResponse({ status: 200, schema: CURRENT_SESSION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401)
+  @ApiErrorCodes({
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+  })
   async session(@SessionToken() sessionToken: string): Promise<CurrentSessionResponse> {
     try {
       return toCurrentSessionResponse(await this.currentSession.execute({ sessionToken }));
@@ -84,10 +90,14 @@ export class MeController {
     }
   }
 
+  @ApiTags('Account')
   @Get('me')
-  @ApiOperation({ summary: 'The signed-in person’s account' })
+  @ApiOperation({ operationId: 'account.get', summary: 'The signed-in person’s account' })
   @ApiResponse({ status: 200, schema: ACCOUNT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401)
+  @ApiErrorCodes({
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+  })
   async me(@SessionToken() sessionToken: string): Promise<AccountResponse> {
     try {
       return toAccountResponse((await this.currentSession.execute({ sessionToken })).account);
@@ -96,11 +106,19 @@ export class MeController {
     }
   }
 
+  @ApiTags('Account')
   @Patch('me')
-  @ApiOperation({ summary: 'Update the own profile (first name, avatar, locale)' })
+  @ApiOperation({
+    operationId: 'account.update',
+    summary: 'Update the own profile (first name, avatar, locale)',
+  })
   @ApiBody({ schema: UPDATE_PROFILE_OPENAPI })
   @ApiResponse({ status: 200, schema: ACCOUNT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+  })
   async update(
     @SessionToken() sessionToken: string,
     @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileBody,
@@ -112,9 +130,11 @@ export class MeController {
     }
   }
 
+  @ApiTags('Account')
   @Put('me/password')
   @HttpCode(204)
   @ApiOperation({
+    operationId: 'account.changePassword',
     summary: 'Change the own password',
     description:
       'Needs the current password. The person’s other sessions end; the session used stays valid, and the account’s address is told by email. `INVALID_CURRENT_PASSWORD` (403) carries `details.remainingAttempts`; 5 wrong passwords lock the account’s password checks for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `PASSWORD_NOT_SET` (409): the account signs in with a provider only and sets a password with a password reset.',
@@ -122,7 +142,13 @@ export class MeController {
   @ApiClientIpHeader()
   @ApiBody({ schema: CHANGE_PASSWORD_OPENAPI })
   @ApiResponse({ status: 204, description: 'Password changed.' })
-  @ApiErrorResponses(400, 401, 403, 409, 429)
+  @ApiErrorCodes({
+    400: [],
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [IDENTITY_ERROR_CODES.invalidCurrentPassword],
+    409: [IDENTITY_ERROR_CODES.passwordNotSet],
+    429: [IDENTITY_ERROR_CODES.tooManyAttempts],
+  })
   async changePassword(
     @SessionToken() sessionToken: string,
     @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePasswordBody,
@@ -135,9 +161,11 @@ export class MeController {
     }
   }
 
+  @ApiTags('Account')
   @Post('me/email-change')
   @HttpCode(202)
   @ApiOperation({
+    operationId: 'account.startEmailChange',
     summary: 'Ask to change the own email address: emails a 6-digit code to the new one',
     description:
       'Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). The account keeps its address and answers `pendingEmail` until the code is verified. One pending change per account: asking again replaces it, and the code sent before no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_ALREADY_USED` (409): a verified account holds the address, as a sign-up would say; `INVALID_REQUEST` when the address is the account’s own.',
@@ -145,7 +173,13 @@ export class MeController {
   @ApiClientIpHeader()
   @ApiBody({ schema: START_EMAIL_CHANGE_OPENAPI })
   @ApiResponse({ status: 202, description: 'Code sent.', schema: CODE_SENT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 409, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [IDENTITY_ERROR_CODES.invalidCurrentPassword],
+    409: [IDENTITY_ERROR_CODES.emailAlreadyUsed, IDENTITY_ERROR_CODES.passwordNotSet],
+    429: [IDENTITY_ERROR_CODES.tooManyAttempts],
+  })
   async askForEmailChange(
     @SessionToken() sessionToken: string,
     @Body(new ZodValidationPipe(startEmailChangeSchema)) body: StartEmailChangeBody,
@@ -160,26 +194,40 @@ export class MeController {
     }
   }
 
+  @ApiTags('Account')
   @Post('me/email-change/code')
   @HttpCode(202)
   @ApiOperation({
+    operationId: 'account.resendEmailChangeCode',
     summary: 'Send a new code for the pending email change',
     description:
       'The previous code no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.',
   })
+  @ApiClientIpHeader()
   @ApiResponse({ status: 202, description: 'Code sent.', schema: CODE_SENT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 409, 429)
-  async resendEmailChangeCode(@SessionToken() sessionToken: string): Promise<CodeSentResponse> {
+  @ApiErrorCodes({
+    400: [],
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+    409: [IDENTITY_ERROR_CODES.emailAlreadyUsed, IDENTITY_ERROR_CODES.emailChangeNotPending],
+    429: [],
+  })
+  async resendEmailChangeCode(
+    @SessionToken() sessionToken: string,
+    @ClientIp() clientIp: string,
+  ): Promise<CodeSentResponse> {
     try {
-      return toCodeSentResponse(await this.resendEmailChange.execute({ sessionToken }));
+      return toCodeSentResponse(await this.resendEmailChange.execute({ sessionToken, clientIp }));
     } catch (error) {
       throw toIdentityHttpError(error);
     }
   }
 
+  @ApiTags('Account')
   @Post('me/email-change/verify')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'account.verifyEmailChange',
     summary: 'Verify the code of the pending email change: the address changes',
     description:
       'The account’s `email` becomes the new address, still verified, and `pendingEmail` is null again. The person’s other sessions end, the session used stays valid, and the previous address is told by email. `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the account’s verification for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code. `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.',
@@ -187,7 +235,13 @@ export class MeController {
   @ApiClientIpHeader()
   @ApiBody({ schema: VERIFY_EMAIL_CHANGE_OPENAPI })
   @ApiResponse({ status: 200, schema: ACCOUNT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 409, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.codeExpired, IDENTITY_ERROR_CODES.invalidCode],
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+    409: [IDENTITY_ERROR_CODES.emailAlreadyUsed, IDENTITY_ERROR_CODES.emailChangeNotPending],
+    429: [IDENTITY_ERROR_CODES.tooManyAttempts],
+  })
   async confirmEmailChange(
     @SessionToken() sessionToken: string,
     @Body(new ZodValidationPipe(verifyEmailChangeSchema)) body: VerifyEmailChangeBody,
@@ -202,15 +256,20 @@ export class MeController {
     }
   }
 
+  @ApiTags('Account')
   @Delete('me/email-change')
   @HttpCode(204)
   @ApiOperation({
+    operationId: 'account.cancelEmailChange',
     summary: 'Cancel the pending email change',
     description:
       'The code sent no longer works and `pendingEmail` is null again. Succeeds as well when no change is pending.',
   })
   @ApiResponse({ status: 204, description: 'No change is pending.' })
-  @ApiErrorResponses(401)
+  @ApiErrorCodes({
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+  })
   async abandonEmailChange(@SessionToken() sessionToken: string): Promise<void> {
     try {
       await this.cancelEmailChange.execute({ sessionToken });
@@ -219,9 +278,11 @@ export class MeController {
     }
   }
 
+  @ApiTags('Account')
   @Post('me/deletion')
   @HttpCode(204)
   @ApiOperation({
+    operationId: 'account.delete',
     summary: 'Delete the own account',
     description:
       'Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). Deletes the account, its sessions and sign-in methods: its address can sign up again. Its PERSONAL organization is deleted (`organization.deleted`), it leaves the other organizations (`member.removed`, with the person as actor) and its pending access requests are cancelled. Nothing else is cascaded: refused with 409 `ACCOUNT_OWNS_ORGANIZATIONS` while the account owns a TEAM organization, and 409 `ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS` while one of its organizations has a running paid subscription; `details.organizations` lists the organizations that block (`id`, `kind`, `name`, null for a PERSONAL one).',
@@ -229,7 +290,17 @@ export class MeController {
   @ApiClientIpHeader()
   @ApiBody({ schema: DELETE_MY_ACCOUNT_OPENAPI })
   @ApiResponse({ status: 204, description: 'Account deleted.' })
-  @ApiErrorResponses(400, 401, 403, 409, 429)
+  @ApiErrorCodes({
+    400: [],
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [IDENTITY_ERROR_CODES.invalidCurrentPassword],
+    409: [
+      IDENTITY_ERROR_CODES.accountHasActiveSubscriptions,
+      IDENTITY_ERROR_CODES.accountOwnsOrganizations,
+      IDENTITY_ERROR_CODES.passwordNotSet,
+    ],
+    429: [IDENTITY_ERROR_CODES.tooManyAttempts],
+  })
   async deleteAccount(
     @SessionToken() sessionToken: string,
     @Body(new ZodValidationPipe(deleteMyAccountSchema)) body: DeleteMyAccountBody,

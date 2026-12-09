@@ -32,7 +32,7 @@
 10. Une `PERSONAL` appartient à un seul compte, qui en est l'unique membre actif ; un compte en possède au plus une (non supprimée) dans l'instance, garanti par la base.
 11. Une `PERSONAL` n'a pas de nom (`name: null`) : Pilo n'en invente jamais (pas de « Ada's Organization ») ; le front affiche son propre libellé. Une `TEAM` est toujours nommée, garanti par la base.
 12. Inviter un membre, partager un projet ou renommer exige une `TEAM` (`409 ORGANIZATION_CONVERSION_REQUIRED`) : jamais de conversion silencieuse. Une demande d'accès à une `PERSONAL`, ou à l'un de ses projets, ne la révèle pas (`404`).
-13. La conversion `PERSONAL → TEAM` est explicite (`POST /v1/organizations/{id}/convert-to-team { name }`, `organization.update`) et à sens unique en V1 : une équipe revenue à un seul membre reste une `TEAM`.
+13. La conversion `PERSONAL → TEAM` est explicite (`POST /v1/organizations/{organizationId}/convert-to-team { name }`, `organization.update`) et à sens unique en V1 : une équipe revenue à un seul membre reste une `TEAM`.
 14. La conversion garde le même `organizationId` et ne déplace aucune ressource : projets, abonnements, achats, crédits, usage et facturation restent intacts. Les autres domaines ne connaissent que l'`organizationId`.
 15. Capacités de l'instance (réglages d'organisation), que ni le catalogue ni la facturation ne connaissent :
     - `personalOrganizationEnabled` (défaut `false`) : une `PERSONAL` est permise ;

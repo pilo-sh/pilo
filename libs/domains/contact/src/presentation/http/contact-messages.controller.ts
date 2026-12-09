@@ -2,14 +2,15 @@ import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiClientIpHeader,
-  ApiErrorResponses,
   ClientIp,
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
 } from '@pilo/http';
 import { SendContactMessage } from '../../application/send-contact-message.js';
 import { toContactHttpError, toContactMessageResponse } from './contact.mapper.js';
+import { CONTACT_ERROR_CODES } from './contact.constants.js';
 import {
   CONTACT_MESSAGE_RESPONSE_OPENAPI,
   SEND_CONTACT_MESSAGE_OPENAPI,
@@ -27,7 +28,10 @@ export class ContactMessagesController {
 
   @Post()
   @HttpCode(201)
-  @ApiOperation({ summary: 'Send a contact message to the team from the public landing' })
+  @ApiOperation({
+    operationId: 'contact.send',
+    summary: 'Send a contact message to the team from the public landing',
+  })
   @ApiClientIpHeader()
   @ApiBody({ schema: SEND_CONTACT_MESSAGE_OPENAPI })
   @ApiResponse({
@@ -35,7 +39,13 @@ export class ContactMessagesController {
     description: 'Message stored for the team.',
     schema: CONTACT_MESSAGE_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401, 422, 429)
+  @ApiErrorCodes({
+    400: [CONTACT_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    422: [CONTACT_ERROR_CODES.topicNotAllowed],
+    429: [],
+  })
   async send(
     @Body(new ZodValidationPipe(sendContactMessageSchema)) body: SendContactMessageBody,
     @ClientIp() clientIp: string,

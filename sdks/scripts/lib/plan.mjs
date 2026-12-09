@@ -1,23 +1,25 @@
-// What both SDKs are generated from: every runtime operation with its public name
-// (sdks/operations.json), its inputs and its answer, and the models several operations share.
+// What both SDKs are generated from: every runtime operation with its public name (the
+// contract's `operationId`, "<resource>.<method>"), its inputs, its answer and its error codes,
+// and the models the contract declares by name (`components.schemas`). Nothing is named here:
+// the contract names operations and models, the SDKs follow.
 import { operationsOf } from './runtime-contract.mjs';
 
 const JSON_TYPE = 'application/json';
-const SESSION_TOKEN_HEADER = 'x-session-token';
-const CLIENT_IP_HEADER = 'x-client-ip';
-const ERROR_SCHEMA = 'Error';
-// What makes two schemas the same shape: descriptions, examples and limits do not.
-const SHAPE_KEYWORDS = new Set([
-  'type',
-  'properties',
-  'required',
-  'items',
-  'additionalProperties',
-  'enum',
-  'const',
-  'anyOf',
-  'format',
-]);
+const SCHEMA_REF = '#/components/schemas/';
+// The error envelope is each SDK's own error type, written by hand.
+export const ERROR_SCHEMA = 'Error';
+// The public name of an operation: its resource, then its method (`organizations.listMembers`).
+const OPERATION_ID = /^[a-z][A-Za-z]*\.[a-z][A-Za-z]*$/;
+// The headers an operation may declare, and what each is in the SDKs.
+const HEADERS = {
+  'x-session-token': 'sessionToken',
+  'x-client-ip': 'clientIp',
+  'x-request-id': 'requestId',
+  'idempotency-key': 'idempotencyKey',
+};
+// The query parameters of a paginated list: options of the call, not part of its query.
+const PAGE_PARAMETERS = ['limit', 'cursor'];
+const PAGE_INFO = 'PageInfo';
 
 export function upperFirst(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -33,8 +35,22 @@ export function singular(text) {
   return `${text}Item`;
 }
 
-// `{ nullable, schema }` of a schema that may be `X | null`; `union` when it is several types.
-export function unwrap(schema) {
+// The name of the model a schema references, when it is a reference.
+export function refOf(schema) {
+  const reference = schema?.$ref;
+  if (reference === undefined) return undefined;
+  if (!reference.startsWith(SCHEMA_REF)) throw new Error(`Unsupported reference ${reference}`);
+  return reference.slice(SCHEMA_REF.length);
+}
+
+// `{ nullable, schema }` of a schema that may be `X | null`; `union` when it is several types;
+// `ref` when it is a model of the contract (`schema` is then the model's own schema).
+export function unwrap(schema, schemas) {
+  const ref = refOf(schema);
+  if (ref !== undefined) {
+    if (!schemas?.[ref]) throw new Error(`The contract declares no schema named ${ref}`);
+    return { nullable: false, schema: schemas[ref], ref };
+  }
   if (Array.isArray(schema.type)) {
     const types = schema.type.filter((type) => type !== 'null');
     if (types.length !== 1) return { nullable: true, union: true, schema };
@@ -44,50 +60,17 @@ export function unwrap(schema) {
     const others = schema.anyOf.filter((option) => option.type !== 'null');
     const nullable = others.length !== schema.anyOf.length;
     if (others.length !== 1) return { nullable, union: true, schema };
-    const inner = unwrap(others[0]);
+    const inner = unwrap(others[0], schemas);
     return { ...inner, nullable: nullable || inner.nullable };
   }
-  if (schema.oneOf || schema.allOf || schema.$ref) {
+  if (schema.oneOf || schema.allOf) {
     throw new Error(`Unsupported schema keyword in ${JSON.stringify(schema).slice(0, 120)}`);
   }
   return { nullable: false, schema };
 }
 
-function canonical(value, keyword) {
-  if (Array.isArray(value)) {
-    const items = value.map((item) => canonical(item));
-    return keyword === 'required' ? items.toSorted() : items;
-  }
-  if (typeof value !== 'object' || value === null) return value;
-  if (keyword === 'properties') {
-    return Object.fromEntries(
-      Object.keys(value)
-        .toSorted()
-        .map((name) => [name, canonical(value[name])]),
-    );
-  }
-  return Object.fromEntries(
-    Object.keys(value)
-      .filter((key) => SHAPE_KEYWORDS.has(key))
-      .toSorted()
-      .map((key) => [key, canonical(value[key], key)]),
-  );
-}
-
-export function shapeOf(schema) {
-  return JSON.stringify(canonical(schema));
-}
-
 export function isStruct(schema) {
   return schema.type === 'object' && schema.properties !== undefined;
-}
-
-// A path value named `id` says nothing once it is an argument: named after its collection.
-function argumentOf(route, name) {
-  if (name !== 'id') return name;
-  const segments = route.split('/');
-  const collection = segments[segments.indexOf('{id}') - 1];
-  return `${camel(singular(collection))}Id`;
 }
 
 function jsonSchema(content) {
@@ -100,64 +83,67 @@ function successOf(name, operation) {
   const [status, first] = answers[0];
   const schema = jsonSchema(first.content);
   for (const [, other] of answers.slice(1)) {
-    const otherSchema = jsonSchema(other.content);
-    if ((schema && shapeOf(schema)) !== (otherSchema && shapeOf(otherSchema))) {
+    if (JSON.stringify(schema) !== JSON.stringify(jsonSchema(other.content))) {
       throw new Error(`${name}: its success answers have different bodies`);
     }
   }
   return { status: Number(status), statuses: answers.map(([code]) => Number(code)), schema };
 }
 
-// Every error answer is the one envelope (docs/API.md → Errors): declared once, so the
-// generated types do not repeat it several hundred times.
-export function shareErrorEnvelope(document) {
-  let envelope;
-  for (const { method, path, operation } of operationsOf(document)) {
-    for (const [status, answer] of Object.entries(operation.responses)) {
-      if (Number(status) < 300) continue;
+// The codes each error status of an operation carries: `allOf [Error, { code: enum }]`.
+function errorsOf(name, operation) {
+  return Object.entries(operation.responses)
+    .filter(([status]) => Number(status) >= 300)
+    .map(([status, answer]) => {
       const schema = jsonSchema(answer.content);
-      if (!schema) throw new Error(`${method} ${path} ${status}: an error without the envelope`);
-      envelope ??= schema;
-      if (shapeOf(schema) !== shapeOf(envelope)) {
-        throw new Error(`${method} ${path} ${status}: an error that is not the envelope`);
+      const [envelope, narrowed] = schema?.allOf ?? [];
+      const codes = narrowed?.properties?.code?.enum;
+      if (refOf(envelope ?? {}) !== ERROR_SCHEMA || !Array.isArray(codes) || codes.length === 0) {
+        throw new Error(`${name} ${status}: an error that does not declare its codes`);
       }
-      answer.content[JSON_TYPE].schema = { $ref: `#/components/schemas/${ERROR_SCHEMA}` };
-    }
-    // The operation ids name the API's internal classes: the SDKs name operations themselves.
-    delete operation.operationId;
-  }
-  if (document.components.schemas?.[ERROR_SCHEMA]) {
-    throw new Error(`The contract already declares a schema named ${ERROR_SCHEMA}`);
-  }
-  document.components.schemas = { ...document.components.schemas, [ERROR_SCHEMA]: envelope };
-  return document;
+      return { status: Number(status), codes };
+    });
 }
 
-function operationPlan({ method, path, operation }, publicName) {
+function operationPlan({ method, path, operation }, schemas) {
   const key = `${method} ${path}`;
-  if (!/^[a-z][A-Za-z]*\.[a-z][A-Za-z]*$/.test(publicName ?? '')) {
+  const publicName = operation.operationId ?? '';
+  if (!OPERATION_ID.test(publicName)) {
     throw new Error(
-      `${key} has no name in sdks/operations.json: add "${key}": "<group>.<method>" there, then run pnpm sdks:generate`,
+      `${key}: its operationId "${publicName}" is not "<resource>.<method>": declare it on the route (ApiOperation), then run pnpm nx openapi api`,
     );
   }
   const [group, name] = publicName.split('.');
   const parameters = operation.parameters ?? [];
   const headers = parameters.filter((parameter) => parameter.in === 'header');
   for (const header of headers) {
-    if (![SESSION_TOKEN_HEADER, CLIENT_IP_HEADER].includes(header.name)) {
+    if (!(header.name.toLowerCase() in HEADERS)) {
       throw new Error(`${key}: header ${header.name} is not one the SDKs send`);
     }
   }
-  const requires = (wanted) => headers.some((header) => header.name === wanted && header.required);
+  const declares = (wanted) =>
+    headers.find((header) => HEADERS[header.name.toLowerCase()] === wanted);
   const body = jsonSchema(operation.requestBody?.content);
   if (operation.requestBody && (!body || !isStruct(body) || !operation.requestBody.required)) {
     throw new Error(`${key}: the SDKs expect a required JSON object as request body`);
   }
   const success = successOf(key, operation);
-  if (success.schema && !isStruct(success.schema)) {
+  if (success.schema && !isStruct(unwrap(success.schema, schemas).schema)) {
     throw new Error(`${key}: the SDKs expect a JSON object as answer`);
   }
+  const query = parameters.filter((parameter) => parameter.in === 'query');
+  const paginated = PAGE_PARAMETERS.every((wanted) =>
+    query.some(({ name: own }) => own === wanted),
+  );
+  if (paginated && refOf(success.schema?.properties?.pageInfo ?? {}) !== PAGE_INFO) {
+    throw new Error(`${key}: a paginated list answers pageInfo`);
+  }
+  const placeholders = [...path.matchAll(/\{(\w+)\}/g)].map(([, parameter]) => parameter);
+  if (placeholders.includes('id')) {
+    throw new Error(`${key}: name the path parameter after what it identifies, not "id"`);
+  }
   return {
+    id: publicName,
     key,
     method,
     route: path,
@@ -168,14 +154,15 @@ function operationPlan({ method, path, operation }, publicName) {
     description: operation.description ?? '',
     deprecated: operation.deprecated === true,
     scopes: (operation.security ?? []).flatMap((requirement) => Object.values(requirement).flat()),
-    needsSessionToken: requires(SESSION_TOKEN_HEADER),
-    needsClientIp: requires(CLIENT_IP_HEADER),
-    pathParameters: [...path.matchAll(/\{(\w+)\}/g)].map(([, parameter]) => ({
-      name: parameter,
-      argument: argumentOf(path, parameter),
-    })),
-    query: parameters
-      .filter((parameter) => parameter.in === 'query')
+    needsSessionToken: declares('sessionToken')?.required === true,
+    needsClientIp: declares('clientIp')?.required === true,
+    acceptsIdempotencyKey: declares('idempotencyKey') !== undefined,
+    paginated,
+    // A create that answers 201 the first time and 200 when replayed.
+    replays: success.statuses.includes(201) && success.statuses.includes(200),
+    pathParameters: placeholders,
+    query: query
+      .filter((parameter) => !paginated || !PAGE_PARAMETERS.includes(parameter.name))
       .map((parameter) => ({
         name: parameter.name,
         required: parameter.required === true,
@@ -186,61 +173,32 @@ function operationPlan({ method, path, operation }, publicName) {
       })),
     body,
     success,
+    errors: errorsOf(key, operation),
   };
 }
 
-// A model's place: "<group>.<method>" then the properties leading to it, `[]` for an array's items.
-function modelPlan(name, location, operations) {
-  const [publicName, ...steps] = location.split(' ');
-  const operation = operations.find((entry) => `${entry.group}.${entry.name}` === publicName);
-  if (!operation?.success.schema) throw new Error(`Model ${name}: no answer at ${publicName}`);
-  let { schema } = unwrap(operation.success.schema);
-  for (const step of steps) {
-    const next = step === '[]' ? schema.items : schema.properties?.[step];
-    if (!next) throw new Error(`Model ${name}: nothing at "${step}" of ${location}`);
-    ({ schema } = unwrap(next));
-  }
-  if (!isStruct(schema)) throw new Error(`Model ${name}: ${location} is not an object`);
-  return { name, operation, steps, schema, shape: shapeOf(schema) };
-}
-
-export function planOf(document, names) {
-  const contract = operationsOf(document);
-  const keys = new Set(contract.map(({ method, path }) => `${method} ${path}`));
-  const stale = Object.keys(names.operations).filter((key) => !keys.has(key));
-  if (stale.length > 0) {
-    throw new Error(`sdks/operations.json names operations the contract no longer has: ${stale}`);
-  }
-  const operations = contract.map((entry) =>
-    operationPlan(entry, names.operations[`${entry.method} ${entry.path}`]),
-  );
+export function planOf(document) {
+  const schemas = document.components.schemas ?? {};
+  const operations = operationsOf(document).map((entry) => operationPlan(entry, schemas));
   const taken = new Set();
-  for (const { group, name, key } of operations) {
-    if (taken.has(`${group}.${name}`)) throw new Error(`${key}: ${group}.${name} is named twice`);
-    taken.add(`${group}.${name}`);
+  for (const { id, key } of operations) {
+    if (taken.has(id)) throw new Error(`${key}: ${id} names two operations`);
+    taken.add(id);
   }
-
-  const models = Object.entries(names.models).map(([name, location]) =>
-    modelPlan(name, location, operations),
-  );
-  const modelByShape = new Map();
-  for (const model of models) {
-    if (modelByShape.has(model.shape)) {
-      throw new Error(
-        `Models ${model.name} and ${modelByShape.get(model.shape).name} are the same`,
-      );
-    }
-    modelByShape.set(model.shape, model);
-  }
-
-  // Groups in the order sdks/operations.json first names them; operations in its order too.
-  const order = Object.values(names.operations);
-  operations.sort(
-    (a, b) => order.indexOf(`${a.group}.${a.name}`) - order.indexOf(`${b.group}.${b.name}`),
-  );
+  const models = Object.entries(schemas)
+    .filter(([name]) => name !== ERROR_SCHEMA)
+    .map(([name, schema]) => {
+      if (!isStruct(schema)) throw new Error(`Model ${name} is not an object`);
+      return { name, schema };
+    });
+  // Resources in the order the contract first names them; operations in its order too.
   const groups = [...new Set(operations.map((operation) => operation.group))].map((group) => ({
     name: group,
     operations: operations.filter((operation) => operation.group === group),
   }));
-  return { operations, groups, models, modelByShape };
+  // Every code the runtime API declares, once.
+  const codes = [
+    ...new Set(operations.flatMap((operation) => operation.errors.flatMap((error) => error.codes))),
+  ].toSorted();
+  return { operations, groups, models, schemas, codes };
 }

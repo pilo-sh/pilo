@@ -1,4 +1,4 @@
-import { toOpenApiSchema } from '@pilo/http';
+import { toOpenApiSchema, pageInfoSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { ACCOUNT_LIST_LIMITS, ACCOUNT_STATUSES } from '../../application/identity.constants.js';
 import { z } from 'zod';
@@ -150,23 +150,32 @@ export const accountResponseSchema = z.object({
   access: z.enum(ACCESS_LEVELS),
   createdAt: z.iso.datetime(),
 });
+// The account as the runtime API names it; the admin's account extends the fields above.
+const accountSchema = accountResponseSchema.meta({ id: 'Account' });
 
-export const signedInResponseSchema = z.object({
-  session: z.object({
+const sessionTokenSchema = z
+  .object({
     token: z.string().meta({
       description: 'Session token: send it back in `X-Session-Token`. Never logged by Pilo.',
     }),
     expiresAt: z.iso.datetime(),
-  }),
-  account: accountResponseSchema,
-});
+  })
+  .meta({ id: 'SessionToken' });
 
-export const currentSessionResponseSchema = z.object({
-  session: z.object({
+export const signedInResponseSchema = z
+  .object({ session: sessionTokenSchema, account: accountSchema })
+  .meta({ id: 'Authenticated' });
+
+const sessionSchema = z
+  .object({
     id: z.string().meta({ example: SESSION_ID_EXAMPLE }),
     expiresAt: z.iso.datetime(),
-  }),
-  account: accountResponseSchema,
+  })
+  .meta({ id: 'Session' });
+
+export const currentSessionResponseSchema = z.object({
+  session: sessionSchema,
+  account: accountSchema,
 });
 
 export const emailCheckResponseSchema = z.object({
@@ -177,13 +186,15 @@ export const emailCheckResponseSchema = z.object({
     .meta({ description: '`password` and/or OAuth provider ids.', example: ['password'] }),
 });
 
-export const codeSentResponseSchema = z.object({
-  email: z.string(),
-  retryAfter: z
-    .number()
-    .int()
-    .meta({ description: 'Seconds before another code can be requested.', example: 60 }),
-});
+export const codeSentResponseSchema = z
+  .object({
+    email: z.string(),
+    retryAfter: z
+      .number()
+      .int()
+      .meta({ description: 'Seconds before another code can be requested.', example: 60 }),
+  })
+  .meta({ id: 'CodeSent' });
 
 // Admin API.
 
@@ -284,10 +295,12 @@ export const oauthProviderResponseSchema = z.object({
   }),
   updatedAt: z.iso.datetime(),
 });
+const signInProviderSchema = z
+  .object({ provider: z.string(), type: z.enum(OAUTH_PROVIDER_TYPES), displayName: z.string() })
+  .meta({ id: 'OAuthProvider' });
 export const signInProviderListResponseSchema = z.object({
-  items: z.array(
-    z.object({ provider: z.string(), type: z.enum(OAUTH_PROVIDER_TYPES), displayName: z.string() }),
-  ),
+  items: z.array(signInProviderSchema),
+  pageInfo: pageInfoSchema,
 });
 export const oauthProviderListResponseSchema = z.object({
   items: z.array(oauthProviderResponseSchema),
@@ -366,7 +379,7 @@ export const COMPLETE_PASSWORD_RESET_OPENAPI = toOpenApiSchema(
 export const PASSWORD_RESET_INSPECTION_RESPONSE_OPENAPI = toOpenApiSchema(
   passwordResetInspectionResponseSchema,
 );
-export const ACCOUNT_RESPONSE_OPENAPI = toOpenApiSchema(accountResponseSchema);
+export const ACCOUNT_RESPONSE_OPENAPI = toOpenApiSchema(accountSchema);
 export const SIGNED_IN_RESPONSE_OPENAPI = toOpenApiSchema(signedInResponseSchema);
 export const CURRENT_SESSION_RESPONSE_OPENAPI = toOpenApiSchema(currentSessionResponseSchema);
 export const EMAIL_CHECK_RESPONSE_OPENAPI = toOpenApiSchema(emailCheckResponseSchema);

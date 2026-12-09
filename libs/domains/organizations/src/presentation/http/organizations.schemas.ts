@@ -1,4 +1,10 @@
-import { toOpenApiSchema } from '@pilo/http';
+import {
+  inviterSchema,
+  namedRefSchema,
+  requesterSchema,
+  toOpenApiSchema,
+  pageInfoSchema,
+} from '@pilo/http';
 import {
   ACTIVITY_LIST_LIMITS,
   MEMBER_LIST_LIMITS,
@@ -74,7 +80,7 @@ export const createOrganizationSchema = z.strictObject({
     .meta({ description: 'Required for a TEAM, refused for PERSONAL.' }),
 });
 
-export const organizationResponseSchema = z.object({
+const organizationFields = {
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
   kind: z.enum(ORGANIZATION_KINDS),
   name: z.string().nullable().meta({
@@ -88,15 +94,17 @@ export const organizationResponseSchema = z.object({
     description: 'The signed-in person’s membership (to leave the organization).',
     example: MEMBERSHIP_ID_EXAMPLE,
   }),
-  role: roleSummarySchema.meta({ description: 'The signed-in person’s role.' }),
+  role: namedRefSchema.meta({ description: 'The signed-in person’s role.' }),
   permissions: z.array(z.string()).meta({
     description: 'Effective permissions of the signed-in person in this organization.',
     example: PERMISSION_EXAMPLES,
   }),
-});
+};
+export const organizationResponseSchema = z.object(organizationFields).meta({ id: 'Organization' });
 
 export const organizationListResponseSchema = z.object({
   items: z.array(organizationResponseSchema),
+  pageInfo: pageInfoSchema,
 });
 
 export const adminOrganizationListQuerySchema = z.strictObject({
@@ -186,7 +194,7 @@ export const accountOrganizationsResponseSchema = z.object({
 
 // What an application's backend reads with `organizations.read`, without a person: the
 // organization itself, nobody's role in it.
-export const directoryOrganizationResponseSchema = organizationResponseSchema.omit({
+export const directoryOrganizationResponseSchema = z.object(organizationFields).omit({
   membershipId: true,
   role: true,
   permissions: true,
@@ -205,11 +213,12 @@ export const directoryAccountOrganizationsResponseSchema = z.object({
           description: 'The account’s membership, as the `member.*` events name it.',
           example: MEMBERSHIP_ID_EXAMPLE,
         }),
-        role: roleSummarySchema,
+        role: namedRefSchema,
         joinedAt: z.iso.datetime(),
       }),
     )
     .meta({ description: 'Organizations not deleted, oldest membership first.' }),
+  pageInfo: pageInfoSchema,
 });
 
 export const adminOrganizationListResponseSchema = z.object({
@@ -222,17 +231,22 @@ export const adminOrganizationListResponseSchema = z.object({
   }),
 });
 
-export const memberResponseSchema = z.object({
-  id: z.string().meta({ example: MEMBERSHIP_ID_EXAMPLE }),
-  accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
-  email: z.string().nullable(),
-  firstName: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
-  role: roleSummarySchema,
-  joinedAt: z.iso.datetime(),
-});
+export const memberResponseSchema = z
+  .object({
+    id: z.string().meta({ example: MEMBERSHIP_ID_EXAMPLE }),
+    accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+    email: z.string().nullable(),
+    firstName: z.string().nullable(),
+    avatarUrl: z.string().nullable(),
+    role: namedRefSchema,
+    joinedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Member' });
 
-export const memberListResponseSchema = z.object({ items: z.array(memberResponseSchema) });
+export const memberListResponseSchema = z.object({
+  items: z.array(memberResponseSchema),
+  pageInfo: pageInfoSchema,
+});
 
 export const changeMemberRoleSchema = z.strictObject({
   roleId: z
@@ -250,8 +264,13 @@ export const roleResponseSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
+// The role as the runtime API names it; the admin's roles extend the fields above.
+const roleSchema = roleResponseSchema.meta({ id: 'Role' });
 
-export const roleListResponseSchema = z.object({ items: z.array(roleResponseSchema) });
+export const roleListResponseSchema = z.object({
+  items: z.array(roleSchema),
+  pageInfo: pageInfoSchema,
+});
 
 // Admin: each role with how many members hold it (#219).
 export const adminRoleListResponseSchema = z.object({
@@ -354,13 +373,6 @@ export const organizationSettingsResponseSchema = z.object({
 
 // Invitations and access requests.
 
-const accountSummarySchema = z.object({
-  accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
-  email: z.string().nullable(),
-  firstName: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
-});
-
 export const inviteMemberSchema = z.strictObject({
   email: z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'bob@example.com' }),
   roleId: z
@@ -369,25 +381,24 @@ export const inviteMemberSchema = z.strictObject({
     .meta({ description: 'An organization role.', example: ROLE_ID_EXAMPLE }),
 });
 
-export const invitationResponseSchema = z.object({
-  id: z.string().meta({ example: INVITATION_ID_EXAMPLE }),
-  organization: z.object({
-    id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-    name: z.string(),
-  }),
-  email: z.string(),
-  role: roleSummarySchema,
-  status: z.enum([...INVITATION_STATUSES, 'expired']),
-  invitedBy: z.object({
-    accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
-    firstName: z.string().nullable(),
-  }),
-  expiresAt: z.iso.datetime(),
-  respondedAt: z.iso.datetime().nullable(),
-  createdAt: z.iso.datetime(),
-});
+export const invitationResponseSchema = z
+  .object({
+    id: z.string().meta({ example: INVITATION_ID_EXAMPLE }),
+    organization: namedRefSchema,
+    email: z.string(),
+    role: namedRefSchema,
+    status: z.enum([...INVITATION_STATUSES, 'expired']),
+    invitedBy: inviterSchema,
+    expiresAt: z.iso.datetime(),
+    respondedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Invitation' });
 
-export const invitationListResponseSchema = z.object({ items: z.array(invitationResponseSchema) });
+export const invitationListResponseSchema = z.object({
+  items: z.array(invitationResponseSchema),
+  pageInfo: pageInfoSchema,
+});
 
 export const invitationTokenSchema = z.strictObject({
   token: z.string().min(1).max(INVITATION_TOKEN_MAX_LENGTH).meta({
@@ -403,19 +414,22 @@ export const requestAccessSchema = z.strictObject({
   }),
 });
 
-export const accessRequestResponseSchema = z.object({
-  id: z.string().meta({ example: ACCESS_REQUEST_ID_EXAMPLE }),
-  organizationId: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-  requester: accountSummarySchema,
-  message: z.string().nullable(),
-  status: z.enum(ACCESS_REQUEST_STATUSES),
-  roleId: z.string().nullable().meta({ description: 'Role given when accepted.' }),
-  createdAt: z.iso.datetime(),
-  decidedAt: z.iso.datetime().nullable(),
-});
+export const accessRequestResponseSchema = z
+  .object({
+    id: z.string().meta({ example: ACCESS_REQUEST_ID_EXAMPLE }),
+    organizationId: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+    requester: requesterSchema,
+    message: z.string().nullable(),
+    status: z.enum(ACCESS_REQUEST_STATUSES),
+    roleId: z.string().nullable().meta({ description: 'Role given when accepted.' }),
+    createdAt: z.iso.datetime(),
+    decidedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: 'AccessRequest' });
 
 export const accessRequestListResponseSchema = z.object({
   items: z.array(accessRequestResponseSchema),
+  pageInfo: pageInfoSchema,
 });
 
 export const acceptAccessRequestSchema = changeMemberRoleSchema;

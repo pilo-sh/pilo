@@ -1,8 +1,9 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiExtension, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import type { SchemaObject } from '@nestjs/swagger';
 import type { z } from 'zod';
 import {
+  ERROR_CODES_EXTENSION,
   ERROR_ENVELOPE_SCHEMA,
   ERROR_RESPONSE_DESCRIPTIONS,
   RETRY_AFTER_HEADER_SCHEMA,
@@ -19,6 +20,18 @@ export function ApiErrorResponses(...statuses: number[]): ReturnType<typeof appl
         ...(status === 429 ? { headers: RETRY_AFTER_HEADER_SCHEMA } : {}),
       }),
     ),
+  );
+}
+
+// The errors a runtime route answers: by status, the codes of its domain it may carry. The
+// contract lists them on each response (apps/api openapi-runtime adds the codes every runtime
+// route shares), and the SDKs type them (#395). A status without a code of the domain is `[]`.
+export function ApiErrorCodes(
+  codes: Readonly<Record<number, readonly string[]>>,
+): ReturnType<typeof applyDecorators> {
+  return applyDecorators(
+    ApiErrorResponses(...Object.keys(codes).map(Number)),
+    ApiExtension(ERROR_CODES_EXTENSION, codes),
   );
 }
 

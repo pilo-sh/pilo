@@ -54,25 +54,27 @@ export const describeEarlyAccessProjectSchema = z
     message: 'idea or blocker is required',
   });
 
-export const earlyAccessRequestResponseSchema = z.object({
-  id: z.string().meta({ example: EARLY_ACCESS_REQUEST_ID_EXAMPLE }),
-  email: z.string(),
-  profile: z.string().nullable(),
-  locale: z.string(),
-  referralCode: z
-    .string()
-    .meta({ description: 'Personal referral code.', example: REFERRAL_CODE_EXAMPLE }),
-  referralUrl: z.string().nullable().meta({
-    description:
-      "Personal referral link built from the instance's template; null until configured.",
-    example: REFERRAL_URL_EXAMPLE,
-  }),
-  referredByCode: z.string().nullable(),
-  idea: z.string().nullable(),
-  blocker: z.string().nullable(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-});
+export const earlyAccessRequestResponseSchema = z
+  .object({
+    id: z.string().meta({ example: EARLY_ACCESS_REQUEST_ID_EXAMPLE }),
+    email: z.string(),
+    profile: z.string().nullable(),
+    locale: z.string(),
+    referralCode: z
+      .string()
+      .meta({ description: 'Personal referral code.', example: REFERRAL_CODE_EXAMPLE }),
+    referralUrl: z.string().nullable().meta({
+      description:
+        "Personal referral link built from the instance's template; null until configured.",
+      example: REFERRAL_URL_EXAMPLE,
+    }),
+    referredByCode: z.string().nullable(),
+    idea: z.string().nullable(),
+    blocker: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'EarlyAccessRequest' });
 
 // Admin API.
 

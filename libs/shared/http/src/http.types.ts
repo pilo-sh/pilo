@@ -1,4 +1,6 @@
+import type { z } from 'zod';
 import type { ADMIN_AREAS, RUNTIME_AREAS } from './http.constants.js';
+import type { pageQuerySchema } from './http.schemas.js';
 
 // Machine-readable context of an error, e.g. { remainingAttempts: 2 }, { retryAfter: 60 },
 // { fields: [{ path: 'email', message: '…' }] }, { reason: 'EAUTH' }. Optional and additive.
@@ -62,3 +64,12 @@ export interface RuntimeGrants {
 
 // A CSV cell: text, a number or a flag, or empty.
 export type CsvCell = string | number | boolean | null;
+
+// What a caller asks of a list of the runtime API (docs/API.md → Pagination).
+export type PageQuery = z.output<typeof pageQuerySchema>;
+
+// One page of a list, as the runtime API answers it.
+export interface Page<T> {
+  items: T[];
+  pageInfo: { nextCursor: string | null };
+}

@@ -13,8 +13,9 @@ export class ResendVerificationCode {
     private readonly rateLimiter: RateLimiter,
   ) {}
 
-  async execute(input: { email: string }): Promise<CodeSentResult> {
+  async execute(input: { email: string; clientIp: string }): Promise<CodeSentResult> {
     const email = normalizeEmail(input.email);
+    await this.rateLimiter.consume(IDENTITY_RATE_LIMITS.codeResendPerIp, input.clientIp);
     await this.rateLimiter.consume(IDENTITY_RATE_LIMITS.codePerEmail, email);
     const account = await this.accounts.findByEmail(email);
     if (account && !account.emailVerified) {

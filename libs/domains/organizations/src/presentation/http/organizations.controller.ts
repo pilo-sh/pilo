@@ -8,15 +8,20 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
+  ApiQueryParams,
+  pageOf,
+  pageQuerySchema,
+  type PageQuery,
 } from '@pilo/http';
 import { ChangeMemberRole } from '../../application/change-member-role.js';
 import { CreateOrganization } from '../../application/create-organization.js';
@@ -28,7 +33,11 @@ import { ListOrganizationRoles } from '../../application/list-organization-roles
 import { RemoveMember } from '../../application/remove-member.js';
 import { RenameOrganization } from '../../application/rename-organization.js';
 import { ConvertOrganizationToTeam } from '../../application/convert-organization-to-team.js';
-import { MEMBERSHIP_ID_EXAMPLE, ORGANIZATION_ID_EXAMPLE } from './organizations.constants.js';
+import {
+  MEMBERSHIP_ID_EXAMPLE,
+  ORGANIZATION_ID_EXAMPLE,
+  ORGANIZATIONS_ERROR_CODES,
+} from './organizations.constants.js';
 import { assertOrganizationId, isMembershipId } from './organizations.ids.js';
 import {
   membershipNotFound,
@@ -84,15 +93,28 @@ export class OrganizationsController {
 
   @Get()
   @ApiOperation({
+    operationId: 'organizations.list',
     summary: 'The signed-in person’s organizations',
     description:
       'For a person with access: their PERSONAL organization is created whenever it is missing while the instance enables ensurePersonalOrganization; otherwise, at their first call, a TEAM when they belong to none and autoCreateOrganization is on (once per account).',
   })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: ORGANIZATION_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403)
-  async list(@SessionToken() sessionToken: string): Promise<OrganizationListResponse> {
+  @ApiErrorCodes({
+    400: [],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending],
+  })
+  async list(
+    @SessionToken() sessionToken: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
+  ): Promise<OrganizationListResponse> {
     try {
-      return { items: (await this.listMine.execute({ sessionToken })).map(toOrganizationResponse) };
+      return pageOf(
+        (await this.listMine.execute({ sessionToken })).map(toOrganizationResponse),
+        page,
+        (item) => item.id,
+      );
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }
@@ -101,13 +123,22 @@ export class OrganizationsController {
   @Post()
   @HttpCode(201)
   @ApiOperation({
+    operationId: 'organizations.create',
     summary: 'Create an organization; the signed-in person becomes its owner',
     description:
       'A TEAM (named) or the person’s PERSONAL organization, among the kinds the instance enables (ORGANIZATION_KIND_DISABLED otherwise).',
   })
   @ApiBody({ schema: CREATE_ORGANIZATION_OPENAPI })
   @ApiResponse({ status: 201, schema: ORGANIZATION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 409)
+  @ApiErrorCodes({
+    400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending],
+    409: [
+      ORGANIZATIONS_ERROR_CODES.organizationKindDisabled,
+      ORGANIZATIONS_ERROR_CODES.personalOrganizationExists,
+    ],
+  })
   async create(
     @SessionToken() sessionToken: string,
     @Body(new ZodValidationPipe(createOrganizationSchema)) body: CreateOrganizationBody,
@@ -121,14 +152,21 @@ export class OrganizationsController {
     }
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'An organization, with the signed-in person’s role and permissions' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @Get(':organizationId')
+  @ApiOperation({
+    operationId: 'organizations.get',
+    summary: 'An organization, with the signed-in person’s role and permissions',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+  })
   async get(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
   ): Promise<OrganizationResponse> {
     assertOrganizationId(organizationId);
     try {
@@ -140,15 +178,24 @@ export class OrganizationsController {
     }
   }
 
-  @Patch(':id')
-  @ApiOperation({ summary: 'Rename an organization (organization.update)' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @Patch(':organizationId')
+  @ApiOperation({
+    operationId: 'organizations.update',
+    summary: 'Rename an organization (organization.update)',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiBody({ schema: ORGANIZATION_NAME_OPENAPI })
   @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404)
+  @ApiErrorCodes({
+    400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+    409: [ORGANIZATIONS_ERROR_CODES.conversionRequired],
+  })
   async rename(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Body(new ZodValidationPipe(organizationNameBodySchema)) body: OrganizationNameBody,
   ): Promise<OrganizationResponse> {
     assertOrganizationId(organizationId);
@@ -161,20 +208,30 @@ export class OrganizationsController {
     }
   }
 
-  @Post(':id/convert-to-team')
+  @Post(':organizationId/convert-to-team')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'organizations.convertToTeam',
     summary: 'Convert a PERSONAL organization to a TEAM (organization.update)',
     description:
       'Explicit and one-way. The organization keeps its id: projects, subscriptions, purchases, credits, usage and billing stay where they are. Needed before inviting.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiBody({ schema: ORGANIZATION_NAME_OPENAPI })
   @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 409)
+  @ApiErrorCodes({
+    400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+    409: [
+      ORGANIZATIONS_ERROR_CODES.alreadyTeam,
+      ORGANIZATIONS_ERROR_CODES.organizationKindDisabled,
+    ],
+  })
   async convertToTeam(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Body(new ZodValidationPipe(organizationNameBodySchema)) body: OrganizationNameBody,
   ): Promise<OrganizationResponse> {
     assertOrganizationId(organizationId);
@@ -187,18 +244,23 @@ export class OrganizationsController {
     }
   }
 
-  @Delete(':id')
+  @Delete(':organizationId')
   @HttpCode(204)
   @ApiOperation({
+    operationId: 'organizations.delete',
     summary: 'Delete an organization (organization.delete)',
     description: 'Logical deletion: the organization disappears for every member.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Organization deleted.' })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+  })
   async delete(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
   ): Promise<void> {
     assertOrganizationId(organizationId);
     try {
@@ -208,40 +270,62 @@ export class OrganizationsController {
     }
   }
 
-  @Get(':id/members')
-  @ApiOperation({ summary: 'Members of an organization' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @Get(':organizationId/members')
+  @ApiOperation({ operationId: 'organizations.listMembers', summary: 'Members of an organization' })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: MEMBER_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+  })
   async members(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<MemberListResponse> {
     assertOrganizationId(organizationId);
     try {
-      return {
-        items: (await this.listMembers.execute({ sessionToken, organizationId })).map(
-          toMemberResponse,
-        ),
-      };
+      return pageOf(
+        (await this.listMembers.execute({ sessionToken, organizationId })).map(toMemberResponse),
+        page,
+        (item) => item.id,
+      );
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }
   }
 
-  @Patch(':id/members/:membershipId')
+  @Patch(':organizationId/members/:membershipId')
   @ApiOperation({
+    operationId: 'organizations.changeMemberRole',
     summary: 'Change a member’s role (members.manage)',
     description: 'Only owners give or take the owner role; the last owner keeps it (`LAST_OWNER`).',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'membershipId', type: String, example: MEMBERSHIP_ID_EXAMPLE })
   @ApiBody({ schema: CHANGE_MEMBER_ROLE_OPENAPI })
   @ApiResponse({ status: 200, schema: MEMBER_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 409)
+  @ApiErrorCodes({
+    400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [
+      ORGANIZATIONS_ERROR_CODES.accessPending,
+      ORGANIZATIONS_ERROR_CODES.forbidden,
+      ORGANIZATIONS_ERROR_CODES.ownerRequired,
+    ],
+    404: [
+      ORGANIZATIONS_ERROR_CODES.membershipNotFound,
+      ORGANIZATIONS_ERROR_CODES.organizationNotFound,
+      ORGANIZATIONS_ERROR_CODES.roleNotFound,
+    ],
+    409: [ORGANIZATIONS_ERROR_CODES.lastOwner],
+  })
   async changeRole(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('membershipId') membershipId: string,
     @Body(new ZodValidationPipe(changeMemberRoleSchema)) body: ChangeMemberRoleBody,
   ): Promise<MemberResponse> {
@@ -263,19 +347,32 @@ export class OrganizationsController {
     }
   }
 
-  @Delete(':id/members/:membershipId')
+  @Delete(':organizationId/members/:membershipId')
   @HttpCode(204)
   @ApiOperation({
+    operationId: 'organizations.removeMember',
     summary: 'Remove a member (members.manage), or leave with the own membership',
     description: 'Only owners remove an owner; the last owner cannot leave (`LAST_OWNER`).',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'membershipId', type: String, example: MEMBERSHIP_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Member removed.' })
-  @ApiErrorResponses(401, 403, 404, 409)
+  @ApiErrorCodes({
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [
+      ORGANIZATIONS_ERROR_CODES.accessPending,
+      ORGANIZATIONS_ERROR_CODES.forbidden,
+      ORGANIZATIONS_ERROR_CODES.ownerRequired,
+    ],
+    404: [
+      ORGANIZATIONS_ERROR_CODES.membershipNotFound,
+      ORGANIZATIONS_ERROR_CODES.organizationNotFound,
+    ],
+    409: [ORGANIZATIONS_ERROR_CODES.lastOwner],
+  })
   async remove(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('membershipId') membershipId: string,
   ): Promise<void> {
     assertOrganizationId(organizationId);
@@ -289,20 +386,32 @@ export class OrganizationsController {
     }
   }
 
-  @Get(':id/roles')
-  @ApiOperation({ summary: 'Roles members can be given (organization and project scopes)' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @Get(':organizationId/roles')
+  @ApiOperation({
+    operationId: 'organizations.listRoles',
+    summary: 'Roles members can be given (organization and project scopes)',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: ROLE_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+  })
   async roles(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<RoleListResponse> {
     assertOrganizationId(organizationId);
     try {
-      return {
-        items: (await this.listRoles.execute({ sessionToken, organizationId })).map(toRoleResponse),
-      };
+      return pageOf(
+        (await this.listRoles.execute({ sessionToken, organizationId })).map(toRoleResponse),
+        page,
+        (item) => item.id,
+      );
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

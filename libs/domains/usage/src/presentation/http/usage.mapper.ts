@@ -5,7 +5,6 @@ import type {
   RecordUsageResult,
   MeterView,
   SourceView,
-  UsageGrouping,
   UsageReportRow,
 } from '../../application/usage.types.js';
 import {
@@ -172,19 +171,13 @@ export function toLedgerResponse(entries: LedgerEntryState[]): LedgerResponse {
   };
 }
 
-export function toUsageReportResponse(
-  groupBy: UsageGrouping,
-  rows: UsageReportRow[],
-): UsageReportResponse {
-  return {
-    groupBy,
-    items: rows.map((row) => ({
-      key: row.key,
-      quantity: fromMicro(row.quantityMicro),
-      credits: fromMicro(row.costMicro),
-      lines: row.lines,
-    })),
-  };
+export function toUsageReportItems(rows: UsageReportRow[]): UsageReportResponse['items'] {
+  return rows.map((row) => ({
+    key: row.key,
+    quantity: fromMicro(row.quantityMicro),
+    credits: fromMicro(row.costMicro),
+    lines: row.lines,
+  }));
 }
 
 export function toReservationResponse(reservation: CreditReservation): ReservationResponse {

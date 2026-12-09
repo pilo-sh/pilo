@@ -157,14 +157,14 @@ POST /v1/admin/organizations/{id}/credit-grants   { credits, reason, expiresAt? 
 Avant une opération coûteuse, l'appelant réserve un budget ; Pilo répond atomiquement. Pilo n'estime rien : l'appelant dit combien réserver.
 
 ```text
-POST /v1/organizations/{id}/credit-reservations
+POST /v1/organizations/{organizationId}/credit-reservations
 { "amount": 500, "idempotencyKey": "op_123", "reference"?: "build 42", "expiresAt"?: "…" }
 → 201 { id, status: "PENDING", amount, consumed, held, expiresAt, … }
   200 (même clé, même contenu) · 409 RESERVATION_CONFLICT · 402 INSUFFICIENT_CREDITS { details.available }
 
-GET  /v1/organizations/{id}/credit-reservations/{reservationId}
-POST /v1/organizations/{id}/credit-reservations/{reservationId}/settle    → SETTLED
-POST /v1/organizations/{id}/credit-reservations/{reservationId}/release   → RELEASED
+GET  /v1/organizations/{organizationId}/credit-reservations/{reservationId}
+POST /v1/organizations/{organizationId}/credit-reservations/{reservationId}/settle    → SETTLED
+POST /v1/organizations/{organizationId}/credit-reservations/{reservationId}/release   → RELEASED
 ```
 
 ```text
@@ -251,7 +251,7 @@ credit_ledger
 ## 12. Renouvellement des allocations
 
 - Les allocations de crédits récurrentes suivent la **cadence de leur définition** dans le catalogue, indépendante de la cadence de facturation ; les quantités incluses de compteurs se calculent sur la même période.
-- Renouvellement **paresseux mais déterministe** : chaque interaction pertinente (`GET /v1/organizations/{id}/credits`, crédits côté admin, événement d'usage, octroi manuel) fait avancer les périodes du catalogue, puis importe exactement une fois les allocations manquantes. Le solde est donc toujours juste quand on le lit par l'API ; aucun cron n'est nécessaire à sa correction.
+- Renouvellement **paresseux mais déterministe** : chaque interaction pertinente (`GET /v1/organizations/{organizationId}/credits`, crédits côté admin, événement d'usage, octroi manuel) fait avancer les périodes du catalogue, puis importe exactement une fois les allocations manquantes. Le solde est donc toujours juste quand on le lit par l'API ; aucun cron n'est nécessaire à sa correction.
 - Pilo ne garantit pas qu'une allocation soit matérialisée **à l'instant** du changement de période sans interaction. Un écran, un export ou un futur webhook qui lirait la base sans passer par les cas d'usage verrait l'état de la dernière interaction. Un job périodique pourra rendre l'état proactif ; il n'est pas nécessaire à la correction.
 - L'expiration (`end_of_period`, `never`, durée) vient de la définition ; les gestes manuels choisissent la leur.
 
@@ -262,7 +262,7 @@ Les transitions de plan et migrations de révision sont décidées par le catalo
 ## 14. Lecture et vérification
 
 ```text
-GET /v1/organizations/{id}/credits      (session, tout membre)
+GET /v1/organizations/{organizationId}/credits      (session, tout membre)
 → { unitName, available, reserved, nextExpiry: { at, amount } | null, debt,
     period: { start, end }, allowance, used,
     included: [ { meter, amount, used, remaining } ] }
@@ -278,7 +278,7 @@ GET /v1/organizations/{id}/credits      (session, tout membre)
 - Pilo agrège la consommation par organisation, compteur, jour et projet, pour la comptabilité et le reporting :
 
 ```text
-GET /v1/organizations/{id}/usage?from&to&groupBy=day|meter|project   (session, billing.manage)
+GET /v1/organizations/{organizationId}/usage?from&to&groupBy=day|meter|project   (session, billing.manage)
 GET /v1/admin/organizations/{id}/ledger                               (admin)
 ```
 

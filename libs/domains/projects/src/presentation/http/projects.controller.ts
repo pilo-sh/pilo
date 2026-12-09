@@ -9,15 +9,20 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
+  ApiQueryParams,
+  pageOf,
+  pageQuerySchema,
+  type PageQuery,
 } from '@pilo/http';
 import { AddProjectMember } from '../../application/add-project-member.js';
 import { ChangeProjectMemberRole } from '../../application/change-project-member-role.js';
@@ -35,6 +40,7 @@ import {
   ORGANIZATION_ID_EXAMPLE,
   PROJECT_ID_EXAMPLE,
   PROJECT_MEMBER_ID_EXAMPLE,
+  PROJECTS_ERROR_CODES,
 } from './projects.constants.js';
 import {
   assertOrganizationId,
@@ -91,41 +97,55 @@ export class ProjectsController {
     @Inject(RemoveProjectMember) private readonly removeMember: RemoveProjectMember,
   ) {}
 
-  @Get('organizations/:id/projects')
+  @Get('organizations/:organizationId/projects')
   @ApiOperation({
+    operationId: 'projects.list',
     summary: 'Projects of an organization the signed-in person can see',
     description:
       'Members see the projects visible to the organization, and restricted ones they are in (all of them with `projects.view_all`); guests see only the projects shared with them. Most recently changed first.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: PROJECT_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending],
+    404: [PROJECTS_ERROR_CODES.organizationNotFound],
+  })
   async list(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<ProjectListResponse> {
     assertOrganizationId(organizationId);
     try {
       const views = await this.listProjects.execute({ sessionToken, organizationId });
-      return { items: views.map(toProjectResponse) };
+      return pageOf(views.map(toProjectResponse), page, (item) => item.id);
     } catch (error) {
       throw toProjectsHttpError(error);
     }
   }
 
-  @Post('organizations/:id/projects')
+  @Post('organizations/:organizationId/projects')
   @HttpCode(201)
   @ApiOperation({
+    operationId: 'projects.create',
     summary: 'Create a project (projects.create)',
     description: 'The creator becomes a project member with the editor role.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiBody({ schema: CREATE_PROJECT_OPENAPI })
   @ApiResponse({ status: 201, schema: PROJECT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404)
+  @ApiErrorCodes({
+    400: [PROJECTS_ERROR_CODES.invalidRequest],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.organizationNotFound],
+  })
   async create(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Body(new ZodValidationPipe(createProjectSchema)) body: CreateProjectBody,
   ): Promise<ProjectResponse> {
     assertOrganizationId(organizationId);
@@ -140,13 +160,26 @@ export class ProjectsController {
 
   @Get('projects/shared')
   @ApiOperation({
+    operationId: 'projects.listShared',
     summary: 'Projects shared with the signed-in person in organizations they are not a member of',
   })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: PROJECT_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403)
-  async shared(@SessionToken() sessionToken: string): Promise<ProjectListResponse> {
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending],
+  })
+  async shared(
+    @SessionToken() sessionToken: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
+  ): Promise<ProjectListResponse> {
     try {
-      return { items: (await this.listShared.execute({ sessionToken })).map(toProjectResponse) };
+      return pageOf(
+        (await this.listShared.execute({ sessionToken })).map(toProjectResponse),
+        page,
+        (item) => item.id,
+      );
     } catch (error) {
       throw toProjectsHttpError(error);
     }
@@ -154,12 +187,17 @@ export class ProjectsController {
 
   @Get('projects/:projectId')
   @ApiOperation({
+    operationId: 'projects.get',
     summary: '« Is this project the person’s, with which permissions and which reference »',
     description: 'Checked on every opening of the project.',
   })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: PROJECT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async get(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -174,6 +212,7 @@ export class ProjectsController {
 
   @Patch('projects/:projectId')
   @ApiOperation({
+    operationId: 'projects.update',
     summary: 'Change a project',
     description:
       'Name, external reference and metadata need `project.edit`; the visibility needs `project.share`.',
@@ -181,7 +220,12 @@ export class ProjectsController {
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiBody({ schema: UPDATE_PROJECT_OPENAPI })
   @ApiResponse({ status: 200, schema: PROJECT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404)
+  @ApiErrorCodes({
+    400: [PROJECTS_ERROR_CODES.invalidRequest],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async update(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -200,12 +244,17 @@ export class ProjectsController {
   @Delete('projects/:projectId')
   @HttpCode(204)
   @ApiOperation({
+    operationId: 'projects.delete',
     summary: 'Delete a project (project.delete)',
     description: 'Logical deletion: the project disappears everywhere.',
   })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Project deleted.' })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async delete(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -220,10 +269,14 @@ export class ProjectsController {
 
   @Put('projects/:projectId/pin')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Pin a project for the signed-in person' })
+  @ApiOperation({ operationId: 'projects.pin', summary: 'Pin a project for the signed-in person' })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Project pinned.' })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async pin(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -238,10 +291,17 @@ export class ProjectsController {
 
   @Delete('projects/:projectId/pin')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Unpin a project for the signed-in person' })
+  @ApiOperation({
+    operationId: 'projects.unpin',
+    summary: 'Unpin a project for the signed-in person',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Project unpinned.' })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async unpin(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -255,18 +315,28 @@ export class ProjectsController {
   }
 
   @Get('projects/:projectId/members')
-  @ApiOperation({ summary: 'People the project is shared with' })
+  @ApiOperation({
+    operationId: 'projects.listMembers',
+    summary: 'People the project is shared with',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: PROJECT_MEMBER_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async members(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<ProjectMemberListResponse> {
     assertProjectId(projectId);
     try {
       const views = await this.listMembers.execute({ sessionToken, projectId });
-      return { items: views.map(toProjectMemberResponse) };
+      return pageOf(views.map(toProjectMemberResponse), page, (item) => item.id);
     } catch (error) {
       throw toProjectsHttpError(error);
     }
@@ -275,13 +345,21 @@ export class ProjectsController {
   @Post('projects/:projectId/members')
   @HttpCode(201)
   @ApiOperation({
+    operationId: 'projects.addMember',
     summary: 'Share a project with a member of its organization (project.share)',
     description: 'People outside the organization are invited instead (`NOT_ORGANIZATION_MEMBER`).',
   })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiBody({ schema: ADD_PROJECT_MEMBER_OPENAPI })
   @ApiResponse({ status: 201, schema: PROJECT_MEMBER_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 409, 422)
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound, PROJECTS_ERROR_CODES.roleNotFound],
+    409: [PROJECTS_ERROR_CODES.alreadyProjectMember],
+    422: [PROJECTS_ERROR_CODES.notOrganizationMember],
+  })
   async add(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -298,12 +376,24 @@ export class ProjectsController {
   }
 
   @Patch('projects/:projectId/members/:memberId')
-  @ApiOperation({ summary: 'Change a project member’s role (project.share)' })
+  @ApiOperation({
+    operationId: 'projects.changeMemberRole',
+    summary: 'Change a project member’s role (project.share)',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiParam({ name: 'memberId', type: String, example: PROJECT_MEMBER_ID_EXAMPLE })
   @ApiBody({ schema: CHANGE_PROJECT_MEMBER_ROLE_OPENAPI })
   @ApiResponse({ status: 200, schema: PROJECT_MEMBER_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [
+      PROJECTS_ERROR_CODES.projectMemberNotFound,
+      PROJECTS_ERROR_CODES.projectNotFound,
+      PROJECTS_ERROR_CODES.roleNotFound,
+    ],
+  })
   async changeRole(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -323,11 +413,18 @@ export class ProjectsController {
 
   @Delete('projects/:projectId/members/:memberId')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Remove someone from a project (project.share), or leave it' })
+  @ApiOperation({
+    operationId: 'projects.removeMember',
+    summary: 'Remove someone from a project (project.share), or leave it',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiParam({ name: 'memberId', type: String, example: PROJECT_MEMBER_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Project member removed.' })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectMemberNotFound, PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async remove(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,

@@ -1,22 +1,23 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
   ApiQueryParams,
+  ApiErrorCodes,
+  pageOf,
 } from '@pilo/http';
 import { GetMyCredits } from '../../application/get-my-credits.js';
 import { GetUsageReport } from '../../application/get-usage-report.js';
-import { ORGANIZATION_ID_EXAMPLE } from './usage.constants.js';
+import { ORGANIZATION_ID_EXAMPLE, USAGE_ERROR_CODES } from './usage.constants.js';
 import {
   assertOrganizationId,
   toCreditsResponse,
   toUsageHttpError,
-  toUsageReportResponse,
+  toUsageReportItems,
 } from './usage.mapper.js';
 import {
   CREDITS_RESPONSE_OPENAPI,
@@ -29,7 +30,7 @@ import type { CreditsResponse, UsageReportQuery, UsageReportResponse } from './u
 @ApiTags('Organizations · Credits')
 @RuntimeRoute(RUNTIME_AREAS.usage)
 @ApiSessionTokenHeader()
-@Controller('organizations/:id')
+@Controller('organizations/:organizationId')
 export class CreditsController {
   constructor(
     @Inject(GetMyCredits) private readonly credits: GetMyCredits,
@@ -38,16 +39,21 @@ export class CreditsController {
 
   @Get('credits')
   @ApiOperation({
+    operationId: 'usage.getCredits',
     summary: "The organization's credits (every member)",
     description:
       'Available, debt, allowance and use of the current period, included meter quantities.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: CREDITS_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    401: [USAGE_ERROR_CODES.sessionInvalid],
+    403: [USAGE_ERROR_CODES.accessPending, USAGE_ERROR_CODES.forbidden],
+    404: [USAGE_ERROR_CODES.organizationNotFound],
+  })
   async show(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
   ): Promise<CreditsResponse> {
     assertOrganizationId(organizationId);
     try {
@@ -59,15 +65,21 @@ export class CreditsController {
 
   @Get('usage')
   @ApiOperation({
+    operationId: 'usage.getUsage',
     summary: 'Consumption aggregated by day (UTC), meter or project (billing.manage)',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiQueryParams(usageReportQuerySchema)
   @ApiResponse({ status: 200, schema: USAGE_REPORT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404)
+  @ApiErrorCodes({
+    400: [USAGE_ERROR_CODES.invalidRequest],
+    401: [USAGE_ERROR_CODES.sessionInvalid],
+    403: [USAGE_ERROR_CODES.accessPending, USAGE_ERROR_CODES.forbidden],
+    404: [USAGE_ERROR_CODES.organizationNotFound],
+  })
   async usage(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Query(new ZodValidationPipe(usageReportQuerySchema)) query: UsageReportQuery,
   ): Promise<UsageReportResponse> {
     assertOrganizationId(organizationId);
@@ -79,7 +91,10 @@ export class CreditsController {
         to: new Date(query.to),
         groupBy: query.groupBy,
       });
-      return toUsageReportResponse(query.groupBy, rows);
+      return {
+        groupBy: query.groupBy,
+        ...pageOf(toUsageReportItems(rows), query, (item) => item.key),
+      };
     } catch (error) {
       throw toUsageHttpError(error);
     }

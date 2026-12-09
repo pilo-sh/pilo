@@ -1,17 +1,25 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
+  ApiQueryParams,
+  pageOf,
+  pageQuerySchema,
+  type PageQuery,
 } from '@pilo/http';
 import { CancelBillingSubscription } from '../../application/cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from '../../application/change-subscription-plan.js';
 import { ListBillingSubscriptions } from '../../application/list-billing-subscriptions.js';
-import { ORGANIZATION_ID_EXAMPLE, SUBSCRIPTION_ID_EXAMPLE } from './billing.constants.js';
+import {
+  ORGANIZATION_ID_EXAMPLE,
+  SUBSCRIPTION_ID_EXAMPLE,
+  BILLING_ERROR_CODES,
+} from './billing.constants.js';
 import {
   assertOrganizationId,
   toBillingHttpError,
@@ -36,7 +44,7 @@ import type {
 @ApiTags('Organizations · Billing')
 @RuntimeRoute(RUNTIME_AREAS.billing)
 @ApiSessionTokenHeader()
-@Controller('organizations/:id/billing/subscriptions')
+@Controller('organizations/:organizationId/billing/subscriptions')
 export class BillingSubscriptionsController {
   constructor(
     @Inject(ListBillingSubscriptions) private readonly listSubscriptions: ListBillingSubscriptions,
@@ -46,18 +54,28 @@ export class BillingSubscriptionsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Paid subscriptions of the organization' })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiOperation({
+    operationId: 'billing.listSubscriptions',
+    summary: 'Paid subscriptions of the organization',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: BILLING_SUBSCRIPTION_LIST_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [BILLING_ERROR_CODES.sessionInvalid],
+    403: [BILLING_ERROR_CODES.accessPending, BILLING_ERROR_CODES.forbidden],
+    404: [BILLING_ERROR_CODES.organizationNotFound],
+  })
   async list(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<{ items: BillingSubscriptionResponse[] }> {
     assertOrganizationId(organizationId);
     try {
       const subscriptions = await this.listSubscriptions.execute({ sessionToken, organizationId });
-      return { items: subscriptions.map(toBillingSubscriptionResponse) };
+      return pageOf(subscriptions.map(toBillingSubscriptionResponse), page, (item) => item.id);
     } catch (error) {
       throw toBillingHttpError(error);
     }
@@ -66,18 +84,26 @@ export class BillingSubscriptionsController {
   @Post(':subscriptionId/change')
   @HttpCode(202)
   @ApiOperation({
+    operationId: 'billing.changeSubscription',
     summary: 'Change the product, price or quantity of a paid subscription',
     description:
       'Asked to the provider first: now (prorated, applied once that invoice is paid) or at the renewal. Rights change only once the provider bills the new plan. Accepted, not yet effective; see pendingChange.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'subscriptionId', type: String, example: SUBSCRIPTION_ID_EXAMPLE })
   @ApiBody({ schema: CHANGE_SUBSCRIPTION_OPENAPI })
   @ApiResponse({ status: 202, schema: BILLING_SUBSCRIPTION_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 422, 502)
+  @ApiErrorCodes({
+    400: [BILLING_ERROR_CODES.invalidRequest],
+    401: [BILLING_ERROR_CODES.sessionInvalid],
+    403: [BILLING_ERROR_CODES.accessPending, BILLING_ERROR_CODES.forbidden],
+    404: [BILLING_ERROR_CODES.organizationNotFound, BILLING_ERROR_CODES.subscriptionNotFound],
+    422: [BILLING_ERROR_CODES.changeNotAllowed],
+    502: [BILLING_ERROR_CODES.providerUnavailable],
+  })
   async change(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('subscriptionId') subscriptionId: string,
     @Body(new ZodValidationPipe(changeSubscriptionSchema)) body: ChangeSubscriptionBody,
   ): Promise<BillingSubscriptionResponse> {
@@ -94,18 +120,25 @@ export class BillingSubscriptionsController {
   @Post(':subscriptionId/cancel')
   @HttpCode(202)
   @ApiOperation({
+    operationId: 'billing.cancelSubscription',
     summary: 'Cancel a paid subscription at the provider',
     description:
       'Asked to the provider first; rights change only once the provider confirms the end (at the end of the paid period by default). Accepted, not yet effective.',
   })
-  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiParam({ name: 'subscriptionId', type: String, example: SUBSCRIPTION_ID_EXAMPLE })
   @ApiBody({ schema: CANCEL_SUBSCRIPTION_OPENAPI })
   @ApiResponse({ status: 202, schema: BILLING_SUBSCRIPTION_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 502)
+  @ApiErrorCodes({
+    400: [BILLING_ERROR_CODES.invalidRequest],
+    401: [BILLING_ERROR_CODES.sessionInvalid],
+    403: [BILLING_ERROR_CODES.accessPending, BILLING_ERROR_CODES.forbidden],
+    404: [BILLING_ERROR_CODES.organizationNotFound, BILLING_ERROR_CODES.subscriptionNotFound],
+    502: [BILLING_ERROR_CODES.providerUnavailable],
+  })
   async cancel(
     @SessionToken() sessionToken: string,
-    @Param('id') organizationId: string,
+    @Param('organizationId') organizationId: string,
     @Param('subscriptionId') subscriptionId: string,
     @Body(new ZodValidationPipe(cancelSubscriptionSchema)) body: CancelSubscriptionBody,
   ): Promise<BillingSubscriptionResponse> {

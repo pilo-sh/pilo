@@ -26,6 +26,8 @@ Prefer domain-oriented REST resources and commands.
 
 Avoid transport-specific business logic in controllers.
 
+A path parameter is named after what it identifies, the same way on every route: `{organizationId}`, `{projectId}`, `{membershipId}`, `{invitationId}`, never a bare `{id}` (runtime API; the name is not part of the URL a caller sends).
+
 ## Versioning
 
 Every business route is versioned under `/v1`.
@@ -120,6 +122,10 @@ Rules:
 - `requestId` supports correlation;
 - internal stack traces are not returned.
 
+**Declared codes (runtime API).** Each runtime operation declares, on each error response of the OpenAPI contract, the codes that response may carry: the response's schema is the `Error` envelope narrowed by an `enum` on `code` (`allOf`). They come from the route (`ApiErrorCodes`, with the codes its domain declares) and from what every runtime route shares: `UNAUTHENTICATED` (401), `INSUFFICIENT_SCOPE` (403), `SESSION_REQUIRED` (401, with `X-Session-Token`), `CLIENT_IP_REQUIRED` (400, with `X-Client-IP`), `INVALID_REQUEST` (400, with a body or a query), `RATE_LIMITED` (429). The SDKs type them (`docs/SDK.md` → Errors). A code is added to an operation before it is answered; clients must accept a code they do not know.
+
+A few codes belong to no operation, because the request never reached one or the instance failed: `NOT_FOUND` (unknown route), `METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE`, `PAYLOAD_TOO_LARGE`, `INTERNAL_ERROR`.
+
 ## HTTP status conventions
 
 Use standard semantics:
@@ -143,8 +149,6 @@ Do not encode application failure as HTTP 200.
 
 For potentially large collections, use cursor-based pagination by default.
 
-Example:
-
 ```json
 {
   "items": [],
@@ -156,11 +160,30 @@ Example:
 
 Avoid offset pagination for large/high-churn datasets unless justified.
 
+**Every list of the runtime API is paginated** (#395), the same way:
+
+```text
+?limit=    items per page, an integer from 1 to 100; default 100
+?cursor=   pageInfo.nextCursor of the previous page; absent for the first page
+```
+
+- The answer keeps `items` and adds `pageInfo.nextCursor`: a string while a next page exists, `null` on the last page. A caller that sends nothing receives the first 100 items; a list that fits in one page answers `nextCursor: null`.
+- The order is the list's own and is stable (oldest first for members, invitations, access requests, projects and an account's organizations; each ordering ends on the id). A page starts after the last item of the previous one.
+- A cursor is opaque and belongs to its list and its caller: it names a place in what the caller may read, never grants more. It stays usable when the list changed: an item added later is read on a later page, and when the item it names was removed the page starts with what followed it.
+- `limit` out of bounds, or a `cursor` that is not one, answers `400 INVALID_REQUEST` (`details.fields`). Other query parameters keep their meaning (`locale`, `market`, `from`, `to`, `groupBy`).
+- The lists: `GET /v1/auth/oauth/providers`, `/v1/organizations`, `/v1/organizations/{organizationId}/members`, `/roles`, `/invitations`, `/access-requests`, `/projects`, `/subscriptions`, `/purchases`, `/allocations`, `/billing/subscriptions`, `/usage`, `/v1/invitations`, `/v1/directory/organizations/{organizationId}/members` and `/invitations`, `/v1/directory/accounts/{accountId}/organizations`, `/v1/projects/shared`, `/v1/projects/{projectId}/members`, `/invitations`, `/access-requests`, `/v1/project-invitations`, `/v1/catalog/products`.
+
+The admin API's lists are paginated one by one, with the same `cursor`, `limit` and `pageInfo.nextCursor` (their defaults and filters are in the OpenAPI contract).
+
 ## Idempotency
 
 Creation or command endpoints that may be retried must support idempotency when duplicate execution would be harmful.
 
 Workflows spanning several steps must be retry-safe.
+
+The idempotency key of a request travels in the `Idempotency-Key` header, or in the body field that has always carried it: `id` of `POST /v1/usage-events`, `idempotencyKey` of `POST /v1/organizations/{organizationId}/credit-reservations`. One of the two is required; both may be sent when they are equal, and two different values answer `400 INVALID_REQUEST`. The same key and content answer the first result again.
+
+A create that may replay answers `201` when it created and `200` when it answers a previous call, with the same body: usage events, credit reservations, early-access requests (same email address) and access requests (same person). The SDKs expose which happened.
 
 ## Authentication
 
@@ -179,6 +202,8 @@ All credentials use `Authorization: Bearer <credential>`:
 Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Pilo's logs.
 
 Public routes of the customer's application (early access, contact…) act for anonymous visitors: the customer's backend forwards the visitor's IP address in `X-Client-IP`. It is trusted only because the request carries a valid API key, and is used for rate limiting.
+
+Every rate-limited route of sign-in and of the account requires it (#395), and answers `400 CLIENT_IP_REQUIRED` without a valid address: `POST /v1/auth/email-check`, `/sign-up`, `/sign-up/code`, `/sign-up/verify`, `/sign-in`, `/password-reset`, `/password-reset/inspect`, `/password-reset/complete`, `/oauth/{provider}/start`, `/oauth/{provider}/callback`, `PUT /v1/me/password`, `POST /v1/me/email-change`, `/email-change/code`, `/email-change/verify`, `POST /v1/me/deletion`; so do the public forms (`POST /v1/early-access-requests`, `PATCH /v1/early-access-requests/{earlyAccessRequestId}`, `POST /v1/contact-messages`).
 
 Authorization remains in application/domain logic, not only in HTTP guards.
 
@@ -221,10 +246,10 @@ Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per col
 **Reading organizations without a person** (`organizations.read`, #389). Every `users.act` route acts for a signed-in person and needs their `X-Session-Token`. A backend that works alone, for example to resynchronize after missed events (below), reads with its key only:
 
 ```text
-GET /v1/directory/organizations/{id}                    the organization: id, kind, name, createdBy, createdAt, updatedAt
-GET /v1/directory/organizations/{id}/members            its members with their roles (as GET /v1/organizations/{id}/members)
-GET /v1/directory/organizations/{id}/invitations        its pending invitations (as GET /v1/organizations/{id}/invitations), never a link token
-GET /v1/directory/accounts/{accountId}/organizations    the organizations of an account: organization, membershipId, role, joinedAt
+GET /v1/directory/organizations/{organizationId}                the organization: id, kind, name, createdBy, createdAt, updatedAt
+GET /v1/directory/organizations/{organizationId}/members        its members with their roles (as GET /v1/organizations/{organizationId}/members)
+GET /v1/directory/organizations/{organizationId}/invitations    its pending invitations (as GET /v1/organizations/{organizationId}/invitations), never a link token
+GET /v1/directory/accounts/{accountId}/organizations            the organizations of an account: organization, membershipId, role, joinedAt
 ```
 
 They take no session and ignore one. The scope only reads: it opens no other route, and the directory has no route that changes anything. The key names its application: an organization or an account of another application, a deleted organization and an unknown or malformed id answer the same `404` (`ORGANIZATION_NOT_FOUND`, `ACCOUNT_NOT_FOUND`). These routes return members' email addresses and names: keep the key on a server, like every `sk_…` key (Pilo has no publishable key, so nothing meant for a browser can hold this scope).
@@ -232,8 +257,8 @@ They take no session and ignore one. The scope only reads: it opens no other rou
 **Accepting an invitation** (`users.act`, the invited person's session). Two routes, one effect: the membership, the activity entry and the `member.joined` event.
 
 ```text
-POST /v1/invitations/accept          { "token": "…" }   the token of the emailed link
-POST /v1/invitations/{id}/accept     no body            the id GET /v1/invitations lists (#390)
+POST /v1/invitations/accept                    { "token": "…" }   the token of the emailed link
+POST /v1/invitations/{invitationId}/accept     no body            the id GET /v1/invitations lists (#390)
 ```
 
 The link's token proves the person reads that address. An id proves nothing, so accepting by id requires the signed-in account's email address to be **verified** and equal to the invitation's (compared normalized). Both answer `200` with the organization, as the person now sees it. Refusals of the route by id:
@@ -246,7 +271,7 @@ The link's token proves the person reads that address. An id proves nothing, so 
 409 INVITATION_NOT_PENDING               already accepted, declined, revoked or expired: details.status says which
 ```
 
-**The person's own account** (`users.act`, the person's session, #404). No account id is ever taken from the request: these routes act on the session's account only. The ones that check the current password or a code also require `X-Client-IP`.
+**The person's own account** (`users.act`, the person's session, #404). No account id is ever taken from the request: these routes act on the session's account only. The ones that check the current password, or send or check a code, also require `X-Client-IP`.
 
 ```text
 PUT    /v1/me/password              { currentPassword, newPassword }   204
@@ -293,6 +318,8 @@ Propagate trace context.
 
 Return the request ID in error responses.
 
+The request id travels in `x-request-id`. A caller's own id is kept when it is 1 to 128 letters, digits, `.`, `_` or `-`; otherwise Pilo generates one (`req_…`). Every answer carries it in the `x-request-id` response header, on success as on error, and an error repeats it in its envelope (`requestId`). The runtime contract declares the header both ways on every operation.
+
 ## OpenAPI
 
 Every HTTP endpoint must be represented correctly in OpenAPI.
@@ -309,7 +336,7 @@ Scalar is the initial interactive API reference.
 
 ## SDKs
 
-The runtime API has a TypeScript SDK and a Go SDK, generated from the contract and kept in this repository (`sdks/`): typed operations, the error envelope as one error type, request ids, `Retry-After`, and the verification of the outbound events' signature. See `docs/SDK.md`. The admin and operator APIs have none.
+The runtime API has a TypeScript SDK and a Go SDK, generated from the contract and kept in this repository (`sdks/`): typed operations named by the contract (`operationId`), its models and error codes, pagination, the error envelope as one error type, request ids, `Retry-After`, and the verification of the outbound events' signature. See `docs/SDK.md`. The admin and operator APIs have none.
 
 ## DTOs
 
@@ -357,7 +384,7 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
   - `member.joined`: an account became a member; `data.via` says how (`creation` of the organization, `invitation` accepted, `access_request` accepted, whose `actorAccountId` is the member who accepted it).
   - `member.role_changed`: `data.roleId` is the new role, `data.previousRoleId` the former one.
   - `member.removed`: a member was removed or left (`actorAccountId` is then the member); `data.roleId` is the role they held. Revoke at once what your backend gave them for this organization.
-- **Organizations**. `organization.deleted`: an organization was deleted (`DELETE /v1/organizations/{id}`, or its owner's account deleted by an admin for a PERSONAL one). `data`: `organizationId`, `actorAccountId`. The deletion is logical and its memberships are kept: no `member.removed` follows, so treat it as the end of every member's access. An operator deleting a whole application (`docs/DEPLOY.md` → Operator API) sends no event at all: its endpoints are removed with it.
+- **Organizations**. `organization.deleted`: an organization was deleted (`DELETE /v1/organizations/{organizationId}`, or its owner's account deleted by an admin for a PERSONAL one). `data`: `organizationId`, `actorAccountId`. The deletion is logical and its memberships are kept: no `member.removed` follows, so treat it as the end of every member's access. An operator deleting a whole application (`docs/DEPLOY.md` → Operator API) sends no event at all: its endpoints are removed with it.
 
   ```json
   { "type": "member.removed", "timestamp": "2026-12-09T10:00:00.000Z", "data": { "organizationId": "org_…", "membershipId": "mem_…", "accountId": "usr_…", "roleId": "rol_builtin_member", "actorAccountId": "usr_…" } }

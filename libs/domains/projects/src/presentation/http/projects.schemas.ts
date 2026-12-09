@@ -1,4 +1,10 @@
-import { toOpenApiSchema } from '@pilo/http';
+import {
+  inviterSchema,
+  namedRefSchema,
+  requesterSchema,
+  toOpenApiSchema,
+  pageInfoSchema,
+} from '@pilo/http';
 import { z } from 'zod';
 import {
   ACCESS_REQUEST_MESSAGE_MAX_LENGTH,
@@ -47,10 +53,12 @@ const metadataSchema = z.record(z.string(), z.unknown()).meta({
   description: 'Your own JSON object (16 KB at most).',
   example: { color: 'blue' },
 });
-const roleSummarySchema = z.object({
-  id: z.string().meta({ example: PROJECT_ROLE_ID_EXAMPLE }),
-  name: z.string().meta({ example: 'Viewer' }),
-});
+const organizationRefSchema = z
+  .object({
+    id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
+    name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
+  })
+  .meta({ id: 'OrganizationRef' });
 
 export const createProjectSchema = z.strictObject({
   name: nameSchema,
@@ -70,30 +78,32 @@ export const updateProjectSchema = z
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'at least one field is required' });
 
-export const projectResponseSchema = z.object({
-  id: z.string().meta({ example: PROJECT_ID_EXAMPLE }),
-  organization: z.object({
-    id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-    name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
-  }),
-  name: z.string(),
-  visibility: z.enum(PROJECT_VISIBILITIES),
-  externalReference: z.string().nullable().meta({ example: 'app_42' }),
-  metadata: z.record(z.string(), z.unknown()),
-  createdBy: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-  pinned: z.boolean().meta({ description: 'Pinned by the signed-in person.' }),
-  role: roleSummarySchema.nullable().meta({
-    description: 'The signed-in person’s project role, when they are a project member.',
-  }),
-  permissions: z.array(z.string()).meta({
-    description: 'Effective permissions of the signed-in person on the project.',
-    example: ['project.edit', 'project.view'],
-  }),
-});
+export const projectResponseSchema = z
+  .object({
+    id: z.string().meta({ example: PROJECT_ID_EXAMPLE }),
+    organization: organizationRefSchema,
+    name: z.string(),
+    visibility: z.enum(PROJECT_VISIBILITIES),
+    externalReference: z.string().nullable().meta({ example: 'app_42' }),
+    metadata: z.record(z.string(), z.unknown()),
+    createdBy: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+    pinned: z.boolean().meta({ description: 'Pinned by the signed-in person.' }),
+    role: namedRefSchema.nullable().meta({
+      description: 'The signed-in person’s project role, when they are a project member.',
+    }),
+    permissions: z.array(z.string()).meta({
+      description: 'Effective permissions of the signed-in person on the project.',
+      example: ['project.edit', 'project.view'],
+    }),
+  })
+  .meta({ id: 'Project' });
 
-export const projectListResponseSchema = z.object({ items: z.array(projectResponseSchema) });
+export const projectListResponseSchema = z.object({
+  items: z.array(projectResponseSchema),
+  pageInfo: pageInfoSchema,
+});
 
 export const addProjectMemberSchema = z.strictObject({
   accountId: z.string().min(1).meta({
@@ -113,21 +123,24 @@ export const changeProjectMemberRoleSchema = z.strictObject({
     .meta({ description: 'A project role.', example: PROJECT_ROLE_ID_EXAMPLE }),
 });
 
-export const projectMemberResponseSchema = z.object({
-  id: z.string().meta({ example: PROJECT_MEMBER_ID_EXAMPLE }),
-  accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
-  email: z.string().nullable(),
-  firstName: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
-  role: roleSummarySchema,
-  organizationMember: z
-    .boolean()
-    .meta({ description: 'false for guests from outside the organization.' }),
-  addedAt: z.iso.datetime(),
-});
+export const projectMemberResponseSchema = z
+  .object({
+    id: z.string().meta({ example: PROJECT_MEMBER_ID_EXAMPLE }),
+    accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
+    email: z.string().nullable(),
+    firstName: z.string().nullable(),
+    avatarUrl: z.string().nullable(),
+    role: namedRefSchema,
+    organizationMember: z
+      .boolean()
+      .meta({ description: 'false for guests from outside the organization.' }),
+    addedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'ProjectMember' });
 
 export const projectMemberListResponseSchema = z.object({
   items: z.array(projectMemberResponseSchema),
+  pageInfo: pageInfoSchema,
 });
 
 const settingsFields = {
@@ -174,27 +187,24 @@ export const inviteToProjectSchema = z.strictObject({
     .meta({ description: 'A project role.', example: PROJECT_ROLE_ID_EXAMPLE }),
 });
 
-export const projectInvitationResponseSchema = z.object({
-  id: z.string().meta({ example: PROJECT_INVITATION_ID_EXAMPLE }),
-  project: z.object({ id: z.string().meta({ example: PROJECT_ID_EXAMPLE }), name: z.string() }),
-  organization: z.object({
-    id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
-    name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
-  }),
-  email: z.string(),
-  role: roleSummarySchema,
-  status: z.enum([...INVITATION_STATUSES, 'expired']),
-  invitedBy: z.object({
-    accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
-    firstName: z.string().nullable(),
-  }),
-  expiresAt: z.iso.datetime(),
-  respondedAt: z.iso.datetime().nullable(),
-  createdAt: z.iso.datetime(),
-});
+export const projectInvitationResponseSchema = z
+  .object({
+    id: z.string().meta({ example: PROJECT_INVITATION_ID_EXAMPLE }),
+    project: namedRefSchema,
+    organization: organizationRefSchema,
+    email: z.string(),
+    role: namedRefSchema,
+    status: z.enum([...INVITATION_STATUSES, 'expired']),
+    invitedBy: inviterSchema,
+    expiresAt: z.iso.datetime(),
+    respondedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'ProjectInvitation' });
 
 export const projectInvitationListResponseSchema = z.object({
   items: z.array(projectInvitationResponseSchema),
+  pageInfo: pageInfoSchema,
 });
 
 export const invitationTokenSchema = z.strictObject({
@@ -211,24 +221,22 @@ export const requestProjectAccessSchema = z.strictObject({
   }),
 });
 
-export const projectAccessRequestResponseSchema = z.object({
-  id: z.string().meta({ example: PROJECT_ACCESS_REQUEST_ID_EXAMPLE }),
-  projectId: z.string().meta({ example: PROJECT_ID_EXAMPLE }),
-  requester: z.object({
-    accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
-    email: z.string().nullable(),
-    firstName: z.string().nullable(),
-    avatarUrl: z.string().nullable(),
-  }),
-  message: z.string().nullable(),
-  status: z.enum(ACCESS_REQUEST_STATUSES),
-  roleId: z.string().nullable().meta({ description: 'Project role given when accepted.' }),
-  createdAt: z.iso.datetime(),
-  decidedAt: z.iso.datetime().nullable(),
-});
+export const projectAccessRequestResponseSchema = z
+  .object({
+    id: z.string().meta({ example: PROJECT_ACCESS_REQUEST_ID_EXAMPLE }),
+    projectId: z.string().meta({ example: PROJECT_ID_EXAMPLE }),
+    requester: requesterSchema,
+    message: z.string().nullable(),
+    status: z.enum(ACCESS_REQUEST_STATUSES),
+    roleId: z.string().nullable().meta({ description: 'Project role given when accepted.' }),
+    createdAt: z.iso.datetime(),
+    decidedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: 'ProjectAccessRequest' });
 
 export const projectAccessRequestListResponseSchema = z.object({
   items: z.array(projectAccessRequestResponseSchema),
+  pageInfo: pageInfoSchema,
 });
 
 export const CREATE_PROJECT_OPENAPI = toOpenApiSchema(createProjectSchema, 'input');

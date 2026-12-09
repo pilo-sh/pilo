@@ -6,26 +6,7 @@ export const RUNTIME_TAG_GROUP = 'Runtime API';
 export const RUNTIME_SECURITY_SCHEME = 'api-key';
 export const FOREIGN_PATH_PREFIXES = ['/v1/admin', '/v1/operator'];
 export const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'patch'];
-
-// A route of another audience quoted in a text ("refunded with POST /v1/admin/…").
-const FOREIGN_ROUTE = /(?:\b[A-Z]+ )?`?\/v1\/(admin|operator)\b(?:[^\s`,;)]*[^\s`,;).])?`?/g;
-const TEXT_KEYWORDS = new Set(['description', 'summary']);
-
-// Texts of the runtime contract sometimes point at an admin route: the SDKs name the API
-// instead, so that nothing of another audience's contract is copied into them.
-function withoutForeignRoutes(value, text = false) {
-  if (typeof value === 'string') {
-    return text ? value.replace(FOREIGN_ROUTE, (_, audience) => `the ${audience} API`) : value;
-  }
-  if (Array.isArray(value)) return value.map((item) => withoutForeignRoutes(item));
-  if (typeof value !== 'object' || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [
-      key,
-      withoutForeignRoutes(entry, TEXT_KEYWORDS.has(key)),
-    ]),
-  );
-}
+const SCHEMA_REF = '#/components/schemas/';
 
 function refuse(operation, reason) {
   throw new Error(`${operation}: ${reason}. The SDKs cover the runtime audience only.`);
@@ -57,7 +38,7 @@ export function runtimeContract(document) {
           (requirement) => Object.keys(requirement).join() === RUNTIME_SECURITY_SCHEME,
         );
       if (!runtimeOnly) refuse(name, 'a credential other than the API key');
-      paths[path] = { ...paths[path], [method]: withoutForeignRoutes(operation) };
+      paths[path] = { ...paths[path], [method]: operation };
     }
   }
 
@@ -74,10 +55,37 @@ export function runtimeContract(document) {
     tags: (document.tags ?? []).filter((tag) => runtimeTags.has(tag.name)),
     paths,
     components: {
-      ...(document.components?.schemas ? { schemas: document.components.schemas } : {}),
+      schemas: schemasOf(paths, document.components?.schemas ?? {}),
       securitySchemes: { [RUNTIME_SECURITY_SCHEME]: scheme },
     },
   };
+}
+
+// The named schemas the runtime operations reference, and the ones those reference: nothing
+// another audience would declare is carried along.
+function schemasOf(paths, declared) {
+  const used = new Set();
+  const visit = (value) => {
+    if (Array.isArray(value)) return value.forEach(visit);
+    if (typeof value !== 'object' || value === null) return undefined;
+    for (const [key, entry] of Object.entries(value)) {
+      if (key !== '$ref' || typeof entry !== 'string') {
+        visit(entry);
+        continue;
+      }
+      const name = entry.replace(SCHEMA_REF, '');
+      if (!entry.startsWith(SCHEMA_REF) || declared[name] === undefined) {
+        throw new Error(`The runtime contract references ${entry}, which is not declared`);
+      }
+      if (!used.has(name)) {
+        used.add(name);
+        visit(declared[name]);
+      }
+    }
+    return undefined;
+  };
+  visit(paths);
+  return Object.fromEntries(Object.entries(declared).filter(([name]) => used.has(name)));
 }
 
 // Every operation of a (filtered) document, in the document's order.

@@ -735,7 +735,8 @@ describe('an operated instance connects to no private address for an application
     );
     const response = await http()
       .post('/v1/auth/oauth/internal/start')
-      .set(bearer(runtimeKey))
+      // The route requires the visitor's address (#395): without it the provider is never reached.
+      .set({ ...bearer(runtimeKey), 'x-client-ip': '203.0.113.7' })
       .send({ locale: 'en' });
     // The provider cannot be used, and the server was never contacted.
     expect(response.status).toBeGreaterThanOrEqual(400);

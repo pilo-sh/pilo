@@ -72,6 +72,18 @@ export const IDENTITY_RATE_LIMITS = {
     limit: 1,
     windowSeconds: VERIFICATION_CODE_RESEND_SECONDS,
   },
+  // Asking for another code, or for a provider's sign-in page, is counted per visitor like the
+  // steps around it (#395): the per-address and per-account limits above stay.
+  codeResendPerIp: {
+    name: 'identity.code-resend.ip',
+    limit: 30,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  oauthStartPerIp: {
+    name: 'identity.oauth-start.ip',
+    limit: 30,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
   // The code of an email change (#404): verified like the sign-up code, and one code per minute
   // and per account (`retryAfter` otherwise).
   emailChangeVerifyPerIp: {

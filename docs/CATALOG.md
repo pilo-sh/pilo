@@ -180,7 +180,7 @@ Calcul **déterministe** des droits effectifs d'une organisation, à partir de s
 3. Une clé absente de tous les produits n'est pas renvoyée.
 
 ```text
-GET /v1/organizations/{id}/entitlements      (session, tout membre)
+GET /v1/organizations/{organizationId}/entitlements      (session, tout membre)
 → { entitlements: { "members.max": 10, "custom_domain": true }, primaryProduct: { key, name, revision, origin } | null }
 ```
 
@@ -226,8 +226,8 @@ GET    /v1/admin/sales/purchases                    tous les achats de l'instanc
 GET    /v1/admin/sales/checkouts                    tous les checkouts de l'instance (liste Ventes, billing : docs/BILLING.md)
 GET    /v1/admin/sales/{liste}/export               la même liste en CSV (subscriptions, purchases, checkouts)
 GET    /v1/admin/organizations?commerce=…           liste des clients avec leur état commercial (ci-dessous)
-GET    /v1/organizations/{id}/subscriptions         (session, billing.manage)
-GET    /v1/organizations/{id}/allocations           (session, billing.manage)
+GET    /v1/organizations/{organizationId}/subscriptions         (session, billing.manage)
+GET    /v1/organizations/{organizationId}/allocations           (session, billing.manage)
 ```
 
 **État commercial de la liste des clients** (#189) : chaque organisation de `GET /v1/admin/organizations` porte `commerce`.
@@ -284,7 +284,7 @@ Purchase
 ```text
 POST /v1/admin/organizations/{id}/purchases   { productKey, priceId, quantity? }
 POST /v1/admin/purchases/{id}/refund
-GET  /v1/organizations/{id}/purchases         (session, billing.manage)
+GET  /v1/organizations/{organizationId}/purchases         (session, billing.manage)
 ```
 
 - Un achat accorde ses droits **sans fin** et ses allocations `once` (ses allocations récurrentes ne s'appliquent pas) ; aucun abonnement n'est créé.

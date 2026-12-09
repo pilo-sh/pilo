@@ -8,6 +8,7 @@ import type {
   salesSubscriptionListResponseSchema,
   salesSubscriptionQuerySchema,
   browseCatalogQuerySchema,
+  listCatalogQuerySchema,
   catalogEntrySchema,
   createGroupSchema,
   createMarketSchema,
@@ -77,4 +78,5 @@ export type MarketResponse = z.infer<typeof marketResponseSchema>;
 export type TranslationBody = z.output<typeof translationSchema>;
 export type TranslationResponse = z.infer<typeof translationResultSchema>;
 export type BrowseCatalogQuery = z.output<typeof browseCatalogQuerySchema>;
+export type ListCatalogQuery = z.output<typeof listCatalogQuerySchema>;
 export type CatalogEntryResponse = z.infer<typeof catalogEntrySchema>;

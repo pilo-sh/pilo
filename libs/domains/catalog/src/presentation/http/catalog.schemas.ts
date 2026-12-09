@@ -1,5 +1,12 @@
 import { ID_PATTERN } from '@pilo/ids';
-import { dateQueryParam, isOrderedRange, toOpenApiSchema } from '@pilo/http';
+import {
+  dateQueryParam,
+  isOrderedRange,
+  periodSchema,
+  toOpenApiSchema,
+  pageInfoSchema,
+  pageQueryShape,
+} from '@pilo/http';
 import { SALES_LIST_LIMITS } from '../../application/catalog.constants.js';
 import { z } from 'zod';
 import {
@@ -264,6 +271,9 @@ export const browseCatalogQuerySchema = z.strictObject({
   market: z.string().min(1).max(32).optional().meta({ example: MARKET_KEY_EXAMPLE }),
 });
 
+// The list is paginated (docs/API.md → Pagination).
+export const listCatalogQuerySchema = browseCatalogQuerySchema.extend(pageQueryShape);
+
 export const subscribeSchema = z.strictObject({
   productKey: z.string().min(1).meta({ example: PRODUCT_KEY_EXAMPLE }),
   priceId: z.string().min(1).meta({ example: PRICE_ID_EXAMPLE }),
@@ -296,19 +306,21 @@ export const cancelSubscriptionSchema = z.strictObject({
   effective: z.enum(CANCEL_TIMINGS).default('END_OF_PERIOD'),
 });
 
-const priceResponseSchema = z.object({
-  id: z.string().meta({ example: PRICE_ID_EXAMPLE }),
-  market: z.string().nullable().meta({ description: 'Market key; null for the default price.' }),
-  type: z.enum(PRICE_TYPES),
-  amount: z.number().int(),
-  currency: z.string(),
-  interval: z.enum(PRICE_INTERVALS).nullable(),
-  intervalCount: z.number().int(),
-  trialDays: z.number().int().nullable(),
-  active: z.boolean(),
-  metadata: metadataResponseSchema,
-  createdAt: z.iso.datetime(),
-});
+const priceResponseSchema = z
+  .object({
+    id: z.string().meta({ example: PRICE_ID_EXAMPLE }),
+    market: z.string().nullable().meta({ description: 'Market key; null for the default price.' }),
+    type: z.enum(PRICE_TYPES),
+    amount: z.number().int(),
+    currency: z.string(),
+    interval: z.enum(PRICE_INTERVALS).nullable(),
+    intervalCount: z.number().int(),
+    trialDays: z.number().int().nullable(),
+    active: z.boolean(),
+    metadata: metadataResponseSchema,
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Price' });
 
 const translationResponseSchema = z.object({
   locale: z.string(),
@@ -319,20 +331,24 @@ const translationResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-const entitlementGrantResponseSchema = z.object({
-  key: z.string(),
-  type: z.enum(ENTITLEMENT_TYPES),
-  mode: z.enum(ENTITLEMENT_MODES),
-  value: entitlementValueSchema,
-});
+const entitlementGrantResponseSchema = z
+  .object({
+    key: z.string(),
+    type: z.enum(ENTITLEMENT_TYPES),
+    mode: z.enum(ENTITLEMENT_MODES),
+    value: entitlementValueSchema,
+  })
+  .meta({ id: 'ProductEntitlement' });
 
-const allocationDefinitionResponseSchema = z.object({
-  unit: z.string(),
-  amount: z.number().int(),
-  cadence: z.enum(ALLOCATION_CADENCES),
-  expiration: z.enum(ALLOCATION_EXPIRATIONS).nullable(),
-  expirationDays: z.number().int().nullable(),
-});
+const allocationDefinitionResponseSchema = z
+  .object({
+    unit: z.string(),
+    amount: z.number().int(),
+    cadence: z.enum(ALLOCATION_CADENCES),
+    expiration: z.enum(ALLOCATION_EXPIRATIONS).nullable(),
+    expirationDays: z.number().int().nullable(),
+  })
+  .meta({ id: 'ProductAllocation' });
 
 const revisionResponseSchema = z.object({
   number: z.number().int(),
@@ -419,28 +435,37 @@ export const marketResponseSchema = z.object({
 export const marketListResponseSchema = z.object({ items: z.array(marketResponseSchema) });
 export const translationResultSchema = translationResponseSchema;
 
-export const catalogEntrySchema = z.object({
-  key: z.string().meta({ example: PRODUCT_KEY_EXAMPLE }),
-  kind: z.enum(PRODUCT_KINDS),
-  group: z.object({ key: z.string(), selection: z.enum(GROUP_SELECTIONS) }).nullable(),
-  revision: z.number().int(),
-  locale: z
-    .string()
-    .nullable()
-    .meta({ description: 'Locale of the description returned; null without translation.' }),
-  name: z.string(),
-  shortDescription: z.string().nullable(),
-  description: z.string().nullable(),
-  highlights: z.array(z.string()),
-  entitlements: revisionResponseSchema.shape.entitlements,
-  allocations: revisionResponseSchema.shape.allocations,
-  metadata: metadataResponseSchema,
-  prices: z
-    .array(priceResponseSchema)
-    .meta({ description: 'One per cadence, resolved for the market.' }),
-});
+const productGroupSchema = z
+  .object({ key: z.string(), selection: z.enum(GROUP_SELECTIONS) })
+  .meta({ id: 'ProductGroup' });
 
-export const catalogListResponseSchema = z.object({ items: z.array(catalogEntrySchema) });
+export const catalogEntrySchema = z
+  .object({
+    key: z.string().meta({ example: PRODUCT_KEY_EXAMPLE }),
+    kind: z.enum(PRODUCT_KINDS),
+    group: productGroupSchema.nullable(),
+    revision: z.number().int(),
+    locale: z
+      .string()
+      .nullable()
+      .meta({ description: 'Locale of the description returned; null without translation.' }),
+    name: z.string(),
+    shortDescription: z.string().nullable(),
+    description: z.string().nullable(),
+    highlights: z.array(z.string()),
+    entitlements: revisionResponseSchema.shape.entitlements,
+    allocations: revisionResponseSchema.shape.allocations,
+    metadata: metadataResponseSchema,
+    prices: z
+      .array(priceResponseSchema)
+      .meta({ description: 'One per cadence, resolved for the market.' }),
+  })
+  .meta({ id: 'Product' });
+
+export const catalogListResponseSchema = z.object({
+  items: z.array(catalogEntrySchema),
+  pageInfo: pageInfoSchema,
+});
 
 export const catalogSettingsResponseSchema = z.object({
   primaryGroupKey: z.string().nullable(),
@@ -451,11 +476,23 @@ export const catalogSettingsResponseSchema = z.object({
   updatedAt: z.iso.datetime().nullable(),
 });
 
-const productSummarySchema = z.object({
-  key: z.string(),
-  name: z.string(),
-  kind: z.enum(PRODUCT_KINDS),
-});
+const productSummarySchema = z
+  .object({
+    key: z.string(),
+    name: z.string(),
+    kind: z.enum(PRODUCT_KINDS),
+  })
+  .meta({ id: 'ProductRef' });
+
+const subscriptionPendingChangeSchema = z
+  .object({
+    product: productSummarySchema,
+    revision: z.number().int(),
+    price: priceResponseSchema,
+    quantity: z.number().int(),
+    effectiveAt: z.iso.datetime(),
+  })
+  .meta({ id: 'SubscriptionPendingChange' });
 
 export const subscriptionResponseSchema = z.object({
   id: z.string().meta({ example: SUBSCRIPTION_ID_EXAMPLE }),
@@ -470,16 +507,8 @@ export const subscriptionResponseSchema = z.object({
       'AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only.',
   }),
   startedAt: z.iso.datetime(),
-  currentPeriod: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
-  pendingChange: z
-    .object({
-      product: productSummarySchema,
-      revision: z.number().int(),
-      price: priceResponseSchema,
-      quantity: z.number().int(),
-      effectiveAt: z.iso.datetime(),
-    })
-    .nullable(),
+  currentPeriod: periodSchema,
+  pendingChange: subscriptionPendingChangeSchema.nullable(),
   canceledAt: z.iso.datetime().nullable(),
   endsAt: z.iso.datetime().nullable(),
   trialEndsAt: z.iso.datetime().nullable().meta({
@@ -532,12 +561,29 @@ export const entitlementsResponseSchema = z.object({
   primaryProduct: primaryProductSchema,
 });
 
+// What the runtime API names: the admin's own answers extend the schemas above.
+const subscriptionSchema = subscriptionResponseSchema.meta({ id: 'Subscription' });
+const purchaseSchema = purchaseResponseSchema
+  .extend({
+    management: z.enum(SUBSCRIPTION_MANAGEMENTS).meta({
+      description:
+        'BILLING: paid through the payment provider, whose refund ends it; AUTONOMOUS: granted by an admin, who refunds it from the console.',
+    }),
+  })
+  .meta({ id: 'Purchase' });
+const grantedAllocationSchema = allocationResponseSchema.meta({ id: 'Allocation' });
+
 export const subscriptionListResponseSchema = z.object({
-  items: z.array(subscriptionResponseSchema),
+  items: z.array(subscriptionSchema),
+  pageInfo: pageInfoSchema,
 });
-export const purchaseListResponseSchema = z.object({ items: z.array(purchaseResponseSchema) });
+export const purchaseListResponseSchema = z.object({
+  items: z.array(purchaseSchema),
+  pageInfo: pageInfoSchema,
+});
 export const allocationListResponseSchema = z.object({
-  items: z.array(allocationResponseSchema).meta({ description: 'Allocations in force now.' }),
+  items: z.array(grantedAllocationSchema).meta({ description: 'Allocations in force now.' }),
+  pageInfo: pageInfoSchema,
 });
 
 const subscriptionDiscountSchema = z

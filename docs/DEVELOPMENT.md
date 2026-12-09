@@ -296,7 +296,7 @@ pnpm nx openapi api
 
 The interactive reference (Scalar) is served on `/docs` when `API_DOCS_ENABLED` is true (default outside production).
 
-The SDKs of the runtime API (`sdks/typescript`, `sdks/go`) are generated from that contract and committed too. After a change of a runtime route, regenerate them; a new runtime operation first gets its public name in `sdks/operations.json` (the command says which line to add):
+The SDKs of the runtime API (`sdks/typescript`, `sdks/go`) are generated from that contract and committed too. After a change of a runtime route, regenerate them. The SDKs take their names from the contract: a runtime route declares its public `operationId` (`ApiOperation({ operationId: 'organizations.listMembers' })`), its error codes (`ApiErrorCodes`), and a model several routes answer is named on its schema (`.meta({ id: 'Organization' })`); `apps/api/src/openapi-runtime.spec.ts` fails otherwise (docs/SDK.md → Generation):
 
 ```bash
 pnpm sdks:generate   # needs Go installed, for gofmt (https://go.dev/dl)

@@ -1,13 +1,28 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Res,
+  Query,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
+  ApiQueryParams,
+  pageOf,
+  pageQuerySchema,
+  type PageQuery,
 } from '@pilo/http';
 import { AcceptProjectAccessRequest } from '../../application/accept-project-access-request.js';
 import { CancelProjectAccessRequest } from '../../application/cancel-project-access-request.js';
@@ -21,6 +36,7 @@ import {
   PROJECT_ACCESS_REQUEST_ID_EXAMPLE,
   PROJECT_ID_EXAMPLE,
   PROJECT_INVITATION_ID_EXAMPLE,
+  PROJECTS_ERROR_CODES,
 } from './projects.constants.js';
 import {
   assertProjectAccessRequestId,
@@ -72,6 +88,7 @@ export class ProjectAccessController {
   @Post('invitations')
   @HttpCode(201)
   @ApiOperation({
+    operationId: 'projects.invite',
     summary: 'Invite an email to the project with a project role (project.share)',
     description:
       'The way to share a project with someone outside the organization. Emails a link built from the project `invitationUrlTemplate`, valid 7 days; inviting an email with a pending invitation sends a new link with the new role.',
@@ -79,7 +96,23 @@ export class ProjectAccessController {
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiBody({ schema: INVITE_TO_PROJECT_OPENAPI })
   @ApiResponse({ status: 201, schema: PROJECT_INVITATION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 409, 422, 429)
+  @ApiErrorCodes({
+    400: [PROJECTS_ERROR_CODES.invalidRequest],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [
+      PROJECTS_ERROR_CODES.invitationNotFound,
+      PROJECTS_ERROR_CODES.projectNotFound,
+      PROJECTS_ERROR_CODES.roleNotFound,
+    ],
+    409: [
+      PROJECTS_ERROR_CODES.alreadyProjectMember,
+      PROJECTS_ERROR_CODES.invitationNotPending,
+      PROJECTS_ERROR_CODES.conversionRequired,
+    ],
+    422: [PROJECTS_ERROR_CODES.invitationsNotConfigured],
+    429: [],
+  })
   async invite(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -96,18 +129,28 @@ export class ProjectAccessController {
   }
 
   @Get('invitations')
-  @ApiOperation({ summary: 'Pending invitations of the project (project.share)' })
+  @ApiOperation({
+    operationId: 'projects.listInvitations',
+    summary: 'Pending invitations of the project (project.share)',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: PROJECT_INVITATION_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async invitations(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<ProjectInvitationListResponse> {
     assertProjectId(projectId);
     try {
       const views = await this.listInvitations.execute({ sessionToken, projectId });
-      return { items: views.map(toProjectInvitationResponse) };
+      return pageOf(views.map(toProjectInvitationResponse), page, (item) => item.id);
     } catch (error) {
       throw toProjectsHttpError(error);
     }
@@ -115,11 +158,19 @@ export class ProjectAccessController {
 
   @Delete('invitations/:invitationId')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Revoke a pending project invitation (project.share)' })
+  @ApiOperation({
+    operationId: 'projects.revokeInvitation',
+    summary: 'Revoke a pending project invitation (project.share)',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiParam({ name: 'invitationId', type: String, example: PROJECT_INVITATION_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Invitation revoked.' })
-  @ApiErrorResponses(401, 403, 404, 409)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.invitationNotFound, PROJECTS_ERROR_CODES.projectNotFound],
+    409: [PROJECTS_ERROR_CODES.invitationNotPending],
+  })
   async revoke(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -136,6 +187,7 @@ export class ProjectAccessController {
 
   @Post('access-requests')
   @ApiOperation({
+    operationId: 'projects.requestAccess',
     summary: 'Ask to see a project',
     description:
       'For a person with access who cannot see the project (`ALREADY_HAS_ACCESS` otherwise). People holding `project.share` are emailed a link built from the project `accessRequestUrlTemplate`. Asking again returns the pending request (200) instead of creating one (201).',
@@ -152,7 +204,15 @@ export class ProjectAccessController {
     description: 'A request was already pending.',
     schema: PROJECT_ACCESS_REQUEST_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401, 403, 404, 409, 422, 429)
+  @ApiErrorCodes({
+    400: [PROJECTS_ERROR_CODES.invalidRequest],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+    409: [PROJECTS_ERROR_CODES.alreadyHasAccess],
+    422: [PROJECTS_ERROR_CODES.accessRequestsNotConfigured],
+    429: [],
+  })
   async request(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -170,18 +230,28 @@ export class ProjectAccessController {
   }
 
   @Get('access-requests')
-  @ApiOperation({ summary: 'Pending access requests of the project (project.share)' })
+  @ApiOperation({
+    operationId: 'projects.listAccessRequests',
+    summary: 'Pending access requests of the project (project.share)',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: PROJECT_ACCESS_REQUEST_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404)
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.projectNotFound],
+  })
   async accessRequests(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<ProjectAccessRequestListResponse> {
     assertProjectId(projectId);
     try {
       const views = await this.listRequests.execute({ sessionToken, projectId });
-      return { items: views.map(toProjectAccessRequestResponse) };
+      return pageOf(views.map(toProjectAccessRequestResponse), page, (item) => item.id);
     } catch (error) {
       throw toProjectsHttpError(error);
     }
@@ -190,6 +260,7 @@ export class ProjectAccessController {
   @Post('access-requests/:requestId/accept')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'projects.acceptAccessRequest',
     summary: 'Accept a project access request with a project role (project.share)',
     description: 'The requester becomes a project member and is emailed.',
   })
@@ -197,7 +268,17 @@ export class ProjectAccessController {
   @ApiParam({ name: 'requestId', type: String, example: PROJECT_ACCESS_REQUEST_ID_EXAMPLE })
   @ApiBody({ schema: CHANGE_PROJECT_MEMBER_ROLE_OPENAPI })
   @ApiResponse({ status: 200, schema: PROJECT_ACCESS_REQUEST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 404, 409)
+  @ApiErrorCodes({
+    400: [],
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [
+      PROJECTS_ERROR_CODES.accessRequestNotFound,
+      PROJECTS_ERROR_CODES.projectNotFound,
+      PROJECTS_ERROR_CODES.roleNotFound,
+    ],
+    409: [PROJECTS_ERROR_CODES.accessRequestNotPending],
+  })
   async accept(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -218,12 +299,18 @@ export class ProjectAccessController {
   @Post('access-requests/:requestId/refuse')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'projects.refuseAccessRequest',
     summary: 'Refuse a project access request (project.share); the requester is emailed',
   })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiParam({ name: 'requestId', type: String, example: PROJECT_ACCESS_REQUEST_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: PROJECT_ACCESS_REQUEST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401, 403, 404, 409)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [PROJECTS_ERROR_CODES.accessPending, PROJECTS_ERROR_CODES.forbidden],
+    404: [PROJECTS_ERROR_CODES.accessRequestNotFound, PROJECTS_ERROR_CODES.projectNotFound],
+    409: [PROJECTS_ERROR_CODES.accessRequestNotPending],
+  })
   async refuse(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,
@@ -242,11 +329,19 @@ export class ProjectAccessController {
 
   @Delete('access-requests/:requestId')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Cancel the own pending project access request' })
+  @ApiOperation({
+    operationId: 'projects.cancelAccessRequest',
+    summary: 'Cancel the own pending project access request',
+  })
   @ApiParam({ name: 'projectId', type: String, example: PROJECT_ID_EXAMPLE })
   @ApiParam({ name: 'requestId', type: String, example: PROJECT_ACCESS_REQUEST_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Request cancelled.' })
-  @ApiErrorResponses(401, 404, 409)
+  @ApiErrorCodes({
+    401: [PROJECTS_ERROR_CODES.sessionInvalid],
+    403: [],
+    404: [PROJECTS_ERROR_CODES.accessRequestNotFound, PROJECTS_ERROR_CODES.projectNotFound],
+    409: [PROJECTS_ERROR_CODES.accessRequestNotPending],
+  })
   async cancel(
     @SessionToken() sessionToken: string,
     @Param('projectId') projectId: string,

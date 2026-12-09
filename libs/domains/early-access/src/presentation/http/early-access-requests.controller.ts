@@ -4,16 +4,19 @@ import type { Response } from 'express';
 import { ID_PATTERN } from '@pilo/ids';
 import {
   ApiClientIpHeader,
-  ApiErrorResponses,
   ClientIp,
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
 } from '@pilo/http';
 import { DescribeEarlyAccessProject } from '../../application/describe-early-access-project.js';
 import { RequestEarlyAccess } from '../../application/request-early-access.js';
 import { EARLY_ACCESS_REQUEST_ID_PREFIX } from '../../domain/early-access.constants.js';
-import { EARLY_ACCESS_REQUEST_ID_EXAMPLE } from './early-access.constants.js';
+import {
+  EARLY_ACCESS_REQUEST_ID_EXAMPLE,
+  EARLY_ACCESS_ERROR_CODES,
+} from './early-access.constants.js';
 import {
   earlyAccessRequestNotFound,
   toEarlyAccessHttpError,
@@ -48,6 +51,7 @@ export class EarlyAccessRequestsController {
 
   @Post()
   @ApiOperation({
+    operationId: 'earlyAccess.request',
     summary: 'Request early access from the public landing',
     description:
       'Public, without an account. One request per address: asking again returns the same request and personal referral code (200) instead of creating one (201).',
@@ -64,7 +68,13 @@ export class EarlyAccessRequestsController {
     description: 'The address had already asked.',
     schema: EARLY_ACCESS_REQUEST_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401, 422, 429)
+  @ApiErrorCodes({
+    400: [EARLY_ACCESS_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    422: [EARLY_ACCESS_ERROR_CODES.profileNotAllowed],
+    429: [],
+  })
   async create(
     @Body(new ZodValidationPipe(createEarlyAccessRequestSchema)) body: CreateEarlyAccessRequestBody,
     @ClientIp() clientIp: string,
@@ -79,13 +89,14 @@ export class EarlyAccessRequestsController {
     }
   }
 
-  @Patch(':id')
+  @Patch(':earlyAccessRequestId')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'earlyAccess.describe',
     summary: 'Add the idea and blocker told in the landing chat',
     description: 'Fields omitted are left unchanged; at least one is required.',
   })
-  @ApiParam({ name: 'id', example: EARLY_ACCESS_REQUEST_ID_EXAMPLE })
+  @ApiParam({ name: 'earlyAccessRequestId', example: EARLY_ACCESS_REQUEST_ID_EXAMPLE })
   @ApiClientIpHeader()
   @ApiBody({ schema: DESCRIBE_EARLY_ACCESS_PROJECT_OPENAPI })
   @ApiResponse({
@@ -93,9 +104,15 @@ export class EarlyAccessRequestsController {
     description: 'Request updated.',
     schema: EARLY_ACCESS_REQUEST_RESPONSE_OPENAPI,
   })
-  @ApiErrorResponses(400, 401, 404, 429)
+  @ApiErrorCodes({
+    400: [EARLY_ACCESS_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    404: [EARLY_ACCESS_ERROR_CODES.notFound],
+    429: [],
+  })
   async describe(
-    @Param('id') id: string,
+    @Param('earlyAccessRequestId') id: string,
     @Body(new ZodValidationPipe(describeEarlyAccessProjectSchema))
     body: DescribeEarlyAccessProjectBody,
     @ClientIp() clientIp: string,
