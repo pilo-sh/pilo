@@ -16,8 +16,6 @@ export const WEBHOOKS_CONSTRAINTS = {
 export const WEBHOOK_SETTINGS_ROW_ID = 1;
 
 export const WEBHOOK_USER_AGENT = 'Platform-Webhooks/1.0';
-// Marks the lookup error of a refused address, to tell it from a network error.
-export const ADDRESS_REFUSED_CODE = 'WEBHOOK_ADDRESS_REFUSED';
 export const TIMEOUT_CODE = 'WEBHOOK_TIMEOUT';
 export const UNRESOLVED_CODES: readonly string[] = [
   'ENOTFOUND',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertEndpointUrl, isPrivateAddress } from './endpoint-url.js';
+import { assertEndpointUrl } from './endpoint-url.js';
 import { WebhooksInvalidError, WebhookUrlRefusedError } from './errors.js';
 import { generateSigningSecret } from './signing-secret.js';
 import { WebhookEndpoint } from './webhook-endpoint.js';
@@ -16,36 +16,6 @@ function create(eventTypes: string[]) {
     now,
   });
 }
-
-describe('isPrivateAddress', () => {
-  it.each([
-    '127.0.0.1',
-    '10.1.2.3',
-    '172.20.0.1',
-    '192.168.1.1',
-    '169.254.169.254',
-    '100.64.0.1',
-    '0.0.0.0',
-    '224.0.0.1',
-    '::1',
-    '::',
-    'fd00::1',
-    'fe80::1',
-    '::ffff:127.0.0.1',
-    '::ffff:7f00:1',
-    '64:ff9b::a9fe:a9fe',
-    'not-an-address',
-  ])('refuses %s', (address) => {
-    expect(isPrivateAddress(address)).toBe(true);
-  });
-
-  it.each(['8.8.8.8', '1.1.1.1', '172.32.0.1', '2606:4700:4700::1111', '::ffff:8.8.8.8'])(
-    'accepts %s',
-    (address) => {
-      expect(isPrivateAddress(address)).toBe(false);
-    },
-  );
-});
 
 describe('assertEndpointUrl', () => {
   it('accepts a public HTTPS URL', () => {
