@@ -32,7 +32,12 @@ const github = {
 async function setup() {
   const identity = new InMemoryIdentity(() => now);
   const providers = new InMemoryOAuthProviders();
-  const configure = new ConfigureOAuthProvider(providers, cipher, () => now);
+  const configure = new ConfigureOAuthProvider(
+    providers,
+    cipher,
+    { allows: async () => true },
+    () => now,
+  );
   await configure.execute(github);
   return {
     identity,

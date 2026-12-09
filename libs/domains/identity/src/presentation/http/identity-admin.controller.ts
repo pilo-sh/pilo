@@ -238,12 +238,12 @@ export class IdentityAdminController {
   @ApiOperation({
     summary: 'Configure an OAuth provider: a built-in one (id = type) or an OIDC provider (own id)',
     description:
-      'Secrets (client secret, Apple private key) are encrypted and write-only. Register `redirectUri` at the provider. Types: google, github, microsoft (tenantId), apple (teamId, keyId, privateKey), gitlab (issuer), linkedin, discord, slack, oidc (displayName, discoveryUrl, scopes).',
+      'Secrets (client secret, Apple private key) are encrypted and write-only. Register `redirectUri` at the provider. Types: google, github, microsoft (tenantId), apple (teamId, keyId, privateKey), gitlab (issuer), linkedin, discord, slack, oidc (displayName, discoveryUrl, scopes). On an operated instance `discoveryUrl` and `issuer` must name a public host: credentials in the URL, a private, loopback, link-local or reserved address, or a name resolving to one, is refused (422 OAUTH_PROVIDER_URL_REFUSED). A self-hosted instance accepts any HTTPS URL.',
   })
   @ApiParam({ name: 'provider', type: String, example: 'github' })
   @ApiBody({ schema: CONFIGURE_OAUTH_PROVIDER_OPENAPI })
   @ApiResponse({ status: 200, schema: OAUTH_PROVIDER_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401)
+  @ApiErrorResponses(400, 401, 422)
   async configure(
     @Param('provider', new ZodValidationPipe(oauthProviderParamSchema))
     provider: OAuthProviderParam,

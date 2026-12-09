@@ -1,5 +1,6 @@
 import type { SecretCipher } from '@pilo/encryption';
 import type { Database } from '@pilo/database';
+import type { OutboundGate } from '@pilo/outbound';
 import type { OAuthProviderRepository } from '../application/identity.types.js';
 import { DEFAULT_OIDC_SCOPES, OIDC_PROVIDER_TYPE } from '../domain/identity.constants.js';
 import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
@@ -25,7 +26,8 @@ function fingerprint(providers: OAuthProviderSettings[]): string {
 // Better Auth fixes its OAuth providers when it is created, while each instance configures
 // them at runtime (admin API). The registry keeps one Better Auth instance and rebuilds it
 // when the providers change (every API replica notices on its next OAuth call) or once a day
-// (fresh Apple client secrets).
+// (fresh Apple client secrets). Everything Better Auth fetches for a provider goes through the
+// instance's outbound gate.
 export class BetterAuthRegistry {
   private built: { fingerprint: string; builtAt: number; auth: BetterAuthInstance } | undefined;
   private building: Promise<BetterAuthInstance> | undefined;
@@ -35,7 +37,16 @@ export class BetterAuthRegistry {
     private readonly dependencies: BetterAuthDependencies,
     private readonly providers: OAuthProviderRepository,
     private readonly cipher: SecretCipher,
+    private readonly gate: OutboundGate,
   ) {}
+
+  // Runs a sign-in with a provider. Its calls to the provider (token, user info, keys) are made
+  // by Better Auth with the global fetch, to URLs an admin set or a discovery document gave:
+  // each goes through the instance's outbound gate, on the address it connects to
+  // (docs/SECURITY.md → Outbound connections).
+  calling<T>(work: () => Promise<T>): Promise<T> {
+    return this.gate.run(work);
+  }
 
   // For everything but OAuth: the providers do not matter, the current instance is enough.
   current(): Promise<BetterAuthInstance> {
@@ -56,11 +67,13 @@ export class BetterAuthRegistry {
     const expired =
       this.built !== undefined && Date.now() - this.built.builtAt > BETTER_AUTH_MAX_AGE_MS;
     if (this.built?.fingerprint !== current || expired) {
-      this.built = {
-        fingerprint: current,
-        builtAt: Date.now(),
-        auth: createBetterAuth(this.db, this.dependencies, this.configuration(providers)),
-      };
+      // Building fetches the discovery document of each OIDC provider: through the gate too.
+      const auth = await this.gate.run(async () => {
+        const created = createBetterAuth(this.db, this.dependencies, this.configuration(providers));
+        await created.$context;
+        return created;
+      });
+      this.built = { fingerprint: current, builtAt: Date.now(), auth };
     }
     return this.built.auth;
   }

@@ -10,6 +10,7 @@ export const ACCOUNT_STATUSES = ['ACTIVE', 'SUSPENDED'] as const;
 export const ATTEMPT_COUNTER_REPOSITORY = Symbol('ATTEMPT_COUNTER_REPOSITORY');
 export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY');
 export const OAUTH_PROVIDER_REPOSITORY = Symbol('OAUTH_PROVIDER_REPOSITORY');
+export const OAUTH_DESTINATIONS = Symbol('OAUTH_DESTINATIONS');
 // Provided by apps/api, which connects it to the notifications domain.
 export const IDENTITY_EMAIL_NOTIFIER = Symbol('IDENTITY_EMAIL_NOTIFIER');
 // Whether an address was invited ahead of sign-up, provided by apps/api (#221).
