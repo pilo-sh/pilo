@@ -55,7 +55,7 @@ The admin console (`apps/console`) administers its own instance only.
 - Geist through `@fontsource`, bundled at build time: no font request leaves the instance at runtime.
 - English and French: the message files in `src/i18n/locales`, read by a small `t()` (`{name}` interpolation, `one | many` plurals); no i18n library.
 
-The console talks to the API over HTTP only, on its own origin; it imports no Pilo package (architecture test).
+The console talks to the API over HTTP only, on its own origin; it imports no Pilo package (architecture test). In cloud mode (`CONSOLE_PLATFORM_URL`, ADR-022 § 3) it also calls the operator's platform API, at another origin, for the developers' sign-up, sign-in and applications (`docs/CONSOLE_PLATFORM.md`).
 
 ## API
 
@@ -169,6 +169,11 @@ Do not introduce Redis/BullMQ/Kafka/RabbitMQ unless a measured need appears.
 ### Unit
 
 - Vitest
+
+### Console
+
+- Vitest, in a browser-like environment (jsdom)
+- Testing Library (`@testing-library/react`, `@testing-library/user-event`)
 
 ### Integration
 

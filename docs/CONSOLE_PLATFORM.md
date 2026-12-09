@@ -1,0 +1,86 @@
+# Pilo — The console's platform contract
+
+The console has a cloud mode (ADR-022 § 3). An operator who hosts applications for developers runs a **platform** next to the instance: it owns the developers' accounts and decides which application belongs to whom. In cloud mode the console shows the sign-up, sign-in and "new application" screens itself, and calls the platform's HTTP API for them.
+
+This document is that API, as the console expects it. Any operator may implement it for a cloud of their own; nothing in it is specific to one platform. The console is tested against a stub of it (`apps/console/src/testing/backends.ts`).
+
+## Turning it on
+
+`CONSOLE_PLATFORM_URL` (`docs/DEPLOY.md` → Environment contract) is the base address of the platform's API: HTTPS, without a trailing slash, such as `https://platform.example.com/v1`. Every route below is appended to it. The console reads it from `GET /v1/admin/console` (`{ "platformUrl": "…" }`, `null` when unset), and the instance then lets the console's page call that origin (`Content-Security-Policy: connect-src 'self' <origin>`), and no other.
+
+Without the setting the console is a self-hosted instance's: its admins sign in with their email and password, and none of the screens below exists.
+
+## Who holds what
+
+- **The platform owns the developer's identity** (ADR-022 § 4): email, password, verification. The console sends a password to the platform's `POST /sign-up` and `POST /sign-in` and nowhere else; the instance never sees it.
+- **The platform keeps its own session**, in a cookie the console cannot read. The console calls every route with `fetch(url, { credentials: 'include' })`.
+- **The instance keeps a principal for the developer**, created by the platform through the operator API (ADR-022 § 5) once they own or share an application. Before that, the instance does not know them.
+- **The console's own session stays the instance's.** To open it, the console asks the platform for a one-time token (`POST /console-session`) and exchanges it at once with the instance (`POST /v1/admin/session/exchange`, body `{ "token": "…" }`). The token goes from one answer to the next request: it is never written to storage, an address or a log.
+
+## Routes
+
+JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": string }`.
+
+| Route | Body | Success | Errors |
+| --- | --- | --- | --- |
+| `POST /sign-up` | `{ email, password, firstName }` | `202 { email, retryAfter }` | `403 blocked`, `409 email_taken`, `422 invalid`, `429 too_many_requests` |
+| `POST /sign-up/code` | `{ email }` | `202 { retryAfter }` | `422 invalid`, `429 too_many_requests` |
+| `POST /sign-up/verify` | `{ email, code }` | `200 { account }`, session opened | `422 invalid_code`, `422 invalid`, `429 too_many_requests` |
+| `POST /sign-in` | `{ email, password }` | `200 { account }`, session opened | `401 invalid_credentials`, `403 blocked`, `422 invalid`, `429 too_many_requests` |
+| `GET /session` | – | `200 { account }` | `401 unauthenticated` |
+| `POST /sign-out` | – | `204` | – |
+| `GET /applications` | – | `200 { data: [{ id, slug, name, role }] }` | `401 unauthenticated` |
+| `POST /applications` | `{ slug, name }` | `201 { id, slug, name }`, the caller owns it | `401 unauthenticated`, `409 slug_taken`, `422 invalid` |
+| `POST /console-session` | – | `201 { token }` | `401 unauthenticated`, `409 no_application` |
+
+- **`POST /sign-up`** creates an account waiting for its email code and sends the code (6 digits). `retryAfter` is the number of seconds before another code may be asked; the console counts it down on its "send a new code" button.
+- **`POST /sign-up/code`** sends a new code to an address whose sign-up waits for one, and answers the next wait.
+- **`POST /sign-up/verify`** confirms the address and opens the platform's session.
+- **`GET /session`** tells the console whether the browser already holds a platform session: it is the first call of a visitor the instance does not know.
+- **`POST /applications`** creates the application on the instance, owned by the caller. The slug follows the instance's rule: lowercase letters, digits and dashes, 1 to 63 characters, no dash first or last; the console checks that much before calling. The instance also refuses the words the console uses for its own pages (`new`, `sign-in`, `settings`…): the platform answers `422 invalid` for them.
+- **`POST /console-session`** answers a one-time token for this instance, for the developer the session belongs to. The platform obtains it from the instance's operator API (ADR-022 § 5). `409 no_application` means the developer is signed in to the platform and owns no application yet, so the instance does not know them: the console takes it as "create an application", not as a failure.
+- **`GET /applications`** lists the developer's applications for the platform's own needs. The console's screens read the applications from the instance once its session is open (`GET /v1/admin/me`), so that the roles shown are the ones the instance enforces.
+
+### Errors
+
+An error's body is `{ "code": string, "message": string }`. The console reads `code` only and words every error itself, in its own languages: `message` is never shown.
+
+| Code | Status | Shown as |
+| --- | --- | --- |
+| `email_taken` | 409 | under the email field: an account already uses this address |
+| `invalid` | 422 | some of what was sent is malformed, missing or refused |
+| `invalid_code` | 422 | under the code field: wrong or expired |
+| `invalid_credentials` | 401 | email or password is incorrect (never which) |
+| `blocked` | 403 | this account is blocked |
+| `too_many_requests` | 429 | too many attempts, with the wait counted down when the answer gives one |
+| `unauthenticated` | 401 | the session has ended |
+| `slug_taken` | 409 | under the slug field: already taken |
+| `no_application` | 409 | not an error: the console opens "create an application" |
+
+- `429` may carry a `Retry-After` header, in seconds. The console then locks the action and counts the seconds down; without it, it only says to wait.
+- A `401` or a `429` without a code the table names (a proxy answering before the platform) is read as `unauthenticated` or `too_many_requests`.
+- **Anything else is shown as "unavailable"**: no answer (network, CORS refusal), a `5xx`, a code this table does not name (`forbidden` included), or a success whose body is not what the table says.
+
+## What the console does with it
+
+1. **A visitor without a session on the instance**: `GET /session`. With a platform session: `POST /console-session`, the token exchanged with the instance, and the console opens on one of the developer's applications. Without one: the sign-in page. With one and `409 no_application`: "create an application".
+2. **`/sign-in`**: `POST /sign-in`, then the same token exchange.
+3. **`/sign-up`**, then **`/sign-up/verify`**: `POST /sign-up`, `POST /sign-up/verify` (and `POST /sign-up/code` for a new code), then the same token exchange, which leads a new developer to "create an application".
+4. **`/new`**: `POST /applications`, `POST /console-session`, the token exchanged, and the console opens `/<slug>/`. Signed-in developers reach it from the application menu.
+5. **Sign-out**: the instance's session first (`DELETE /v1/admin/session`), then `POST /sign-out`, then the sign-in page.
+
+`/sign-in/operator` keeps the instance's own sign-in (email and password of one of its admins, `POST /v1/admin/session`) and never calls the platform.
+
+## The platform's duties
+
+The console calls the platform from another origin, with the developer's cookie. The platform is the one that makes that safe:
+
+- **CORS for the console's origin only.** `Access-Control-Allow-Origin` is exactly the console's origin (scheme, host and port), never `*` and never an echo of whatever `Origin` asks; with `Access-Control-Allow-Credentials: true`. Preflight requests (`OPTIONS`) allow `GET`, `POST` and the `content-type` header.
+- **`Retry-After` exposed.** A script only reads the response headers CORS exposes: `Access-Control-Expose-Headers: Retry-After`, or the console cannot count a wait down.
+- **Every POST is checked.** The console sends `content-type: application/json` on every `POST`, the ones without a body included (`/sign-out`, `/console-session`), and the browser sends its `Origin`. A `POST` with another content type, or from another origin, is refused (`403 forbidden`): a cross-site form can send neither.
+- **The session cookie** is `HttpOnly; Secure; SameSite=Lax`. The platform and the console must therefore be same-site (two hosts of one registrable domain): browsers do not send a `SameSite=Lax` cookie on a cross-site `fetch`.
+- **Sign-in never says which of the email or the password is wrong**, and limits attempts (`429`).
+- **The one-time token** comes from the instance's operator API, is asked only for the developer the session belongs to, and is answered once: the platform neither stores nor logs it.
+- **No secret of the instance reaches the browser**: the operator key stays on the platform's server side.
+
+The instance's own protections are unchanged (`docs/SECURITY.md`): its session cookie stays `SameSite=Strict` on the console's origin, and a one-time token is valid one minute, once.
