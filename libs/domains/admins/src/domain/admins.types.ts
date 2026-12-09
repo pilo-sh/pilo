@@ -27,3 +27,19 @@ export interface AdminSessionState {
   lastSeenAt: Date;
   expiresAt: Date;
 }
+
+// An application of the instance, as an operator creates it (ADR-022 § 5).
+export interface ApplicationState {
+  id: string;
+  slug: string;
+  name: string;
+  createdAt: Date;
+}
+
+// A person the operator manages (ADR-022 § 4): identified by the operator's id for them, never by
+// their email, which is a display copy like their name.
+export interface PrincipalProfile {
+  externalId: string;
+  email: string;
+  name: string;
+}

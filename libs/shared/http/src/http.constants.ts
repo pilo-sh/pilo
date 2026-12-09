@@ -73,6 +73,8 @@ export const ROUTE_SCOPE_METADATA = 'platform:route-scope';
 export const ADMIN_SECURITY_SCHEME = 'admin-token';
 // The console's session cookie (ADR-015 § 4).
 export const ADMIN_SESSION_SECURITY_SCHEME = 'admin-session';
+// The operator key of an instance that has one (ADR-022 § 5).
+export const OPERATOR_SECURITY_SCHEME = 'operator-key';
 // Where the instance guard, or the sign-in that opened it, leaves the admin a console session stands
 // for (Express response locals), for the audit.
 export const ADMIN_ACCOUNT_LOCAL = 'adminAccount';

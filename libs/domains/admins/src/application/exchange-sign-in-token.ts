@@ -12,8 +12,8 @@ import type {
 } from './admins.types.js';
 import { openAdminSession } from './open-admin-session.js';
 
-// The console exchanges the one-time token the cloud operator opened for a person
-// (cloud.open_session, #325) for their console session. The token is spent at once, whatever
+// The console exchanges the one-time token an operator opened for a person
+// (OpenPrincipalSession, ADR-022 § 4) for their console session. The token is spent at once, whatever
 // follows; an unknown, spent or expired one gets the sign-in's answer.
 export class ExchangeSignInToken {
   constructor(

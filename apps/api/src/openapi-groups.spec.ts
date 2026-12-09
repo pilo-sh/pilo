@@ -5,6 +5,7 @@ import {
   ADMIN_SECURITY_SCHEME,
   ADMIN_SESSION_SECURITY_SCHEME,
   API_KEY_SECURITY_SCHEME,
+  OPERATOR_SECURITY_SCHEME,
 } from '@pilo/http';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
@@ -23,6 +24,7 @@ const GROUP_OF_SCHEME: Record<string, string> = {
   [ADMIN_SECURITY_SCHEME]: 'Admin API',
   [ADMIN_SESSION_SECURITY_SCHEME]: 'Admin API',
   [API_KEY_SECURITY_SCHEME]: 'Runtime API',
+  [OPERATOR_SECURITY_SCHEME]: 'Operator API',
 };
 const groupOfTag = new Map<string, string>(
   OPENAPI_TAG_GROUPS.flatMap((group) => group.tags.map((tag) => [tag.name, group.name] as const)),

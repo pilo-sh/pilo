@@ -11,6 +11,12 @@ import type {
   setupStatusResponseSchema,
   exchangeSignInTokenSchema,
   signInSchema,
+  createApplicationSchema,
+  createdApplicationResponseSchema,
+  openedPrincipalSessionResponseSchema,
+  principalApplicationsResponseSchema,
+  principalMembershipResponseSchema,
+  setPrincipalRoleSchema,
 } from './admins.schemas.js';
 
 export type SignInBody = z.output<typeof signInSchema>;
@@ -24,3 +30,9 @@ export type ChangeAdminRoleBody = z.output<typeof changeAdminRoleSchema>;
 export type ChangeOwnPasswordBody = z.output<typeof changeOwnPasswordSchema>;
 export type AdminResponse = z.infer<typeof adminResponseSchema>;
 export type AdminListResponse = z.infer<typeof adminListResponseSchema>;
+export type CreateApplicationBody = z.output<typeof createApplicationSchema>;
+export type SetPrincipalRoleBody = z.output<typeof setPrincipalRoleSchema>;
+export type CreatedApplicationResponse = z.infer<typeof createdApplicationResponseSchema>;
+export type PrincipalApplicationsResponse = z.infer<typeof principalApplicationsResponseSchema>;
+export type PrincipalMembershipResponse = z.infer<typeof principalMembershipResponseSchema>;
+export type OpenedPrincipalSessionResponse = z.infer<typeof openedPrincipalSessionResponseSchema>;

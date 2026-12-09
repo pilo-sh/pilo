@@ -145,9 +145,9 @@ export class AdminSessionController {
   @HttpCode(201)
   @AdminPublicRoute()
   @ApiOperation({
-    summary: 'Sign in with a one-time token the cloud operator opened',
+    summary: 'Sign in with a one-time token an operator opened',
     description:
-      'Pilo cloud only: the token comes from cloud.open_session, is spent at once and expires within a minute (docs/DEPLOY.md → Cloud functions).',
+      'The token comes from the operator API (`POST /v1/operator/principals/{externalId}/sessions`, docs/DEPLOY.md → Operator API), is spent at once and expires within a minute.',
   })
   @ApiBody({ schema: EXCHANGE_SIGN_IN_TOKEN_OPENAPI })
   @ApiResponse({ status: 201, schema: ADMIN_SESSION_RESPONSE_OPENAPI })

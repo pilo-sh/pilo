@@ -86,6 +86,18 @@ describe('loadApiConfig', () => {
     expect(loadApiConfig(env).adminSecret).toBeUndefined();
   });
 
+  it('reads an operator key of 32 characters or more, distinct from the admin secret', () => {
+    expect(loadApiConfig(validEnv).operatorApiKey).toBeUndefined();
+    const key = 'o'.repeat(32);
+    expect(loadApiConfig({ ...validEnv, OPERATOR_API_KEY: key }).operatorApiKey).toBe(key);
+    const short = () => loadApiConfig({ ...validEnv, OPERATOR_API_KEY: 'short-operator-key' });
+    expect(short).toThrow(/OPERATOR_API_KEY/);
+    expect(short).not.toThrow(/short-operator-key/);
+    expect(() => loadApiConfig({ ...validEnv, OPERATOR_API_KEY: validEnv.ADMIN_SECRET })).toThrow(
+      /OPERATOR_API_KEY/,
+    );
+  });
+
   it('reads the instance identifier, restricted to URN-safe characters', () => {
     expect(loadApiConfig({ ...validEnv, INSTANCE_ID: 'ins_123' }).instanceId).toBe('ins_123');
     expect(() => loadApiConfig({ ...validEnv, INSTANCE_ID: 'ins 123' })).toThrow(/INSTANCE_ID/);

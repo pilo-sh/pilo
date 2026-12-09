@@ -12,6 +12,7 @@ import {
   DATA_SCOPE_TEMPLATES,
   API_KEY_SECURITY_SCHEME,
   ERROR_ENVELOPE_SCHEMA,
+  OPERATOR_SECURITY_SCHEME,
   ROUTE_AUDIENCE_METADATA,
   RUNTIME_FORBIDDEN_DESCRIPTION,
 } from './http.constants.js';
@@ -137,4 +138,14 @@ export function AdminSessionRoute(): ReturnType<typeof applyDecorators> {
 // declarations spec lists them.
 export function AdminPublicRoute(): ReturnType<typeof applyDecorators> {
   return SetMetadata(ROUTE_AUDIENCE_METADATA, 'admin-public' satisfies RouteAudience);
+}
+
+// The operator API (ADR-022 § 5): the operator key alone, on an instance that has one; the routes
+// do not exist on any other. It requires no scope: the key is the operator's whole authority there,
+// and it opens nothing else. The route declarations spec lists the routes.
+export function OperatorRoute(): ReturnType<typeof applyDecorators> {
+  return applyDecorators(
+    SetMetadata(ROUTE_AUDIENCE_METADATA, 'operator' satisfies RouteAudience),
+    ApiSecurity(OPERATOR_SECURITY_SCHEME),
+  );
 }

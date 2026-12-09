@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { InvalidConfigError } from './config.errors.js';
 import {
-  apiEnvSchema,
+  apiProcessEnvSchema,
   databaseEnvSchema,
   instanceEnvSchema,
   workerEnvSchema,
@@ -49,11 +49,12 @@ export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerPr
 }
 
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
-  const parsed = parse(apiEnvSchema, env);
+  const parsed = parse(apiProcessEnvSchema, env);
   return {
     ...toWorkerConfig(parsed),
     port: parsed.PORT,
     adminSecret: parsed.ADMIN_SECRET,
+    operatorApiKey: parsed.OPERATOR_API_KEY,
     authSecret: parsed.AUTH_SECRET,
     // The API reference describes the whole internal contract: off in production unless asked.
     apiDocsEnabled: parsed.API_DOCS_ENABLED ?? parsed.NODE_ENV !== 'production',

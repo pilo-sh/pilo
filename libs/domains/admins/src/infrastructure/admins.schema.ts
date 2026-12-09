@@ -108,8 +108,8 @@ export const adminSessions = pgTable(
   ],
 );
 
-// Digests of the one-time sign-in tokens the cloud operator opens for a person
-// (cloud.open_session, #325): spent by the console's exchange, valid about a minute.
+// Digests of the one-time sign-in tokens an operator opens for a person through the operator API
+// (ADR-022 § 4): spent by the console's exchange, valid a minute.
 export const adminSignInTokens = pgTable(
   'admin_sign_in_tokens',
   {

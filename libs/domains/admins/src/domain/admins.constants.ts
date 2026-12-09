@@ -20,3 +20,65 @@ export const ADMIN_SESSION_IDLE_MS = 12 * HOUR_MS;
 export const ADMIN_SESSION_LIFETIME_MS = 7 * 24 * HOUR_MS;
 // How often a session in use records that it was seen: not one write per request.
 export const ADMIN_SESSION_TOUCH_INTERVAL_MS = MINUTE_MS;
+
+// Applications of the instance and the people an operator manages in them (ADR-022 §§ 4–5).
+export const APPLICATION_ID_PREFIX = 'app';
+// Lower-case letters, digits and inner hyphens: the slug names the application in the console's
+// address (the applications table checks the same format).
+export const APPLICATION_SLUG_PATTERN = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+export const APPLICATION_NAME_MAX_LENGTH = 100;
+// A slug is the first segment of the console's address (/<slug>/…): never a word the console uses
+// for its own pages, or may use (#325, #362).
+export const RESERVED_APPLICATION_SLUGS: ReadonlySet<string> = new Set([
+  'account',
+  'admin',
+  'admins',
+  'api',
+  'api-keys',
+  'app',
+  'apps',
+  'assets',
+  'auth',
+  'billing',
+  'catalog',
+  'checkout-links',
+  'console',
+  'contact',
+  'customers',
+  'data',
+  'discounts',
+  'docs',
+  'emails',
+  'groups',
+  'growth',
+  'health',
+  'help',
+  'identity',
+  'markets',
+  'new',
+  'notifications',
+  'oauth',
+  'organizations',
+  'overview',
+  'payments',
+  'products',
+  'projects',
+  'roles',
+  'sales',
+  'settings',
+  'setup',
+  'sign-in',
+  'sign-out',
+  'sign-up',
+  'static',
+  'usage',
+  'v1',
+  'webhooks',
+]);
+// The operator's id for a person: what its identity provider calls them.
+export const EXTERNAL_ID_PATTERN = /^[A-Za-z0-9._:@|-]{1,255}$/;
+// The role a person the operator manages holds in the admins table until they administer the
+// default application (the column is that application's role, for releases before #326).
+export const PRINCIPAL_DEFAULT_ROLE = 'read-only';
+// A one-time sign-in token is exchanged at once by the console.
+export const SIGN_IN_TOKEN_LIFETIME_MS = MINUTE_MS;

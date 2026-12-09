@@ -34,3 +34,7 @@ export const SECRET_TOKEN_BYTES = 32;
 export const TOKEN_DIGEST_ALGORITHM = 'sha256';
 // The CSRF token is an HMAC of the session token under this label.
 export const CSRF_TOKEN_LABEL = 'platform.console.csrf';
+
+// Nest injection token of the port that gives a new application its built-in roles, provided by
+// an apps/api bridge to the domain that owns them.
+export const APPLICATION_ROLE_SEEDER = Symbol('APPLICATION_ROLE_SEEDER');

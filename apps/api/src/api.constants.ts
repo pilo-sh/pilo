@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import type { AuditActor } from '@pilo/audit';
 import type { RouteAudience } from '@pilo/http';
 
 // Nest injection token of the validated ApiConfig.
@@ -40,6 +41,7 @@ export const GUARDED_AUDIENCES: readonly RouteAudience[] = [
   'admin',
   'admin-session',
   'admin-public',
+  'operator',
   'runtime',
 ];
 // The console's audiences: they answer on CONSOLE_HOST only, when it is set (ADR-015 § 2).
@@ -48,6 +50,15 @@ export const CONSOLE_AUDIENCES: readonly RouteAudience[] = [
   'admin-session',
   'admin-public',
 ];
+// Audiences whose operations the security audit log records (ADR-013 § 10, ADR-022 § 5).
+export const AUDITED_AUDIENCES: readonly string[] = [
+  'admin',
+  'admin-session',
+  'admin-public',
+  'operator',
+];
+// Who acted on the operator API, for the security audit log: the operator key names nobody.
+export const OPERATOR_ACTOR: AuditActor = { credential: 'operator' };
 // Methods that change nothing: no CSRF token required.
 export const SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
 
@@ -318,6 +329,16 @@ export const OPENAPI_TAG_GROUPS = [
         name: 'Admin · Webhooks',
         description:
           "Endpoints receiving the instance's signed events, their secrets and settings (ADR-018). `admin.webhooks.read` / `admin.webhooks.manage`.",
+      },
+    ],
+  },
+  {
+    name: 'Operator API',
+    tags: [
+      {
+        name: 'Operator',
+        description:
+          'For an operator serving several applications from one instance (ADR-022): applications, the people who administer them, and their console sign-in. Opened by the operator key (`OPERATOR_API_KEY`) alone; without that key the routes do not exist (`404`).',
       },
     ],
   },

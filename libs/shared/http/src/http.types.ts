@@ -26,8 +26,15 @@ export type SchemaDirection = 'input' | 'output';
 // admin: delegated admin token (ADR-013) · runtime: API key · public: no credential.
 // `admin-session`: any signed-in admin of the console, whatever their role (their session itself);
 // `admin-public`: the console's sign-in and first run, without a credential, on the console's host
-// only (ADR-015 § 4).
-export type RouteAudience = 'admin' | 'admin-session' | 'admin-public' | 'runtime' | 'public';
+// only (ADR-015 § 4). `operator`: the operator API, opened by the operator key alone, on an instance
+// that has one (ADR-022 § 5).
+export type RouteAudience =
+  | 'admin'
+  | 'admin-session'
+  | 'admin-public'
+  | 'operator'
+  | 'runtime'
+  | 'public';
 
 export type AdminArea = (typeof ADMIN_AREAS)[keyof typeof ADMIN_AREAS];
 

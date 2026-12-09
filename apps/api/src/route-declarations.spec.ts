@@ -60,6 +60,14 @@ const ADMIN_SESSION_ROUTES = [
   'PUT /admin/session/password',
 ];
 const CONSOLE_AUDIENCES = ['admin', 'admin-session', 'admin-public'];
+// The operator API (ADR-022 § 5): the operator key alone, on an instance that has one.
+const OPERATOR_ROUTES = [
+  'POST /operator/applications',
+  'GET /operator/principals/:externalId/applications',
+  'PUT /operator/applications/:applicationId/principals/:externalId',
+  'DELETE /operator/applications/:applicationId/principals/:externalId',
+  'POST /operator/principals/:externalId/sessions',
+];
 // Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
 // the console page rewrite (#323, routes only to the console's own route), the body parsers, Nest's
 // error handler. Nothing else may be mounted with app.use (ADR-013 § 7).
@@ -175,7 +183,10 @@ describe('route declarations', () => {
   it('declares an audience on every route', () => {
     expect(
       routes.filter(
-        (route) => ![...CONSOLE_AUDIENCES, 'runtime', 'public'].includes(route.audience as string),
+        (route) =>
+          ![...CONSOLE_AUDIENCES, 'operator', 'runtime', 'public'].includes(
+            route.audience as string,
+          ),
       ),
     ).toEqual([]);
   });
@@ -217,6 +228,19 @@ describe('route declarations', () => {
           CONSOLE_AUDIENCES.includes(route.audience as string) !==
           route.route.split(' ')[1]?.startsWith('/admin/'),
       ),
+    ).toEqual([]);
+  });
+
+  it('serves the operator API under /operator only, and only its listed routes, without a scope', () => {
+    expect(routesOf('operator')).toEqual(OPERATOR_ROUTES.toSorted());
+    expect(
+      routes.filter(
+        (route) =>
+          (route.audience === 'operator') !== route.route.split(' ')[1]?.startsWith('/operator/'),
+      ),
+    ).toEqual([]);
+    expect(
+      routes.filter((route) => route.audience === 'operator' && route.scope !== undefined),
     ).toEqual([]);
   });
 

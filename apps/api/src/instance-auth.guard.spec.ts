@@ -79,7 +79,11 @@ const withSession = (session: string, shape: RequestShape = {}): RequestShape =>
   headers: { cookie: `theme=dark; __Host-platform-console=${session}`, ...shape.headers },
 });
 
-function guard(adminSecret: string | null = ADMIN_SECRET, consoleHost?: string) {
+function guard(
+  adminSecret: string | null = ADMIN_SECRET,
+  consoleHost?: string,
+  operatorApiKey?: string,
+) {
   const apiKeys = {
     execute: vi.fn(async (secret: string) =>
       secret === 'sk_valid'
@@ -162,10 +166,13 @@ function guard(adminSecret: string | null = ADMIN_SECRET, consoleHost?: string) 
       sessions as unknown as AuthenticateAdminSession,
       ownApplications as unknown as ListOwnApplications,
       audit as unknown as AuditLog,
-      { adminSecret: adminSecret ?? undefined, consoleHost } as ApiConfig,
+      { adminSecret: adminSecret ?? undefined, consoleHost, operatorApiKey } as ApiConfig,
     ),
   };
 }
+
+const OPERATOR_KEY = 'operator-key-0123456789-0123456789-ab';
+const operator = { [ROUTE_AUDIENCE_METADATA]: 'operator' };
 
 const admin = (scope?: string) => ({
   [ROUTE_AUDIENCE_METADATA]: 'admin',
@@ -580,5 +587,93 @@ describe('InstanceAuthGuard with console sessions (ADR-015 § 4)', () => {
       ),
     ).resolves.toBe(true);
     await expect(instance.canActivate(contextFor(adminPublic))).resolves.toBe(true);
+  });
+});
+
+describe('InstanceAuthGuard: the operator API (ADR-022 § 5)', () => {
+  it('does not exist on an instance without an operator key, whatever is presented', async () => {
+    const { guard: instance, apiKeys, adminTokens, sessions } = guard();
+    for (const credential of [undefined, OPERATOR_KEY, ADMIN_SECRET, 'admin-token', 'sk_valid']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(instance.canActivate(contextFor(operator, credential))).rejects.toMatchObject({
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+    }
+    await expect(
+      instance.canActivate(contextFor(operator, undefined, {}, {}, withSession('session-owner'))),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(apiKeys.execute).not.toHaveBeenCalled();
+    expect(adminTokens.verify).not.toHaveBeenCalled();
+    expect(sessions.execute).not.toHaveBeenCalled();
+  });
+
+  it('opens to the operator key alone, on any host', async () => {
+    const {
+      guard: instance,
+      apiKeys,
+      adminTokens,
+      sessions,
+    } = guard(ADMIN_SECRET, 'admin.example.test', OPERATOR_KEY);
+    const locals: Record<string, unknown> = {};
+    await expect(
+      instance.canActivate(
+        contextFor(operator, OPERATOR_KEY, {}, locals, { hostname: 'api.example.test' }),
+      ),
+    ).resolves.toBe(true);
+    // It names no application and no admin: the operator acts on the one each route names.
+    expect(locals).toEqual({});
+    for (const credential of [
+      undefined,
+      `${OPERATOR_KEY}x`,
+      OPERATOR_KEY.slice(0, -1),
+      ADMIN_SECRET,
+      'admin-token',
+      'sk_valid',
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(instance.canActivate(contextFor(operator, credential))).rejects.toMatchObject({
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      });
+    }
+    // A console session, with its CSRF token, is no operator credential.
+    await expect(
+      instance.canActivate(
+        contextFor(
+          operator,
+          undefined,
+          {},
+          {},
+          withSession('session-owner', {
+            method: 'POST',
+            headers: { 'x-csrf-token': 'csrf-owner' },
+          }),
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(apiKeys.execute).not.toHaveBeenCalled();
+    expect(adminTokens.verify).not.toHaveBeenCalled();
+    expect(sessions.execute).not.toHaveBeenCalled();
+  });
+
+  it('opens nothing of the admin or runtime APIs to the operator key', async () => {
+    const { guard: instance } = guard(ADMIN_SECRET, undefined, OPERATOR_KEY);
+    for (const metadata of [
+      admin('admin.billing.read'),
+      admin('admin.admins.manage'),
+      { [ROUTE_AUDIENCE_METADATA]: 'admin-session' },
+      runtime('usage.write'),
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(instance.canActivate(contextFor(metadata, OPERATOR_KEY))).rejects.toMatchObject({
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      });
+    }
+    // Still default deny: a route without an audience takes no credential.
+    await expect(instance.canActivate(contextFor({}, OPERATOR_KEY))).rejects.toMatchObject({
+      status: 403,
+    });
   });
 });

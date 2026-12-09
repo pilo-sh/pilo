@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { APPLICATION_ROLE_SEEDER } from '@pilo/admins';
 import { CATALOG_EVENT_WRITER } from '@pilo/catalog';
 import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo/api-keys';
@@ -58,6 +59,7 @@ import {
   ORGANIZATION_COMMERCE_DIRECTORY,
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
+  PostgresBuiltInRoleSeeder,
   PostgresOrganizationActivityRecorder,
   PROJECT_ROLE_MEMBERS,
   ReleaseAccount,
@@ -105,6 +107,7 @@ import { CommerceOrganizationDirectory } from './commerce-organization-directory
 import { OrganizationsMembershipDirectory } from './organizations-membership-directory.js';
 import { ProjectsRoleMembers } from './projects-role-members.js';
 import { ProjectActivityEvents } from './project-activity-events.js';
+import { OrganizationsApplicationRoles } from './organizations-application-roles.js';
 import { UsageActivityEvents } from './usage-activity-events.js';
 import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 
@@ -133,6 +136,10 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       useFactory: () => new UsageActivityEvents(new PostgresOrganizationActivityRecorder()),
     },
     { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },
+    {
+      provide: APPLICATION_ROLE_SEEDER,
+      useFactory: () => new OrganizationsApplicationRoles(new PostgresBuiltInRoleSeeder()),
+    },
     {
       provide: API_KEY_DATA_SCOPES,
       useFactory: (usableCollections: FindUsableCollections) =>
@@ -328,6 +335,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     },
   ],
   exports: [
+    APPLICATION_ROLE_SEEDER,
     PROJECT_EVENT_WRITER,
     USAGE_EVENT_WRITER,
     CATALOG_EVENT_WRITER,

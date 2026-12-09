@@ -6,8 +6,17 @@ import {
   ADMIN_PASSWORD_MAX_LENGTH,
   ADMIN_PASSWORD_MIN_LENGTH,
   ADMIN_ROLES,
+  APPLICATION_NAME_MAX_LENGTH,
+  APPLICATION_SLUG_PATTERN,
+  EXTERNAL_ID_PATTERN,
 } from '../../domain/admins.constants.js';
-import { ADMIN_EMAIL_EXAMPLE, ADMIN_ID_EXAMPLE } from './admins.constants.js';
+import {
+  ADMIN_EMAIL_EXAMPLE,
+  ADMIN_ID_EXAMPLE,
+  APPLICATION_ID_EXAMPLE,
+  APPLICATION_SLUG_EXAMPLE,
+  EXTERNAL_ID_EXAMPLE,
+} from './admins.constants.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
 
@@ -32,7 +41,8 @@ export const signInSchema = z.strictObject({
 
 export const exchangeSignInTokenSchema = z.strictObject({
   token: z.string().min(1).max(256).meta({
-    description: 'The one-time sign-in token the cloud operator opened for the person.',
+    description:
+      'The one-time sign-in token the operator opened for the person (`POST /v1/operator/principals/{externalId}/sessions`).',
   }),
 });
 
@@ -114,6 +124,101 @@ export const adminSessionResponseSchema = z.object({
   }),
   expiresAt: z.iso.datetime().meta({ description: 'Absolute end of the session.' }),
 });
+
+// The operator API (ADR-022 § 5).
+export const externalIdSchema = z.string().regex(EXTERNAL_ID_PATTERN).meta({
+  description:
+    "The operator's id for the person: 1 to 255 letters, digits and `. _ : @ | -`. It identifies them; their email does not.",
+  example: EXTERNAL_ID_EXAMPLE,
+});
+// A display copy, which the operator has verified itself: it only has to look like an address.
+const principalEmailSchema = z
+  .string()
+  .trim()
+  .max(ADMIN_EMAIL_MAX_LENGTH)
+  .refine((email) => email.includes('@'), { message: 'Invalid email address' })
+  .meta({
+    description: 'A display copy: it identifies nobody, and may be the email of another admin.',
+    example: ADMIN_EMAIL_EXAMPLE,
+  });
+const principalNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(ADMIN_NAME_MAX_LENGTH)
+  .meta({ example: 'Ada Lovelace' });
+
+export const createApplicationSchema = z.strictObject({
+  slug: z.string().regex(APPLICATION_SLUG_PATTERN).meta({
+    description:
+      "1 to 63 lower-case letters, digits and inner hyphens. It names the application in the console's address, so the console's own words (`settings`, `sign-in`, `products`…) are refused.",
+    example: APPLICATION_SLUG_EXAMPLE,
+  }),
+  name: z.string().trim().min(1).max(APPLICATION_NAME_MAX_LENGTH).meta({ example: 'Acme' }),
+  owner: z
+    .strictObject({
+      externalId: externalIdSchema,
+      email: principalEmailSchema,
+      name: principalNameSchema,
+    })
+    .meta({
+      description: "The application's first owner, created if the instance does not know them.",
+    }),
+});
+
+export const setPrincipalRoleSchema = z.strictObject({
+  email: principalEmailSchema,
+  name: principalNameSchema,
+  role: roleSchema,
+});
+
+export const createdApplicationResponseSchema = z.object({
+  id: z.string().meta({ example: APPLICATION_ID_EXAMPLE }),
+  slug: z.string().meta({ example: APPLICATION_SLUG_EXAMPLE }),
+  name: z.string(),
+});
+
+export const principalApplicationsResponseSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().meta({ example: APPLICATION_ID_EXAMPLE }),
+        slug: z.string().meta({ example: APPLICATION_SLUG_EXAMPLE }),
+        name: z.string(),
+        role: z.enum(ADMIN_ROLES),
+        createdAt: z.iso.datetime(),
+      }),
+    )
+    .meta({ description: 'By name. Empty for a person the instance does not know.' }),
+});
+
+export const principalMembershipResponseSchema = z.object({
+  adminId: z.string().meta({ example: ADMIN_ID_EXAMPLE }),
+  role: z.enum(ADMIN_ROLES),
+});
+
+export const openedPrincipalSessionResponseSchema = z.object({
+  token: z.string().meta({
+    description:
+      'Returned once and stored as its digest only: the console exchanges it for the session (`POST /v1/admin/session/exchange`). Never log it.',
+  }),
+  expiresAt: z.iso.datetime().meta({ description: 'One minute after it was opened.' }),
+});
+
+export const CREATE_APPLICATION_OPENAPI = toOpenApiSchema(createApplicationSchema, 'input');
+export const SET_PRINCIPAL_ROLE_OPENAPI = toOpenApiSchema(setPrincipalRoleSchema, 'input');
+export const CREATED_APPLICATION_RESPONSE_OPENAPI = toOpenApiSchema(
+  createdApplicationResponseSchema,
+);
+export const PRINCIPAL_APPLICATIONS_RESPONSE_OPENAPI = toOpenApiSchema(
+  principalApplicationsResponseSchema,
+);
+export const PRINCIPAL_MEMBERSHIP_RESPONSE_OPENAPI = toOpenApiSchema(
+  principalMembershipResponseSchema,
+);
+export const OPENED_PRINCIPAL_SESSION_RESPONSE_OPENAPI = toOpenApiSchema(
+  openedPrincipalSessionResponseSchema,
+);
 
 export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
 export const EXCHANGE_SIGN_IN_TOKEN_OPENAPI = toOpenApiSchema(exchangeSignInTokenSchema, 'input');

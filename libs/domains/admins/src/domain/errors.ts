@@ -57,3 +57,41 @@ export class AdminPasswordInvalidError extends Error {
     this.name = 'AdminPasswordInvalidError';
   }
 }
+
+export class ApplicationNotFoundError extends Error {
+  constructor() {
+    super('Application not found');
+    this.name = 'ApplicationNotFoundError';
+  }
+}
+
+export class ApplicationSlugTakenError extends Error {
+  constructor() {
+    super('An application already has this slug');
+    this.name = 'ApplicationSlugTakenError';
+  }
+}
+
+// The console's own words never name an application.
+export class ApplicationSlugReservedError extends Error {
+  constructor() {
+    super('This slug is reserved');
+    this.name = 'ApplicationSlugReservedError';
+  }
+}
+
+// An application always keeps at least one owner: the last one is neither removed nor demoted.
+export class ApplicationLastOwnerError extends Error {
+  constructor() {
+    super('An application keeps at least one owner');
+    this.name = 'ApplicationLastOwnerError';
+  }
+}
+
+// Nobody the operator manages has this id, or they do not administer the application.
+export class PrincipalNotFoundError extends Error {
+  constructor() {
+    super('Principal not found');
+    this.name = 'PrincipalNotFoundError';
+  }
+}

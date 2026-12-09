@@ -9,6 +9,7 @@ import {
   ADMIN_SETUP_STORE,
   ADMIN_SIGN_IN_TOKEN_STORE,
   PASSWORD_HASHER,
+  PRINCIPAL_ROSTER,
   SECRET_TOKENS,
 } from './application/admins.constants.js';
 import type {
@@ -19,6 +20,7 @@ import type {
   AdminSetupStore,
   AdminSignInTokenStore,
   PasswordHasher,
+  PrincipalRoster,
   SecretTokens,
 } from './application/admins.types.js';
 import { AuthenticateAdminSession } from './application/authenticate-admin-session.js';
@@ -43,11 +45,21 @@ import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.js
 import { AdminSessionController } from './presentation/http/admin-session.controller.js';
 import { AdminsAdminController } from './presentation/http/admins-admin.controller.js';
 import { ListOwnApplications } from './application/list-own-applications.js';
+import { CreateApplication } from './application/create-application.js';
+import { ListPrincipalApplications } from './application/list-principal-applications.js';
+import { OpenPrincipalSession } from './application/open-principal-session.js';
+import { RemovePrincipal } from './application/remove-principal.js';
+import { SetPrincipalRole } from './application/set-principal-role.js';
+import { APPLICATION_ROLE_SEEDER } from './infrastructure/admins.constants.js';
+import type { ApplicationRoleSeeder } from './infrastructure/admins.types.js';
+import { PostgresPrincipalRoster } from './infrastructure/postgres-principal-roster.js';
+import { OperatorController } from './presentation/http/operator.controller.js';
 import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-admin-application.directory.js';
 
-// Use cases stay framework-free: they are wired here with factories.
+// Use cases stay framework-free: they are wired here with factories. APPLICATION_ROLE_SEEDER
+// (organizations) is provided by an apps/api bridge.
 @Module({
-  controllers: [AdminSessionController, AdminsAdminController],
+  controllers: [AdminSessionController, AdminsAdminController, OperatorController],
   providers: [
     {
       provide: ADMIN_REPOSITORY,
@@ -83,6 +95,41 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
       provide: ListOwnApplications,
       useFactory: (directory: AdminApplicationDirectory) => new ListOwnApplications(directory),
       inject: [ADMIN_APPLICATION_DIRECTORY],
+    },
+    {
+      provide: PRINCIPAL_ROSTER,
+      useFactory: (db: Database, roles: ApplicationRoleSeeder) =>
+        new PostgresPrincipalRoster(db, roles),
+      inject: [DATABASE, APPLICATION_ROLE_SEEDER],
+    },
+    {
+      provide: CreateApplication,
+      useFactory: (roster: PrincipalRoster) => new CreateApplication(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: ListPrincipalApplications,
+      useFactory: (roster: PrincipalRoster) => new ListPrincipalApplications(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: SetPrincipalRole,
+      useFactory: (roster: PrincipalRoster) => new SetPrincipalRole(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: RemovePrincipal,
+      useFactory: (roster: PrincipalRoster) => new RemovePrincipal(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: OpenPrincipalSession,
+      useFactory: (
+        roster: PrincipalRoster,
+        signInTokens: AdminSignInTokenStore,
+        tokens: SecretTokens,
+      ) => new OpenPrincipalSession(roster, signInTokens, tokens),
+      inject: [PRINCIPAL_ROSTER, ADMIN_SIGN_IN_TOKEN_STORE, SECRET_TOKENS],
     },
     { provide: PASSWORD_HASHER, useClass: ScryptPasswordHasher },
     {

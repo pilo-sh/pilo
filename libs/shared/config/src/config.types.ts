@@ -35,6 +35,8 @@ export interface ApiConfig extends WorkerConfig {
   port: number;
   // Transitional (ADR-013 § 13).
   adminSecret: string | undefined;
+  // Undefined: the instance has no operator API (ADR-022 § 5).
+  operatorApiKey: string | undefined;
   authSecret: string;
   apiDocsEnabled: boolean;
   // Undefined: the console answers on every host.

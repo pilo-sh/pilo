@@ -5,6 +5,7 @@ import {
   ADMIN_SECURITY_SCHEME,
   ADMIN_SESSION_SECURITY_SCHEME,
   API_KEY_SECURITY_SCHEME,
+  OPERATOR_SECURITY_SCHEME,
 } from '@pilo/http';
 import { API_VERSION, OPENAPI_TAG_GROUPS, OPENAPI_VERSION } from './api.constants.js';
 
@@ -30,7 +31,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setOpenAPIVersion(OPENAPI_VERSION)
     .setTitle('Pilo API')
     .setDescription(
-      "API of a Pilo instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists; other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
+      "API of a Pilo instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists; `/v1/operator/*` routes exist only on an instance configured with an operator key, and require it (ADR-022); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
     )
     .setVersion(API_VERSION)
     .addBearerAuth(
@@ -62,6 +63,16 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
           'API key (`sk_…`) of the runtime API, created through `POST /v1/admin/api-keys` with the scopes it holds. The security requirement of each route lists the scope it requires.',
       },
       API_KEY_SECURITY_SCHEME,
+    )
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'Operator key',
+        description:
+          "The instance's operator key (`OPERATOR_API_KEY`), held by the operator's own backend. It opens the operator API only: nothing of the admin or runtime APIs. An instance without it has no operator API (`404`).",
+      },
+      OPERATOR_SECURITY_SCHEME,
     )
     .build();
   const document = sortParameters(

@@ -5,6 +5,8 @@ export const DEFAULT_PORT = 3000;
 export const DEFAULT_DATABASE_POOL_MAX = 10;
 export const MAX_DATABASE_POOL_SIZE = 100;
 export const ADMIN_SECRET_MIN_LENGTH = 32;
+// The operator API's key is a secret of its own (ADR-022 § 5).
+export const OPERATOR_API_KEY_MIN_LENGTH = 32;
 export const AUTH_SECRET_MIN_LENGTH = 32;
 // A configured setup token is a secret: long enough not to be guessed (#318).
 export const SETUP_TOKEN_MIN_LENGTH = 32;

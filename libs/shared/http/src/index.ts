@@ -25,6 +25,7 @@ export {
   CSV_CONTENT_TYPE,
   ERROR_ENVELOPE_SCHEMA,
   HTTP_ERROR_CODES,
+  OPERATOR_SECURITY_SCHEME,
   ROUTE_AUDIENCE_METADATA,
   SESSION_TOKEN_HEADER,
 } from './http.constants.js';
@@ -51,6 +52,7 @@ export {
   AdminSessionRoute,
   AdminScope,
   DataRoute,
+  OperatorRoute,
   PublicRoute,
   RuntimeRoute,
   RuntimeScope,

@@ -10,6 +10,8 @@ export const AUDIT_EVENTS = {
   adminOperation: 'admin.operation',
   // An authenticated admin credential refused for lacking the route's scope.
   adminAccessDenied: 'admin.access_denied',
+  // An operation of the operator API (ADR-022 § 5), unless the route names a more precise event.
+  operatorOperation: 'operator.operation',
   apiKeyCreated: 'api_key.created',
   apiKeyRevoked: 'api_key.revoked',
   authenticationFailures: 'authentication.failures_exceeded',
@@ -20,6 +22,7 @@ export const AUDIT_CREDENTIALS = [
   'admin_session',
   'admin_token',
   'admin_secret',
+  'operator',
   'api_key',
 ] as const;
 
