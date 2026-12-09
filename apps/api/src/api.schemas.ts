@@ -7,11 +7,11 @@ import {
   ADMIN_TOKEN_MAX_SCOPE_LENGTH,
 } from './api.constants.js';
 
-// What the console needs to know before anyone signs in (#327).
+// What the console needs to know before anyone signs in (#379).
 export const consoleSettingsResponseSchema = z.strictObject({
-  signInUrl: z.url().nullable().meta({
+  platformUrl: z.url().nullable().meta({
     description:
-      "Where the console sends a visitor without a session instead of its own sign-in page: the cloud operator's sign-in. Null on a self-hosted instance.",
+      'The platform API the console calls in cloud mode for sign-up, sign-in and the applications of a developer (docs/CONSOLE_PLATFORM.md). Null on a self-hosted instance: the console signs its admins in itself.',
     example: null,
   }),
 });

@@ -1,0 +1,89 @@
+{
+  "cloud": {
+    "signIn": {
+      "lead": "Use your developer account.",
+      "noAccount": "No account yet?",
+      "signUp": "Create an account"
+    },
+    "signUp": {
+      "title": "Create your account",
+      "lead": "One account for every application you build here.",
+      "firstName": "First name",
+      "submit": "Create the account",
+      "haveAccount": "Already have an account?"
+    },
+    "verify": {
+      "title": "Check your email",
+      "lead": "We sent a code to {email}. Enter it to confirm the address.",
+      "code": "Code",
+      "codeHint": "The {count} digits of the email.",
+      "incomplete": "Enter the 6 digits of the code.",
+      "submit": "Confirm",
+      "resend": "Send a new code",
+      "resendIn": {
+        "seconds": "Send a new code in {count} s",
+        "minutes": "Send a new code in {count} min"
+      },
+      "sent": "A new code is on its way. The previous one no longer works.",
+      "wrongAddress": "Wrong address?",
+      "startAgain": "Start again"
+    },
+    "new": {
+      "title": "Create an application",
+      "lead": "An application has its own customers, products and settings.",
+      "name": "Name",
+      "nameRequired": "Give the application a name.",
+      "slug": "Slug",
+      "slugHint": "Its address in the console: /{slug}",
+      "slugExample": "my-app",
+      "slugRule": "Lowercase letters, digits and dashes, 63 characters at most, no dash first or last.",
+      "submit": "Create the application",
+      "open": "Open the application",
+      "createdNotOpened": "{name} is created, but it could not be opened.",
+      "signedInAs": "Signed in as {email}.",
+      "back": "Back to the console"
+    },
+    "errors": {
+      "email_taken": {
+        "title": "An account already uses this address.",
+        "hint": "Sign in instead."
+      },
+      "invalid": {
+        "title": "Some of this was not accepted.",
+        "hint": "Check each field and try again. A password may need to be longer."
+      },
+      "invalid_code": {
+        "title": "This code is wrong or has expired.",
+        "hint": "Check the latest email, or ask for a new code."
+      },
+      "invalid_credentials": {
+        "title": "Email or password is incorrect.",
+        "hint": "Check both and try again."
+      },
+      "blocked": {
+        "title": "This account is blocked.",
+        "hint": "Contact the support of this service."
+      },
+      "too_many_requests": {
+        "title": "Too many attempts.",
+        "hint": "Wait a moment, then try again."
+      },
+      "unauthenticated": {
+        "title": "Your session has ended.",
+        "hint": "Sign in again."
+      },
+      "slug_taken": {
+        "title": "This slug is already taken.",
+        "hint": "Choose another one."
+      },
+      "no_application": {
+        "title": "You have no application yet.",
+        "hint": "Create one first."
+      },
+      "unavailable": {
+        "title": "The service is unavailable.",
+        "hint": "Nothing was lost. Try again in a moment."
+      }
+    }
+  }
+}

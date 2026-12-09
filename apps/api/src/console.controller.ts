@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Param, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { HttpError, PublicRoute } from '@pilo/http';
-import { API_ERROR_CODES, CONSOLE_ROUTE, CONSOLE_SECURITY_HEADERS } from './api.constants.js';
+import { API_ERROR_CODES, CONSOLE_ROUTE } from './api.constants.js';
 import type { ConsoleFile } from './api.types.js';
 import { ConsoleFiles } from './console-files.js';
 
@@ -30,7 +30,7 @@ export class ConsoleController {
   page(@Req() request: Request, @Res() response: Response): void {
     this.answer(request);
     if (!this.leaveConsoleRoute(request, response, [])) {
-      send(response, this.files.page());
+      send(response, this.files.page(), this.files.securityHeaders());
     }
   }
 
@@ -38,7 +38,7 @@ export class ConsoleController {
   file(@Param('path') path: string[], @Req() request: Request, @Res() response: Response): void {
     this.answer(request);
     if (!this.leaveConsoleRoute(request, response, path)) {
-      send(response, this.files.find(path));
+      send(response, this.files.find(path), this.files.securityHeaders());
     }
   }
 
@@ -75,10 +75,14 @@ function isUnderConsoleRoute(url: string): boolean {
   );
 }
 
-function send(response: Response, found: ConsoleFile | undefined): void {
+function send(
+  response: Response,
+  found: ConsoleFile | undefined,
+  securityHeaders: Record<string, string>,
+): void {
   if (!found) {
     throw notFound();
   }
-  response.set({ ...CONSOLE_SECURITY_HEADERS, 'Cache-Control': found.cacheControl });
+  response.set({ ...securityHeaders, 'Cache-Control': found.cacheControl });
   response.sendFile(found.file, { dotfiles: 'allow' });
 }

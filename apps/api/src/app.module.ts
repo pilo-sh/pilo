@@ -77,7 +77,11 @@ export class AppModule {
         {
           provide: ConsoleFiles,
           useFactory: () =>
-            new ConsoleFiles(fileURLToPath(CONSOLE_FILES_DIRECTORY), config.consoleHost),
+            new ConsoleFiles(
+              fileURLToPath(CONSOLE_FILES_DIRECTORY),
+              config.consoleHost,
+              config.consolePlatformUrl,
+            ),
         },
         AuthenticationFailures,
         { provide: ADMIN_TRUST_POLICY, useValue: adminTrustPolicy },

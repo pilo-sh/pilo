@@ -1,0 +1,89 @@
+{
+  "cloud": {
+    "signIn": {
+      "lead": "Utilisez votre compte développeur.",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "Créer un compte"
+    },
+    "signUp": {
+      "title": "Créez votre compte",
+      "lead": "Un seul compte pour toutes les applications que vous créez ici.",
+      "firstName": "Prénom",
+      "submit": "Créer le compte",
+      "haveAccount": "Vous avez déjà un compte ?"
+    },
+    "verify": {
+      "title": "Consultez vos e-mails",
+      "lead": "Nous avons envoyé un code à {email}. Saisissez-le pour confirmer l’adresse.",
+      "code": "Code",
+      "codeHint": "Les {count} chiffres de l’e-mail.",
+      "incomplete": "Saisissez les 6 chiffres du code.",
+      "submit": "Confirmer",
+      "resend": "Envoyer un nouveau code",
+      "resendIn": {
+        "seconds": "Nouveau code dans {count} s",
+        "minutes": "Nouveau code dans {count} min"
+      },
+      "sent": "Un nouveau code est en route. Le précédent ne fonctionne plus.",
+      "wrongAddress": "Mauvaise adresse ?",
+      "startAgain": "Recommencer"
+    },
+    "new": {
+      "title": "Créer une application",
+      "lead": "Une application a ses propres clients, produits et réglages.",
+      "name": "Nom",
+      "nameRequired": "Donnez un nom à l’application.",
+      "slug": "Slug",
+      "slugHint": "Son adresse dans la console : /{slug}",
+      "slugExample": "mon-app",
+      "slugRule": "Lettres minuscules, chiffres et tirets, 63 caractères au plus, sans tiret au début ni à la fin.",
+      "submit": "Créer l’application",
+      "open": "Ouvrir l’application",
+      "createdNotOpened": "{name} est créée, mais elle n’a pas pu être ouverte.",
+      "signedInAs": "Connecté en tant que {email}.",
+      "back": "Retour à la console"
+    },
+    "errors": {
+      "email_taken": {
+        "title": "Un compte utilise déjà cette adresse.",
+        "hint": "Connectez-vous plutôt."
+      },
+      "invalid": {
+        "title": "Certaines informations n’ont pas été acceptées.",
+        "hint": "Vérifiez chaque champ et réessayez. Le mot de passe doit peut-être être plus long."
+      },
+      "invalid_code": {
+        "title": "Ce code est incorrect ou a expiré.",
+        "hint": "Vérifiez le dernier e-mail, ou demandez un nouveau code."
+      },
+      "invalid_credentials": {
+        "title": "E-mail ou mot de passe incorrect.",
+        "hint": "Vérifiez les deux et réessayez."
+      },
+      "blocked": {
+        "title": "Ce compte est bloqué.",
+        "hint": "Contactez le support de ce service."
+      },
+      "too_many_requests": {
+        "title": "Trop de tentatives.",
+        "hint": "Patientez un instant, puis réessayez."
+      },
+      "unauthenticated": {
+        "title": "Votre session a pris fin.",
+        "hint": "Connectez-vous à nouveau."
+      },
+      "slug_taken": {
+        "title": "Ce slug est déjà pris.",
+        "hint": "Choisissez-en un autre."
+      },
+      "no_application": {
+        "title": "Vous n’avez pas encore d’application.",
+        "hint": "Créez-en une d’abord."
+      },
+      "unavailable": {
+        "title": "Le service est indisponible.",
+        "hint": "Rien n’a été perdu. Réessayez dans un instant."
+      }
+    }
+  }
+}

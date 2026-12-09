@@ -1,0 +1,313 @@
+import type {
+  Backends,
+  BackendsOptions,
+  StubAnswer,
+  StubApplication,
+  StubCall,
+  StubDeveloper,
+  StubFailure,
+  StubPrincipal,
+} from './backends.types';
+
+// The instance's admin API and a platform, in memory, behind `fetch`. The platform follows
+// docs/CONSOLE_PLATFORM.md to the letter, its duties included: a call without credentials has no
+// session, and a POST that is not JSON is refused.
+
+function answer(status: number, body?: unknown, headers?: Record<string, string>): StubAnswer {
+  return {
+    status,
+    ...(body === undefined ? {} : { body }),
+    ...(headers === undefined ? {} : { headers }),
+  };
+}
+
+function refusal(status: number, code: string): StubAnswer {
+  return answer(status, { code, message: `stub: ${code}` });
+}
+
+function responseOf(stub: StubAnswer): Response {
+  const empty = stub.body === undefined;
+  return new Response(empty ? null : JSON.stringify(stub.body), {
+    status: stub.status,
+    headers: { ...(empty ? {} : { 'content-type': 'application/json' }), ...stub.headers },
+  });
+}
+
+function accountOf(developer: StubDeveloper) {
+  return { id: developer.id, email: developer.email, firstName: developer.firstName };
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function isSlug(slug: string): boolean {
+  return /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) && !['new', 'sign-in'].includes(slug);
+}
+
+function platformAnswer(backends: Backends, call: StubCall, retryAfter: number): StubAnswer {
+  const body = (call.body ?? {}) as Record<string, unknown>;
+  const route = `${call.method} ${call.url.slice((backends.platformUrl ?? '').length)}`;
+  if (call.method === 'POST' && call.contentType !== 'application/json') {
+    return refusal(403, 'forbidden');
+  }
+  // The session is a cookie: it travels only with credentials.
+  const developer = call.credentials === 'include' ? backends.platformSession : null;
+  const own = () => backends.applications.filter((one) => one.owner === developer?.id);
+  switch (route) {
+    case 'POST /sign-up': {
+      const email = text(body['email']);
+      if (!email.includes('@') || text(body['password']).length < 8 || !text(body['firstName'])) {
+        return refusal(422, 'invalid');
+      }
+      const known = backends.developers.find((one) => one.email === email);
+      if (known?.verified) return refusal(409, 'email_taken');
+      if (known) backends.developers.splice(backends.developers.indexOf(known), 1);
+      backends.developers.push({
+        id: `dev_${backends.developers.length + 1}`,
+        email,
+        password: text(body['password']),
+        firstName: text(body['firstName']),
+        verified: false,
+        blocked: false,
+        code: '123456',
+      });
+      return answer(202, { email, retryAfter });
+    }
+    case 'POST /sign-up/code': {
+      const waiting = backends.developers.find(
+        (one) => one.email === body['email'] && !one.verified,
+      );
+      if (waiting) waiting.code = '654321';
+      return answer(202, { retryAfter });
+    }
+    case 'POST /sign-up/verify': {
+      const waiting = backends.developers.find(
+        (one) => one.email === body['email'] && !one.verified,
+      );
+      if (!waiting || waiting.code !== body['code']) return refusal(422, 'invalid_code');
+      waiting.verified = true;
+      backends.platformSession = waiting;
+      return answer(200, { account: accountOf(waiting) });
+    }
+    case 'POST /sign-in': {
+      const known = backends.developers.find(
+        (one) => one.email === body['email'] && one.verified && one.password === body['password'],
+      );
+      if (!known) return refusal(401, 'invalid_credentials');
+      if (known.blocked) return refusal(403, 'blocked');
+      backends.platformSession = known;
+      return answer(200, { account: accountOf(known) });
+    }
+    case 'GET /session':
+      return developer
+        ? answer(200, { account: accountOf(developer) })
+        : refusal(401, 'unauthenticated');
+    case 'POST /sign-out':
+      backends.platformSession = null;
+      return answer(204);
+    case 'GET /applications':
+      return developer
+        ? answer(200, {
+            data: own().map(({ id, slug, name }) => ({ id, slug, name, role: 'owner' })),
+          })
+        : refusal(401, 'unauthenticated');
+    case 'POST /applications': {
+      if (!developer) return refusal(401, 'unauthenticated');
+      const slug = text(body['slug']);
+      const name = text(body['name']);
+      if (!isSlug(slug) || !name) return refusal(422, 'invalid');
+      if (backends.applications.some((one) => one.slug === slug)) {
+        return refusal(409, 'slug_taken');
+      }
+      const created = { id: `app_${backends.applications.length + 1}`, slug, name };
+      backends.applications.push({ ...created, owner: developer.id });
+      return answer(201, created);
+    }
+    case 'POST /console-session': {
+      if (!developer) return refusal(401, 'unauthenticated');
+      if (own().length === 0) return refusal(409, 'no_application');
+      const token = `one-time-${backends.tokens.size + 1}-${developer.id}`;
+      backends.tokens.set(token, developer.id);
+      return answer(201, { token });
+    }
+    default:
+      return refusal(404, 'not_found');
+  }
+}
+
+function sessionOf(principal: StubPrincipal) {
+  return {
+    admin: { id: principal.id, email: principal.email, name: principal.name, role: 'owner' },
+    csrfToken: 'csrf-token',
+    expiresAt: '2999-01-01T00:00:00.000Z',
+  };
+}
+
+function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
+  const body = (call.body ?? {}) as Record<string, unknown>;
+  const principal = backends.instanceSession;
+  switch (`${call.method} ${call.url.split('?')[0]}`) {
+    case 'GET /v1/admin/console':
+      return answer(200, { platformUrl: backends.platformUrl });
+    case 'GET /v1/admin/setup':
+      return answer(200, { required: false });
+    case 'GET /v1/admin/session':
+      return principal ? answer(200, sessionOf(principal)) : refusal(401, 'UNAUTHENTICATED');
+    case 'POST /v1/admin/session': {
+      const admin = backends.admins.find(
+        (one) => one.email === body['email'] && one.password === body['password'],
+      );
+      if (!admin) return refusal(401, 'ADMIN_CREDENTIALS_INVALID');
+      backends.instanceSession = { ...admin, developer: false };
+      return answer(200, sessionOf(backends.instanceSession));
+    }
+    case 'DELETE /v1/admin/session':
+      backends.instanceSession = null;
+      return answer(204);
+    case 'POST /v1/admin/session/exchange': {
+      const token = text(body['token']);
+      const developer = backends.developers.find((one) => one.id === backends.tokens.get(token));
+      // A token works once.
+      backends.tokens.delete(token);
+      if (!developer) return refusal(401, 'ADMIN_CREDENTIALS_INVALID');
+      backends.instanceSession = {
+        id: `adm_${developer.id}`,
+        email: developer.email,
+        name: developer.firstName,
+        developer: true,
+      };
+      return answer(200, sessionOf(backends.instanceSession));
+    }
+    case 'GET /v1/admin/me': {
+      if (!principal) return refusal(401, 'UNAUTHENTICATED');
+      const developer = backends.developers.find((one) => `adm_${one.id}` === principal.id);
+      const applications = backends.applications
+        .filter((one) => (principal.developer ? one.owner === developer?.id : !one.owner))
+        .map(({ id, slug, name, owner }) => ({ id, slug, name, role: 'owner', default: !owner }));
+      return answer(200, {
+        id: principal.id,
+        email: principal.email,
+        name: principal.name,
+        applications,
+        passwordSignIn: !principal.developer,
+      });
+    }
+    default:
+      // The pages under the shell read much more: nothing of it matters to these tests.
+      return refusal(404, 'NOT_FOUND');
+  }
+}
+
+// The one-time token the console handed to the instance's exchange, if it did.
+export function exchangedToken(backends: Backends): string | undefined {
+  const body = backends.callsTo('POST /v1/admin/session/exchange')[0]?.body;
+  const token =
+    body !== null && typeof body === 'object' ? (body as { token?: unknown }).token : '';
+  return typeof token === 'string' && token !== '' ? token : undefined;
+}
+
+export function createBackends(options: BackendsOptions = {}): Backends {
+  const platformUrl =
+    options.platformUrl === undefined ? 'https://platform.example.test/v1' : options.platformUrl;
+  const failures = new Map<string, { failure: StubFailure; times: number }>();
+  const developers = (options.developers ?? []).map((developer, index) =>
+    Object.assign(
+      {
+        id: `dev_${index + 1}`,
+        email: `dev${index + 1}@example.test`,
+        password: 'correct horse battery',
+        firstName: 'Ada',
+        verified: true,
+        blocked: false,
+        code: '123456',
+      } satisfies StubDeveloper,
+      developer,
+    ),
+  );
+  const applications: StubApplication[] = [
+    { id: 'app_default', slug: 'default', name: 'Default', owner: undefined },
+    ...(options.applications ?? []).map((application, index) =>
+      Object.assign(
+        {
+          id: `app_${index + 1}`,
+          slug: `app-${index + 1}`,
+          name: `App ${index + 1}`,
+          owner: developers[0]?.id,
+        } satisfies StubApplication,
+        application,
+      ),
+    ),
+  ];
+  const admins = [
+    {
+      id: 'adm_owner',
+      email: 'owner@example.test',
+      name: 'Olive Owner',
+      password: 'operator pass',
+    },
+  ];
+  const signedInDeveloper = developers.find((one) => one.email === options.instanceSession);
+  const signedInAdmin = admins.find((one) => one.email === options.instanceSession);
+  const backends: Backends = {
+    platformUrl,
+    calls: [],
+    developers,
+    applications,
+    admins,
+    platformSession: developers.find((one) => one.email === options.platformSession) ?? null,
+    instanceSession: signedInDeveloper
+      ? {
+          id: `adm_${signedInDeveloper.id}`,
+          email: signedInDeveloper.email,
+          name: signedInDeveloper.firstName,
+          developer: true,
+        }
+      : signedInAdmin
+        ? { ...signedInAdmin, developer: false }
+        : null,
+    tokens: new Map(),
+    fail(route, failure, times = Infinity) {
+      failures.set(route, { failure, times });
+    },
+    callsTo(route) {
+      return backends.calls.filter((call) => routeOf(call) === route);
+    },
+    fetch: async (input, init) => {
+      const url = String(input);
+      const headers = new Headers(init?.headers);
+      const call: StubCall = {
+        method: init?.method ?? 'GET',
+        url,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        credentials: init?.credentials,
+        contentType: headers.get('content-type'),
+      };
+      backends.calls.push(call);
+      const planned = failures.get(routeOf(call));
+      if (planned && planned.times > 0) {
+        planned.times -= 1;
+        if (planned.failure === 'network') throw new TypeError('Failed to fetch');
+        return responseOf(planned.failure);
+      }
+      const onPlatform = platformUrl !== null && url.startsWith(platformUrl);
+      if (!onPlatform && !url.startsWith('/')) throw new TypeError('Failed to fetch');
+      return responseOf(
+        onPlatform
+          ? platformAnswer(backends, call, options.retryAfter ?? 30)
+          : instanceAnswer(backends, call),
+      );
+    },
+  };
+
+  // A call's route as tests name it: the platform's without its base.
+  function routeOf(call: StubCall): string {
+    const path =
+      platformUrl !== null && call.url.startsWith(platformUrl)
+        ? call.url.slice(platformUrl.length)
+        : call.url.split('?')[0];
+    return `${call.method} ${path}`;
+  }
+
+  return backends;
+}

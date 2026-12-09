@@ -52,7 +52,7 @@ export function PasswordPage() {
     );
   };
 
-  // Someone Pilo Cloud signs in has no password here.
+  // A developer the platform signs in has no password here.
   if (!password) return <Navigate to={routePath(settingsHome())} replace />;
 
   return (

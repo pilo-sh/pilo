@@ -2,6 +2,7 @@
   "shell": {
     "applications": {
       "label": "Applications",
+      "new": "Nouvelle application",
       "switch": "Changer d'application · {name}",
       "none": "Aucune application",
       "noneLead": "Ce compte n'administre encore aucune application. Un propriétaire peut vous y ajouter."
@@ -215,11 +216,6 @@
         "seconds": "Réessayer dans {count} s",
         "minutes": "Réessayer dans {count} min"
       }
-    },
-    "linkExpired": {
-      "title": "Ce lien de connexion n'est plus valable",
-      "hint": "Un lien de connexion ne sert qu'une fois et expire au bout d'une minute. Rouvrez la console depuis votre espace pour en obtenir un nouveau.",
-      "action": "Retourner à la connexion"
     }
   },
   "setup": {

@@ -163,6 +163,12 @@ Tenant ownership should always be visible in test setup.
 
 Measurements, not tests: `*.bench-spec.ts` files run only on demand in the `benchmark` Vitest project (`BENCHMARK=1`), never with `pnpm test` or in CI, and assert correctness only, never a duration. `pnpm bench:usage` measures usage ingestion (`docs/USAGE.md` → Débit et sérialisation).
 
+## Console tests
+
+The console's tests (`apps/console/src/**/*.spec.{ts,tsx}`) are the `console` Vitest project and run with `pnpm test:unit`, in a browser-like environment (jsdom) with Testing Library. A test opens the whole console at an address (`src/testing/console.tsx`) and drives it as a person would, by labels, roles and words; the two APIs it calls sit behind `fetch`, in memory (`src/testing/backends.ts`): the instance's admin API, and a platform that follows `docs/CONSOLE_PLATFORM.md` to the letter.
+
+They cover the cloud mode (ADR-022 § 3): each screen against every documented answer of the platform (success, each error code, a limit and its countdown, a platform out of reach), the flows from a first sign-up to an open application, sign-out on both sides, and that the password and the one-time token are sent where they belong and kept nowhere. They also prove that without `CONSOLE_PLATFORM_URL` the admins' sign-in is unchanged and none of the cloud screens is reachable.
+
 ## CI
 
 Minimum required checks:

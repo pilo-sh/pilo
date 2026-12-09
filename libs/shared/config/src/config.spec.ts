@@ -29,15 +29,25 @@ describe('loadApiConfig', () => {
     });
   });
 
-  it("reads the console's external sign-in as an HTTPS address", () => {
-    expect(loadApiConfig(validEnv).consoleSignInUrl).toBeUndefined();
-    expect(
-      loadApiConfig({ ...validEnv, CONSOLE_SIGN_IN_URL: 'https://pilo.sh/sign-in' })
-        .consoleSignInUrl,
-    ).toBe('https://pilo.sh/sign-in');
-    for (const url of ['http://pilo.sh/sign-in', 'pilo.sh/sign-in', 'javascript:alert(1)']) {
-      expect(() => loadApiConfig({ ...validEnv, CONSOLE_SIGN_IN_URL: url }), url).toThrow(
-        /CONSOLE_SIGN_IN_URL/,
+  it("reads the console's platform as an HTTPS address without a trailing slash (#379)", () => {
+    expect(loadApiConfig(validEnv).consolePlatformUrl).toBeUndefined();
+    for (const url of ['https://platform.example.com', 'https://example.com/platform/v1']) {
+      expect(loadApiConfig({ ...validEnv, CONSOLE_PLATFORM_URL: url }).consolePlatformUrl).toBe(
+        url,
+      );
+    }
+    for (const url of [
+      'http://example.com/platform',
+      'example.com/platform',
+      'javascript:alert(1)',
+      'https://example.com/',
+      'https://example.com/platform/',
+      'https://example.com/platform?key=1',
+      'https://example.com/platform#part',
+      'https://user:secret@example.com/platform',
+    ]) {
+      expect(() => loadApiConfig({ ...validEnv, CONSOLE_PLATFORM_URL: url }), url).toThrow(
+        /CONSOLE_PLATFORM_URL/,
       );
     }
   });

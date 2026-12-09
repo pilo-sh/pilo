@@ -1,25 +1,37 @@
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shadcnstack/react/components/dropdown-menu';
-import { ChevronsUpDown } from 'lucide-react';
-import { consoleBasename } from '@/app/routes';
+import { ChevronsUpDown, Plus } from 'lucide-react';
+import { loadConsole } from '@/app/routes';
+import { ROUTES } from '@/app/routes.constants';
 import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { useI18n } from '@/i18n/i18n';
-import { useApplication, useApplications } from '@/session/session';
+import {
+  useApplication,
+  useApplications,
+  usePasswordSignIn,
+  usePlatformUrl,
+} from '@/session/session';
 
 // The application the console is open on, and the others the person administers (#327). Shown
 // only to someone with more than one: a self-hosted instance has its default application alone.
-// Another one opens at its overview, the console loaded again under its slug.
+// Another one opens at its overview, the console loaded again under its slug. In cloud mode a
+// developer the platform signs in also creates one from here, so the menu shows with a single
+// application too (ADR-022 § 3); the instance's own admins have no account on the platform.
 export function ApplicationSwitcher() {
   const { t } = useI18n();
   const open = useApplication();
   const applications = useApplications();
-  if (applications.length < 2) return null;
+  const developer = !usePasswordSignIn();
+  const creates = usePlatformUrl() !== null && developer;
+  if (applications.length < 2 && !creates) return null;
 
   return (
     <DropdownMenu>
@@ -40,7 +52,7 @@ export function ApplicationSwitcher() {
           onValueChange={(id) => {
             const chosen = applications.find((one) => one.id === id);
             if (chosen && chosen.id !== open.id) {
-              window.location.assign(`${consoleBasename()}/${chosen.slug}/`);
+              loadConsole(`/${chosen.slug}/`);
             }
           }}
         >
@@ -61,6 +73,15 @@ export function ApplicationSwitcher() {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        {creates && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => loadConsole(ROUTES.newApplication)}>
+              <Plus aria-hidden="true" />
+              {t('shell.applications.new')}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

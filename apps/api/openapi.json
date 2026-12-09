@@ -107,7 +107,7 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "signInUrl": {
+                    "platformUrl": {
                       "anyOf": [
                         {
                           "type": "string",
@@ -117,12 +117,12 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where the console sends a visitor without a session instead of its own sign-in page: the cloud operator's sign-in. Null on a self-hosted instance.",
+                      "description": "The platform API the console calls in cloud mode for sign-up, sign-in and the applications of a developer (docs/CONSOLE_PLATFORM.md). Null on a self-hosted instance: the console signs its admins in itself.",
                       "example": null
                     }
                   },
                   "required": [
-                    "signInUrl"
+                    "platformUrl"
                   ],
                   "additionalProperties": false
                 }
@@ -130,7 +130,7 @@
             }
           }
         },
-        "summary": "The console's settings: where a visitor without a session signs in",
+        "summary": "The console's settings: the platform of its cloud mode, if any",
         "tags": [
           "Admin · Console session"
         ]

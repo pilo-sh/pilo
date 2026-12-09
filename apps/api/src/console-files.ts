@@ -1,10 +1,13 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import {
+  CONSOLE_CONNECT_SOURCES,
+  CONSOLE_CONTENT_SECURITY_POLICY_HEADER,
   CONSOLE_FALLBACK_PAGES,
   CONSOLE_IMMUTABLE_CACHE,
   CONSOLE_IMMUTABLE_PREFIX,
   CONSOLE_REVALIDATED_CACHE,
+  CONSOLE_SECURITY_HEADERS,
 } from './api.constants.js';
 import type { ConsoleFile } from './api.types.js';
 
@@ -18,9 +21,20 @@ export class ConsoleFiles {
   constructor(
     directory: string,
     private readonly host: string | undefined,
+    // The platform of the console's cloud mode (CONSOLE_PLATFORM_URL), if any.
+    private readonly platformUrl?: string,
   ) {
     this.files = listFiles(directory);
     this.fallback = CONSOLE_FALLBACK_PAGES.map((page) => this.files.get(page)).find(Boolean);
+  }
+
+  // The headers every file of the console is answered with. The page may call its own origin and,
+  // in cloud mode only, the platform's: no other origin, whatever a script tries.
+  securityHeaders(): Record<string, string> {
+    const sources = this.platformUrl
+      ? `${CONSOLE_CONNECT_SOURCES} ${new URL(this.platformUrl).origin}`
+      : CONSOLE_CONNECT_SOURCES;
+    return { ...CONSOLE_SECURITY_HEADERS, [CONSOLE_CONTENT_SECURITY_POLICY_HEADER]: sources };
   }
 
   // Whether the console answers on this host: every host unless CONSOLE_HOST names one.

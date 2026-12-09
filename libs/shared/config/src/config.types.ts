@@ -41,8 +41,8 @@ export interface ApiConfig extends WorkerConfig {
   apiDocsEnabled: boolean;
   // Undefined: the console answers on every host.
   consoleHost: string | undefined;
-  // Undefined: the console signs in on its own page.
-  consoleSignInUrl: string | undefined;
+  // Undefined: the console has no cloud mode.
+  consolePlatformUrl: string | undefined;
   // Undefined: the first run accepts only the token written to the logs (#318).
   setupToken: string | undefined;
 }

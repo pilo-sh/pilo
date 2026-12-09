@@ -1,0 +1,86 @@
+// A stub of the two APIs the console calls, for its tests: the instance's admin API on the
+// console's own origin, and the platform's contract (docs/CONSOLE_PLATFORM.md) at another.
+
+export interface StubAnswer {
+  status: number;
+  body?: unknown;
+  headers?: Record<string, string>;
+}
+
+// What a route answers instead of its own behaviour: an answer, or no answer at all.
+export type StubFailure = StubAnswer | 'network';
+
+export interface StubCall {
+  method: string;
+  // The address as the console asked it: a path for the instance, a full address for the platform.
+  url: string;
+  body: unknown;
+  credentials: string | undefined;
+  contentType: string | null;
+}
+
+export interface StubDeveloper {
+  id: string;
+  email: string;
+  password: string;
+  firstName: string;
+  verified: boolean;
+  blocked: boolean;
+  // The code of the latest email.
+  code: string;
+}
+
+export interface StubApplication {
+  id: string;
+  slug: string;
+  name: string;
+  // The developer who owns it; none for the instance's default application.
+  owner: string | undefined;
+}
+
+// One of the instance's own admins: they sign in with a password, on the instance.
+export interface StubAdmin {
+  id: string;
+  email: string;
+  name: string;
+  password: string;
+}
+
+// Who the instance's session belongs to.
+export interface StubPrincipal {
+  id: string;
+  email: string;
+  name: string;
+  developer: boolean;
+}
+
+export interface BackendsOptions {
+  // Null: a self-hosted instance.
+  platformUrl?: string | null;
+  developers?: Partial<StubDeveloper>[];
+  applications?: Partial<StubApplication>[];
+  // The developer the platform's session belongs to, by email.
+  platformSession?: string;
+  // Whom the instance's session belongs to, by email: an admin or a developer.
+  instanceSession?: string;
+  // Seconds before a new sign-up code may be asked.
+  retryAfter?: number;
+}
+
+export interface Backends {
+  platformUrl: string | null;
+  calls: StubCall[];
+  developers: StubDeveloper[];
+  applications: StubApplication[];
+  admins: StubAdmin[];
+  // The developer signed in to the platform.
+  platformSession: StubDeveloper | null;
+  instanceSession: StubPrincipal | null;
+  // The one-time tokens the platform answered and the instance has not exchanged.
+  tokens: Map<string, string>;
+  // Makes a route (`POST /sign-in`, `GET /v1/admin/me`) fail, a number of times or always.
+  fail(route: string, failure: StubFailure, times?: number): void;
+  // The calls made to a route.
+  callsTo(route: string): StubCall[];
+  fetch: typeof fetch;
+}

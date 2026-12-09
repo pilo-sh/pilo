@@ -3,7 +3,7 @@ import { Button } from '@shadcnstack/react/components/button';
 import { Input } from '@shadcnstack/react/components/input';
 import { PasswordInput } from '@shadcnstack/react/components/password-input';
 import { CircleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { routePath } from '@/app/routes';
@@ -11,23 +11,16 @@ import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
-import { PageFallback } from '@/components/patterns/PageFallback';
-import {
-  signInElsewhere,
-  signInLinkExpired,
-  useConsoleSignIn,
-  useSession,
-  useSignIn,
-} from '@/session/session';
+import { useSession, useSignIn } from '@/session/session';
 import { AuthLayout } from './AuthLayout';
 import { useCountdown } from './useCountdown';
 
 // Sign-in v2: email and password. Wrong credentials mark the password (the API does not say
 // which of the two is wrong). Too many attempts lock the button for the seconds the API gives,
-// counted down: « 58 s » under a minute, « 15 min » above. When Pilo Cloud signs this console's
-// admins in, a visitor goes to its sign-in page instead; `operator` (/sign-in/operator) keeps the
-// form for the instance's operator, whom customers never send there.
-export function SignInPage({ operator = false }: { operator?: boolean }) {
+// counted down: « 58 s » under a minute, « 15 min » above. The instance's own admins sign in here
+// in every mode: at /sign-in, or at /sign-in/operator when the console is in cloud mode and
+// /sign-in is the platform's developers' (ADR-022 § 3).
+export function SignInPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -36,27 +29,11 @@ export function SignInPage({ operator = false }: { operator?: boolean }) {
   const wait = useCountdown();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const elsewhere = useConsoleSignIn();
-  const signInUrl = operator ? null : elsewhere.data?.signInUrl;
-  // Decided once the session is known, after any link's exchange: a link that failed stays here,
-  // with a way back, since going on at once could loop.
-  const leave = Boolean(signInUrl) && session.data === null && !signInLinkExpired();
-  useEffect(() => {
-    if (leave && signInUrl) window.location.replace(signInElsewhere(signInUrl));
-  }, [leave, signInUrl]);
 
-  if (session.data) return <Navigate to={routePath('overview')} replace />;
-  if (!operator && elsewhere.isPending) return <PageFallback />;
-  if (leave || (signInUrl && session.isPending)) return <PageFallback />;
-  if (signInUrl) {
-    return (
-      <AuthLayout title={t('signIn.linkExpired.title')} lead={t('signIn.linkExpired.hint')}>
-        <Button asChild className="w-full">
-          <a href={signInUrl}>{t('signIn.linkExpired.action')}</a>
-        </Button>
-      </AuthLayout>
-    );
-  }
+  // The page to open once signed in: the one the visitor asked for, else the overview.
+  const next = params.get('next');
+  const after = next?.startsWith('/') && !next.startsWith('//') ? next : routePath('overview');
+  if (session.data) return <Navigate to={after} replace />;
 
   const error = signIn.error;
   const limited = error instanceof ApiError && error.code === 'RATE_LIMITED' && wait.seconds > 0;
@@ -71,8 +48,7 @@ export function SignInPage({ operator = false }: { operator?: boolean }) {
       { email, password },
       {
         onSuccess: () => {
-          const next = params.get('next');
-          void navigate(next?.startsWith('/') ? next : routePath('overview'), { replace: true });
+          void navigate(after, { replace: true });
         },
         onError: (failure) => {
           if (
@@ -90,13 +66,6 @@ export function SignInPage({ operator = false }: { operator?: boolean }) {
   return (
     <AuthLayout title={t('signIn.title')} lead={t('signIn.lead')} footer={t('signIn.lost')}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        {!error && signInLinkExpired() && (
-          <Alert>
-            <CircleAlert aria-hidden="true" />
-            <AlertTitle>{t('signIn.linkExpired.title')}</AlertTitle>
-            <AlertDescription>{t('signIn.linkExpired.hint')}</AlertDescription>
-          </Alert>
-        )}
         {error && (!(error instanceof ApiError && error.code === 'RATE_LIMITED') || limited) && (
           <Alert variant="destructive">
             <CircleAlert aria-hidden="true" />

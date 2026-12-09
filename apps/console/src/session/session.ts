@@ -12,19 +12,25 @@ import {
   SETUP_API,
 } from '@/lib/api.constants';
 import {
-  CONSOLE_SIGN_IN_QUERY_KEY,
+  PlatformError,
+  currentAccount,
+  openConsoleSession,
+  signOut as signOutOfPlatform,
+} from '@/platform/platform';
+import type { PlatformAccount } from '@/platform/platform.types';
+import {
+  CONSOLE_SETTINGS_QUERY_KEY,
+  KEPT_QUERY_KEYS,
   ME_QUERY_KEY,
+  PLATFORM_ACCOUNT_QUERY_KEY,
   SESSION_QUERY_KEY,
   SETUP_QUERY_KEY,
-  SIGNED_OUT_PARAM,
-  SIGN_IN_APP_PARAM,
-  SIGN_IN_TOKEN_PARAM,
 } from './session.constants';
 import type {
   AdminApplication,
   AdminMe,
   ConsoleSession,
-  ConsoleSignIn,
+  ConsoleSettings,
   SetupInput,
 } from './session.types';
 
@@ -35,29 +41,18 @@ import type {
 // admin call then names it. Its role is read again from GET /v1/admin/me whenever that is.
 let entered: AdminApplication | undefined;
 
-// Drops every read but the session's when the person changes. The session's query stays so that
-// whoever watches it (the console's root) hears the new answer: clearing it would leave them on the
-// old one.
+// Drops every read that depends on who is signed in, when the person changes. The session's query
+// stays so that whoever watches it (the console's root) hears the new answer: clearing it would
+// leave them on the old one.
 function forgetOtherQueries(): void {
   queryClient.removeQueries({
-    predicate: (query) =>
-      query.queryKey[0] !== SESSION_QUERY_KEY[0] &&
-      query.queryKey[0] !== CONSOLE_SIGN_IN_QUERY_KEY[0],
+    predicate: (query) => !KEPT_QUERY_KEYS.includes(String(query.queryKey[0])),
   });
   queryClient.getMutationCache().clear();
 }
 
-// Whether the person signed out here, as opposed to a session that expired or never was.
-let signedOutHere = false;
-
-// The application a sign-in link named, and the same once its token was exchanged.
-let linkApplication: string | undefined;
-let exchangedApplication: string | undefined;
-
 function remember(session: ConsoleSession | null): ConsoleSession | null {
   setCsrfToken(session?.csrfToken);
-  exchangedApplication = undefined;
-  if (session) signedOutHere = false;
   if (session === null) {
     entered = undefined;
     setApplication(undefined);
@@ -66,71 +61,120 @@ function remember(session: ConsoleSession | null): ConsoleSession | null {
   return session;
 }
 
-// A one-time sign-in token taken from the address, waiting to be exchanged, and whether the last
-// one failed (unknown, used, expired or limited: the sign-in page says only that the link expired).
-let signInToken: string | undefined;
-let signInLinkFailed = false;
-
-// Takes a one-time sign-in token (#325) out of the address before anything else runs, so it stays
-// neither in the history nor in a log. The session's first load exchanges it.
-export function takeSignInToken(): void {
-  const url = new URL(window.location.href);
-  const token = url.searchParams.get(SIGN_IN_TOKEN_PARAM);
-  if (token === null) return;
-  linkApplication = url.searchParams.get(SIGN_IN_APP_PARAM) ?? undefined;
-  url.searchParams.delete(SIGN_IN_TOKEN_PARAM);
-  url.searchParams.delete(SIGN_IN_APP_PARAM);
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-  signInToken = token || undefined;
-  signInLinkFailed = !token;
+function loadSettings(): Promise<ConsoleSettings> {
+  return get<ConsoleSettings>(CONSOLE_API);
 }
 
-// The application slug the exchanged link named, for this session only: the console opens it
-// only when it is one of the person's applications (matched against GET /v1/admin/me, never
-// followed as an address).
-export function linkedApplication(): string | undefined {
-  return exchangedApplication;
+// The console's settings, read once (public, before any session): whether it has a cloud mode.
+export function useConsoleSettings() {
+  return useQuery({
+    queryKey: CONSOLE_SETTINGS_QUERY_KEY,
+    queryFn: loadSettings,
+    staleTime: Infinity,
+    retry: 1,
+  });
 }
 
-// Where a visitor without a session signs in elsewhere: after a sign-out here, marked so that
-// Pilo Cloud signs them out too.
-export function signInElsewhere(signInUrl: string): string {
-  if (!signedOutHere) return signInUrl;
-  const url = new URL(signInUrl);
-  url.searchParams.set(SIGNED_OUT_PARAM, '1');
-  return url.toString();
+// The platform's address in cloud mode, null otherwise (and while the settings are unknown).
+export function usePlatformUrl(): string | null {
+  return useConsoleSettings().data?.platformUrl ?? null;
 }
 
-export function signInLinkExpired(): boolean {
-  return signInLinkFailed;
-}
-
-async function exchangeSignInToken(): Promise<ConsoleSession | undefined> {
-  const token = signInToken;
-  const application = linkApplication;
-  signInToken = undefined;
-  linkApplication = undefined;
-  if (!token) return undefined;
+// The same outside React. Settings that cannot be read leave the console as self-hosted: its own
+// sign-in keeps working.
+async function platformUrl(): Promise<string | null> {
   try {
-    const session = await api<ConsoleSession>('POST', SESSION_EXCHANGE_API, { token });
+    const settings = await queryClient.fetchQuery({
+      queryKey: CONSOLE_SETTINGS_QUERY_KEY,
+      queryFn: loadSettings,
+      staleTime: Infinity,
+    });
+    return settings.platformUrl;
+  } catch {
+    return null;
+  }
+}
+
+// Cloud mode (ADR-022 § 4). The platform authenticates the developer and keeps their session; the
+// instance only knows a principal for them, once they own or share an application.
+
+// The developer signed in to the platform. Without a session on the instance, it is written only
+// once the platform was asked to open one (rememberPlatformAccount): a developer known here and
+// not signed in to the instance has no application yet, and creates one. Signed in to the
+// instance, a page that needs the developer asks the platform.
+export function usePlatformAccount() {
+  const base = usePlatformUrl();
+  const signedIn = Boolean(useSession().data);
+  return useQuery({
+    queryKey: PLATFORM_ACCOUNT_QUERY_KEY,
+    queryFn: () => (base ? currentAccount(base) : null),
+    enabled: Boolean(base) && signedIn,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export function rememberPlatformAccount(account: PlatformAccount | null): void {
+  queryClient.setQueryData(PLATFORM_ACCOUNT_QUERY_KEY, account);
+}
+
+// The one-time token the platform answers for its signed-in developer, exchanged at once for the
+// instance's session (POST /v1/admin/session/exchange): it is kept nowhere, neither in storage nor
+// in an address. Null when the developer has no application yet: the instance does not know them.
+async function exchangePlatformSession(base: string): Promise<ConsoleSession | null> {
+  let token: string;
+  try {
+    token = await openConsoleSession(base);
+  } catch (error) {
+    if (error instanceof PlatformError && error.reason === 'no_application') return null;
+    throw error;
+  }
+  return api<ConsoleSession>('POST', SESSION_EXCHANGE_API, { token });
+}
+
+// Signs the platform's developer in to the instance. False when they have no application yet.
+export async function enterWithPlatform(base: string, account: PlatformAccount): Promise<boolean> {
+  const session = await exchangePlatformSession(base);
+  if (session) {
+    forgetOtherQueries();
     remember(session);
-    exchangedApplication = application;
+  }
+  // After the session: a developer known without one is sent to create an application.
+  rememberPlatformAccount(account);
+  return session !== null;
+}
+
+// The same without telling the console: for a page that then loads the console again.
+export async function openInstanceSession(base: string): Promise<void> {
+  if (!(await exchangePlatformSession(base))) {
+    throw new PlatformError({ reason: 'no_application' });
+  }
+}
+
+// Without a session on the instance, in cloud mode: the platform may hold the developer's, and
+// opens the instance's. A platform out of reach leaves the visitor signed out: the sign-in page
+// says so when they try.
+async function loadPlatformSession(): Promise<ConsoleSession | null> {
+  const base = await platformUrl();
+  if (!base) return remember(null);
+  try {
+    const account = await currentAccount(base);
+    const session = account ? await exchangePlatformSession(base) : null;
+    remember(session);
+    rememberPlatformAccount(account);
     return session;
   } catch {
-    signInLinkFailed = true;
-    return undefined;
+    return remember(null);
   }
 }
 
 async function loadSession(): Promise<ConsoleSession | null> {
-  const exchanged = await exchangeSignInToken();
-  if (exchanged) return exchanged;
   try {
     return remember(await get<ConsoleSession>(SESSION_API));
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return remember(null);
-    throw error;
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
   }
+  return loadPlatformSession();
 }
 
 export function useSession() {
@@ -181,19 +225,10 @@ export function useApplications(): AdminApplication[] {
   return useMe(true).data?.applications ?? [];
 }
 
-// Whether the signed-in person has a password here to change (not someone Pilo Cloud signs in).
+// Whether the signed-in person has a password here to change (not a developer the platform signs
+// in).
 export function usePasswordSignIn(): boolean {
   return useMe(true).data?.passwordSignIn !== false;
-}
-
-// Where a visitor without a session signs in, read once (public, before any session).
-export function useConsoleSignIn() {
-  return useQuery({
-    queryKey: CONSOLE_SIGN_IN_QUERY_KEY,
-    queryFn: () => get<ConsoleSignIn>(CONSOLE_API),
-    staleTime: Infinity,
-    retry: 1,
-  });
 }
 
 export function useSetupRequired(enabled: boolean) {
@@ -210,7 +245,6 @@ export function useSignIn() {
     mutationFn: (input: { email: string; password: string }) =>
       api<ConsoleSession>('POST', SESSION_API, input),
     onSuccess: (session) => {
-      signInLinkFailed = false;
       forgetOtherQueries();
       remember(session);
     },
@@ -236,20 +270,32 @@ export function useChangePassword() {
 }
 
 // Signing out leaves the application's address for the console's sign-in page, outside any
-// application, so the next sign-in starts afresh.
+// application, so the next sign-in starts afresh. In cloud mode the platform's session ends too,
+// after the instance's: otherwise the sign-in page would sign the developer straight back in.
 export async function signOut(): Promise<void> {
+  const base = await platformUrl();
   try {
-    await api('DELETE', SESSION_API);
-  } finally {
-    signedOutHere = true;
-    window.history.replaceState(null, '', `${consoleBasename()}${ROUTES.signIn}`);
-    forgetOtherQueries();
-    remember(null);
+    if (queryClient.getQueryData(SESSION_QUERY_KEY)) await api('DELETE', SESSION_API);
+  } catch {
+    // Already ended, or out of reach: this console forgets the session either way.
   }
+  if (base) {
+    try {
+      await signOutOfPlatform(base);
+    } catch {
+      // The same for the platform's.
+    }
+    rememberPlatformAccount(null);
+  }
+  window.history.replaceState(null, '', `${consoleBasename()}${ROUTES.signIn}`);
+  forgetOtherQueries();
+  remember(null);
 }
 
-// A 401 on any call: the session ended elsewhere.
+// A 401 on any call: the session ended elsewhere. What was known of the platform's developer is
+// dropped with it: the sign-in page asks again.
 export function sessionEnded(): void {
+  queryClient.removeQueries({ queryKey: PLATFORM_ACCOUNT_QUERY_KEY });
   forgetOtherQueries();
   remember(null);
 }
