@@ -6,9 +6,22 @@ This document is that API, as the console expects it. Any operator may implement
 
 ## Turning it on
 
-`CONSOLE_PLATFORM_URL` (`docs/DEPLOY.md` → Environment contract) is the base address of the platform's API: HTTPS, without a trailing slash, such as `https://platform.example.com/v1`. Every route below is appended to it. The console reads it from `GET /v1/admin/console` (`{ "platformUrl": "…" }`, `null` when unset), and the instance then lets the console's page call that origin (`Content-Security-Policy: connect-src 'self' <origin>`), and no other.
+`CONSOLE_PLATFORM_URL` (`docs/DEPLOY.md` → Environment contract) is the base address of the platform's API: HTTPS, without a trailing slash, such as `https://platform.example.com/v1`. Every route below is appended to it. It is set together with `OPERATOR_API_KEY`, the key the platform reaches the instance with, or not at all: the two make an instance *operated* (ADR-022 § 8), and the API refuses to start with one alone. The console reads it from `GET /v1/admin/console` (`{ "platformUrl": "…" }`, `null` when unset), and the instance then lets the console's page call that origin (`Content-Security-Policy: connect-src 'self' <origin>`), and no other.
 
 Without the setting the console is a self-hosted instance's: its admins sign in with their email and password, and none of the screens below exists.
+
+## What cloud mode does not have
+
+In cloud mode a developer manages an application, never the instance (ADR-022 § 8). The console therefore shows nothing that is about the instance as a whole, and the instance refuses the matching routes (`404 NOT_ON_OPERATED_INSTANCE`):
+
+- **no first run** and no setup page;
+- **no password of the instance:** no admin sign-in form (`/sign-in` is the developer's, with their platform account), and no "change my password" page. A developer's password is the platform's;
+- **no admin management:** the Admins page lists who has access to the open application, and with which role, and offers nothing to add, change or remove. Who has access is the platform's to decide, through the operator API; the console's contract below gives it no route for that;
+- **no health of the instance:** the overview shows the application's own setup and sales, never the state of the API or the database;
+- **no setting of the instance:** letting webhooks reach private addresses is not offered;
+- **no "instance" in its words:** the messages that name the instance name the application, in every language the console has.
+
+The addresses of these pages (`/setup`, `/admins/new`, `/admins/<id>`, `/account/password`) show the not-found page to a signed-in developer, and the sign-in to a visitor.
 
 ## Who holds what
 
@@ -69,7 +82,7 @@ An error's body is `{ "code": string, "message": string }`. The console reads `c
 4. **`/new`**: `POST /applications`, `POST /console-session`, the token exchanged, and the console opens `/<slug>/`. Signed-in developers reach it from the application menu.
 5. **Sign-out**: the instance's session first (`DELETE /v1/admin/session`), then `POST /sign-out`, then the sign-in page.
 
-`/sign-in/operator` keeps the instance's own sign-in (email and password of one of its admins, `POST /v1/admin/session`) and never calls the platform.
+Nobody signs in to an operated instance with a password of its own: `POST /v1/admin/session` does not exist there, and the console has no page for it.
 
 ## The platform's duties
 
