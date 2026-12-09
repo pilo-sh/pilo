@@ -118,7 +118,7 @@ GET    /v1/admin/billing/prices
 ### 5.1 Achat unique (pack de crédits) — D2
 
 ```text
-BFF ── POST /v1/organizations/{id}/checkouts { priceId, quantity?, promotionCode? } ──▶ Billing     (session, billing.manage)
+BFF ── POST /v1/organizations/{organizationId}/checkouts { priceId, quantity?, promotionCode? } ──▶ Billing     (session, billing.manage)
           vérifie le prix du catalogue, le produit, sa révision, la correspondance, le groupe
           crée BillingCheckout PENDING (instantané de la vente), puis la session chez le prestataire
      ◀── { id, url } ── le front redirige                     [aucun droit ici, ni au retour]
@@ -143,7 +143,7 @@ Invariants :
 9. Un montant ou une devise relus différents de l'instantané : rien n'est accordé, l'événement passe `FAILED` dans l'inbox pour l'admin.
 
 - Les URLs de retour viennent des modèles de l'instance (`{checkoutId}` remplacé), jamais du client : pas de redirection ouverte. Sans modèles configurés, pas de checkout.
-- La page de retour peut lire `GET /v1/organizations/{id}/checkouts/{checkoutId}` pour afficher « paiement en cours » jusqu'à `PAID`.
+- La page de retour peut lire `GET /v1/organizations/{organizationId}/checkouts/{checkoutId}` pour afficher « paiement en cours » jusqu'à `PAID`.
 - La liste Ventes des checkouts (`GET /v1/admin/sales/checkouts`) montre chaque checkout de l'instance, du plus récent au plus ancien. Elle comprend ceux qui n'ont jamais été payés et que le catalogue ne voit pas : `PENDING` (encore payable), `FAILED` (session non ouverte), `EXPIRED`. Elle donne les comptes par statut pour la même recherche d'organisations, l'organisation (nom, e-mail du propriétaire), la session et le paiement du prestataire, mais jamais l'URL de paiement. Chaque checkout porte l'intervalle de facturation figé avec la vente (`interval`, `intervalCount` ; null pour un achat unique). Les filtres `from` / `to` et l'export CSV (`GET /v1/admin/sales/checkouts/export`, jamais l'URL de paiement) sont ceux des listes du catalogue (docs/CATALOG.md).
 - Le client du prestataire (`BillingCustomer`) est créé au premier checkout de l'organisation, puis réutilisé.
 - Un prix unique ouvre un checkout `payment`, un prix récurrent un checkout `subscription` (§ 5.2). Un prix sans correspondance (`PRICE_NOT_MAPPED`), non vendable (`NOT_SELLABLE`) ou dont le groupe `SINGLE` est déjà occupé (`GROUP_ALREADY_ACTIVE`) est refusé avant tout appel au prestataire.
@@ -155,7 +155,7 @@ Invariants :
 Deux objets distincts : l'abonnement de **billing** (la relation financière) et celui du **catalogue** (le droit commercial effectif). **Billing est l'horloge** des abonnements payés : le catalogue n'applique que les périodes que billing confirme.
 
 ```text
-POST /v1/organizations/{id}/checkouts { priceId: <prix récurrent> }   → checkout mode subscription
+POST /v1/organizations/{organizationId}/checkouts { priceId: <prix récurrent> }   → checkout mode subscription
 paiement en attente, retour navigateur   → rien : aucun abonnement, aucun droit
 paiement confirmé (relu chez le prestataire)
                                          → BillingSubscription ACTIVE, période du prestataire
@@ -191,7 +191,7 @@ grâce expirée                  → relire le prestataire : récupéré ou term
 ### 5.4 Annulation — D3
 
 ```text
-POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/cancel { atPeriodEnd? }   → 202
+POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/cancel { atPeriodEnd? }   → 202
 ```
 
 - Demandée par un membre ayant `billing.manage` (ou depuis le portail du prestataire, D5). Billing la demande **d'abord** au prestataire, à la fin de la période payée par défaut (`cancellationTiming`, ou `atPeriodEnd` explicite), puis le worker relit son état.
@@ -202,7 +202,7 @@ POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/cancel { atPe
 ### 5.5 Changement de produit, de prix ou de quantité — D4
 
 ```text
-POST /v1/organizations/{id}/billing/subscriptions/{subscriptionId}/change { priceId, quantity?, effective? }   → 202
+POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/change { priceId, quantity?, effective? }   → 202
 ```
 
 Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce que le prestataire facture**.
@@ -242,7 +242,7 @@ Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce
 ### 5.7 Portail client — D5
 
 ```text
-POST /v1/organizations/{id}/billing/portal   (session, billing.manage)   → 200 { url }
+POST /v1/organizations/{organizationId}/billing/portal   (session, billing.manage)   → 200 { url }
 ```
 
 - Volontairement petit : Pilo ne construit ni éditeur de carte ni visionneuse de factures ; le prestataire le fait. L'URL est courte durée, rendue à l'application, rien n'est stocké.
@@ -305,7 +305,7 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - **Le code** doit convenir au prix à la création et à chaque modification de la quantité ou du code (`422 PROMOTION_CODE_INVALID`, mêmes raisons qu'au checkout) ; ses limites sont vérifiées à chaque checkout.
 - **Où pointe le lien** : le réglage `checkoutLinkUrlTemplate`, par exemple `https://app.example.com/buy/{token}`. L'API admin renvoie alors `url` ; sans lui, `url` est null et la console ne montre que le jeton.
 - **L'app du SaaS lit le lien** avec sa clé API (`GET /v1/checkout-links/{token}`, `billing.read`) : le produit (id, clé, pour lire sa description traduite dans le catalogue), le prix et son marché, la quantité, le code et la remise, avec `subtotal`, `discountAmount` et `total` du premier paiement. `usable` dit si un checkout peut partir du lien, sinon `reason` : `ARCHIVED`, `EXPIRED`, `NOT_SELLABLE` (produit ou prix inactif) ou `PROMOTION_CODE_INVALID` (le détail dans `promotionCodeReason`, limites comprises ; la remise n'est alors pas comptée). Un jeton inconnu donne `404 CHECKOUT_LINK_NOT_FOUND`. La lecture n'accorde rien ; l'organisation peut encore être refusée au checkout.
-- **Checkout depuis un lien** : `POST /v1/organizations/{id}/checkouts { checkoutLink }`, le jeton à la place de `priceId` (l'un ou l'autre, jamais les deux). Le prix, la quantité, le code et les adresses de retour du lien s'appliquent ; l'acheteur peut changer la quantité, et un code qu'il tape remplace celui du lien (un seul code par checkout). Les adresses de retour de l'instance ne sont exigées que si le lien n'a pas les siennes. Toutes les règles d'un checkout restent : `billing.manage`, prix vendable et associé, limites du code. Un produit privé du catalogue (#239) ne s'achète que par un lien : par `priceId`, il est refusé (`PRICE_NOT_PAYABLE`, raison `PRIVATE`). Un jeton inconnu donne `404 CHECKOUT_LINK_NOT_FOUND` ; un lien archivé ou expiré, `422 CHECKOUT_LINK_UNUSABLE` avec `details.reason`.
+- **Checkout depuis un lien** : `POST /v1/organizations/{organizationId}/checkouts { checkoutLink }`, le jeton à la place de `priceId` (l'un ou l'autre, jamais les deux). Le prix, la quantité, le code et les adresses de retour du lien s'appliquent ; l'acheteur peut changer la quantité, et un code qu'il tape remplace celui du lien (un seul code par checkout). Les adresses de retour de l'instance ne sont exigées que si le lien n'a pas les siennes. Toutes les règles d'un checkout restent : `billing.manage`, prix vendable et associé, limites du code. Un produit privé du catalogue (#239) ne s'achète que par un lien : par `priceId`, il est refusé (`PRICE_NOT_PAYABLE`, raison `PRIVATE`). Un jeton inconnu donne `404 CHECKOUT_LINK_NOT_FOUND` ; un lien archivé ou expiré, `422 CHECKOUT_LINK_UNUSABLE` avec `details.reason`.
 
 ### 5.11 Essais gratuits (#240)
 
@@ -381,13 +381,13 @@ GET /v1/admin/billing/settings
 
 ```text
 Runtime (clé API + session, billing.manage)
-POST /v1/organizations/{id}/checkouts                       → { id, status, url, … }   (D2)
-GET  /v1/organizations/{id}/checkouts/{checkoutId}          statut, pour la page de retour (D2)
-POST /v1/organizations/{id}/billing/portal                  → 200 { url }                  (D5)
-GET  /v1/organizations/{id}/billing/subscriptions          abonnements payés              (D3)
-POST /v1/organizations/{id}/billing/subscriptions/{id}/cancel   → 202                     (D3)
-POST /v1/organizations/{id}/billing/subscriptions/{id}/change   → 202                     (D4)
-GET  /v1/organizations/{id}/billing                         compte, abonnements payés, paiements récents
+POST /v1/organizations/{organizationId}/checkouts                       → { id, status, url, … }   (D2)
+GET  /v1/organizations/{organizationId}/checkouts/{checkoutId}          statut, pour la page de retour (D2)
+POST /v1/organizations/{organizationId}/billing/portal                  → 200 { url }                  (D5)
+GET  /v1/organizations/{organizationId}/billing/subscriptions          abonnements payés              (D3)
+POST /v1/organizations/{organizationId}/billing/subscriptions/{id}/cancel   → 202                     (D3)
+POST /v1/organizations/{organizationId}/billing/subscriptions/{id}/change   → 202                     (D4)
+GET  /v1/organizations/{organizationId}/billing                         compte, abonnements payés, paiements récents
 
 Runtime (clé API, billing.read)
 GET  /v1/checkout-links/{token}                             offre, prix, remise, usable (ADR-017 § 4)
