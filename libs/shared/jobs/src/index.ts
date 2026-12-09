@@ -1,4 +1,5 @@
 export { JOB_QUEUE, JOB_RUNNER, JOBS_SCHEMA } from './jobs.constants.js';
+export { removeApplicationJobs } from './application-jobs.js';
 export { JobsModule } from './jobs.module.js';
 export type {
   EnqueueOptions,

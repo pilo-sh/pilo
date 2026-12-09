@@ -19,6 +19,7 @@
     "@pilo/config": "workspace:^",
     "@pilo/database": "workspace:^",
     "@pilo/redaction": "workspace:^",
+    "drizzle-orm": "^0.45.3",
     "pg-boss": "^12.36.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
