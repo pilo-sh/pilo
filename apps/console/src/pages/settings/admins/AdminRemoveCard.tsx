@@ -17,7 +17,7 @@ import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';
 import { sessionEnded } from '@/session/session';
 import { useRemoveAdmin } from './admins.queries';
-import type { InstanceAdmin } from './admins.types';
+import type { ApplicationAdmin } from './admins.types';
 
 // The danger zone, confirmed in place: removing an admin ends their sessions and deletes their
 // account, once their email is typed exactly and the box ticked. Removing oneself ends this
@@ -27,7 +27,7 @@ export function AdminRemoveCard({
   self,
   lastOwner,
 }: {
-  admin: InstanceAdmin;
+  admin: ApplicationAdmin;
   self: boolean;
   lastOwner: boolean;
 }) {

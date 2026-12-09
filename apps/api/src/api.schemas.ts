@@ -7,11 +7,12 @@ import {
   ADMIN_TOKEN_MAX_SCOPE_LENGTH,
 } from './api.constants.js';
 
-// What the console needs to know before anyone signs in (#379).
+// What the console needs to know before anyone signs in (#379): its mode. The platform's address
+// is set on an operated instance and only there (ADR-022 § 8).
 export const consoleSettingsResponseSchema = z.strictObject({
   platformUrl: z.url().nullable().meta({
     description:
-      'The platform API the console calls in cloud mode for sign-up, sign-in and the applications of a developer (docs/CONSOLE_PLATFORM.md). Null on a self-hosted instance: the console signs its admins in itself.',
+      'The platform API the console calls in cloud mode for sign-up, sign-in and the applications of a developer (docs/CONSOLE_PLATFORM.md): set on an instance run by an operator, where the console shows nothing instance-level. Null on a self-hosted instance: the console signs its admins in itself.',
     example: null,
   }),
 });

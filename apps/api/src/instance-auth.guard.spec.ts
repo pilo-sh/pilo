@@ -9,7 +9,12 @@ import type {
 import type { AuthenticateApiKey } from '@pilo/api-keys';
 import type { AuditLog } from '@pilo/audit';
 import type { ApiConfig } from '@pilo/config';
-import { ROUTE_SCOPE_METADATA, ROUTE_AUDIENCE_METADATA } from '@pilo/http';
+import type { AdminApplication } from '@pilo/admins';
+import {
+  ROUTE_AUDIENCE_METADATA,
+  ROUTE_INSTANCE_LEVEL_METADATA,
+  ROUTE_SCOPE_METADATA,
+} from '@pilo/http';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminTokenVerifier } from './admin-token-verifier.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';
@@ -57,7 +62,7 @@ function contextFor(
 
 const OTHER_APPLICATION = 'app_70000000000000000000000000';
 
-// Console sessions of the test: one per role.
+// Console sessions of the test: one person per role in the default application.
 const SESSIONS: Record<string, AuthenticatedAdmin> = Object.fromEntries(
   (['owner', 'admin', 'read-only'] as const).map((role) => [
     `session-${role}`,
@@ -65,11 +70,9 @@ const SESSIONS: Record<string, AuthenticatedAdmin> = Object.fromEntries(
       id: `adm_${role}`,
       email: `${role}@example.test`,
       name: role,
-      role,
       sessionId: `ads_${role}`,
       sessionExpiresAt: new Date('2100-01-01T00:00:00.000Z'),
       csrfToken: `csrf-${role}`,
-      passwordSignIn: true,
     },
   ]),
 );
@@ -137,7 +140,7 @@ function guard(
   // another application, read only there (#326).
   const ownApplications = {
     execute: vi.fn(async (adminId: string) => {
-      const role = adminId.replace(/^adm_/, '') as AuthenticatedAdmin['role'];
+      const role = adminId.replace(/^adm_/, '') as AdminApplication['role'];
       return [
         { id: 'app_00000000000000000000000000', slug: 'default', name: 'D', role, isDefault: true },
         ...(role === 'owner'
@@ -166,7 +169,12 @@ function guard(
       sessions as unknown as AuthenticateAdminSession,
       ownApplications as unknown as ListOwnApplications,
       audit as unknown as AuditLog,
-      { adminSecret: adminSecret ?? undefined, consoleHost, operatorApiKey } as ApiConfig,
+      {
+        instanceMode: operatorApiKey === undefined ? 'self-hosted' : 'operated',
+        adminSecret: adminSecret ?? undefined,
+        consoleHost,
+        operatorApiKey,
+      } as ApiConfig,
     ),
   };
 }
@@ -353,7 +361,8 @@ describe('InstanceAuthGuard with console sessions (ADR-015 § 4)', () => {
         ),
       ),
     ).resolves.toBe(true);
-    expect(locals['adminAccount']).toMatchObject({ id: 'adm_read-only', role: 'read-only' });
+    // The person, without a role: theirs is the membership's, read for each request.
+    expect(locals['adminAccount']).toEqual(SESSIONS['session-read-only']);
     // A read-only admin delegates nothing to a new API key.
     expect(locals['grantableRuntimeScopes']).toEqual({ scopes: [], everyDataScope: false });
   });
@@ -675,5 +684,98 @@ describe('InstanceAuthGuard: the operator API (ADR-022 § 5)', () => {
     await expect(instance.canActivate(contextFor({}, OPERATOR_KEY))).rejects.toMatchObject({
       status: 403,
     });
+  });
+});
+
+const instanceLevel = (metadata: Record<string, unknown>) => ({
+  ...metadata,
+  [ROUTE_INSTANCE_LEVEL_METADATA]: true,
+});
+
+describe('InstanceAuthGuard: instance-level routes (ADR-022 § 8)', () => {
+  // One of each audience the console uses: the first run, a password change, managing admins.
+  const routes = [
+    instanceLevel({ [ROUTE_AUDIENCE_METADATA]: 'admin-public' }),
+    instanceLevel({ [ROUTE_AUDIENCE_METADATA]: 'admin-session' }),
+    instanceLevel(admin('admin.admins.manage')),
+  ];
+  const ownerSession = withSession('session-owner', {
+    method: 'POST',
+    json: true,
+    headers: { 'x-csrf-token': 'csrf-owner' },
+  });
+
+  it('do not exist on an operated instance, whatever is presented', async () => {
+    const {
+      guard: instance,
+      apiKeys,
+      adminTokens,
+      sessions,
+    } = guard(ADMIN_SECRET, undefined, OPERATOR_KEY);
+    for (const route of routes) {
+      for (const credential of [undefined, OPERATOR_KEY, ADMIN_SECRET, 'admin-token', 'sk_valid']) {
+        // oxlint-disable-next-line no-await-in-loop
+        await expect(instance.canActivate(contextFor(route, credential))).rejects.toMatchObject({
+          status: 404,
+          code: 'NOT_ON_OPERATED_INSTANCE',
+        });
+      }
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(contextFor(route, undefined, {}, {}, ownerSession)),
+      ).rejects.toMatchObject({ status: 404, code: 'NOT_ON_OPERATED_INSTANCE' });
+    }
+    // Refused before any credential is looked at.
+    expect(apiKeys.execute).not.toHaveBeenCalled();
+    expect(adminTokens.verify).not.toHaveBeenCalled();
+    expect(sessions.execute).not.toHaveBeenCalled();
+  });
+
+  it('are served as their audience says on a self-hosted instance', async () => {
+    const { guard: instance } = guard();
+    for (const route of routes) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(contextFor(route, undefined, {}, {}, ownerSession)),
+      ).resolves.toBe(true);
+    }
+    // And refused as their audience says: the marker opens nothing.
+    await expect(instance.canActivate(contextFor(routes[1]!))).rejects.toMatchObject({
+      status: 401,
+    });
+    await expect(
+      instance.canActivate(
+        contextFor(
+          routes[2]!,
+          undefined,
+          {},
+          {},
+          withSession('session-read-only', {
+            method: 'POST',
+            headers: { 'x-csrf-token': 'csrf-read-only' },
+          }),
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('leave every other route of an operated instance as it is', async () => {
+    const { guard: instance } = guard(ADMIN_SECRET, undefined, OPERATOR_KEY);
+    await expect(
+      instance.canActivate(
+        contextFor(admin('admin.admins.read'), undefined, {}, {}, withSession('session-owner')),
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      instance.canActivate(
+        contextFor(
+          { [ROUTE_AUDIENCE_METADATA]: 'admin-session' },
+          undefined,
+          {},
+          {},
+          withSession('session-owner'),
+        ),
+      ),
+    ).resolves.toBe(true);
   });
 });

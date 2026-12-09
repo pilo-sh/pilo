@@ -105,16 +105,15 @@ export interface OpenedAdminSession {
   csrfToken: string;
 }
 
+// The person a console session stands for. They hold no role of their own: a role belongs to
+// their membership of an application (AdminApplication), read for the application a request names.
 export interface AuthenticatedAdmin {
   id: string;
   email: string;
   name: string;
-  role: AdminRole;
   sessionId: string;
   sessionExpiresAt: Date;
   csrfToken: string;
-  // False for an admin the cloud operator manages, who has no password (#325).
-  passwordSignIn: boolean;
 }
 
 export interface CreateAdminInput {
@@ -221,11 +220,4 @@ export interface OpenedPrincipalSession {
   adminId: string;
   token: string;
   expiresAt: Date;
-}
-
-// Whether this instance has a first run at all. One run through the operator API (ADR-022 § 5)
-// has none: its applications and their admins come from there, so no setup token is issued or
-// accepted, and the console never offers to create an owner.
-export interface AdminFirstRun {
-  closed: boolean;
 }

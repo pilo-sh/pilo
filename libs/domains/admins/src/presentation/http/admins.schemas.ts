@@ -87,10 +87,6 @@ export const adminMeResponseSchema = z.object({
   id: z.string(),
   email: z.string(),
   name: z.string(),
-  passwordSignIn: z.boolean().meta({
-    description:
-      'Whether the person signs in with a password and can change it: false for an admin the cloud operator manages.',
-  }),
   applications: z
     .array(
       z.object({
@@ -112,12 +108,13 @@ export const setupStatusResponseSchema = z.object({
   }),
 });
 
+// Who is signed in. Their role is not here: it belongs to each application they administer
+// (adminMeResponseSchema).
 export const adminSessionResponseSchema = z.object({
   admin: z.object({
     id: z.string(),
     email: z.string(),
     name: z.string(),
-    role: z.enum(ADMIN_ROLES),
   }),
   csrfToken: z.string().meta({
     description: 'Sent in the `x-csrf-token` header of every unsafe request of this session.',

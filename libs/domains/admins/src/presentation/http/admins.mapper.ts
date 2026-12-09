@@ -31,22 +31,21 @@ import type {
 
 // The admin a session stands for, as the guard and the audit see it.
 export function toAuthenticatedAdmin(opened: OpenedAdminSession): AuthenticatedAdmin {
-  const { id, email, name, role, passwordHash } = opened.admin.toState();
+  const { id, email, name } = opened.admin.toState();
   return {
     id,
     email,
     name,
-    role,
     sessionId: opened.session.id,
     sessionExpiresAt: opened.session.expiresAt,
     csrfToken: opened.csrfToken,
-    passwordSignIn: passwordHash !== null,
   };
 }
 
+// Who is signed in, without a role: theirs is per application (toAdminMeResponse).
 export function toAdminSessionResponse(admin: AuthenticatedAdmin): AdminSessionResponse {
   return {
-    admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role },
+    admin: { id: admin.id, email: admin.email, name: admin.name },
     csrfToken: admin.csrfToken,
     expiresAt: admin.sessionExpiresAt.toISOString(),
   };
@@ -61,7 +60,6 @@ export function toAdminMeResponse(
     id: admin.id,
     email: admin.email,
     name: admin.name,
-    passwordSignIn: admin.passwordSignIn,
     applications: applications.map(({ id, slug, name, role, isDefault }) => ({
       id,
       slug,

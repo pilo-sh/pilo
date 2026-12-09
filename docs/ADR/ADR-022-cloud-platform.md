@@ -4,6 +4,8 @@
 
 Accepted with Issue #375. Amends ADR-015 § 3 (the hosted offer's shape) and § 4 (admin access), and keeps its § 1 for self-hosting. Replaces the cloud functions of #325 with an operator API (§ 5).
 
+**Note (2026-12-09, #387):** § 8 is added: an operated instance has nothing instance-level. It withdraws the last point of § 3 (the operator's password sign-in in cloud mode).
+
 ## Context
 
 ADR-015 left the hosted offer to "a separate layer outside this repository". Its first version (v0.2.9, December 2026) was built in three pieces:
@@ -47,7 +49,7 @@ The console stays one application, in the image. A setting read at run time (`CO
 - **The cloud screens live here, their logic does not.** Sign-up, sign-in, the application list and its creation are screens of the console that call the platform's HTTP API. Without a platform they are never shown, and do nothing.
 - **The platform's API is a contract of the console**, documented in this repository (`docs/CONSOLE_PLATFORM.md`): any operator may implement it for a cloud of their own.
 - **The site keeps no sign-in page.** It is a showcase whose links lead to the console. `CONSOLE_SIGN_IN_URL` (#327) is withdrawn once the cloud mode replaces it.
-- **The operator keeps a way in.** `/sign-in/operator` keeps the email and password form in cloud mode, for the instance's own admins.
+- **The operator keeps a way in.** `/sign-in/operator` keeps the email and password form in cloud mode, for the instance's own admins. *Withdrawn by § 8 (#387): an operated instance has no admin with a password, and no such page.*
 
 ### 4. A developer is the platform's, and a principal for the instance
 
@@ -83,6 +85,25 @@ No application is hosted yet: the first version is replaced, not migrated. Each 
 4. The platform's API in `pilo-cloud`, replacing the site's server side: the site loses its sign-in pages and its gateway, and the operator's database role is deleted at the host.
 5. With the offer: workspaces, plans and quotas in the platform; the instance of Pilo's own (§ 6).
 
+### 8. An operated instance has nothing instance-level
+
+Added with Issue #387, after the first day of the cloud mode: the console of an operated instance still showed the health of its API and database, a first run to "prepare your instance", and a password sign-in for admins that cannot exist there.
+
+- **Two modes, one fact.** An instance is *operated* when it is configured with an operator key, *self-hosted* otherwise. An operated instance's console is in cloud mode: `OPERATOR_API_KEY` and `CONSOLE_PLATFORM_URL` are set together or not at all, and the API refuses to start with one alone.
+- **On an operated instance a developer manages an application, never the instance.** What is about the instance as a whole is *instance-level*; everything else is about one application and stays, within the person's role there.
+- **Instance-level is:**
+  - the first run (`GET` and `POST /v1/admin/setup`), and the setup token an API replica issues at start;
+  - signing in with a password and changing it (`POST /v1/admin/session`, `PUT /v1/admin/session/password`): the platform holds the developers' credentials (§ 4);
+  - adding an admin with a password, changing an admin's role and removing one from the console (`POST`, `PATCH` and `DELETE /v1/admin/admins`): the platform decides who administers an application, through the operator API (§ 5). The list (`GET /v1/admin/admins`) stays: it says who has access to the application, and with which role;
+  - what only whoever runs the instance may decide: letting webhooks reach private addresses (`PUT /v1/admin/webhooks/settings`), which on a shared instance would open the operator's network to a developer;
+  - the health of the API and of the database, which the console shows to a self-hosted admin.
+- **Not there, not only hidden.** On an operated instance an instance-level route does not exist: `404 NOT_ON_OPERATED_INSTANCE`, whatever is presented (no credential, a developer's session, the admin secret, the operator key, an API key). It is the operator API's rule (§ 5) the other way round: that one does not exist without the key, these do not exist with it. `404` and not `403`: no credential would open them.
+- **One rule, in one place on each side:**
+  - the API reads the mode once, with its configuration (`instanceMode`); a route says it is instance-level beside its audience (`@InstanceLevel()`), and the instance guard refuses it before reading anything of the request. The route declarations test lists these routes;
+  - the console reads the mode once, from `GET /v1/admin/console` (`apps/console/src/mode`); its router, its menus, its abilities and its words ask the mode, and nothing else reads the platform's address or guesses from who is signed in. In cloud mode an instance-level page is no route (the not-found page), no menu names it, and the messages that named the instance name the application.
+- **A person has no role of their own.** A role belongs to a membership of an application. The session's answers (`POST /v1/admin/session`, `/setup`, `/session/exchange`, `GET /v1/admin/session`) therefore carry who is signed in and no role; `GET /v1/admin/me` gives the role in each application. The `admins.role` column stays for the previous release, as the default application's role.
+- **Self-hosting is unchanged**, but for `/sign-in/operator`, an address added for the cloud mode (#383) that no longer names a page in either mode.
+
 ## Options considered
 
 | Option | For | Against |
@@ -98,7 +119,7 @@ No application is hosted yet: the first version is replaced, not migrated. Each 
 
 - **The console gains screens it cannot serve alone.** They are tested against a stub of the platform contract.
 - **The console calls another origin in cloud mode.** The platform must allow the console's origin, with credentials, and nothing else; the contract says so.
-- **The instance's admins and the platform's principals share a table and differ by `external_id`.** Every rule on admins states which of the two it means, starting with uniqueness of email and the first-run check, which already ignores principals.
+- **The instance's admins and the platform's principals share a table and differ by `external_id`.** Every rule on admins states which of the two it means, starting with uniqueness of email and the first-run check, which already ignores principals. Since § 8 an instance has only one of the two kinds signing in: admins with a password when self-hosted, principals when operated.
 - **The site's server side written for v0.2.9 becomes the platform's first version**, called by the console instead of the site's pages, and calling the operator API instead of the database.
 - **Every instance gains a route prefix that answers only with a key.** The negative security suite covers it: absent without the key, closed to every other credential.
 - **Opening the core is unblocked**: nothing of Pilo's offer is in it. The licence remains to be chosen (ADR-015 § 7).

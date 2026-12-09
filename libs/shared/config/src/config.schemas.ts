@@ -75,7 +75,7 @@ export const apiEnvSchema = processEnvSchema.extend({
   // delegation issuer exists, then removed. Without it, only admin tokens are accepted.
   ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH).optional(),
   // The operator API's key (ADR-022 § 5), for an operator serving several applications from the
-  // instance. Unset: the operator API does not exist.
+  // instance. Set, the instance is operated (ADR-022 § 8); unset, the operator API does not exist.
   OPERATOR_API_KEY: z.string().min(OPERATOR_API_KEY_MIN_LENGTH).optional(),
   // Signs authentication data (Better Auth), injected at deployment.
   AUTH_SECRET: z.string().min(AUTH_SECRET_MIN_LENGTH),
@@ -84,7 +84,8 @@ export const apiEnvSchema = processEnvSchema.extend({
   // answers on every host the API serves.
   CONSOLE_HOST: z.string().regex(HOST_NAME_PATTERN).optional(),
   // The platform API the console calls in cloud mode (ADR-022 § 3, docs/CONSOLE_PLATFORM.md): an
-  // HTTPS address without credentials, query, fragment or trailing slash. Unset: no cloud mode.
+  // HTTPS address without credentials, query, fragment or trailing slash. Set with the operator
+  // key, never alone; unset: no cloud mode.
   CONSOLE_PLATFORM_URL: z
     .url({ protocol: /^https$/ })
     .refine(isPlatformBase, 'expected an HTTPS address without a trailing slash')
@@ -100,8 +101,19 @@ export const apiProcessEnvSchema = apiEnvSchema
     (env) => env.OPERATOR_API_KEY === undefined || env.OPERATOR_API_KEY !== env.ADMIN_SECRET,
     { path: ['OPERATOR_API_KEY'], message: 'must differ from ADMIN_SECRET' },
   )
-  // An instance run through the operator API has no first run (ADR-022 § 5): a setup token there
-  // would be a way in that nothing uses.
+  // An operated instance is one fact, set whole or not at all (ADR-022 § 8): the operator key and
+  // the platform its console signs developers in with. Either alone would leave a console nobody
+  // can sign in to.
+  .refine((env) => env.OPERATOR_API_KEY === undefined || env.CONSOLE_PLATFORM_URL !== undefined, {
+    path: ['CONSOLE_PLATFORM_URL'],
+    message: 'is required with OPERATOR_API_KEY: an operated instance signs in through a platform',
+  })
+  .refine((env) => env.CONSOLE_PLATFORM_URL === undefined || env.OPERATOR_API_KEY !== undefined, {
+    path: ['OPERATOR_API_KEY'],
+    message: 'is required with CONSOLE_PLATFORM_URL: a platform reaches the instance with it',
+  })
+  // An operated instance has no first run (ADR-022 § 8): a setup token there would be a way in
+  // that nothing uses.
   .refine((env) => env.OPERATOR_API_KEY === undefined || env.SETUP_TOKEN === undefined, {
     path: ['SETUP_TOKEN'],
     message: 'has no use with OPERATOR_API_KEY: an operated instance has no first run',

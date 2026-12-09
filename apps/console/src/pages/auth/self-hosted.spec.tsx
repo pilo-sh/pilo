@@ -1,7 +1,10 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBackends } from '@/testing/backends';
 import { openConsole } from '@/testing/console';
+
+// The owner signed in to their self-hosted instance.
+const signedIn = () => createBackends({ platformUrl: null, instanceSession: 'owner@example.test' });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -23,7 +26,7 @@ describe('the console of a self-hosted instance', () => {
     );
 
     await view.user.clear(screen.getByLabelText('Password'));
-    await view.user.type(screen.getByLabelText('Password'), 'operator pass');
+    await view.user.type(screen.getByLabelText('Password'), 'owner pass');
     await view.user.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(view.path()).toBe('/default/'));
     // One application, and no platform: no application menu, nothing to create.
@@ -36,7 +39,7 @@ describe('the console of a self-hosted instance', () => {
   it('goes back to the page the visitor asked for', async () => {
     const view = await openConsole('/default/products', createBackends({ platformUrl: null }));
     await view.user.type(await screen.findByLabelText('Email'), 'owner@example.test');
-    await view.user.type(screen.getByLabelText('Password'), 'operator pass');
+    await view.user.type(screen.getByLabelText('Password'), 'owner pass');
     await view.user.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(view.path()).toBe('/default/products'));
   });
@@ -66,17 +69,77 @@ describe('the console of a self-hosted instance', () => {
     }
   });
 
-  it('keeps the admin form at /sign-in/operator too', async () => {
-    const view = await openConsole('/sign-in/operator', createBackends({ platformUrl: null }));
-    expect(await screen.findByText('Use your admin account on this instance.')).toBeTruthy();
-    expect(view.path()).toBe('/sign-in/operator');
-  });
-
   it('stays self-hosted when its settings cannot be read', async () => {
     const backends = createBackends();
     backends.fail('GET /v1/admin/console', { status: 500 });
     await openConsole('/sign-in', backends);
     expect(await screen.findByText('Use your admin account on this instance.')).toBeTruthy();
     expect(backends.calls.every((call) => call.url.startsWith('/'))).toBe(true);
+  });
+});
+
+// What is about the instance as a whole stays where its admins manage it (ADR-022 § 8, #387).
+describe('the console of a self-hosted instance shows the instance', () => {
+  it('opens an overview with the health of the instance', async () => {
+    const backends = signedIn();
+    const view = await openConsole('/', backends);
+    expect(await screen.findByText('Get your instance ready')).toBeTruthy();
+    expect(view.path()).toBe('/default/');
+    expect(screen.getByText('The state of this instance, as its API reports it.')).toBeTruthy();
+    expect(screen.getByText('Your app calls this instance with it.')).toBeTruthy();
+    const health = screen.getByRole('heading', { name: 'Instance status' }).parentElement!;
+    expect(within(health).getByText('API')).toBeTruthy();
+    expect(within(health).getByText('Database')).toBeTruthy();
+    await waitFor(() => expect(within(health).getAllByText('Operational')).toHaveLength(2));
+    expect(backends.callsTo('GET /health/live')).toHaveLength(1);
+    expect(backends.callsTo('GET /health/ready')).toHaveLength(1);
+  });
+
+  it('says so when the database cannot be reached', async () => {
+    const backends = signedIn();
+    backends.fail('GET /health/ready', { status: 503 });
+    await openConsole('/', backends);
+    const health = (await screen.findByRole('heading', { name: 'Instance status' })).parentElement!;
+    expect(await within(health).findByText('Unreachable')).toBeTruthy();
+    expect(within(health).getByText('Operational')).toBeTruthy();
+  });
+
+  it('asks whether the first run is due, and opens it', async () => {
+    const backends = createBackends({ platformUrl: null });
+    backends.fail('GET /v1/admin/setup', { status: 200, body: { required: true } });
+    const view = await openConsole('/', backends);
+    expect(await screen.findByText('Create the owner account')).toBeTruthy();
+    expect(view.path()).toBe('/setup');
+  });
+
+  it('lets an owner add and manage admins', async () => {
+    const view = await openConsole('/default/admins', signedIn());
+    expect(
+      await screen.findByText(
+        'The people who sign in to this console. Owners add them, change their role or remove them.',
+      ),
+    ).toBeTruthy();
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('link', { name: 'Manage Olive Owner' })).toBeTruthy();
+    await view.user.click(screen.getByRole('link', { name: 'Add an admin' }));
+    expect(await screen.findByLabelText('Initial password')).toBeTruthy();
+    expect(view.path()).toBe('/default/admins/new');
+  });
+
+  it('names the instance in its settings menu, with the password page', async () => {
+    const view = await openConsole('/default/admins', signedIn());
+    const menu = await screen.findByRole('navigation', { name: 'Settings' });
+    expect(within(menu).getByText('Instance')).toBeTruthy();
+    expect(within(menu).getByText('Your account')).toBeTruthy();
+    await view.user.click(within(menu).getByRole('link', { name: 'Password' }));
+    expect(await screen.findByText('Change your password')).toBeTruthy();
+    expect(view.path()).toBe('/default/account/password');
+    expect(screen.getByLabelText('Current password')).toBeTruthy();
+  });
+
+  it('offers to let webhooks reach private addresses', async () => {
+    await openConsole('/default/webhooks', signedIn());
+    expect(await screen.findByText('Allow private addresses')).toBeTruthy();
+    expect(screen.getByRole('switch')).toBeTruthy();
   });
 });

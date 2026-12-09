@@ -11,16 +11,16 @@ import { AppSidebar } from './AppSidebar';
 import { SIDEBAR_WIDTH } from './shell.constants';
 import { TopBar } from './TopBar';
 
-// The signed-in console: the sidebar and the page. Without a session, the first run while the
-// instance has no admin, the sign-in otherwise. The API decides anyway: this only spares a
-// screen that would answer 401.
+// The signed-in console: the sidebar and the page. Without a session, the first run while a
+// self-hosted instance has no admin, the sign-in otherwise. The API decides anyway: this only
+// spares a screen that would answer 401.
 export function AppShell() {
   const { t } = useI18n();
   const location = useLocation();
   const session = useSession();
   const setup = useSetupRequired(session.data === null);
 
-  if (session.isPending || (session.data === null && setup.isPending)) {
+  if (session.isPending || (session.data === null && setup.isLoading)) {
     return (
       <div className="flex h-dvh items-center justify-center">
         <Spinner label={t('patterns.loading')} />

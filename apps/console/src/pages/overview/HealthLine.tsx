@@ -1,13 +1,19 @@
 import { cn } from '@shadcnstack/react/lib/utils';
 import { useI18n } from '@/i18n/i18n';
 import { CHECK_DOTS, CHECK_TEXT } from './overview.constants';
-import type { InstanceHealth } from './overview.types';
+import { useInstanceHealth } from './overview.queries';
 
 // The instance's components and their state, as its API reports them: one quiet line under the
 // page title, each component with a coloured dot and its state in words (the dot is never alone),
-// then when it was asked.
-export function HealthLine({ health, checked }: { health: InstanceHealth; checked?: string }) {
-  const { t } = useI18n();
+// then when it was asked. Shown to whoever runs the instance: self-hosted mode only.
+export function HealthLine() {
+  const { t, locale } = useI18n();
+  const health = useInstanceHealth();
+  const checked = health.checkedAt
+    ? t('status.checked', {
+        at: new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(health.checkedAt),
+      })
+    : undefined;
   const checks = [
     { id: 'api', state: health.api },
     { id: 'database', state: health.database },

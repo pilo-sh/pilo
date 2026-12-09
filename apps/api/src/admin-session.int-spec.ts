@@ -109,8 +109,9 @@ describe('console sessions (ADR-015 § 4)', () => {
       .set(onConsole())
       .send({ ...OWNER, token: configured })
       .expect(201);
-    expect(created.body).toMatchObject({
-      admin: { id: expect.stringMatching(/^adm_/), email: 'owner@example.test', role: 'owner' },
+    // Who signed in, without a role: theirs is per application (GET /v1/admin/me).
+    expect(created.body).toEqual({
+      admin: { id: expect.stringMatching(/^adm_/), email: 'owner@example.test', name: OWNER.name },
       csrfToken: expect.any(String),
       expiresAt: expect.any(String),
     });
@@ -150,9 +151,10 @@ describe('console sessions (ADR-015 § 4)', () => {
 
   it('serves the admin API to the session, and requires its CSRF token to change anything', async () => {
     const session = await http().get('/v1/admin/session').set(onConsole(owner)).expect(200);
-    expect(session.body).toMatchObject({
-      admin: { email: 'owner@example.test', name: 'Ada Owner', role: 'owner' },
+    expect(session.body).toEqual({
+      admin: { id: expect.any(String), email: 'owner@example.test', name: 'Ada Owner' },
       csrfToken: owner.csrfToken,
+      expiresAt: expect.any(String),
     });
     // The person and their applications (#326): always a list, the default one here.
     const me = await http().get('/v1/admin/me').set(onConsole(owner)).expect(200);
@@ -160,7 +162,6 @@ describe('console sessions (ADR-015 § 4)', () => {
       id: expect.any(String),
       email: 'owner@example.test',
       name: 'Ada Owner',
-      passwordSignIn: true,
       applications: [
         {
           id: 'app_00000000000000000000000000',
@@ -232,7 +233,7 @@ describe('console sessions (ADR-015 § 4)', () => {
     expect(setCookieOf(wrong)).toBeUndefined();
 
     const signedIn = await signIn('OWNER@Example.TEST', OWNER.password).expect(201);
-    expect(signedIn.body.admin.role).toBe('owner');
+    expect(signedIn.body.admin.email).toBe('owner@example.test');
     // A new session, beside the first one.
     expect(sessionOf(signedIn).cookie).not.toBe(owner.cookie);
 
@@ -360,13 +361,18 @@ describe('console sessions (ADR-015 § 4)', () => {
     const exchange = () =>
       http().post('/v1/admin/session/exchange').set(onConsole()).send({ token });
     const signedIn = await exchange().expect(201);
-    expect(signedIn.body.admin).toMatchObject({ email: 'cloud@example.test', role: 'admin' });
+    // No role of their own: the admins column's is the default application's, kept for the
+    // previous release, and means nothing for a person of another application (#387).
+    expect(signedIn.body.admin).toEqual({
+      id: 'adm_operated',
+      email: 'cloud@example.test',
+      name: 'Cloud',
+    });
     const session = sessionOf(signedIn);
     const me = await http().get('/v1/admin/me').set(onConsole(session)).expect(200);
     expect(me.body.applications).toEqual([
       expect.objectContaining({ slug: 'default', role: 'admin', default: true }),
     ]);
-    expect(me.body.passwordSignIn).toBe(false);
     // Spent at once; an unknown token gets the sign-in's answer.
     expect((await exchange().expect(401)).body.code).toBe('ADMIN_CREDENTIALS_INVALID');
     await http()
@@ -504,9 +510,11 @@ describe("the instance's admins (ADR-015 § 4)", () => {
       .set(onConsole(ops))
       .send({ code: 'OPS_AGAIN' })
       .expect(403);
+    // The session is the same; the role its person holds in the application is the new one.
+    await http().get('/v1/admin/session').set(onConsole(ops)).expect(200);
     expect(
-      (await http().get('/v1/admin/session').set(onConsole(ops)).expect(200)).body.admin.role,
-    ).toBe('read-only');
+      (await http().get('/v1/admin/me').set(onConsole(ops)).expect(200)).body.applications,
+    ).toEqual([expect.objectContaining({ slug: 'default', role: 'read-only' })]);
     await http()
       .patch('/v1/admin/admins/adm_unknown')
       .set(onConsole(owner))

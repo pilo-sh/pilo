@@ -17,6 +17,7 @@ import {
   AdminPublicRoute,
   AdminSessionRoute,
   ApiErrorResponses,
+  InstanceLevel,
   type AuditTrail,
   AuditTrailOf,
   ZodValidationPipe,
@@ -67,7 +68,9 @@ import {
 
 // The console's sign-in, first run and session (ADR-015 § 4), on the console's host only. The
 // session token travels in an HttpOnly cookie; the CSRF token in the body, for the console's
-// script to send back.
+// script to send back. The first run and everything about a password are the instance's own
+// admins': instance-level, so absent from an operated instance, whose people sign in with a
+// one-time token of the operator (ADR-022 § 8).
 @ApiTags('Admin · Console session')
 @Controller('admin')
 export class AdminSessionController {
@@ -83,6 +86,7 @@ export class AdminSessionController {
 
   @Get('setup')
   @AdminPublicRoute()
+  @InstanceLevel()
   @ApiOperation({ summary: 'Whether the instance still needs its first admin' })
   @ApiResponse({ status: 200, schema: SETUP_STATUS_RESPONSE_OPENAPI })
   getSetup(): Promise<SetupStatusResponse> {
@@ -92,6 +96,7 @@ export class AdminSessionController {
   @Post('setup')
   @HttpCode(201)
   @AdminPublicRoute()
+  @InstanceLevel()
   @ApiOperation({
     summary: 'Create the owner account with the setup token, and sign it in',
     description: "Only while the instance has no admin. The token is written to the API's logs.",
@@ -120,7 +125,8 @@ export class AdminSessionController {
   @Post('session')
   @HttpCode(201)
   @AdminPublicRoute()
-  @ApiOperation({ summary: 'Sign in to the console' })
+  @InstanceLevel()
+  @ApiOperation({ summary: 'Sign in to the console with an email and a password' })
   @ApiBody({ schema: SIGN_IN_OPENAPI })
   @ApiResponse({ status: 201, schema: ADMIN_SESSION_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401, 429)
@@ -174,7 +180,10 @@ export class AdminSessionController {
 
   @Get('session')
   @AdminSessionRoute()
-  @ApiOperation({ summary: 'The signed-in admin, and the CSRF token of their session' })
+  @ApiOperation({
+    summary: 'The signed-in person, and the CSRF token of their session',
+    description: 'Without a role: theirs is per application (`GET /v1/admin/me`).',
+  })
   @ApiResponse({ status: 200, schema: ADMIN_SESSION_RESPONSE_OPENAPI })
   @ApiErrorResponses(401)
   getSession(@Res({ passthrough: true }) response: Response): AdminSessionResponse {
@@ -217,6 +226,7 @@ export class AdminSessionController {
   @Put('session/password')
   @HttpCode(204)
   @AdminSessionRoute()
+  @InstanceLevel()
   @ApiOperation({
     summary: 'Change your own password',
     description: 'With the current one. Your other sessions end; this one stays open.',

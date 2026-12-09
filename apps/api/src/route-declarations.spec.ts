@@ -8,6 +8,7 @@ import {
   ADMIN_AREAS,
   DATA_SCOPE_TEMPLATES,
   ROUTE_AUDIENCE_METADATA,
+  ROUTE_INSTANCE_LEVEL_METADATA,
   ROUTE_SCOPE_METADATA,
   RUNTIME_AREAS,
   RUNTIME_GRANT_SCOPE_PREFIX,
@@ -29,6 +30,7 @@ interface DeclaredRoute {
   route: string;
   audience: unknown;
   scope: unknown;
+  instanceLevel: unknown;
 }
 
 // The only routes reachable without a credential (ADR-013 § 1): the console's static files hold no
@@ -67,6 +69,19 @@ const OPERATOR_ROUTES = [
   'PUT /operator/applications/:applicationId/principals/:externalId',
   'DELETE /operator/applications/:applicationId/principals/:externalId',
   'POST /operator/principals/:externalId/sessions',
+];
+// The routes about the instance as a whole (ADR-022 § 8): they do not exist on an operated
+// instance, whose people manage an application. Its first run, signing in with a password and
+// changing it, managing admins from the console, and what only whoever runs the instance decides.
+const INSTANCE_LEVEL_ROUTES = [
+  'GET /admin/setup',
+  'POST /admin/setup',
+  'POST /admin/session',
+  'PUT /admin/session/password',
+  'POST /admin/admins',
+  'PATCH /admin/admins/:id',
+  'DELETE /admin/admins/:id',
+  'PUT /admin/webhooks/settings',
 ];
 // Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
 // the console page rewrite (#323, routes only to the console's own route), the body parsers, Nest's
@@ -117,6 +132,7 @@ const runtimeRoute = (method: string, path: string, scope: string): DeclaredRout
   route: `${method} ${path}`,
   audience: 'runtime',
   scope,
+  instanceLevel: undefined,
 });
 
 const joinPath = (...parts: unknown[]) =>
@@ -162,6 +178,7 @@ beforeAll(async () => {
             Reflect.getMetadata(ROUTE_AUDIENCE_METADATA, handler) ??
             Reflect.getMetadata(ROUTE_AUDIENCE_METADATA, metatype),
           scope: Reflect.getMetadata(ROUTE_SCOPE_METADATA, handler),
+          instanceLevel: Reflect.getMetadata(ROUTE_INSTANCE_LEVEL_METADATA, handler),
         });
       }
     }
@@ -241,6 +258,19 @@ describe('route declarations', () => {
     ).toEqual([]);
     expect(
       routes.filter((route) => route.audience === 'operator' && route.scope !== undefined),
+    ).toEqual([]);
+  });
+
+  it("keeps the instance-level routes to the listed ones, all of them the console's", () => {
+    const instanceLevel = routes.filter((route) => route.instanceLevel !== undefined);
+    expect(instanceLevel.map((route) => route.route).toSorted()).toEqual(
+      INSTANCE_LEVEL_ROUTES.toSorted(),
+    );
+    expect(
+      instanceLevel.filter(
+        (route) =>
+          route.instanceLevel !== true || !CONSOLE_AUDIENCES.includes(route.audience as string),
+      ),
     ).toEqual([]);
   });
 

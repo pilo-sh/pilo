@@ -50,8 +50,8 @@ export function NewApplicationPage() {
     );
   }
   const account = platform.data;
-  // No session on the platform: sign in first. With the instance's session alone (one of its own
-  // admins), that address leaves for the console.
+  // No session on the platform: sign in first. With the instance's session alone (the platform's
+  // has ended), that address leaves for the console.
   if (!account) return <Navigate to={routePath('signIn')} replace />;
 
   const slug = ownSlug ?? slugFrom(name);

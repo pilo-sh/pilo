@@ -117,7 +117,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The platform API the console calls in cloud mode for sign-up, sign-in and the applications of a developer (docs/CONSOLE_PLATFORM.md). Null on a self-hosted instance: the console signs its admins in itself.",
+                      "description": "The platform API the console calls in cloud mode for sign-up, sign-in and the applications of a developer (docs/CONSOLE_PLATFORM.md): set on an instance run by an operator, where the console shows nothing instance-level. Null on a self-hosted instance: the console signs its admins in itself.",
                       "example": null
                     }
                   },
@@ -130,7 +130,7 @@
             }
           }
         },
-        "summary": "The console's settings: the platform of its cloud mode, if any",
+        "summary": "The console's mode: the platform of its cloud mode, if any",
         "tags": [
           "Admin · Console session"
         ]
@@ -784,6 +784,44 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "On an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Whether the instance still needs its first admin",
@@ -858,21 +896,12 @@
                         },
                         "name": {
                           "type": "string"
-                        },
-                        "role": {
-                          "type": "string",
-                          "enum": [
-                            "owner",
-                            "admin",
-                            "read-only"
-                          ]
                         }
                       },
                       "required": [
                         "id",
                         "email",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "additionalProperties": false
                     },
@@ -937,6 +966,44 @@
           },
           "401": {
             "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "On an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1116,21 +1183,12 @@
                         },
                         "name": {
                           "type": "string"
-                        },
-                        "role": {
-                          "type": "string",
-                          "enum": [
-                            "owner",
-                            "admin",
-                            "read-only"
-                          ]
                         }
                       },
                       "required": [
                         "id",
                         "email",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "additionalProperties": false
                     },
@@ -1231,6 +1289,44 @@
               }
             }
           },
+          "404": {
+            "description": "On an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
             "content": {
@@ -1278,12 +1374,13 @@
             }
           }
         },
-        "summary": "Sign in to the console",
+        "summary": "Sign in to the console with an email and a password",
         "tags": [
           "Admin · Console session"
         ]
       },
       "get": {
+        "description": "Without a role: theirs is per application (`GET /v1/admin/me`).",
         "operationId": "AdminSessionController_getSession",
         "parameters": [],
         "responses": {
@@ -1305,21 +1402,12 @@
                         },
                         "name": {
                           "type": "string"
-                        },
-                        "role": {
-                          "type": "string",
-                          "enum": [
-                            "owner",
-                            "admin",
-                            "read-only"
-                          ]
                         }
                       },
                       "required": [
                         "id",
                         "email",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "additionalProperties": false
                     },
@@ -1388,7 +1476,7 @@
             "admin-session": []
           }
         ],
-        "summary": "The signed-in admin, and the CSRF token of their session",
+        "summary": "The signed-in person, and the CSRF token of their session",
         "tags": [
           "Admin · Console session"
         ]
@@ -1534,21 +1622,12 @@
                         },
                         "name": {
                           "type": "string"
-                        },
-                        "role": {
-                          "type": "string",
-                          "enum": [
-                            "owner",
-                            "admin",
-                            "read-only"
-                          ]
                         }
                       },
                       "required": [
                         "id",
                         "email",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "additionalProperties": false
                     },
@@ -1724,10 +1803,6 @@
                     "name": {
                       "type": "string"
                     },
-                    "passwordSignIn": {
-                      "type": "boolean",
-                      "description": "Whether the person signs in with a password and can change it: false for an admin the cloud operator manages."
-                    },
                     "applications": {
                       "type": "array",
                       "items": {
@@ -1771,7 +1846,6 @@
                     "id",
                     "email",
                     "name",
-                    "passwordSignIn",
                     "applications"
                   ],
                   "additionalProperties": false
@@ -1944,6 +2018,44 @@
           },
           "403": {
             "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "On an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2196,7 +2308,7 @@
             ]
           }
         ],
-        "summary": "List the instance's admins",
+        "summary": "List the application's admins, with their role in it",
         "tags": [
           "Admin · Admins"
         ]
@@ -2388,6 +2500,44 @@
           },
           "403": {
             "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "On an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2689,7 +2839,7 @@
             }
           },
           "404": {
-            "description": "Resource not found.",
+            "description": "Resource not found.\n\nOn an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2872,7 +3022,7 @@
             }
           },
           "404": {
-            "description": "Resource not found.",
+            "description": "Resource not found.\n\nOn an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -70965,6 +71115,44 @@
           },
           "403": {
             "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "On an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).",
             "content": {
               "application/json": {
                 "schema": {

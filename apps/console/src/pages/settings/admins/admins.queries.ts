@@ -3,9 +3,10 @@ import { del, get, patch, post } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
 import type { AdminRole } from '@/session/session.types';
 import { ADMINS_API, ADMINS_QUERY_KEY } from './admins.constants';
-import type { AdminInput, InstanceAdmin } from './admins.types';
+import type { AdminInput, ApplicationAdmin } from './admins.types';
 
-// The instance's admins (libs/domains/admins): listed for every role, managed by owners.
+// The open application's admins (libs/domains/admins): listed for every role, and managed by
+// owners where the console manages them at all (self-hosted mode, `manageAdmins`).
 
 function adminPath(id: string) {
   return `${ADMINS_API}/${encodeURIComponent(id)}`;
@@ -17,13 +18,13 @@ function refresh() {
 export function useAdmins() {
   return useQuery({
     queryKey: ADMINS_QUERY_KEY,
-    queryFn: () => get<{ items: InstanceAdmin[] }>(ADMINS_API).then((answer) => answer.items),
+    queryFn: () => get<{ items: ApplicationAdmin[] }>(ADMINS_API).then((answer) => answer.items),
   });
 }
 
 export function useCreateAdmin() {
   return useMutation({
-    mutationFn: (input: AdminInput) => post<InstanceAdmin>(ADMINS_API, input),
+    mutationFn: (input: AdminInput) => post<ApplicationAdmin>(ADMINS_API, input),
     onSuccess: refresh,
   });
 }
@@ -31,7 +32,7 @@ export function useCreateAdmin() {
 export function useChangeAdminRole() {
   return useMutation({
     mutationFn: ({ id, role }: { id: string; role: AdminRole }) =>
-      patch<InstanceAdmin>(adminPath(id), { role }),
+      patch<ApplicationAdmin>(adminPath(id), { role }),
     onSuccess: refresh,
   });
 }

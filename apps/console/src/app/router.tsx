@@ -5,6 +5,8 @@ import { PageFallback } from '@/components/patterns/PageFallback';
 import { AppShell } from '@/components/shell/AppShell';
 import { SignInPage } from '@/pages/auth/SignInPage';
 import { catalogRoutes } from '@/pages/catalog/catalog.routes';
+import { routesOf } from '@/mode/mode';
+import type { ConsoleMode } from '@/mode/mode.types';
 import { cloudRoutes, newApplicationRoutes } from '@/pages/cloud/cloud.routes';
 import { customersRoutes } from '@/pages/customers/customers.routes';
 import { growthRoutes } from '@/pages/growth/growth.routes';
@@ -19,24 +21,35 @@ import { lazyPage } from './lazy';
 // The first-run page opens once per instance: it loads only then.
 const SetupPage = lazyPage(() => import('@/pages/auth/SetupPage'), 'SetupPage');
 
-// The console's pages: those without a session, then every page under the signed-in shell.
-// Each section declares its own routes (pages/<section>/<section>.routes.tsx). Signed in, the
-// basename carries the open application (/<slug>), so every page's path stays as it is. In cloud
-// mode (`cloud`, signed out only) the platform's developers sign in at /sign-in and the sign-up
-// and new-application pages exist; otherwise their addresses name no page.
-export function createConsoleRouter(basename: string, cloud = false) {
+// The pages without a session in self-hosted mode: the admins' sign-in, and the first run.
+const selfHostedRoutes: RouteObject[] = [
+  { path: ROUTES.signIn, element: <SignInPage /> },
+  {
+    path: ROUTES.setup,
+    element: (
+      <Suspense fallback={<PageFallback />}>
+        <SetupPage />
+      </Suspense>
+    ),
+  },
+];
+
+// The pages without a session. In cloud mode the platform's developers sign in and sign up; once
+// signed in, under an application, those addresses name no page.
+function entryRoutes(mode: ConsoleMode, signedIn: boolean): RouteObject[] {
+  if (mode.kind === 'cloud') return signedIn ? [] : cloudRoutes;
+  return selfHostedRoutes;
+}
+
+// The console's pages in a mode: those without a session, then every page under the signed-in
+// shell. Each section declares its own routes (pages/<section>/<section>.routes.tsx). Signed in,
+// the basename carries the open application (/<slug>), so every page's path stays as it is.
+// In cloud mode no instance-level page is a route (routesOf): its address is not found, like any
+// unknown one.
+export function createConsoleRouter(basename: string, mode: ConsoleMode, signedIn: boolean) {
   return createBrowserRouter(
-    [
-      ...(cloud ? cloudRoutes : [{ path: ROUTES.signIn, element: <SignInPage /> }]),
-      { path: ROUTES.signInOperator, element: <SignInPage /> },
-      {
-        path: ROUTES.setup,
-        element: (
-          <Suspense fallback={<PageFallback />}>
-            <SetupPage />
-          </Suspense>
-        ),
-      },
+    routesOf(mode, [
+      ...entryRoutes(mode, signedIn),
       {
         element: <AppShell />,
         children: [
@@ -50,7 +63,7 @@ export function createConsoleRouter(basename: string, cloud = false) {
           { path: '*', element: <NotFoundPage /> },
         ],
       },
-    ] satisfies RouteObject[],
+    ]),
     { basename },
   );
 }

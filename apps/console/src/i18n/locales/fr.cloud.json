@@ -1,0 +1,98 @@
+{
+  "nav": {
+    "groups": {
+      "instance": "Application"
+    }
+  },
+  "overview": {
+    "lead": "Cette application en un coup d’œil, telle que son API la rapporte.",
+    "loading": "Lecture de cette application…"
+  },
+  "ready": {
+    "title": "Préparer votre application",
+    "steps": {
+      "apiKey": {
+        "description": "Votre application appelle l’API avec elle."
+      }
+    }
+  },
+  "errors": {
+    "webhookEndpointsLimit": "Cette application a déjà 20 endpoints, le maximum. Supprimez-en un avant d'en ajouter un autre."
+  },
+  "shell": {
+    "applications": {
+      "noneLead": "Ce compte n’administre encore aucune application. Créez-en une pour commencer."
+    }
+  },
+  "admins": {
+    "lead": "Les personnes qui ont accès à cette application, et leur rôle."
+  },
+  "apiKeys": {
+    "lead": "Les clés avec lesquelles votre backend appelle l'API de cette application. Chaque clé ne fait que ce que ses scopes permettent.",
+    "empty": "Aucune clé API pour l'instant. Créez-en une pour que votre backend appelle l'API.",
+    "emptyLead": "Créez-en une pour que votre backend appelle l'API."
+  },
+  "emails": {
+    "test": {
+      "lead": "Vérifie que le serveur accepte un message de cette application."
+    }
+  },
+  "emailTemplates": {
+    "emptyLead": "L’API ne liste aucun e-mail envoyé par cette application."
+  },
+  "emailTemplate": {
+    "fallback": "Envoyé en {language} aux utilisateurs dont c'est la langue. Les autres reçoivent leur langue, puis celle par défaut de l'application (E-mails › Envoi), puis l'anglais."
+  },
+  "payments": {
+    "sheet": {
+      "manualHint": "Pour une adresse que {provider} ne peut pas joindre, comme localhost. Aucun endpoint n'est alors créé dans {provider}."
+    },
+    "providers": {
+      "stripe": {
+        "connectLead": "Collez une clé Stripe restreinte. Le compte et les permissions de la clé sont vérifiés, puis un endpoint de webhook est créé dans Stripe."
+      },
+      "default": {
+        "connectLead": "Collez votre clé secrète {provider}. Elle est vérifiée, puis un endpoint de webhook est enregistré chez {provider}."
+      }
+    },
+    "webhooks": {
+      "emptyLead": "Les événements envoyés par votre prestataire de paiement s’affichent ici, avec ce qui en a été fait."
+    },
+    "webhookSources": {
+      "CREATED": "Créé dans {provider} pour cette application"
+    },
+    "previous": {
+      "lead": "Les comptes {provider} que cette application a utilisés. Une connexion peut être retirée quand plus aucun abonnement ni checkout ne l'utilise : son endpoint de webhook est alors supprimé et sa clé oubliée."
+    },
+    "retire": {
+      "whatCreated": "L'endpoint de webhook dans {provider} est supprimé et la clé de {id} oubliée. Plus rien n'utilise cette connexion.",
+      "whatManual": "La clé de {id} est oubliée. Plus rien n'utilise cette connexion.",
+      "leftLead": "La clé était déjà révoquée dans {provider} : l'endpoint de webhook n'a pas pu être supprimé. Supprimez-le vous-même dans {provider} › Developers › Webhooks :"
+    }
+  },
+  "products": {
+    "empty": {
+      "lead": "Une nouvelle application démarre vide. Créez un premier produit, puis ajoutez ses prix. Les groupes et les marchés sont facultatifs."
+    }
+  },
+  "sales": {
+    "subscriptions": {
+      "lead": "Tous les abonnements de cette application, toutes organisations confondues."
+    },
+    "purchases": {
+      "lead": "Tous les achats ponctuels de cette application, toutes organisations confondues."
+    }
+  },
+  "codeSheet": {
+    "codeHint": "3 à 40 lettres, chiffres, - ou _. Unique dans l’application, majuscules ou non."
+  },
+  "checkoutLinkSheet": {
+    "successUrlHint": "Remplace l’adresse de l’application pour ce lien ; {checkoutId} est remplacé.",
+    "cancelUrlHint": "Remplace l’adresse de l’application pour ce lien."
+  },
+  "webhooks": {
+    "sheet": {
+      "urlHintPrivate": "Les adresses privées sont autorisées pour cette application : HTTP simple et localhost sont acceptés."
+    }
+  }
+}

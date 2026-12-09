@@ -15,13 +15,15 @@ import { createApp } from './app.js';
 // The operator API (ADR-022 § 5), end to end, on a database of its own whose owner is, as in
 // production, neither superuser nor BYPASSRLS: row level security applies to every statement the
 // API makes, so an operation that reached another application than the one it names would fail
-// here. Two instances share that database: one with an operator key, one without.
+// here. Two instances share that database: an operated one (an operator key and its console's
+// platform), and a self-hosted one (neither).
 const NAME = 'operator_api';
 const OWNER_ROLE = 'pilo_operator_api_owner_test';
 const OWNER_PASSWORD = 'operator-api-owner';
 const OPERATOR_KEY = 'operator-api-test-key-0123456789-abcdef';
 const ADMIN_SECRET = 'operator-api-test-admin-secret-0123456789';
 const CONSOLE_HOST = 'console.example.test';
+const PLATFORM_URL = 'https://platform.example.test/v1';
 const COOKIE = '__Host-platform-console';
 const CONSOLE_OWNER = {
   email: 'owner@example.test',
@@ -31,7 +33,11 @@ const CONSOLE_OWNER = {
 const UNKNOWN_APPLICATION = 'app_90000000000000000000000000';
 
 // The operator API's routes, each with a body it would accept.
-const ROUTES: { method: 'get' | 'post' | 'put' | 'delete'; path: string; body?: object }[] = [
+const ROUTES: {
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete';
+  path: string;
+  body?: object;
+}[] = [
   {
     method: 'post',
     path: '/v1/operator/applications',
@@ -52,6 +58,40 @@ const ROUTES: { method: 'get' | 'post' | 'put' | 'delete'; path: string; body?: 
     path: `/v1/operator/applications/${DEFAULT_APPLICATION_ID}/principals/never`,
   },
   { method: 'post', path: '/v1/operator/principals/never/sessions' },
+];
+
+// The routes about the instance as a whole (ADR-022 § 8), each with a body it would accept on a
+// self-hosted instance. None exists on an operated one.
+const NEW_PASSWORD = 'another correct horse battery';
+const INSTANCE_LEVEL_ROUTES: (typeof ROUTES)[number][] = [
+  { method: 'get', path: '/v1/admin/setup' },
+  {
+    method: 'post',
+    path: '/v1/admin/setup',
+    body: { token: 'any-token', email: 'late@example.test', name: 'Late', password: NEW_PASSWORD },
+  },
+  {
+    method: 'post',
+    path: '/v1/admin/session',
+    body: { email: 'owner@example.test', password: 'correct horse battery' },
+  },
+  {
+    method: 'put',
+    path: '/v1/admin/session/password',
+    body: { currentPassword: 'correct horse battery', newPassword: NEW_PASSWORD },
+  },
+  {
+    method: 'post',
+    path: '/v1/admin/admins',
+    body: { email: 'added@example.test', name: 'Added', role: 'admin', password: NEW_PASSWORD },
+  },
+  {
+    method: 'patch',
+    path: '/v1/admin/admins/adm_00000000000000000000000000',
+    body: { role: 'admin' },
+  },
+  { method: 'delete', path: '/v1/admin/admins/adm_00000000000000000000000000' },
+  { method: 'put', path: '/v1/admin/webhooks/settings', body: { allowPrivateAddresses: true } },
 ];
 
 let app: INestApplication;
@@ -163,7 +203,7 @@ beforeAll(async () => {
     LOG_LEVEL: 'fatal',
   };
   app = await createApp(
-    loadApiConfig({ ...env, OPERATOR_API_KEY: OPERATOR_KEY }),
+    loadApiConfig({ ...env, OPERATOR_API_KEY: OPERATOR_KEY, CONSOLE_PLATFORM_URL: PLATFORM_URL }),
     loadAdminTrustPolicy(),
   );
   withoutKey = await createApp(loadApiConfig(env), loadAdminTrustPolicy());
@@ -179,20 +219,30 @@ afterAll(async () => {
 });
 
 // Runs first, while the database holds no admin.
-describe('an operated instance has no first run (ADR-022 § 5, #385)', () => {
-  it('offers no setup, issues no token and accepts none, while the same database would', async () => {
-    await http().get('/v1/admin/setup').set(onConsole()).expect(200, { required: false });
+describe('an operated instance has no first run (ADR-022 § 8, #385)', () => {
+  it('has no setup route and accepts no token, while the same database would', async () => {
+    const refused = await http().get('/v1/admin/setup').set(onConsole()).expect(404);
+    expect(refused.body.code).toBe('NOT_ON_OPERATED_INSTANCE');
     await http(withoutKey).get('/v1/admin/setup').set(onConsole()).expect(200, { required: true });
-    await expect(app.get(IssueSetupToken).execute()).resolves.toBeNull();
     // A token that is valid for this database opens nothing on the operated instance.
     const token = (await withoutKey.get(IssueSetupToken).execute())!.token;
-    await http()
+    const setup = await http()
       .post('/v1/admin/setup')
       .set(onConsole())
       .send({ ...CONSOLE_OWNER, token })
-      .expect(409);
+      .expect(404);
+    expect(setup.body.code).toBe('NOT_ON_OPERATED_INSTANCE');
     const admins = await database.query('select count(*)::int as n from admins');
     expect(admins.rows[0].n).toBe(0);
+  });
+
+  it('tells its console the platform that signs developers in, and the other none', async () => {
+    await http().get('/v1/admin/console').set(onConsole()).expect(200, {
+      platformUrl: PLATFORM_URL,
+    });
+    await http(withoutKey).get('/v1/admin/console').set(onConsole()).expect(200, {
+      platformUrl: null,
+    });
   });
 });
 
@@ -322,6 +372,185 @@ describe('operator API: its own audience (ADR-022 § 5, ADR-013)', () => {
   it("answers on any host, the console's included", async () => {
     await listApplications('nobody-known').set({ host: 'api.example.test' }).expect(200);
     await listApplications('nobody-known').set({ host: CONSOLE_HOST }).expect(200);
+  });
+});
+
+// What an instance-level route would have changed: admins, their memberships and sessions, and
+// the private addresses a worker may call.
+const instanceLevelState = async () =>
+  (
+    await rows(
+      `select (select count(*)::int from admins) as admins,
+              (select count(*)::int from admin_memberships) as memberships,
+              (select count(*)::int from admin_sessions) as sessions,
+              (select count(*)::int from webhook_settings where allow_private_addresses) as private`,
+    )
+  )[0];
+
+describe('an operated instance has nothing instance-level (ADR-022 § 8, #387)', () => {
+  let owner: { cookie: string; csrfToken: string };
+  let developer: { cookie: string; csrfToken: string };
+  let application: string;
+  let apiKey: string;
+
+  // The owner the self-hosted instance created above, signed in there: the session lives in the
+  // database both instances share. A developer signed in to their application through the
+  // operator, and a runtime API key.
+  beforeAll(async () => {
+    owner = sessionOf(
+      await http(withoutKey)
+        .post('/v1/admin/session')
+        .set(onConsole())
+        .send({ email: CONSOLE_OWNER.email, password: CONSOLE_OWNER.password })
+        .expect(201),
+    );
+    application = await created('level', 'level-developer');
+    const { token } = (await openSession('level-developer').expect(201)).body;
+    developer = sessionOf(
+      await http().post('/v1/admin/session/exchange').set(onConsole()).send({ token }).expect(201),
+    );
+    apiKey = (
+      await http()
+        .post('/v1/admin/api-keys')
+        .set({ host: CONSOLE_HOST, ...bearer(ADMIN_SECRET) })
+        .send({ name: 'Runtime of the level', scopes: ['auth.flows'] })
+        .expect(201)
+    ).body.secret;
+  });
+
+  const inApplication = () => ({ ...onConsole(developer), 'x-pilo-application': application });
+  it('answers every instance-level route as absent, whatever is presented', async () => {
+    const before = await instanceLevelState();
+    for (const route of INSTANCE_LEVEL_ROUTES) {
+      for (const headers of [
+        onConsole(),
+        // A developer, as the owner of their application.
+        inApplication(),
+        onConsole(developer),
+        // An admin with a password, whose session is valid on this database.
+        onConsole(owner),
+        { host: CONSOLE_HOST, ...bearer(ADMIN_SECRET) },
+        { host: CONSOLE_HOST, ...operator },
+        { host: CONSOLE_HOST, ...bearer(apiKey) },
+        // Off the console's host too: the route is not there to be hidden.
+        operator,
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await send(route, headers);
+        expect([route.method, route.path, response.status, response.body.code]).toEqual([
+          route.method,
+          route.path,
+          404,
+          'NOT_ON_OPERATED_INSTANCE',
+        ]);
+        expect(response.headers['set-cookie']).toBeUndefined();
+      }
+    }
+    // Nothing was created, changed, removed or signed in.
+    expect(await instanceLevelState()).toEqual(before);
+    expect(
+      await rows(
+        `select email from admins where email in ('late@example.test', 'added@example.test')`,
+      ),
+    ).toEqual([]);
+  });
+
+  it('serves the same routes on a self-hosted instance, on the same database', async () => {
+    const onDefault = onConsole(owner);
+    await http(withoutKey).get('/v1/admin/setup').set(onConsole()).expect(200, { required: false });
+    // Closed by its own rule there, not absent: an owner exists.
+    const setup = await send(INSTANCE_LEVEL_ROUTES[1]!, onConsole(), withoutKey).expect(409);
+    expect(setup.body.code).toBe('ADMIN_SETUP_CLOSED');
+    const added = await http(withoutKey)
+      .post('/v1/admin/admins')
+      .set(onDefault)
+      .send({ email: 'added@example.test', name: 'Added', role: 'admin', password: NEW_PASSWORD })
+      .expect(201);
+    const signedIn = sessionOf(
+      await http(withoutKey)
+        .post('/v1/admin/session')
+        .set(onConsole())
+        .send({ email: 'added@example.test', password: NEW_PASSWORD })
+        .expect(201),
+    );
+    await http(withoutKey)
+      .put('/v1/admin/session/password')
+      .set(onConsole(signedIn))
+      .send({ currentPassword: NEW_PASSWORD, newPassword: `${NEW_PASSWORD} again` })
+      .expect(204);
+    await http(withoutKey)
+      .patch(`/v1/admin/admins/${added.body.id}`)
+      .set(onDefault)
+      .send({ role: 'read-only' })
+      .expect(200);
+    await http(withoutKey).delete(`/v1/admin/admins/${added.body.id}`).set(onDefault).expect(204);
+    await http(withoutKey)
+      .put('/v1/admin/webhooks/settings')
+      .set(onDefault)
+      .send({ allowPrivateAddresses: true })
+      .expect(200);
+    await http(withoutKey)
+      .put('/v1/admin/webhooks/settings')
+      .set(onDefault)
+      .send({ allowPrivateAddresses: false })
+      .expect(200);
+  });
+
+  it('leaves a developer their application, within their role', async () => {
+    // Who is signed in, without a role: theirs is per application.
+    const session = await http().get('/v1/admin/session').set(onConsole(developer)).expect(200);
+    expect(session.body.admin).toEqual({
+      id: expect.stringMatching(/^adm_/),
+      email: 'level-developer@example.test',
+      name: 'level-developer',
+    });
+    const me = await http().get('/v1/admin/me').set(onConsole(developer)).expect(200);
+    expect(me.body).toEqual({
+      id: session.body.admin.id,
+      email: 'level-developer@example.test',
+      name: 'level-developer',
+      applications: [
+        { id: application, slug: 'level', name: 'App level', role: 'owner', default: false },
+      ],
+    });
+    // Who has access to the application, read only here: the operator's platform decides it.
+    await putPrincipal(application, 'level-reader', 'read-only').expect(200);
+    const team = await http().get('/v1/admin/admins').set(inApplication()).expect(200);
+    expect(
+      (team.body.items as { email: string; role: string }[])
+        .map(({ email, role }) => [email, role])
+        .toSorted(),
+    ).toEqual([
+      ['level-developer@example.test', 'owner'],
+      ['level-reader@example.test', 'read-only'],
+    ]);
+    // Their application's own settings stay theirs to read and write.
+    await http().get('/v1/admin/webhooks/settings').set(inApplication()).expect(200, {
+      allowPrivateAddresses: false,
+      updatedAt: null,
+    });
+    await http().get('/v1/admin/identity/settings').set(inApplication()).expect(200);
+    await http()
+      .post('/v1/admin/api-keys')
+      .set(inApplication())
+      .send({ name: 'Backend of the level', scopes: ['auth.flows'] })
+      .expect(201);
+    // A reader of the application reads it and changes nothing of it.
+    const { token } = (await openSession('level-reader').expect(201)).body;
+    const reader = sessionOf(
+      await http().post('/v1/admin/session/exchange').set(onConsole()).send({ token }).expect(201),
+    );
+    const asReader = { ...onConsole(reader), 'x-pilo-application': application };
+    await http().get('/v1/admin/admins').set(asReader).expect(200);
+    const refused = await http()
+      .post('/v1/admin/api-keys')
+      .set(asReader)
+      .send({ name: 'Not theirs', scopes: ['auth.flows'] })
+      .expect(403);
+    expect(refused.body.code).toBe('INSUFFICIENT_SCOPE');
+    // Signing out stays.
+    await http().delete('/v1/admin/session').set(onConsole(reader)).expect(204);
+    await http().get('/v1/admin/session').set(onConsole(reader)).expect(401);
   });
 });
 
@@ -490,8 +719,9 @@ describe('operator API: applications and the people who administer them', () => 
       { id: developer, external_id: 'user-7', password: false },
       { id: twin, external_id: 'user-8', password: false },
     ]);
-    // The instance's admin still signs in with that email and their own password.
-    await http()
+    // On a self-hosted instance sharing the database, the admin still signs in with that email
+    // and their own password.
+    await http(withoutKey)
       .post('/v1/admin/session')
       .set(onConsole())
       .send({ email: CONSOLE_OWNER.email, password: CONSOLE_OWNER.password })
@@ -648,7 +878,6 @@ describe('operator API: applications and the people who administer them', () => 
     });
 
     const me = await http().get('/v1/admin/me').set(onConsole(session)).expect(200);
-    expect(me.body.passwordSignIn).toBe(false);
     expect(me.body.applications).toEqual([
       { id: application.id, slug: 'flow', name: 'App flow', role: 'owner', default: false },
     ]);
@@ -678,8 +907,14 @@ describe('operator API: applications and the people who administer them', () => 
       .set({ authorization: '', ...onConsole(session) })
       .expect(401);
     expect((await exchange().expect(401)).body.code).toBe('ADMIN_CREDENTIALS_INVALID');
-    // Never with a password.
+    // Never with a password: not here, where no route takes one, nor on a self-hosted instance
+    // that would share the database.
     await http()
+      .post('/v1/admin/session')
+      .set(onConsole())
+      .send({ email: 'developer@example.test', password: 'any password at all' })
+      .expect(404);
+    await http(withoutKey)
       .post('/v1/admin/session')
       .set(onConsole())
       .send({ email: 'developer@example.test', password: 'any password at all' })

@@ -17,6 +17,7 @@ import {
   AdminRoute,
   ApiErrorResponses,
   ApiQueryParams,
+  InstanceLevel,
   ZodValidationPipe,
 } from '@pilo/http';
 import { ManageWebhookEndpoints } from '../../application/manage-webhook-endpoints.js';
@@ -270,7 +271,10 @@ export class WebhooksAdminController {
     return toWebhookSettingsResponse(await this.settings.get());
   }
 
+  // Whether the worker may call private addresses is decided by whoever runs the instance: on an
+  // operated one it would let an application's developer reach the operator's own network.
   @Put('settings')
+  @InstanceLevel()
   @ApiOperation({
     summary: "Replace the instance's webhook settings",
     description:

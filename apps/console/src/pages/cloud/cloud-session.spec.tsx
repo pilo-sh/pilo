@@ -134,17 +134,15 @@ describe('the console in cloud mode, signed in', () => {
     expect(again.path()).toBe('/second-app/');
   });
 
-  it("offers no new application to one of the instance's own admins", async () => {
-    const backends = createBackends({ instanceSession: 'owner@example.test' });
-    const view = await openConsole('/', backends);
-    await screen.findByRole('button', { name: 'Account menu of Olive Owner' });
-    expect(view.path()).toBe('/default/');
-    expect(screen.queryByRole('button', { name: /Switch application/ })).toBeNull();
-    view.close();
-
-    // At /new they have no account on the platform: back to the console.
-    const again = await openConsole('/new', backends);
-    await waitFor(() => expect(again.loaded).toEqual(['/']));
+  it('sends a developer whose platform session has ended back from /new to the console', async () => {
+    const backends = createBackends({
+      developers: [developer],
+      applications: [acme],
+      instanceSession: developer.email,
+    });
+    const view = await openConsole('/new', backends);
+    await waitFor(() => expect(view.loaded).toEqual(['/']));
+    expect(backends.callsTo('POST /applications')).toEqual([]);
   });
 
   it('signs out of the instance, then of the platform, and shows the sign-in', async () => {
@@ -185,22 +183,5 @@ describe('the console in cloud mode, signed in', () => {
     });
     await view.user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByText('Use your developer account.')).toBeTruthy();
-  });
-});
-
-describe('the console in cloud mode, for the operator', () => {
-  it('keeps the admin form at /sign-in/operator', async () => {
-    const backends = createBackends({ developers: [developer], applications: [acme] });
-    const view = await openConsole('/sign-in/operator', backends);
-    expect(await screen.findByText('Use your admin account on this instance.')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
-    await view.user.type(screen.getByLabelText('Email'), 'owner@example.test');
-    await view.user.type(screen.getByLabelText('Password'), 'operator pass');
-    await view.user.click(screen.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(view.path()).toBe('/default/'));
-    await screen.findByRole('button', { name: 'Account menu of Olive Owner' });
-    // The password went to the instance only.
-    expect(backends.callsTo('POST /sign-in')).toEqual([]);
-    expect(backends.callsTo('POST /v1/admin/session')).toHaveLength(1);
   });
 });

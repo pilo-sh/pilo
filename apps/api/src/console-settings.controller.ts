@@ -6,7 +6,7 @@ import { API_CONFIG } from './api.constants.js';
 import { CONSOLE_SETTINGS_RESPONSE_OPENAPI } from './api.schemas.js';
 import type { ConsoleSettingsResponse } from './api.types.js';
 
-// The instance's settings the console reads before anyone signs in: public, on the console's host,
+// What the console reads before anyone signs in, to know its mode: public, on the console's host,
 // and nothing secret.
 @ApiTags('Admin · Console session')
 @Controller('admin')
@@ -15,7 +15,7 @@ export class ConsoleSettingsController {
 
   @Get('console')
   @AdminPublicRoute()
-  @ApiOperation({ summary: "The console's settings: the platform of its cloud mode, if any" })
+  @ApiOperation({ summary: "The console's mode: the platform of its cloud mode, if any" })
   @ApiResponse({ status: 200, schema: CONSOLE_SETTINGS_RESPONSE_OPENAPI })
   settings(): ConsoleSettingsResponse {
     return { platformUrl: this.config.consolePlatformUrl ?? null };

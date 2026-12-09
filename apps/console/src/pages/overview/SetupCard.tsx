@@ -9,7 +9,7 @@ import { useI18n } from '@/i18n/i18n';
 import { SETUP_PLACE_ROUTES } from './overview.constants';
 import type { OverviewSources, SetupItem } from './overview.types';
 
-// A running instance's setup, as a checklist: what is done, what is left (in bold), and the page
+// A running application's setup, as a checklist: what is done, what is left (in bold), and the page
 // that sets it; the payment provider shows with its logo once the API names it. Each row opens
 // its page.
 export function SetupCard({ items, sources }: { items: SetupItem[]; sources: OverviewSources }) {

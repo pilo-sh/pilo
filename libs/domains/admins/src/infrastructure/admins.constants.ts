@@ -38,6 +38,3 @@ export const CSRF_TOKEN_LABEL = 'platform.console.csrf';
 // Nest injection token of the port that gives a new application its built-in roles, provided by
 // an apps/api bridge to the domain that owns them.
 export const APPLICATION_ROLE_SEEDER = Symbol('APPLICATION_ROLE_SEEDER');
-
-// Provided by the API from its configuration; absent, the instance has a first run.
-export const ADMIN_FIRST_RUN = Symbol('ADMIN_FIRST_RUN');

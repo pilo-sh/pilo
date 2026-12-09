@@ -14,6 +14,7 @@ import {
   ADMIN_AREAS,
   AdminRoute,
   ApiErrorResponses,
+  InstanceLevel,
   type AuditTrail,
   AuditTrailOf,
   ZodValidationPipe,
@@ -39,8 +40,10 @@ import type {
   CreateAdminBody,
 } from './admins.types.js';
 
-// The instance's admins (ADR-015 § 4): listed by every admin, managed by owners only
-// (`admin.admins.manage`). At least one owner always remains.
+// The admins of an application (ADR-015 § 4): listed by every admin, managed by owners only
+// (`admin.admins.manage`). At least one owner always remains. Managing them here is
+// instance-level: on an operated instance the operator's platform decides who administers an
+// application, through the operator API, and the list alone remains (ADR-022 § 8).
 @AdminRoute(ADMIN_AREAS.admins)
 @Controller('admin/admins')
 export class AdminsAdminController {
@@ -52,7 +55,7 @@ export class AdminsAdminController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: "List the instance's admins" })
+  @ApiOperation({ summary: "List the application's admins, with their role in it" })
   @ApiResponse({ status: 200, schema: ADMIN_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(401)
   async list(): Promise<AdminListResponse> {
@@ -61,6 +64,7 @@ export class AdminsAdminController {
 
   @Post()
   @HttpCode(201)
+  @InstanceLevel()
   @ApiOperation({
     summary: 'Add an admin',
     description: 'With an initial password, given to them out of band.',
@@ -84,6 +88,7 @@ export class AdminsAdminController {
   }
 
   @Patch(':id')
+  @InstanceLevel()
   @ApiOperation({
     summary: "Change an admin's role",
     description: 'Applies to their open sessions at once. The last owner keeps the role.',
@@ -108,6 +113,7 @@ export class AdminsAdminController {
 
   @Delete(':id')
   @HttpCode(204)
+  @InstanceLevel()
   @ApiOperation({
     summary: 'Remove an admin',
     description: 'Their sessions end with them. The last owner is never removed.',

@@ -2,20 +2,20 @@
 // (routePath). The paths are the Nuxt console's, so links and bookmarks keep working.
 export const ROUTES = {
   overview: '/',
+  // The admins' email and password in self-hosted mode, the platform's developers' in cloud mode
+  // (ADR-022 § 3).
   signIn: '/sign-in',
-  // The password sign-in of the instance's own admins, in every mode: in cloud mode /sign-in is
-  // the platform's developers' (ADR-022 § 3). Under /sign-in, a slug no application can take.
-  signInOperator: '/sign-in/operator',
-  // Cloud mode only (CONSOLE_PLATFORM_URL): a developer's sign-up, its email code, and creating an
-  // application. Their first segments are slugs no application can take (#362).
+  // Cloud mode only: a developer's sign-up, its email code, and creating an application. Their
+  // first segments are slugs no application can take (#362).
   signUp: '/sign-up',
   signUpVerify: '/sign-up/verify',
   newApplication: '/new',
+  // Self-hosted mode only (INSTANCE_LEVEL_ROUTES): the first run, managing admins, one's password.
   setup: '/setup',
-  admins: '/admins',
   adminNew: '/admins/new',
   admin: '/admins/:id',
   accountPassword: '/account/password',
+  admins: '/admins',
   apiKeys: '/api-keys',
   apiKeyNew: '/api-keys/new',
   webhooks: '/webhooks',

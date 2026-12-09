@@ -6,40 +6,12 @@ import {
   LOCALE_STORAGE_KEY,
   PLURAL_SEPARATOR,
 } from './i18n.constants';
+import { useConsoleMode } from '@/mode/mode';
 import type { ConsoleLocale, I18nContextValue, MessageParams, Translate } from './i18n.types';
-import en from './locales/en.json';
-import fr from './locales/fr.json';
+import { messagesOf } from './messages';
 
-// The console's words, in English and French. Messages keep the Nuxt console's syntax: `{name}`
-// interpolates, "one | many" (or "zero | one | many") picks a form by count. Each section adds
-// its own words beside its pages (pages/<section>/<section>.messages.<locale>.json), merged over
-// the shared files.
-const SECTION_MESSAGES = import.meta.glob<Record<string, unknown>>('../pages/*/*.messages.*.json', {
-  eager: true,
-  import: 'default',
-});
-
-function merge(base: unknown, extra: unknown): unknown {
-  if (!isObject(base) || !isObject(extra)) return extra;
-  const merged: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(extra)) merged[key] = merge(base[key], value);
-  return merged;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function withSections(locale: ConsoleLocale, base: unknown): unknown {
-  return Object.entries(SECTION_MESSAGES)
-    .filter(([path]) => path.endsWith(`.messages.${locale}.json`))
-    .reduce((messages, [, extra]) => merge(messages, extra), base);
-}
-
-const MESSAGES: Readonly<Record<ConsoleLocale, unknown>> = {
-  en: withSections('en', en),
-  fr: withSections('fr', fr),
-};
+// The console's words (messages.ts). Messages keep the Nuxt console's syntax: `{name}`
+// interpolates, "one | many" (or "zero | one | many") picks a form by count.
 
 function lookup(messages: unknown, key: string): string | undefined {
   let node: unknown = messages;
@@ -89,6 +61,8 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<ConsoleLocale>(initialLocale);
+  // The words follow the console's mode: an application's in cloud mode.
+  const mode = useConsoleMode().kind;
 
   const setLocale = useCallback((next: ConsoleLocale) => {
     try {
@@ -101,9 +75,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<I18nContextValue>(() => {
-    const messages = MESSAGES[locale];
+    // Assembled once per mode and language.
+    const messages = messagesOf(mode, locale);
+    const fallback = locale === DEFAULT_LOCALE ? messages : messagesOf(mode, DEFAULT_LOCALE);
     const t = ((key: string, countOrParams?: number | MessageParams, maybe?: MessageParams) => {
-      const message = lookup(messages, key) ?? lookup(MESSAGES[DEFAULT_LOCALE], key) ?? key;
+      const message = lookup(messages, key) ?? lookup(fallback, key) ?? key;
       if (typeof countOrParams === 'number') {
         return interpolate(pluralForm(message, countOrParams), {
           count: countOrParams,
@@ -115,7 +91,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }) as Translate;
     const te = (key: string) => lookup(messages, key) !== undefined;
     return { locale, setLocale, t, te };
-  }, [locale, setLocale]);
+  }, [locale, setLocale, mode]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
