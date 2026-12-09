@@ -104,7 +104,7 @@ Above organizations, every application-owned row carries its application (`appli
 - A runtime request acts for its API key's application; the console's routes for the default application until admins name one (#326); a job for the application it was enqueued for; a worker's periodic sweep for each application in turn (`forEachApplication`).
 - Keys an application names (catalog keys, codes, collections, roles…) are unique within it, and references between its rows stay within it (composite foreign keys).
 
-Applications are created, and their cloud admins managed, only through the functions of the `cloud` schema, which no one may run unless the operator's infrastructure grants them (docs/DEPLOY.md → Cloud functions); every call is audited.
+Applications other than the default one are created, and the people who administer them managed, only through the operator API (`/v1/operator/…`, ADR-022 § 5), which does not exist unless the instance is configured with an operator key (docs/DEPLOY.md → Operator API); every call is audited. The operator acts on the application each route names: its statements run in one transaction for that application (`app.application_id`), under the same policies as every other request, never around them.
 
 Superusers and roles with `BYPASSRLS` ignore every policy: the API's database user must have neither (docs/DEPLOY.md → Database). Integration tests check the policies with such a restricted role.
 
@@ -137,7 +137,7 @@ Never log:
 
 ## Instance credentials
 
-Each instance has two kinds of credentials (ADR-013, ADR-015):
+Each instance has two kinds of credentials (ADR-013, ADR-015), and a third only where an operator serves several applications from it (ADR-022):
 
 - **console sessions** of the instance's **admins** protect the admin API (ADR-015 § 4, `libs/domains/admins`):
   - admins are local accounts, separate from the application's users: email, password, role. Passwords are stored as a scrypt hash only (`N = 2^15`, `r = 8`, `p = 1`, the parameters kept with each hash), from 12 to 256 characters;
@@ -149,7 +149,13 @@ Each instance has two kinds of credentials (ADR-013, ADR-015):
   - **CSRF:** every request with the cookie whose method is not `GET`, `HEAD` or `OPTIONS` sends the session's CSRF token in `x-csrf-token`: an HMAC of the session token, returned at sign-in and by `GET /v1/admin/session`, compared in constant time;
   - with `CONSOLE_HOST` set, the console, its session routes and the admin API answer only on that host (`404` elsewhere);
 - **admin access tokens** (transitional, until their removal: ADR-015 § 5) still open the admin API. Pilo is an OAuth resource server: it verifies short-lived JWT access tokens (RFC 9068) locally, against the trust policy shipped with the release (`apps/api/admin-trust-policy.json`: issuer, key source, algorithms, audience prefix, accepted principals). Neither the environment nor a token can change it: `jku`, `x5u` or `x5c` headers are never followed, only the policy's key source is fetched, and its keys are kept while the issuer is unreachable, at most 1 hour after the last successful refresh, then every admin token is refused (fail closed, never open). A delegated token's acting service is the client that obtained it (`act.sub = client_id`, no actor chain). A token must target this instance and only it (a single `aud`, built from `INSTANCE_ID`; a list is refused), last at most 10 minutes and hold the route's scope. The instance identifier is recorded by the first migration job and immutable afterwards: the migration job (before applying anything), the API and the worker refuse to start when the configured `INSTANCE_ID` differs;
-- **API keys**, created through the admin API, protect the runtime API.
+- **API keys**, created through the admin API, protect the runtime API;
+- the **operator key** (`OPERATOR_API_KEY`, optional) protects the operator API (`/v1/operator/…`, ADR-022 § 5), its own audience:
+  - a secret of the environment of at least 32 characters, never stored by the instance, compared in constant time (SHA-256 digests of both sides) and refused if it equals `ADMIN_SECRET`;
+  - **without it the operator routes do not exist** (`404`, like an unknown path): a self-hosted instance exposes no operator surface;
+  - it opens the operator API only: an admin route or a runtime route answers it `401`, and neither a console session, an admin token, the admin secret nor a runtime API key opens the operator API (`401`). It is sent as a bearer credential by the operator's backend, never by a browser: no cookie is read on these routes;
+  - it holds no scope and names no application or person: whoever holds it creates applications, gives anyone a role in any of them and opens a console sign-in for the people it manages. It is as sensitive as an owner's session on every application of the instance; rotating it is a configuration change and a restart;
+  - the one-time sign-in token it obtains for a person (`POST /v1/operator/principals/{externalId}/sessions`) is 256 random bits, returned once with `Cache-Control: no-store`, stored as its SHA-256 digest only, valid one minute and spent by the console's exchange. Only people the operator manages (`external_id`) get one: never an admin of the instance itself, whatever their id or email.
 
 Transitional: the **admin secret** (`ADMIN_SECRET`), when configured, is still accepted with every admin scope until its removal (ADR-015 § 5).
 
@@ -176,6 +182,7 @@ Security audit log (ADR-013 § 10): `security_audit_events`, append only (a trig
 - The console's sessions: the first run (`admin.setup_completed`, refused attempts included), sign-ins (`admin.signed_in`, `admin.sign_in_failed` with the email tried), sign-outs (`admin.signed_out`) and password changes (`admin.password_changed`); the admins: `admin.created`, `admin.role_changed`, `admin.removed`, with the admin concerned and the role.
 - An authenticated admin credential refused for lacking the route's scope is recorded too (`admin.access_denied`, with the missing scope), before the route runs.
 - Creating a key records the delegation (requested, delegable and granted scopes, expiry); revoking it, the key.
+- Every operation of the operator API that passed authentication is recorded, success or failure, with the credential `operator` (the key names nobody: no subject): `operator.application_created`, `operator.principal_role_set`, `operator.principal_removed`, `operator.session_opened`, and `operator.operation` for a listing, with the application, the person's external id and admin id, and the role. Never the one-time token.
 - Authentication failures are counted wherever they are refused (the guard, or the identity domain: wrong password or code, invalid session or reset token), apart for the calling service (per caller address) and the person (per visitor address); more than 20 within 10 minutes are recorded once per window.
 - No token, secret, credential value or request body is ever stored.
 - **Best-effort, not transactional**, and bounded everywhere so that a failing audit never weighs on the rest of Pilo: at most 8 writes admitted at once (beyond, dropped); the audit's own pool of one connection, whose wait is bounded (3 s); a write that gets a connection after its caller gave up writes nothing; lock and statement timeouts in the database; at most 16 authentication failures being counted at once. An event lost in such a failure is logged, and the answer never waits on a blocked audit nor changes because of it. A mutation is therefore not guaranteed to have its trace.

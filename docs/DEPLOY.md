@@ -212,6 +212,7 @@ JOBS_POOL_MAX
 INSTANCE_ID
 AUTH_SECRET
 ENCRYPTION_KEY
+OPERATOR_API_KEY
 CONSOLE_HOST
 CONSOLE_SIGN_IN_URL
 SETUP_TOKEN
@@ -222,6 +223,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 
 - `INSTANCE_ID`: the instance's identifier, chosen by the operator, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional: without it, the instance accepts no admin token.
 - `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
+- `OPERATOR_API_KEY` (optional, secret, at least 32 characters, different from `ADMIN_SECRET`): the key of the operator API, for an operator serving several applications from the instance (→ Operator API). Unset, as on a self-hosted instance, that API does not exist.
 - `PORT`: the API's port (default `3000`). Optional for the worker: set, the worker serves `/health/live` and `/health/ready` on it, and nothing else (→ Health).
 - `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves. Set, the console lives at the root of that host (`https://admin.example.com/customers`) for every page request outside the API's own paths (`/v1`, `/health`, `/openapi.json`, `/docs`); a page asked under `/console/…` is redirected there, while the console's files stay under `/console/` (#323).
 - `CONSOLE_SIGN_IN_URL` (optional, HTTPS): where the console sends a visitor without a session, or whose session ended, instead of its own sign-in page: the cloud operator's sign-in (#327). The console reads it from `GET /v1/admin/console`. Unset (self-hosted), the console's sign-in page is unchanged.
@@ -245,36 +247,31 @@ Standard PostgreSQL, no provider-specific extension.
 - The API and the worker connect with a user that is neither superuser nor `BYPASSRLS`, otherwise row level security does not apply (`docs/SECURITY.md` → Multi-tenancy). It may own the tables: row level security is forced on tenant-owned tables. The migration job may use a more privileged user.
 - Connection budget: `api replicas × (DATABASE_POOL_MAX + 1) + worker replicas × (DATABASE_POOL_MAX + JOBS_POOL_MAX) + migration` stays under the server's limit. The `+ 1` is the API's own audit connection (ADR-013 § 10), kept apart so that a saturated business pool never holds the security audit.
 
-### Cloud functions
+### Operator API
 
-An operator serving several applications from one instance (Pilo's cloud) manages them through SQL functions in the `cloud` schema, never through the tables or an HTTP route (#325). They are inert on a self-hosted instance: **nobody may run them**, not even the database user that owns them.
+An operator serving several applications from one instance (Pilo's cloud, ADR-022) manages them through the operator API, `/v1/operator/…`: an HTTP API of the instance, called by the operator's own backend. It replaces the SQL functions of the `cloud` schema (#325), which migration `0076_drop_cloud_schema` drops: the operator holds no database credential of the instance, and the database role it used is deleted at the host.
 
-To use them, the operator's infrastructure creates its own role and grants it these functions alone. The image never does:
+- **Credential:** `Authorization: Bearer <OPERATOR_API_KEY>`, compared in constant time. The key is a secret of the environment (→ Environment contract), held by the operator's backend only.
+- **Without `OPERATOR_API_KEY` the routes do not exist:** they answer `404 NOT_FOUND` like an unknown path, whatever is presented. A self-hosted instance exposes no operator surface.
+- **Its own audience** (ADR-013): a console session, an admin token, the admin secret or a runtime API key never opens it (`401 UNAUTHENTICATED`), and the operator key opens nothing of the admin or runtime APIs. It answers on every host the API serves, not on `CONSOLE_HOST` only.
 
-```sql
-GRANT USAGE ON SCHEMA cloud TO <operator role>;
-GRANT EXECUTE ON FUNCTION
-  cloud.create_application(text, text),
-  cloud.create_admin(text, text, text, text, text),
-  cloud.set_admin_role(text, text, text),
-  cloud.remove_admin(text, text),
-  cloud.open_session(text),
-  cloud.list_applications(text)
-TO <operator role>;
-```
+| Route | Body | Success | Errors |
+|---|---|---|---|
+| `POST /v1/operator/applications` | `{slug, name, owner: {externalId, email, name}}` | `201 {id, slug, name}`: the application, its own copy of the built-in roles and its owner, created together or not at all. The slug names it in the console's address, so the console's own words (`settings`, `sign-in`, `products`…) are refused | `409 APPLICATION_SLUG_TAKEN`, `422 APPLICATION_SLUG_RESERVED`, `400 INVALID_REQUEST` |
+| `GET /v1/operator/principals/{externalId}/applications` | – | `200 {items: [{id, slug, name, role, createdAt}]}`, by name: the applications the person administers, with their role in each; empty for an unknown person | `400 INVALID_REQUEST` |
+| `PUT /v1/operator/applications/{applicationId}/principals/{externalId}` | `{email, name, role}` | `200 {adminId, role}`: makes the person the operator knows as `externalId` an admin of the application, or changes their role there (`owner`, `admin`, `read-only`). Creates them the first time, without a password, and refreshes their email and name otherwise. Idempotent | `404 APPLICATION_NOT_FOUND`, `409 APPLICATION_LAST_OWNER`, `400 INVALID_REQUEST` |
+| `DELETE /v1/operator/applications/{applicationId}/principals/{externalId}` | – | `204`: takes them out of the application; a person left without any application is removed, with their sessions | `404 APPLICATION_NOT_FOUND`, `404 PRINCIPAL_NOT_FOUND` (unknown, or no admin there), `409 APPLICATION_LAST_OWNER`, `400 INVALID_REQUEST` |
+| `POST /v1/operator/principals/{externalId}/sessions` | – | `201 {token, expiresAt}`: a one-time sign-in token for the person, valid one minute and stored as its digest only. The operator, which authenticated the person itself, hands it to the console, which exchanges it for the person's session (`POST /v1/admin/session/exchange`). Never log it | `404 PRINCIPAL_NOT_FOUND` (unknown, or administers no application), `400 INVALID_REQUEST` |
 
-That role reaches no table: the functions run as their owner (`SECURITY DEFINER`, fixed `search_path`), check their inputs, act within the application they name, and record each success in the security audit log (`event = 'cloud.operation'`, `credential = 'cloud'`, the calling role as `actor`).
+Every route also answers `401 UNAUTHENTICATED` without the key, and `404 NOT_FOUND` on an instance that has none. Errors use the API's envelope (`docs/API.md` → Errors).
 
-| Function | Does | Raises |
-|---|---|---|
-| `create_application(slug, name)` → id | an application, with its own copy of the built-in roles. The slug names it in the console's address, so the console's own words (`settings`, `sign-in`, `products`…) are refused | `23505` slug taken, `22023` invalid or reserved slug |
-| `create_admin(application_id, external_id, email, name, role)` → admin id | makes the person the operator knows as `external_id` an admin of the application, without a password; creates them the first time, refreshes their email and name otherwise. Their email is a display copy: it may be an admin's or another person's, and links them to nobody (ADR-022 § 4) | `P0002` unknown application, `23505` already an admin there, `22023` |
-| `set_admin_role(application_id, external_id, role)` | their role there (`owner`, `admin`, `read-only`) | `P0002` not an admin there, `23514` the application's last owner |
-| `remove_admin(application_id, external_id)` | takes them out of the application; a person left without any application is removed, with their sessions | `P0002`, `23514` |
-| `open_session(external_id)` → token | a one-time sign-in token for the person, valid one minute and stored as its digest only. The operator hands it to the console, which exchanges it for the person's session (`POST /v1/admin/session/exchange`); never log it | `P0002` the person administers no application |
-| `list_applications(external_id)` → rows `(id, slug, name, role, created_at)` | the applications the person administers, with their role in each; none for an unknown person. Read only, not audited | `22023` invalid external id |
+Rules:
 
-Admins created this way never sign in with a password. They do not count as the instance's admins at first run: the setup token is still issued until an admin with a password exists. The functions' signatures and behaviour follow the migrations' backward-compatibility rule.
+- `slug`: 1 to 63 lower-case letters, digits and inner hyphens; `name`: 1 to 100 characters;
+- `externalId`: the operator's id for the person, 1 to 255 characters among letters, digits and `. _ : @ | -`. It alone identifies them: their email and name are a display copy, which may be an admin's or another person's and links them to nobody (ADR-022 § 4);
+- an application always keeps an owner: its last one is neither demoted nor removed, whoever asks and whatever the concurrency (the console's own admin management takes the same lock);
+- people created this way never sign in with a password. They do not count as the instance's admins at first run: the setup token is still issued until an admin with a password exists;
+- every operation that passed authentication is recorded in the security audit log, success or failure, with `credential = 'operator'` (`docs/SECURITY.md` → Security audit log).
 
 ## Health
 

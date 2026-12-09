@@ -13,8 +13,10 @@ Each instance has its own hostname, chosen by whoever runs the instance (for exa
 ## Audiences
 
 ```text
-/v1/admin/*   admin API: instance configuration (API keys, catalogs, settings)
-/v1/*         runtime API: the customer's application
+/v1/admin/*      admin API: instance configuration (API keys, catalogs, settings)
+/v1/operator/*   operator API: applications and their admins, for an operator serving several
+                 applications from the instance; absent without an operator key (ADR-022)
+/v1/*            runtime API: the customer's application
 /health/*     public health checks (unversioned)
 ```
 
@@ -167,7 +169,8 @@ All credentials use `Authorization: Bearer <credential>`:
 - admin routes (`/v1/admin/*`) require an **admin access token** (ADR-013): a JWT (RFC 9068, `typ: at+jwt`) issued by the issuer of the release's trust policy, for this instance only (`aud` is a single value, exactly `<audience prefix><INSTANCE_ID>`; a list is refused), valid at most 10 minutes, holding the scope the route requires. Each route lists its scope in the OpenAPI contract: reading routes require the area's read scope (`admin.billing.read`), the others its write scope (`admin.billing.configure`). A missing or invalid token answers `401 UNAUTHENTICATED` without saying which check failed; a valid token without the scope answers `403 INSUFFICIENT_SCOPE`. Transitional: until the delegation issuer exists, the instance admin secret (`ADMIN_SECRET`, when configured) is still accepted with every admin scope;
 - runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys` with the **scopes** it holds and an optional `expiresAt`. Each runtime route lists its scope in the OpenAPI contract; a key without it answers `403 INSUFFICIENT_SCOPE`. The key is returned once; only its hash is stored. Revoked and expired keys answer `401`. A key holds only the scopes it lists: never "every scope", and never a scope added to the catalog after it was created;
 - reporting usage (`POST /v1/usage-events`) also requires the key to be linked to a usage source: the source comes from the key (`docs/USAGE.md` → Sources d'usage);
-- an API key never grants admin access, and neither an admin token nor the admin secret grants runtime access;
+- operator routes (`/v1/operator/*`, ADR-022 § 5) require the instance's operator key (`OPERATOR_API_KEY`). On an instance without one they do not exist: `404 NOT_FOUND`, like an unknown path. A missing or wrong key answers `401 UNAUTHENTICATED`. They require no scope and are listed in `docs/DEPLOY.md` → Operator API;
+- an API key never grants admin access, and neither an admin token nor the admin secret grants runtime access; the operator key grants neither, and none of the other credentials opens the operator API;
 - only `/health/*` is public.
 
 Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Pilo's logs.
