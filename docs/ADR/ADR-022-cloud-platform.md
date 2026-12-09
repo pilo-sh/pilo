@@ -62,7 +62,7 @@ The console stays one application, in the image. A setting read at run time (`CO
 
 The first version let the platform reach the instance's database, as a role limited to the `cloud.*` functions (#325). That made the platform a database client of the core: a role and its privileges to manage at the host, a network path to the database, and SQL error codes as the only contract. Nothing is hosted yet, so it is replaced now, not kept beside its successor.
 
-- **`/v1/operator/…`, an HTTP API of the instance**: create an application, list those of a principal, give a principal a role in one, change or remove it, open a one-time console session for a principal. It does what the functions did, with the same rules (an application keeps an owner; the console's own words are refused as slugs) and the same audit entries.
+- **`/v1/operator/…`, an HTTP API of the instance**: create an application, delete one with everything it owns (#384), list those of a principal, give a principal a role in one, change or remove it, open a one-time console session for a principal. It does what the functions did, with the same rules (an application keeps an owner; the console's own words are refused as slugs) and the same audit entries.
 - **One credential, from the environment**: `OPERATOR_API_KEY`, compared in constant time. Without it the routes do not exist: a self-hosted instance exposes no operator surface.
 - **Its own audience.** An operator key opens nothing of the admin or runtime APIs, and no admin session or runtime key opens the operator API (ADR-013).
 - **Withdrawn in the same release:** the `cloud` schema and its functions, and the operator's database role. The platform holds no database credential of the instance.

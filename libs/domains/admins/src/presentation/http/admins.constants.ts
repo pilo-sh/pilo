@@ -44,6 +44,8 @@ export const ADMIN_ERROR_CODES = {
   applicationSlugTaken: 'APPLICATION_SLUG_TAKEN',
   applicationSlugReserved: 'APPLICATION_SLUG_RESERVED',
   applicationLastOwner: 'APPLICATION_LAST_OWNER',
+  applicationDefault: 'APPLICATION_IS_DEFAULT',
+  applicationDeletionBlocked: 'APPLICATION_DELETION_BLOCKED',
   principalNotFound: 'PRINCIPAL_NOT_FOUND',
   invalidRequest: 'INVALID_REQUEST',
 } as const;
@@ -68,6 +70,7 @@ export const ADMIN_EMAIL_EXAMPLE = 'owner@example.com';
 // applications is recorded as the generic operator operation.
 export const OPERATOR_AUDIT_EVENTS = {
   applicationCreated: 'operator.application_created',
+  applicationDeleted: 'operator.application_deleted',
   principalRoleSet: 'operator.principal_role_set',
   principalRemoved: 'operator.principal_removed',
   sessionOpened: 'operator.session_opened',

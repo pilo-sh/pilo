@@ -1,7 +1,8 @@
-import { HttpError } from '@pilo/http';
+import { type AuditTrailDetails, HttpError } from '@pilo/http';
 import type {
   AdminApplication,
   AuthenticatedAdmin,
+  DeletedApplication,
   OpenedAdminSession,
   PrincipalApplication,
 } from '../../application/admins.types.js';
@@ -15,6 +16,8 @@ import {
   AdminPasswordInvalidError,
   AdminSetupClosedError,
   AdminSetupTokenInvalidError,
+  ApplicationDefaultError,
+  ApplicationDeletionBlockedError,
   ApplicationLastOwnerError,
   ApplicationNotFoundError,
   ApplicationSlugReservedError,
@@ -98,6 +101,19 @@ export function toPrincipalApplicationsResponse(
   };
 }
 
+// What the security audit log keeps of a deleted application: its slug and how much was removed,
+// never a row's content.
+export function toApplicationDeletionAudit(deleted: DeletedApplication): AuditTrailDetails {
+  const tables = Object.entries(deleted.rows).toSorted(([a], [b]) => a.localeCompare(b));
+  return {
+    slug: deleted.slug,
+    rowsRemoved: tables.reduce((total, [, rows]) => total + rows, 0),
+    rowsByTable: tables.map(([table, rows]) => `${table}: ${rows}`),
+    jobsRemoved: deleted.jobs,
+    principalsRemoved: deleted.principals,
+  };
+}
+
 export function toAdminsHttpError(error: unknown): unknown {
   if (error instanceof ApplicationNotFoundError) {
     return new HttpError(404, ADMIN_ERROR_CODES.applicationNotFound, error.message);
@@ -110,6 +126,12 @@ export function toAdminsHttpError(error: unknown): unknown {
   }
   if (error instanceof ApplicationLastOwnerError) {
     return new HttpError(409, ADMIN_ERROR_CODES.applicationLastOwner, error.message);
+  }
+  if (error instanceof ApplicationDefaultError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.applicationDefault, error.message);
+  }
+  if (error instanceof ApplicationDeletionBlockedError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.applicationDeletionBlocked, error.message);
   }
   if (error instanceof ApplicationSlugReservedError) {
     return new HttpError(422, ADMIN_ERROR_CODES.applicationSlugReserved, error.message);

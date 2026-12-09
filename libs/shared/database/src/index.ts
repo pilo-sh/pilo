@@ -9,8 +9,14 @@ export {
   MIGRATIONS_FOLDER,
   TENANT_SETTINGS,
 } from './database.constants.js';
+export { planApplicationPurge, purgeApplicationRows } from './application-purge.js';
 export { DatabaseModule } from './database.module.js';
-export { InstanceIdentityMismatchError, InstanceModeMismatchError } from './database.errors.js';
+export {
+  ApplicationPurgeBlockedError,
+  ApplicationPurgeUnsupportedError,
+  InstanceIdentityMismatchError,
+  InstanceModeMismatchError,
+} from './database.errors.js';
 export {
   createDatabaseConnection,
   foreignKeyViolationConstraint,
@@ -20,11 +26,14 @@ export {
   withTenantContext,
 } from './database.js';
 export type {
+  ApplicationCatalog,
   ApplicationFailure,
+  ApplicationPurgePlan,
   Database,
   DatabaseConnection,
   DatabaseExecutor,
   DatabaseTransaction,
+  PurgedApplicationRows,
   TenantContext,
 } from './database.types.js';
 export { runMigrations } from './migrations.js';

@@ -19,6 +19,7 @@ import {
   ZodValidationPipe,
 } from '@pilo/http';
 import { CreateApplication } from '../../application/create-application.js';
+import { DeleteApplication } from '../../application/delete-application.js';
 import { ListPrincipalApplications } from '../../application/list-principal-applications.js';
 import { OpenPrincipalSession } from '../../application/open-principal-session.js';
 import { RemovePrincipal } from '../../application/remove-principal.js';
@@ -29,8 +30,14 @@ import {
   NO_STORE,
   OPERATOR_AUDIT_EVENTS,
 } from './admins.constants.js';
-import { toAdminsHttpError, toPrincipalApplicationsResponse } from './admins.mapper.js';
+import { ApplicationDeletionBlockedError } from '../../domain/errors.js';
 import {
+  toAdminsHttpError,
+  toApplicationDeletionAudit,
+  toPrincipalApplicationsResponse,
+} from './admins.mapper.js';
+import {
+  applicationIdSchema,
   CREATE_APPLICATION_OPENAPI,
   createApplicationSchema,
   CREATED_APPLICATION_RESPONSE_OPENAPI,
@@ -60,6 +67,7 @@ import type {
 export class OperatorController {
   constructor(
     @Inject(CreateApplication) private readonly createApplication: CreateApplication,
+    @Inject(DeleteApplication) private readonly deleteApplication: DeleteApplication,
     @Inject(ListPrincipalApplications)
     private readonly listApplications: ListPrincipalApplications,
     @Inject(SetPrincipalRole) private readonly setRole: SetPrincipalRole,
@@ -88,6 +96,34 @@ export class OperatorController {
       audit.details({ applicationId: id, adminId: ownerId });
       return { id, slug, name };
     } catch (error) {
+      throw toAdminsHttpError(error);
+    }
+  }
+
+  @Delete('applications/:applicationId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete an application and everything it owns',
+    description:
+      "The application, every row it owns in every domain (organizations, accounts, catalog, billing, usage, API keys, settings, webhook endpoints and their events…), its admins' memberships and its queued jobs are removed together or not at all, and cannot be restored. A person left without any application is removed, with their sessions. No webhook event is sent: the endpoints go with the application. The instance's default application is never deleted.",
+  })
+  @ApiParam({ name: 'applicationId', example: APPLICATION_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Deleted, with everything it owned.' })
+  @ApiErrorResponses(400, 401, 404, 409)
+  async delete(
+    @Param('applicationId', new ZodValidationPipe(applicationIdSchema)) applicationId: string,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<void> {
+    audit.event(OPERATOR_AUDIT_EVENTS.applicationDeleted);
+    audit.details({ applicationId });
+    try {
+      audit.details(
+        toApplicationDeletionAudit(await this.deleteApplication.execute(applicationId)),
+      );
+    } catch (error) {
+      if (error instanceof ApplicationDeletionBlockedError) {
+        audit.details({ blockedTable: error.table, blockedBy: error.constraint });
+      }
       throw toAdminsHttpError(error);
     }
   }

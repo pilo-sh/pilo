@@ -38,3 +38,7 @@ export const CSRF_TOKEN_LABEL = 'platform.console.csrf';
 // Nest injection token of the port that gives a new application its built-in roles, provided by
 // an apps/api bridge to the domain that owns them.
 export const APPLICATION_ROLE_SEEDER = Symbol('APPLICATION_ROLE_SEEDER');
+
+// Nest injection token of the port that removes everything an application owns, provided by an
+// apps/api bridge to the database's own purge and to the job queue.
+export const APPLICATION_DATA_PURGER = Symbol('APPLICATION_DATA_PURGER');

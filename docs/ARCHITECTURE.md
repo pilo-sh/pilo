@@ -366,6 +366,8 @@ select set_config('app.organization_id', 'org_xxx', true), set_config('app.accou
 
 Row level security is forced on tenant-owned tables; see docs/SECURITY.md → Multi-tenancy.
 
+Above organizations, every application-owned table carries `application_id`. Removing everything an application owns is therefore no domain's work: `purgeApplicationRows` (`libs/shared/database`) finds those tables in PostgreSQL's catalog and empties them under row level security, without knowing any domain, and `removeApplicationJobs` (`libs/shared/jobs`) removes its queued jobs. The `admins` domain, which owns applications' admins, deletes an application through a port (`ApplicationDataPurger`) that an `apps/api` bridge connects to both, so no domain writes another's tables (#384).
+
 ## Admin
 
 Pilo's admin user interface is the console, shipped in the same image (ADR-015): it administers its own instance and calls the admin API.

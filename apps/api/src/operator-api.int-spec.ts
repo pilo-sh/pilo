@@ -61,6 +61,7 @@ const ROUTES: {
     path: `/v1/operator/applications/${DEFAULT_APPLICATION_ID}/principals/never`,
   },
   { method: 'post', path: '/v1/operator/principals/never/sessions' },
+  { method: 'delete', path: `/v1/operator/applications/${UNKNOWN_APPLICATION}` },
 ];
 
 // The routes about the instance as a whole (ADR-022 § 8), each with a body it would accept on a
@@ -1308,52 +1309,52 @@ const pathsOf = (member: { accountId: string; organizationId: string }) => [
   `/v1/directory/accounts/${member.accountId}/organizations`,
 ];
 
+// Email jobs are sealed with the instance key (#88).
+const cipher = new AesGcmSecretCipher(Buffer.alloc(32, 3));
+const codeFor = async (email: string) => {
+  const jobs = await rows(
+    `select data from pgboss.job where name = 'notifications.deliver-email'
+     and data->>'type' = 'email_verification_code' order by created_on`,
+  );
+  return jobs
+    .map(
+      (job: { data: { sealed: string } }) =>
+        JSON.parse(cipher.decrypt(job.data.sealed)) as {
+          to: string;
+          variables: { code: string };
+        },
+    )
+    .findLast((job) => job.to === email)!.variables.code;
+};
+// A person of an application with an organization of theirs, through its runtime API.
+const organizationIn = async (key: { authorization: string }, firstName: string, ip: string) => {
+  const email = `${firstName.toLowerCase()}@example.test`;
+  const visitor = { ...key, 'x-client-ip': ip };
+  await http()
+    .post('/v1/auth/sign-up')
+    .set(visitor)
+    .send({ email, password: 'correct-horse-battery', firstName, locale: 'en' })
+    .expect(202);
+  const verified = await http()
+    .post('/v1/auth/sign-up/verify')
+    .set(visitor)
+    .send({ email, code: await codeFor(email) })
+    .expect(200);
+  const organization = await http()
+    .post('/v1/organizations')
+    .set({ ...key, 'x-session-token': verified.body.session.token as string })
+    .send({ name: `Team of ${firstName}` })
+    .expect(201);
+  return {
+    accountId: verified.body.account.id as string,
+    organizationId: organization.body.id as string,
+  };
+};
+
 // A runtime key names its application (#324): what it reads with `organizations.read`, without a
 // person, is that application's alone. On this database row level security decides it, not the
 // route.
 describe("a runtime key reads its own application's organizations only (#389)", () => {
-  // Email jobs are sealed with the instance key (#88).
-  const cipher = new AesGcmSecretCipher(Buffer.alloc(32, 3));
-  const codeFor = async (email: string) => {
-    const jobs = await rows(
-      `select data from pgboss.job where name = 'notifications.deliver-email'
-       and data->>'type' = 'email_verification_code' order by created_on`,
-    );
-    return jobs
-      .map(
-        (job: { data: { sealed: string } }) =>
-          JSON.parse(cipher.decrypt(job.data.sealed)) as {
-            to: string;
-            variables: { code: string };
-          },
-      )
-      .findLast((job) => job.to === email)!.variables.code;
-  };
-  // A person of an application with an organization of theirs, through its runtime API.
-  const organizationIn = async (key: { authorization: string }, firstName: string, ip: string) => {
-    const email = `${firstName.toLowerCase()}@example.test`;
-    const visitor = { ...key, 'x-client-ip': ip };
-    await http()
-      .post('/v1/auth/sign-up')
-      .set(visitor)
-      .send({ email, password: 'correct-horse-battery', firstName, locale: 'en' })
-      .expect(202);
-    const verified = await http()
-      .post('/v1/auth/sign-up/verify')
-      .set(visitor)
-      .send({ email, code: await codeFor(email) })
-      .expect(200);
-    const organization = await http()
-      .post('/v1/organizations')
-      .set({ ...key, 'x-session-token': verified.body.session.token as string })
-      .send({ name: `Team of ${firstName}` })
-      .expect(201);
-    return {
-      accountId: verified.body.account.id as string,
-      organizationId: organization.body.id as string,
-    };
-  };
-
   it("finds nothing of another application's, exactly like an unknown id", async () => {
     const scopes = ['auth.flows', 'users.act', 'organizations.read'];
     const first = await applicationWithKey('directory-one', scopes);
@@ -1410,5 +1411,553 @@ describe("a runtime key reads its own application's organizations only (#389)", 
         .set(bearer(instanceKey.body.secret as string))
         .expect(404);
     }
+  });
+});
+
+// One row of a table, written as the test database's superuser: the columns given, and for every
+// other column that must hold a value, one of its type. What another row already holds is left.
+const FILLERS: Record<string, (unique: string) => unknown> = {
+  text: (unique) => unique,
+  integer: () => 1,
+  bigint: () => 1,
+  boolean: () => false,
+  jsonb: () => '{}',
+  'text[]': () => [],
+  date: () => '2026-12-09',
+  'timestamp with time zone': () => new Date(),
+};
+let inserted = 0;
+const insert = async (table: string, values: Record<string, unknown>) => {
+  const columns = (await rows(
+    `select a.attname as name, format_type(a.atttypid, a.atttypmod) as type,
+       a.attnotnull and not a.atthasdef as required
+     from pg_attribute a
+     where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped order by a.attnum`,
+    [table],
+  )) as { name: string; type: string; required: boolean }[];
+  inserted += 1;
+  const written = columns.filter((column) => column.name in values || column.required);
+  await database.query(
+    `insert into ${table} (${written.map((column) => `"${column.name}"`).join(', ')})
+     values (${written.map((column, index) => `$${index + 1}::${column.type}`).join(', ')})
+     on conflict do nothing`,
+    written.map((column) =>
+      column.name in values
+        ? values[column.name]
+        : FILLERS[column.type]!(`${column.name}-${inserted}`),
+    ),
+  );
+};
+
+// Rows in every application-owned table, for one application: an organization with a member and
+// what it bought, and a second one nobody belongs to, which holds what row level security shows
+// one organization, one project or one account at a time (usage, credits, projects, requests,
+// pins).
+const fillEveryTable = async (applicationId: string, tag: string) => {
+  const of = (table: string, values: Record<string, unknown> = {}) =>
+    insert(table, { application_id: applicationId, ...values });
+  const role = async (scope: string) =>
+    (
+      await rows(
+        `select id from roles where application_id = $1 and scope = $2 order by id limit 1`,
+        [applicationId, scope],
+      )
+    )[0].id as string;
+  const [organizationRole, projectRole] = [await role('organization'), await role('project')];
+  const id = (name: string) => `${name}_${tag}`;
+  const [member, requester, asker] = [id('usr_member'), id('usr_requester'), id('usr_asker')];
+  const [joined, alone] = [id('org_joined'), id('org_alone')];
+
+  await of('auth_users', { id: member });
+  await of('auth_accounts', { user_id: member });
+  await of('auth_sessions', { user_id: member });
+  await of('auth_verifications');
+  await of('authentication_attempts');
+  await of('identity_settings');
+  await of('oauth_providers');
+
+  await of('organizations', { id: joined, name: 'Joined', created_by: member });
+  await of('organizations', { id: alone, name: 'Alone', created_by: member });
+  await of('auto_created_organizations', { account_id: member, organization_id: joined });
+  await of('organization_memberships', {
+    organization_id: joined,
+    account_id: member,
+    role_id: organizationRole,
+  });
+  // An account that only ever asked to join: no other row names it.
+  await of('organization_access_requests', {
+    organization_id: alone,
+    account_id: requester,
+    status: 'pending',
+  });
+  await of('organization_invitations', {
+    organization_id: alone,
+    role_id: organizationRole,
+    status: 'pending',
+  });
+  await of('organization_activity', { organization_id: joined, category: 'members' });
+  await of('organization_settings');
+
+  await of('projects', { id: id('prj_joined'), organization_id: joined, visibility: 'restricted' });
+  await of('projects', { id: id('prj_alone'), organization_id: alone, visibility: 'restricted' });
+  await of('project_members', {
+    project_id: id('prj_joined'),
+    organization_id: joined,
+    account_id: member,
+    role_id: projectRole,
+  });
+  // An account only a project's access request names.
+  await of('project_access_requests', {
+    project_id: id('prj_alone'),
+    organization_id: alone,
+    account_id: asker,
+    status: 'pending',
+  });
+  await of('project_invitations', {
+    project_id: id('prj_alone'),
+    organization_id: alone,
+    role_id: projectRole,
+    status: 'pending',
+  });
+  await of('project_pins', { account_id: member, project_id: id('prj_joined') });
+  await of('project_pins', { account_id: requester, project_id: id('prj_alone') });
+  await of('project_pins', { account_id: asker, project_id: id('prj_alone') });
+  await of('project_settings', { default_visibility: 'organization' });
+
+  await of('api_keys', { id: id('key') });
+  await of('usage_sources', { key: id('source') });
+  await of('usage_source_credentials', { api_key_id: id('key'), source_key: id('source') });
+  await of('usage_meters');
+  await of('usage_pricing_versions');
+  await of('usage_settings');
+  await of('usage_accounts', { organization_id: alone });
+  await of('usage_events', { organization_id: alone, project_id: id('prj_alone') });
+  await of('usage_daily_aggregates', { organization_id: alone });
+  await of('credit_grants', { organization_id: alone });
+  await of('credit_ledger', { organization_id: alone });
+  await of('credit_reservations', { organization_id: alone });
+
+  await of('catalog_markets', { id: id('mkt') });
+  await of('catalog_product_groups', { id: id('grp'), selection: 'SINGLE' });
+  await of('catalog_products', { id: id('prd'), group_id: id('grp'), kind: 'plan' });
+  await of('catalog_product_revisions', { id: id('rev'), product_id: id('prd') });
+  await of('catalog_product_translations', { revision_id: id('rev') });
+  await of('catalog_prices', {
+    id: id('prc'),
+    product_id: id('prd'),
+    market_id: id('mkt'),
+    type: 'recurring',
+  });
+  await of('catalog_settings');
+  await of('catalog_allocations', { organization_id: joined });
+  const bought = {
+    organization_id: joined,
+    product_id: id('prd'),
+    revision_id: id('rev'),
+    price_id: id('prc'),
+  };
+  await of('subscriptions', { ...bought, status: 'active' });
+  await of('purchases', { ...bought, status: 'completed' });
+
+  const provider = { provider_configuration_id: id('bpc') };
+  await of('billing_provider_configurations', {
+    id: id('bpc'),
+    api_secret: 'sealed',
+    webhook_secret: 'sealed',
+  });
+  await of('billing_settings');
+  await of('billing_discounts', { id: id('dsc'), duration: 'ONCE', percent_off: 10 });
+  await of('billing_promotion_codes', { id: id('prm'), discount_id: id('dsc') });
+  await of('billing_coupon_mappings', { ...provider, discount_id: id('dsc') });
+  await of('billing_price_mappings', provider);
+  await of('billing_checkout_links', { promotion_code_id: id('prm') });
+  await of('billing_checkouts', { ...provider, id: id('chk'), organization_id: joined });
+  await of('billing_customers', { ...provider, organization_id: alone });
+  await of('billing_purchases', {
+    ...provider,
+    id: id('bpu'),
+    organization_id: alone,
+    checkout_id: id('chk'),
+  });
+  await of('billing_subscriptions', {
+    ...provider,
+    id: id('bsu'),
+    organization_id: joined,
+    checkout_id: id('chk'),
+  });
+  await of('billing_redemptions', {
+    organization_id: joined,
+    discount_id: id('dsc'),
+    promotion_code_id: id('prm'),
+    checkout_id: id('chk'),
+  });
+  await of('billing_revenue_entries', {
+    ...provider,
+    organization_id: joined,
+    billing_purchase_id: id('bpu'),
+    billing_subscription_id: id('bsu'),
+  });
+  await of('billing_scheduled_actions', {
+    organization_id: joined,
+    billing_subscription_id: id('bsu'),
+  });
+  await of('billing_webhook_events', provider);
+
+  await of('contact_topics');
+  await of('contact_messages');
+  await of('contact_settings');
+  await of('early_access_profiles');
+  await of('early_access_requests');
+  await of('early_access_settings');
+  await of('email_settings');
+  await of('email_templates');
+
+  await of('app_collections', { key: 'notes', owner: 'organization', policy: 'service' });
+  await of('app_records', { id: id('rec'), collection: 'notes', organization_id: alone });
+  await of('app_record_keys', { record_id: id('rec'), collection: 'notes' });
+
+  await of('webhook_settings');
+  await of('webhook_endpoints', { id: id('whe') });
+  await of('webhook_events', { id: id('evt'), type: 'member.joined' });
+  await of('webhook_deliveries', {
+    id: id('dlv'),
+    event_id: id('evt'),
+    endpoint_id: id('whe'),
+    status: 'PENDING',
+  });
+  await of('webhook_delivery_attempts', { delivery_id: id('dlv') });
+};
+
+// Every table carrying `application_id`, whatever its schema, as PostgreSQL's catalog lists them.
+const ownedTables = async () =>
+  (
+    await rows(
+      `select format('%I.%I', n.nspname, c.relname) as name
+       from pg_attribute a
+       join pg_class c on c.oid = a.attrelid
+       join pg_namespace n on n.oid = c.relnamespace
+       where a.attname = 'application_id' and a.attnum > 0 and not a.attisdropped
+         and c.relkind in ('r', 'p') and n.nspname not in ('pg_catalog', 'information_schema')
+       order by 1`,
+    )
+  ).map((row: { name: string }) => row.name);
+// The rows an application holds, by table.
+const heldBy = async (applicationId: string) => {
+  const held: Record<string, number> = {};
+  for (const table of await ownedTables()) {
+    // oxlint-disable-next-line no-await-in-loop
+    const [{ n }] = await rows(
+      `select count(*)::int as n from ${table} where application_id = $1`,
+      [applicationId],
+    );
+    if (n > 0) {
+      held[table] = n;
+    }
+  }
+  return held;
+};
+// Every row of every other application, by table: how many, and a digest of their content.
+const heldByOthers = async (applicationId: string) => {
+  const held: Record<string, { n: number; digest: string }> = {};
+  for (const table of await ownedTables()) {
+    // oxlint-disable-next-line no-await-in-loop
+    const [row] = await rows(
+      `select count(*)::int as n, md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as digest
+       from ${table} t where application_id <> $1`,
+      [applicationId],
+    );
+    held[table] = row;
+  }
+  return held;
+};
+const jobsOf = async (applicationId: string | null) =>
+  (
+    await rows(
+      `select count(*)::int as n from pgboss.job
+       where data->>'piloApplicationId' is not distinct from $1`,
+      [applicationId],
+    )
+  )[0].n as number;
+const deleteApplication = (id: string, headers: Record<string, string> = operator) =>
+  http().delete(`/v1/operator/applications/${id}`).set(headers);
+const signedIn = async (externalId: string) => {
+  const { token } = (await openSession(externalId).expect(201)).body;
+  return sessionOf(
+    await http().post('/v1/admin/session/exchange').set(onConsole()).send({ token }).expect(201),
+  );
+};
+const runtimeKey = async (headers: Record<string, string>, name: string) =>
+  bearer(
+    (
+      await http()
+        .post('/v1/admin/api-keys')
+        .set(headers)
+        .send({ name, scopes: ['auth.flows', 'users.act', 'organizations.read'] })
+        .expect(201)
+    ).body.secret as string,
+  );
+
+// Deleting an application (#384), on the same database: its owner is neither superuser nor
+// BYPASSRLS, so the API finds and deletes every row under row level security as it is. What is
+// left is read by the test database's superuser, in every table the catalog lists with an
+// `application_id` column: a table added later is checked without touching this test.
+describe('operator API: deleting an application (#384)', () => {
+  let gone: string;
+  let kept: string;
+  let goneKey: { authorization: string };
+  let keptKey: { authorization: string };
+  let lone: { cookie: string; csrfToken: string };
+  let shared: { cookie: string; csrfToken: string };
+  let unspentToken: string;
+  let ada: { accountId: string; organizationId: string };
+  let bob: { accountId: string; organizationId: string };
+  let before: {
+    gone: Record<string, number>;
+    others: Awaited<ReturnType<typeof heldByOthers>>;
+    jobs: { gone: number; kept: number; main: number };
+  };
+
+  // Two applications and the instance's own, each with rows in every application-owned table
+  // and a person signed up through its runtime API (which queues an email job for it). The
+  // doomed one is administered by a person of its own, a person who also administers the other
+  // one, and an admin of the instance who signs in with a password.
+  beforeAll(async () => {
+    gone = await created('doomed', 'doomed-owner');
+    kept = await created('spared', 'spared-owner');
+    await putPrincipal(gone, 'both-admin', 'admin').expect(200);
+    await putPrincipal(kept, 'both-admin', 'read-only').expect(200);
+    await database.query(
+      `insert into admin_memberships (application_id, admin_id, role, created_at)
+       select $1, id, 'admin', now() from admins where external_id is null`,
+      [gone],
+    );
+    lone = await signedIn('doomed-owner');
+    shared = await signedIn('both-admin');
+    unspentToken = (await openSession('doomed-owner').expect(201)).body.token;
+    goneKey = await runtimeKey({ ...onConsole(lone), 'x-pilo-application': gone }, 'Doomed');
+    keptKey = await runtimeKey(
+      { ...onConsole(await signedIn('spared-owner')), 'x-pilo-application': kept },
+      'Spared',
+    );
+    const mainKey = await runtimeKey({ host: CONSOLE_HOST, ...bearer(ADMIN_SECRET) }, 'Main');
+    ada = await organizationIn(goneKey, 'Doomedada', '203.0.113.211');
+    bob = await organizationIn(keptKey, 'Sparedbob', '203.0.113.212');
+    await organizationIn(mainKey, 'Maincarol', '203.0.113.213');
+    await fillEveryTable(gone, 'doomed');
+    await fillEveryTable(kept, 'spared');
+    await fillEveryTable(DEFAULT_APPLICATION_ID, 'main');
+    before = {
+      gone: await heldBy(gone),
+      others: await heldByOthers(gone),
+      jobs: { gone: await jobsOf(gone), kept: await jobsOf(kept), main: await jobsOf(null) },
+    };
+  });
+
+  it('holds rows of the application in every application-owned table before', async () => {
+    const tables = await ownedTables();
+    expect(tables.length).toBeGreaterThan(70);
+    // A table added later is checked below as it is; give it a row here to check it holding one.
+    expect(tables.filter((table) => !(table in before.gone))).toEqual([]);
+    expect(before.jobs.gone).toBeGreaterThan(0);
+    expect(before.jobs.kept).toBeGreaterThan(0);
+    expect(before.jobs.main).toBeGreaterThan(0);
+  });
+
+  it('refuses a malformed id, an unknown application and the default one, deleting nothing', async () => {
+    for (const id of ['doomed', 'org_01jbz3k6w0q8m2v4t6y8a0c2e4', `${gone}x`, 'app_%27']) {
+      // oxlint-disable-next-line no-await-in-loop
+      expect([id, (await deleteApplication(id).expect(400)).body.code]).toEqual([
+        id,
+        'INVALID_REQUEST',
+      ]);
+    }
+    const unknown = await deleteApplication(UNKNOWN_APPLICATION).expect(404);
+    expect(unknown.body.code).toBe('APPLICATION_NOT_FOUND');
+    const main = await deleteApplication(DEFAULT_APPLICATION_ID).expect(409);
+    expect(main.body.code).toBe('APPLICATION_IS_DEFAULT');
+    expect((await deleteApplication(gone, {}).expect(401)).body.code).toBe('UNAUTHENTICATED');
+    expect(
+      await rows(`select slug from applications where id = any($1) order by slug`, [
+        [gone, DEFAULT_APPLICATION_ID],
+      ]),
+    ).toEqual([{ slug: 'default' }, { slug: 'doomed' }]);
+    expect(await heldBy(gone)).toEqual(before.gone);
+    expect(await heldByOthers(gone)).toEqual(before.others);
+  });
+
+  it('removes every row carrying the application, and nothing of another one', async () => {
+    const deleted = await deleteApplication(gone).expect(204);
+    expect(deleted.text).toBe('');
+    // No table with an application_id column holds a row of it, whichever tables exist.
+    expect(await heldBy(gone)).toEqual({});
+    expect(await rows(`select id from applications where id = $1`, [gone])).toEqual([]);
+    // The other application's rows and the default application's are as they were, to the byte.
+    expect(await heldByOthers(gone)).toEqual(before.others);
+    expect(
+      await rows(`select slug from applications where id = any($1) order by slug`, [
+        [kept, DEFAULT_APPLICATION_ID],
+      ]),
+    ).toEqual([{ slug: 'default' }, { slug: 'spared' }]);
+    // Its queued jobs are gone, the others' are not.
+    expect({
+      gone: await jobsOf(gone),
+      kept: await jobsOf(kept),
+      main: await jobsOf(null),
+    }).toEqual({ ...before.jobs, gone: 0 });
+  });
+
+  it('answers the same request again as an unknown application', async () => {
+    expect((await deleteApplication(gone).expect(404)).body.code).toBe('APPLICATION_NOT_FOUND');
+  });
+
+  it('removes the people who administered nothing else, with their sessions and tokens', async () => {
+    expect(await rows(`select id from admins where external_id = 'doomed-owner'`)).toEqual([]);
+    await http().get('/v1/admin/session').set(onConsole(lone)).expect(401);
+    await http().get('/v1/admin/me').set(onConsole(lone)).expect(401);
+    await http()
+      .post('/v1/admin/session/exchange')
+      .set(onConsole())
+      .send({ token: unspentToken })
+      .expect(401);
+    expect((await openSession('doomed-owner').expect(404)).body.code).toBe('PRINCIPAL_NOT_FOUND');
+    expect((await listApplications('doomed-owner').expect(200)).body.items).toEqual([]);
+  });
+
+  it('keeps a person who administers another application, and their session', async () => {
+    const me = await http().get('/v1/admin/me').set(onConsole(shared)).expect(200);
+    expect(me.body.applications).toEqual([
+      { id: kept, slug: 'spared', name: 'App spared', role: 'read-only', default: false },
+    ]);
+    expect((await listApplications('both-admin').expect(200)).body.items).toEqual([
+      expect.objectContaining({ id: kept, role: 'read-only' }),
+    ]);
+    // The deleted application opens to nobody, even to who administered it.
+    await http()
+      .get('/v1/admin/admins')
+      .set({ ...onConsole(shared), 'x-pilo-application': gone })
+      .expect(404);
+  });
+
+  it('keeps an admin who signs in with a password', async () => {
+    expect(
+      await rows(
+        `select a.email, (select count(*)::int from admin_memberships m where m.admin_id = a.id
+           and m.application_id = $1) as memberships
+         from admins a where a.external_id is null`,
+        [gone],
+      ),
+    ).toEqual([{ email: CONSOLE_OWNER.email, memberships: 0 }]);
+    // Signing in with a password is the self-hosted instance's, on the same database.
+    await http(withoutKey)
+      .post('/v1/admin/session')
+      .set(onConsole())
+      .send({ email: CONSOLE_OWNER.email, password: CONSOLE_OWNER.password })
+      .expect(201);
+  });
+
+  it("closes the application's runtime API, and leaves the other one's open", async () => {
+    await http().get(`/v1/directory/organizations/${ada.organizationId}`).set(goneKey).expect(401);
+    await http().get(`/v1/directory/organizations/${bob.organizationId}`).set(keptKey).expect(200);
+  });
+
+  it('frees the slug for a new application, which starts empty', async () => {
+    const again = await created('doomed', 'doomed-owner');
+    expect(again).not.toBe(gone);
+    const held = await heldBy(again);
+    expect(Object.keys(held).toSorted()).toEqual(['public.admin_memberships', 'public.roles']);
+    await deleteApplication(again).expect(204);
+    expect(await heldBy(again)).toEqual({});
+  });
+
+  it('records the deletion with its slug and how much was removed, never what', async () => {
+    const entries = (await audited(gone)).filter(
+      (entry: { event: string }) => entry.event === 'operator.application_deleted',
+    );
+    const entry = {
+      event: 'operator.application_deleted',
+      action: 'DELETE /v1/operator/applications/:applicationId',
+      resource: `/v1/operator/applications/${gone}`,
+      credential: 'operator',
+      subject: null,
+      required_scope: null,
+    };
+    const total = Object.values(before.gone).reduce((sum, n) => sum + n, 0);
+    expect(entries).toEqual([
+      {
+        ...entry,
+        result: 'success',
+        status: 204,
+        details: {
+          applicationId: gone,
+          slug: 'doomed',
+          rowsRemoved: total,
+          rowsByTable: Object.entries(before.gone)
+            .map(([table, n]) => `${table.replace('public.', '')}: ${n}`)
+            .toSorted(),
+          jobsRemoved: before.jobs.gone,
+          principalsRemoved: 1,
+        },
+      },
+      { ...entry, result: 'failure', status: 404, details: { applicationId: gone } },
+    ]);
+    expect(await audited(DEFAULT_APPLICATION_ID)).toContainEqual({
+      ...entry,
+      resource: `/v1/operator/applications/${DEFAULT_APPLICATION_ID}`,
+      result: 'failure',
+      status: 409,
+      details: { applicationId: DEFAULT_APPLICATION_ID },
+    });
+    // Nothing of a row's content: an email address, a name, a secret.
+    for (const content of ['doomedada@example.test', 'Team of Doomedada', 'usr_member_doomed']) {
+      expect(
+        // oxlint-disable-next-line no-await-in-loop
+        await rows(
+          `select id from security_audit_events e
+           where event = 'operator.application_deleted' and e::text like '%' || $1 || '%'`,
+          [content],
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  it('deletes nothing when a row it cannot see still references what it deletes', async () => {
+    const blocked = await created('blocked', 'blocked-owner');
+    await fillEveryTable(blocked, 'blocked');
+    // A pin of an account that was deleted since, and that no other row names: its policy shows
+    // it to that account only, and the foreign key to its project still holds.
+    await insert('project_pins', {
+      application_id: blocked,
+      account_id: 'usr_deleted_since',
+      project_id: 'prj_joined_blocked',
+    });
+    const held = await heldBy(blocked);
+    const refused = await deleteApplication(blocked).expect(409);
+    expect(refused.body.code).toBe('APPLICATION_DELETION_BLOCKED');
+    expect(await heldBy(blocked)).toEqual(held);
+    expect(await rows(`select slug from applications where id = $1`, [blocked])).toEqual([
+      { slug: 'blocked' },
+    ]);
+    expect(await memberships('blocked-owner')).toEqual([
+      { application_id: blocked, role: 'owner' },
+    ]);
+    expect(await audited(blocked)).toContainEqual(
+      expect.objectContaining({
+        event: 'operator.application_deleted',
+        result: 'failure',
+        status: 409,
+        details: {
+          applicationId: blocked,
+          blockedTable: 'projects',
+          blockedBy: 'project_pins_project_fk',
+        },
+      }),
+    );
+    // Once that row is gone, so is the application.
+    await database.query(
+      `delete from project_pins where application_id = $1 and account_id = 'usr_deleted_since'`,
+      [blocked],
+    );
+    await deleteApplication(blocked).expect(204);
+    expect(await heldBy(blocked)).toEqual({});
   });
 });

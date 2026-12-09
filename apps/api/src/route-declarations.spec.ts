@@ -65,6 +65,7 @@ const CONSOLE_AUDIENCES = ['admin', 'admin-session', 'admin-public'];
 // The operator API (ADR-022 § 5): the operator key alone, on an instance that has one.
 const OPERATOR_ROUTES = [
   'POST /operator/applications',
+  'DELETE /operator/applications/:applicationId',
   'GET /operator/principals/:externalId/applications',
   'PUT /operator/applications/:applicationId/principals/:externalId',
   'DELETE /operator/applications/:applicationId/principals/:externalId',
