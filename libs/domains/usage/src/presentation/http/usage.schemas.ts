@@ -1,4 +1,4 @@
-import { toOpenApiSchema } from '@pilo/http';
+import { periodSchema, toOpenApiSchema, pageInfoSchema, pageQueryShape } from '@pilo/http';
 import { z } from 'zod';
 import { METER_ACTIVITY_DAYS, USAGE_GROUPINGS } from '../../application/usage.constants.js';
 import {
@@ -109,9 +109,9 @@ export const recordUsageSchema = z.strictObject({
       'Deprecated: the source is the one the API key is linked to. When sent, it must be that source.',
     example: SOURCE_KEY_EXAMPLE,
   }),
-  id: z.string().min(1).max(EXTERNAL_ID_MAX_LENGTH).meta({
+  id: z.string().min(1).max(EXTERNAL_ID_MAX_LENGTH).optional().meta({
     description:
-      'Idempotency key chosen by the source, unique across the whole source (every organization).',
+      'Idempotency key chosen by the source, unique across the whole source (every organization). Required here or in the `Idempotency-Key` header; equal when both are sent.',
     example: 'task_123:llm',
   }),
   organizationId: z.string().min(1).meta({ example: ORGANIZATION_ID_EXAMPLE }),
@@ -145,6 +145,7 @@ export const usageReportQuerySchema = z.strictObject({
   from: z.iso.datetime(),
   to: z.iso.datetime(),
   groupBy: z.enum(USAGE_GROUPINGS).default('day'),
+  ...pageQueryShape,
 });
 
 export const ledgerQuerySchema = z.strictObject({
@@ -219,9 +220,9 @@ export const reserveCreditsSchema = z.strictObject({
     description: 'Credits to engage, 6 decimals at most. Pilo does not estimate it.',
     example: 500,
   }),
-  idempotencyKey: z.string().min(1).max(IDEMPOTENCY_KEY_MAX_LENGTH).meta({
+  idempotencyKey: z.string().min(1).max(IDEMPOTENCY_KEY_MAX_LENGTH).optional().meta({
     description:
-      'Unique across the source: a retry with the same content returns the same reservation.',
+      'Unique across the source: a retry with the same content returns the same reservation. Required here or in the `Idempotency-Key` header; equal when both are sent.',
     example: 'op_123',
   }),
   reference: z
@@ -237,20 +238,22 @@ export const reserveCreditsSchema = z.strictObject({
     .meta({ description: 'Defaults to the instance default; at most the instance maximum ahead.' }),
 });
 
-export const reservationResponseSchema = z.object({
-  id: z.string().meta({ example: RESERVATION_ID_EXAMPLE }),
-  organizationId: z.string(),
-  source: z.string(),
-  idempotencyKey: z.string(),
-  reference: z.string().nullable(),
-  status: z.enum(RESERVATION_STATUSES),
-  amount: credits('Credits reserved.'),
-  consumed: credits('Cost of the usage events attributed to the reservation.'),
-  held: credits('What the reservation still holds of the reservable capacity.'),
-  expiresAt: z.iso.datetime(),
-  createdAt: z.iso.datetime(),
-  closedAt: z.iso.datetime().nullable(),
-});
+export const reservationResponseSchema = z
+  .object({
+    id: z.string().meta({ example: RESERVATION_ID_EXAMPLE }),
+    organizationId: z.string(),
+    source: z.string(),
+    idempotencyKey: z.string(),
+    reference: z.string().nullable(),
+    status: z.enum(RESERVATION_STATUSES),
+    amount: credits('Credits reserved.'),
+    consumed: credits('Cost of the usage events attributed to the reservation.'),
+    held: credits('What the reservation still holds of the reservable capacity.'),
+    expiresAt: z.iso.datetime(),
+    createdAt: z.iso.datetime(),
+    closedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: 'CreditReservation' });
 
 export const usageEventResponseSchema = z.object({
   id: z.string().meta({ description: 'Pilo id of the recorded event.' }),
@@ -283,8 +286,7 @@ export const creditsResponseSchema = z.object({
     .nullable()
     .meta({ description: 'The next grants to expire with credits left; null when none expires.' }),
   debt: credits('Consumption not covered by credits, repaid by the next grant.'),
-  period: z
-    .object({ start: z.iso.datetime(), end: z.iso.datetime() })
+  period: periodSchema
     .nullable()
     .meta({ description: 'Period of the current recurring credit allocations.' }),
   allowance: credits('Recurring credits allocated for the period.'),
@@ -326,6 +328,7 @@ export const usageReportResponseSchema = z.object({
       lines: z.number().int(),
     }),
   ),
+  pageInfo: pageInfoSchema,
 });
 
 export const DEFINE_METER_OPENAPI = toOpenApiSchema(defineMeterSchema, 'input');
