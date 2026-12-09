@@ -76,6 +76,12 @@ export type InvitationsInspectParams = Json<paths['/v1/invitations/inspect']['po
 export type InvitationsAcceptParams = Json<paths['/v1/invitations/accept']['post']['requestBody']>;
 export type InvitationsDeclineParams = Json<paths['/v1/invitations/decline']['post']['requestBody']>;
 
+// directory
+export type DirectoryGetOrganizationResponse = Json<paths['/v1/directory/organizations/{id}']['get']['responses'][200]>;
+export type DirectoryListMembersResponse = Json<paths['/v1/directory/organizations/{id}/members']['get']['responses'][200]>;
+export type DirectoryListInvitationsResponse = Json<paths['/v1/directory/organizations/{id}/invitations']['get']['responses'][200]>;
+export type DirectoryListAccountOrganizationsResponse = Json<paths['/v1/directory/accounts/{accountId}/organizations']['get']['responses'][200]>;
+
 // projects
 export type ProjectsListResponse = Json<paths['/v1/organizations/{id}/projects']['get']['responses'][200]>;
 export type ProjectsCreateParams = Json<paths['/v1/organizations/{id}/projects']['post']['requestBody']>;

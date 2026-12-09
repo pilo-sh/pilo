@@ -607,6 +607,50 @@ type InvitationsDeclineParams struct {
 	Token string `json:"token"`
 }
 
+// DirectoryGetOrganizationResponse is the answer of DirectoryService.GetOrganization.
+type DirectoryGetOrganizationResponse struct {
+	ID string `json:"id"`
+	// One of: PERSONAL, TEAM.
+	Kind string `json:"kind"`
+	// null for a PERSONAL organization: the front shows its own label, never a made-up name.
+	Name      *string   `json:"name"`
+	CreatedBy string    `json:"createdBy"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// DirectoryListMembersResponse is the answer of DirectoryService.ListMembers.
+type DirectoryListMembersResponse struct {
+	Items []Member `json:"items"`
+}
+
+// DirectoryListInvitationsResponse is the answer of DirectoryService.ListInvitations.
+type DirectoryListInvitationsResponse struct {
+	Items []Invitation `json:"items"`
+}
+
+// DirectoryListAccountOrganizationsResponse is the answer of DirectoryService.ListAccountOrganizations.
+type DirectoryListAccountOrganizationsResponse struct {
+	// Organizations not deleted, oldest membership first.
+	Items []DirectoryListAccountOrganizationsResponseItem `json:"items"`
+}
+
+type DirectoryListAccountOrganizationsResponseItem struct {
+	Organization DirectoryListAccountOrganizationsResponseItemOrganization `json:"organization"`
+	// The account’s membership, as the `member.*` events name it.
+	MembershipID string    `json:"membershipId"`
+	Role         NamedRef  `json:"role"`
+	JoinedAt     time.Time `json:"joinedAt"`
+}
+
+type DirectoryListAccountOrganizationsResponseItemOrganization struct {
+	ID string `json:"id"`
+	// One of: PERSONAL, TEAM.
+	Kind string `json:"kind"`
+	// null for a PERSONAL organization.
+	Name *string `json:"name"`
+}
+
 // ProjectsListResponse is the answer of ProjectsService.List.
 type ProjectsListResponse struct {
 	Items []Project `json:"items"`

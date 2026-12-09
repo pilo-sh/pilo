@@ -388,6 +388,47 @@ export function createResources(transport: Transport) {
         return transport.request('POST', '/v1/invitations/decline', { body }, options);
       },
     },
+    directory: {
+      /**
+       * An organization, read by your backend without a person
+       *
+       * A deleted organization is not found: after a missed `organization.deleted` event, a 404 here says so.
+       *
+       * `GET /v1/directory/organizations/{id}` · scope `organizations.read`
+       */
+      getOrganization(organizationId: string, options?: CallOptions): Promise<models.DirectoryGetOrganizationResponse> {
+        return transport.request('GET', '/v1/directory/organizations/{id}', { path: { id: organizationId } }, options);
+      },
+
+      /**
+       * Members of an organization with their roles, without a person
+       *
+       * `GET /v1/directory/organizations/{id}/members` · scope `organizations.read`
+       */
+      listMembers(organizationId: string, options?: CallOptions): Promise<models.DirectoryListMembersResponse> {
+        return transport.request('GET', '/v1/directory/organizations/{id}/members', { path: { id: organizationId } }, options);
+      },
+
+      /**
+       * Pending invitations of an organization, without a person
+       *
+       * Expired ones included, reported as `expired`. Never the link token.
+       *
+       * `GET /v1/directory/organizations/{id}/invitations` · scope `organizations.read`
+       */
+      listInvitations(organizationId: string, options?: CallOptions): Promise<models.DirectoryListInvitationsResponse> {
+        return transport.request('GET', '/v1/directory/organizations/{id}/invitations', { path: { id: organizationId } }, options);
+      },
+
+      /**
+       * The organizations an account belongs to, with its role in each, without a person
+       *
+       * `GET /v1/directory/accounts/{accountId}/organizations` · scope `organizations.read`
+       */
+      listAccountOrganizations(accountId: string, options?: CallOptions): Promise<models.DirectoryListAccountOrganizationsResponse> {
+        return transport.request('GET', '/v1/directory/accounts/{accountId}/organizations', { path: { accountId } }, options);
+      },
+    },
     projects: {
       /**
        * Projects of an organization the signed-in person can see

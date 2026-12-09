@@ -234,6 +234,24 @@ organization, err := client.Invitations.Accept(ctx, pilo.InvitationsAcceptParams
 mine, err := client.Invitations.List(ctx, as)
 ```
 
+### Reading organizations without a person
+
+A background job has no signed-in person. With a key holding `organizations.read`, your backend reads an organization, its members and its pending invitations by itself, for example to resynchronize after a missed `member.removed` or `organization.deleted` event. No session token; nothing here changes anything.
+
+```ts
+const organization = await pilo.directory.getOrganization(organizationId); // 404 once deleted
+const { items: members } = await pilo.directory.listMembers(organizationId);
+const { items: pending } = await pilo.directory.listInvitations(organizationId);
+const { items: memberships } = await pilo.directory.listAccountOrganizations(accountId);
+```
+
+```go
+organization, err := client.Directory.GetOrganization(ctx, organizationID)
+members, err := client.Directory.ListMembers(ctx, organizationID)
+pending, err := client.Directory.ListInvitations(ctx, organizationID)
+memberships, err := client.Directory.ListAccountOrganizations(ctx, accountID)
+```
+
 ### Optional and nullable fields in Go
 
 An optional request field is a pointer (`pilo.Ptr("Acme")`); a nil one is left out. Where the API tells "absent" from "null" (a `PATCH` that removes a value with `null`), the field is a `*pilo.Nullable[T]`:
