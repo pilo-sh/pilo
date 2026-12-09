@@ -106,6 +106,10 @@ describe('loadApiConfig', () => {
     expect(() => loadApiConfig({ ...validEnv, OPERATOR_API_KEY: validEnv.ADMIN_SECRET })).toThrow(
       /OPERATOR_API_KEY/,
     );
+    // An operated instance has no first run (#385): a setup token has no use there.
+    expect(() =>
+      loadApiConfig({ ...validEnv, OPERATOR_API_KEY: key, SETUP_TOKEN: 's'.repeat(40) }),
+    ).toThrow(/SETUP_TOKEN/);
   });
 
   it('reads the instance identifier, restricted to URN-safe characters', () => {

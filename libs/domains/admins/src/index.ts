@@ -14,5 +14,5 @@ export {
   ADMIN_SESSION_COOKIE,
 } from './presentation/http/admins.constants.js';
 export { adminSessionTokenOf } from './presentation/http/session-cookie.js';
-export { APPLICATION_ROLE_SEEDER } from './infrastructure/admins.constants.js';
+export { ADMIN_FIRST_RUN, APPLICATION_ROLE_SEEDER } from './infrastructure/admins.constants.js';
 export type { ApplicationRoleSeeder } from './infrastructure/admins.types.js';

@@ -27,6 +27,7 @@ import { ApiDocsController } from './api-docs.controller.js';
 import { AuthenticationFailures } from './authentication-failures.js';
 import { ADMIN_TRUST_POLICY, API_CONFIG, CONSOLE_FILES_DIRECTORY } from './api.constants.js';
 import type { AdminTrustPolicy } from './api.types.js';
+import { AdminFirstRunModule } from './bridges/admin-first-run.module.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 import { HealthController } from './health.controller.js';
@@ -50,6 +51,7 @@ export class AppModule {
         RateLimitModule,
         AuditModule.forRoot(config.database),
         DomainBridgesModule,
+        AdminFirstRunModule.forRoot(config.operatorApiKey !== undefined),
         ApiKeysModule,
         AdminsModule,
         IdentityModule.forRoot({ authSecret: config.authSecret }),

@@ -5,6 +5,7 @@ import { ADMIN_ID_PREFIX } from '../domain/admins.constants.js';
 import { AdminSetupClosedError, AdminSetupTokenInvalidError } from '../domain/errors.js';
 import { ADMIN_RATE_LIMITS } from './admins.constants.js';
 import type {
+  AdminFirstRun,
   AdminRepository,
   AdminSessionRepository,
   AdminSetupStore,
@@ -27,11 +28,13 @@ export class CompleteSetup {
     private readonly tokens: SecretTokens,
     private readonly rateLimiter: RateLimiter,
     private readonly clock: Clock = () => new Date(),
+    private readonly firstRun: AdminFirstRun = { closed: false },
   ) {}
 
   async execute(input: CompleteSetupInput): Promise<OpenedAdminSession> {
     await this.rateLimiter.consume(ADMIN_RATE_LIMITS.setupPerIp, input.clientIp);
-    if (await this.admins.hasAny()) {
+    // An instance run through the operator API has no first run, whatever token is presented.
+    if (this.firstRun.closed || (await this.admins.hasAny())) {
       throw new AdminSetupClosedError();
     }
     assertAdminPassword(input.password);
