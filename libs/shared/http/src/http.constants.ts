@@ -12,6 +12,9 @@ export const CLIENT_IP_EXAMPLE = '203.0.113.7';
 // API key: the API key authenticates the caller, the session token the person.
 export const SESSION_TOKEN_HEADER = 'x-session-token';
 
+// The idempotency key of a create that may be retried, as a header (docs/API.md → Idempotency).
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
 // Where the instance guard leaves the id of the API key that authenticated a runtime request
 // (Express response locals).
 export const API_KEY_ID_LOCAL = 'apiKeyId';
@@ -47,6 +50,25 @@ export const ERROR_ENVELOPE_SCHEMA: SchemaObject = {
     requestId: 'req_01jabc',
   },
 };
+
+// Pages of the runtime API's lists (docs/API.md → Pagination): a caller that asks nothing gets
+// the first hundred items.
+export const PAGE_LIMITS = { default: 100, max: 100 } as const;
+export const CURSOR_MAX_LENGTH = 512;
+export const CURSOR_ENCODING = 'base64url';
+
+// Where a named schema lives: in the JSON Schema Zod writes, then in the OpenAPI contract.
+export const ZOD_DEFINITION_REF_PREFIX = '#/$defs/';
+export const OPENAPI_SCHEMA_REF_PREFIX = '#/components/schemas/';
+// What each named schema looked like where it was first used, by name: Zod keeps only the last
+// schema given a name, so two different schemas under one name are caught here (zod.ts).
+export const NAMED_SCHEMA_SOURCES = new Map<string, string>();
+// The error envelope's name in the contract's `components.schemas`.
+export const ERROR_ENVELOPE_SCHEMA_NAME = 'Error';
+
+// Where a route's decorator leaves its error codes for the contract's finishing step, which
+// moves them onto each response and removes the extension.
+export const ERROR_CODES_EXTENSION = 'x-error-codes';
 
 export const ERROR_RESPONSE_DESCRIPTIONS: Record<number, string> = {
   400: 'Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).',

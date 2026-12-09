@@ -2,6 +2,7 @@ export { AuthenticatedApiKeyId } from './api-key.js';
 export { ApiClientIpHeader, ClientIp } from './client-ip.js';
 export { toCsv } from './csv.js';
 export { HttpError } from './http-error.js';
+export { ApiIdempotencyKeyHeader, IdempotencyKey, idempotencyKeyOf } from './idempotency.js';
 export { AuditTrailOf } from './audit-trail.js';
 export {
   ADMIN_ACCOUNT_LOCAL,
@@ -23,9 +24,14 @@ export {
   API_KEY_SECURITY_SCHEME,
   CLIENT_IP_HEADER,
   CSV_CONTENT_TYPE,
+  ERROR_CODES_EXTENSION,
   ERROR_ENVELOPE_SCHEMA,
+  ERROR_ENVELOPE_SCHEMA_NAME,
+  OPENAPI_SCHEMA_REF_PREFIX,
   HTTP_ERROR_CODES,
+  IDEMPOTENCY_KEY_HEADER,
   NOT_ON_OPERATED_INSTANCE_CODE,
+  PAGE_LIMITS,
   OPERATOR_SECURITY_SCHEME,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
@@ -44,10 +50,22 @@ export type {
   ErrorEnvelope,
   HttpErrorOptions,
   InvalidField,
+  Page,
+  PageQuery,
   RouteAudience,
   SchemaDirection,
 } from './http.types.js';
-export { ApiErrorResponses, ApiQueryParams } from './openapi.js';
+export {
+  inviterSchema,
+  namedRefSchema,
+  pageInfoSchema,
+  pageQuerySchema,
+  pageQueryShape,
+  periodSchema,
+  requesterSchema,
+} from './http.schemas.js';
+export { pageOf } from './pagination.js';
+export { ApiErrorCodes, ApiErrorResponses, ApiQueryParams } from './openapi.js';
 export {
   AdminPublicRoute,
   AdminRoute,
@@ -61,7 +79,13 @@ export {
   RuntimeScope,
 } from './route-audience.js';
 export { ApiSessionTokenHeader, SessionToken } from './session-token.js';
-export { dateQueryParam, isOrderedRange, toOpenApiSchema, ZodValidationPipe } from './zod.js';
+export {
+  dateQueryParam,
+  isOrderedRange,
+  namedOpenApiSchemas,
+  toOpenApiSchema,
+  ZodValidationPipe,
+} from './zod.js';
 export {
   dataScopeCollection,
   grantableRuntimeScopes,
