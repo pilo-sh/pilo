@@ -70,6 +70,13 @@ export const ROUTE_AUDIENCE_METADATA = 'platform:route-audience';
 // The scope a route requires (ADR-013 §§ 4, 8): an admin scope on admin routes, a runtime scope on
 // runtime routes. A route without one is refused.
 export const ROUTE_SCOPE_METADATA = 'platform:route-scope';
+// A route about the instance as a whole, not about one application (ADR-022 § 8): it does not
+// exist on an operated instance.
+export const ROUTE_INSTANCE_LEVEL_METADATA = 'platform:route-instance-level';
+// What such a route answers there, to everyone.
+export const NOT_ON_OPERATED_INSTANCE_CODE = 'NOT_ON_OPERATED_INSTANCE';
+export const NOT_ON_OPERATED_INSTANCE_DESCRIPTION =
+  'On an instance run by an operator, this route does not exist (`NOT_ON_OPERATED_INSTANCE`).';
 export const ADMIN_SECURITY_SCHEME = 'admin-token';
 // The console's session cookie (ADR-015 § 4).
 export const ADMIN_SESSION_SECURITY_SCHEME = 'admin-session';

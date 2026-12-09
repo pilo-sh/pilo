@@ -4,6 +4,7 @@ export { InvalidConfigError } from './config.errors.js';
 export type {
   ApiConfig,
   DatabaseConfig,
+  InstanceMode,
   JobsConfig,
   LogLevel,
   NodeEnv,

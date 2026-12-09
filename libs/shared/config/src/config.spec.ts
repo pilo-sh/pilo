@@ -10,6 +10,14 @@ const validEnv = {
   ENCRYPTION_KEY,
 };
 
+// An operated instance: the operator key and the platform of its console, together.
+const OPERATOR_KEY = 'o'.repeat(32);
+const operatedEnv = {
+  ...validEnv,
+  OPERATOR_API_KEY: OPERATOR_KEY,
+  CONSOLE_PLATFORM_URL: 'https://platform.example.com/v1',
+};
+
 const loadWithShortSecret = () => loadApiConfig({ ...validEnv, ADMIN_SECRET: 'short-secret' });
 
 describe('loadApiConfig', () => {
@@ -18,6 +26,7 @@ describe('loadApiConfig', () => {
       nodeEnv: 'development',
       instanceId: undefined,
       port: 3000,
+      instanceMode: 'self-hosted',
       logLevel: 'log',
       database: { url: validEnv.DATABASE_URL, poolMax: 10 },
       jobs: { databaseUrl: validEnv.DATABASE_URL, poolMax: 2 },
@@ -32,7 +41,7 @@ describe('loadApiConfig', () => {
   it("reads the console's platform as an HTTPS address without a trailing slash (#379)", () => {
     expect(loadApiConfig(validEnv).consolePlatformUrl).toBeUndefined();
     for (const url of ['https://platform.example.com', 'https://example.com/platform/v1']) {
-      expect(loadApiConfig({ ...validEnv, CONSOLE_PLATFORM_URL: url }).consolePlatformUrl).toBe(
+      expect(loadApiConfig({ ...operatedEnv, CONSOLE_PLATFORM_URL: url }).consolePlatformUrl).toBe(
         url,
       );
     }
@@ -46,7 +55,7 @@ describe('loadApiConfig', () => {
       'https://example.com/platform#part',
       'https://user:secret@example.com/platform',
     ]) {
-      expect(() => loadApiConfig({ ...validEnv, CONSOLE_PLATFORM_URL: url }), url).toThrow(
+      expect(() => loadApiConfig({ ...operatedEnv, CONSOLE_PLATFORM_URL: url }), url).toThrow(
         /CONSOLE_PLATFORM_URL/,
       );
     }
@@ -98,18 +107,33 @@ describe('loadApiConfig', () => {
 
   it('reads an operator key of 32 characters or more, distinct from the admin secret', () => {
     expect(loadApiConfig(validEnv).operatorApiKey).toBeUndefined();
-    const key = 'o'.repeat(32);
-    expect(loadApiConfig({ ...validEnv, OPERATOR_API_KEY: key }).operatorApiKey).toBe(key);
-    const short = () => loadApiConfig({ ...validEnv, OPERATOR_API_KEY: 'short-operator-key' });
+    expect(loadApiConfig(operatedEnv).operatorApiKey).toBe(OPERATOR_KEY);
+    const short = () => loadApiConfig({ ...operatedEnv, OPERATOR_API_KEY: 'short-operator-key' });
     expect(short).toThrow(/OPERATOR_API_KEY/);
     expect(short).not.toThrow(/short-operator-key/);
-    expect(() => loadApiConfig({ ...validEnv, OPERATOR_API_KEY: validEnv.ADMIN_SECRET })).toThrow(
-      /OPERATOR_API_KEY/,
-    );
-    // An operated instance has no first run (#385): a setup token has no use there.
     expect(() =>
-      loadApiConfig({ ...validEnv, OPERATOR_API_KEY: key, SETUP_TOKEN: 's'.repeat(40) }),
-    ).toThrow(/SETUP_TOKEN/);
+      loadApiConfig({ ...operatedEnv, OPERATOR_API_KEY: validEnv.ADMIN_SECRET }),
+    ).toThrow(/OPERATOR_API_KEY/);
+  });
+
+  it('names the instance operated with an operator key, self-hosted without (ADR-022 § 8)', () => {
+    expect(loadApiConfig(validEnv).instanceMode).toBe('self-hosted');
+    expect(loadApiConfig(operatedEnv).instanceMode).toBe('operated');
+  });
+
+  it('takes the operator key and the console platform together or not at all (#387)', () => {
+    const { CONSOLE_PLATFORM_URL: _platform, ...keyAlone } = operatedEnv;
+    const { OPERATOR_API_KEY: _key, ...platformAlone } = operatedEnv;
+    expect(() => loadApiConfig(keyAlone)).toThrow(/CONSOLE_PLATFORM_URL/);
+    expect(() => loadApiConfig(platformAlone)).toThrow(/OPERATOR_API_KEY/);
+    // Neither names the secret it has.
+    expect(() => loadApiConfig(keyAlone)).not.toThrow(new RegExp(OPERATOR_KEY));
+  });
+
+  it('refuses a setup token on an operated instance, which has no first run (#385)', () => {
+    expect(() => loadApiConfig({ ...operatedEnv, SETUP_TOKEN: 's'.repeat(40) })).toThrow(
+      /SETUP_TOKEN/,
+    );
   });
 
   it('reads the instance identifier, restricted to URN-safe characters', () => {

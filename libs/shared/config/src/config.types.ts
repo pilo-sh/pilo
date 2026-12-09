@@ -31,19 +31,27 @@ export interface WorkerProcessConfig extends WorkerConfig {
   healthPort: number | undefined;
 }
 
+// Who runs the instance (ADR-022 § 8). `self-hosted`: its own admins, who sign in with a password
+// and manage the instance itself. `operated`: an operator serves several applications from it,
+// through the operator API; the people who sign in are developers who manage an application.
+export type InstanceMode = 'self-hosted' | 'operated';
+
 export interface ApiConfig extends WorkerConfig {
   port: number;
+  // Read once, here: nothing else derives it from the settings below.
+  instanceMode: InstanceMode;
   // Transitional (ADR-013 § 13).
   adminSecret: string | undefined;
-  // Undefined: the instance has no operator API (ADR-022 § 5).
+  // Defined on an operated instance only: without it the operator API does not exist (ADR-022 § 5).
   operatorApiKey: string | undefined;
   authSecret: string;
   apiDocsEnabled: boolean;
   // Undefined: the console answers on every host.
   consoleHost: string | undefined;
-  // Undefined: the console has no cloud mode.
+  // Defined on an operated instance only: without it the console has no cloud mode.
   consolePlatformUrl: string | undefined;
-  // Undefined: the first run accepts only the token written to the logs (#318).
+  // Undefined: the first run accepts only the token written to the logs (#318). Never defined on
+  // an operated instance, which has no first run.
   setupToken: string | undefined;
 }
 

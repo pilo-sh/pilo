@@ -53,6 +53,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   return {
     ...toWorkerConfig(parsed),
     port: parsed.PORT,
+    instanceMode: parsed.OPERATOR_API_KEY === undefined ? 'self-hosted' : 'operated',
     adminSecret: parsed.ADMIN_SECRET,
     operatorApiKey: parsed.OPERATOR_API_KEY,
     authSecret: parsed.AUTH_SECRET,

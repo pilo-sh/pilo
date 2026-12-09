@@ -12,8 +12,10 @@ import {
   DATA_SCOPE_TEMPLATES,
   API_KEY_SECURITY_SCHEME,
   ERROR_ENVELOPE_SCHEMA,
+  NOT_ON_OPERATED_INSTANCE_DESCRIPTION,
   OPERATOR_SECURITY_SCHEME,
   ROUTE_AUDIENCE_METADATA,
+  ROUTE_INSTANCE_LEVEL_METADATA,
   RUNTIME_FORBIDDEN_DESCRIPTION,
 } from './http.constants.js';
 import type {
@@ -147,5 +149,21 @@ export function OperatorRoute(): ReturnType<typeof applyDecorators> {
   return applyDecorators(
     SetMetadata(ROUTE_AUDIENCE_METADATA, 'operator' satisfies RouteAudience),
     ApiSecurity(OPERATOR_SECURITY_SCHEME),
+  );
+}
+
+// A route about the instance as a whole, not about one application: its first run, the admins who
+// sign in with a password, what only whoever runs the instance may decide. On an operated instance
+// the people who sign in manage an application, never the instance (ADR-022 § 8): the route does
+// not exist there, whatever is presented. It is declared beside the route's audience, which says
+// who calls it on a self-hosted instance; the route declarations spec lists these routes.
+export function InstanceLevel(): ReturnType<typeof applyDecorators> {
+  return applyDecorators(
+    SetMetadata(ROUTE_INSTANCE_LEVEL_METADATA, true),
+    ApiResponse({
+      status: 404,
+      description: NOT_ON_OPERATED_INSTANCE_DESCRIPTION,
+      content: { 'application/json': { schema: ERROR_ENVELOPE_SCHEMA } },
+    }),
   );
 }

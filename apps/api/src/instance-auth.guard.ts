@@ -26,7 +26,9 @@ import {
   API_KEY_ID_LOCAL,
   APPLICATION_ID_LOCAL,
   HttpError,
+  NOT_ON_OPERATED_INSTANCE_CODE,
   ROUTE_AUDIENCE_METADATA,
+  ROUTE_INSTANCE_LEVEL_METADATA,
   GRANTABLE_RUNTIME_SCOPES_LOCAL,
   grantableRuntimeScopes,
   resolveRouteScope,
@@ -66,6 +68,14 @@ function notFound(): HttpError {
   return new HttpError(404, API_ERROR_CODES.notFound, 'Not found');
 }
 
+function notOnOperatedInstance(): HttpError {
+  return new HttpError(
+    404,
+    NOT_ON_OPERATED_INSTANCE_CODE,
+    'This route does not exist on an instance run by an operator',
+  );
+}
+
 function insufficientScope(): HttpError {
   return new HttpError(
     403,
@@ -80,6 +90,8 @@ function insufficientScope(): HttpError {
 // sign-in) answer on the console's host only when it is set, and a request made with the session
 // cookie that changes something carries the session's CSRF token. Operator routes take the
 // operator key and nothing else, and do not exist on an instance without one (ADR-022 § 5).
+// Instance-level routes are the reverse: they do not exist on an operated instance, whose people
+// manage an application and never the instance (ADR-022 § 8).
 // Default deny (ADR-013 § 7): a route that declares no audience is refused to everyone.
 // An authenticated admin credential refused for lacking the route's scope is recorded in the security
 // audit log here (ADR-013 § 10): the audit interceptor only sees requests the guard let through.
@@ -106,6 +118,10 @@ export class InstanceAuthGuard implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Before anything is read of the request: the answer is the same whatever is presented.
+    if (this.config.instanceMode === 'operated' && this.isInstanceLevel(context)) {
+      throw notOnOperatedInstance();
+    }
     const audience = this.reflector.getAllAndOverride<RouteAudience | undefined>(
       ROUTE_AUDIENCE_METADATA,
       [context.getHandler(), context.getClass()],
@@ -166,6 +182,15 @@ export class InstanceAuthGuard implements CanActivate {
     return true;
   }
 
+  private isInstanceLevel(context: ExecutionContext): boolean {
+    return (
+      this.reflector.get<boolean | undefined>(
+        ROUTE_INSTANCE_LEVEL_METADATA,
+        context.getHandler(),
+      ) === true
+    );
+  }
+
   private requiredScope(context: ExecutionContext): string | undefined {
     return this.reflector.get<string | undefined>(ROUTE_SCOPE_METADATA, context.getHandler());
   }
@@ -193,8 +218,9 @@ export class InstanceAuthGuard implements CanActivate {
     }
   }
 
-  // A console session (ADR-015 § 4): the admin's role gives its scopes. Default deny: an admin
-  // route without a declared scope is refused to every role.
+  // A console session (ADR-015 § 4): the person's role in the application the request names gives
+  // its scopes; a person has no role outside an application. Default deny: an admin route without
+  // a declared scope is refused to every role.
   private async authorizeSession(
     context: ExecutionContext,
     audience: RouteAudience,
@@ -226,13 +252,12 @@ export class InstanceAuthGuard implements CanActivate {
     if (!membership) {
       throw notFound();
     }
-    const scoped: AuthenticatedAdmin = { ...admin, role: membership.role };
-    response.locals[ADMIN_ACCOUNT_LOCAL] = scoped;
+    response.locals[ADMIN_ACCOUNT_LOCAL] = admin;
     response.locals[APPLICATION_ID_LOCAL] = applicationId;
-    const scopes = ADMIN_ROLE_SCOPES[scoped.role];
+    const scopes = ADMIN_ROLE_SCOPES[membership.role];
     const scope = this.requiredScope(context);
     if (scope === undefined || !scopes.includes(scope)) {
-      await this.recordAccessDenied(context, adminSessionActorOf(scoped), scope);
+      await this.recordAccessDenied(context, adminSessionActorOf(admin), scope);
       throw insufficientScope();
     }
     const grants: RuntimeGrants = { scopes: grantableRuntimeScopes(scopes), everyDataScope: false };
