@@ -23,6 +23,7 @@ import {
   IdentityInvalidError,
   InvalidCodeError,
   InvalidCredentialsError,
+  InvalidCurrentPasswordError,
   OAuthDeniedError,
   OAuthEmailAlreadyUsedError,
   OAuthEmailMissingError,
@@ -30,6 +31,7 @@ import {
   OAuthProviderNotConfiguredError,
   OAuthProviderUrlRefusedError,
   OAuthStateInvalidError,
+  PasswordNotSetError,
   PasswordResetNotConfiguredError,
   ResetTokenInvalidError,
   SessionInvalidError,
@@ -157,6 +159,14 @@ export function toIdentityHttpError(error: unknown): unknown {
     return new HttpError(401, IDENTITY_ERROR_CODES.invalidCredentials, error.message, {
       details: { remainingAttempts: error.remainingAttempts },
     });
+  }
+  if (error instanceof InvalidCurrentPasswordError) {
+    return new HttpError(403, IDENTITY_ERROR_CODES.invalidCurrentPassword, error.message, {
+      details: { remainingAttempts: error.remainingAttempts },
+    });
+  }
+  if (error instanceof PasswordNotSetError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.passwordNotSet, error.message);
   }
   if (error instanceof InvalidCodeError) {
     return new HttpError(400, IDENTITY_ERROR_CODES.invalidCode, error.message, {

@@ -39,6 +39,12 @@ export const IDENTITY_RATE_LIMITS = {
     limit: 50,
     windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
   },
+  // Current password checks of signed-in people (#404), like sign-in.
+  currentPasswordPerIp: {
+    name: 'identity.current-password.ip',
+    limit: 50,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
   oauthCallbackPerIp: {
     name: 'identity.oauth-callback.ip',
     limit: 30,

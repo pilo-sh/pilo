@@ -13,8 +13,13 @@ import type {
   Authenticator,
   CodeVerificationResult,
   OAuthCallback,
+  IdentityEmailNotifier,
   OAuthProviderRepository,
   OAuthResult,
+  PasswordChangedNotice,
+  PasswordResetLink,
+  SignInMethodLinkedNotice,
+  VerificationCode,
   SignUpInvitations,
   OAuthStart,
   IdentitySettingsRepository,
@@ -117,6 +122,28 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     }
   }
 
+  async revokeOtherSessions(accountId: string, keptSessionId: string) {
+    for (const [token, session] of this.sessions) {
+      if (session.accountId === accountId && session.sessionId !== keptSessionId) {
+        this.sessions.delete(token);
+      }
+    }
+  }
+
+  async checkPassword(sessionToken: string, password: string) {
+    const session = this.sessions.get(sessionToken);
+    return session !== undefined && this.passwords.get(session.accountId) === password;
+  }
+
+  async changePassword(sessionToken: string, currentPassword: string, newPassword: string) {
+    const session = this.sessions.get(sessionToken);
+    if (!session || this.passwords.get(session.accountId) !== currentPassword) {
+      return 'invalid' as const;
+    }
+    this.passwords.set(session.accountId, newPassword);
+    return 'changed' as const;
+  }
+
   async findSession(token: string) {
     return this.sessions.get(token) ?? null;
   }
@@ -211,8 +238,8 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return state ? Account.restore(state) : null;
   }
 
-  async signInMethods(): Promise<SignInMethod[]> {
-    return ['password'];
+  async signInMethods(accountId: string): Promise<SignInMethod[]> {
+    return this.passwords.has(accountId) ? ['password'] : ['github'];
   }
 
   async delete(accountId: string) {
@@ -352,6 +379,27 @@ export class InMemoryAccountReferences implements AccountReferences {
 
   async release(accountId: string) {
     this.released.push(accountId);
+  }
+}
+
+// The emails the identity domain asked for, in order.
+export class InMemoryIdentityNotifier implements IdentityEmailNotifier {
+  readonly sent: { type: string; email: string; [key: string]: unknown }[] = [];
+
+  async sendVerificationCode(code: VerificationCode) {
+    this.sent.push({ type: 'verification-code', ...code });
+  }
+
+  async sendPasswordResetLink(link: PasswordResetLink) {
+    this.sent.push({ type: 'password-reset', ...link });
+  }
+
+  async sendPasswordChanged(notice: PasswordChangedNotice) {
+    this.sent.push({ type: 'password-changed', ...notice });
+  }
+
+  async sendSignInMethodLinked(notice: SignInMethodLinkedNotice) {
+    this.sent.push({ type: 'sign-in-method-linked', ...notice });
   }
 }
 

@@ -19,6 +19,9 @@ import {
   OAUTH_STATE_PARAMETER,
   OAUTH_SUCCESS_URL,
   PASSWORD_RESET_IDENTIFIER_PREFIX,
+  SESSION_ACCOUNT_FIELD,
+  SESSION_ID_FIELD,
+  SESSION_MODEL,
   UNKNOWN_OAUTH_FAILURE,
 } from './identity.constants.js';
 import type { BetterAuthInstance } from './identity.types.js';
@@ -125,6 +128,58 @@ export class BetterAuthAuthenticator implements Authenticator {
   async revokeSessions(accountId: string): Promise<void> {
     const context = await (await this.registry.current()).$context;
     await context.internalAdapter.deleteUserSessions(accountId);
+  }
+
+  // Deleted through the adapter by account and session id, never by a stored token (hashed at
+  // rest, ADR-013 § 9: Better Auth's own « revoke other sessions » compares tokens).
+  async revokeOtherSessions(accountId: string, keptSessionId: string): Promise<void> {
+    const context = await (await this.registry.current()).$context;
+    await context.adapter.deleteMany({
+      model: SESSION_MODEL,
+      where: [
+        { field: SESSION_ACCOUNT_FIELD, value: accountId },
+        { field: SESSION_ID_FIELD, operator: 'ne', value: keptSessionId },
+      ],
+    });
+  }
+
+  async checkPassword(sessionToken: string, password: string): Promise<boolean> {
+    const auth = await this.registry.current();
+    try {
+      await auth.api.verifyPassword({ body: { password }, headers: bearer(sessionToken) });
+      return true;
+    } catch (error) {
+      if (errorCode(error) === BETTER_AUTH_ERRORS.invalidPassword) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  // Better Auth verifies the current password and hashes the new one. Its own revocation of the
+  // other sessions replaces the caller's session by a new one: Pilo keeps it (revokeOtherSessions).
+  async changePassword(
+    sessionToken: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<'changed' | 'invalid'> {
+    const auth = await this.registry.current();
+    try {
+      await auth.api.changePassword({
+        body: { currentPassword, newPassword, revokeOtherSessions: false },
+        headers: bearer(sessionToken),
+      });
+      return 'changed';
+    } catch (error) {
+      const code = errorCode(error);
+      if (
+        code === BETTER_AUTH_ERRORS.invalidPassword ||
+        code === BETTER_AUTH_ERRORS.credentialAccountNotFound
+      ) {
+        return 'invalid';
+      }
+      throw error;
+    }
   }
 
   async findSession(token: string): Promise<SessionInfo | null> {

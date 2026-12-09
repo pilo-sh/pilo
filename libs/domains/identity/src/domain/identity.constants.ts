@@ -73,7 +73,10 @@ export const OAUTH_CODE_MAX_LENGTH = 2048;
 export const DEFAULT_LOCALE = 'en';
 
 // Attempt limits (docs/platform-needs.md): 5 wrong passwords → 60 s, 3 wrong codes → 15 min.
+// `currentPassword` counts the wrong current passwords of a signed-in person (per account, #404),
+// as sign-in counts them per address.
 export const ATTEMPT_POLICIES = {
   signIn: { scope: 'sign-in', maxFailures: 5, lockSeconds: 60 },
   signUpCode: { scope: 'sign-up-code', maxFailures: 3, lockSeconds: 900 },
+  currentPassword: { scope: 'current-password', maxFailures: 5, lockSeconds: 60 },
 } as const;

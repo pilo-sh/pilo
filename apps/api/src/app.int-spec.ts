@@ -700,6 +700,10 @@ describe('Pilo API', () => {
       ])
     ).rows.map((row) => row.token);
   const asPerson = (token: string) => ({ ...runtime(), 'x-session-token': token });
+  // A person acting from a visitor address (the routes that check a password or a code, #404).
+  const person = (token: string, ip = '203.0.113.7') => ({ ...asPerson(token), 'x-client-ip': ip });
+  const changePassword = (token: string, currentPassword: string, newPassword: string) =>
+    http().put('/v1/me/password').set(person(token)).send({ currentPassword, newPassword });
 
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
@@ -2170,6 +2174,108 @@ describe('Pilo API', () => {
           .send({ token: 'abcdefghijklmnopqrstuvwx', newPassword: 'brand-new-password' })
           .expect(400);
         expect(response.body.code).toBe('RESET_TOKEN_INVALID');
+      });
+    });
+
+    // The signed-in person's own account (#404): the API key with `users.act`, and their session.
+    describe('account self-service (#404)', () => {
+      describe('password', () => {
+        it('changes it, ends the other sessions, keeps the one used and tells the address', async () => {
+          const { session, account } = await signUpAndVerify();
+          const other = await signIn('ada@example.com', password).expect(200);
+
+          const changed = await changePassword(
+            session.token,
+            password,
+            'brand-new-password',
+          ).expect(204);
+          expect(changed.body).toEqual({});
+
+          await http().get('/v1/me').set(asPerson(session.token)).expect(200);
+          await http().get('/v1/me').set(asPerson(other.body.session.token)).expect(401);
+          expect(await storedTokens(account.id)).toEqual([sha256(session.token)]);
+          await signIn('ada@example.com', password).expect(401);
+          await signIn('ada@example.com', 'brand-new-password').expect(200);
+          expect(await deliveryJobs('password_changed')).toMatchObject([
+            { to: 'ada@example.com', locale: 'fr', variables: { firstName: 'Ada' } },
+          ]);
+          const { rows } = await pool.query('select password from auth_accounts');
+          expect(JSON.stringify(rows)).not.toContain('brand-new-password');
+        });
+
+        it('refuses a wrong current password, then locks the account for 60 seconds', async () => {
+          const { session } = await signUpAndVerify();
+          for (const remaining of [4, 3, 2, 1]) {
+            const refused = await changePassword(
+              session.token,
+              'wrong-password',
+              'brand-new-password',
+            ).expect(403);
+            expect(refused.body).toMatchObject({
+              code: 'INVALID_CURRENT_PASSWORD',
+              details: { remainingAttempts: remaining },
+            });
+          }
+          const locked = await changePassword(
+            session.token,
+            'wrong-password',
+            'brand-new-password',
+          ).expect(429);
+          expect(locked.body).toMatchObject({
+            code: 'TOO_MANY_ATTEMPTS',
+            details: { retryAfter: 60 },
+          });
+          expect(locked.headers['retry-after']).toBe('60');
+          await changePassword(session.token, password, 'brand-new-password').expect(429);
+          // Nothing changed, nobody was told, and signing in is counted apart.
+          await signIn('ada@example.com', password).expect(200);
+          expect(await deliveryJobs('password_changed')).toEqual([]);
+        });
+
+        it('applies the password rules of sign-up, and needs the visitor address', async () => {
+          const { session } = await signUpAndVerify();
+          for (const body of [
+            { currentPassword: password, newPassword: 'short' },
+            { currentPassword: password, newPassword: 'x'.repeat(129) },
+            { currentPassword: password },
+            { newPassword: 'brand-new-password' },
+            { currentPassword: password, newPassword: 'brand-new-password', accountId: 'usr_x' },
+          ]) {
+            const refused = await http()
+              .put('/v1/me/password')
+              .set(person(session.token))
+              .send(body)
+              .expect(400);
+            expect(refused.body.code).toBe('INVALID_REQUEST');
+          }
+          const noAddress = await http()
+            .put('/v1/me/password')
+            .set(asPerson(session.token))
+            .send({ currentPassword: password, newPassword: 'brand-new-password' })
+            .expect(400);
+          expect(noAddress.body.code).toBe('CLIENT_IP_REQUIRED');
+          await signIn('ada@example.com', password).expect(200);
+        });
+
+        it('needs a valid session, and acts on the session’s account only', async () => {
+          const ada = await signUpAndVerify();
+          const bob = await signUpAndVerify('bob@example.com');
+          const body = { currentPassword: password, newPassword: 'brand-new-password' };
+          const missing = await http().put('/v1/me/password').set(visitor()).send(body).expect(401);
+          expect(missing.body.code).toBe('SESSION_REQUIRED');
+          const unknown = await http()
+            .put('/v1/me/password')
+            .set(person('unknown'))
+            .send(body)
+            .expect(401);
+          expect(unknown.body.code).toBe('SESSION_INVALID');
+
+          // Bob's session changes Bob's password: Ada's is untouched, her sessions too.
+          await changePassword(bob.session.token, password, 'brand-new-password').expect(204);
+          await http().get('/v1/me').set(asPerson(ada.session.token)).expect(200);
+          await signIn('ada@example.com', password).expect(200);
+          await signIn('ada@example.com', 'brand-new-password').expect(401);
+        });
       });
     });
 

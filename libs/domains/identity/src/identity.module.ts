@@ -5,6 +5,7 @@ import { generateId } from '@pilo/ids';
 import { OUTBOUND_GATE, type OutboundGate } from '@pilo/outbound';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { ChangeAccountAccess } from './application/change-account-access.js';
+import { ChangeMyPassword } from './application/change-my-password.js';
 import { CheckEmail } from './application/check-email.js';
 import { CompleteOAuth } from './application/complete-oauth.js';
 import { CompletePasswordReset } from './application/complete-password-reset.js';
@@ -275,6 +276,23 @@ export class IdentityModule {
           useFactory: (authenticator: Authenticator, accounts: AccountRepository) =>
             new UpdateMyProfile(authenticator, accounts),
           inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY],
+        },
+        {
+          provide: ChangeMyPassword,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            notifier: IdentityEmailNotifier,
+          ) => new ChangeMyPassword(authenticator, accounts, counters, rateLimiter, notifier),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            IDENTITY_EMAIL_NOTIFIER,
+          ],
         },
         {
           provide: RequestPasswordReset,

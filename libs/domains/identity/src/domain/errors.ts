@@ -48,6 +48,22 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
+// A signed-in person gave a wrong current password (#404): says nothing more than « wrong ».
+export class InvalidCurrentPasswordError extends Error {
+  constructor(readonly remainingAttempts: number) {
+    super('The current password is not right');
+    this.name = 'InvalidCurrentPasswordError';
+  }
+}
+
+// The account signs in with a provider only: it has no password to give or to change (#404).
+export class PasswordNotSetError extends Error {
+  constructor() {
+    super('This account has no password: set one with a password reset first');
+    this.name = 'PasswordNotSetError';
+  }
+}
+
 export class EmailNotVerifiedError extends Error {
   constructor() {
     super('The email address is not verified yet');

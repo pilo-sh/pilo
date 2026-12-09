@@ -1,13 +1,16 @@
-import { Body, Controller, Get, Inject, Patch } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Patch, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
+  ApiClientIpHeader,
   ApiErrorResponses,
   ApiSessionTokenHeader,
+  ClientIp,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
 } from '@pilo/http';
+import { ChangeMyPassword } from '../../application/change-my-password.js';
 import { GetCurrentSession } from '../../application/get-current-session.js';
 import { UpdateMyProfile } from '../../application/update-my-profile.js';
 import {
@@ -17,12 +20,15 @@ import {
 } from './identity.mapper.js';
 import {
   ACCOUNT_RESPONSE_OPENAPI,
+  CHANGE_PASSWORD_OPENAPI,
+  changePasswordSchema,
   CURRENT_SESSION_RESPONSE_OPENAPI,
   UPDATE_PROFILE_OPENAPI,
   updateProfileSchema,
 } from './identity.schemas.js';
 import type {
   AccountResponse,
+  ChangePasswordBody,
   CurrentSessionResponse,
   UpdateProfileBody,
 } from './identity.types.js';
@@ -37,6 +43,7 @@ export class MeController {
   constructor(
     @Inject(GetCurrentSession) private readonly currentSession: GetCurrentSession,
     @Inject(UpdateMyProfile) private readonly updateProfile: UpdateMyProfile,
+    @Inject(ChangeMyPassword) private readonly changeMyPassword: ChangeMyPassword,
   ) {}
 
   @Get('auth/session')
@@ -78,6 +85,29 @@ export class MeController {
   ): Promise<AccountResponse> {
     try {
       return toAccountResponse(await this.updateProfile.execute({ sessionToken, changes: body }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Put('me/password')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Change the own password',
+    description:
+      'Needs the current password. The person’s other sessions end; the session used stays valid, and the account’s address is told by email. `INVALID_CURRENT_PASSWORD` (403) carries `details.remainingAttempts`; 5 wrong passwords lock the account’s password checks for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `PASSWORD_NOT_SET` (409): the account signs in with a provider only and sets a password with a password reset.',
+  })
+  @ApiClientIpHeader()
+  @ApiBody({ schema: CHANGE_PASSWORD_OPENAPI })
+  @ApiResponse({ status: 204, description: 'Password changed.' })
+  @ApiErrorResponses(400, 401, 403, 409, 429)
+  async changePassword(
+    @SessionToken() sessionToken: string,
+    @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePasswordBody,
+    @ClientIp() clientIp: string,
+  ): Promise<void> {
+    try {
+      await this.changeMyPassword.execute({ ...body, sessionToken, clientIp });
     } catch (error) {
       throw toIdentityHttpError(error);
     }

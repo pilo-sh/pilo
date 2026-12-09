@@ -1,3 +1,4 @@
+import type { RateLimiter } from '@pilo/rate-limit';
 import type { Account } from '../domain/account.js';
 import type { ACCOUNT_STATUSES } from './identity.constants.js';
 import type { AttemptCounter } from '../domain/attempt-counter.js';
@@ -83,6 +84,16 @@ export interface Authenticator {
   signOut(token: string): Promise<void>;
   // Ends every session of the account (an admin's suspension or request).
   revokeSessions(accountId: string): Promise<void>;
+  // Ends the account's sessions but the one given: the person stays signed in where they act.
+  revokeOtherSessions(accountId: string, keptSessionId: string): Promise<void>;
+  // Whether this is the password of the session's account; false without a password.
+  checkPassword(sessionToken: string, password: string): Promise<boolean>;
+  // Sets the new password when the current one is right; sessions are left as they are.
+  changePassword(
+    sessionToken: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<'changed' | 'invalid'>;
   findSession(token: string): Promise<SessionInfo | null>;
   // Emails a reset link to the account (through the identity email notifier).
   requestPasswordReset(email: string): Promise<void>;
@@ -292,6 +303,21 @@ export interface SignInProvider {
 export interface CompleteOAuthInput extends OAuthCallback {
   provider: OAuthProviderId;
   clientIp: string;
+}
+
+export interface ChangeMyPasswordInput {
+  sessionToken: string;
+  currentPassword: string;
+  newPassword: string;
+  clientIp: string;
+}
+
+// What checking a signed-in person's current password needs (#404).
+export interface CurrentPasswordPorts {
+  accounts: AccountRepository;
+  counters: AttemptCounterRepository;
+  rateLimiter: RateLimiter;
+  clock: Clock;
 }
 
 export interface UpdateProfileInput {

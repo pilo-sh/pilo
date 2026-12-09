@@ -34,6 +34,8 @@ export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
 export const SESSION_TOKEN_HASH_PREFIX = 'sha256:';
 export const SESSION_MODEL = 'session';
 export const SESSION_TOKEN_FIELD = 'token';
+export const SESSION_ACCOUNT_FIELD = 'userId';
+export const SESSION_ID_FIELD = 'id';
 // Adapter calls whose argument may name session tokens (where, data, update).
 export const SESSION_TOKEN_ADAPTER_METHODS = new Set([
   'create',
@@ -84,6 +86,8 @@ export const BETTER_AUTH_ERRORS = {
   tooManyCodeAttempts: 'TOO_MANY_ATTEMPTS',
   userNotFound: 'USER_NOT_FOUND',
   invalidToken: 'INVALID_TOKEN',
+  invalidPassword: 'INVALID_PASSWORD',
+  credentialAccountNotFound: 'CREDENTIAL_ACCOUNT_NOT_FOUND',
 } as const;
 
 // Apple client secrets are JWTs signed by Pilo (ES256), regenerated well before expiry:

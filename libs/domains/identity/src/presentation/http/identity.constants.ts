@@ -6,6 +6,8 @@ export const IDENTITY_ERROR_CODES = {
   accountOwnsOrganizations: 'ACCOUNT_OWNS_ORGANIZATIONS',
   accountHasActiveSubscriptions: 'ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS',
   invalidCredentials: 'INVALID_CREDENTIALS',
+  invalidCurrentPassword: 'INVALID_CURRENT_PASSWORD',
+  passwordNotSet: 'PASSWORD_NOT_SET',
   emailNotVerified: 'EMAIL_NOT_VERIFIED',
   invalidCode: 'INVALID_CODE',
   codeExpired: 'CODE_EXPIRED',

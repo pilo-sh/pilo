@@ -117,6 +117,16 @@ export const updateProfileSchema = z
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'at least one field is required' });
 
+const currentPasswordSchema = z
+  .string()
+  .min(1)
+  .max(PASSWORD_MAX_LENGTH)
+  .meta({ description: 'The password the person signs in with today.' });
+export const changePasswordSchema = z.strictObject({
+  currentPassword: currentPasswordSchema,
+  newPassword: passwordSchema,
+});
+
 export const accountResponseSchema = z.object({
   id: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
   email: z.string(),
@@ -330,6 +340,7 @@ export const RESEND_CODE_OPENAPI = toOpenApiSchema(resendCodeSchema, 'input');
 export const VERIFY_CODE_OPENAPI = toOpenApiSchema(verifyCodeSchema, 'input');
 export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
 export const UPDATE_PROFILE_OPENAPI = toOpenApiSchema(updateProfileSchema, 'input');
+export const CHANGE_PASSWORD_OPENAPI = toOpenApiSchema(changePasswordSchema, 'input');
 export const REQUEST_PASSWORD_RESET_OPENAPI = toOpenApiSchema(requestPasswordResetSchema, 'input');
 export const INSPECT_PASSWORD_RESET_OPENAPI = toOpenApiSchema(inspectPasswordResetSchema, 'input');
 export const COMPLETE_PASSWORD_RESET_OPENAPI = toOpenApiSchema(
