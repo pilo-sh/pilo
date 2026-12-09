@@ -1,4 +1,5 @@
 import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
+import { OutboundGate } from '@pilo/outbound';
 import {
   clearReceivedEmails,
   receivedEmailText,
@@ -11,6 +12,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { EmailSettings } from '../domain/email-settings.js';
 import { EmailTemplate } from '../domain/email-template.js';
 import { EmailDeliveryFailedError } from '../domain/errors.js';
+import { GatedSmtpDestinations } from './gated-smtp-destinations.js';
 import { NodemailerEmailTransport } from './nodemailer-email-transport.js';
 import { PostgresEmailSettingsRepository } from './postgres-email-settings.repository.js';
 import { PostgresEmailTemplateRepository } from './postgres-email-template.repository.js';
@@ -34,7 +36,10 @@ const message = {
 };
 
 describe('NodemailerEmailTransport', () => {
-  const transport = new NodemailerEmailTransport();
+  // A self-hosted instance: Mailpit is on a private address, as a local relay is.
+  const transport = new NodemailerEmailTransport(
+    new GatedSmtpDestinations(new OutboundGate('operator-choice')),
+  );
   const mailpit = testMailpit();
 
   beforeEach(() => clearReceivedEmails(mailpit));

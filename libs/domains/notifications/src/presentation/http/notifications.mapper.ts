@@ -4,6 +4,7 @@ import type { EmailSettings } from '../../domain/email-settings.js';
 import { EMAIL_TYPE_VARIABLES } from '../../domain/notifications.constants.js';
 import {
   EmailDeliveryFailedError,
+  EmailDestinationRefusedError,
   EmailNotConfiguredError,
   EmailSettingsInvalidError,
   EmailTemplateInvalidError,
@@ -58,6 +59,11 @@ export function toNotificationsHttpError(error: unknown): unknown {
   }
   if (error instanceof EmailNotConfiguredError) {
     return new HttpError(422, NOTIFICATIONS_ERROR_CODES.notConfigured, error.message);
+  }
+  if (error instanceof EmailDestinationRefusedError) {
+    return new HttpError(422, NOTIFICATIONS_ERROR_CODES.destinationRefused, error.message, {
+      details: { fields: [{ path: error.field, message: error.message }] },
+    });
   }
   if (error instanceof EmailDeliveryFailedError) {
     // The SMTP code (EAUTH, ECONNECTION…) lets the console say what to check.

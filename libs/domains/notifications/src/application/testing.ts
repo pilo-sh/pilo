@@ -9,6 +9,7 @@ import type {
   EmailTemplateRepository,
   EmailTransport,
   SmtpConnection,
+  SmtpDestinations,
 } from './notifications.types.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
@@ -71,4 +72,9 @@ export class ReversibleCipher implements SecretCipher {
   decrypt(ciphertext: string) {
     return ciphertext.replace(/^enc\((.*)\)$/, '$1');
   }
+}
+
+// A self-hosted instance: every SMTP server is accepted.
+export class AnySmtpDestination implements SmtpDestinations {
+  async assertAllowed(): Promise<void> {}
 }

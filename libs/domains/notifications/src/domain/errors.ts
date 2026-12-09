@@ -43,3 +43,16 @@ export class EmailDeliveryFailedError extends Error {
     this.name = 'EmailDeliveryFailedError';
   }
 }
+
+// The SMTP server is one the instance may not connect to (docs/SECURITY.md → Outbound
+// connections). The message names the rule, never an address the host resolved to.
+export class EmailDestinationRefusedError extends Error {
+  constructor(readonly field: 'smtpHost' | 'smtpPort') {
+    super(
+      field === 'smtpHost'
+        ? 'The SMTP server is refused: a private, loopback, link-local or reserved address'
+        : 'The SMTP port is refused: use 25, 465, 587 or 2525',
+    );
+    this.name = 'EmailDestinationRefusedError';
+  }
+}

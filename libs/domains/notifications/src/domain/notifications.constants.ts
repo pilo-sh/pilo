@@ -70,6 +70,10 @@ export const TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([A-Za-z][A-Za-z0-9]*)\s*\}\}/g
 
 export const SMTP_PORT_MIN = 1;
 export const SMTP_PORT_MAX = 65535;
+// The ports mail is submitted on. Where applications share the instance (an operated instance),
+// an SMTP server answers on one of these: any other port would turn the email settings into a way
+// to open connections to whatever listens on a public host.
+export const MAIL_SUBMISSION_PORTS: readonly number[] = [25, 465, 587, 2525];
 export const SMTP_USERNAME_MAX_LENGTH = 255;
 export const SMTP_PASSWORD_MAX_LENGTH = 1024;
 export const FROM_NAME_MAX_LENGTH = 100;

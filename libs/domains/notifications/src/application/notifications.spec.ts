@@ -9,6 +9,7 @@ import { PutEmailTemplate } from './put-email-template.js';
 import { QueueEmail } from './queue-email.js';
 import { SendTestEmail } from './send-test-email.js';
 import {
+  AnySmtpDestination,
   InMemoryEmailSettings,
   InMemoryEmailTemplates,
   RecordingEmailTransport,
@@ -43,7 +44,12 @@ function setup() {
     settings,
     templates,
     transport,
-    update: new UpdateEmailSettings(settings, reversibleCipher, () => now),
+    update: new UpdateEmailSettings(
+      settings,
+      reversibleCipher,
+      new AnySmtpDestination(),
+      () => now,
+    ),
     deliver: new DeliverEmail(settings, templates, transport, reversibleCipher),
   };
 }
