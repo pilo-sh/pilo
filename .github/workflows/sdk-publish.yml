@@ -1,12 +1,12 @@
 name: Publish the SDKs
 
-# Publishes the SDKs of a Pilo release (docs/SDK.md → Publishing): the TypeScript package to
-# npm, and the Go module as a tag `sdks/go/vX.Y.Z`. SDK versions are Pilo's.
+# Publishes the SDKs of a Pilo release (docs/SDK.md → Publishing), under the MIT licence:
+#   - the Go module, to the public repository github.com/pilo-sh/pilo-go, tag vX.Y.Z;
+#   - the TypeScript package, to npm as @pilo-sh/sdk, and its source to github.com/pilo-sh/pilo-js.
+# SDK versions are Pilo's. The public repositories are mirrors written by this workflow only: the
+# SDKs are generated and tested here, from the API's contract.
 #
-# Prepared, not in use: it only runs by hand, asks for a typed confirmation, and stops at once
-# while the npm publish token is absent. Nothing publishes an SDK on a tag or a merge. Names
-# and visibility are the owner's decision (the package is still `"private": true`, which npm
-# refuses to publish: the step that lifts it is part of that decision).
+# Runs by hand only, with a typed confirmation: nothing publishes an SDK on a tag or a merge.
 on:
   workflow_dispatch:
     inputs:
@@ -18,8 +18,8 @@ on:
         description: Visibility of the npm package
         required: true
         type: choice
-        default: restricted
-        options: [restricted, public]
+        default: public
+        options: [public, restricted]
       confirm:
         description: Type "publish" to confirm
         required: true
@@ -38,8 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      # Pushes the Go module's tag.
-      contents: write
+      contents: read
     env:
       VERSION: ${{ inputs.version }}
       NPM_ACCESS: ${{ inputs.npm_access }}
@@ -59,14 +58,10 @@ jobs:
         with:
           ref: v${{ inputs.version }}
           fetch-depth: 0
-      - name: The release is on main, and its SDKs are not published yet
+      - name: The release is on main
         run: |
           git merge-base --is-ancestor HEAD origin/main \
             || { echo "::error::v$VERSION is not on main"; exit 1; }
-          if git rev-parse -q --verify "refs/tags/sdks/go/v$VERSION" > /dev/null; then
-            echo "::error::sdks/go/v$VERSION already exists: a version is published once"
-            exit 1
-          fi
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -89,7 +84,49 @@ jobs:
           pnpm nx build sdk
           pnpm --filter @pilo-sh/sdk test
           cd sdks/go && go vet ./... && go test ./...
-      - name: Publish the TypeScript SDK to npm
+      # The public repositories are mirrors: one commit and one tag per release, pushed with a
+      # deploy key that writes to that repository alone. A target already published is skipped, so
+      # a run that stopped halfway can be run again.
+      - name: Mirror helper
+        run: |
+          cat > "$RUNNER_TEMP/mirror.sh" <<'SCRIPT'
+          #!/usr/bin/env bash
+          # mirror.sh <repository> <source directory>, the deploy key in DEPLOY_KEY.
+          set -euo pipefail
+          repository="$1"; source="$2"
+          key="$RUNNER_TEMP/$repository.key"
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" > "$key")
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          remote="git@github.com:pilo-sh/$repository.git"
+          if git ls-remote --tags "$remote" "refs/tags/v$VERSION" | grep -q .; then
+            echo "$repository v$VERSION is already published: skipped"
+            rm -f "$key"; exit 0
+          fi
+          work="$RUNNER_TEMP/$repository"
+          git clone -q "$remote" "$work"
+          find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R "$source/." "$work/"
+          rm -rf "$work/node_modules" "$work/dist"
+          # The guide lives with the API's documentation; its part for SDK users goes with the mirror.
+          sed -n '/^## Generation/q;p' docs/SDK.md > "$work/GUIDE.md"
+          sed -i 's#(\.\./\.\./docs/SDK\.md)#(GUIDE.md)#' "$work/README.md"
+          cd "$work"
+          git add -A
+          git -c user.name="Pilo" -c user.email="no-reply@pilo.sh" commit -q --allow-empty -m "v$VERSION"
+          git branch -M main
+          git tag "v$VERSION"
+          git push -q origin main "v$VERSION"
+          echo "published $repository v$VERSION"
+          rm -f "$key"
+          SCRIPT
+          chmod +x "$RUNNER_TEMP/mirror.sh"
+      - name: Publish the Go SDK (github.com/pilo-sh/pilo-go)
+        env:
+          DEPLOY_KEY: ${{ secrets.SDK_GO_DEPLOY_KEY }}
+        run: |
+          [ -n "$DEPLOY_KEY" ] || { echo "::error::SDK_GO_DEPLOY_KEY secret missing"; exit 1; }
+          "$RUNNER_TEMP/mirror.sh" pilo-go sdks/go
+      - name: Publish the TypeScript SDK to npm (@pilo-sh/sdk)
         working-directory: sdks/typescript
         env:
           NPM_PUBLISH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
@@ -105,12 +142,17 @@ jobs:
             delete manifest.exports["."]["@pilo/source"];
             fs.writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\n");
           '
+          if npm view "@pilo-sh/sdk@$VERSION" version > /dev/null 2>&1; then
+            echo "@pilo-sh/sdk@$VERSION is already on npm: skipped"
+            exit 0
+          fi
           # The publish token replaces the read token, for this step only.
           echo "//registry.npmjs.org/:_authToken=${NPM_PUBLISH_TOKEN}" > ~/.npmrc
           npm publish --access "$NPM_ACCESS"
           rm ~/.npmrc
-      # A Go module in a subdirectory is versioned by tags prefixed with its path.
-      - name: Tag the Go module
+      - name: Publish the TypeScript SDK's source (github.com/pilo-sh/pilo-js)
+        env:
+          DEPLOY_KEY: ${{ secrets.SDK_JS_DEPLOY_KEY }}
         run: |
-          git tag "sdks/go/v$VERSION"
-          git push origin "sdks/go/v$VERSION"
+          [ -n "$DEPLOY_KEY" ] || { echo "::error::SDK_JS_DEPLOY_KEY secret missing"; exit 1; }
+          "$RUNNER_TEMP/mirror.sh" pilo-js sdks/typescript

@@ -3,7 +3,7 @@
 Go SDK of the Pilo runtime API, for an application's backend: typed operations generated from the API's OpenAPI contract, a typed `*pilo.Error` for the API's error envelope, and the verification of Pilo's signed webhooks. Go 1.22+, standard library only.
 
 ```go
-import pilo "github.com/pilo-sh/pilo/sdks/go"
+import pilo "github.com/pilo-sh/pilo-go"
 
 client, err := pilo.NewClient("https://api.example.com", os.Getenv("PILO_API_KEY"))
 

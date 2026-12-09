@@ -4,7 +4,7 @@ Two SDKs of the **runtime API** live in this repository, generated from the Open
 
 ```text
 sdks/typescript   @pilo-sh/sdk                       TypeScript, ESM, `fetch` only
-sdks/go           github.com/pilo-sh/pilo/sdks/go    Go 1.22+, standard library only
+sdks/go           github.com/pilo-sh/pilo-go    Go 1.22+, standard library only
 ```
 
 Both are **server-side** SDKs: your backend calls Pilo with a secret API key (`sk_…`), and acts for a signed-in person by passing their session token. The runtime API has no publishable key, so neither SDK belongs in code shipped to a browser.
@@ -13,11 +13,11 @@ They cover every operation of the runtime audience, and nothing else: the admin 
 
 ## Install
 
-Neither SDK is published yet (see [Publishing](#publishing)). Once they are:
+Both are public, under the MIT licence:
 
 ```bash
 npm install @pilo-sh/sdk                         # Node 20+, or any runtime with fetch and Web Crypto
-go get github.com/pilo-sh/pilo/sdks/go@latest    # Go 1.22+
+go get github.com/pilo-sh/pilo-go@latest         # Go 1.22+
 ```
 
 SDK versions are Pilo's: the SDK of release `X.Y.Z` is generated from that release's contract. Within a major version the API only adds (docs/API.md → Versioning), so an older SDK keeps working against a newer instance.
@@ -37,7 +37,7 @@ const pilo = createPilo({
 ```
 
 ```go
-import pilo "github.com/pilo-sh/pilo/sdks/go"
+import pilo "github.com/pilo-sh/pilo-go"
 
 client, err := pilo.NewClient("https://api.example.com", os.Getenv("PILO_API_KEY"))
 // pilo.WithHTTPClient(&http.Client{Timeout: 10 * time.Second}) sets timeouts and transport
@@ -393,6 +393,15 @@ The hand-written part of each SDK is small: the transport, the errors, the webho
 
 ## Publishing
 
-Nothing is published: `@pilo-sh/sdk` is `"private": true` and the Go module has no tag. The workflow `.github/workflows/sdk-publish.yml` is prepared and inert: it runs by hand only, asks for a typed confirmation, and stops at once while the `NPM_PUBLISH_TOKEN` secret is absent. For a release `X.Y.Z` it publishes the npm package at that version and pushes the tag `sdks/go/vX.Y.Z` (a Go module in a subdirectory is versioned by tags prefixed with its path).
+The SDKs are public, under the MIT licence, at Pilo's version (`0.x`: names may still change between minor versions).
 
-While this repository is private, `go get` of the module needs access to it: `GOPRIVATE=github.com/pilo-sh/*` and git credentials for GitHub. The public module proxy and checksum database never see a private module.
+| SDK | Where | Version |
+| --- | --- | --- |
+| TypeScript | npm, `@pilo-sh/sdk`; source mirrored to `github.com/pilo-sh/pilo-js` | `X.Y.Z` |
+| Go | the module `github.com/pilo-sh/pilo-go`, a public repository | tag `vX.Y.Z` |
+
+The workflow `.github/workflows/sdk-publish.yml` publishes the SDKs of a release `X.Y.Z`. It runs by hand only, with a typed confirmation, from the release's tag: it builds and tests both SDKs, then pushes one commit and one tag to each public repository and publishes the package to npm. A target already published at that version is skipped, so a run that stopped halfway can be run again.
+
+- The public repositories are **mirrors**, written by that workflow alone: a change is made here, where the SDKs are generated from the contract, never there.
+- Secrets: `NPM_PUBLISH_TOKEN` (publishes `@pilo-sh/sdk`), `SDK_GO_DEPLOY_KEY` and `SDK_JS_DEPLOY_KEY` (each a deploy key that writes to its one repository).
+- The part of this guide for SDK users goes with each mirror as `GUIDE.md`.

@@ -3,9 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "description": "TypeScript SDK of the Pilo runtime API",
-  "license": "UNLICENSED",
+  "homepage": "https://github.com/pilo-sh/pilo-js#readme",
+  "bugs": {
+    "url": "https://github.com/pilo-sh/pilo-js/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pilo-sh/pilo-js.git"
+  },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,
