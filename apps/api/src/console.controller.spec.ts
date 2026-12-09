@@ -71,6 +71,26 @@ describe('ConsoleController', () => {
     }
   });
 
+  it('lets the page call its own origin only, and the platform too in cloud mode (#379)', async () => {
+    const alone = (await serve(new ConsoleFiles(directory, undefined))).getHttpServer();
+    for (const path of ['/console/', '/console/sign-in', '/console/assets/entry.abc123.js']) {
+      const response = await request(alone).get(path);
+      expect(response.headers['content-security-policy'], path).toBe("connect-src 'self'");
+    }
+    await app?.close();
+    const cloud = (
+      await serve(
+        new ConsoleFiles(directory, undefined, 'https://platform.example.com/platform/v1'),
+      )
+    ).getHttpServer();
+    for (const path of ['/console/', '/console/sign-up', '/console/assets/entry.abc123.js']) {
+      const response = await request(cloud).get(path);
+      expect(response.headers['content-security-policy'], path).toBe(
+        "connect-src 'self' https://platform.example.com",
+      );
+    }
+  });
+
   it('serves built assets, hashed ones cached for good', async () => {
     const server = (await serve(new ConsoleFiles(directory, undefined))).getHttpServer();
     const asset = await request(server).get('/console/assets/entry.abc123.js');

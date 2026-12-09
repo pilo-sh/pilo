@@ -391,7 +391,7 @@ describe('console sessions (ADR-015 § 4)', () => {
 
   it("gives the console its settings before anyone signs in, on the console's host only", async () => {
     const settings = await http().get('/v1/admin/console').set(onConsole()).expect(200);
-    expect(settings.body).toEqual({ signInUrl: null });
+    expect(settings.body).toEqual({ platformUrl: null });
     await http().get('/v1/admin/console').set({ host: 'api.example.test' }).expect(404);
   });
 

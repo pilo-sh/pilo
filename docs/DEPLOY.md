@@ -214,7 +214,7 @@ AUTH_SECRET
 ENCRYPTION_KEY
 OPERATOR_API_KEY
 CONSOLE_HOST
-CONSOLE_SIGN_IN_URL
+CONSOLE_PLATFORM_URL
 SETUP_TOKEN
 LOG_LEVEL
 OTEL_SERVICE_NAME
@@ -226,7 +226,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT
 - `OPERATOR_API_KEY` (optional, secret, at least 32 characters, different from `ADMIN_SECRET`): the key of the operator API, for an operator serving several applications from the instance (→ Operator API). Unset, as on a self-hosted instance, that API does not exist.
 - `PORT`: the API's port (default `3000`). Optional for the worker: set, the worker serves `/health/live` and `/health/ready` on it, and nothing else (→ Health).
 - `CONSOLE_HOST` (optional): the host name alone (`admin.example.com`) the admin console, its sign-in and the admin API answer on (`404` on any other host). Unset, they answer on every host the API serves. Set, the console lives at the root of that host (`https://admin.example.com/customers`) for every page request outside the API's own paths (`/v1`, `/health`, `/openapi.json`, `/docs`); a page asked under `/console/…` is redirected there, while the console's files stay under `/console/` (#323).
-- `CONSOLE_SIGN_IN_URL` (optional, HTTPS): where the console sends a visitor without a session, or whose session ended, instead of its own sign-in page: the cloud operator's sign-in (#327). The console reads it from `GET /v1/admin/console`. Unset (self-hosted), the console's sign-in page is unchanged.
+- `CONSOLE_PLATFORM_URL` (optional, HTTPS, no trailing slash, e.g. `https://platform.example.com/v1`): turns the console's cloud mode on (ADR-022 § 3). The console then shows its sign-up, sign-in and application screens and calls this platform API for them (`docs/CONSOLE_PLATFORM.md`, the contract any operator may implement); `/sign-in/operator` keeps the admin form for the instance's own admins. The console reads it from `GET /v1/admin/console`, and its page may then call that origin (`Content-Security-Policy: connect-src`), and no other. Unset (self-hosted), nothing changes: the console signs its admins in itself and none of these screens exists.
 - `SETUP_TOKEN` (optional, secret, 32 to 256 characters): a setup token the operator chooses, accepted at first run next to the one written to the logs, for platforms whose logs are hard to read (#318). Open `<console>/setup#<SETUP_TOKEN>`. The API never logs its value, only that it is accepted; once the owner exists it stops working like every setup token, and it can be removed from the configuration.
 
 First run (ADR-015 § 4): while the instance has no admin, the API writes a link to the console's first-run page to its logs at start, holding a one-time setup token after its `#` (warn level: keep `LOG_LEVEL` at `warn` or more verbose for the first start). The link is `https://<CONSOLE_HOST>/setup#<token>`, or `/console/setup#<token>` when `CONSOLE_HOST` is not set. Open it, create the owner account, and the token stops working. Browsers never send a fragment, so the token stays out of request lines and proxy logs. The console's session cookie is `Secure`: serve the console over HTTPS (TLS at the proxy or load balancer), or on `http://localhost` in development.

@@ -59,7 +59,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     // The API reference describes the whole internal contract: off in production unless asked.
     apiDocsEnabled: parsed.API_DOCS_ENABLED ?? parsed.NODE_ENV !== 'production',
     consoleHost: parsed.CONSOLE_HOST,
-    consoleSignInUrl: parsed.CONSOLE_SIGN_IN_URL,
+    consolePlatformUrl: parsed.CONSOLE_PLATFORM_URL,
     setupToken: parsed.SETUP_TOKEN,
   };
 }

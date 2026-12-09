@@ -15,9 +15,9 @@ export class ConsoleSettingsController {
 
   @Get('console')
   @AdminPublicRoute()
-  @ApiOperation({ summary: "The console's settings: where a visitor without a session signs in" })
+  @ApiOperation({ summary: "The console's settings: the platform of its cloud mode, if any" })
   @ApiResponse({ status: 200, schema: CONSOLE_SETTINGS_RESPONSE_OPENAPI })
   settings(): ConsoleSettingsResponse {
-    return { signInUrl: this.config.consoleSignInUrl ?? null };
+    return { platformUrl: this.config.consolePlatformUrl ?? null };
   }
 }

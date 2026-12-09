@@ -108,6 +108,10 @@ export const CONSOLE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'same-origin',
 };
+// What the console's page may call: its own origin, and the platform of its cloud mode when the
+// instance has one (#379). Only this directive: the page's scripts and styles are its own files.
+export const CONSOLE_CONTENT_SECURITY_POLICY_HEADER = 'Content-Security-Policy';
+export const CONSOLE_CONNECT_SOURCES = "connect-src 'self'";
 export const OPENAPI_JSON_ROUTE = 'openapi.json';
 export const OPENAPI_VERSION = '3.1.0';
 export const API_VERSION = '0.1.0';

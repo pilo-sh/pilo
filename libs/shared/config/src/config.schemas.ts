@@ -55,6 +55,13 @@ const processEnvSchema = databaseEnvSchema.extend({
     .default(DEFAULT_JOBS_POOL_MAX),
 });
 
+// A base address other paths are appended to: nothing after its path, and no slash at its end.
+function isPlatformBase(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return !url.search && !url.hash && !url.username && !url.password && !value.endsWith('/');
+}
+
 const portSchema = z.coerce.number().int().min(1).max(65535);
 
 export const workerEnvSchema = processEnvSchema.extend({
@@ -76,9 +83,12 @@ export const apiEnvSchema = processEnvSchema.extend({
   // The host the admin console answers on (`admin.example.com`), lower case. Unset: the console
   // answers on every host the API serves.
   CONSOLE_HOST: z.string().regex(HOST_NAME_PATTERN).optional(),
-  // Where the console sends a visitor without a session, instead of its own sign-in page: the
-  // cloud operator's sign-in (#327). Unset: the console's sign-in page.
-  CONSOLE_SIGN_IN_URL: z.url({ protocol: /^https$/ }).optional(),
+  // The platform API the console calls in cloud mode (ADR-022 § 3, docs/CONSOLE_PLATFORM.md): an
+  // HTTPS address without credentials, query, fragment or trailing slash. Unset: no cloud mode.
+  CONSOLE_PLATFORM_URL: z
+    .url({ protocol: /^https$/ })
+    .refine(isPlatformBase, 'expected an HTTPS address without a trailing slash')
+    .optional(),
   // A setup token the operator chooses, accepted at first run next to the one written to the logs
   // (#318): for platforms whose logs are hard to read. Never logged.
   SETUP_TOKEN: z.string().min(SETUP_TOKEN_MIN_LENGTH).max(SETUP_TOKEN_MAX_LENGTH).optional(),
