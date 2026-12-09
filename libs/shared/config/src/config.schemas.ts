@@ -6,6 +6,7 @@ import {
   MAX_DATABASE_POOL_SIZE,
   NODE_ENVS,
   ADMIN_SECRET_MIN_LENGTH,
+  OPERATOR_API_KEY_MIN_LENGTH,
   AUTH_SECRET_MIN_LENGTH,
   SETUP_TOKEN_MAX_LENGTH,
   SETUP_TOKEN_MIN_LENGTH,
@@ -66,6 +67,9 @@ export const apiEnvSchema = processEnvSchema.extend({
   // Transitional instance admin secret (ADR-013 § 13): accepted with every admin scope until the
   // delegation issuer exists, then removed. Without it, only admin tokens are accepted.
   ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH).optional(),
+  // The operator API's key (ADR-022 § 5), for an operator serving several applications from the
+  // instance. Unset: the operator API does not exist.
+  OPERATOR_API_KEY: z.string().min(OPERATOR_API_KEY_MIN_LENGTH).optional(),
   // Signs authentication data (Better Auth), injected at deployment.
   AUTH_SECRET: z.string().min(AUTH_SECRET_MIN_LENGTH),
   API_DOCS_ENABLED: booleanFromString.optional(),
@@ -79,3 +83,9 @@ export const apiEnvSchema = processEnvSchema.extend({
   // (#318): for platforms whose logs are hard to read. Never logged.
   SETUP_TOKEN: z.string().min(SETUP_TOKEN_MIN_LENGTH).max(SETUP_TOKEN_MAX_LENGTH).optional(),
 });
+
+// Each audience has its own credential (ADR-013 § 1): the operator key never opens the admin API.
+export const apiProcessEnvSchema = apiEnvSchema.refine(
+  (env) => env.OPERATOR_API_KEY === undefined || env.OPERATOR_API_KEY !== env.ADMIN_SECRET,
+  { path: ['OPERATOR_API_KEY'], message: 'must differ from ADMIN_SECRET' },
+);
