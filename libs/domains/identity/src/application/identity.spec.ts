@@ -143,12 +143,27 @@ describe('sign-up', () => {
   it('sends at most one code per minute', async () => {
     const context = setup();
     await context.signUp.execute(signUpInput);
-    await expect(context.resend.execute({ email: 'ada@example.com' })).rejects.toThrow(
-      RateLimitExceededError,
-    );
+    await expect(
+      context.resend.execute({ email: 'ada@example.com', clientIp: '203.0.113.7' }),
+    ).rejects.toThrow(RateLimitExceededError);
     context.rateLimiter.forget(IDENTITY_RATE_LIMITS.codePerEmail.name);
-    await context.resend.execute({ email: 'ada@example.com' });
+    await context.resend.execute({ email: 'ada@example.com', clientIp: '203.0.113.7' });
     expect(context.identity.sentCodes).toHaveLength(2);
+  });
+
+  it('counts the codes one visitor address asks for, whatever the addresses (#395)', async () => {
+    const context = setup();
+    const { limit } = IDENTITY_RATE_LIMITS.codeResendPerIp;
+    for (let attempt = 0; attempt < limit; attempt += 1) {
+      await context.resend.execute({
+        email: `nobody${attempt}@example.com`,
+        clientIp: '203.0.113.7',
+      });
+    }
+    await expect(
+      context.resend.execute({ email: 'another@example.com', clientIp: '203.0.113.7' }),
+    ).rejects.toBeInstanceOf(RateLimitExceededError);
+    await context.resend.execute({ email: 'another@example.com', clientIp: '203.0.113.8' });
   });
 
   it('locks the address for 15 minutes after 3 wrong codes', async () => {

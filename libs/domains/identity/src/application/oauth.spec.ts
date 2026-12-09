@@ -1,4 +1,5 @@
 import type { SecretCipher } from '@pilo/encryption';
+import { RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import {
   IdentityInvalidError,
@@ -9,6 +10,7 @@ import {
   OAuthStateInvalidError,
 } from '../domain/errors.js';
 import { CompleteOAuth } from './complete-oauth.js';
+import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import { ConfigureOAuthProvider } from './configure-oauth-provider.js';
 import { ListSignInProviders } from './list-sign-in-providers.js';
 import { StartOAuth } from './start-oauth.js';
@@ -39,21 +41,19 @@ async function setup() {
     () => now,
   );
   await configure.execute(github);
+  const rateLimiter = new CountingRateLimiter();
   return {
     identity,
     providers,
     configure,
-    start: new StartOAuth(identity, providers),
+    start: new StartOAuth(identity, providers, rateLimiter),
+    rateLimiter,
     complete: new CompleteOAuth(identity, identity, providers, new CountingRateLimiter()),
   };
 }
 
-const callback = {
-  provider: 'github',
-  state: 'state_1',
-  code: 'code',
-  clientIp: '203.0.113.7',
-};
+const clientIp = '203.0.113.7';
+const callback = { provider: 'github', state: 'state_1', code: 'code', clientIp };
 
 describe('OAuth providers (admin)', () => {
   it('stores the client secret encrypted and keeps it when omitted', async () => {
@@ -82,7 +82,7 @@ describe('OAuth providers (admin)', () => {
 describe('OAuth sign-in', () => {
   it('starts with the locale and signs in on callback', async () => {
     const { start, complete, identity } = await setup();
-    const started = await start.execute({ provider: 'github', locale: 'fr' });
+    const started = await start.execute({ provider: 'github', locale: 'fr', clientIp });
     expect(started.state).toBe('state_1');
     const signedIn = await complete.execute(callback);
     expect(signedIn.account.toState()).toMatchObject({
@@ -93,9 +93,22 @@ describe('OAuth sign-in', () => {
     expect(await identity.findSession(signedIn.session.token)).not.toBeNull();
   });
 
+  it('counts the starts of one visitor address (#395)', async () => {
+    const { start } = await setup();
+    const { limit } = IDENTITY_RATE_LIMITS.oauthStartPerIp;
+    for (let attempt = 0; attempt < limit; attempt += 1) {
+      await start.execute({ provider: 'github', clientIp });
+    }
+    await expect(start.execute({ provider: 'github', clientIp })).rejects.toBeInstanceOf(
+      RateLimitExceededError,
+    );
+    // Another visitor is not held back.
+    await start.execute({ provider: 'github', clientIp: '203.0.113.8' });
+  });
+
   it('refuses providers that are not configured or disabled', async () => {
     const { start, complete, configure } = await setup();
-    await expect(start.execute({ provider: 'google' })).rejects.toThrow(
+    await expect(start.execute({ provider: 'google', clientIp })).rejects.toThrow(
       OAuthProviderNotConfiguredError,
     );
     await configure.execute({ ...github, enabled: false });

@@ -16,8 +16,9 @@ export class ResendEmailChangeCode {
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(input: { sessionToken: string }): Promise<CodeSentResult> {
+  async execute(input: { sessionToken: string; clientIp: string }): Promise<CodeSentResult> {
     const { account } = await resolveSession(this.authenticator, this.accounts, input.sessionToken);
+    await this.rateLimiter.consume(IDENTITY_RATE_LIMITS.codeResendPerIp, input.clientIp);
     const email = account.pendingEmail;
     if (email === null) {
       throw new EmailChangeNotPendingError();

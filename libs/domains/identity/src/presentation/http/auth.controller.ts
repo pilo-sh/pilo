@@ -2,13 +2,13 @@ import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiClientIpHeader,
-  ApiErrorResponses,
   ApiSessionTokenHeader,
   ClientIp,
   RuntimeRoute,
   SessionToken,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
 } from '@pilo/http';
 import { CheckEmail } from '../../application/check-email.js';
 import { CompletePasswordReset } from '../../application/complete-password-reset.js';
@@ -61,6 +61,7 @@ import type {
   SignUpBody,
   VerifyCodeBody,
 } from './identity.types.js';
+import { IDENTITY_ERROR_CODES } from './identity.constants.js';
 
 @ApiTags('Auth')
 @RuntimeRoute(RUNTIME_AREAS.authFlows)
@@ -81,12 +82,18 @@ export class AuthController {
   @Post('email-check')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'auth.checkEmail',
     summary: '« Email first »: does an account exist for this address, and how can it sign in',
   })
   @ApiClientIpHeader()
   @ApiBody({ schema: EMAIL_CHECK_OPENAPI })
   @ApiResponse({ status: 200, schema: EMAIL_CHECK_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    429: [],
+  })
   async emailCheck(
     @Body(new ZodValidationPipe(emailCheckSchema)) body: EmailCheckBody,
     @ClientIp() clientIp: string,
@@ -101,6 +108,7 @@ export class AuthController {
   @Post('sign-up')
   @HttpCode(202)
   @ApiOperation({
+    operationId: 'auth.signUp',
     summary: 'Sign up: creates the account and emails a 6-digit code',
     description:
       'The account cannot sign in until the code is verified. Signing up again before verifying replaces the attempt.',
@@ -108,7 +116,13 @@ export class AuthController {
   @ApiClientIpHeader()
   @ApiBody({ schema: SIGN_UP_OPENAPI })
   @ApiResponse({ status: 202, description: 'Code sent.', schema: CODE_SENT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 409, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    409: [IDENTITY_ERROR_CODES.accountAlreadyExists],
+    429: [],
+  })
   async register(
     @Body(new ZodValidationPipe(signUpSchema)) body: SignUpBody,
     @ClientIp() clientIp: string,
@@ -123,18 +137,26 @@ export class AuthController {
   @Post('sign-up/code')
   @HttpCode(202)
   @ApiOperation({
+    operationId: 'auth.resendSignUpCode',
     summary: 'Send a new sign-up code',
     description:
       'At most one code per minute (`429` with `retryAfter`). Same answer for any address.',
   })
+  @ApiClientIpHeader()
   @ApiBody({ schema: RESEND_CODE_OPENAPI })
   @ApiResponse({ status: 202, schema: CODE_SENT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    429: [],
+  })
   async resend(
     @Body(new ZodValidationPipe(resendCodeSchema)) body: ResendCodeBody,
+    @ClientIp() clientIp: string,
   ): Promise<CodeSentResponse> {
     try {
-      return toCodeSentResponse(await this.resendCode.execute(body));
+      return toCodeSentResponse(await this.resendCode.execute({ ...body, clientIp }));
     } catch (error) {
       throw toIdentityHttpError(error);
     }
@@ -143,6 +165,7 @@ export class AuthController {
   @Post('sign-up/verify')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'auth.verifySignUp',
     summary: 'Verify the sign-up code: the email is verified and the person signed in',
     description:
       '`INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the address for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code.',
@@ -150,7 +173,16 @@ export class AuthController {
   @ApiClientIpHeader()
   @ApiBody({ schema: VERIFY_CODE_OPENAPI })
   @ApiResponse({ status: 200, schema: SIGNED_IN_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorCodes({
+    400: [
+      IDENTITY_ERROR_CODES.codeExpired,
+      IDENTITY_ERROR_CODES.invalidCode,
+      IDENTITY_ERROR_CODES.invalidRequest,
+    ],
+    401: [],
+    403: [IDENTITY_ERROR_CODES.accountSuspended],
+    429: [IDENTITY_ERROR_CODES.tooManyAttempts],
+  })
   async verify(
     @Body(new ZodValidationPipe(verifyCodeSchema)) body: VerifyCodeBody,
     @ClientIp() clientIp: string,
@@ -165,6 +197,7 @@ export class AuthController {
   @Post('sign-in')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'auth.signIn',
     summary: 'Sign in with email and password',
     description:
       '`INVALID_CREDENTIALS` carries `details.remainingAttempts`; 5 wrong passwords lock the address for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `EMAIL_NOT_VERIFIED`: send a code and verify it.',
@@ -172,7 +205,12 @@ export class AuthController {
   @ApiClientIpHeader()
   @ApiBody({ schema: SIGN_IN_OPENAPI })
   @ApiResponse({ status: 200, schema: SIGNED_IN_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [IDENTITY_ERROR_CODES.invalidCredentials],
+    403: [IDENTITY_ERROR_CODES.accountSuspended, IDENTITY_ERROR_CODES.emailNotVerified],
+    429: [IDENTITY_ERROR_CODES.tooManyAttempts],
+  })
   async authenticate(
     @Body(new ZodValidationPipe(signInSchema)) body: SignInBody,
     @ClientIp() clientIp: string,
@@ -186,10 +224,13 @@ export class AuthController {
 
   @Post('sign-out')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Sign out: revokes the session' })
+  @ApiOperation({ operationId: 'auth.signOut', summary: 'Sign out: revokes the session' })
   @ApiSessionTokenHeader()
   @ApiResponse({ status: 204, description: 'Session revoked.' })
-  @ApiErrorResponses(401)
+  @ApiErrorCodes({
+    401: [],
+    403: [],
+  })
   async revoke(@SessionToken() sessionToken: string): Promise<void> {
     await this.signOut.execute({ sessionToken });
   }
@@ -197,6 +238,7 @@ export class AuthController {
   @Post('password-reset')
   @HttpCode(202)
   @ApiOperation({
+    operationId: 'auth.requestPasswordReset',
     summary: 'Ask for a password reset link',
     description:
       'Same answer whether the account exists or not; only verified accounts receive the email. At most one per minute and per address. `PASSWORD_RESET_NOT_CONFIGURED` until the instance sets its link template.',
@@ -204,7 +246,13 @@ export class AuthController {
   @ApiClientIpHeader()
   @ApiBody({ schema: REQUEST_PASSWORD_RESET_OPENAPI })
   @ApiResponse({ status: 202, schema: CODE_SENT_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 422, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    422: [IDENTITY_ERROR_CODES.passwordResetNotConfigured],
+    429: [],
+  })
   async askForReset(
     @Body(new ZodValidationPipe(requestPasswordResetSchema)) body: RequestPasswordResetBody,
     @ClientIp() clientIp: string,
@@ -219,6 +267,7 @@ export class AuthController {
   @Post('password-reset/inspect')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'auth.inspectPasswordReset',
     summary: 'Check a reset link before asking for the new password',
     description:
       '`RESET_TOKEN_INVALID` when the link is unknown, used or expired. The token travels in the body, never in a URL.',
@@ -226,7 +275,12 @@ export class AuthController {
   @ApiClientIpHeader()
   @ApiBody({ schema: INSPECT_PASSWORD_RESET_OPENAPI })
   @ApiResponse({ status: 200, schema: PASSWORD_RESET_INSPECTION_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.resetTokenInvalid],
+    401: [],
+    403: [],
+    429: [],
+  })
   async inspect(
     @Body(new ZodValidationPipe(inspectPasswordResetSchema)) body: InspectPasswordResetBody,
     @ClientIp() clientIp: string,
@@ -243,6 +297,7 @@ export class AuthController {
   @Post('password-reset/complete')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'auth.completePasswordReset',
     summary: 'Set the new password',
     description:
       'Revokes every session of the account (the other devices are signed out), clears the sign-in lockout, and signs this device in.',
@@ -250,7 +305,12 @@ export class AuthController {
   @ApiClientIpHeader()
   @ApiBody({ schema: COMPLETE_PASSWORD_RESET_OPENAPI })
   @ApiResponse({ status: 200, schema: SIGNED_IN_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.resetTokenInvalid],
+    401: [],
+    403: [],
+    429: [],
+  })
   async complete(
     @Body(new ZodValidationPipe(completePasswordResetSchema)) body: CompletePasswordResetBody,
     @ClientIp() clientIp: string,

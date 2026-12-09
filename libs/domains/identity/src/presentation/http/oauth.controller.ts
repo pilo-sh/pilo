@@ -1,17 +1,22 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiClientIpHeader,
-  ApiErrorResponses,
   ClientIp,
   RuntimeRoute,
   ZodValidationPipe,
   RUNTIME_AREAS,
+  ApiErrorCodes,
+  ApiQueryParams,
+  pageOf,
+  pageQuerySchema,
+  type PageQuery,
 } from '@pilo/http';
 import { CompleteOAuth } from '../../application/complete-oauth.js';
 import { ListSignInProviders } from '../../application/list-sign-in-providers.js';
 import { StartOAuth } from '../../application/start-oauth.js';
 import { toIdentityHttpError, toSignedInResponse } from './identity.mapper.js';
+import { IDENTITY_ERROR_CODES } from './identity.constants.js';
 import {
   COMPLETE_OAUTH_OPENAPI,
   completeOAuthSchema,
@@ -44,31 +49,50 @@ export class OAuthController {
   ) {}
 
   @Get('providers')
-  @ApiOperation({ summary: 'The OAuth providers to show on the sign-in page (enabled ones)' })
+  @ApiOperation({
+    operationId: 'auth.listOAuthProviders',
+    summary: 'The OAuth providers to show on the sign-in page (enabled ones)',
+  })
+  @ApiQueryParams(pageQuerySchema)
   @ApiResponse({ status: 200, schema: SIGN_IN_PROVIDER_LIST_RESPONSE_OPENAPI })
-  @ApiErrorResponses(401)
-  async providers(): Promise<SignInProviderListResponse> {
-    return { items: await this.listProviders.execute() };
+  @ApiErrorCodes({
+    400: [],
+    401: [],
+    403: [],
+  })
+  async providers(
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
+  ): Promise<SignInProviderListResponse> {
+    return pageOf(await this.listProviders.execute(), page, (item) => item.provider);
   }
 
   @Post(':provider/start')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'auth.startOAuth',
     summary: 'Start an OAuth sign-in: the provider URL to redirect the browser to',
     description:
-      'Bind the returned `state` to the browser (e.g. in a cookie) and check it when the provider comes back to your callback page.',
+      'Bind the returned `state` to the browser (e.g. in a cookie) and check it when the provider comes back to your callback page. Counted per visitor address (`429` with `retryAfter`).',
   })
   @ApiParam({ name: 'provider', type: String, example: 'github' })
+  @ApiClientIpHeader()
   @ApiBody({ schema: START_OAUTH_OPENAPI })
   @ApiResponse({ status: 200, schema: OAUTH_START_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 422)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.invalidRequest],
+    401: [],
+    403: [],
+    422: [IDENTITY_ERROR_CODES.oauthProviderNotConfigured],
+    429: [],
+  })
   async start(
     @Param('provider', new ZodValidationPipe(oauthProviderParamSchema))
     provider: OAuthProviderParam,
     @Body(new ZodValidationPipe(startOAuthSchema)) body: StartOAuthBody,
+    @ClientIp() clientIp: string,
   ): Promise<OAuthStartResponse> {
     try {
-      return await this.startOAuth.execute({ provider, locale: body.locale });
+      return await this.startOAuth.execute({ provider, locale: body.locale, clientIp });
     } catch (error) {
       throw toIdentityHttpError(error);
     }
@@ -77,6 +101,7 @@ export class OAuthController {
   @Post(':provider/callback')
   @HttpCode(200)
   @ApiOperation({
+    operationId: 'auth.completeOAuth',
     summary: 'Finish an OAuth sign-in with what the provider put on your callback page',
     description:
       'Signs the person in, creating the account the first time (verified email, instance sign-up access). `OAUTH_DENIED`: cancelled at the provider. `EMAIL_ALREADY_USED`: the address belongs to an account that signs in with its email. `OAUTH_STATE_INVALID`: unknown, used or expired attempt.',
@@ -85,7 +110,15 @@ export class OAuthController {
   @ApiClientIpHeader()
   @ApiBody({ schema: COMPLETE_OAUTH_OPENAPI })
   @ApiResponse({ status: 200, schema: SIGNED_IN_RESPONSE_OPENAPI })
-  @ApiErrorResponses(400, 401, 403, 409, 422, 429, 502)
+  @ApiErrorCodes({
+    400: [IDENTITY_ERROR_CODES.oauthStateInvalid],
+    401: [],
+    403: [IDENTITY_ERROR_CODES.accountSuspended, IDENTITY_ERROR_CODES.oauthDenied],
+    409: [IDENTITY_ERROR_CODES.emailAlreadyUsed],
+    422: [IDENTITY_ERROR_CODES.oauthEmailRequired, IDENTITY_ERROR_CODES.oauthProviderNotConfigured],
+    429: [],
+    502: [IDENTITY_ERROR_CODES.oauthFailed],
+  })
   async callback(
     @Param('provider', new ZodValidationPipe(oauthProviderParamSchema))
     provider: OAuthProviderParam,

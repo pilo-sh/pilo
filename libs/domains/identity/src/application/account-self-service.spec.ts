@@ -448,10 +448,18 @@ describe('changing the own email address (#404)', () => {
     const { ada } = await pending(context);
     const first = context.latestCode();
     await expect(
-      context.resendEmailChange.execute({ sessionToken: ada.session.token }),
+      context.resendEmailChange.execute({
+        sessionToken: ada.session.token,
+        clientIp: '203.0.113.7',
+      }),
     ).rejects.toBeInstanceOf(RateLimitExceededError);
     context.nextCode();
-    expect(await context.resendEmailChange.execute({ sessionToken: ada.session.token })).toEqual({
+    expect(
+      await context.resendEmailChange.execute({
+        sessionToken: ada.session.token,
+        clientIp: '203.0.113.7',
+      }),
+    ).toEqual({
       email: newEmail,
       retryAfterSeconds: 60,
     });
@@ -467,14 +475,20 @@ describe('changing the own email address (#404)', () => {
     const context = setup();
     const bob = await context.person('bob@example.com', 'Bob');
     await expect(
-      context.resendEmailChange.execute({ sessionToken: bob.session.token }),
+      context.resendEmailChange.execute({
+        sessionToken: bob.session.token,
+        clientIp: '203.0.113.7',
+      }),
     ).rejects.toBeInstanceOf(EmailChangeNotPendingError);
 
     const { ada } = await pending(context);
     await context.person(newEmail, 'Nina');
     context.nextCode();
     await expect(
-      context.resendEmailChange.execute({ sessionToken: ada.session.token }),
+      context.resendEmailChange.execute({
+        sessionToken: ada.session.token,
+        clientIp: '203.0.113.7',
+      }),
     ).rejects.toBeInstanceOf(EmailAlreadyUsedError);
     expect((await context.identity.findById(ada.account.id))?.pendingEmail).toBeNull();
     expect(context.identity.sentEmailChangeCodes).toHaveLength(1);

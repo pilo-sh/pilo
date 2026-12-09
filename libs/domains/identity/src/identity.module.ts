@@ -384,9 +384,12 @@ export class IdentityModule {
         },
         {
           provide: StartOAuth,
-          useFactory: (authenticator: Authenticator, providers: OAuthProviderRepository) =>
-            new StartOAuth(authenticator, providers),
-          inject: [AUTHENTICATOR, OAUTH_PROVIDER_REPOSITORY],
+          useFactory: (
+            authenticator: Authenticator,
+            providers: OAuthProviderRepository,
+            rateLimiter: RateLimiter,
+          ) => new StartOAuth(authenticator, providers, rateLimiter),
+          inject: [AUTHENTICATOR, OAUTH_PROVIDER_REPOSITORY, RATE_LIMITER],
         },
         {
           provide: CompleteOAuth,
