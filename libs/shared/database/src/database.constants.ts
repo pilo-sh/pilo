@@ -42,3 +42,32 @@ export const UNSCOPED = '';
 // How long a worker waits for the API to record the instance's mode before it gives up, and how
 // often it looks (#401): the two processes may start together on a fresh database.
 export const INSTANCE_MODE_WAIT = { timeoutMs: 60_000, intervalMs: 1000 } as const;
+
+// Purging an application (application-purge.ts, #384). The tenant settings whose values the
+// purge can list from the application's own rows, with the tenant context field each one is:
+// an organization, an account or a project. A link token and an email address are presented by
+// a caller, never listed.
+export const PURGE_SETTINGS = {
+  [TENANT_SETTINGS.organizationId]: 'organizationId',
+  [TENANT_SETTINGS.accountId]: 'accountId',
+  [TENANT_SETTINGS.projectId]: 'projectId',
+} as const;
+
+export const PURGE_SETTING_NAMES = Object.values(PURGE_SETTINGS);
+
+// The column every application-owned table carries.
+export const APPLICATION_COLUMN = 'application_id';
+// The column a table names its own rows by: a setting compared to it lists that table only.
+export const IDENTITY_COLUMN = 'id';
+
+// Row level security conditions as PostgreSQL prints them (pg_get_expr), one top-level
+// alternative of a policy each: the application's rows, every organization's rows for an explicit
+// cross-tenant operation, and the rows whose column equals a tenant setting.
+export const POLICY_APPLICATION_CONDITION = `${APPLICATION_COLUMN} = current_application_id()`;
+export const POLICY_CROSS_TENANT_CONDITION = `current_setting('${TENANT_SETTINGS.crossTenant}'::text, true) = '${CROSS_TENANT_ON}'::text`;
+export const POLICY_KEY_CONDITION =
+  /^([a-z_][a-z0-9_]*) = current_setting\('([a-z_.]+)'::text, true\)$/;
+// pg_policy.polcmd of a policy for every command.
+export const POLICY_EVERY_COMMAND = '*';
+// pg_constraint.confdeltype of a foreign key that deletes the referencing rows.
+export const FOREIGN_KEY_CASCADE = 'c';

@@ -15,3 +15,27 @@ export class InstanceModeMismatchError extends Error {
     this.name = 'InstanceModeMismatchError';
   }
 }
+
+// A table's row level security policies are of a shape the purge of an application cannot empty
+// the table under: nothing is deleted (application-purge.ts, #384).
+export class ApplicationPurgeUnsupportedError extends Error {
+  constructor(
+    readonly table: string,
+    reason: string,
+  ) {
+    super(`Table "${table}" cannot be emptied for an application: ${reason}`);
+    this.name = 'ApplicationPurgeUnsupportedError';
+  }
+}
+
+// Rows the purge of an application could not see under row level security still reference the
+// rows it deletes: the transaction fails, and nothing is deleted (application-purge.ts, #384).
+export class ApplicationPurgeBlockedError extends Error {
+  constructor(
+    readonly table: string,
+    readonly constraint: string,
+  ) {
+    super(`Rows of "${table}" are still referenced (${constraint})`);
+    this.name = 'ApplicationPurgeBlockedError';
+  }
+}

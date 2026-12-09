@@ -51,3 +51,69 @@ export interface InstanceModeWait {
   timeoutMs: number;
   intervalMs: number;
 }
+
+// A tenant setting the purge of an application lists values for, as a tenant context field.
+export type PurgeSetting = 'organizationId' | 'accountId' | 'projectId';
+
+// What the purge of an application reads from PostgreSQL's catalog (application-purge.ts). Type
+// aliases: they are the rows of its catalog queries.
+export type CatalogTable = {
+  oid: number;
+  name: string;
+  // Schema-qualified and quoted by PostgreSQL (format('%I.%I')).
+  identifier: string;
+  rowSecurity: boolean;
+  columns: string[];
+};
+
+export type CatalogPolicy = {
+  table: number;
+  name: string;
+  permissive: boolean;
+  command: string;
+  condition: string | null;
+};
+
+export type CatalogForeignKey = {
+  name: string;
+  child: number;
+  parent: number;
+  deleteAction: string;
+};
+
+export interface ApplicationCatalog {
+  tables: CatalogTable[];
+  policies: CatalogPolicy[];
+  foreignKeys: CatalogForeignKey[];
+}
+
+// Rows of a table whose column equals the value of a tenant setting.
+export interface TenantKey {
+  column: string;
+  setting: PurgeSetting;
+}
+
+// How a table's policies show the rows of an application: all at once, or those whose column
+// equals a tenant setting.
+export interface TableReach {
+  whole: boolean;
+  keys: TenantKey[];
+}
+
+export interface PurgeTable {
+  name: string;
+  identifier: string;
+  // The tenant settings that show rows of the table, one value at a time.
+  keys: TenantKey[];
+  // The columns of the table that name an organization, an account or a project.
+  sources: TenantKey[];
+}
+
+// The application-owned tables, in layers: a table's rows are deleted once the tables of the
+// earlier layers, which reference it, are empty.
+export interface ApplicationPurgePlan {
+  layers: PurgeTable[][];
+}
+
+// Rows deleted from each table that held some, by table name.
+export type PurgedApplicationRows = Record<string, number>;
