@@ -14,6 +14,7 @@ import {
 } from './application/admins.constants.js';
 import type {
   AdminApplicationDirectory,
+  AdminFirstRun,
   AdminRepository,
   AdminRoster,
   AdminSessionRepository,
@@ -50,14 +51,15 @@ import { ListPrincipalApplications } from './application/list-principal-applicat
 import { OpenPrincipalSession } from './application/open-principal-session.js';
 import { RemovePrincipal } from './application/remove-principal.js';
 import { SetPrincipalRole } from './application/set-principal-role.js';
-import { APPLICATION_ROLE_SEEDER } from './infrastructure/admins.constants.js';
+import { ADMIN_FIRST_RUN, APPLICATION_ROLE_SEEDER } from './infrastructure/admins.constants.js';
 import type { ApplicationRoleSeeder } from './infrastructure/admins.types.js';
 import { PostgresPrincipalRoster } from './infrastructure/postgres-principal-roster.js';
 import { OperatorController } from './presentation/http/operator.controller.js';
 import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-admin-application.directory.js';
 
 // Use cases stay framework-free: they are wired here with factories. APPLICATION_ROLE_SEEDER
-// (organizations) is provided by an apps/api bridge.
+// (organizations) is provided by an apps/api bridge, and ADMIN_FIRST_RUN by the API from its
+// configuration (absent: the instance has a first run).
 @Module({
   controllers: [AdminSessionController, AdminsAdminController, OperatorController],
   providers: [
@@ -166,14 +168,15 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
     { provide: SECRET_TOKENS, useClass: RandomSecretTokens },
     {
       provide: GetSetupStatus,
-      useFactory: (admins: AdminRepository) => new GetSetupStatus(admins),
-      inject: [ADMIN_REPOSITORY],
+      useFactory: (admins: AdminRepository, firstRun?: AdminFirstRun) =>
+        new GetSetupStatus(admins, firstRun),
+      inject: [ADMIN_REPOSITORY, { token: ADMIN_FIRST_RUN, optional: true }],
     },
     {
       provide: IssueSetupToken,
-      useFactory: (setup: AdminSetupStore, tokens: SecretTokens) =>
-        new IssueSetupToken(setup, tokens),
-      inject: [ADMIN_SETUP_STORE, SECRET_TOKENS],
+      useFactory: (setup: AdminSetupStore, tokens: SecretTokens, firstRun?: AdminFirstRun) =>
+        new IssueSetupToken(setup, tokens, undefined, firstRun),
+      inject: [ADMIN_SETUP_STORE, SECRET_TOKENS, { token: ADMIN_FIRST_RUN, optional: true }],
     },
     {
       provide: CompleteSetup,
@@ -184,7 +187,18 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
         passwords: PasswordHasher,
         tokens: SecretTokens,
         rateLimiter: RateLimiter,
-      ) => new CompleteSetup(admins, setup, sessions, passwords, tokens, rateLimiter),
+        firstRun?: AdminFirstRun,
+      ) =>
+        new CompleteSetup(
+          admins,
+          setup,
+          sessions,
+          passwords,
+          tokens,
+          rateLimiter,
+          undefined,
+          firstRun,
+        ),
       inject: [
         ADMIN_REPOSITORY,
         ADMIN_SETUP_STORE,
@@ -192,6 +206,7 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
         PASSWORD_HASHER,
         SECRET_TOKENS,
         RATE_LIMITER,
+        { token: ADMIN_FIRST_RUN, optional: true },
       ],
     },
     {

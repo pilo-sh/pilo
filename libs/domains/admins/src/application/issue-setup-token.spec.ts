@@ -18,6 +18,15 @@ function setup(firstRun: boolean) {
 }
 
 describe('IssueSetupToken', () => {
+  it('issues none on an instance run through the operator API (#385)', async () => {
+    const store = { issueToken: vi.fn(async () => true) };
+    const issue = new IssueSetupToken(store as unknown as AdminSetupStore, tokens, () => now, {
+      closed: true,
+    });
+    await expect(issue.execute('configured')).resolves.toBeNull();
+    expect(store.issueToken).not.toHaveBeenCalled();
+  });
+
   it('issues the logged token, and records the configured one by its digest (#318)', async () => {
     const { store, issue } = setup(true);
     await expect(issue.execute('configured')).resolves.toEqual({

@@ -95,7 +95,14 @@ export const apiEnvSchema = processEnvSchema.extend({
 });
 
 // Each audience has its own credential (ADR-013 § 1): the operator key never opens the admin API.
-export const apiProcessEnvSchema = apiEnvSchema.refine(
-  (env) => env.OPERATOR_API_KEY === undefined || env.OPERATOR_API_KEY !== env.ADMIN_SECRET,
-  { path: ['OPERATOR_API_KEY'], message: 'must differ from ADMIN_SECRET' },
-);
+export const apiProcessEnvSchema = apiEnvSchema
+  .refine(
+    (env) => env.OPERATOR_API_KEY === undefined || env.OPERATOR_API_KEY !== env.ADMIN_SECRET,
+    { path: ['OPERATOR_API_KEY'], message: 'must differ from ADMIN_SECRET' },
+  )
+  // An instance run through the operator API has no first run (ADR-022 § 5): a setup token there
+  // would be a way in that nothing uses.
+  .refine((env) => env.OPERATOR_API_KEY === undefined || env.SETUP_TOKEN === undefined, {
+    path: ['SETUP_TOKEN'],
+    message: 'has no use with OPERATOR_API_KEY: an operated instance has no first run',
+  });

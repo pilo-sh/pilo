@@ -222,3 +222,10 @@ export interface OpenedPrincipalSession {
   token: string;
   expiresAt: Date;
 }
+
+// Whether this instance has a first run at all. One run through the operator API (ADR-022 § 5)
+// has none: its applications and their admins come from there, so no setup token is issued or
+// accepted, and the console never offers to create an owner.
+export interface AdminFirstRun {
+  closed: boolean;
+}

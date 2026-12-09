@@ -178,15 +178,35 @@ afterAll(async () => {
   await server.end();
 });
 
+// Runs first, while the database holds no admin.
+describe('an operated instance has no first run (ADR-022 § 5, #385)', () => {
+  it('offers no setup, issues no token and accepts none, while the same database would', async () => {
+    await http().get('/v1/admin/setup').set(onConsole()).expect(200, { required: false });
+    await http(withoutKey).get('/v1/admin/setup').set(onConsole()).expect(200, { required: true });
+    await expect(app.get(IssueSetupToken).execute()).resolves.toBeNull();
+    // A token that is valid for this database opens nothing on the operated instance.
+    const token = (await withoutKey.get(IssueSetupToken).execute())!.token;
+    await http()
+      .post('/v1/admin/setup')
+      .set(onConsole())
+      .send({ ...CONSOLE_OWNER, token })
+      .expect(409);
+    const admins = await database.query('select count(*)::int as n from admins');
+    expect(admins.rows[0].n).toBe(0);
+  });
+});
+
 describe('operator API: its own audience (ADR-022 § 5, ADR-013)', () => {
   let session: { cookie: string; csrfToken: string };
   let apiKey: string;
 
   // An admin of the instance signed in to the console, and a runtime API key.
   beforeAll(async () => {
-    const token = (await app.get(IssueSetupToken).execute())!.token;
+    // Created through the instance without an operator key, on the same database: an operated
+    // instance has no first run (#385).
+    const token = (await withoutKey.get(IssueSetupToken).execute())!.token;
     session = sessionOf(
-      await http()
+      await http(withoutKey)
         .post('/v1/admin/setup')
         .set(onConsole())
         .send({ ...CONSOLE_OWNER, token })
