@@ -1,4 +1,4 @@
-import { dateQueryParam, isOrderedRange, toOpenApiSchema } from '@pilo/http';
+import { dateQueryParam, isOrderedRange, toOpenApiSchema, pageInfoSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
@@ -230,44 +230,46 @@ export const createCheckoutSchema = z
     message: 'Give priceId or checkoutLink, not both',
   });
 
-export const checkoutResponseSchema = z.object({
-  id: z.string().meta({ example: CHECKOUT_ID_EXAMPLE }),
-  organizationId: z.string(),
-  mode: z.enum(CHECKOUT_MODES).meta({
-    description: 'payment: a one-time price (a purchase); subscription: a recurring one.',
-  }),
-  status: z.enum(CHECKOUT_STATUSES).meta({
-    description:
-      'PAID only once the provider confirmed the payment; the return page grants nothing.',
-  }),
-  url: z.string().nullable().meta({ description: "The provider's payment page." }),
-  productName: z.string(),
-  catalogPriceId: z.string(),
-  quantity: z.number().int(),
-  interval: z.enum(['month', 'year']).nullable().meta({
-    description: 'How often the subscription is billed; null for a one-time payment.',
-  }),
-  intervalCount: z.number().int().nullable().meta({
-    description:
-      'Every this many months or years (3 + month: quarterly); null for a one-time payment.',
-  }),
-  amount: z.number().int().meta({
-    description: 'Minor units, for the whole quantity, after the discount: what is charged.',
-  }),
-  currency: z.string(),
-  promotionCode: z.string().nullable().meta({
-    description: 'The promotion code applied, as the admin wrote it; null without one.',
-  }),
-  discountAmount: z.number().int().meta({
-    description: 'Minor units the discount took off this payment; 0 without one.',
-  }),
-  trialDays: z.number().int().nullable().meta({
-    description:
-      'Days of free trial the subscription starts with; null: none. Nothing is charged at the checkout then (amount 0): the card pays the first period when the trial ends.',
-  }),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-});
+export const checkoutResponseSchema = z
+  .object({
+    id: z.string().meta({ example: CHECKOUT_ID_EXAMPLE }),
+    organizationId: z.string(),
+    mode: z.enum(CHECKOUT_MODES).meta({
+      description: 'payment: a one-time price (a purchase); subscription: a recurring one.',
+    }),
+    status: z.enum(CHECKOUT_STATUSES).meta({
+      description:
+        'PAID only once the provider confirmed the payment; the return page grants nothing.',
+    }),
+    url: z.string().nullable().meta({ description: "The provider's payment page." }),
+    productName: z.string(),
+    catalogPriceId: z.string(),
+    quantity: z.number().int(),
+    interval: z.enum(['month', 'year']).nullable().meta({
+      description: 'How often the subscription is billed; null for a one-time payment.',
+    }),
+    intervalCount: z.number().int().nullable().meta({
+      description:
+        'Every this many months or years (3 + month: quarterly); null for a one-time payment.',
+    }),
+    amount: z.number().int().meta({
+      description: 'Minor units, for the whole quantity, after the discount: what is charged.',
+    }),
+    currency: z.string(),
+    promotionCode: z.string().nullable().meta({
+      description: 'The promotion code applied, as the admin wrote it; null without one.',
+    }),
+    discountAmount: z.number().int().meta({
+      description: 'Minor units the discount took off this payment; 0 without one.',
+    }),
+    trialDays: z.number().int().nullable().meta({
+      description:
+        'Days of free trial the subscription starts with; null: none. Nothing is charged at the checkout then (amount 0): the card pays the first period when the trial ends.',
+    }),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Checkout' });
 
 export const cancelSubscriptionSchema = z.strictObject({
   atPeriodEnd: z.boolean().optional().meta({
@@ -288,49 +290,51 @@ export const changeSubscriptionSchema = z.strictObject({
   }),
 });
 
-export const billingSubscriptionResponseSchema = z.object({
-  id: z.string().meta({ example: SUBSCRIPTION_ID_EXAMPLE }),
-  priceId: z.string().nullable().meta({ description: 'The catalog price billed now.' }),
-  quantity: z.number().int().nullable(),
-  pendingChange: z
-    .object({
-      priceId: z.string(),
-      quantity: z.number().int(),
-      effective: z.enum(PLAN_CHANGE_TIMINGS),
-      requestedAt: z.iso.datetime(),
-    })
-    .nullable()
-    .meta({ description: 'A change asked to the provider, until the provider applies it.' }),
-  status: z.enum(BILLING_SUBSCRIPTION_STATUSES).meta({
-    description:
-      'TRIALING: in its free trial, rights granted, until the first period is paid. PAST_DUE: a renewal (or the first payment after a trial) failed, the provider retries and rights stay during grace.',
-  }),
-  currentPeriodStart: z.iso.datetime(),
-  currentPeriodEnd: z.iso.datetime().meta({ description: 'End of the last period paid.' }),
-  cancelAtPeriodEnd: z.boolean(),
-  endReason: z.enum(SUBSCRIPTION_END_REASONS).nullable(),
-  endedAt: z.iso.datetime().nullable(),
-  trialEndsAt: z.iso.datetime().nullable().meta({
-    description: 'End of the free trial it started with; null: none.',
-  }),
-  discount: z
-    .object({
-      discountId: z.string(),
-      percentOff: z.number().int().nullable(),
-      amountOff: z.number().int().nullable(),
-      currency: z.string().nullable(),
-      endsAt: z.iso.datetime().nullable().meta({
-        description: 'Periods starting from this date are billed in full; null: FOREVER.',
-      }),
-      active: z.boolean().meta({ description: 'Whether it applies to the current period.' }),
-    })
-    .nullable()
-    .meta({
+export const billingSubscriptionResponseSchema = z
+  .object({
+    id: z.string().meta({ example: SUBSCRIPTION_ID_EXAMPLE }),
+    priceId: z.string().nullable().meta({ description: 'The catalog price billed now.' }),
+    quantity: z.number().int().nullable(),
+    pendingChange: z
+      .object({
+        priceId: z.string(),
+        quantity: z.number().int(),
+        effective: z.enum(PLAN_CHANGE_TIMINGS),
+        requestedAt: z.iso.datetime(),
+      })
+      .nullable()
+      .meta({ description: 'A change asked to the provider, until the provider applies it.' }),
+    status: z.enum(BILLING_SUBSCRIPTION_STATUSES).meta({
       description:
-        'The discount the subscription started with, kept through plan changes until it ends.',
+        'TRIALING: in its free trial, rights granted, until the first period is paid. PAST_DUE: a renewal (or the first payment after a trial) failed, the provider retries and rights stay during grace.',
     }),
-  createdAt: z.iso.datetime(),
-});
+    currentPeriodStart: z.iso.datetime(),
+    currentPeriodEnd: z.iso.datetime().meta({ description: 'End of the last period paid.' }),
+    cancelAtPeriodEnd: z.boolean(),
+    endReason: z.enum(SUBSCRIPTION_END_REASONS).nullable(),
+    endedAt: z.iso.datetime().nullable(),
+    trialEndsAt: z.iso.datetime().nullable().meta({
+      description: 'End of the free trial it started with; null: none.',
+    }),
+    discount: z
+      .object({
+        discountId: z.string(),
+        percentOff: z.number().int().nullable(),
+        amountOff: z.number().int().nullable(),
+        currency: z.string().nullable(),
+        endsAt: z.iso.datetime().nullable().meta({
+          description: 'Periods starting from this date are billed in full; null: FOREVER.',
+        }),
+        active: z.boolean().meta({ description: 'Whether it applies to the current period.' }),
+      })
+      .nullable()
+      .meta({
+        description:
+          'The discount the subscription started with, kept through plan changes until it ends.',
+      }),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'BillingSubscription' });
 
 export const billingPortalResponseSchema = z.object({
   url: z.string().meta({
@@ -344,7 +348,7 @@ export const CANCEL_SUBSCRIPTION_OPENAPI = toOpenApiSchema(cancelSubscriptionSch
 export const CHANGE_SUBSCRIPTION_OPENAPI = toOpenApiSchema(changeSubscriptionSchema, 'input');
 export const BILLING_SUBSCRIPTION_OPENAPI = toOpenApiSchema(billingSubscriptionResponseSchema);
 export const BILLING_SUBSCRIPTION_LIST_OPENAPI = toOpenApiSchema(
-  z.object({ items: z.array(billingSubscriptionResponseSchema) }),
+  z.object({ items: z.array(billingSubscriptionResponseSchema), pageInfo: pageInfoSchema }),
 );
 const salesCheckoutQueryObject = z.strictObject({
   status: z.enum(CHECKOUT_STATUSES).optional(),

@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Param } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ApiErrorResponses, HttpError, RuntimeRoute, RUNTIME_AREAS } from '@pilo/http';
+import { HttpError, RuntimeRoute, RUNTIME_AREAS, ApiErrorCodes } from '@pilo/http';
 import { ResolveCheckoutLink } from '../../application/resolve-checkout-link.js';
 import { BILLING_ERROR_CODES, CHECKOUT_LINK_TOKEN_EXAMPLE } from './billing.constants.js';
 import { toBillingHttpError, toResolvedCheckoutLinkResponse } from './billing.mapper.js';
@@ -17,13 +17,18 @@ export class CheckoutLinksController {
 
   @Get(':token')
   @ApiOperation({
+    operationId: 'billing.getCheckoutLink',
     summary: 'What a checkout link sells, and whether a checkout may start from it',
     description:
       'The offer, its price and market, the promotion code applied in advance with the amounts it gives, and `usable` with its `reason`. The token is not a secret; reading grants nothing.',
   })
   @ApiParam({ name: 'token', type: String, example: CHECKOUT_LINK_TOKEN_EXAMPLE })
   @ApiResponse({ status: 200, schema: RESOLVED_CHECKOUT_LINK_OPENAPI })
-  @ApiErrorResponses(401, 404)
+  @ApiErrorCodes({
+    401: [],
+    403: [],
+    404: [BILLING_ERROR_CODES.checkoutLinkNotFound],
+  })
   async get(@Param('token') token: string): Promise<ResolvedCheckoutLinkResponse> {
     if (!checkoutLinkTokenSchema.safeParse(token).success) {
       throw new HttpError(404, BILLING_ERROR_CODES.checkoutLinkNotFound, 'Checkout link not found');
