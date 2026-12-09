@@ -62,6 +62,8 @@ export default {
         'projects',
         'usage',
         'webhooks',
+        // sdks
+        'sdk',
       ],
     ],
     'no-ai-attribution': [2, 'always'],
