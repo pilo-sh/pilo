@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { AdminRepository } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
@@ -32,7 +32,7 @@ export class PostgresAdminRepository implements AdminRepository {
       const inserted = await tx
         .insert(admins)
         .values(toAdminRow(admin))
-        .onConflictDoNothing({ target: admins.email })
+        .onConflictDoNothing({ target: admins.email, where: isNull(admins.externalId) })
         .returning({ id: admins.id });
       if (inserted.length === 0) {
         return false;
@@ -47,8 +47,13 @@ export class PostgresAdminRepository implements AdminRepository {
     return row ? toAdmin(row) : null;
   }
 
+  // The admin who signs in with this email: never one the cloud operator manages, whose email
+  // identifies nobody (ADR-022 § 4).
   async findByEmail(email: string): Promise<Admin | null> {
-    const [row] = await this.db.select().from(admins).where(eq(admins.email, email));
+    const [row] = await this.db
+      .select()
+      .from(admins)
+      .where(and(eq(admins.email, email), isNull(admins.externalId)));
     return row ? toAdmin(row) : null;
   }
 

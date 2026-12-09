@@ -8,6 +8,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { ADMIN_ROLES } from '../domain/admins.constants.js';
 import { ADMIN_CONSTRAINTS, CURRENT_ADMIN_SETTING } from './admins.constants.js';
@@ -29,7 +30,11 @@ export const admins = pgTable(
     lastSignedInAt: timestamp('last_signed_in_at', { withTimezone: true }),
   },
   (table) => [
-    unique(ADMIN_CONSTRAINTS.uniqueEmail).on(table.email),
+    // Among admins who sign in with a password. One the cloud operator manages is known by its
+    // external id: its email is a display copy, and may be anyone's (ADR-022 § 4).
+    uniqueIndex(ADMIN_CONSTRAINTS.uniqueEmail)
+      .on(table.email)
+      .where(sql`${table.externalId} is null`),
     unique(ADMIN_CONSTRAINTS.uniqueExternalId).on(table.externalId),
     check(
       ADMIN_CONSTRAINTS.credentialCheck,

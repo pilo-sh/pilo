@@ -526,6 +526,13 @@
       "when": 1796673615036,
       "tag": "0074_cloud_list_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796775475968,
+      "tag": "0075_principal_email",
+      "breakpoints": true
     }
   ]
 }

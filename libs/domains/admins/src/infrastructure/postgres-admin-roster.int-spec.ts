@@ -60,4 +60,24 @@ describe('admin roster', () => {
     await expect(admins.insert(owner('adm_a'))).resolves.toBe(false);
     expect((await admins.list()).map((admin) => admin.id)).toEqual(['adm_a', 'adm_b']);
   });
+
+  // ADR-022 § 4: the email of someone the cloud operator manages identifies nobody.
+  it('keeps an email to the admin who signs in with it, whoever else carries it (#377)', async () => {
+    // Created before the admin's own row, so that an unfiltered read would return it first.
+    await pool.query(
+      `insert into admins (id, email, name, role, password_hash, external_id, created_at, updated_at)
+       values ('adm_0', 'adm_a@example.test', 'Developer', 'read-only', null, 'user-1', $1, $1),
+              ('adm_1', 'adm_a@example.test', 'Other', 'read-only', null, 'user-2', $1, $1)`,
+      [new Date('2026-01-01T00:00:00.000Z')],
+    );
+    expect((await admins.findByEmail('adm_a@example.test'))?.id).toBe('adm_a');
+    // Among admins with a password, the email stays one person's.
+    await expect(admins.insert(owner('adm_a'))).resolves.toBe(false);
+    await expect(
+      pool.query(
+        `insert into admins (id, email, name, role, password_hash, created_at, updated_at)
+         values ('adm_c', 'adm_a@example.test', 'Twin', 'owner', 'h', now(), now())`,
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+  });
 });
