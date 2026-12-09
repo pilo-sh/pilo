@@ -1,4 +1,5 @@
 import { toOpenApiSchema } from '@pilo/http';
+import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
   ADMIN_EMAIL_MAX_LENGTH,
@@ -6,6 +7,7 @@ import {
   ADMIN_PASSWORD_MAX_LENGTH,
   ADMIN_PASSWORD_MIN_LENGTH,
   ADMIN_ROLES,
+  APPLICATION_ID_PREFIX,
   APPLICATION_NAME_MAX_LENGTH,
   APPLICATION_SLUG_PATTERN,
   EXTERNAL_ID_PATTERN,
@@ -123,6 +125,12 @@ export const adminSessionResponseSchema = z.object({
 });
 
 // The operator API (ADR-022 § 5).
+export const applicationIdSchema = z
+  .string()
+  .regex(ID_PATTERN)
+  .startsWith(`${APPLICATION_ID_PREFIX}_`)
+  .meta({ example: APPLICATION_ID_EXAMPLE });
+
 export const externalIdSchema = z.string().regex(EXTERNAL_ID_PATTERN).meta({
   description:
     "The operator's id for the person: 1 to 255 letters, digits and `. _ : @ | -`. It identifies them; their email does not.",

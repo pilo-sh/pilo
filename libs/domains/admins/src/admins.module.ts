@@ -46,18 +46,26 @@ import { AdminSessionController } from './presentation/http/admin-session.contro
 import { AdminsAdminController } from './presentation/http/admins-admin.controller.js';
 import { ListOwnApplications } from './application/list-own-applications.js';
 import { CreateApplication } from './application/create-application.js';
+import { DeleteApplication } from './application/delete-application.js';
 import { ListPrincipalApplications } from './application/list-principal-applications.js';
 import { OpenPrincipalSession } from './application/open-principal-session.js';
 import { RemovePrincipal } from './application/remove-principal.js';
 import { SetPrincipalRole } from './application/set-principal-role.js';
-import { APPLICATION_ROLE_SEEDER } from './infrastructure/admins.constants.js';
-import type { ApplicationRoleSeeder } from './infrastructure/admins.types.js';
+import {
+  APPLICATION_DATA_PURGER,
+  APPLICATION_ROLE_SEEDER,
+} from './infrastructure/admins.constants.js';
+import type {
+  ApplicationDataPurger,
+  ApplicationRoleSeeder,
+} from './infrastructure/admins.types.js';
 import { PostgresPrincipalRoster } from './infrastructure/postgres-principal-roster.js';
 import { OperatorController } from './presentation/http/operator.controller.js';
 import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-admin-application.directory.js';
 
 // Use cases stay framework-free: they are wired here with factories. APPLICATION_ROLE_SEEDER
-// (organizations) is provided by an apps/api bridge.
+// (organizations) and APPLICATION_DATA_PURGER (every domain's rows, the job queue) are provided by
+// apps/api bridges.
 @Module({
   controllers: [AdminSessionController, AdminsAdminController, OperatorController],
   providers: [
@@ -98,9 +106,14 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
     },
     {
       provide: PRINCIPAL_ROSTER,
-      useFactory: (db: Database, roles: ApplicationRoleSeeder) =>
-        new PostgresPrincipalRoster(db, roles),
-      inject: [DATABASE, APPLICATION_ROLE_SEEDER],
+      useFactory: (db: Database, roles: ApplicationRoleSeeder, data: ApplicationDataPurger) =>
+        new PostgresPrincipalRoster(db, roles, data),
+      inject: [DATABASE, APPLICATION_ROLE_SEEDER, APPLICATION_DATA_PURGER],
+    },
+    {
+      provide: DeleteApplication,
+      useFactory: (roster: PrincipalRoster) => new DeleteApplication(roster),
+      inject: [PRINCIPAL_ROSTER],
     },
     {
       provide: CreateApplication,

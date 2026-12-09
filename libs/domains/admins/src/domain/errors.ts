@@ -95,3 +95,23 @@ export class PrincipalNotFoundError extends Error {
     this.name = 'PrincipalNotFoundError';
   }
 }
+
+// The instance's default application is the one a self-hosted instance serves: never deleted.
+export class ApplicationDefaultError extends Error {
+  constructor() {
+    super('The default application cannot be deleted');
+    this.name = 'ApplicationDefaultError';
+  }
+}
+
+// Rows of the application that its deletion cannot reach are still referenced by the rows it
+// deletes: nothing is deleted.
+export class ApplicationDeletionBlockedError extends Error {
+  constructor(
+    readonly table: string,
+    readonly constraint: string,
+  ) {
+    super('The application holds rows its deletion cannot reach: nothing was deleted');
+    this.name = 'ApplicationDeletionBlockedError';
+  }
+}

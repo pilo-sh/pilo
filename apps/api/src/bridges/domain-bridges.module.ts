@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { APPLICATION_ROLE_SEEDER } from '@pilo/admins';
+import { APPLICATION_DATA_PURGER, APPLICATION_ROLE_SEEDER } from '@pilo/admins';
 import { CATALOG_EVENT_WRITER } from '@pilo/catalog';
 import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo/api-keys';
@@ -82,6 +82,7 @@ import {
   USAGE_PERSON_RESOLVER,
 } from '@pilo/usage';
 import { ApiKeysCredentialDirectory } from './api-keys-credential-directory.js';
+import { DatabaseApplicationData } from './database-application-data.js';
 import { DataScopeDirectory } from './data-scope-directory.js';
 import { OrganizationsAccountReferences } from './organizations-account-references.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';
@@ -146,6 +147,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       provide: APPLICATION_ROLE_SEEDER,
       useFactory: () => new OrganizationsApplicationRoles(new PostgresBuiltInRoleSeeder()),
     },
+    { provide: APPLICATION_DATA_PURGER, useFactory: () => new DatabaseApplicationData() },
     {
       provide: API_KEY_DATA_SCOPES,
       useFactory: (usableCollections: FindUsableCollections) =>
@@ -342,6 +344,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
   ],
   exports: [
     APPLICATION_ROLE_SEEDER,
+    APPLICATION_DATA_PURGER,
     PROJECT_EVENT_WRITER,
     USAGE_EVENT_WRITER,
     CATALOG_EVENT_WRITER,

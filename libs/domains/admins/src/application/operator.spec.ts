@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AdminRole, ApplicationState, PrincipalProfile } from '../domain/admins.types.js';
 import {
   AdminInvalidError,
+  ApplicationDefaultError,
   ApplicationLastOwnerError,
   ApplicationNotFoundError,
   ApplicationSlugReservedError,
@@ -16,6 +17,7 @@ import type {
   SecretTokens,
 } from './admins.types.js';
 import { CreateApplication } from './create-application.js';
+import { DeleteApplication } from './delete-application.js';
 import { ListPrincipalApplications } from './list-principal-applications.js';
 import { OpenPrincipalSession } from './open-principal-session.js';
 import { RemovePrincipal } from './remove-principal.js';
@@ -36,6 +38,9 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
   people = new Map<string, Person>();
   // application id → admin id → role
   memberships = new Map<string, Map<string, AdminRole>>();
+  // Rows other domains hold for an application, by table: what deleting it removes.
+  data = new Map<string, Record<string, number>>();
+  jobs = new Map<string, number>();
   // Steps the store refuses, for a test.
   failing: Partial<LockedPrincipalRoster> = {};
 
@@ -56,6 +61,8 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
       memberships: new Map(
         [...this.memberships].map(([id, members]) => [id, new Map(members)] as const),
       ),
+      data: new Map(this.data),
+      jobs: new Map(this.jobs),
     };
     try {
       return await work(this.lockedRoster());
@@ -87,6 +94,17 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
         role,
       ]),
     );
+  }
+
+  // The store's own steps, whatever `failing` replaces.
+  lockedRosterForTests(): LockedPrincipalRoster {
+    const failing = this.failing;
+    this.failing = {};
+    try {
+      return this.lockedRoster();
+    } finally {
+      this.failing = failing;
+    }
   }
 
   private lockedRoster(): LockedPrincipalRoster {
@@ -123,6 +141,29 @@ class InMemoryPrincipalRoster implements PrincipalRoster {
           this.people.delete(adminId);
         }
       },
+      findApplication: async (id) => {
+        const application = this.applications.get(id);
+        return application ? { slug: application.slug, isDefault: id === DEFAULT } : null;
+      },
+      deleteApplication: async (id) => {
+        const members = [...(this.memberships.get(id)?.keys() ?? [])];
+        const removal = {
+          rows: { ...this.data.get(id), admin_memberships: members.length },
+          jobs: this.jobs.get(id) ?? 0,
+          principals: 0,
+        };
+        this.data.delete(id);
+        this.jobs.delete(id);
+        this.memberships.delete(id);
+        for (const adminId of members) {
+          if (![...this.memberships.values()].some((others) => others.has(adminId))) {
+            this.people.delete(adminId);
+            removal.principals += 1;
+          }
+        }
+        this.applications.delete(id);
+        return removal;
+      },
     };
     return { ...roster, ...this.failing };
   }
@@ -142,6 +183,7 @@ function setup() {
     create: new CreateApplication(roster, clock),
     setRole: new SetPrincipalRole(roster, clock),
     remove: new RemovePrincipal(roster),
+    deleteApplication: new DeleteApplication(roster),
     list: new ListPrincipalApplications(roster),
   };
 }
@@ -347,6 +389,95 @@ describe('RemovePrincipal', () => {
     await expect(async () =>
       remove.execute({ applicationId: id, externalId: 'bad id!' }),
     ).rejects.toThrow(AdminInvalidError);
+  });
+});
+
+describe('DeleteApplication', () => {
+  it('deletes the application with what it owns, and says how much, never what', async () => {
+    const { roster, create, setRole, deleteApplication } = setup();
+    const { id } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    await setRole.execute({ applicationId: id, ...person('user-bob'), role: 'admin' });
+    roster.data.set(id, { organizations: 3, api_keys: 1 });
+    roster.jobs.set(id, 2);
+    await expect(deleteApplication.execute(id)).resolves.toEqual({
+      id,
+      slug: 'acme',
+      rows: { organizations: 3, api_keys: 1, admin_memberships: 2 },
+      jobs: 2,
+      principals: 2,
+    });
+    expect([...roster.applications.keys()]).toEqual([DEFAULT]);
+    expect(roster.memberships.has(id)).toBe(false);
+    expect(roster.data.size).toBe(0);
+    expect(roster.jobs.size).toBe(0);
+  });
+
+  it('frees the slug for another application', async () => {
+    const { create, deleteApplication } = setup();
+    const { id } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    await deleteApplication.execute(id);
+    const again = await create.execute({ slug: 'acme', name: 'Acme again', owner: ada });
+    expect(again.id).not.toBe(id);
+  });
+
+  it('removes the people left without any application, and keeps the others', async () => {
+    const { roster, create, setRole, deleteApplication, list } = setup();
+    const gone = await create.execute({ slug: 'gone', name: 'Gone', owner: ada });
+    const kept = await create.execute({ slug: 'kept', name: 'Kept', owner: person('user-bob') });
+    // Carol administers both, Ada the deleted one only.
+    const carol = person('user-carol');
+    const { adminId } = await setRole.execute({ applicationId: gone.id, ...carol, role: 'admin' });
+    await setRole.execute({ applicationId: kept.id, ...carol, role: 'read-only' });
+    const deleted = await deleteApplication.execute(gone.id);
+    expect(deleted.principals).toBe(1);
+    expect(roster.people.has(gone.ownerId)).toBe(false);
+    expect(roster.people.has(adminId)).toBe(true);
+    expect(roster.rolesIn(kept.id)).toEqual({ 'user-bob': 'owner', 'user-carol': 'read-only' });
+    expect(await list.execute('user-carol')).toEqual([
+      { id: kept.id, slug: 'kept', name: 'Kept', role: 'read-only', createdAt: now },
+    ]);
+    expect(await list.execute('user-ada')).toEqual([]);
+  });
+
+  it('answers an unknown application as not found, twice the same', async () => {
+    const { roster, create, deleteApplication } = setup();
+    await expect(deleteApplication.execute('app_unknown')).rejects.toThrow(
+      ApplicationNotFoundError,
+    );
+    const { id } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    await deleteApplication.execute(id);
+    await expect(deleteApplication.execute(id)).rejects.toThrow(ApplicationNotFoundError);
+    expect([...roster.applications.keys()]).toEqual([DEFAULT]);
+  });
+
+  it("never deletes the instance's default application", async () => {
+    const { roster, setRole, deleteApplication } = setup();
+    await setRole.execute({ applicationId: DEFAULT, ...ada, role: 'owner' });
+    const refused = vi.fn(async () => ({ rows: {}, jobs: 0, principals: 0 }));
+    roster.failing = { deleteApplication: refused };
+    await expect(deleteApplication.execute(DEFAULT)).rejects.toThrow(ApplicationDefaultError);
+    expect(refused).not.toHaveBeenCalled();
+    expect(roster.applications.has(DEFAULT)).toBe(true);
+    expect(roster.rolesIn(DEFAULT)).toEqual({ 'user-ada': 'owner' });
+  });
+
+  it('leaves the application whole when something of it cannot be removed', async () => {
+    const { roster, create, deleteApplication } = setup();
+    const { id, ownerId } = await create.execute({ slug: 'acme', name: 'Acme', owner: ada });
+    roster.data.set(id, { organizations: 1 });
+    const whole = roster.lockedRosterForTests().deleteApplication;
+    roster.failing = {
+      // Removes everything, then fails: as a statement refused late in the transaction.
+      deleteApplication: async (applicationId) => {
+        await whole(applicationId);
+        throw new Error('database down');
+      },
+    };
+    await expect(deleteApplication.execute(id)).rejects.toThrow('database down');
+    expect(roster.applications.has(id)).toBe(true);
+    expect(roster.people.has(ownerId)).toBe(true);
+    expect(roster.rolesIn(id)).toEqual({ 'user-ada': 'owner' });
+    expect(roster.data.get(id)).toEqual({ organizations: 1 });
   });
 });
 

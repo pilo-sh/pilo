@@ -185,6 +185,31 @@ export interface LockedPrincipalRoster {
   // Out of the application; a person left without any application is removed, with their
   // sessions.
   remove(applicationId: string, adminId: string): Promise<void>;
+  // The application's slug, and whether it is the instance's default one; null when unknown.
+  findApplication(applicationId: string): Promise<ApplicationIdentity | null>;
+  // Deletes the application with everything it owns, whatever the domain: its rows, its admins'
+  // memberships, its queued jobs, and the people left without any application, with their
+  // sessions and sign-in tokens. An admin who signs in with a password is never removed.
+  deleteApplication(applicationId: string): Promise<ApplicationRemoval>;
+}
+
+export interface ApplicationIdentity {
+  slug: string;
+  isDefault: boolean;
+}
+
+// What deleting an application removed: counts only, never a row's content.
+export interface ApplicationRemoval {
+  // Rows deleted from each table that held some, by table name.
+  rows: Record<string, number>;
+  jobs: number;
+  // People removed because they administered no other application.
+  principals: number;
+}
+
+export interface DeletedApplication extends ApplicationRemoval {
+  id: string;
+  slug: string;
 }
 
 export interface CreateApplicationInput {
