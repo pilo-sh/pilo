@@ -251,7 +251,7 @@ Dans `GET /v1/admin/organizations/{id}/commerce` (#215), chaque abonnement porte
 **Activité d'un client** (#220, ADR-021) : `GET /v1/admin/organizations/{id}/activity?categories=sales&cursor=…&limit=…` renvoie ce qui est arrivé à l'organisation, du plus récent au plus ancien.
 - Chaque entrée porte `id`, `category`, `type`, `occurredAt` et `data`.
 - La catégorie `sales` reprend les événements sortants d'abonnement et d'achat (ADR-018), avec le même `type` et les mêmes `data`. Le checkout expiré n'y figure pas.
-- La catégorie `members` : `member.joined` (`via` : `creation`, `invitation` ou `access_request`), `member.role_changed` (avec `previousRoleId`), `member.removed` (retiré ou parti), `invitation.sent` (sans l'adresse de la personne invitée).
+- La catégorie `members` : `member.joined` (`via` : `creation`, `invitation` ou `access_request`), `member.role_changed` (avec `previousRoleId`), `member.removed` (retiré ou parti), `invitation.sent` (sans l'adresse de la personne invitée). Les trois premiers portent `actorAccountId`, le compte dont l'action a fait le changement (`null` si ce n'est celle d'aucun membre), et partent aussi vers les endpoints qui les ont cochés, avec les mêmes `data` (ADR-018 § 2, `docs/API.md` → Outbound events).
 - La catégorie `credits` : `credits.granted` (`grantId`, `origin` : `catalog` ou `manual`, `allocationId` pour un crédit du catalogue, `amountMicro`, `expiresAt`), sans la raison saisie par l'admin. Un crédit du catalogue est daté du début de sa période.
 - La catégorie `projects` : `project.created` (`createdBy`), `project.deleted` (`deletedBy`).
 - Une entrée est écrite dans la transaction du changement qu'elle rapporte : un changement annulé ne laisse rien, et un changement validé a toujours son entrée.

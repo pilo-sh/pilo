@@ -27,6 +27,7 @@ No existing record answers that:
 
 - An entry is written **in the same transaction** as the change it reports, by the domain that makes the change, through a port that a bridge implements with the organizations domain's recorder. The webhook outbox works the same way (ADR-018 § 3). A change that rolls back leaves no entry, and a committed change always has its entry.
 - The sales events the catalog and billing already emit for the outbox are recorded as activity in the same pass. Members, projects and credits get their own events.
+- Since Issue #388 the members' events (joined, role changed, removed) also go to the outbox, in that same transaction (ADR-018 § 2, as amended): the organizations domain writes its own activity and reaches the outbox through a port a bridge implements. An invitation sent stays activity only. The deletion of an organization goes to the outbox only: its activity is no longer read once it is deleted.
 
 ### 3. Everything is recorded, the reader chooses
 

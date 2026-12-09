@@ -24383,7 +24383,7 @@
                               "purchase.completed",
                               "purchase.refunded"
                             ],
-                            "description": "What happened. Sales types are the outbound events of the same name, with the same `data`."
+                            "description": "What happened. Sales types and the members’ `member.*` types are the outbound events of the same name, with the same `data`."
                           },
                           "occurredAt": {
                             "type": "string",
@@ -67700,7 +67700,11 @@
                           "subscription.changed",
                           "purchase.completed",
                           "purchase.refunded",
-                          "checkout.expired"
+                          "checkout.expired",
+                          "member.joined",
+                          "member.role_changed",
+                          "member.removed",
+                          "organization.deleted"
                         ]
                       }
                     }
@@ -67847,7 +67851,11 @@
                                 "subscription.changed",
                                 "purchase.completed",
                                 "purchase.refunded",
-                                "checkout.expired"
+                                "checkout.expired",
+                                "member.joined",
+                                "member.role_changed",
+                                "member.removed",
+                                "organization.deleted"
                               ]
                             }
                           },
@@ -68090,7 +68098,11 @@
                           "subscription.changed",
                           "purchase.completed",
                           "purchase.refunded",
-                          "checkout.expired"
+                          "checkout.expired",
+                          "member.joined",
+                          "member.role_changed",
+                          "member.removed",
+                          "organization.deleted"
                         ]
                       }
                     },
@@ -68410,7 +68422,11 @@
                           "subscription.changed",
                           "purchase.completed",
                           "purchase.refunded",
-                          "checkout.expired"
+                          "checkout.expired",
+                          "member.joined",
+                          "member.role_changed",
+                          "member.removed",
+                          "organization.deleted"
                         ]
                       }
                     },
@@ -68693,7 +68709,11 @@
                           "subscription.changed",
                           "purchase.completed",
                           "purchase.refunded",
-                          "checkout.expired"
+                          "checkout.expired",
+                          "member.joined",
+                          "member.role_changed",
+                          "member.removed",
+                          "organization.deleted"
                         ]
                       }
                     },
@@ -69152,7 +69172,11 @@
                           "subscription.changed",
                           "purchase.completed",
                           "purchase.refunded",
-                          "checkout.expired"
+                          "checkout.expired",
+                          "member.joined",
+                          "member.role_changed",
+                          "member.removed",
+                          "organization.deleted"
                         ]
                       }
                     },
@@ -69432,7 +69456,11 @@
                               "subscription.changed",
                               "purchase.completed",
                               "purchase.refunded",
-                              "checkout.expired"
+                              "checkout.expired",
+                              "member.joined",
+                              "member.role_changed",
+                              "member.removed",
+                              "organization.deleted"
                             ]
                           },
                           "occurredAt": {
@@ -70065,7 +70093,11 @@
                         "subscription.changed",
                         "purchase.completed",
                         "purchase.refunded",
-                        "checkout.expired"
+                        "checkout.expired",
+                        "member.joined",
+                        "member.role_changed",
+                        "member.removed",
+                        "organization.deleted"
                       ]
                     },
                     "occurredAt": {
@@ -70182,7 +70214,11 @@
                             "subscription.changed",
                             "purchase.completed",
                             "purchase.refunded",
-                            "checkout.expired"
+                            "checkout.expired",
+                            "member.joined",
+                            "member.role_changed",
+                            "member.removed",
+                            "organization.deleted"
                           ]
                         },
                         "timestamp": {
@@ -70464,7 +70500,11 @@
                         "subscription.changed",
                         "purchase.completed",
                         "purchase.refunded",
-                        "checkout.expired"
+                        "checkout.expired",
+                        "member.joined",
+                        "member.role_changed",
+                        "member.removed",
+                        "organization.deleted"
                       ]
                     },
                     "occurredAt": {
@@ -70581,7 +70621,11 @@
                             "subscription.changed",
                             "purchase.completed",
                             "purchase.refunded",
-                            "checkout.expired"
+                            "checkout.expired",
+                            "member.joined",
+                            "member.role_changed",
+                            "member.removed",
+                            "organization.deleted"
                           ]
                         },
                         "timestamp": {

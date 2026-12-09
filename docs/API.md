@@ -289,6 +289,17 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
   - `subscription.past_due`: a renewal failed; the provider retries during the grace period (`status: past_due`).
   - `subscription.canceled`: the cancellation was asked at the provider; it runs until `endsAt` (also `canceledAt`). The end itself is `subscription.ended`, from the catalog.
 - **Checkouts**. `checkout.expired`: a checkout was not paid in time. `data`: `checkoutId`, `organizationId`, `accountId` (who opened it), `mode` (`payment`, `subscription`), `revisionId`, `priceId`, `quantity`, `amount` (minor units, whole quantity), `currency`, `createdAt`.
+- **Members** of an organization. `data`: `organizationId`, `membershipId`, `accountId` (the member), `roleId`, `actorAccountId` (the account whose action made the change, `null` when no member's did, e.g. an admin deleting the account). No email address and no name: read them from the API.
+  - `member.joined`: an account became a member; `data.via` says how (`creation` of the organization, `invitation` accepted, `access_request` accepted, whose `actorAccountId` is the member who accepted it).
+  - `member.role_changed`: `data.roleId` is the new role, `data.previousRoleId` the former one.
+  - `member.removed`: a member was removed or left (`actorAccountId` is then the member); `data.roleId` is the role they held. Revoke at once what your backend gave them for this organization.
+- **Organizations**. `organization.deleted`: an organization was deleted (`DELETE /v1/organizations/{id}`, or its owner's account deleted by an admin for a PERSONAL one). `data`: `organizationId`, `actorAccountId`. The deletion is logical and its memberships are kept: no `member.removed` follows, so treat it as the end of every member's access.
+
+  ```json
+  { "type": "member.removed", "timestamp": "2026-12-09T10:00:00.000Z", "data": { "organizationId": "org_…", "membershipId": "mem_…", "accountId": "usr_…", "roleId": "rol_builtin_member", "actorAccountId": "usr_…" } }
+  ```
+
+- **No wildcard**: an endpoint receives the types an admin ticked for it. A type added to this list later (the members' and organizations' events came after the sales events) is not sent to an existing endpoint until it is ticked.
 - **Delivery log** (admin, kept 30 days): `GET /v1/admin/webhooks/endpoints/{id}/deliveries` lists an endpoint's deliveries, newest first (`status`, `cursor`, `limit`), each with its latest attempt (none for a delivery that failed because its endpoint was turned off first); `GET /v1/admin/webhooks/deliveries/{id}` adds the body sent and every attempt (time, HTTP status or error class, duration; never the response body).
 - **Resend**: `POST /v1/admin/webhooks/deliveries/{id}/resend` sends one delivery again once it has succeeded or failed (`409 WEBHOOK_DELIVERY_PENDING` while it is being tried); `POST /v1/admin/webhooks/endpoints/{id}/resend-failed` with `{ "from", "to" }` sends again the endpoint's failed deliveries created in that period. Both need the endpoint on (`409 WEBHOOK_ENDPOINT_DISABLED`), keep the event id (`webhook-id`) and restart the retry schedule.
 
