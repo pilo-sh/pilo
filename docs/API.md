@@ -243,6 +243,10 @@ Document:
 
 Scalar is the initial interactive API reference.
 
+## SDKs
+
+The runtime API has a TypeScript SDK and a Go SDK, generated from the contract and kept in this repository (`sdks/`): typed operations, the error envelope as one error type, request ids, `Retry-After`, and the verification of the outbound events' signature. See `docs/SDK.md`. The admin and operator APIs have none.
+
 ## DTOs
 
 Transport DTOs are not domain entities.
@@ -269,7 +273,7 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
 { "type": "purchase.completed", "timestamp": "2026-12-02T10:00:00.000Z", "data": { "...": "ids" } }
 ```
 
-- **Headers**: [Standard Webhooks](https://www.standardwebhooks.com/): `webhook-id`, `webhook-timestamp`, `webhook-signature`. Verify them with any Standard Webhooks library and the endpoint's secret (`whsec_…`).
+- **Headers**: [Standard Webhooks](https://www.standardwebhooks.com/): `webhook-id`, `webhook-timestamp`, `webhook-signature`. Verify them with any Standard Webhooks library and the endpoint's secret (`whsec_…`), or with the SDKs (`docs/SDK.md` → Verifying a webhook).
 - **At least once, unordered**: deduplicate on `webhook-id`, and read the current state from the API rather than relying on order.
 - **Success** is any 2xx answer within 10 seconds; redirects are not followed. Failed attempts are retried for about three days, and an endpoint failing for five days in a row is disabled.
 - `data` carries ids and the few fields needed to route the event, never personal data beyond ids. `timestamp` is when Pilo recorded the change; the dates of the change itself are in `data`.

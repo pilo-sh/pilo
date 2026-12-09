@@ -3,3 +3,4 @@ packages:
   - libs/domains/*
   - libs/shared/*
   - tools/*
+  - sdks/typescript

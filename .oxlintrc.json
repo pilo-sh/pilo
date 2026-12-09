@@ -10,7 +10,13 @@
     "builtin": true,
     "node": true
   },
-  "ignorePatterns": ["**/dist/**", ".nx/**", "**/migrations/**", "**/.output/**"],
+  "ignorePatterns": [
+    "**/dist/**",
+    ".nx/**",
+    "**/migrations/**",
+    "**/.output/**",
+    "sdks/typescript/src/generated/**"
+  ],
   "rules": {
     // reflect-metadata (NestJS entrypoints) and the console's style sheet are imported for their side effect.
     "import/no-unassigned-import": ["error", { "allow": ["reflect-metadata", "**/*.css"] }]

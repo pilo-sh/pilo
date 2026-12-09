@@ -66,6 +66,34 @@ jobs:
         run: pnpm db:generate && git diff --exit-code -- libs/shared/database/migrations
       - name: Committed OpenAPI contract up to date
         run: pnpm nx openapi api && git diff --exit-code -- apps/api/openapi.json
+      # The SDKs (sdks/) are generated from that contract, runtime audience only, and committed:
+      # a contract change that was not regenerated fails here (docs/SDK.md → Generation). Their
+      # TypeScript side is already typechecked, tested and built by the steps above.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The oldest Go the SDK supports, so that nothing newer slips into it.
+          go-version-file: sdks/go/go.mod
+          # The module has no dependency: nothing to cache.
+          cache: false
+      - name: Committed SDKs up to date with the contract
+        run: |
+          pnpm sdks:generate
+          if [ -n "$(git status --porcelain -- sdks)" ]; then
+            git status --short -- sdks
+            git --no-pager diff --stat -- sdks
+            echo "::error::The SDKs are not up to date with the contract: run pnpm sdks:generate and commit the result"
+            exit 1
+          fi
+      - name: Go SDK (format, vet, tests)
+        working-directory: sdks/go
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt: $unformatted"
+            exit 1
+          fi
+          go vet ./...
+          go test ./...
 
   integration:
     name: Integration tests (PostgreSQL)

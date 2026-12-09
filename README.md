@@ -25,7 +25,7 @@ The instance starts empty: create an API key and the catalogs through the admin 
 /health/*     public health checks
 ```
 
-Contract: `apps/api/openapi.json`.
+Contract: `apps/api/openapi.json`. SDKs of the runtime API, generated from it: TypeScript (`sdks/typescript`) and Go (`sdks/go`), see `docs/SDK.md`.
 
 ## Layout
 
@@ -45,6 +45,8 @@ libs/shared/http             boundary validation, error envelope, route audience
 libs/shared/ids              application ID strategy
 libs/shared/rate-limit       PostgreSQL rate limiting
 libs/shared/testing          disposable PostgreSQL for integration tests
+sdks/typescript              TypeScript SDK of the runtime API (generated from the contract)
+sdks/go                      Go SDK of the runtime API (generated from the contract)
 tools/migrate                one-shot migration runner
 tools/architecture           domain boundary and code convention checks
 ```
@@ -62,6 +64,7 @@ Recommended reading order:
 7. `docs/TESTING.md`
 8. `docs/SECURITY.md`
 9. `docs/API.md`
-10. `docs/DEPLOY.md`
-11. `docs/CONTRIBUTING.md`
-12. `docs/ADR/`
+10. `docs/SDK.md`
+11. `docs/DEPLOY.md`
+12. `docs/CONTRIBUTING.md`
+13. `docs/ADR/`

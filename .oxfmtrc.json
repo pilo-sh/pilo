@@ -9,6 +9,8 @@
     "libs/shared/database/migrations/meta/**",
     "docs/**",
     "apps/api/openapi.json",
-    "**/.output/**"
+    "**/.output/**",
+    "sdks/typescript/src/generated/**",
+    "sdks/**/testdata/**"
   ]
 }

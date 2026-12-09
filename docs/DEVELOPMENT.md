@@ -5,6 +5,7 @@
 - Node.js 22 LTS
 - pnpm
 - Docker / Docker Compose
+- Go 1.22+, only to regenerate or test the Go SDK (`docs/SDK.md`)
 
 ## Install
 
@@ -294,6 +295,15 @@ pnpm nx openapi api
 ```
 
 The interactive reference (Scalar) is served on `/docs` when `API_DOCS_ENABLED` is true (default outside production).
+
+The SDKs of the runtime API (`sdks/typescript`, `sdks/go`) are generated from that contract and committed too. After a change of a runtime route, regenerate them; a new runtime operation first gets its public name in `sdks/operations.json` (the command says which line to add):
+
+```bash
+pnpm sdks:generate   # needs Go installed, for gofmt (https://go.dev/dl)
+cd sdks/go && go vet ./... && go test ./...
+```
+
+CI regenerates both and fails on any difference. The TypeScript SDK is checked by the usual commands (`pnpm typecheck`, `pnpm test:unit`, `pnpm build`). See `docs/SDK.md` → Generation.
 
 ## Dependency rule
 

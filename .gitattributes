@@ -1,0 +1,4 @@
+# Generated from apps/api/openapi.json (`pnpm sdks:generate`): collapsed in reviews.
+sdks/typescript/src/generated/** linguist-generated=true
+sdks/go/*_gen.go linguist-generated=true
+sdks/*/testdata/** linguist-generated=true
