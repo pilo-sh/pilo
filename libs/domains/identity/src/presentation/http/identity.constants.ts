@@ -20,6 +20,7 @@ export const IDENTITY_ERROR_CODES = {
   oauthDenied: 'OAUTH_DENIED',
   oauthStateInvalid: 'OAUTH_STATE_INVALID',
   emailAlreadyUsed: 'EMAIL_ALREADY_USED',
+  emailChangeNotPending: 'EMAIL_CHANGE_NOT_PENDING',
   oauthEmailRequired: 'OAUTH_EMAIL_REQUIRED',
   oauthFailed: 'OAUTH_FAILED',
 } as const;

@@ -79,4 +79,6 @@ export const ATTEMPT_POLICIES = {
   signIn: { scope: 'sign-in', maxFailures: 5, lockSeconds: 60 },
   signUpCode: { scope: 'sign-up-code', maxFailures: 3, lockSeconds: 900 },
   currentPassword: { scope: 'current-password', maxFailures: 5, lockSeconds: 60 },
+  // The code of an email change, per account, as the sign-up code per address (#404).
+  emailChangeCode: { scope: 'email-change-code', maxFailures: 3, lockSeconds: 900 },
 } as const;

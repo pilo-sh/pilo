@@ -68,6 +68,8 @@ export type CodeVerificationResult =
   | { status: 'invalid' }
   | { status: 'expired' };
 
+export type EmailChangeResult = 'changed' | 'invalid' | 'expired' | 'taken';
+
 // Authentication mechanisms (passwords, codes, sessions): Better Auth behind this port (ADR-003).
 export interface Authenticator {
   // Creates an account whose email is not verified yet and sends it a verification code.
@@ -95,6 +97,18 @@ export interface Authenticator {
     newPassword: string,
   ): Promise<'changed' | 'invalid'>;
   findSession(token: string): Promise<SessionInfo | null>;
+  // Emails a code to the new address the session's account asks for (through the identity email
+  // notifier). A code sent before stays valid until cancelEmailChange.
+  startEmailChange(sessionToken: string, newEmail: string): Promise<void>;
+  // With the right code the account's address becomes the new one, verified, and its pending
+  // change is over. `taken`: another account took the address meanwhile.
+  verifyEmailChange(
+    sessionToken: string,
+    newEmail: string,
+    code: string,
+  ): Promise<EmailChangeResult>;
+  // Forgets the code sent for this change.
+  cancelEmailChange(email: string, newEmail: string): Promise<void>;
   // Emails a reset link to the account (through the identity email notifier).
   requestPasswordReset(email: string): Promise<void>;
   findPasswordReset(token: string): Promise<PasswordReset | null>;
@@ -127,6 +141,8 @@ export interface AccountRepository {
   // Accounts newest first, for the admin (#216).
   list(criteria: AccountListCriteria): Promise<Account[]>;
   save(account: Account): Promise<void>;
+  // Writes the address the account asks for, or none (#404), and nothing else.
+  savePendingEmail(account: Account): Promise<void>;
   // Removes an account whose email was never verified (an abandoned sign-up).
   deleteUnverified(accountId: string): Promise<void>;
 }
@@ -203,6 +219,23 @@ export interface PasswordChangedNotice {
   locale: string;
 }
 
+// The code proving the new address of an email change, sent to that address (#404).
+export interface EmailChangeCode {
+  newEmail: string;
+  code: string;
+  firstName: string;
+  locale: string;
+  expiresInMinutes: number;
+}
+
+// Tells the address an account had before its email change (#404).
+export interface EmailChangedNotice {
+  previousEmail: string;
+  newEmail: string;
+  firstName: string;
+  locale: string;
+}
+
 export interface SignInMethodLinkedNotice {
   email: string;
   firstName: string;
@@ -223,6 +256,8 @@ export interface IdentityEmailNotifier {
   sendPasswordResetLink(link: PasswordResetLink): Promise<void>;
   sendPasswordChanged(notice: PasswordChangedNotice): Promise<void>;
   sendSignInMethodLinked(notice: SignInMethodLinkedNotice): Promise<void>;
+  sendEmailChangeCode(code: EmailChangeCode): Promise<void>;
+  sendEmailChanged(notice: EmailChangedNotice): Promise<void>;
 }
 
 // Whether the instance may call a provider URL an admin sets (docs/SECURITY.md → Outbound
@@ -309,6 +344,19 @@ export interface ChangeMyPasswordInput {
   sessionToken: string;
   currentPassword: string;
   newPassword: string;
+  clientIp: string;
+}
+
+export interface StartEmailChangeInput {
+  sessionToken: string;
+  email: string;
+  currentPassword: string;
+  clientIp: string;
+}
+
+export interface VerifyEmailChangeInput {
+  sessionToken: string;
+  code: string;
   clientIp: string;
 }
 

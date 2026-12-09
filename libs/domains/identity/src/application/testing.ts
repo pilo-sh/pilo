@@ -12,6 +12,9 @@ import type {
   AttemptCounterRepository,
   Authenticator,
   CodeVerificationResult,
+  EmailChangeCode,
+  EmailChangedNotice,
+  EmailChangeResult,
   OAuthCallback,
   IdentityEmailNotifier,
   OAuthProviderRepository,
@@ -43,6 +46,11 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   oauthOutcome: OAuthResult['status'] = 'signed-in';
   readonly oauthStarts: { provider: OAuthProviderId; locale: string }[] = [];
   expiredCodes = new Set<string>();
+  // The valid code of each pending email change (`<account id>:<new email>`), and every code sent.
+  readonly emailChangeCodes = new Map<string, string>();
+  readonly sentEmailChangeCodes: { accountId: string; newEmail: string; code: string }[] = [];
+  // Addresses another account takes between the code check and the change (a race).
+  readonly takenAtVerification = new Set<string>();
   private sequence = 0;
 
   constructor(private readonly now: () => Date) {}
@@ -62,6 +70,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       id,
       email: input.email,
       emailVerified: false,
+      pendingEmail: null,
       firstName: input.firstName,
       avatarUrl: null,
       locale: input.locale,
@@ -144,6 +153,48 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return 'changed' as const;
   }
 
+  async startEmailChange(sessionToken: string, newEmail: string) {
+    const session = this.sessions.get(sessionToken);
+    if (session) {
+      this.sequence += 1;
+      const code = String(100000 + this.sequence);
+      this.emailChangeCodes.set(`${session.accountId}:${newEmail}`, code);
+      this.sentEmailChangeCodes.push({ accountId: session.accountId, newEmail, code });
+    }
+  }
+
+  async verifyEmailChange(
+    sessionToken: string,
+    newEmail: string,
+    code: string,
+  ): Promise<EmailChangeResult> {
+    const session = this.sessions.get(sessionToken);
+    const account = session ? this.accounts.get(session.accountId) : undefined;
+    const key = `${account?.id}:${newEmail}`;
+    if (this.expiredCodes.has(newEmail)) {
+      return 'expired';
+    }
+    if (!account || this.emailChangeCodes.get(key) !== code) {
+      return 'invalid';
+    }
+    this.emailChangeCodes.delete(key);
+    if (this.takenAtVerification.has(newEmail)) {
+      return 'taken';
+    }
+    this.accounts.set(account.id, {
+      ...account,
+      email: newEmail,
+      emailVerified: true,
+      pendingEmail: null,
+    });
+    return 'changed';
+  }
+
+  async cancelEmailChange(email: string, newEmail: string) {
+    const account = [...this.accounts.values()].find((candidate) => candidate.email === email);
+    this.emailChangeCodes.delete(`${account?.id}:${newEmail}`);
+  }
+
   async findSession(token: string) {
     return this.sessions.get(token) ?? null;
   }
@@ -204,6 +255,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
         id: `usr_${this.sequence}`,
         email,
         emailVerified: true,
+        pendingEmail: null,
         firstName: 'OAuth',
         avatarUrl: null,
         locale,
@@ -275,6 +327,13 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
 
   async save(account: Account) {
     this.accounts.set(account.id, account.toState());
+  }
+
+  async savePendingEmail(account: Account) {
+    const state = this.accounts.get(account.id);
+    if (state) {
+      this.accounts.set(account.id, { ...state, pendingEmail: account.pendingEmail });
+    }
   }
 
   async deleteUnverified(accountId: string) {
@@ -384,7 +443,7 @@ export class InMemoryAccountReferences implements AccountReferences {
 
 // The emails the identity domain asked for, in order.
 export class InMemoryIdentityNotifier implements IdentityEmailNotifier {
-  readonly sent: { type: string; email: string; [key: string]: unknown }[] = [];
+  readonly sent: { type: string; [key: string]: unknown }[] = [];
 
   async sendVerificationCode(code: VerificationCode) {
     this.sent.push({ type: 'verification-code', ...code });
@@ -400,6 +459,14 @@ export class InMemoryIdentityNotifier implements IdentityEmailNotifier {
 
   async sendSignInMethodLinked(notice: SignInMethodLinkedNotice) {
     this.sent.push({ type: 'sign-in-method-linked', ...notice });
+  }
+
+  async sendEmailChangeCode(code: EmailChangeCode) {
+    this.sent.push({ type: 'email-change-code', ...code });
+  }
+
+  async sendEmailChanged(notice: EmailChangedNotice) {
+    this.sent.push({ type: 'email-changed', ...notice });
   }
 }
 

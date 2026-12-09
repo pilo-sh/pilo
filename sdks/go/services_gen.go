@@ -239,6 +239,63 @@ func (s *AccountService) Update(ctx context.Context, params AccountUpdateParams,
 	return &out, nil
 }
 
+// ChangePassword: change the own password.
+//
+// Needs the current password. The person’s other sessions end; the session used stays valid, and the account’s address is told by email. `INVALID_CURRENT_PASSWORD` (403) carries `details.remainingAttempts`; 5 wrong passwords lock the account’s password checks for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `PASSWORD_NOT_SET` (409): the account signs in with a provider only and sets a password with a password reset.
+//
+// PUT /v1/me/password. Scope: users.act. Requires WithSessionToken and WithClientIP.
+func (s *AccountService) ChangePassword(ctx context.Context, params AccountChangePasswordParams, opts ...RequestOption) error {
+	return s.client.do(ctx, http.MethodPut, "/v1/me/password", nil, nil, params, nil, opts)
+}
+
+// StartEmailChange: ask to change the own email address: emails a 6-digit code to the new one.
+//
+// Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). The account keeps its address and answers `pendingEmail` until the code is verified. One pending change per account: asking again replaces it, and the code sent before no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_ALREADY_USED` (409): a verified account holds the address, as a sign-up would say; `INVALID_REQUEST` when the address is the account’s own.
+//
+// POST /v1/me/email-change. Scope: users.act. Requires WithSessionToken and WithClientIP.
+func (s *AccountService) StartEmailChange(ctx context.Context, params AccountStartEmailChangeParams, opts ...RequestOption) (*CodeSent, error) {
+	var out CodeSent
+	if err := s.client.do(ctx, http.MethodPost, "/v1/me/email-change", nil, nil, params, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ResendEmailChangeCode: send a new code for the pending email change.
+//
+// The previous code no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.
+//
+// POST /v1/me/email-change/code. Scope: users.act. Requires WithSessionToken.
+func (s *AccountService) ResendEmailChangeCode(ctx context.Context, opts ...RequestOption) (*CodeSent, error) {
+	var out CodeSent
+	if err := s.client.do(ctx, http.MethodPost, "/v1/me/email-change/code", nil, nil, nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// VerifyEmailChange: verify the code of the pending email change: the address changes.
+//
+// The account’s `email` becomes the new address, still verified, and `pendingEmail` is null again. The person’s other sessions end, the session used stays valid, and the previous address is told by email. `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the account’s verification for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code. `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.
+//
+// POST /v1/me/email-change/verify. Scope: users.act. Requires WithSessionToken and WithClientIP.
+func (s *AccountService) VerifyEmailChange(ctx context.Context, params AccountVerifyEmailChangeParams, opts ...RequestOption) (*Account, error) {
+	var out Account
+	if err := s.client.do(ctx, http.MethodPost, "/v1/me/email-change/verify", nil, nil, params, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CancelEmailChange: cancel the pending email change.
+//
+// The code sent no longer works and `pendingEmail` is null again. Succeeds as well when no change is pending.
+//
+// DELETE /v1/me/email-change. Scope: users.act. Requires WithSessionToken.
+func (s *AccountService) CancelEmailChange(ctx context.Context, opts ...RequestOption) error {
+	return s.client.do(ctx, http.MethodDelete, "/v1/me/email-change", nil, nil, nil, nil, opts)
+}
+
 // OrganizationsService holds the organizations operations of the runtime API.
 type OrganizationsService struct {
 	client *Client

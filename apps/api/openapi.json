@@ -5267,6 +5267,13 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "firstName": {
                           "type": "string"
                         },
@@ -5296,6 +5303,7 @@
                         "id",
                         "email",
                         "emailVerified",
+                        "pendingEmail",
                         "firstName",
                         "avatarUrl",
                         "locale",
@@ -5573,6 +5581,13 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "firstName": {
                           "type": "string"
                         },
@@ -5602,6 +5617,7 @@
                         "id",
                         "email",
                         "emailVerified",
+                        "pendingEmail",
                         "firstName",
                         "avatarUrl",
                         "locale",
@@ -6501,6 +6517,13 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "firstName": {
                           "type": "string"
                         },
@@ -6530,6 +6553,7 @@
                         "id",
                         "email",
                         "emailVerified",
+                        "pendingEmail",
                         "firstName",
                         "avatarUrl",
                         "locale",
@@ -7193,6 +7217,13 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "firstName": {
                           "type": "string"
                         },
@@ -7222,6 +7253,7 @@
                         "id",
                         "email",
                         "emailVerified",
+                        "pendingEmail",
                         "firstName",
                         "avatarUrl",
                         "locale",
@@ -7583,6 +7615,13 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "firstName": {
                           "type": "string"
                         },
@@ -7612,6 +7651,7 @@
                         "id",
                         "email",
                         "emailVerified",
+                        "pendingEmail",
                         "firstName",
                         "avatarUrl",
                         "locale",
@@ -7752,6 +7792,13 @@
                     "emailVerified": {
                       "type": "boolean"
                     },
+                    "pendingEmail": {
+                      "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "firstName": {
                       "type": "string"
                     },
@@ -7781,6 +7828,7 @@
                     "id",
                     "email",
                     "emailVerified",
+                    "pendingEmail",
                     "firstName",
                     "avatarUrl",
                     "locale",
@@ -7949,6 +7997,13 @@
                     "emailVerified": {
                       "type": "boolean"
                     },
+                    "pendingEmail": {
+                      "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "firstName": {
                       "type": "string"
                     },
@@ -7978,6 +8033,7 @@
                     "id",
                     "email",
                     "emailVerified",
+                    "pendingEmail",
                     "firstName",
                     "avatarUrl",
                     "locale",
@@ -8381,6 +8437,950 @@
           }
         ],
         "summary": "Change the own password",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/me/email-change": {
+      "post": {
+        "description": "Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). The account keeps its address and answers `pendingEmail` until the code is verified. One pending change per account: asking again replaces it, and the code sent before no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_ALREADY_USED` (409): a verified account holds the address, as a sign-up would say; `INVALID_REQUEST` when the address is the account’s own.",
+        "operationId": "MeController_askForEmailChange",
+        "parameters": [
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "IP address of the visitor the caller acts for (used for rate limiting).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "203.0.113.7"
+            }
+          },
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "example": "ada@new.example.com",
+                    "description": "The new address."
+                  },
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The password the person signs in with today."
+                  }
+                },
+                "required": [
+                  "email",
+                  "currentPassword"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Code sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "retryAfter": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Seconds before another code can be requested.",
+                      "example": 60
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "retryAfter"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "Ask to change the own email address: emails a 6-digit code to the new one",
+        "tags": [
+          "Account"
+        ]
+      },
+      "delete": {
+        "description": "The code sent no longer works and `pendingEmail` is null again. Succeeds as well when no change is pending.",
+        "operationId": "MeController_abandonEmailChange",
+        "parameters": [
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No change is pending."
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "Cancel the pending email change",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/me/email-change/code": {
+      "post": {
+        "description": "The previous code no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.",
+        "operationId": "MeController_resendEmailChangeCode",
+        "parameters": [
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Code sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "retryAfter": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Seconds before another code can be requested.",
+                      "example": 60
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "retryAfter"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "Send a new code for the pending email change",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/me/email-change/verify": {
+      "post": {
+        "description": "The account’s `email` becomes the new address, still verified, and `pendingEmail` is null again. The person’s other sessions end, the session used stays valid, and the previous address is told by email. `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the account’s verification for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code. `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.",
+        "operationId": "MeController_confirmEmailChange",
+        "parameters": [
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "IP address of the visitor the caller acts for (used for rate limiting).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "203.0.113.7"
+            }
+          },
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "example": "482913"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "usr_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "emailVerified": {
+                      "type": "boolean"
+                    },
+                    "pendingEmail": {
+                      "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "access": {
+                      "type": "string",
+                      "enum": [
+                        "GRANTED",
+                        "WAITLIST"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "emailVerified",
+                    "pendingEmail",
+                    "firstName",
+                    "avatarUrl",
+                    "locale",
+                    "access",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "Verify the code of the pending email change: the address changes",
         "tags": [
           "Account"
         ]
@@ -8836,6 +9836,13 @@
                           "emailVerified": {
                             "type": "boolean"
                           },
+                          "pendingEmail": {
+                            "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "firstName": {
                             "type": "string"
                           },
@@ -8914,6 +9921,7 @@
                           "id",
                           "email",
                           "emailVerified",
+                          "pendingEmail",
                           "firstName",
                           "avatarUrl",
                           "locale",
@@ -9114,6 +10122,13 @@
                     "emailVerified": {
                       "type": "boolean"
                     },
+                    "pendingEmail": {
+                      "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "firstName": {
                       "type": "string"
                     },
@@ -9192,6 +10207,7 @@
                     "id",
                     "email",
                     "emailVerified",
+                    "pendingEmail",
                     "firstName",
                     "avatarUrl",
                     "locale",
@@ -9367,6 +10383,13 @@
                     "emailVerified": {
                       "type": "boolean"
                     },
+                    "pendingEmail": {
+                      "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "firstName": {
                       "type": "string"
                     },
@@ -9445,6 +10468,7 @@
                     "id",
                     "email",
                     "emailVerified",
+                    "pendingEmail",
                     "firstName",
                     "avatarUrl",
                     "locale",
@@ -9826,6 +10850,13 @@
                     "emailVerified": {
                       "type": "boolean"
                     },
+                    "pendingEmail": {
+                      "description": "The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "firstName": {
                       "type": "string"
                     },
@@ -9855,6 +10886,7 @@
                     "id",
                     "email",
                     "emailVerified",
+                    "pendingEmail",
                     "firstName",
                     "avatarUrl",
                     "locale",
@@ -15337,6 +16369,8 @@
                               "password_reset",
                               "password_changed",
                               "sign_in_method_linked",
+                              "email_change_code",
+                              "email_changed",
                               "organization_invitation",
                               "access_request_received",
                               "access_request_accepted",
@@ -15535,6 +16569,8 @@
                         "password_reset",
                         "password_changed",
                         "sign_in_method_linked",
+                        "email_change_code",
+                        "email_changed",
                         "organization_invitation",
                         "access_request_received",
                         "access_request_accepted",
@@ -15797,6 +16833,8 @@
                         "password_reset",
                         "password_changed",
                         "sign_in_method_linked",
+                        "email_change_code",
+                        "email_changed",
                         "organization_invitation",
                         "access_request_received",
                         "access_request_accepted",

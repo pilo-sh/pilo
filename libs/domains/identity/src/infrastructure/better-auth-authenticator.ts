@@ -1,6 +1,7 @@
 import type {
   Authenticator,
   CodeVerificationResult,
+  EmailChangeResult,
   IssuedSession,
   OAuthCallback,
   OAuthResult,
@@ -13,6 +14,8 @@ import type { AccessLevel, OAuthProviderId } from '../domain/identity.types.js';
 import type { BetterAuthRegistry } from './better-auth-registry.js';
 import {
   BETTER_AUTH_ERRORS,
+  EMAIL_CHANGE_IDENTIFIER_PREFIX,
+  EMAIL_IN_USE_MESSAGE,
   OAUTH_CALLBACK_ERRORS,
   OAUTH_ERROR_PARAMETER,
   OAUTH_ERROR_URL,
@@ -22,6 +25,7 @@ import {
   SESSION_ACCOUNT_FIELD,
   SESSION_ID_FIELD,
   SESSION_MODEL,
+  UNIQUE_VIOLATION_CODE,
   UNKNOWN_OAUTH_FAILURE,
 } from './identity.constants.js';
 import type { BetterAuthInstance } from './identity.types.js';
@@ -29,6 +33,21 @@ import type { BetterAuthInstance } from './identity.types.js';
 function errorCode(error: unknown): string | undefined {
   const code = (error as { body?: { code?: unknown } } | null)?.body?.code;
   return typeof code === 'string' ? code : undefined;
+}
+
+// Another account holds the address: refused by Better Auth, or by the unique constraint when
+// two changes to the same address ran at once.
+function addressTaken(error: unknown): boolean {
+  const failure = error as {
+    body?: { message?: unknown };
+    code?: unknown;
+    cause?: { code?: unknown };
+  } | null;
+  return (
+    failure?.body?.message === EMAIL_IN_USE_MESSAGE ||
+    failure?.code === UNIQUE_VIOLATION_CODE ||
+    failure?.cause?.code === UNIQUE_VIOLATION_CODE
+  );
 }
 
 function bearer(token: string): Headers {
@@ -184,6 +203,50 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   async findSession(token: string): Promise<SessionInfo | null> {
     return this.session(await this.registry.current(), token);
+  }
+
+  async startEmailChange(sessionToken: string, newEmail: string): Promise<void> {
+    const auth = await this.registry.current();
+    await auth.api.requestEmailChangeEmailOTP({
+      body: { newEmail },
+      headers: bearer(sessionToken),
+    });
+  }
+
+  async verifyEmailChange(
+    sessionToken: string,
+    newEmail: string,
+    code: string,
+  ): Promise<EmailChangeResult> {
+    const auth = await this.registry.current();
+    try {
+      await auth.api.changeEmailEmailOTP({
+        body: { newEmail, otp: code },
+        headers: bearer(sessionToken),
+      });
+      return 'changed';
+    } catch (error) {
+      switch (errorCode(error)) {
+        case BETTER_AUTH_ERRORS.expiredCode:
+        // The code was invalidated after too many attempts: a new one is needed.
+        case BETTER_AUTH_ERRORS.tooManyCodeAttempts:
+          return 'expired';
+        case BETTER_AUTH_ERRORS.invalidCode:
+          return 'invalid';
+        default:
+          if (addressTaken(error)) {
+            return 'taken';
+          }
+          throw error;
+      }
+    }
+  }
+
+  async cancelEmailChange(email: string, newEmail: string): Promise<void> {
+    const context = await (await this.registry.current()).$context;
+    await context.internalAdapter.deleteVerificationByIdentifier(
+      `${EMAIL_CHANGE_IDENTIFIER_PREFIX}${email}-${newEmail}`,
+    );
   }
 
   async requestPasswordReset(email: string): Promise<void> {

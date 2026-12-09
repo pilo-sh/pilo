@@ -27,9 +27,11 @@ import type {
   signInSchema,
   signInProviderListResponseSchema,
   signUpSchema,
+  startEmailChangeSchema,
   startOAuthSchema,
   updateProfileSchema,
   verifyCodeSchema,
+  verifyEmailChangeSchema,
 } from './identity.schemas.js';
 
 export type EmailCheckBody = z.output<typeof emailCheckSchema>;
@@ -39,6 +41,8 @@ export type VerifyCodeBody = z.output<typeof verifyCodeSchema>;
 export type SignInBody = z.output<typeof signInSchema>;
 export type UpdateProfileBody = z.output<typeof updateProfileSchema>;
 export type ChangePasswordBody = z.output<typeof changePasswordSchema>;
+export type StartEmailChangeBody = z.output<typeof startEmailChangeSchema>;
+export type VerifyEmailChangeBody = z.output<typeof verifyEmailChangeSchema>;
 export type AccountResponse = z.infer<typeof accountResponseSchema>;
 export type SignedInResponse = z.infer<typeof signedInResponseSchema>;
 export type CurrentSessionResponse = z.infer<typeof currentSessionResponseSchema>;

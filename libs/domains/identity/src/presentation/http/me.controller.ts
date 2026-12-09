@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Patch, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Put } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiClientIpHeader,
@@ -10,11 +10,16 @@ import {
   ZodValidationPipe,
   RUNTIME_AREAS,
 } from '@pilo/http';
+import { CancelEmailChange } from '../../application/cancel-email-change.js';
 import { ChangeMyPassword } from '../../application/change-my-password.js';
 import { GetCurrentSession } from '../../application/get-current-session.js';
+import { ResendEmailChangeCode } from '../../application/resend-email-change-code.js';
+import { StartEmailChange } from '../../application/start-email-change.js';
 import { UpdateMyProfile } from '../../application/update-my-profile.js';
+import { VerifyEmailChange } from '../../application/verify-email-change.js';
 import {
   toAccountResponse,
+  toCodeSentResponse,
   toCurrentSessionResponse,
   toIdentityHttpError,
 } from './identity.mapper.js';
@@ -22,15 +27,23 @@ import {
   ACCOUNT_RESPONSE_OPENAPI,
   CHANGE_PASSWORD_OPENAPI,
   changePasswordSchema,
+  CODE_SENT_RESPONSE_OPENAPI,
   CURRENT_SESSION_RESPONSE_OPENAPI,
+  START_EMAIL_CHANGE_OPENAPI,
+  startEmailChangeSchema,
   UPDATE_PROFILE_OPENAPI,
   updateProfileSchema,
+  VERIFY_EMAIL_CHANGE_OPENAPI,
+  verifyEmailChangeSchema,
 } from './identity.schemas.js';
 import type {
   AccountResponse,
   ChangePasswordBody,
+  CodeSentResponse,
   CurrentSessionResponse,
+  StartEmailChangeBody,
   UpdateProfileBody,
+  VerifyEmailChangeBody,
 } from './identity.types.js';
 
 // Routes acting as the signed-in person: the API key authenticates the caller, the session
@@ -44,6 +57,10 @@ export class MeController {
     @Inject(GetCurrentSession) private readonly currentSession: GetCurrentSession,
     @Inject(UpdateMyProfile) private readonly updateProfile: UpdateMyProfile,
     @Inject(ChangeMyPassword) private readonly changeMyPassword: ChangeMyPassword,
+    @Inject(StartEmailChange) private readonly startEmailChange: StartEmailChange,
+    @Inject(ResendEmailChangeCode) private readonly resendEmailChange: ResendEmailChangeCode,
+    @Inject(VerifyEmailChange) private readonly verifyEmailChange: VerifyEmailChange,
+    @Inject(CancelEmailChange) private readonly cancelEmailChange: CancelEmailChange,
   ) {}
 
   @Get('auth/session')
@@ -108,6 +125,90 @@ export class MeController {
   ): Promise<void> {
     try {
       await this.changeMyPassword.execute({ ...body, sessionToken, clientIp });
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Post('me/email-change')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Ask to change the own email address: emails a 6-digit code to the new one',
+    description:
+      'Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). The account keeps its address and answers `pendingEmail` until the code is verified. One pending change per account: asking again replaces it, and the code sent before no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_ALREADY_USED` (409): a verified account holds the address, as a sign-up would say; `INVALID_REQUEST` when the address is the account’s own.',
+  })
+  @ApiClientIpHeader()
+  @ApiBody({ schema: START_EMAIL_CHANGE_OPENAPI })
+  @ApiResponse({ status: 202, description: 'Code sent.', schema: CODE_SENT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 403, 409, 429)
+  async askForEmailChange(
+    @SessionToken() sessionToken: string,
+    @Body(new ZodValidationPipe(startEmailChangeSchema)) body: StartEmailChangeBody,
+    @ClientIp() clientIp: string,
+  ): Promise<CodeSentResponse> {
+    try {
+      return toCodeSentResponse(
+        await this.startEmailChange.execute({ ...body, sessionToken, clientIp }),
+      );
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Post('me/email-change/code')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Send a new code for the pending email change',
+    description:
+      'The previous code no longer works. At most one code per minute and per account (`429` with `retryAfter`). `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.',
+  })
+  @ApiResponse({ status: 202, description: 'Code sent.', schema: CODE_SENT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 409, 429)
+  async resendEmailChangeCode(@SessionToken() sessionToken: string): Promise<CodeSentResponse> {
+    try {
+      return toCodeSentResponse(await this.resendEmailChange.execute({ sessionToken }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Post('me/email-change/verify')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Verify the code of the pending email change: the address changes',
+    description:
+      'The account’s `email` becomes the new address, still verified, and `pendingEmail` is null again. The person’s other sessions end, the session used stays valid, and the previous address is told by email. `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the account’s verification for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code. `EMAIL_CHANGE_NOT_PENDING` (409) when no change is pending; `EMAIL_ALREADY_USED` (409) when another account took the address meanwhile: the pending change is then cancelled.',
+  })
+  @ApiClientIpHeader()
+  @ApiBody({ schema: VERIFY_EMAIL_CHANGE_OPENAPI })
+  @ApiResponse({ status: 200, schema: ACCOUNT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 409, 429)
+  async confirmEmailChange(
+    @SessionToken() sessionToken: string,
+    @Body(new ZodValidationPipe(verifyEmailChangeSchema)) body: VerifyEmailChangeBody,
+    @ClientIp() clientIp: string,
+  ): Promise<AccountResponse> {
+    try {
+      return toAccountResponse(
+        await this.verifyEmailChange.execute({ ...body, sessionToken, clientIp }),
+      );
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Delete('me/email-change')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Cancel the pending email change',
+    description:
+      'The code sent no longer works and `pendingEmail` is null again. Succeeds as well when no change is pending.',
+  })
+  @ApiResponse({ status: 204, description: 'No change is pending.' })
+  @ApiErrorResponses(401)
+  async abandonEmailChange(@SessionToken() sessionToken: string): Promise<void> {
+    try {
+      await this.cancelEmailChange.execute({ sessionToken });
     } catch (error) {
       throw toIdentityHttpError(error);
     }

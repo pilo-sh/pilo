@@ -12,6 +12,8 @@ export {
 export type {
   AccountReferences,
   CurrentSession,
+  EmailChangeCode,
+  EmailChangedNotice,
   IdentityEmailNotifier,
   PasswordChangedNotice,
   PasswordResetLink,

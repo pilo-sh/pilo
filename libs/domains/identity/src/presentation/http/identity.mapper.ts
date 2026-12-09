@@ -19,6 +19,8 @@ import {
   AccountSuspendedError,
   AttemptsLockedError,
   CodeExpiredError,
+  EmailAlreadyUsedError,
+  EmailChangeNotPendingError,
   EmailNotVerifiedError,
   IdentityInvalidError,
   InvalidCodeError,
@@ -146,6 +148,12 @@ export function toIdentityHttpError(error: unknown): unknown {
   }
   if (error instanceof OAuthEmailAlreadyUsedError) {
     return new HttpError(409, IDENTITY_ERROR_CODES.emailAlreadyUsed, error.message);
+  }
+  if (error instanceof EmailAlreadyUsedError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.emailAlreadyUsed, error.message);
+  }
+  if (error instanceof EmailChangeNotPendingError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.emailChangeNotPending, error.message);
   }
   if (error instanceof OAuthEmailMissingError) {
     return new HttpError(422, IDENTITY_ERROR_CODES.oauthEmailRequired, error.message);

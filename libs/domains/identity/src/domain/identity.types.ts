@@ -16,6 +16,9 @@ export interface AccountState {
   id: string;
   email: string;
   emailVerified: boolean;
+  // The address a pending email change asks for, until its code is verified, a new change
+  // replaces it or it is cancelled (#404); null otherwise.
+  pendingEmail: string | null;
   firstName: string;
   avatarUrl: string | null;
   locale: string;

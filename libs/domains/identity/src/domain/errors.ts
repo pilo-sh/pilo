@@ -64,6 +64,22 @@ export class PasswordNotSetError extends Error {
   }
 }
 
+// The address an account asks for belongs to another account (#404).
+export class EmailAlreadyUsedError extends Error {
+  constructor() {
+    super('This address is already used by another account');
+    this.name = 'EmailAlreadyUsedError';
+  }
+}
+
+// No email change is waiting for its code on this account (#404).
+export class EmailChangeNotPendingError extends Error {
+  constructor() {
+    super('No email change is pending for this account');
+    this.name = 'EmailChangeNotPendingError';
+  }
+}
+
 export class EmailNotVerifiedError extends Error {
   constructor() {
     super('The email address is not verified yet');

@@ -16,6 +16,11 @@
 
     "GET /v1/me": "account.get",
     "PATCH /v1/me": "account.update",
+    "PUT /v1/me/password": "account.changePassword",
+    "POST /v1/me/email-change": "account.startEmailChange",
+    "POST /v1/me/email-change/code": "account.resendEmailChangeCode",
+    "POST /v1/me/email-change/verify": "account.verifyEmailChange",
+    "DELETE /v1/me/email-change": "account.cancelEmailChange",
 
     "GET /v1/organizations": "organizations.list",
     "POST /v1/organizations": "organizations.create",

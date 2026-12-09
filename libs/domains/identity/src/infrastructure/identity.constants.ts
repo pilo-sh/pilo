@@ -50,6 +50,15 @@ export const SESSION_TOKEN_ADAPTER_METHODS = new Set([
   'incrementOne',
 ]);
 
+// How Better Auth's email OTP plugin names the verification of an email change (its
+// `toOTPIdentifier('change-email', '<email>-<new email>')`): Pilo deletes it to cancel a change.
+export const EMAIL_CHANGE_CODE_TYPE = 'change-email';
+export const EMAIL_CHANGE_IDENTIFIER_PREFIX = 'change-email-otp-';
+// Its refusal of an address another account holds carries a message and no code.
+export const EMAIL_IN_USE_MESSAGE = 'Email already in use';
+// PostgreSQL's unique violation: two changes to the same address at once.
+export const UNIQUE_VIOLATION_CODE = '23505';
+
 // Password reset tokens are stored hashed: a database leak does not expose usable links.
 export const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
 

@@ -55,6 +55,9 @@ export type AuthCompleteOAuthParams = Json<paths['/v1/auth/oauth/{provider}/call
 
 // account
 export type AccountUpdateParams = Json<paths['/v1/me']['patch']['requestBody']>;
+export type AccountChangePasswordParams = Json<paths['/v1/me/password']['put']['requestBody']>;
+export type AccountStartEmailChangeParams = Json<paths['/v1/me/email-change']['post']['requestBody']>;
+export type AccountVerifyEmailChangeParams = Json<paths['/v1/me/email-change/verify']['post']['requestBody']>;
 
 // organizations
 export type OrganizationsListResponse = Json<paths['/v1/organizations']['get']['responses'][200]>;

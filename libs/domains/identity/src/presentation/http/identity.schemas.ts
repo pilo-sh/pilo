@@ -127,10 +127,22 @@ export const changePasswordSchema = z.strictObject({
   newPassword: passwordSchema,
 });
 
+export const startEmailChangeSchema = z.strictObject({
+  email: emailSchema.meta({ description: 'The new address.', example: 'ada@new.example.com' }),
+  currentPassword: currentPasswordSchema,
+});
+export const verifyEmailChangeSchema = z.strictObject({
+  code: z.string().regex(VERIFICATION_CODE_PATTERN).meta({ example: '482913' }),
+});
+
 export const accountResponseSchema = z.object({
   id: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
   email: z.string(),
   emailVerified: z.boolean(),
+  pendingEmail: z.string().nullable().meta({
+    description:
+      'The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.',
+  }),
   firstName: z.string(),
   avatarUrl: z.string().nullable(),
   locale: z.string(),
@@ -341,6 +353,8 @@ export const VERIFY_CODE_OPENAPI = toOpenApiSchema(verifyCodeSchema, 'input');
 export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
 export const UPDATE_PROFILE_OPENAPI = toOpenApiSchema(updateProfileSchema, 'input');
 export const CHANGE_PASSWORD_OPENAPI = toOpenApiSchema(changePasswordSchema, 'input');
+export const START_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(startEmailChangeSchema, 'input');
+export const VERIFY_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(verifyEmailChangeSchema, 'input');
 export const REQUEST_PASSWORD_RESET_OPENAPI = toOpenApiSchema(requestPasswordResetSchema, 'input');
 export const INSPECT_PASSWORD_RESET_OPENAPI = toOpenApiSchema(inspectPasswordResetSchema, 'input');
 export const COMPLETE_PASSWORD_RESET_OPENAPI = toOpenApiSchema(

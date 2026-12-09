@@ -38,6 +38,8 @@ export const authUsers = pgTable(
     applicationId: applicationId(),
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull(),
+    // The address a pending email change asks for (#404); the account signs in with `email`.
+    pendingEmail: text('pending_email'),
     name: text('first_name').notNull(),
     image: text('avatar_url'),
     locale: text('locale').notNull(),
