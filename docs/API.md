@@ -227,6 +227,23 @@ GET /v1/directory/accounts/{accountId}/organizations    the organizations of an 
 
 They take no session and ignore one. The scope only reads: it opens no other route, and the directory has no route that changes anything. The key names its application: an organization or an account of another application, a deleted organization and an unknown or malformed id answer the same `404` (`ORGANIZATION_NOT_FOUND`, `ACCOUNT_NOT_FOUND`). These routes return members' email addresses and names: keep the key on a server, like every `sk_…` key (Pilo has no publishable key, so nothing meant for a browser can hold this scope).
 
+**Accepting an invitation** (`users.act`, the invited person's session). Two routes, one effect: the membership, the activity entry and the `member.joined` event.
+
+```text
+POST /v1/invitations/accept          { "token": "…" }   the token of the emailed link
+POST /v1/invitations/{id}/accept     no body            the id GET /v1/invitations lists (#390)
+```
+
+The link's token proves the person reads that address. An id proves nothing, so accepting by id requires the signed-in account's email address to be **verified** and equal to the invitation's (compared normalized). Both answer `200` with the organization, as the person now sees it. Refusals of the route by id:
+
+```text
+401 SESSION_REQUIRED / SESSION_INVALID   no session, or an invalid one
+403 EMAIL_NOT_VERIFIED                   the account's email address is not verified (whatever the id)
+404 INVITATION_NOT_FOUND                 unknown or malformed id, or an invitation sent to another address: the same answer
+403 ACCESS_PENDING                       the person is on the waitlist and the instance does not enable invitationsGrantAccess
+409 INVITATION_NOT_PENDING               already accepted, declined, revoked or expired: details.status says which
+```
+
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
 
 Target (ADR-013, before the first paying customer):
