@@ -8,6 +8,12 @@ export const PLATFORM_ROUTES = {
   signOut: '/sign-out',
   applications: '/applications',
   consoleSession: '/console-session',
+  account: '/account',
+  accountPassword: '/account/password',
+  accountEmail: '/account/email',
+  accountEmailCode: '/account/email/code',
+  accountEmailVerify: '/account/email/verify',
+  accountDeletion: '/account/deletion',
 } as const;
 
 // Every reason a call to the platform can fail for, as the console words them. The first ones are
@@ -22,6 +28,8 @@ export const PLATFORM_FAILURE_REASONS = [
   'unauthenticated',
   'slug_taken',
   'no_application',
+  'invalid_password',
+  'sole_owner',
   'unavailable',
 ] as const;
 

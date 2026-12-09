@@ -8,8 +8,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shadcnstack/react/components/dropdown-menu';
-import { LogOut } from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { routePath } from '@/app/routes';
 import { useI18n } from '@/i18n/i18n';
+import { useConsoleMode } from '@/mode/mode';
 import { signOut, useAdmin, useApplication } from '@/session/session';
 import { THEME_PREFERENCES } from './shell.constants';
 import type { ThemePreference } from './shell.types';
@@ -32,6 +35,9 @@ export function AccountMenu() {
   // The role shown is the one in the open application.
   const { role } = useApplication();
   const { preference, setPreference } = useTheme();
+  const navigate = useNavigate();
+  // A developer's account is the platform's (cloud mode); a self-hosted admin's is its password.
+  const accountPage = useConsoleMode().kind === 'cloud' ? 'account' : 'accountPassword';
 
   return (
     <DropdownMenu>
@@ -57,6 +63,11 @@ export function AccountMenu() {
             {admin.email} · {t(`roles.${role}`)}
           </span>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void navigate(routePath(accountPage))}>
+          <UserRound aria-hidden="true" />
+          {t('shell.myAccount')}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           {t('shell.theme.label')}

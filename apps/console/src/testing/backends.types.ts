@@ -28,6 +28,8 @@ export interface StubDeveloper {
   blocked: boolean;
   // The code of the latest email.
   code: string;
+  // A new address waiting for its code (POST /account/email), or null.
+  pendingEmail: string | null;
 }
 
 export interface StubApplication {

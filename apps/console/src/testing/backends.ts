@@ -35,7 +35,12 @@ function responseOf(stub: StubAnswer): Response {
 }
 
 function accountOf(developer: StubDeveloper) {
-  return { id: developer.id, email: developer.email, firstName: developer.firstName };
+  return {
+    id: developer.id,
+    email: developer.email,
+    firstName: developer.firstName,
+    pendingEmail: developer.pendingEmail,
+  };
 }
 
 function text(value: unknown): string {
@@ -49,7 +54,7 @@ function isSlug(slug: string): boolean {
 function platformAnswer(backends: Backends, call: StubCall, retryAfter: number): StubAnswer {
   const body = (call.body ?? {}) as Record<string, unknown>;
   const route = `${call.method} ${call.url.slice((backends.platformUrl ?? '').length)}`;
-  if (call.method === 'POST' && call.contentType !== 'application/json') {
+  if (call.method !== 'GET' && call.contentType !== 'application/json') {
     return refusal(403, 'forbidden');
   }
   // The session is a cookie: it travels only with credentials.
@@ -72,6 +77,7 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
         verified: false,
         blocked: false,
         code: '123456',
+        pendingEmail: null,
       });
       return answer(202, { email, retryAfter });
     }
@@ -131,6 +137,72 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       const token = `one-time-${backends.tokens.size + 1}-${developer.id}`;
       backends.tokens.set(token, developer.id);
       return answer(201, { token });
+    }
+    default:
+      return developer
+        ? accountAnswer(backends, developer, route, body, retryAfter)
+        : refusal(401, 'unauthenticated');
+  }
+}
+
+// The developer's own account (docs/CONSOLE_PLATFORM.md → The developer's account).
+function accountAnswer(
+  backends: Backends,
+  developer: StubDeveloper,
+  route: string,
+  body: Record<string, unknown>,
+  retryAfter: number,
+): StubAnswer {
+  switch (route) {
+    case 'PATCH /account': {
+      const firstName = text(body['firstName']).trim();
+      if (!firstName) return refusal(422, 'invalid');
+      developer.firstName = firstName;
+      return answer(200, { account: accountOf(developer) });
+    }
+    case 'POST /account/password':
+      if (body['currentPassword'] !== developer.password) return refusal(422, 'invalid_password');
+      if (text(body['newPassword']).length < 8) return refusal(422, 'invalid');
+      developer.password = text(body['newPassword']);
+      return answer(204);
+    case 'POST /account/email': {
+      const email = text(body['email']);
+      if (body['password'] !== developer.password) return refusal(422, 'invalid_password');
+      if (!email.includes('@')) return refusal(422, 'invalid');
+      if (backends.developers.some((one) => one.email === email)) {
+        return refusal(409, 'email_taken');
+      }
+      developer.pendingEmail = email;
+      developer.code = '246810';
+      return answer(202, { email, retryAfter });
+    }
+    case 'POST /account/email/code':
+      if (!developer.pendingEmail) return refusal(422, 'invalid');
+      developer.code = '135790';
+      return answer(202, { retryAfter });
+    case 'POST /account/email/verify':
+      if (!developer.pendingEmail || body['code'] !== developer.code) {
+        return refusal(422, 'invalid_code');
+      }
+      developer.email = developer.pendingEmail;
+      developer.pendingEmail = null;
+      return answer(200, { account: accountOf(developer) });
+    case 'DELETE /account/email':
+      developer.pendingEmail = null;
+      return answer(204);
+    case 'POST /account/deletion': {
+      if (body['password'] !== developer.password) return refusal(422, 'invalid_password');
+      if (body['confirmation'] !== developer.email) return refusal(422, 'invalid');
+      const owned = backends.applications.filter((one) => one.owner === developer.id);
+      if (owned.length > 0) {
+        return answer(409, {
+          code: 'sole_owner',
+          applications: owned.map(({ slug, name }) => ({ slug, name })),
+        });
+      }
+      backends.developers.splice(backends.developers.indexOf(developer), 1);
+      backends.platformSession = null;
+      return answer(204);
     }
     default:
       return refusal(404, 'not_found');
@@ -247,6 +319,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
         verified: true,
         blocked: false,
         code: '123456',
+        pendingEmail: null,
       } satisfies StubDeveloper,
       developer,
     ),

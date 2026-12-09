@@ -83,6 +83,70 @@
       "unavailable": {
         "title": "The service is unavailable.",
         "hint": "Nothing was lost. Try again in a moment."
+      },
+      "invalid_password": {
+        "title": "Incorrect password.",
+        "hint": "Enter your current password."
+      },
+      "sole_owner": {
+        "title": "Delete or transfer these applications first.",
+        "hint": "You are their only owner: they cannot be left without one."
+      }
+    },
+    "account": {
+      "title": "Your account",
+      "lead": "What identifies you, for all your applications.",
+      "expired": {
+        "title": "Your session ended.",
+        "hint": "Sign in again to manage your account.",
+        "action": "Sign in again"
+      },
+      "profile": {
+        "title": "Profile",
+        "lead": "Your first name shows in the console and in our emails.",
+        "firstName": "First name",
+        "save": "Save",
+        "saved": "Profile saved."
+      },
+      "email": {
+        "title": "Email address",
+        "lead": "You sign in with it and receive our emails there.",
+        "change": "Change address",
+        "dialogTitle": "Change email address",
+        "dialogLead": "We send a 6-digit code to the new address. The current one stays valid until you confirm.",
+        "newEmail": "New address",
+        "password": "Current password",
+        "send": "Send the code",
+        "pending": "Waiting for confirmation: {email}",
+        "pendingLead": "Enter the code sent to this address. Your current address will be told of the change.",
+        "code": "Code",
+        "confirm": "Confirm",
+        "resend": "Send a new code",
+        "resendIn": {
+          "seconds": "New code in {count} s",
+          "minutes": "New code in {count} min"
+        },
+        "sent": "A new code is on its way. The previous one no longer works.",
+        "cancel": "Cancel the change",
+        "changed": "Email address changed."
+      },
+      "password": {
+        "title": "Password",
+        "lead": "Your other sessions end; this one stays open.",
+        "current": "Current password",
+        "next": "New password",
+        "submit": "Change password",
+        "saved": "Password changed. Your other sessions have ended."
+      },
+      "danger": {
+        "title": "Danger zone",
+        "lead": "Deleting your account is permanent.",
+        "delete": "Delete account",
+        "dialogTitle": "Delete your account?",
+        "dialogLead": "Your account and your access to your applications go away. This cannot be undone.",
+        "password": "Password",
+        "confirmation": "Type {email} to confirm",
+        "confirm": "Delete permanently"
       }
     }
   }

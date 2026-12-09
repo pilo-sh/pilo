@@ -7,6 +7,30 @@ export interface PlatformAccount {
   id: string;
   email: string;
   firstName: string;
+  // A new address waiting for its code (POST /account/email), or null.
+  pendingEmail: string | null;
+}
+
+// An application only the developer owns: deleting their account waits for it to go (sole_owner).
+export interface PlatformOwnedApplication {
+  slug: string;
+  name: string;
+}
+
+export interface PlatformPasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface PlatformEmailChangeInput {
+  email: string;
+  password: string;
+}
+
+// `confirmation` is the account's email, typed again.
+export interface PlatformDeletionInput {
+  password: string;
+  confirmation: string;
 }
 
 // An application of the developer, and their role in it.
@@ -54,6 +78,8 @@ export interface PlatformFailure {
   reason: PlatformFailureReason;
   // Seconds to wait before trying again (429 with Retry-After).
   retryAfter?: number;
+  // The applications only the developer owns (sole_owner).
+  applications?: PlatformOwnedApplication[];
 }
 
-export type PlatformMethod = 'GET' | 'POST';
+export type PlatformMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
