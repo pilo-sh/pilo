@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBackends } from '@/testing/backends';
 import {
   PlatformError,
+  cancelEmailChange,
+  changePassword,
   createApplication,
+  deleteAccount,
+  sendEmailChangeCode,
+  startEmailChange,
+  updateAccount,
+  verifyEmailChange,
   currentAccount,
   listApplications,
   openConsoleSession,
@@ -22,15 +29,19 @@ function stub(options: Parameters<typeof createBackends>[0] = {}) {
   return backends;
 }
 
-// The reason a call fails for, and the seconds it says to wait.
+// The reason a call fails for, the seconds it says to wait, and the applications it names.
 async function failure(call: Promise<unknown>) {
   const error = await call.then(
     () => undefined,
     (thrown: unknown) => thrown,
   );
   expect(error).toBeInstanceOf(PlatformError);
-  const { reason, retryAfter } = error as PlatformError;
-  return retryAfter === undefined ? { reason } : { reason, retryAfter };
+  const { reason, retryAfter, applications } = error as PlatformError;
+  return {
+    reason,
+    ...(retryAfter === undefined ? {} : { retryAfter }),
+    ...(applications === undefined ? {} : { applications }),
+  };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -65,7 +76,12 @@ describe('the platform client', () => {
       reason: 'invalid_code',
     });
     const account = await verifySignUp(BASE, { email: developer.email, code: '654321' });
-    expect(account).toEqual({ id: 'dev_1', email: developer.email, firstName: 'Ada' });
+    expect(account).toEqual({
+      id: 'dev_1',
+      email: developer.email,
+      firstName: 'Ada',
+      pendingEmail: null,
+    });
     expect(await currentAccount(BASE)).toEqual(account);
     expect(await listApplications(BASE)).toEqual([]);
     expect(await failure(openConsoleSession(BASE))).toEqual({ reason: 'no_application' });
@@ -147,6 +163,45 @@ describe('the platform client', () => {
     expect(await failure(openConsoleSession(BASE))).toEqual({ reason: 'unavailable' });
     backends.fail('GET /applications', { status: 200, body: { data: [{ id: 'app_1' }] } }, 1);
     expect(await failure(listApplications(BASE))).toEqual({ reason: 'unavailable' });
+  });
+
+  it('follows the account routes', async () => {
+    const backends = stub({
+      developers: [developer],
+      applications: [{ slug: 'acme', name: 'Acme' }],
+      platformSession: developer.email,
+      retryAfter: 30,
+    });
+    expect((await updateAccount(BASE, { firstName: 'Augusta' })).firstName).toBe('Augusta');
+    expect(
+      await failure(changePassword(BASE, { currentPassword: 'no', newPassword: 'long enough' })),
+    ).toEqual({ reason: 'invalid_password' });
+    await changePassword(BASE, { currentPassword: developer.password, newPassword: 'long enough' });
+
+    const moved = 'augusta@example.test';
+    expect(await startEmailChange(BASE, { email: moved, password: 'long enough' })).toBe(30);
+    expect((await currentAccount(BASE))?.pendingEmail).toBe(moved);
+    expect(await sendEmailChangeCode(BASE)).toBe(30);
+    expect(await failure(verifyEmailChange(BASE, '246810'))).toEqual({ reason: 'invalid_code' });
+    expect(await verifyEmailChange(BASE, '135790')).toMatchObject({
+      email: moved,
+      pendingEmail: null,
+    });
+    await startEmailChange(BASE, { email: 'third@example.test', password: 'long enough' });
+    await cancelEmailChange(BASE);
+    expect((await currentAccount(BASE))?.pendingEmail).toBeNull();
+
+    // Every call that changes something is JSON, a DELETE without a body included.
+    for (const call of backends.calls.filter((one) => one.method !== 'GET')) {
+      expect(call.contentType, `${call.method} ${call.url}`).toBe('application/json');
+    }
+
+    expect(
+      await failure(deleteAccount(BASE, { password: 'long enough', confirmation: moved })),
+    ).toEqual({ reason: 'sole_owner', applications: [{ slug: 'acme', name: 'Acme' }] });
+    backends.applications.splice(0);
+    await deleteAccount(BASE, { password: 'long enough', confirmation: moved });
+    expect(await currentAccount(BASE)).toBeNull();
   });
 
   it('refuses a POST that is not JSON, as the contract asks of a platform', async () => {

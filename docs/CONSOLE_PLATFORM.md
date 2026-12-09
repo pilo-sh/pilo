@@ -32,7 +32,7 @@ The addresses of these pages (`/setup`, `/admins/new`, `/admins/<id>`, `/account
 
 ## Routes
 
-JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": string }`.
+JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": string, "pendingEmail": string | null }`: `pendingEmail` is a new address waiting for its code (below), `null` otherwise.
 
 | Route | Body | Success | Errors |
 | --- | --- | --- | --- |
@@ -45,6 +45,13 @@ JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": s
 | `GET /applications` | – | `200 { data: [{ id, slug, name, role }] }` | `401 unauthenticated` |
 | `POST /applications` | `{ slug, name }` | `201 { id, slug, name }`, the caller owns it | `401 unauthenticated`, `409 slug_taken`, `422 invalid` |
 | `POST /console-session` | – | `201 { token }` | `401 unauthenticated`, `409 no_application` |
+| `PATCH /account` | `{ firstName }` | `200 { account }` | `401 unauthenticated`, `422 invalid` |
+| `POST /account/password` | `{ currentPassword, newPassword }` | `204`, the developer's other sessions ended | `401 unauthenticated`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
+| `POST /account/email` | `{ email, password }` | `202 { email, retryAfter }`, a code sent to the new address | `401 unauthenticated`, `409 email_taken`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
+| `POST /account/email/code` | – | `202 { retryAfter }` | `401 unauthenticated`, `422 invalid`, `429 too_many_requests` |
+| `POST /account/email/verify` | `{ code }` | `200 { account }`, the address changed | `401 unauthenticated`, `422 invalid_code`, `429 too_many_requests` |
+| `DELETE /account/email` | – | `204`, the pending address forgotten | `401 unauthenticated` |
+| `POST /account/deletion` | `{ password, confirmation }` | `204`, the account deleted and its session closed | `401 unauthenticated`, `409 sole_owner`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
 
 - **`POST /sign-up`** creates an account waiting for its email code and sends the code (6 digits). `retryAfter` is the number of seconds before another code may be asked; the console counts it down on its "send a new code" button.
 - **`POST /sign-up/code`** sends a new code to an address whose sign-up waits for one, and answers the next wait.
@@ -52,6 +59,12 @@ JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": s
 - **`GET /session`** tells the console whether the browser already holds a platform session: it is the first call of a visitor the instance does not know.
 - **`POST /applications`** creates the application on the instance, owned by the caller. The slug follows the instance's rule: lowercase letters, digits and dashes, 1 to 63 characters, no dash first or last; the console checks that much before calling. The instance also refuses the words the console uses for its own pages (`new`, `sign-in`, `settings`…): the platform answers `422 invalid` for them.
 - **`POST /console-session`** answers a one-time token for this instance, for the developer the session belongs to. The platform obtains it from the instance's operator API (ADR-022 § 5). `409 no_application` means the developer is signed in to the platform and owns no application yet, so the instance does not know them: the console takes it as "create an application", not as a failure.
+- **The developer's account** (`/account/*`, #402) is the platform's alone, like the credentials:
+  - **`PATCH /account`** changes the first name.
+  - **`POST /account/password`** asks the current password with the new one. It ends the developer's other platform sessions; the one that asked stays open.
+  - **`POST /account/email`** asks the current password with the new address, sends a 6-digit code there and answers the wait before another (`POST /account/email/code`). Until **`POST /account/email/verify`** takes the right code, the current address stays the one to sign in with, and `account.pendingEmail` names the new one. Once it is taken, the old address is told of the change, and the platform updates the developer's email on the instance through the operator API.
+  - **`DELETE /account/email`** cancels a pending change. It has no body, so a `DELETE` suits it.
+  - **`POST /account/deletion`** asks the password and `confirmation`, the account's email typed again. It is a `POST` with a JSON body, not a `DELETE` with one: some proxies drop a `DELETE`'s body, and every request that changes something carries JSON. It deletes nothing the developer owns: while they are the only owner of an application, it answers `409 sole_owner` with `{ "applications": [{ "slug", "name" }] }`, and those go first. Once it succeeds, the platform removes the developer from every application on the instance through the operator API.
 - **`GET /applications`** lists the developer's applications for the platform's own needs. The console's screens read the applications from the instance once its session is open (`GET /v1/admin/me`), so that the roles shown are the ones the instance enforces.
 
 ### Errors
@@ -69,6 +82,8 @@ An error's body is `{ "code": string, "message": string }`. The console reads `c
 | `unauthenticated` | 401 | the session has ended |
 | `slug_taken` | 409 | under the slug field: already taken |
 | `no_application` | 409 | not an error: the console opens "create an application" |
+| `invalid_password` | 422 | under the password field: the current password is wrong |
+| `sole_owner` | 409 | in the deletion dialog: delete or transfer these applications first, with the list the answer names |
 
 - `429` may carry a `Retry-After` header, in seconds. The console then locks the action and counts the seconds down; without it, it only says to wait.
 - A `401` or a `429` without a code the table names (a proxy answering before the platform) is read as `unauthenticated` or `too_many_requests`.
@@ -80,7 +95,8 @@ An error's body is `{ "code": string, "message": string }`. The console reads `c
 2. **`/sign-in`**: `POST /sign-in`, then the same token exchange.
 3. **`/sign-up`**, then **`/sign-up/verify`**: `POST /sign-up`, `POST /sign-up/verify` (and `POST /sign-up/code` for a new code), then the same token exchange, which leads a new developer to "create an application".
 4. **`/new`**: `POST /applications`, `POST /console-session`, the token exchanged, and the console opens `/<slug>/`. Signed-in developers reach it from the application menu.
-5. **Sign-out**: the instance's session first (`DELETE /v1/admin/session`), then `POST /sign-out`, then the sign-in page.
+5. **`/account`**, reached from the avatar menu: `GET /session` for the account, then the `/account/*` route of each part (profile, email, password, deletion). A deleted account signs out as below. When `GET /session` answers `401` while the instance's session is open, the page says the session ended and offers to sign in again.
+6. **Sign-out**: the instance's session first (`DELETE /v1/admin/session`), then `POST /sign-out`, then the sign-in page.
 
 Nobody signs in to an operated instance with a password of its own: `POST /v1/admin/session` does not exist there, and the console has no page for it.
 
@@ -88,9 +104,9 @@ Nobody signs in to an operated instance with a password of its own: `POST /v1/ad
 
 The console calls the platform from another origin, with the developer's cookie. The platform is the one that makes that safe:
 
-- **CORS for the console's origin only.** `Access-Control-Allow-Origin` is exactly the console's origin (scheme, host and port), never `*` and never an echo of whatever `Origin` asks; with `Access-Control-Allow-Credentials: true`. Preflight requests (`OPTIONS`) allow `GET`, `POST` and the `content-type` header.
+- **CORS for the console's origin only.** `Access-Control-Allow-Origin` is exactly the console's origin (scheme, host and port), never `*` and never an echo of whatever `Origin` asks; with `Access-Control-Allow-Credentials: true`. Preflight requests (`OPTIONS`) allow `GET`, `POST`, `PATCH`, `DELETE` and the `content-type` header.
 - **`Retry-After` exposed.** A script only reads the response headers CORS exposes: `Access-Control-Expose-Headers: Retry-After`, or the console cannot count a wait down.
-- **Every POST is checked.** The console sends `content-type: application/json` on every `POST`, the ones without a body included (`/sign-out`, `/console-session`), and the browser sends its `Origin`. A `POST` with another content type, or from another origin, is refused (`403 forbidden`): a cross-site form can send neither.
+- **Every request that changes something is checked.** The console sends `content-type: application/json` on every `POST`, `PATCH` and `DELETE`, the ones without a body included (`/sign-out`, `/console-session`, `DELETE /account/email`), and the browser sends its `Origin`. Such a request with another content type, or from another origin, is refused (`403 forbidden`): a cross-site form can send neither.
 - **The session cookie** is `HttpOnly; Secure; SameSite=Lax`. The platform and the console must therefore be same-site (two hosts of one registrable domain): browsers do not send a `SameSite=Lax` cookie on a cross-site `fetch`.
 - **Sign-in never says which of the email or the password is wrong**, and limits attempts (`429`).
 - **The one-time token** comes from the instance's operator API, is asked only for the developer the session belongs to, and is answered once: the platform neither stores nor logs it.

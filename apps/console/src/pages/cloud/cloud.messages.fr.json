@@ -83,6 +83,70 @@
       "unavailable": {
         "title": "Le service est indisponible.",
         "hint": "Rien n’a été perdu. Réessayez dans un instant."
+      },
+      "invalid_password": {
+        "title": "Mot de passe incorrect.",
+        "hint": "Saisissez votre mot de passe actuel."
+      },
+      "sole_owner": {
+        "title": "Supprimez ou transférez d’abord ces applications.",
+        "hint": "Vous en êtes le seul propriétaire : elles ne peuvent pas rester sans propriétaire."
+      }
+    },
+    "account": {
+      "title": "Votre compte",
+      "lead": "Ce qui vous identifie, pour toutes vos applications.",
+      "expired": {
+        "title": "Votre session a pris fin.",
+        "hint": "Reconnectez-vous pour gérer votre compte.",
+        "action": "Se reconnecter"
+      },
+      "profile": {
+        "title": "Profil",
+        "lead": "Votre prénom apparaît dans la console et dans nos e-mails.",
+        "firstName": "Prénom",
+        "save": "Enregistrer",
+        "saved": "Profil enregistré."
+      },
+      "email": {
+        "title": "Adresse e-mail",
+        "lead": "Elle sert à vous connecter et à recevoir nos e-mails.",
+        "change": "Changer d’adresse",
+        "dialogTitle": "Changer d’adresse e-mail",
+        "dialogLead": "Nous envoyons un code à 6 chiffres à la nouvelle adresse. L’actuelle reste valable jusqu’à la confirmation.",
+        "newEmail": "Nouvelle adresse",
+        "password": "Mot de passe actuel",
+        "send": "Envoyer le code",
+        "pending": "En attente de confirmation : {email}",
+        "pendingLead": "Saisissez le code reçu à cette adresse. Votre adresse actuelle sera prévenue du changement.",
+        "code": "Code",
+        "confirm": "Confirmer",
+        "resend": "Envoyer un nouveau code",
+        "resendIn": {
+          "seconds": "Nouveau code dans {count} s",
+          "minutes": "Nouveau code dans {count} min"
+        },
+        "sent": "Un nouveau code est en route. Le précédent ne fonctionne plus.",
+        "cancel": "Annuler le changement",
+        "changed": "Adresse e-mail changée."
+      },
+      "password": {
+        "title": "Mot de passe",
+        "lead": "Vos autres sessions se terminent ; celle-ci reste ouverte.",
+        "current": "Mot de passe actuel",
+        "next": "Nouveau mot de passe",
+        "submit": "Changer le mot de passe",
+        "saved": "Mot de passe changé. Vos autres sessions sont terminées."
+      },
+      "danger": {
+        "title": "Zone de danger",
+        "lead": "La suppression du compte est définitive.",
+        "delete": "Supprimer le compte",
+        "dialogTitle": "Supprimer votre compte ?",
+        "dialogLead": "Votre compte et votre accès à vos applications disparaissent. Cette action est irréversible.",
+        "password": "Mot de passe",
+        "confirmation": "Tapez {email} pour confirmer",
+        "confirm": "Supprimer définitivement"
       }
     }
   }

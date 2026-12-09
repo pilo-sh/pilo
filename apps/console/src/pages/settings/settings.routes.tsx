@@ -3,6 +3,7 @@ import { lazyPage } from '@/app/lazy';
 import { ROUTES } from '@/app/routes.constants';
 
 const PasswordPage = lazyPage(() => import('./account/PasswordPage'), 'PasswordPage');
+const AccountPage = lazyPage(() => import('@/pages/cloud/account/AccountPage'), 'AccountPage');
 const AdminPage = lazyPage(() => import('./admins/AdminPage'), 'AdminPage');
 const AdminsPage = lazyPage(() => import('./admins/AdminsPage'), 'AdminsPage');
 const ApiKeysPage = lazyPage(() => import('./api-keys/ApiKeysPage'), 'ApiKeysPage');
@@ -77,5 +78,6 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.admins, element: <AdminsPage /> },
   { path: ROUTES.adminNew, element: <AdminsPage sheet="new" /> },
   { path: ROUTES.admin, element: <AdminPage /> },
+  { path: ROUTES.account, element: <AccountPage /> },
   { path: ROUTES.accountPassword, element: <PasswordPage /> },
 ];

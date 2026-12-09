@@ -14,6 +14,8 @@ export const ROUTES = {
   setup: '/setup',
   adminNew: '/admins/new',
   admin: '/admins/:id',
+  // The developer's own account in cloud mode; a self-hosted admin's is its password.
+  account: '/account',
   accountPassword: '/account/password',
   admins: '/admins',
   apiKeys: '/api-keys',

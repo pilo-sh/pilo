@@ -9,9 +9,13 @@ import type {
   PlatformApplication,
   PlatformApplicationInput,
   PlatformCreatedApplication,
+  PlatformDeletionInput,
+  PlatformEmailChangeInput,
   PlatformFailure,
   PlatformFailureReason,
   PlatformMethod,
+  PlatformOwnedApplication,
+  PlatformPasswordInput,
   PlatformSignInInput,
   PlatformSignUpInput,
   PlatformSignUpStarted,
@@ -25,11 +29,13 @@ import type {
 export class PlatformError extends Error implements PlatformFailure {
   readonly reason: PlatformFailureReason;
   readonly retryAfter?: number;
+  readonly applications?: PlatformOwnedApplication[];
 
   constructor(failure: PlatformFailure) {
     super(failure.reason);
     this.reason = failure.reason;
     if (failure.retryAfter !== undefined) this.retryAfter = failure.retryAfter;
+    if (failure.applications !== undefined) this.applications = failure.applications;
   }
 }
 
@@ -46,11 +52,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// The applications a sole_owner refusal names, those that make sense as such.
+function ownedOf(body: unknown): PlatformOwnedApplication[] {
+  const list = isRecord(body) ? body['applications'] : undefined;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((one: unknown) =>
+    isRecord(one) && typeof one['slug'] === 'string' && typeof one['name'] === 'string'
+      ? [{ slug: one['slug'], name: one['name'] }]
+      : [],
+  );
+}
+
 function failureOf(response: Response, body: unknown): PlatformFailure {
   const code = isRecord(body) ? body['code'] : undefined;
   const byStatus = PLATFORM_STATUS_REASONS[response.status];
   // `unavailable` is the console's own word: a platform answering it means nothing more.
   const reason = isReason(code) ? code : isReason(byStatus) ? byStatus : 'unavailable';
+  if (reason === 'sole_owner') return { reason, applications: ownedOf(body) };
   const seconds = Number(response.headers.get(PLATFORM_RETRY_AFTER_HEADER));
   return reason === 'too_many_requests' && Number.isFinite(seconds) && seconds > 0
     ? { reason, retryAfter: Math.ceil(seconds) }
@@ -70,8 +88,9 @@ async function call(
       credentials: 'include',
       headers: {
         accept: 'application/json',
-        // Every POST is JSON, even without a body: a cross-site form cannot send that type.
-        ...(method === 'POST' ? { 'content-type': 'application/json' } : {}),
+        // Every call that changes something is JSON, even without a body: a cross-site form
+        // cannot send that type.
+        ...(method === 'GET' ? {} : { 'content-type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
@@ -104,7 +123,13 @@ function accountOf(data: unknown): PlatformAccount {
   ) {
     throw unexpected();
   }
-  return { id: account['id'], email: account['email'], firstName: account['firstName'] };
+  const pending = account['pendingEmail'];
+  return {
+    id: account['id'],
+    email: account['email'],
+    firstName: account['firstName'],
+    pendingEmail: typeof pending === 'string' && pending !== '' ? pending : null,
+  };
 }
 
 function retryAfterOf(data: unknown): number {
@@ -189,4 +214,44 @@ export async function openConsoleSession(base: string): Promise<string> {
   const token = isRecord(data) ? data['token'] : undefined;
   if (typeof token !== 'string' || token === '') throw unexpected();
   return token;
+}
+
+// The developer's own account (docs/CONSOLE_PLATFORM.md → The developer's account). Each change
+// answers the account as it now is, but a password's, which ends the developer's other sessions.
+
+export async function updateAccount(
+  base: string,
+  input: { firstName: string },
+): Promise<PlatformAccount> {
+  return accountOf(await call(base, 'PATCH', PLATFORM_ROUTES.account, input));
+}
+
+export async function changePassword(base: string, input: PlatformPasswordInput): Promise<void> {
+  await call(base, 'POST', PLATFORM_ROUTES.accountPassword, input);
+}
+
+// Sends a code to the new address, which waits as the account's pendingEmail. Answers the seconds
+// before another code may be asked.
+export async function startEmailChange(
+  base: string,
+  input: PlatformEmailChangeInput,
+): Promise<number> {
+  return retryAfterOf(await call(base, 'POST', PLATFORM_ROUTES.accountEmail, input));
+}
+
+export async function sendEmailChangeCode(base: string): Promise<number> {
+  return retryAfterOf(await call(base, 'POST', PLATFORM_ROUTES.accountEmailCode));
+}
+
+export async function verifyEmailChange(base: string, code: string): Promise<PlatformAccount> {
+  return accountOf(await call(base, 'POST', PLATFORM_ROUTES.accountEmailVerify, { code }));
+}
+
+export async function cancelEmailChange(base: string): Promise<void> {
+  await call(base, 'DELETE', PLATFORM_ROUTES.accountEmail);
+}
+
+// Refused (sole_owner) while the developer is the only owner of an application.
+export async function deleteAccount(base: string, input: PlatformDeletionInput): Promise<void> {
+  await call(base, 'POST', PLATFORM_ROUTES.accountDeletion, input);
 }

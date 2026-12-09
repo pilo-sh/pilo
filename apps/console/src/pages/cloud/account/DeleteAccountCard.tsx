@@ -1,0 +1,95 @@
+import { Input } from '@shadcnstack/react/components/input';
+import { PasswordInput } from '@shadcnstack/react/components/password-input';
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
+import { FormRow } from '@/components/patterns/FormRow';
+import { useI18n } from '@/i18n/i18n';
+import { PlatformError, failureReason } from '@/platform/platform';
+import type { PlatformAccount } from '@/platform/platform.types';
+import { PlatformFailureAlert } from '../PlatformFailureAlert';
+import { AccountCard } from './AccountCard';
+import { useDeleteAccount } from './account.queries';
+
+// The danger zone, last on the page: deleting the account asks for the password and the email
+// typed again (Vercel, Render, Resend). The platform refuses it while the developer is the only
+// owner of an application, and names them: they go first (Greptile), nothing is deleted with
+// the account. The console cannot delete an application yet, so it only names them.
+export function DeleteAccountCard({ account }: { account: PlatformAccount }) {
+  const { t } = useI18n();
+  const remove = useDeleteAccount();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const reason = remove.error ? failureReason(remove.error) : undefined;
+  const owned = remove.error instanceof PlatformError ? (remove.error.applications ?? []) : [];
+
+  const close = (next: boolean) => {
+    if (next) return;
+    setOpen(false);
+    setPassword('');
+    setConfirmation('');
+    remove.reset();
+  };
+
+  return (
+    <>
+      <AccountCard
+        danger
+        title={t('cloud.account.danger.title')}
+        lead={t('cloud.account.danger.lead')}
+        submit={t('cloud.account.danger.delete')}
+        onSubmit={() => setOpen(true)}
+      />
+      <ConfirmDialog
+        open={open}
+        onOpenChange={close}
+        destructive
+        title={t('cloud.account.danger.dialogTitle')}
+        description={t('cloud.account.danger.dialogLead')}
+        confirmLabel={t('cloud.account.danger.confirm')}
+        pending={remove.isPending}
+        confirmDisabled={!password || confirmation.trim() !== account.email}
+        onConfirm={() => remove.mutate({ password, confirmation: confirmation.trim() })}
+      >
+        <div className="flex flex-col gap-4">
+          <PlatformFailureAlert error={remove.error} />
+          {owned.length > 0 && (
+            <ul className="flex flex-col gap-1 rounded-md border border-border px-3 py-2 text-sm">
+              {owned.map((application) => (
+                <li key={application.slug} className="flex items-baseline justify-between gap-3">
+                  <span className="truncate font-medium">{application.name}</span>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    {application.slug}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <FormRow id="account-delete-password" label={t('cloud.account.danger.password')}>
+            <PasswordInput
+              id="account-delete-password"
+              autoComplete="current-password"
+              invalid={reason === 'invalid_password'}
+              showLabel={t('form.show')}
+              hideLabel={t('form.hide')}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </FormRow>
+          <FormRow
+            id="account-delete-confirmation"
+            label={t('cloud.account.danger.confirmation', { email: account.email })}
+          >
+            <Input
+              id="account-delete-confirmation"
+              autoComplete="off"
+              spellCheck={false}
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+            />
+          </FormRow>
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}
