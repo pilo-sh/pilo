@@ -273,6 +273,7 @@ An operator serving several applications from one instance (Pilo's cloud, ADR-02
 | Route | Body | Success | Errors |
 |---|---|---|---|
 | `POST /v1/operator/applications` | `{slug, name, owner: {externalId, email, name}}` | `201 {id, slug, name}`: the application, its own copy of the built-in roles and its owner, created together or not at all. The slug names it in the console's address, so the console's own words (`settings`, `sign-in`, `products`…) are refused | `409 APPLICATION_SLUG_TAKEN`, `422 APPLICATION_SLUG_RESERVED`, `400 INVALID_REQUEST` |
+| `DELETE /v1/operator/applications/{applicationId}` | – | `204`: the application and everything it owns are removed together or not at all, and cannot be restored (→ Deleting an application) | `404 APPLICATION_NOT_FOUND`, `409 APPLICATION_IS_DEFAULT` (the instance's default application is never deleted), `409 APPLICATION_DELETION_BLOCKED`, `400 INVALID_REQUEST` (an id that is not an application's) |
 | `GET /v1/operator/principals/{externalId}/applications` | – | `200 {items: [{id, slug, name, role, createdAt}]}`, by name: the applications the person administers, with their role in each; empty for an unknown person | `400 INVALID_REQUEST` |
 | `PUT /v1/operator/applications/{applicationId}/principals/{externalId}` | `{email, name, role}` | `200 {adminId, role}`: makes the person the operator knows as `externalId` an admin of the application, or changes their role there (`owner`, `admin`, `read-only`). Creates them the first time, without a password, and refreshes their email and name otherwise. Idempotent | `404 APPLICATION_NOT_FOUND`, `409 APPLICATION_LAST_OWNER`, `400 INVALID_REQUEST` |
 | `DELETE /v1/operator/applications/{applicationId}/principals/{externalId}` | – | `204`: takes them out of the application; a person left without any application is removed, with their sessions | `404 APPLICATION_NOT_FOUND`, `404 PRINCIPAL_NOT_FOUND` (unknown, or no admin there), `409 APPLICATION_LAST_OWNER`, `400 INVALID_REQUEST` |
@@ -287,6 +288,23 @@ Rules:
 - an application always keeps an owner: its last one is neither demoted nor removed, whoever asks and whatever the concurrency (the console's own admin management takes the same lock);
 - people created this way never sign in with a password, and the instance has no admin who does: with the operator key it has no first run, no password sign-in and no admin management of its own (→ Operated instance);
 - every operation that passed authentication is recorded in the security audit log, success or failure, with `credential = 'operator'` (`docs/SECURITY.md` → Security audit log).
+
+Deleting an application (#384) is the operator's side of what its platform offers a developer: the console's account page refuses to delete the account of a developer who is the only owner of an application (`409 sole_owner`, `docs/CONSOLE_PLATFORM.md`), and the platform removes such an application by calling this route. It removes, in one transaction:
+
+- **every row it owns, in every domain:** the rows of every table carrying `application_id` (accounts and their sessions, organizations, projects, catalog, billing, usage and credits, application data, API keys, settings, email templates, webhook endpoints, their events and deliveries…). The tables are read from PostgreSQL's catalog, so a table added by a later release is covered;
+- **its admins' memberships**, and the people left without any application, with their console sessions and one-time sign-in tokens. A person who administers another application keeps it and their session; an admin of the instance who signs in with a password is never removed;
+- **its queued jobs**, whatever their state (emails to send, webhook deliveries, periodic work);
+- **the application itself:** its slug is free again, and its id is never reused.
+
+What to know before calling it:
+
+- **it cannot be undone**, and nothing is kept aside: back up first what must be kept;
+- **no webhook event is sent** (`organization.deleted`, `member.removed`…): the application's endpoints and their pending deliveries are removed with it, and the backend they notified belongs to the application that is going. Its runtime API keys stop working at once (`401`);
+- **the security audit log keeps its entries** about the application, as the trace of what was done there, and gains one for the deletion: the application's id and slug, the number of rows removed from each table, of jobs and of people, never a row's content;
+- **nothing is asked of the payment provider:** subscriptions running at the provider are the application's own account there, and stay as they are;
+- **it runs under row level security as it is** (`docs/SECURITY.md` → Multi-tenancy), with the instance's own database role. A row those policies show to nobody (today: a project pin left by an account deleted since, that no other row names) cannot be removed that way: when such a row still references what is deleted, the whole deletion is refused, `409 APPLICATION_DELETION_BLOCKED`, nothing is removed, and the audit entry names the table and the foreign key;
+- **it takes the lock of the admins' roles** for the time of the transaction: role changes and one-time sign-ins of every application wait for it. Its duration grows with the application's organizations, accounts and projects: call it outside a request that must answer fast;
+- **send no request for an application while deleting it:** a request already running for it when the deletion commits could still write a row, which nothing would then remove.
 
 ## Health
 

@@ -323,7 +323,7 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
   - `member.joined`: an account became a member; `data.via` says how (`creation` of the organization, `invitation` accepted, `access_request` accepted, whose `actorAccountId` is the member who accepted it).
   - `member.role_changed`: `data.roleId` is the new role, `data.previousRoleId` the former one.
   - `member.removed`: a member was removed or left (`actorAccountId` is then the member); `data.roleId` is the role they held. Revoke at once what your backend gave them for this organization.
-- **Organizations**. `organization.deleted`: an organization was deleted (`DELETE /v1/organizations/{id}`, or its owner's account deleted by an admin for a PERSONAL one). `data`: `organizationId`, `actorAccountId`. The deletion is logical and its memberships are kept: no `member.removed` follows, so treat it as the end of every member's access.
+- **Organizations**. `organization.deleted`: an organization was deleted (`DELETE /v1/organizations/{id}`, or its owner's account deleted by an admin for a PERSONAL one). `data`: `organizationId`, `actorAccountId`. The deletion is logical and its memberships are kept: no `member.removed` follows, so treat it as the end of every member's access. An operator deleting a whole application (`docs/DEPLOY.md` → Operator API) sends no event at all: its endpoints are removed with it.
 
   ```json
   { "type": "member.removed", "timestamp": "2026-12-09T10:00:00.000Z", "data": { "organizationId": "org_…", "membershipId": "mem_…", "accountId": "usr_…", "roleId": "rol_builtin_member", "actorAccountId": "usr_…" } }
