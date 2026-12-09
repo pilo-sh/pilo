@@ -123,7 +123,7 @@
   },
   "webhooks": {
     "title": "Webhooks",
-    "lead": "Platform sends signed events to the endpoints you register here, so your backend learns about subscriptions, purchases and checkouts as they happen.",
+    "lead": "Platform sends signed events to the endpoints you register here, so your backend learns about subscriptions, purchases, checkouts, members and organizations as they happen.",
     "add": "Add endpoint",
     "endpoints": "Endpoints",
     "columns": {
@@ -150,7 +150,11 @@
       "subscription_changed": "A subscription moved to another product or price.",
       "purchase_completed": "A one-time purchase was paid.",
       "purchase_refunded": "A purchase was refunded.",
-      "checkout_expired": "A checkout expired before it was paid."
+      "checkout_expired": "A checkout expired before it was paid.",
+      "member_joined": "Someone became a member of an organization.",
+      "member_role_changed": "A member's role changed.",
+      "member_removed": "A member was removed from an organization, or left it.",
+      "organization_deleted": "An organization was deleted."
     },
     "sheet": {
       "newTitle": "Add an endpoint",

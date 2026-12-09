@@ -16,6 +16,6 @@ export class DeleteOrganization {
       'organization.delete',
     );
     organization.delete(person.accountId, this.clock());
-    await this.organizations.save(organization);
+    await this.organizations.delete(organization);
   }
 }

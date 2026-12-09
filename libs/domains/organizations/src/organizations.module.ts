@@ -10,7 +10,11 @@ import { ListAccessRequests } from './application/list-access-requests.js';
 import { ListInvitations } from './application/list-invitations.js';
 import { ListMyInvitations } from './application/list-my-invitations.js';
 import { RequestAccess } from './application/request-access.js';
-import { AcceptInvitation, DeclineInvitation } from './application/respond-to-invitation.js';
+import {
+  AcceptInvitation,
+  AcceptInvitationById,
+  DeclineInvitation,
+} from './application/respond-to-invitation.js';
 import { RevokeInvitation } from './application/revoke-invitation.js';
 import { ChangeMemberRole } from './application/change-member-role.js';
 import { CreateOrganization } from './application/create-organization.js';
@@ -27,6 +31,7 @@ import { GetAdminOrganization } from './application/get-admin-organization.js';
 import { ListOrganizationActivity } from './application/list-organization-activity.js';
 import { ListAdminMembers } from './application/list-admin-members.js';
 import { ListAccountOrganizations } from './application/list-account-organizations.js';
+import { ReadOrganizationDirectory } from './application/read-organization-directory.js';
 import { ReleaseAccount } from './application/release-account.js';
 import { ListAdminRoles } from './application/list-admin-roles.js';
 import { ListRoles } from './application/list-roles.js';
@@ -72,6 +77,8 @@ import type {
   TokenGenerator,
 } from './application/organizations.types.js';
 import { CryptoTokenGenerator } from './infrastructure/crypto-token-generator.js';
+import { ORGANIZATION_EVENT_WRITER } from './infrastructure/organizations.constants.js';
+import type { OrganizationEventWriter } from './infrastructure/organizations.types.js';
 import { PostgresAccessRequestRepository } from './infrastructure/postgres-access-request.repository.js';
 import { PostgresInvitationRepository } from './infrastructure/postgres-invitation.repository.js';
 import { PostgresMembershipRepository } from './infrastructure/postgres-membership.repository.js';
@@ -83,11 +90,12 @@ import { InvitationsController } from './presentation/http/invitations.controlle
 import { OrganizationAccessController } from './presentation/http/organization-access.controller.js';
 import { OrganizationsAdminController } from './presentation/http/organizations-admin.controller.js';
 import { OrganizationsController } from './presentation/http/organizations.controller.js';
+import { OrganizationsDirectoryController } from './presentation/http/organizations-directory.controller.js';
 
 // Global, so that the apps/api bridges (also global) can use the exported use cases.
 // Use cases stay framework-free: they are wired here with factories. PERSON_RESOLVER,
-// ACCOUNT_DIRECTORY, ACCESS_GRANTER (identity) and ORGANIZATION_NOTIFIER (notifications) are
-// provided by apps/api bridges.
+// ACCOUNT_DIRECTORY, ACCESS_GRANTER (identity), ORGANIZATION_NOTIFIER (notifications) and
+// ORGANIZATION_EVENT_WRITER (webhooks) are provided by apps/api bridges.
 @Global()
 @Module({
   controllers: [
@@ -95,17 +103,20 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     OrganizationAccessController,
     InvitationsController,
     OrganizationsAdminController,
+    OrganizationsDirectoryController,
   ],
   providers: [
     {
       provide: ORGANIZATION_REPOSITORY,
-      useFactory: (db: Database) => new PostgresOrganizationRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresOrganizationRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     {
       provide: MEMBERSHIP_REPOSITORY,
-      useFactory: (db: Database) => new PostgresMembershipRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresMembershipRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     {
       provide: ROLE_REPOSITORY,
@@ -127,13 +138,15 @@ import { OrganizationsController } from './presentation/http/organizations.contr
     },
     {
       provide: INVITATION_REPOSITORY,
-      useFactory: (db: Database) => new PostgresInvitationRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresInvitationRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     {
       provide: ACCESS_REQUEST_REPOSITORY,
-      useFactory: (db: Database) => new PostgresAccessRequestRepository(db),
-      inject: [DATABASE],
+      useFactory: (db: Database, events: OrganizationEventWriter) =>
+        new PostgresAccessRequestRepository(db, events),
+      inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
     },
     { provide: TOKEN_GENERATOR, useClass: CryptoTokenGenerator },
     {
@@ -223,6 +236,23 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         OrganizationAccess,
         INVITATION_REPOSITORY,
         TOKEN_GENERATOR,
+        ORGANIZATION_REPOSITORY,
+        ORGANIZATION_SETTINGS_REPOSITORY,
+        ACCESS_GRANTER,
+      ],
+    },
+    {
+      provide: AcceptInvitationById,
+      useFactory: (
+        access: OrganizationAccess,
+        invitations: InvitationRepository,
+        organizations: OrganizationRepository,
+        settings: OrganizationSettingsRepository,
+        accessGranter: AccessGranter,
+      ) => new AcceptInvitationById(access, invitations, organizations, settings, accessGranter),
+      inject: [
+        OrganizationAccess,
+        INVITATION_REPOSITORY,
         ORGANIZATION_REPOSITORY,
         ORGANIZATION_SETTINGS_REPOSITORY,
         ACCESS_GRANTER,
@@ -436,6 +466,33 @@ import { OrganizationsController } from './presentation/http/organizations.contr
         MEMBERSHIP_REPOSITORY,
         ROLE_REPOSITORY,
         ORGANIZATION_COMMERCE_DIRECTORY,
+      ],
+    },
+    {
+      provide: ReadOrganizationDirectory,
+      useFactory: (
+        organizations: OrganizationRepository,
+        memberships: MembershipRepository,
+        invitations: InvitationRepository,
+        roles: RoleRepository,
+        accounts: AccountDirectory,
+        views: InvitationViews,
+      ) =>
+        new ReadOrganizationDirectory(
+          organizations,
+          memberships,
+          invitations,
+          roles,
+          accounts,
+          views,
+        ),
+      inject: [
+        ORGANIZATION_REPOSITORY,
+        MEMBERSHIP_REPOSITORY,
+        INVITATION_REPOSITORY,
+        ROLE_REPOSITORY,
+        ACCOUNT_DIRECTORY,
+        InvitationViews,
       ],
     },
     {

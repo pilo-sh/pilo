@@ -21,6 +21,7 @@ type Client struct {
 	Account            *AccountService
 	Organizations      *OrganizationsService
 	Invitations        *InvitationsService
+	Directory          *DirectoryService
 	Projects           *ProjectsService
 	ProjectInvitations *ProjectInvitationsService
 	Catalog            *CatalogService
@@ -36,6 +37,7 @@ func (c *Client) bindServices() {
 	c.Account = &AccountService{client: c}
 	c.Organizations = &OrganizationsService{client: c}
 	c.Invitations = &InvitationsService{client: c}
+	c.Directory = &DirectoryService{client: c}
 	c.Projects = &ProjectsService{client: c}
 	c.ProjectInvitations = &ProjectInvitationsService{client: c}
 	c.Catalog = &CatalogService{client: c}
@@ -486,11 +488,77 @@ func (s *InvitationsService) Accept(ctx context.Context, params InvitationsAccep
 	return &out, nil
 }
 
+// AcceptById: accept an invitation by its id, as the signed-in person it was sent to.
+//
+// For an invitation of the signed-in person’s own list (`GET /v1/invitations`), without the emailed link: an "accept" button, a command line. The person’s email address must be verified (`EMAIL_NOT_VERIFIED` otherwise) and equal to the invitation’s. An invitation sent to another address is not found, like an unknown id. Same effect as accepting with the link: the membership, `ACCESS_PENDING` for a person on the waitlist unless the instance enables `invitationsGrantAccess`, `INVITATION_NOT_PENDING` once accepted, declined, revoked or expired (`details.status`).
+//
+// POST /v1/invitations/{id}/accept. Scope: users.act. Requires WithSessionToken.
+func (s *InvitationsService) AcceptById(ctx context.Context, invitationID string, opts ...RequestOption) (*Organization, error) {
+	var out Organization
+	if err := s.client.do(ctx, http.MethodPost, "/v1/invitations/{id}/accept", []string{invitationID}, nil, nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // Decline: decline an invitation sent to the signed-in person’s email address.
 //
 // POST /v1/invitations/decline. Scope: users.act. Requires WithSessionToken.
 func (s *InvitationsService) Decline(ctx context.Context, params InvitationsDeclineParams, opts ...RequestOption) error {
 	return s.client.do(ctx, http.MethodPost, "/v1/invitations/decline", nil, nil, params, nil, opts)
+}
+
+// DirectoryService holds the directory operations of the runtime API.
+type DirectoryService struct {
+	client *Client
+}
+
+// GetOrganization: an organization, read by your backend without a person.
+//
+// A deleted organization is not found: after a missed `organization.deleted` event, a 404 here says so.
+//
+// GET /v1/directory/organizations/{id}. Scope: organizations.read.
+func (s *DirectoryService) GetOrganization(ctx context.Context, organizationID string, opts ...RequestOption) (*DirectoryGetOrganizationResponse, error) {
+	var out DirectoryGetOrganizationResponse
+	if err := s.client.do(ctx, http.MethodGet, "/v1/directory/organizations/{id}", []string{organizationID}, nil, nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListMembers: members of an organization with their roles, without a person.
+//
+// GET /v1/directory/organizations/{id}/members. Scope: organizations.read.
+func (s *DirectoryService) ListMembers(ctx context.Context, organizationID string, opts ...RequestOption) (*DirectoryListMembersResponse, error) {
+	var out DirectoryListMembersResponse
+	if err := s.client.do(ctx, http.MethodGet, "/v1/directory/organizations/{id}/members", []string{organizationID}, nil, nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListInvitations: pending invitations of an organization, without a person.
+//
+// Expired ones included, reported as `expired`. Never the link token.
+//
+// GET /v1/directory/organizations/{id}/invitations. Scope: organizations.read.
+func (s *DirectoryService) ListInvitations(ctx context.Context, organizationID string, opts ...RequestOption) (*DirectoryListInvitationsResponse, error) {
+	var out DirectoryListInvitationsResponse
+	if err := s.client.do(ctx, http.MethodGet, "/v1/directory/organizations/{id}/invitations", []string{organizationID}, nil, nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListAccountOrganizations: the organizations an account belongs to, with its role in each, without a person.
+//
+// GET /v1/directory/accounts/{accountId}/organizations. Scope: organizations.read.
+func (s *DirectoryService) ListAccountOrganizations(ctx context.Context, accountID string, opts ...RequestOption) (*DirectoryListAccountOrganizationsResponse, error) {
+	var out DirectoryListAccountOrganizationsResponse
+	if err := s.client.do(ctx, http.MethodGet, "/v1/directory/accounts/{accountId}/organizations", []string{accountID}, nil, nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // ProjectsService holds the projects operations of the runtime API.

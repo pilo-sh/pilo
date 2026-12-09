@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ApiErrorResponses,
   ApiSessionTokenHeader,
@@ -10,8 +10,15 @@ import {
 } from '@pilo/http';
 import { InspectInvitation } from '../../application/inspect-invitation.js';
 import { ListMyInvitations } from '../../application/list-my-invitations.js';
-import { AcceptInvitation, DeclineInvitation } from '../../application/respond-to-invitation.js';
 import {
+  AcceptInvitation,
+  AcceptInvitationById,
+  DeclineInvitation,
+} from '../../application/respond-to-invitation.js';
+import { INVITATION_ID_EXAMPLE } from './organizations.constants.js';
+import { isInvitationId } from './organizations.ids.js';
+import {
+  invitationNotFound,
   toInvitationResponse,
   toOrganizationResponse,
   toOrganizationsHttpError,
@@ -30,7 +37,8 @@ import type {
   OrganizationResponse,
 } from './organizations.types.js';
 
-// The invitee's side: the link token is sent in the body, never in a URL.
+// The invitee's side: the link token is sent in the body, never in a URL. An invitation's id is no
+// secret: accepting by id asks for the person's verified email address instead (#390).
 @ApiTags('Invitations')
 @RuntimeRoute(RUNTIME_AREAS.users)
 @Controller('invitations')
@@ -38,6 +46,7 @@ export class InvitationsController {
   constructor(
     @Inject(InspectInvitation) private readonly inspectInvitation: InspectInvitation,
     @Inject(AcceptInvitation) private readonly acceptInvitation: AcceptInvitation,
+    @Inject(AcceptInvitationById) private readonly acceptById: AcceptInvitationById,
     @Inject(DeclineInvitation) private readonly declineInvitation: DeclineInvitation,
     @Inject(ListMyInvitations) private readonly listMine: ListMyInvitations,
   ) {}
@@ -91,6 +100,32 @@ export class InvitationsController {
   ): Promise<OrganizationResponse> {
     try {
       return toOrganizationResponse(await this.acceptInvitation.execute({ sessionToken, ...body }));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Post(':id/accept')
+  @HttpCode(200)
+  @ApiSessionTokenHeader()
+  @ApiOperation({
+    summary: 'Accept an invitation by its id, as the signed-in person it was sent to',
+    description:
+      'For an invitation of the signed-in person’s own list (`GET /v1/invitations`), without the emailed link: an "accept" button, a command line. The person’s email address must be verified (`EMAIL_NOT_VERIFIED` otherwise) and equal to the invitation’s. An invitation sent to another address is not found, like an unknown id. Same effect as accepting with the link: the membership, `ACCESS_PENDING` for a person on the waitlist unless the instance enables `invitationsGrantAccess`, `INVITATION_NOT_PENDING` once accepted, declined, revoked or expired (`details.status`).',
+  })
+  @ApiParam({ name: 'id', type: String, example: INVITATION_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 403, 404, 409)
+  async acceptWithId(
+    @SessionToken() sessionToken: string,
+    @Param('id') invitationId: string,
+  ): Promise<OrganizationResponse> {
+    // Malformed ids are not found, like unknown ones.
+    if (!isInvitationId(invitationId)) {
+      throw invitationNotFound();
+    }
+    try {
+      return toOrganizationResponse(await this.acceptById.execute({ sessionToken, invitationId }));
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

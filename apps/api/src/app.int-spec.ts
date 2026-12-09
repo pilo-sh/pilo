@@ -1724,6 +1724,116 @@ describe('Pilo API', () => {
       expect(noEndpoint.body.code).toBe('WEBHOOK_ENDPOINT_NOT_FOUND');
       await http().get(`/v1/admin/webhooks/deliveries/${deliveryId}`).set(runtime()).expect(401);
     });
+
+    it('writes an event for each change of members and for a deleted organization (#388)', async () => {
+      await configureLinks();
+      const types = await http().get('/v1/admin/webhooks/event-types').set(admin).expect(200);
+      expect(types.body.items).toEqual(
+        expect.arrayContaining([
+          'member.joined',
+          'member.role_changed',
+          'member.removed',
+          'organization.deleted',
+        ]),
+      );
+      const endpoint = await http()
+        .post('/v1/admin/webhooks/endpoints')
+        .set(admin)
+        .send({
+          url: 'https://api.example.com/platform/events',
+          eventTypes: ['organization.deleted', 'member.removed'],
+        })
+        .expect(201);
+      expect(endpoint.body.eventTypes).toEqual(['member.removed', 'organization.deleted']);
+
+      const ada = await organizationOf('Ada', '203.0.113.60');
+      const bob = await signUpAs('Bob', '203.0.113.61');
+      const organizationId = ada.organizationId;
+      const requested = await http()
+        .post(`/v1/organizations/${organizationId}/access-requests`)
+        .set(bob.as())
+        .send({})
+        .expect(201);
+      await http()
+        .post(`/v1/organizations/${organizationId}/access-requests/${requested.body.id}/accept`)
+        .set(ada.owner.as())
+        .send({ roleId: 'rol_builtin_member' })
+        .expect(200);
+      const members = await http()
+        .get(`/v1/organizations/${organizationId}/members`)
+        .set(ada.owner.as())
+        .expect(200);
+      const membershipOf = (accountId: string) =>
+        (members.body.items as { id: string; accountId: string }[]).find(
+          (member) => member.accountId === accountId,
+        )!.id;
+      const bobMembership = membershipOf(bob.accountId);
+      await http()
+        .patch(`/v1/organizations/${organizationId}/members/${bobMembership}`)
+        .set(ada.owner.as())
+        .send({ roleId: 'rol_builtin_admin' })
+        .expect(200);
+      // A change that is refused emits nothing: the last owner cannot leave.
+      const refused = await http()
+        .delete(`/v1/organizations/${organizationId}/members/${membershipOf(ada.owner.accountId)}`)
+        .set(ada.owner.as())
+        .expect(409);
+      expect(refused.body.code).toBe('LAST_OWNER');
+      // Bob leaves by himself, then Ada deletes the organization.
+      await http()
+        .delete(`/v1/organizations/${organizationId}/members/${bobMembership}`)
+        .set(bob.as())
+        .expect(204);
+      await http().delete(`/v1/organizations/${organizationId}`).set(ada.owner.as()).expect(204);
+      await http().get(`/v1/organizations/${organizationId}`).set(ada.owner.as()).expect(404);
+
+      const { rows } = await pool.query<{ type: string; data: Record<string, unknown> }>(
+        `select type, data from webhook_events where data->>'organizationId' = $1
+         order by occurred_at, id`,
+        [organizationId],
+      );
+      const adaMember = {
+        organizationId,
+        membershipId: membershipOf(ada.owner.accountId),
+        accountId: ada.owner.accountId,
+        roleId: 'rol_builtin_owner',
+      };
+      const bobMember = { organizationId, membershipId: bobMembership, accountId: bob.accountId };
+      expect(rows).toEqual([
+        {
+          type: 'member.joined',
+          data: { ...adaMember, actorAccountId: ada.owner.accountId, via: 'creation' },
+        },
+        {
+          type: 'member.joined',
+          data: {
+            ...bobMember,
+            roleId: 'rol_builtin_member',
+            actorAccountId: ada.owner.accountId,
+            via: 'access_request',
+          },
+        },
+        {
+          type: 'member.role_changed',
+          data: {
+            ...bobMember,
+            roleId: 'rol_builtin_admin',
+            previousRoleId: 'rol_builtin_member',
+            actorAccountId: ada.owner.accountId,
+          },
+        },
+        {
+          type: 'member.removed',
+          data: { ...bobMember, roleId: 'rol_builtin_admin', actorAccountId: bob.accountId },
+        },
+        {
+          type: 'organization.deleted',
+          data: { organizationId, actorAccountId: ada.owner.accountId },
+        },
+      ]);
+      // Ids only: no email address, no name.
+      expect(JSON.stringify(rows)).not.toMatch(/@|Ada|Bob/);
+    });
   });
 
   describe('contact notifications', () => {
@@ -2865,6 +2975,179 @@ describe('Pilo API', () => {
         })
         .expect(200);
       expect(revoked.body.status).toBe('revoked');
+    });
+
+    it('accepts an invitation by its id for the signed-in person it was sent to (#390)', async () => {
+      await configureLinks();
+      const ada = await signUpAs('Ada', '203.0.113.35');
+      const created = await http()
+        .post('/v1/organizations')
+        .set(ada.as())
+        .send({ name: 'Acme' })
+        .expect(201);
+      const organizationId = created.body.id as string;
+      const invite = async (email: string) =>
+        (
+          await http()
+            .post(`/v1/organizations/${organizationId}/invitations`)
+            .set(ada.as())
+            .send({ email, roleId: 'rol_builtin_admin' })
+            .expect(201)
+        ).body.id as string;
+      const accept = (id: string, headers: Record<string, string>) =>
+        http().post(`/v1/invitations/${id}/accept`).set(headers);
+      const answer = async (id: string, headers: Record<string, string>) => {
+        const response = await accept(id, headers);
+        const { requestId: _requestId, ...body } = response.body as Record<string, unknown>;
+        return { status: response.status, body };
+      };
+      const invitationId = await invite('Bob@Example.com');
+      const bob = await signUpAs('Bob', '203.0.113.36');
+      const eve = await signUpAs('Eve', '203.0.113.37');
+
+      // Without a session, with an invalid one, or with a key that does not act for people.
+      expect((await accept(invitationId, runtime()).expect(401)).body.code).toBe(
+        'SESSION_REQUIRED',
+      );
+      expect((await accept(invitationId, asPerson('nope')).expect(401)).body.code).toBe(
+        'SESSION_INVALID',
+      );
+      const reader = await keyWith(['organizations.read']);
+      await accept(invitationId, {
+        ...reader.bearer,
+        'x-session-token': bob.as()['x-session-token'],
+      }).expect(403);
+
+      // Another account, the inviter included: exactly the answer of an id that does not exist.
+      const unknown = await answer('inv_01jbz3k6w0q8m2v4t6y8a0c2e4', eve.as());
+      expect(unknown).toEqual({
+        status: 404,
+        body: { code: 'INVITATION_NOT_FOUND', message: 'Invitation not found' },
+      });
+      expect(await answer(invitationId, eve.as())).toEqual(unknown);
+      expect(await answer(invitationId, ada.as())).toEqual(unknown);
+      expect(await answer('nope', bob.as())).toEqual(unknown);
+
+      // The invited address, not verified: refused, and told nothing of the invitation.
+      await pool.query('update auth_users set email_verified = false where id = $1', [
+        bob.accountId,
+      ]);
+      const unverified = await answer(invitationId, bob.as());
+      expect(unverified).toMatchObject({ status: 403, body: { code: 'EMAIL_NOT_VERIFIED' } });
+      expect(await answer('inv_01jbz3k6w0q8m2v4t6y8a0c2e4', bob.as())).toEqual(unverified);
+      await pool.query('update auth_users set email_verified = true where id = $1', [
+        bob.accountId,
+      ]);
+      const outbox = async () =>
+        (
+          await pool.query<{ type: string; data: Record<string, unknown> }>(
+            `select type, data from webhook_events where data->>'accountId' = $1`,
+            [bob.accountId],
+          )
+        ).rows;
+      expect(await outbox()).toEqual([]);
+
+      // The invitation is in the person's own list, which gives its id; accepting attaches them.
+      const mine = await http().get('/v1/invitations').set(bob.as()).expect(200);
+      expect(mine.body.items.map((item: { id: string }) => item.id)).toEqual([invitationId]);
+      const joined = await accept(invitationId, bob.as()).expect(200);
+      expect(joined.body).toMatchObject({
+        id: organizationId,
+        name: 'Acme',
+        membershipId: expect.stringMatching(/^mem_/),
+        role: { id: 'rol_builtin_admin', name: 'Admin' },
+      });
+      await http().get(`/v1/organizations/${organizationId}`).set(bob.as()).expect(200);
+      expect((await http().get('/v1/invitations').set(bob.as()).expect(200)).body.items).toEqual(
+        [],
+      );
+      // The same effects as with the link: the activity entry and the member.joined event (#388).
+      const joinedData = {
+        organizationId,
+        membershipId: joined.body.membershipId,
+        accountId: bob.accountId,
+        roleId: 'rol_builtin_admin',
+        actorAccountId: bob.accountId,
+        via: 'invitation',
+      };
+      expect(await outbox()).toEqual([{ type: 'member.joined', data: joinedData }]);
+      const activity = await http()
+        .get(`/v1/admin/organizations/${organizationId}/activity`)
+        .query({ categories: 'members' })
+        .set(admin)
+        .expect(200);
+      expect(activity.body.items[0]).toMatchObject({ type: 'member.joined', data: joinedData });
+
+      // Already accepted, by id as by link.
+      const used = await accept(invitationId, bob.as()).expect(409);
+      expect(used.body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'accepted' },
+      });
+      const link = tokenOf(
+        (await latestEmail('organization_invitation', 'bob@example.com'))?.invitationUrl,
+      );
+      expect(
+        (
+          await http()
+            .post('/v1/invitations/accept')
+            .set(bob.as())
+            .send({ token: link })
+            .expect(409)
+        ).body.details,
+      ).toEqual({ status: 'accepted' });
+
+      // Revoked, then expired: refused with the status, and nobody joins.
+      const revokedId = await invite('eve@example.com');
+      await http()
+        .delete(`/v1/organizations/${organizationId}/invitations/${revokedId}`)
+        .set(ada.as())
+        .expect(204);
+      expect((await accept(revokedId, eve.as()).expect(409)).body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'revoked' },
+      });
+      const expiredId = await invite('eve@example.com');
+      await pool.query(
+        `update organization_invitations set expires_at = now() - interval '1 minute' where id = $1`,
+        [expiredId],
+      );
+      expect((await accept(expiredId, eve.as()).expect(409)).body).toMatchObject({
+        code: 'INVITATION_NOT_PENDING',
+        details: { status: 'expired' },
+      });
+      await http().get(`/v1/organizations/${organizationId}`).set(eve.as()).expect(404);
+
+      // The emailed link keeps working, unchanged; a person on the waitlist follows the same rule.
+      const carolId = await invite('carol@example.com');
+      const carol = await signUpAs('Carol', '203.0.113.38');
+      await http()
+        .patch(`/v1/admin/accounts/${carol.accountId}`)
+        .set(admin)
+        .send({ access: 'WAITLIST' })
+        .expect(200);
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({ invitationsGrantAccess: false })
+        .expect(200);
+      expect((await accept(carolId, carol.as()).expect(403)).body.code).toBe('ACCESS_PENDING');
+      await http()
+        .put('/v1/admin/organizations/settings')
+        .set(admin)
+        .send({ invitationsGrantAccess: true })
+        .expect(200);
+      const carolLink = tokenOf(
+        (await latestEmail('organization_invitation', 'carol@example.com'))?.invitationUrl,
+      );
+      await http()
+        .post('/v1/invitations/accept')
+        .set(carol.as())
+        .send({ token: carolLink })
+        .expect(200);
+      expect((await accept(carolId, carol.as()).expect(409)).body.details).toEqual({
+        status: 'accepted',
+      });
     });
 
     it('emails access requests to members who can invite, then the decision', async () => {
@@ -6943,6 +7226,160 @@ describe('Pilo API', () => {
         .set({ ...projectsRead.bearer, 'x-client-ip': '203.0.113.51' })
         .send({ email: 'someone@example.com' })
         .expect(403);
+    });
+
+    it('reads organizations for a backend without a person, and never writes (#389)', async () => {
+      await configureLinks();
+      const { owner: ada, organizationId } = await organizationOf('Ada', '203.0.113.53');
+      const bob = await signUpAs('Bob', '203.0.113.54');
+      const requested = await http()
+        .post(`/v1/organizations/${organizationId}/access-requests`)
+        .set(bob.as())
+        .send({})
+        .expect(201);
+      await http()
+        .post(`/v1/organizations/${organizationId}/access-requests/${requested.body.id}/accept`)
+        .set(ada.as())
+        .send({ roleId: 'rol_builtin_member' })
+        .expect(200);
+      const invited = await http()
+        .post(`/v1/organizations/${organizationId}/invitations`)
+        .set(ada.as())
+        .send({ email: 'carol@example.com', roleId: 'rol_builtin_admin' })
+        .expect(201);
+      const directory = `/v1/directory/organizations/${organizationId}`;
+      const reader = await keyWith(['organizations.read']);
+      const read = (path: string) => http().get(path).set(reader.bearer);
+
+      // The key alone, no session: the same shapes as a member reads.
+      const organization = await read(directory).expect(200);
+      expect(organization.body).toEqual({
+        id: organizationId,
+        kind: 'TEAM',
+        name: 'Ada',
+        createdBy: ada.accountId,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+      });
+      const asMember = await http()
+        .get(`/v1/organizations/${organizationId}/members`)
+        .set(ada.as());
+      const members = await read(`${directory}/members`).expect(200);
+      expect(members.body).toEqual(asMember.body);
+      expect(
+        members.body.items.map((item: { accountId: string; role: { id: string } }) => [
+          item.accountId,
+          item.role.id,
+        ]),
+      ).toEqual([
+        [ada.accountId, 'rol_builtin_owner'],
+        [bob.accountId, 'rol_builtin_member'],
+      ]);
+      const invitations = await read(`${directory}/invitations`).expect(200);
+      expect(invitations.body.items).toEqual([invited.body]);
+      expect(JSON.stringify(invitations.body)).not.toContain('token');
+      const ofBob = await read(`/v1/directory/accounts/${bob.accountId}/organizations`).expect(200);
+      expect(ofBob.body.items).toEqual([
+        {
+          organization: { id: organizationId, kind: 'TEAM', name: 'Ada' },
+          membershipId: members.body.items[1].id,
+          role: { id: 'rol_builtin_member', name: 'Member' },
+          joinedAt: members.body.items[1].joinedAt,
+        },
+      ]);
+
+      // Unknown and malformed ids are not found, alike.
+      for (const [path, code] of [
+        ['/v1/directory/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e4', 'ORGANIZATION_NOT_FOUND'],
+        ['/v1/directory/organizations/nope', 'ORGANIZATION_NOT_FOUND'],
+        [
+          '/v1/directory/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e4/members',
+          'ORGANIZATION_NOT_FOUND',
+        ],
+        [
+          '/v1/directory/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e4/invitations',
+          'ORGANIZATION_NOT_FOUND',
+        ],
+        [
+          '/v1/directory/accounts/usr_01jbz3k6w0q8m2v4t6y8a0c2e4/organizations',
+          'ACCOUNT_NOT_FOUND',
+        ],
+        ['/v1/directory/accounts/nope/organizations', 'ACCOUNT_NOT_FOUND'],
+      ] as const) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await read(path);
+        expect([path, response.status, response.body.code]).toEqual([path, 404, code]);
+      }
+
+      // Without the scope, whatever else the key holds, and whoever is signed in: 403.
+      const session = { 'x-session-token': ada.as()['x-session-token'] };
+      const everythingElse = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({
+          name: 'Every other scope',
+          scopes: ALL_RUNTIME_SCOPES.filter((scope) => scope !== 'organizations.read'),
+        })
+        .expect(201);
+      const others = { bearer: { authorization: `Bearer ${everythingElse.body.secret}` } };
+      const paths = [
+        directory,
+        `${directory}/members`,
+        `${directory}/invitations`,
+        `/v1/directory/accounts/${bob.accountId}/organizations`,
+      ];
+      for (const path of paths) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await http()
+          .get(path)
+          .set({ ...others.bearer, ...session });
+        expect([path, refused.status, refused.body.code]).toEqual([
+          path,
+          403,
+          'INSUFFICIENT_SCOPE',
+        ]);
+        // No key, an unknown key, the admin secret or a session alone: 401.
+        for (const headers of [{}, { authorization: 'Bearer sk_unknown' }, admin, session]) {
+          // oxlint-disable-next-line no-await-in-loop
+          await http().get(path).set(headers).expect(401);
+        }
+      }
+
+      // The scope reads and does nothing else: no route of a person, no write, even with a session.
+      const asReader = { ...reader.bearer, ...session };
+      for (const send of [
+        () => http().get(`/v1/organizations/${organizationId}`),
+        () => http().get(`/v1/organizations/${organizationId}/members`),
+        () => http().patch(`/v1/organizations/${organizationId}`).send({ name: 'Taken' }),
+        () => http().delete(`/v1/organizations/${organizationId}`),
+        () =>
+          http().delete(`/v1/organizations/${organizationId}/members/${members.body.items[1].id}`),
+        () =>
+          http()
+            .post(`/v1/organizations/${organizationId}/invitations`)
+            .send({ email: 'dan@example.com', roleId: 'rol_builtin_member' }),
+        () => http().get('/v1/me'),
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const refused = await send().set(asReader);
+        expect([refused.status, refused.body.code]).toEqual([403, 'INSUFFICIENT_SCOPE']);
+      }
+      // The directory has no route that changes anything.
+      for (const method of ['post', 'put', 'patch', 'delete'] as const) {
+        for (const path of paths) {
+          // oxlint-disable-next-line no-await-in-loop
+          await http()[method](path).set(reader.bearer).send({}).expect(404);
+        }
+      }
+      expect((await read(`${directory}/members`).expect(200)).body).toEqual(members.body);
+
+      // A deleted organization is not found, and no longer among the account's.
+      await http().delete(`/v1/organizations/${organizationId}`).set(ada.as()).expect(204);
+      for (const path of paths.slice(0, 3)) {
+        // oxlint-disable-next-line no-await-in-loop
+        expect((await read(path).expect(404)).body.code).toBe('ORGANIZATION_NOT_FOUND');
+      }
+      expect((await read(paths[3]!).expect(200)).body.items).toEqual([]);
     });
 
     it('refuses an expired key (401), like a revoked one', async () => {

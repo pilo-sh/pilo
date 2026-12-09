@@ -1,5 +1,6 @@
-// What Pilo may tell the customer's systems (ADR-018 § 2, v1). An endpoint subscribes to a list
-// of these; there is no wildcard, so a type added later is not sent until the admin ticks it.
+// What Pilo may tell the customer's systems (ADR-018 § 2): the sales events of v1, then what
+// happens to an organization's members and its deletion (#388). An endpoint subscribes to a list of
+// these; there is no wildcard, so a type added later is not sent until the admin ticks it.
 export const WEBHOOK_EVENT_TYPES = [
   'subscription.started',
   'subscription.renewed',
@@ -10,6 +11,10 @@ export const WEBHOOK_EVENT_TYPES = [
   'purchase.completed',
   'purchase.refunded',
   'checkout.expired',
+  'member.joined',
+  'member.role_changed',
+  'member.removed',
+  'organization.deleted',
 ] as const;
 
 export const WEBHOOK_ENDPOINT_ID_PREFIX = 'whe';

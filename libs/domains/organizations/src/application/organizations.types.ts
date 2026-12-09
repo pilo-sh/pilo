@@ -118,12 +118,18 @@ export interface OrganizationRepository {
   create(organization: Organization, owner: Membership): Promise<void>;
   // Same for a PERSONAL organization: false when the account already has one (database).
   createPersonal(organization: Organization, owner: Membership): Promise<boolean>;
+  // An organization (not deleted) read without a person: for the application's backend, whose key
+  // names the application (`organizations.read`). null when unknown, deleted or another application's.
+  findById(organizationId: string): Promise<Organization | null>;
   // Kind and name of an organization (not deleted), read without membership: callers prove a
   // reason to know it (an invitation token, an organization id given by the front).
   findSummary(organizationId: string): Promise<OrganizationSummary | null>;
   // Same, at most once per account: false when one was already created automatically.
   createAutomatically(organization: Organization, owner: Membership): Promise<boolean>;
   save(organization: Organization): Promise<void>;
+  // Saves a logical deletion and, in the same transaction, tells the endpoints an admin registers
+  // (`organization.deleted`, ADR-018 § 2). Nothing when it was already deleted.
+  delete(organization: Organization): Promise<void>;
   // Every organization of the instance (not deleted), across tenants: admin reads only.
   list(criteria: OrganizationListCriteria): Promise<OrganizationListing[]>;
 }
@@ -133,8 +139,10 @@ export interface OrganizationRepository {
 export interface LockedMemberships {
   findById(membershipId: string): Promise<Membership | null>;
   countWithRole(roleId: string): Promise<number>;
-  save(membership: Membership): Promise<void>;
-  delete(membershipId: string): Promise<void>;
+  // `actorAccountId`: the account whose action makes the change, reported with it (ADR-018 § 2,
+  // ADR-021); absent when no member's does.
+  save(membership: Membership, actorAccountId?: string): Promise<void>;
+  delete(membershipId: string, actorAccountId?: string): Promise<void>;
 }
 
 export interface MembershipRepository {
@@ -211,6 +219,9 @@ export interface InvitationRepository {
   // Reached by the invitee: through the link token, or their email address.
   findByTokenHash(tokenHash: string): Promise<Invitation | null>;
   listPendingForEmail(email: string): Promise<Invitation[]>;
+  // An invitation by its id, only when it was sent to this email address: null otherwise, as for
+  // an unknown id.
+  findByIdForEmail(invitationId: string, email: string): Promise<Invitation | null>;
   // 'pending_exists' when another pending invitation exists for the same email.
   insert(invitation: Invitation): Promise<InvitationWriteResult>;
   save(invitation: Invitation): Promise<void>;
@@ -333,6 +344,10 @@ export interface InviteMemberInput extends OrganizationInput {
 
 export interface InvitationTokenInput extends SessionInput {
   token: string;
+}
+
+export interface InvitationIdInput extends SessionInput {
+  invitationId: string;
 }
 
 export interface AccessRequestView {

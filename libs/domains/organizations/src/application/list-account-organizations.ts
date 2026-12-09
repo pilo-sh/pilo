@@ -5,7 +5,8 @@ import type {
   OrganizationRepository,
 } from './organizations.types.js';
 
-// Admin: the organizations an account belongs to, with its role in each (#216), oldest first.
+// The organizations an account belongs to, with its role in each, oldest first: for the admin
+// (#216), and for an application's backend reading without a person (`organizations.read`).
 export class ListAccountOrganizations {
   constructor(
     private readonly organizations: OrganizationRepository,

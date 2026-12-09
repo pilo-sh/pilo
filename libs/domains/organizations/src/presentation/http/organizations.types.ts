@@ -20,6 +20,8 @@ import type {
   createRoleSchema,
   memberListResponseSchema,
   memberResponseSchema,
+  directoryAccountOrganizationsResponseSchema,
+  directoryOrganizationResponseSchema,
   organizationListResponseSchema,
   organizationNameBodySchema,
   createOrganizationSchema,
@@ -38,6 +40,10 @@ export type OrganizationNameBody = z.output<typeof organizationNameBodySchema>;
 export type CreateOrganizationBody = z.output<typeof createOrganizationSchema>;
 export type OrganizationResponse = z.infer<typeof organizationResponseSchema>;
 export type OrganizationListResponse = z.infer<typeof organizationListResponseSchema>;
+export type DirectoryOrganizationResponse = z.infer<typeof directoryOrganizationResponseSchema>;
+export type DirectoryAccountOrganizationsResponse = z.infer<
+  typeof directoryAccountOrganizationsResponseSchema
+>;
 export type MemberResponse = z.infer<typeof memberResponseSchema>;
 export type MemberListResponse = z.infer<typeof memberListResponseSchema>;
 export type ChangeMemberRoleBody = z.output<typeof changeMemberRoleSchema>;

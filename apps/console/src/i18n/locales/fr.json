@@ -407,6 +407,7 @@
     "scopeHints": {
       "auth_flows": "Vérification d'e-mail, inscription, connexion, déconnexion, réinitialisation du mot de passe, OAuth",
       "users_act": "Agir pour un utilisateur connecté : session, profil, organisations, membres, invitations",
+      "organizations_read": "Lire les organisations, leurs membres et leurs invitations en attente depuis votre backend, sans utilisateur connecté. Lecture seule",
       "forms_submit": "Demandes d'accès anticipé et messages de contact",
       "projects_read": "Lire les projets et leurs membres",
       "projects_write": "Créer et modifier les projets, leurs membres et leurs invitations",

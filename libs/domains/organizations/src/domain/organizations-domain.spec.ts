@@ -5,7 +5,17 @@ import {
   RoleProtectedError,
 } from './errors.js';
 import { Invitation } from './invitation.js';
-import { activityCategoryOf, activityEntryOf } from './organization-activity.js';
+import { Organization } from './organization.js';
+import {
+  activityCategoryOf,
+  activityEntryOf,
+  invitationSent,
+  isOutboundEvent,
+  memberJoined,
+  memberRemoved,
+  memberRoleChanged,
+  organizationDeleted,
+} from './organization-activity.js';
 import { OrganizationSettings } from './organization-settings.js';
 import { Role } from './role.js';
 
@@ -208,5 +218,88 @@ describe('organization activity', () => {
       }),
     ).toBeNull();
     expect(activityEntryOf({ type: 'purchase.completed', data: {}, occurredAt: now })).toBeNull();
+  });
+
+  it('reports members and a deleted organization with ids only, to send them outside', () => {
+    const later = new Date(now.getTime() + 60_000);
+    const membership = {
+      id: 'mem_1',
+      organizationId: 'org_1',
+      accountId: 'usr_bob',
+      roleId: 'rol_builtin_member',
+      createdAt: now,
+      updatedAt: now,
+    };
+    const member = {
+      organizationId: 'org_1',
+      membershipId: 'mem_1',
+      accountId: 'usr_bob',
+      roleId: 'rol_builtin_member',
+    };
+    // The member acts when they create or accept; whoever accepted their request otherwise.
+    expect(memberJoined(membership, 'invitation')).toEqual({
+      type: 'member.joined',
+      data: { ...member, actorAccountId: 'usr_bob', via: 'invitation' },
+      occurredAt: now,
+    });
+    expect(memberJoined(membership, 'access_request', 'usr_ada').data).toMatchObject({
+      actorAccountId: 'usr_ada',
+      via: 'access_request',
+    });
+    const promoted = { ...membership, roleId: 'rol_builtin_admin', updatedAt: later };
+    expect(memberRoleChanged(membership, promoted, 'usr_ada')).toEqual([
+      {
+        type: 'member.role_changed',
+        data: {
+          ...member,
+          roleId: 'rol_builtin_admin',
+          previousRoleId: 'rol_builtin_member',
+          actorAccountId: 'usr_ada',
+        },
+        occurredAt: later,
+      },
+    ]);
+    expect(memberRoleChanged(membership, { ...membership }, 'usr_ada')).toEqual([]);
+    // No member acts when an admin deletes the account.
+    const removed = memberRemoved(membership, null, later);
+    expect(removed).toEqual({
+      type: 'member.removed',
+      data: { ...member, actorAccountId: null },
+      occurredAt: later,
+    });
+
+    const organization = Organization.create({
+      id: 'org_1',
+      name: 'Acme',
+      createdBy: 'usr_ada',
+      now,
+    });
+    expect(organizationDeleted(organization.toState())).toEqual([]);
+    organization.delete('usr_ada', later);
+    const deleted = organizationDeleted(organization.toState());
+    expect(deleted).toEqual([
+      {
+        type: 'organization.deleted',
+        data: { organizationId: 'org_1', actorAccountId: 'usr_ada' },
+        occurredAt: later,
+      },
+    ]);
+
+    // An invitation sent stays in the activity; a deleted organization is only sent outside.
+    const invitation = invitationSent(
+      Invitation.issue({
+        id: 'inv_1',
+        organizationId: 'org_1',
+        email: 'bob@example.com',
+        roleId: 'rol_builtin_member',
+        tokenHash: 'hash',
+        invitedBy: 'usr_ada',
+        now,
+      }).toState(),
+    );
+    expect([removed, ...deleted, invitation].map(isOutboundEvent)).toEqual([true, true, false]);
+    expect(activityEntryOf(invitation)?.type).toBe('invitation.sent');
+    expect(activityEntryOf(deleted[0]!)).toBeNull();
+    expect(JSON.stringify([removed, deleted, invitation])).not.toContain('@');
   });
 });

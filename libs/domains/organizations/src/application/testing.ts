@@ -3,6 +3,11 @@ import { AccessRequest } from '../domain/access-request.js';
 import { Invitation } from '../domain/invitation.js';
 import { Membership } from '../domain/membership.js';
 import { OrganizationSettings } from '../domain/organization-settings.js';
+import {
+  memberRemoved,
+  memberRoleChanged,
+  organizationDeleted,
+} from '../domain/organization-activity.js';
 import { Organization } from '../domain/organization.js';
 import { BUILT_IN_ROLE_IDS, BUILT_IN_ROLES } from '../domain/organizations.constants.js';
 import type {
@@ -12,6 +17,7 @@ import type {
   MembershipState,
   OrganizationState,
   Person,
+  ReportedEvent,
   RoleScope,
   RoleState,
 } from '../domain/organizations.types.js';
@@ -119,6 +125,8 @@ export class InMemoryRoles implements RoleRepository {
 
 export class InMemoryMemberships implements MembershipRepository {
   readonly rows = new Map<string, MembershipState>();
+  // What the changes report, as the database repository writes it with them.
+  readonly reported: ReportedEvent[] = [];
 
   async list(organizationId: string) {
     return [...this.rows.values()]
@@ -172,12 +180,20 @@ export class InMemoryMemberships implements MembershipRepository {
         [...this.rows.values()].filter(
           (row) => row.organizationId === organizationId && row.roleId === roleId,
         ).length,
-      save: async (membership) => {
+      save: async (membership, actorAccountId) => {
+        const before = inOrganization(membership.id);
         this.rows.set(membership.id, membership.toState());
+        if (before) {
+          this.reported.push(
+            ...memberRoleChanged(before, membership.toState(), actorAccountId ?? null),
+          );
+        }
       },
-      delete: async (id) => {
-        if (inOrganization(id)) {
+      delete: async (id, actorAccountId) => {
+        const row = inOrganization(id);
+        if (row) {
           this.rows.delete(id);
+          this.reported.push(memberRemoved(row, actorAccountId ?? null, new Date()));
         }
       },
     });
@@ -186,6 +202,8 @@ export class InMemoryMemberships implements MembershipRepository {
 
 export class InMemoryOrganizations implements OrganizationRepository {
   readonly rows = new Map<string, OrganizationState>();
+  // What the deletions report, as the database repository writes it with them.
+  readonly reported: ReportedEvent[] = [];
   readonly autoCreatedFor = new Set<string>();
   // Simulates a concurrent first visit that creates the organization just before ours.
   concurrentAutoCreation?: { organization: Organization; owner: Membership };
@@ -219,6 +237,11 @@ export class InMemoryOrganizations implements OrganizationRepository {
       membership: Membership.restore(membership),
       role,
     };
+  }
+
+  async findById(organizationId: string) {
+    const row = this.rows.get(organizationId);
+    return row && row.deletedAt === null ? Organization.restore(row) : null;
   }
 
   async findSummary(organizationId: string) {
@@ -259,6 +282,13 @@ export class InMemoryOrganizations implements OrganizationRepository {
 
   async save(organization: Organization) {
     this.rows.set(organization.id, organization.toState());
+  }
+
+  async delete(organization: Organization) {
+    if (this.rows.get(organization.id)?.deletedAt === null) {
+      this.reported.push(...organizationDeleted(organization.toState()));
+    }
+    await this.save(organization);
   }
 
   async list(criteria: OrganizationListCriteria) {
@@ -312,8 +342,16 @@ export class InMemoryOrganizationSettings implements OrganizationSettingsReposit
 export class InMemoryPeople implements PersonResolver, AccountDirectory {
   readonly people = new Map<string, Person>();
 
-  add(token: string, person: Omit<Person, 'email'> & { email?: string }): void {
-    this.people.set(token, { ...person, email: person.email ?? `${person.accountId}@example.com` });
+  // A verified email address unless told otherwise, like a person who signed up with a code.
+  add(
+    token: string,
+    person: Omit<Person, 'email' | 'emailVerified'> & { email?: string; emailVerified?: boolean },
+  ): void {
+    this.people.set(token, {
+      ...person,
+      email: person.email ?? `${person.accountId}@example.com`,
+      emailVerified: person.emailVerified ?? true,
+    });
   }
 
   async resolve(sessionToken: string): Promise<Person | null> {
@@ -378,6 +416,10 @@ export class InMemoryInvitations implements InvitationRepository {
     return [...this.rows.values()]
       .filter((row) => row.email === email && row.status === 'pending')
       .map((row) => Invitation.restore(row));
+  }
+
+  async findByIdForEmail(id: string, email: string) {
+    return this.find((row) => row.id === id && row.email === email);
   }
 
   async insert(invitation: Invitation): Promise<InvitationWriteResult> {

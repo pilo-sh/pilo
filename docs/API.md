@@ -203,6 +203,7 @@ Runtime scopes by area (ADR-013 § 8): grant each key the least its caller needs
 auth.flows                  email check, sign-up, sign-in, sign-out, password reset, OAuth
 forms.submit                early access requests, contact messages
 users.act                   session, profile, organizations, members, roles, invitations, access requests
+organizations.read          organizations, members and pending invitations, read by the backend without a person
 projects.read / write       projects, their members, invitations and access requests
 catalog.read                the public catalog
 billing.read / manage       entitlements, subscriptions, purchases, allocations / checkouts, portal, plan changes, cancellation
@@ -214,6 +215,34 @@ Reading routes (GET) require the area's read scope, the others its write scope.
 Creating a key delegates runtime authority: the admin token needs `admin.api-keys.manage` **and**, for each requested scope, `admin.api-keys.grant.<scope>` (e.g. `admin.api-keys.grant.usage.write`); otherwise `403 INSUFFICIENT_SCOPE` and nothing is created. A runtime scope carried directly in an admin token delegates nothing, and read never implies write.
 
 Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per collection: `data.<collection>.read` / `data.<collection>.write`, delegated with `admin.api-keys.grant.data.<collection>.read|write`. A key receives one only if the collection exists and is not deprecated, otherwise `400 INVALID_REQUEST` and nothing is created; the admin token's issuer never vouches for a collection. A key never gains the scope of a collection defined after it. The records routes that require these scopes come with the last slice of D12 (#103).
+
+**Reading organizations without a person** (`organizations.read`, #389). Every `users.act` route acts for a signed-in person and needs their `X-Session-Token`. A backend that works alone, for example to resynchronize after missed events (below), reads with its key only:
+
+```text
+GET /v1/directory/organizations/{id}                    the organization: id, kind, name, createdBy, createdAt, updatedAt
+GET /v1/directory/organizations/{id}/members            its members with their roles (as GET /v1/organizations/{id}/members)
+GET /v1/directory/organizations/{id}/invitations        its pending invitations (as GET /v1/organizations/{id}/invitations), never a link token
+GET /v1/directory/accounts/{accountId}/organizations    the organizations of an account: organization, membershipId, role, joinedAt
+```
+
+They take no session and ignore one. The scope only reads: it opens no other route, and the directory has no route that changes anything. The key names its application: an organization or an account of another application, a deleted organization and an unknown or malformed id answer the same `404` (`ORGANIZATION_NOT_FOUND`, `ACCOUNT_NOT_FOUND`). These routes return members' email addresses and names: keep the key on a server, like every `sk_…` key (Pilo has no publishable key, so nothing meant for a browser can hold this scope).
+
+**Accepting an invitation** (`users.act`, the invited person's session). Two routes, one effect: the membership, the activity entry and the `member.joined` event.
+
+```text
+POST /v1/invitations/accept          { "token": "…" }   the token of the emailed link
+POST /v1/invitations/{id}/accept     no body            the id GET /v1/invitations lists (#390)
+```
+
+The link's token proves the person reads that address. An id proves nothing, so accepting by id requires the signed-in account's email address to be **verified** and equal to the invitation's (compared normalized). Both answer `200` with the organization, as the person now sees it. Refusals of the route by id:
+
+```text
+401 SESSION_REQUIRED / SESSION_INVALID   no session, or an invalid one
+403 EMAIL_NOT_VERIFIED                   the account's email address is not verified (whatever the id)
+404 INVITATION_NOT_FOUND                 unknown or malformed id, or an invitation sent to another address: the same answer
+403 ACCESS_PENDING                       the person is on the waitlist and the instance does not enable invitationsGrantAccess
+409 INVITATION_NOT_PENDING               already accepted, declined, revoked or expired: details.status says which
+```
 
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
 
@@ -289,6 +318,17 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
   - `subscription.past_due`: a renewal failed; the provider retries during the grace period (`status: past_due`).
   - `subscription.canceled`: the cancellation was asked at the provider; it runs until `endsAt` (also `canceledAt`). The end itself is `subscription.ended`, from the catalog.
 - **Checkouts**. `checkout.expired`: a checkout was not paid in time. `data`: `checkoutId`, `organizationId`, `accountId` (who opened it), `mode` (`payment`, `subscription`), `revisionId`, `priceId`, `quantity`, `amount` (minor units, whole quantity), `currency`, `createdAt`.
+- **Members** of an organization. `data`: `organizationId`, `membershipId`, `accountId` (the member), `roleId`, `actorAccountId` (the account whose action made the change, `null` when no member's did, e.g. an admin deleting the account). No email address and no name: read them from the API.
+  - `member.joined`: an account became a member; `data.via` says how (`creation` of the organization, `invitation` accepted, `access_request` accepted, whose `actorAccountId` is the member who accepted it).
+  - `member.role_changed`: `data.roleId` is the new role, `data.previousRoleId` the former one.
+  - `member.removed`: a member was removed or left (`actorAccountId` is then the member); `data.roleId` is the role they held. Revoke at once what your backend gave them for this organization.
+- **Organizations**. `organization.deleted`: an organization was deleted (`DELETE /v1/organizations/{id}`, or its owner's account deleted by an admin for a PERSONAL one). `data`: `organizationId`, `actorAccountId`. The deletion is logical and its memberships are kept: no `member.removed` follows, so treat it as the end of every member's access.
+
+  ```json
+  { "type": "member.removed", "timestamp": "2026-12-09T10:00:00.000Z", "data": { "organizationId": "org_…", "membershipId": "mem_…", "accountId": "usr_…", "roleId": "rol_builtin_member", "actorAccountId": "usr_…" } }
+  ```
+
+- **No wildcard**: an endpoint receives the types an admin ticked for it. A type added to this list later (the members' and organizations' events came after the sales events) is not sent to an existing endpoint until it is ticked.
 - **Delivery log** (admin, kept 30 days): `GET /v1/admin/webhooks/endpoints/{id}/deliveries` lists an endpoint's deliveries, newest first (`status`, `cursor`, `limit`), each with its latest attempt (none for a delivery that failed because its endpoint was turned off first); `GET /v1/admin/webhooks/deliveries/{id}` adds the body sent and every attempt (time, HTTP status or error class, duration; never the response body).
 - **Resend**: `POST /v1/admin/webhooks/deliveries/{id}/resend` sends one delivery again once it has succeeded or failed (`409 WEBHOOK_DELIVERY_PENDING` while it is being tried); `POST /v1/admin/webhooks/endpoints/{id}/resend-failed` with `{ "from", "to" }` sends again the endpoint's failed deliveries created in that period. Both need the endpoint on (`409 WEBHOOK_ENDPOINT_DISABLED`), keep the event id (`webhook-id`) and restart the retry schedule.
 

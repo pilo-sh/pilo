@@ -15,12 +15,18 @@ import { ORGANIZATIONS_CONSTRAINTS } from './organizations.constants.js';
 import { toAccessRequest } from './organizations.mapping.js';
 import { organizationAccessRequests, organizationMemberships } from './organizations.schema.js';
 import { memberJoined } from '../domain/organization-activity.js';
-import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
+import type { OrganizationEventWriter } from './organizations.types.js';
+import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresAccessRequestRepository implements AccessRequestRepository {
-  private readonly activity = new PostgresOrganizationActivityRecorder();
+  private readonly events: PostgresOrganizationEvents;
 
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    outbound: OrganizationEventWriter,
+  ) {
+    this.events = new PostgresOrganizationEvents(outbound);
+  }
 
   async findById(organizationId: string, requestId: string): Promise<AccessRequest | null> {
     const [row] = await withTenantContext(this.db, { organizationId }, (tx) =>
@@ -133,7 +139,9 @@ export class PostgresAccessRequestRepository implements AccessRequestRepository 
         .onConflictDoNothing()
         .returning({ id: organizationMemberships.id });
       if (inserted.length > 0) {
-        await this.activity.record(tx, [memberJoined(membership.toState(), 'access_request')]);
+        await this.events.record(tx, [
+          memberJoined(membership.toState(), 'access_request', request.toState().decidedBy),
+        ]);
       }
       return inserted.length > 0;
     });

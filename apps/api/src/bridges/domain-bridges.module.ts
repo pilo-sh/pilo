@@ -60,6 +60,7 @@ import {
   ORGANIZATION_NOTIFIER,
   PERSON_RESOLVER,
   PostgresBuiltInRoleSeeder,
+  ORGANIZATION_EVENT_WRITER,
   PostgresOrganizationActivityRecorder,
   PROJECT_ROLE_MEMBERS,
   ReleaseAccount,
@@ -109,6 +110,7 @@ import { ProjectsRoleMembers } from './projects-role-members.js';
 import { ProjectActivityEvents } from './project-activity-events.js';
 import { OrganizationsApplicationRoles } from './organizations-application-roles.js';
 import { UsageActivityEvents } from './usage-activity-events.js';
+import { OrganizationsWebhookEvents } from './organizations-webhook-events.js';
 import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
@@ -136,6 +138,10 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       useFactory: () => new UsageActivityEvents(new PostgresOrganizationActivityRecorder()),
     },
     { provide: BILLING_EVENT_WRITER, useExisting: WebhooksDomainEvents },
+    {
+      provide: ORGANIZATION_EVENT_WRITER,
+      useFactory: () => new OrganizationsWebhookEvents(new PostgresWebhookOutbox()),
+    },
     {
       provide: APPLICATION_ROLE_SEEDER,
       useFactory: () => new OrganizationsApplicationRoles(new PostgresBuiltInRoleSeeder()),
@@ -340,6 +346,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     USAGE_EVENT_WRITER,
     CATALOG_EVENT_WRITER,
     BILLING_EVENT_WRITER,
+    ORGANIZATION_EVENT_WRITER,
     API_KEY_DATA_SCOPES,
     CONTACT_TEAM_NOTIFIER,
     ACCOUNT_REFERENCES,

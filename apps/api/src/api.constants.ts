@@ -224,6 +224,11 @@ export const OPENAPI_TAG_GROUPS = [
         description: "The signed-in person's organization invitations. `users.act`.",
       },
       {
+        name: 'Organizations · Directory',
+        description:
+          'Organizations, members and pending invitations read by your backend without a person. `organizations.read`.',
+      },
+      {
         name: 'Projects',
         description: 'Projects and their members. `projects.read` / `projects.write`.',
       },

@@ -3982,6 +3982,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invitations/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invitation by its id, as the signed-in person it was sent to
+         * @description For an invitation of the signed-in person’s own list (`GET /v1/invitations`), without the emailed link: an "accept" button, a command line. The person’s email address must be verified (`EMAIL_NOT_VERIFIED` otherwise) and equal to the invitation’s. An invitation sent to another address is not found, like an unknown id. Same effect as accepting with the link: the membership, `ACCESS_PENDING` for a person on the waitlist unless the instance enables `invitationsGrantAccess`, `INVITATION_NOT_PENDING` once accepted, declined, revoked or expired (`details.status`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Session token of the signed-in person the caller acts for. */
+                    "x-session-token": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example org_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "PERSONAL" | "TEAM";
+                            /** @description null for a PERSONAL organization: the front shows its own label, never a made-up name. */
+                            name: string | null;
+                            /** @example usr_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            createdBy: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /**
+                             * @description The signed-in person’s membership (to leave the organization).
+                             * @example mem_01jbz3k6w0q8m2v4t6y8a0c2e4
+                             */
+                            membershipId: string;
+                            /** @description The signed-in person’s role. */
+                            role: {
+                                /** @example rol_builtin_member */
+                                id: string;
+                                /** @example Member */
+                                name: string;
+                            };
+                            /**
+                             * @description Effective permissions of the signed-in person in this organization.
+                             * @example [
+                             *       "projects.create",
+                             *       "project.view",
+                             *       "studio:apps.publish"
+                             *     ]
+                             */
+                            permissions: string[];
+                        };
+                    };
+                };
+                /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /**
+                 * @description Error.
+                 *
+                 *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+                 */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Resource not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Business or resource conflict. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invitations/decline": {
         parameters: {
             query?: never;
@@ -4072,6 +4189,353 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/directory/organizations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An organization, read by your backend without a person
+         * @description A deleted organization is not found: after a missed `organization.deleted` event, a 404 here says so.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example org_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "PERSONAL" | "TEAM";
+                            /** @description null for a PERSONAL organization: the front shows its own label, never a made-up name. */
+                            name: string | null;
+                            /** @example usr_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            createdBy: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Resource not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/directory/organizations/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members of an organization with their roles, without a person */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** @example mem_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                id: string;
+                                /** @example usr_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                accountId: string;
+                                email: string | null;
+                                firstName: string | null;
+                                avatarUrl: string | null;
+                                role: {
+                                    /** @example rol_builtin_member */
+                                    id: string;
+                                    /** @example Member */
+                                    name: string;
+                                };
+                                /** Format: date-time */
+                                joinedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Resource not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/directory/organizations/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending invitations of an organization, without a person
+         * @description Expired ones included, reported as `expired`. Never the link token.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** @example inv_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                id: string;
+                                organization: {
+                                    /** @example org_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                    id: string;
+                                    name: string;
+                                };
+                                email: string;
+                                role: {
+                                    /** @example rol_builtin_member */
+                                    id: string;
+                                    /** @example Member */
+                                    name: string;
+                                };
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "revoked" | "expired";
+                                invitedBy: {
+                                    /** @example usr_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                    accountId: string;
+                                    firstName: string | null;
+                                };
+                                /** Format: date-time */
+                                expiresAt: string;
+                                respondedAt: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Resource not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/directory/accounts/{accountId}/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organizations an account belongs to, with its role in each, without a person */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Organizations not deleted, oldest membership first. */
+                            items: {
+                                organization: {
+                                    /** @example org_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PERSONAL" | "TEAM";
+                                    /** @description null for a PERSONAL organization. */
+                                    name: string | null;
+                                };
+                                /**
+                                 * @description The account’s membership, as the `member.*` events name it.
+                                 * @example mem_01jbz3k6w0q8m2v4t6y8a0c2e4
+                                 */
+                                membershipId: string;
+                                role: {
+                                    /** @example rol_builtin_member */
+                                    id: string;
+                                    /** @example Member */
+                                    name: string;
+                                };
+                                /** Format: date-time */
+                                joinedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Resource not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

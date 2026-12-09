@@ -540,6 +540,13 @@
       "when": 1796777008697,
       "tag": "0076_drop_cloud_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796828155156,
+      "tag": "0077_webhook_member_events",
+      "breakpoints": true
     }
   ]
 }

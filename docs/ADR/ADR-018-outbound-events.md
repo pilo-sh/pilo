@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted with Issue #186. Amends ARCHITECTURE.md principle 6 and CLAUDE.md core rule 15 (« Platform never calls the customer's other systems »).
+Accepted with Issue #186; § 2 amended with Issue #388 (member and organization events). Amends ARCHITECTURE.md principle 6 and CLAUDE.md core rule 15 (« Platform never calls the customer's other systems »).
 
 ## Context
 
@@ -27,6 +27,10 @@ Platform may send **events** to HTTPS endpoints an admin registers. It never rea
   - `purchase.completed`, `purchase.refunded`;
   - `checkout.expired`.
   Credits running low waits for a threshold to be defined in usage.
+- **Amended with Issue #388 — members and organizations.** The v1 list only covered sales. An application's backend must also learn, without polling, that someone left an organization, to revoke at once what it gave them. Four types are added, produced by the organizations domain where it already writes the organization's activity (ADR-021 § 2), in the same transaction, through the same outbox (§ 3):
+  - `member.joined`, `member.role_changed`, `member.removed`;
+  - `organization.deleted`: the deletion is logical and the organization's memberships are kept, so no `member.removed` follows it. The event is written with the deletion, once.
+  Their payloads follow the rule above: the ids of the organization, the membership and its account, the role's id (and the previous one for a change), the account whose action made the change when a member's did, never an email address or a name. The rule on subscriptions below applies to them: an existing endpoint receives none of them until an admin ticks them.
 - **Signature: Standard Webhooks** (`webhook-id`, `webhook-timestamp`, `webhook-signature`, HMAC-SHA256), so that existing libraries verify it. Each endpoint has its own signing secret, shown once at creation and at rotation, and kept encrypted with `ENCRYPTION_KEY`, since signing needs it.
 - An endpoint subscribes to a list of event types. There is no wildcard: a type added later is not subscribed until the admin ticks it.
 - Delivery is **at least once and unordered**. `webhook-id` is the event's id: consumers deduplicate on it and rely on the API, not on order, for the current state.

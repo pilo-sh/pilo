@@ -118,6 +118,9 @@ export const RUNTIME_AREAS = {
   forms: { read: 'forms.submit', write: 'forms.submit' },
   // The signed-in person: session, profile, organizations, members, invitations, access requests.
   users: { read: 'users.act', write: 'users.act' },
+  // An application's backend, without a person: organizations, their members and pending
+  // invitations, read only. Never a write.
+  organizations: { read: 'organizations.read', write: 'organizations.read' },
   projects: { read: 'projects.read', write: 'projects.write' },
   catalog: { read: 'catalog.read', write: 'catalog.read' },
   billing: { read: 'billing.read', write: 'billing.manage' },

@@ -61,6 +61,16 @@ describe('ReleaseAccount', () => {
     expect(organizations.rows.get('org_ada')?.deletedAt).toEqual(now);
     // Idempotent.
     await release.release('usr_ada');
+    // Reported once each: no member of the team removed Ada, an admin deleted her account.
+    expect(memberships.reported).toMatchObject([
+      {
+        type: 'member.removed',
+        data: { organizationId: 'org_team', accountId: 'usr_ada', actorAccountId: null },
+      },
+    ]);
+    expect(organizations.reported).toMatchObject([
+      { type: 'organization.deleted', data: { organizationId: 'org_ada' } },
+    ]);
   });
 
   it('refuses the owner of a team, and an organization with a running paid subscription', async () => {

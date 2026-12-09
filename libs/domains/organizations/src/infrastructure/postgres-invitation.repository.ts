@@ -15,12 +15,18 @@ import { ORGANIZATIONS_CONSTRAINTS } from './organizations.constants.js';
 import { toInvitation } from './organizations.mapping.js';
 import { organizationInvitations, organizationMemberships } from './organizations.schema.js';
 import { invitationSent, memberJoined } from '../domain/organization-activity.js';
-import { PostgresOrganizationActivityRecorder } from './postgres-organization-activity-recorder.js';
+import type { OrganizationEventWriter } from './organizations.types.js';
+import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresInvitationRepository implements InvitationRepository {
-  private readonly activity = new PostgresOrganizationActivityRecorder();
+  private readonly events: PostgresOrganizationEvents;
 
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    outbound: OrganizationEventWriter,
+  ) {
+    this.events = new PostgresOrganizationEvents(outbound);
+  }
 
   async findById(organizationId: string, invitationId: string): Promise<Invitation | null> {
     const [row] = await withTenantContext(this.db, { organizationId }, (tx) =>
@@ -95,6 +101,23 @@ export class PostgresInvitationRepository implements InvitationRepository {
     return rows.map(toInvitation);
   }
 
+  // In the invitee's own context: row level security shows them the invitations sent to their
+  // email address and no other.
+  async findByIdForEmail(invitationId: string, email: string): Promise<Invitation | null> {
+    const [row] = await withTenantContext(this.db, { accountEmail: email }, (tx) =>
+      tx
+        .select()
+        .from(organizationInvitations)
+        .where(
+          and(
+            eq(organizationInvitations.id, invitationId),
+            eq(organizationInvitations.email, email),
+          ),
+        ),
+    );
+    return row ? toInvitation(row) : null;
+  }
+
   async insert(invitation: Invitation): Promise<InvitationWriteResult> {
     try {
       await withTenantContext(
@@ -102,7 +125,7 @@ export class PostgresInvitationRepository implements InvitationRepository {
         { organizationId: invitation.organizationId },
         async (tx) => {
           await tx.insert(organizationInvitations).values(invitation.toState());
-          await this.activity.record(tx, [invitationSent(invitation.toState())]);
+          await this.events.record(tx, [invitationSent(invitation.toState())]);
         },
       );
       return 'saved';
@@ -129,7 +152,7 @@ export class PostgresInvitationRepository implements InvitationRepository {
         .onConflictDoNothing()
         .returning({ id: organizationMemberships.id });
       if (inserted.length > 0) {
-        await this.activity.record(tx, [memberJoined(membership.toState(), 'invitation')]);
+        await this.events.record(tx, [memberJoined(membership.toState(), 'invitation')]);
       }
       return inserted.length > 0;
     });
