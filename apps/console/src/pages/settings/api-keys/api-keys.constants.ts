@@ -9,7 +9,7 @@ export const API_KEYS_KEY = ['api-keys'] as const;
 // RUNTIME_AREAS). Data scopes (ADR-014) are not offered here yet.
 export const API_KEY_SCOPE_GROUPS: readonly ApiKeyScopeGroup[] = [
   { id: 'signIn', scopes: ['auth.flows'] },
-  { id: 'users', scopes: ['users.act', 'forms.submit'] },
+  { id: 'users', scopes: ['users.act', 'organizations.read', 'forms.submit'] },
   { id: 'projects', scopes: ['projects.read', 'projects.write'] },
   { id: 'billing', scopes: ['catalog.read', 'billing.read', 'billing.manage'] },
   { id: 'usage', scopes: ['usage.read', 'usage.write'] },

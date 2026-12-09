@@ -407,6 +407,7 @@
     "scopeHints": {
       "auth_flows": "Email check, sign-up, sign-in, sign-out, password reset, OAuth",
       "users_act": "Act for a signed-in user: session, profile, organizations, members, invitations",
+      "organizations_read": "Read organizations, their members and pending invitations from your backend, without a signed-in user. Read only",
       "forms_submit": "Early access requests and contact messages",
       "projects_read": "Read projects and their members",
       "projects_write": "Create and change projects, their members and invitations",
