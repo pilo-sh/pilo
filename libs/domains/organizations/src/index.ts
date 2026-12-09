@@ -14,6 +14,7 @@ export type {
   AccessRequestEmail,
   AccountDirectory,
   AccountProfile,
+  AccountReleaseBlock,
   AccountReleaseBlocker,
   CommerceDirectory as OrganizationCommerceDirectory,
   CommerceStatus as OrganizationCommerceStatus,

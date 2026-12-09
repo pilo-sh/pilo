@@ -83,6 +83,18 @@ export interface CommerceDirectory {
 // Why an account cannot be deleted yet (#216).
 export type AccountReleaseBlocker = (typeof ACCOUNT_RELEASE_BLOCKERS)[number];
 
+// An organization that blocks the deletion of an account; a PERSONAL organization has no name.
+export interface BlockingOrganization {
+  id: string;
+  kind: OrganizationKind;
+  name: string | null;
+}
+
+export interface AccountReleaseBlock {
+  blocker: AccountReleaseBlocker;
+  organizations: BlockingOrganization[];
+}
+
 export interface LifetimeRevenue {
   currency: string;
   amount: number;
