@@ -91,6 +91,50 @@ describe('identity repositories', () => {
     expect(rows[0].count).toBe(0);
   });
 
+  it('describes the sign-in methods of an account and unlinks a provider, never the last one (#424)', async () => {
+    await insertUser('usr_1', 'ada@example.com', true);
+    await insertUser('usr_2', 'grace@example.com', true);
+    await pool.query(
+      `insert into auth_accounts (id, account_id, provider_id, user_id, password, provider_email, created_at, updated_at)
+       values ('cred_1', 'usr_1', 'credential', 'usr_1', 'hash', null, '2026-10-01T10:00:00Z', now()),
+              ('oa_2', '77', 'google', 'usr_1', null, 'ada@google.test', '2026-10-03T10:00:00Z', now()),
+              ('oa_1', '4242', 'github', 'usr_1', null, null, '2026-10-02T10:00:00Z', now()),
+              ('oa_3', '4243', 'github', 'usr_2', null, 'grace@github.test', '2026-10-02T10:00:00Z', now()),
+              ('oa_4', '78', 'google', 'usr_2', null, 'grace@google.test', '2026-10-03T10:00:00Z', now())`,
+    );
+    expect(await accounts.describeSignInMethods('usr_1')).toEqual({
+      password: true,
+      providers: [
+        { provider: 'github', email: null, linkedAt: new Date('2026-10-02T10:00:00Z') },
+        {
+          provider: 'google',
+          email: 'ada@google.test',
+          linkedAt: new Date('2026-10-03T10:00:00Z'),
+        },
+      ],
+    });
+    expect(await accounts.describeSignInMethods('usr_unknown')).toEqual({
+      password: false,
+      providers: [],
+    });
+
+    // Its own providers only, and never the password.
+    expect(await accounts.unlinkProvider('usr_1', 'gitlab')).toBe('not-linked');
+    expect(await accounts.unlinkProvider('usr_1', 'credential')).toBe('not-linked');
+    expect(await accounts.unlinkProvider('usr_1', 'github')).toBe('unlinked');
+    expect(await accounts.unlinkProvider('usr_1', 'google')).toBe('unlinked');
+    expect(await accounts.signInMethods('usr_1')).toEqual(['password']);
+    expect(await accounts.signInMethods('usr_2')).toEqual(['github', 'google']);
+
+    // No password: two removals at once leave one provider.
+    const outcomes = await Promise.all([
+      accounts.unlinkProvider('usr_2', 'github'),
+      accounts.unlinkProvider('usr_2', 'google'),
+    ]);
+    expect(outcomes.toSorted()).toEqual(['last-method', 'unlinked']);
+    expect(await accounts.signInMethods('usr_2')).toHaveLength(1);
+  });
+
   it('persists attempt counters with hashed subjects', async () => {
     const counter = AttemptCounter.start('sign-in', 'ada@example.com');
     counter.recordFailure(ATTEMPT_POLICIES.signIn, now);

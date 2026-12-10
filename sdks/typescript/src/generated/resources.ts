@@ -231,6 +231,50 @@ export function createResources(transport: Transport) {
       delete(body: models.AccountDeleteParams, options: SessionVisitorCallOptions): PiloPromise<void> {
         return transport.request('POST', '/v1/me/deletion', { body }, options);
       },
+
+      /**
+       * How the own account signs in: a password or not, and its linked providers
+       *
+       * Not paged: an account has a handful of sign-in methods at most. `providers` lists the provider identities linked to the account, oldest first, each with the address the provider gave for it (it may differ from the account’s `email`, and is null for an identity linked before it was kept, until that identity signs in again). A provider the instance no longer enables stays listed and can be unlinked.
+       *
+       * `GET /v1/me/sign-in-methods` · scope `users.act`
+       */
+      listSignInMethods(options: SessionCallOptions): PiloPromise<models.SignInMethods> {
+        return transport.request('GET', '/v1/me/sign-in-methods', {  }, options);
+      },
+
+      /**
+       * Start linking a provider to the own account: the provider URL to redirect to
+       *
+       * Answers like the start of an OAuth sign-in: redirect the browser to `url`, bind `state` to the browser and check it on your callback page, then complete the link with the same session. The state is valid 10 minutes and belongs to the session and the account that started it: no other session completes it, and it never signs anybody in. An account with a password gives it (`currentPassword`): `CURRENT_PASSWORD_REQUIRED` (400) without it, `INVALID_CURRENT_PASSWORD` (403) with `details.remainingAttempts`, and 5 wrong passwords lock the account’s password checks for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`), the same count as the other account routes. An account that signs in with providers only has no password to give. `OAUTH_PROVIDER_NOT_CONFIGURED` (422): the provider is not enabled. `SIGN_IN_METHOD_ALREADY_LINKED` (409): the account already signs in with this provider. Counted per visitor address (`429` with `retryAfter`).
+       *
+       * `POST /v1/me/sign-in-methods/{provider}/link` · scope `users.act`
+       */
+      startProviderLink(provider: string, body: models.AccountStartProviderLinkParams, options: SessionVisitorCallOptions): PiloPromise<models.AccountStartProviderLinkResponse> {
+        return transport.request('POST', '/v1/me/sign-in-methods/{provider}/link', { path: { provider }, body }, options);
+      },
+
+      /**
+       * Finish linking a provider with what it put on your callback page
+       *
+       * Answers the account’s sign-in methods, the provider among them, and tells the account’s address by email. The account keeps its `email`, no account is merged and no session is opened: the session used stays the person’s. `OAUTH_STATE_INVALID` (400): the state is unknown, already used or expired, was started by another session or another account, or is a sign-in’s; a state refused for its owner stays valid for that owner. `OAUTH_DENIED` (403): cancelled at the provider. `PROVIDER_IDENTITY_IN_USE` (409): the identity the provider answered with already signs another account in (which one is never said). `SIGN_IN_METHOD_ALREADY_LINKED` (409): the account signs in with this provider already. `OAUTH_EMAIL_REQUIRED` (422): the provider gave no address it verified. `OAUTH_FAILED` (502) carries `details.reason`. Counted per visitor address (`429` with `retryAfter`).
+       *
+       * `POST /v1/me/sign-in-methods/{provider}/link/complete` · scope `users.act`
+       */
+      completeProviderLink(provider: string, body: models.AccountCompleteProviderLinkParams, options: SessionVisitorCallOptions): PiloPromise<models.SignInMethods> {
+        return transport.request('POST', '/v1/me/sign-in-methods/{provider}/link/complete', { path: { provider }, body }, options);
+      },
+
+      /**
+       * Unlink a provider from the own account
+       *
+       * The account no longer signs in with this provider (every identity of it is removed). The person’s other sessions end, the session used stays valid, and the account’s address is told by email. An account with a password gives it, as to link a provider (`CURRENT_PASSWORD_REQUIRED`, `INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS`). `SIGN_IN_METHOD_NOT_LINKED` (404): the account does not sign in with this provider. `LAST_SIGN_IN_METHOD` (409): it is the account’s only way to sign in (no password, no other provider); a password is set with a password reset. The provider need not be enabled any more. Counted per visitor address (`429` with `retryAfter`).
+       *
+       * `POST /v1/me/sign-in-methods/{provider}/unlink` · scope `users.act`
+       */
+      unlinkProvider(provider: string, body: models.AccountUnlinkProviderParams, options: SessionVisitorCallOptions): PiloPromise<void> {
+        return transport.request('POST', '/v1/me/sign-in-methods/{provider}/unlink', { path: { provider }, body }, options);
+      },
     },
     earlyAccess: {
       /**

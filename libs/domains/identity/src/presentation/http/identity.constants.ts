@@ -23,6 +23,11 @@ export const IDENTITY_ERROR_CODES = {
   emailChangeNotPending: 'EMAIL_CHANGE_NOT_PENDING',
   oauthEmailRequired: 'OAUTH_EMAIL_REQUIRED',
   oauthFailed: 'OAUTH_FAILED',
+  currentPasswordRequired: 'CURRENT_PASSWORD_REQUIRED',
+  signInMethodAlreadyLinked: 'SIGN_IN_METHOD_ALREADY_LINKED',
+  signInMethodNotLinked: 'SIGN_IN_METHOD_NOT_LINKED',
+  providerIdentityInUse: 'PROVIDER_IDENTITY_IN_USE',
+  lastSignInMethod: 'LAST_SIGN_IN_METHOD',
 } as const;
 
 export const ACCOUNT_ID_EXAMPLE = 'usr_01jbz3k6w0q8m2v4t6y8a0c2e4';

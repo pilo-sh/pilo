@@ -62,6 +62,18 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: "<p>Bonjour {{firstName}},</p><p><strong>{{providerName}}</strong> a été lié à votre compte : vous pouvez maintenant vous connecter avec.</p><p>Si ce n'était pas vous, contactez-nous tout de suite.</p>",
     },
   },
+  sign_in_method_unlinked: {
+    en: {
+      subject: 'You no longer sign in with {{providerName}}',
+      text: 'Hello {{firstName}},\n\n{{providerName}} was unlinked from your account: it no longer signs you in, and the other sessions were signed out.\n\nIf it was not you, reset your password at once and contact us.\n',
+      html: '<p>Hello {{firstName}},</p><p><strong>{{providerName}}</strong> was unlinked from your account: it no longer signs you in, and the other sessions were signed out.</p><p>If it was not you, reset your password at once and contact us.</p>',
+    },
+    fr: {
+      subject: 'Vous ne vous connectez plus avec {{providerName}}',
+      text: "Bonjour {{firstName}},\n\n{{providerName}} a été délié de votre compte : il ne permet plus de vous connecter, et les autres sessions ont été fermées.\n\nSi ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.\n",
+      html: "<p>Bonjour {{firstName}},</p><p><strong>{{providerName}}</strong> a été délié de votre compte : il ne permet plus de vous connecter, et les autres sessions ont été fermées.</p><p>Si ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.</p>",
+    },
+  },
   email_change_code: {
     en: {
       subject: 'Confirm your new email address: {{code}}',

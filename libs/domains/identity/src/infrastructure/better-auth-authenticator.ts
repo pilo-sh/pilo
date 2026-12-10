@@ -8,6 +8,8 @@ import type {
   OAuthStart,
   PasswordReset,
   PasswordSignInResult,
+  ProviderLinkOwner,
+  ProviderLinkResult,
   SessionInfo,
 } from '../application/identity.types.js';
 import type { AccessLevel, OAuthProviderId } from '../domain/identity.types.js';
@@ -16,19 +18,27 @@ import {
   BETTER_AUTH_ERRORS,
   EMAIL_CHANGE_IDENTIFIER_PREFIX,
   EMAIL_IN_USE_MESSAGE,
+  LINK_SESSION_STATE_FIELD,
   OAUTH_CALLBACK_ERRORS,
   OAUTH_ERROR_PARAMETER,
   OAUTH_ERROR_URL,
+  OAUTH_FLOW,
+  OAUTH_LINK_ERRORS,
+  OAUTH_STATE_IDENTIFIER_PREFIX,
   OAUTH_STATE_PARAMETER,
   OAUTH_SUCCESS_URL,
   PASSWORD_RESET_IDENTIFIER_PREFIX,
+  ACCOUNT_IDENTITY_FIELD,
+  ACCOUNT_MODEL,
+  ACCOUNT_PROVIDER_FIELD,
   SESSION_ACCOUNT_FIELD,
   SESSION_ID_FIELD,
   SESSION_MODEL,
   UNIQUE_VIOLATION_CODE,
   UNKNOWN_OAUTH_FAILURE,
 } from './identity.constants.js';
-import type { BetterAuthInstance } from './identity.types.js';
+import type { BetterAuthInstance, OAuthStateIntent } from './identity.types.js';
+import { linkOwnerOf, sameLinkOwner } from './oauth-state.js';
 
 function errorCode(error: unknown): string | undefined {
   const code = (error as { body?: { code?: unknown } } | null)?.body?.code;
@@ -68,6 +78,20 @@ function oauthFailure(code: string | null): OAuthResult {
     return { status: 'state-invalid' };
   }
   return { status: 'failed', reason: code ?? UNKNOWN_OAUTH_FAILURE };
+}
+
+function linkFailure(code: string | null): ProviderLinkResult {
+  if (code === OAUTH_LINK_ERRORS.identityInUse) {
+    return { status: 'identity-in-use' };
+  }
+  if (code === OAUTH_LINK_ERRORS.alreadyLinked) {
+    return { status: 'already-linked' };
+  }
+  const failure = oauthFailure(code);
+  // A sign-in's refusal that a link never meets: reported as a failure of the provider's answer.
+  return failure.status === 'signed-in' || failure.status === 'email-already-used'
+    ? { status: 'failed', reason: code ?? UNKNOWN_OAUTH_FAILURE }
+    : failure;
 }
 
 // Translates Better Auth's server API into the Authenticator port: its models and error
@@ -292,43 +316,163 @@ export class BetterAuthAuthenticator implements Authenticator {
         },
       }),
     );
-    if (!result.url) {
-      throw new Error(`No authorization URL for ${provider}`);
-    }
-    const state = new URL(result.url).searchParams.get(OAUTH_STATE_PARAMETER);
-    if (!state) {
-      throw new Error(`No OAuth state in the authorization URL of ${provider}`);
-    }
-    return { url: result.url, state };
+    return this.started(provider, result.url);
   }
 
   // Better Auth answers the callback with a redirect: to the success URL with a session cookie,
   // or to the error URL with an error code. Both are only read here.
   async completeOAuth(provider: OAuthProviderId, callback: OAuthCallback): Promise<OAuthResult> {
     const auth = await this.registry.refreshed();
-    // The token exchange, the user info and the provider's keys are fetched here.
-    const response = await this.registry.calling(() =>
-      auth.api.callbackOAuth({
-        params: { id: provider },
-        query: {
-          state: callback.state,
-          ...(callback.code === undefined ? {} : { code: callback.code }),
-          ...(callback.error === undefined ? {} : { error: callback.error }),
-          ...(callback.user === undefined ? {} : { user: callback.user }),
-        },
-        asResponse: true,
-      }),
-    );
-    const location = response.headers.get('location') ?? '';
-    if (!location.startsWith(OAUTH_SUCCESS_URL)) {
-      return oauthFailure(
-        location ? new URL(location).searchParams.get(OAUTH_ERROR_PARAMETER) : null,
-      );
+    // A state started to link a provider (#424) is not a sign-in: refused, and left to its owner.
+    if ((await this.stateIntent(auth, callback.state))?.link) {
+      return { status: 'state-invalid' };
+    }
+    const { response, failure } = await this.runCallback(auth, provider, callback, null);
+    if (failure !== undefined) {
+      return oauthFailure(failure);
     }
     const token = await this.sessionTokenFrom(auth, response);
     return token
       ? { status: 'signed-in', session: await this.issued(auth, token) }
       : { status: 'failed', reason: UNKNOWN_OAUTH_FAILURE };
+  }
+
+  // Better Auth's own link of a provider to the session's account. The state it keeps carries the
+  // account; the session that asked is added to it.
+  async startProviderLink(sessionToken: string, provider: OAuthProviderId): Promise<OAuthStart> {
+    const auth = await this.registry.refreshed();
+    const session = await this.session(auth, sessionToken);
+    if (!session) {
+      throw new Error('The session linking a provider could not be read');
+    }
+    const result = await this.registry.calling(() =>
+      auth.api.linkSocialAccount({
+        body: {
+          provider,
+          disableRedirect: true,
+          callbackURL: OAUTH_SUCCESS_URL,
+          errorCallbackURL: OAUTH_ERROR_URL,
+          additionalData: { [LINK_SESSION_STATE_FIELD]: session.sessionId },
+        },
+        headers: bearer(sessionToken),
+      }),
+    );
+    return this.started(provider, result.url);
+  }
+
+  // The state is read before Better Auth consumes it: one that is not this owner's link stays as it
+  // was, so nobody else spends it. Better Auth then calls Pilo's gate (better-auth.ts) with the
+  // state it consumed, which holds the link to its owner again before anything is written.
+  async completeProviderLink(
+    provider: OAuthProviderId,
+    callback: OAuthCallback,
+    owner: ProviderLinkOwner,
+  ): Promise<ProviderLinkResult> {
+    const auth = await this.registry.refreshed();
+    const intent = await this.stateIntent(auth, callback.state);
+    if (!intent?.link || !sameLinkOwner(intent.link, owner)) {
+      return { status: 'state-invalid' };
+    }
+    const { failure } = await this.runCallback(auth, provider, callback, owner);
+    if (failure !== undefined) {
+      return linkFailure(failure);
+    }
+    return (await this.heldByAnotherAccount(auth, provider, owner.accountId))
+      ? { status: 'identity-in-use' }
+      : { status: 'linked' };
+  }
+
+  // Runs Better Auth's callback for a sign-in (no owner) or for the link of its owner. `failure`
+  // is the error code of its redirect, null when it gave none.
+  private async runCallback(
+    auth: BetterAuthInstance,
+    provider: OAuthProviderId,
+    callback: OAuthCallback,
+    link: ProviderLinkOwner | null,
+  ): Promise<{ response: Response; failure?: string | null }> {
+    // The token exchange, the user info and the provider's keys are fetched here.
+    const response = await OAUTH_FLOW.run({ link }, () =>
+      this.registry.calling(() =>
+        auth.api.callbackOAuth({
+          params: { id: provider },
+          query: {
+            state: callback.state,
+            ...(callback.code === undefined ? {} : { code: callback.code }),
+            ...(callback.error === undefined ? {} : { error: callback.error }),
+            ...(callback.user === undefined ? {} : { user: callback.user }),
+          },
+          asResponse: true,
+        }),
+      ),
+    );
+    const location = response.headers.get('location') ?? '';
+    return location.startsWith(OAUTH_SUCCESS_URL)
+      ? { response }
+      : {
+          response,
+          failure: location ? new URL(location).searchParams.get(OAUTH_ERROR_PARAMETER) : null,
+        };
+  }
+
+  // What a stored state was started for; null when it is unknown or already used.
+  private async stateIntent(
+    auth: BetterAuthInstance,
+    state: string,
+  ): Promise<OAuthStateIntent | null> {
+    const context = await auth.$context;
+    const verification = await context.internalAdapter.findVerificationValue(
+      `${OAUTH_STATE_IDENTIFIER_PREFIX}${state}`,
+    );
+    if (!verification) {
+      return null;
+    }
+    try {
+      return { link: linkOwnerOf(JSON.parse(verification.value)) };
+    } catch {
+      return null;
+    }
+  }
+
+  // Two accounts linking the same provider identity at once both pass Better Auth's check: each
+  // looks again once its own link is written, and the one that finds the other's gives its own up,
+  // so an identity never signs two accounts in.
+  private async heldByAnotherAccount(
+    auth: BetterAuthInstance,
+    provider: OAuthProviderId,
+    accountId: string,
+  ): Promise<boolean> {
+    const context = await auth.$context;
+    const identities = (await context.internalAdapter.findAccounts(accountId)).filter(
+      (identity) => identity.providerId === provider,
+    );
+    let shared = false;
+    for (const identity of identities) {
+      // oxlint-disable-next-line no-await-in-loop
+      const holders = await context.adapter.findMany<{ userId: string }>({
+        model: ACCOUNT_MODEL,
+        where: [
+          { field: ACCOUNT_PROVIDER_FIELD, value: provider },
+          { field: ACCOUNT_IDENTITY_FIELD, value: identity.accountId },
+        ],
+      });
+      if (holders.some((holder) => holder.userId !== accountId)) {
+        shared = true;
+        // oxlint-disable-next-line no-await-in-loop
+        await context.internalAdapter.deleteAccount(identity.id);
+      }
+    }
+    return shared;
+  }
+
+  private started(provider: OAuthProviderId, url: string | undefined): OAuthStart {
+    if (!url) {
+      throw new Error(`No authorization URL for ${provider}`);
+    }
+    const state = new URL(url).searchParams.get(OAUTH_STATE_PARAMETER);
+    if (!state) {
+      throw new Error(`No OAuth state in the authorization URL of ${provider}`);
+    }
+    return { url, state };
   }
 
   private async sessionTokenFrom(

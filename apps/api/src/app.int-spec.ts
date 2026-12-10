@@ -742,6 +742,46 @@ describe('Pilo API', () => {
     );
   const deleteOwnAccount = (token: string, currentPassword: string) =>
     http().post('/v1/me/deletion').set(person(token)).send({ currentPassword });
+  // The person's sign-in methods (#424).
+  const methodsOf = (token: string) => http().get('/v1/me/sign-in-methods').set(asPerson(token));
+  const startLink = (token: string, provider: string, body: object = {}) =>
+    http().post(`/v1/me/sign-in-methods/${provider}/link`).set(person(token)).send(body);
+  const completeLink = (token: string, provider: string, body: object) =>
+    http().post(`/v1/me/sign-in-methods/${provider}/link/complete`).set(person(token)).send(body);
+  const unlink = (token: string, provider: string, body: object = {}) =>
+    http().post(`/v1/me/sign-in-methods/${provider}/unlink`).set(person(token)).send(body);
+  // Starts and completes a link with one session.
+  const linkProvider = async (token: string, provider: string, body: object = {}, status = 200) => {
+    const started = await startLink(token, provider, body).expect(200);
+    return completeLink(token, provider, { state: started.body.state, code: 'code' }).expect(
+      status,
+    );
+  };
+  // An account created by a sign-in with a provider: no password.
+  const signInWith = async (provider: string) => {
+    const started = await oauthStart(provider).expect(200);
+    const signedIn = await oauthCallback(provider, {
+      state: started.body.state,
+      code: 'code',
+    }).expect(200);
+    return signedIn.body as {
+      session: { token: string };
+      account: { id: string; email: string };
+    };
+  };
+  // What the database holds: who signs in with what, and the states waiting.
+  const identities = async () =>
+    (
+      await pool.query<{ user_id: string; provider_id: string; account_id: string }>(
+        `select user_id, provider_id, account_id from auth_accounts
+         where provider_id <> 'credential' order by created_at, id`,
+      )
+    ).rows;
+  const pendingStates = async () =>
+    (await pool.query(`select 1 from auth_verifications where identifier like 'auth-state:%'`))
+      .rowCount;
+  const rowsIn = async (table: string) =>
+    Number((await pool.query(`select count(*)::int as total from ${table}`)).rows[0].total);
   // The outbound events naming an account, as member or as actor.
   const eventsOf = async (accountId: string) =>
     (
@@ -1569,6 +1609,8 @@ describe('Pilo API', () => {
         'project_invitation:fr',
         'sign_in_method_linked:en',
         'sign_in_method_linked:fr',
+        'sign_in_method_unlinked:en',
+        'sign_in_method_unlinked:fr',
       ]);
       expect(
         listed.body.items.find((item: { type: string }) => item.type === 'access_request_accepted')
@@ -3436,6 +3478,596 @@ describe('Pilo API', () => {
         await oauthStart('github').expect(422);
         await http().post('/v1/auth/oauth/facebook/start').set(visitor()).send({}).expect(422);
         await http().post('/v1/auth/oauth/Not_A_Slug/start').set(visitor()).send({}).expect(400);
+      });
+
+      // The signed-in person's sign-in methods (#424): listing them, linking a provider through
+      // the same fake providers as the sign-in above, unlinking one.
+      describe('sign-in methods (#424)', () => {
+        beforeEach(async () => {
+          await configureOAuthProvider('github').expect(200);
+          await configureOAuthProvider('google').expect(200);
+        });
+
+        it('lists a password and the linked providers, with their address and date', async () => {
+          const ada = await signUpAndVerify('ada@github.test');
+          expect((await methodsOf(ada.session.token).expect(200)).body).toEqual({
+            password: true,
+            providers: [],
+          });
+          // A sign-in links the provider of an address both sides verified (#219).
+          await signInWith('github');
+          const listed = await methodsOf(ada.session.token).expect(200);
+          expect(listed.body).toEqual({
+            password: true,
+            providers: [
+              { provider: 'github', email: 'ada@github.test', linkedAt: expect.any(String) },
+            ],
+          });
+          expect(new Date(listed.body.providers[0].linkedAt).toISOString()).toBe(
+            listed.body.providers[0].linkedAt,
+          );
+
+          // An account created by a provider has no password.
+          const grace = await signInWith('google');
+          expect((await methodsOf(grace.session.token).expect(200)).body).toEqual({
+            password: false,
+            providers: [
+              { provider: 'google', email: 'grace@google.test', linkedAt: expect.any(String) },
+            ],
+          });
+          // An identity linked before its address was kept answers null, until it signs in again.
+          await pool.query(`update auth_accounts set provider_email = null`);
+          expect(
+            (await methodsOf(grace.session.token).expect(200)).body.providers[0].email,
+          ).toBeNull();
+          const again = await signInWith('google');
+          expect((await methodsOf(again.session.token).expect(200)).body.providers[0].email).toBe(
+            'grace@google.test',
+          );
+
+          const missing = await http().get('/v1/me/sign-in-methods').set(runtime()).expect(401);
+          expect(missing.body.code).toBe('SESSION_REQUIRED');
+          const unknown = await methodsOf('unknown').expect(401);
+          expect(unknown.body.code).toBe('SESSION_INVALID');
+        });
+
+        it('links a provider to an account with a password, which proves it', async () => {
+          const ada = await signUpAndVerify();
+          const sessions = await rowsIn('auth_sessions');
+          const started = await startLink(ada.session.token, 'github', {
+            currentPassword: password,
+          }).expect(200);
+          expect(Object.keys(started.body).toSorted()).toEqual(['state', 'url']);
+          const authorize = new URL(started.body.url);
+          expect(authorize.host).toBe('github.com');
+          expect(authorize.searchParams.get('state')).toBe(started.body.state);
+          expect(authorize.searchParams.get('redirect_uri')).toBe(
+            'https://app.example.com/auth/callback',
+          );
+
+          const linked = await completeLink(ada.session.token, 'github', {
+            state: started.body.state,
+            code: 'gh-code',
+          }).expect(200);
+          expect(linked.body).toEqual({
+            password: true,
+            providers: [
+              { provider: 'github', email: 'ada@github.test', linkedAt: expect.any(String) },
+            ],
+          });
+          // The provider's address is not the account's: the account keeps its own, no account
+          // was created or merged and nobody was signed in.
+          expect(await me(ada.session.token)).toMatchObject({
+            id: ada.account.id,
+            email: 'ada@example.com',
+            firstName: 'Ada',
+          });
+          expect(await rowsIn('auth_users')).toBe(1);
+          expect(await rowsIn('auth_sessions')).toBe(sessions);
+          expect(await deliveryJobs('sign_in_method_linked')).toMatchObject([
+            { to: 'ada@example.com', variables: { firstName: 'Ada', providerName: 'github' } },
+          ]);
+          const { rows } = await pool.query(
+            `select access_token from auth_accounts where provider_id = 'github'`,
+          );
+          expect(rows[0].access_token).not.toBe('gho_test');
+
+          // The provider now signs this account in, and the password still does.
+          expect((await signInWith('github')).account).toMatchObject({
+            id: ada.account.id,
+            email: 'ada@example.com',
+          });
+          await signIn('ada@example.com', password).expect(200);
+          const check = await http()
+            .post('/v1/auth/email-check')
+            .set(visitor())
+            .send({ email: 'ada@example.com' })
+            .expect(200);
+          expect(check.body.methods).toEqual(['password', 'github']);
+        });
+
+        it('links a provider to an account without a password, which has none to prove', async () => {
+          const grace = await signInWith('google');
+          const linked = await linkProvider(grace.session.token, 'github');
+          expect(linked.body).toMatchObject({
+            password: false,
+            providers: [
+              { provider: 'google', email: 'grace@google.test' },
+              { provider: 'github', email: 'ada@github.test' },
+            ],
+          });
+          expect((await signInWith('github')).account.id).toBe(grace.account.id);
+          const { rows } = await pool.query(
+            `select 1 from authentication_attempts where scope = 'current-password'`,
+          );
+          expect(rows).toEqual([]);
+        });
+
+        it('refuses to start without the password, counts the wrong ones and locks', async () => {
+          const ada = await signUpAndVerify();
+          const missing = await startLink(ada.session.token, 'github').expect(400);
+          expect(missing.body.code).toBe('CURRENT_PASSWORD_REQUIRED');
+          const wrong = await startLink(ada.session.token, 'github', {
+            currentPassword: 'wrong-password',
+          }).expect(403);
+          expect(wrong.body).toMatchObject({
+            code: 'INVALID_CURRENT_PASSWORD',
+            details: { remainingAttempts: 4 },
+          });
+          // One counter for every password-proven account route: the password change spends it too.
+          const shared = await changePassword(
+            ada.session.token,
+            'wrong-password',
+            'brand-new-password',
+          ).expect(403);
+          expect(shared.body.details).toEqual({ remainingAttempts: 3 });
+          for (const remaining of [2, 1]) {
+            const refused = await unlink(ada.session.token, 'github', {
+              currentPassword: 'wrong-password',
+            }).expect(403);
+            expect(refused.body.details).toEqual({ remainingAttempts: remaining });
+          }
+          const locked = await startLink(ada.session.token, 'github', {
+            currentPassword: 'wrong-password',
+          }).expect(429);
+          expect(locked.body).toMatchObject({
+            code: 'TOO_MANY_ATTEMPTS',
+            details: { retryAfter: 60 },
+          });
+          expect(locked.headers['retry-after']).toBe('60');
+          await startLink(ada.session.token, 'github', { currentPassword: password }).expect(429);
+          // Nothing was started.
+          expect(await pendingStates()).toBe(0);
+          expect(await identities()).toEqual([]);
+        });
+
+        it('validates the request, needs the visitor address and a valid session', async () => {
+          const ada = await signUpAndVerify();
+          const base = '/v1/me/sign-in-methods/github';
+          for (const [path, body] of [
+            [`${base}/link`, { currentPassword: password, accountId: 'usr_x' }],
+            [`${base}/link`, { currentPassword: '' }],
+            [`${base}/link/complete`, { state: 'a-state-of-enough-length' }],
+            [`${base}/link/complete`, { state: 'short', code: 'code' }],
+            [`${base}/link/complete`, { code: 'code' }],
+            [`${base}/unlink`, { currentPassword: password, provider: 'google' }],
+            ['/v1/me/sign-in-methods/Not_A_Slug/link', { currentPassword: password }],
+            ['/v1/me/sign-in-methods/Not_A_Slug/unlink', { currentPassword: password }],
+          ] as const) {
+            const refused = await http().post(path).set(person(ada.session.token)).send(body);
+            expect([path, refused.status, refused.body.code]).toEqual([
+              path,
+              400,
+              'INVALID_REQUEST',
+            ]);
+          }
+          for (const [path, body] of [
+            [`${base}/link`, { currentPassword: password }],
+            [`${base}/link/complete`, { state: 'a-state-of-enough-length', code: 'code' }],
+            [`${base}/unlink`, { currentPassword: password }],
+          ] as const) {
+            const noAddress = await http()
+              .post(path)
+              .set(asPerson(ada.session.token))
+              .send(body)
+              .expect(400);
+            expect(noAddress.body.code).toBe('CLIENT_IP_REQUIRED');
+            const noSession = await http().post(path).set(visitor()).send(body).expect(401);
+            expect(noSession.body.code).toBe('SESSION_REQUIRED');
+            const unknown = await http().post(path).set(person('unknown')).send(body).expect(401);
+            expect(unknown.body.code).toBe('SESSION_INVALID');
+          }
+          expect(await pendingStates()).toBe(0);
+        });
+
+        it('refuses a provider that is not enabled, and one already linked', async () => {
+          const ada = await signUpAndVerify();
+          const body = { currentPassword: password };
+          const missing = await startLink(ada.session.token, 'gitlab', body).expect(422);
+          expect(missing.body.code).toBe('OAUTH_PROVIDER_NOT_CONFIGURED');
+          await configureOAuthProvider('google', { enabled: false }).expect(200);
+          await startLink(ada.session.token, 'google', body).expect(422);
+
+          // Two links started before either is completed: the second completion is refused too.
+          const first = await startLink(ada.session.token, 'github', body).expect(200);
+          const second = await startLink(ada.session.token, 'github', body).expect(200);
+          await completeLink(ada.session.token, 'github', {
+            state: first.body.state,
+            code: 'code',
+          }).expect(200);
+          const again = await startLink(ada.session.token, 'github', body).expect(409);
+          expect(again.body.code).toBe('SIGN_IN_METHOD_ALREADY_LINKED');
+          githubProfile = { id: 7777, email: 'other@github.test', verified: true };
+          const late = await completeLink(ada.session.token, 'github', {
+            state: second.body.state,
+            code: 'code',
+          }).expect(409);
+          expect(late.body.code).toBe('SIGN_IN_METHOD_ALREADY_LINKED');
+          expect(await identities()).toEqual([
+            { user_id: ada.account.id, provider_id: 'github', account_id: '4242' },
+          ]);
+
+          // A provider disabled between the start and the completion links nothing.
+          const bob = await signUpAndVerify('bob@example.com');
+          await configureOAuthProvider('google').expect(200);
+          const started = await startLink(bob.session.token, 'google', body).expect(200);
+          await configureOAuthProvider('google', { enabled: false }).expect(200);
+          const disabled = await completeLink(bob.session.token, 'google', {
+            state: started.body.state,
+            code: 'code',
+          }).expect(422);
+          expect(disabled.body.code).toBe('OAUTH_PROVIDER_NOT_CONFIGURED');
+          expect(await identities()).toHaveLength(1);
+        });
+
+        it('completes a link only in the session and for the account that started it, once', async () => {
+          const ada = await signUpAndVerify();
+          const mallory = await signUpAndVerify('mallory@example.com');
+          const elsewhere = await signIn('ada@example.com', password).expect(200);
+          const started = await startLink(ada.session.token, 'github', {
+            currentPassword: password,
+          }).expect(200);
+          const body = { state: started.body.state, code: 'gh-code' };
+
+          // Mallory makes her own session complete Ada's link, or Ada's other session does: the
+          // provider identity is linked to nobody, and the state is still its owner's.
+          for (const token of [mallory.session.token, elsewhere.body.session.token as string]) {
+            const refused = await completeLink(token, 'github', body).expect(400);
+            expect(refused.body.code).toBe('OAUTH_STATE_INVALID');
+          }
+          expect(await identities()).toEqual([]);
+          expect(await pendingStates()).toBe(1);
+          expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
+
+          await completeLink(ada.session.token, 'github', body).expect(200);
+          expect(await identities()).toEqual([
+            { user_id: ada.account.id, provider_id: 'github', account_id: '4242' },
+          ]);
+          // Used: replayed by its owner or by anybody, it links nothing more.
+          for (const token of [ada.session.token, mallory.session.token]) {
+            const replayed = await completeLink(token, 'github', body).expect(400);
+            expect(replayed.body.code).toBe('OAUTH_STATE_INVALID');
+          }
+          expect(await identities()).toHaveLength(1);
+          expect((await methodsOf(mallory.session.token).expect(200)).body.providers).toEqual([]);
+        });
+
+        it('never lets a victim’s session complete the link an attacker started (login CSRF)', async () => {
+          // Mallory starts a link and plants its callback in Ada's browser, with the code of her own
+          // provider identity (to enter Ada's account with it later) or after Ada went through the
+          // provider (to take Ada's identity). Either way Ada's session presents a state that
+          // Mallory's session started: it is not Ada's, so nothing is linked to anybody.
+          const ada = await signUpAndVerify();
+          const mallory = await signUpAndVerify('mallory@example.com');
+          const attack = await startLink(mallory.session.token, 'github', {
+            currentPassword: password,
+          }).expect(200);
+          const refused = await completeLink(ada.session.token, 'github', {
+            state: attack.body.state,
+            code: 'ada-code',
+          }).expect(400);
+          expect(refused.body.code).toBe('OAUTH_STATE_INVALID');
+          expect(await identities()).toEqual([]);
+          for (const token of [ada.session.token, mallory.session.token]) {
+            expect((await methodsOf(token).expect(200)).body.providers).toEqual([]);
+          }
+          // Ada's account is as it was, and the provider signs nobody into it.
+          expect(await me(ada.session.token)).toMatchObject({ email: 'ada@example.com' });
+          expect((await signInWith('github')).account.id).not.toBe(ada.account.id);
+        });
+
+        it('never signs in with the state of a link, nor links with the state of a sign-in', async () => {
+          const ada = await signUpAndVerify();
+          const linking = await startLink(ada.session.token, 'github', {
+            currentPassword: password,
+          }).expect(200);
+          const accounts = await rowsIn('auth_users');
+          const sessions = await rowsIn('auth_sessions');
+          const asSignIn = await oauthCallback('github', {
+            state: linking.body.state,
+            code: 'gh-code',
+          }).expect(400);
+          expect(asSignIn.body.code).toBe('OAUTH_STATE_INVALID');
+          // Nobody was signed in, no account was created and nothing was linked.
+          expect(await rowsIn('auth_users')).toBe(accounts);
+          expect(await rowsIn('auth_sessions')).toBe(sessions);
+          expect(await identities()).toEqual([]);
+
+          const signingIn = await oauthStart('github').expect(200);
+          const asLink = await completeLink(ada.session.token, 'github', {
+            state: signingIn.body.state,
+            code: 'gh-code',
+          }).expect(400);
+          expect(asLink.body.code).toBe('OAUTH_STATE_INVALID');
+          expect(await identities()).toEqual([]);
+          expect(await rowsIn('auth_users')).toBe(accounts);
+
+          // Each state still does what it was started for.
+          await completeLink(ada.session.token, 'github', {
+            state: linking.body.state,
+            code: 'gh-code',
+          }).expect(200);
+          const signedIn = await oauthCallback('github', {
+            state: signingIn.body.state,
+            code: 'gh-code',
+          }).expect(200);
+          expect(signedIn.body.account.id).toBe(ada.account.id);
+        });
+
+        it('refuses an expired state, an unknown one and a link cancelled at the provider', async () => {
+          const ada = await signUpAndVerify();
+          const body = { currentPassword: password };
+          const expired = await startLink(ada.session.token, 'github', body).expect(200);
+          await pool.query(
+            `update auth_verifications
+             set value = jsonb_set(value::jsonb, '{expiresAt}', '1000')::text,
+                 expires_at = now() - interval '1 minute'
+             where identifier like 'auth-state:%'`,
+          );
+          for (const state of [expired.body.state as string, 'a-state-nobody-started']) {
+            const refused = await completeLink(ada.session.token, 'github', {
+              state,
+              code: 'gh-code',
+            }).expect(400);
+            expect(refused.body.code).toBe('OAUTH_STATE_INVALID');
+          }
+
+          const cancelled = await startLink(ada.session.token, 'github', body).expect(200);
+          const denied = await completeLink(ada.session.token, 'github', {
+            state: cancelled.body.state,
+            error: 'access_denied',
+          }).expect(403);
+          expect(denied.body.code).toBe('OAUTH_DENIED');
+          // A cancelled link is over: its state is spent.
+          await completeLink(ada.session.token, 'github', {
+            state: cancelled.body.state,
+            code: 'gh-code',
+          }).expect(400);
+          expect(await identities()).toEqual([]);
+          expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
+        });
+
+        it('never moves a provider identity that signs another account in', async () => {
+          const other = await signInWith('github');
+          const ada = await signUpAndVerify();
+          const refused = await linkProvider(
+            ada.session.token,
+            'github',
+            {
+              currentPassword: password,
+            },
+            409,
+          );
+          expect(refused.body.code).toBe('PROVIDER_IDENTITY_IN_USE');
+          // Which account holds it is never said.
+          const answer = JSON.stringify(refused.body);
+          expect(answer).not.toContain(other.account.id);
+          expect(answer).not.toContain('github.test');
+          expect(await identities()).toEqual([
+            { user_id: other.account.id, provider_id: 'github', account_id: '4242' },
+          ]);
+          expect((await methodsOf(ada.session.token).expect(200)).body.providers).toEqual([]);
+          expect((await signInWith('github')).account.id).toBe(other.account.id);
+          expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
+        });
+
+        it('gives an identity two accounts link at once to one of them at most', async () => {
+          const ada = await signUpAndVerify();
+          const bob = await signUpAndVerify('bob@example.com');
+          const body = { currentPassword: password };
+          const [first, second] = [
+            await startLink(ada.session.token, 'github', body).expect(200),
+            await startLink(bob.session.token, 'github', body).expect(200),
+          ];
+          const answers = await Promise.all([
+            completeLink(ada.session.token, 'github', { state: first.body.state, code: 'c' }),
+            completeLink(bob.session.token, 'github', { state: second.body.state, code: 'c' }),
+          ]);
+          const statuses = answers.map((answer) => answer.status).toSorted();
+          expect(statuses.filter((status) => status === 200).length).toBeLessThanOrEqual(1);
+          expect(statuses.every((status) => status === 200 || status === 409)).toBe(true);
+          const holders = await identities();
+          expect(holders.length).toBeLessThanOrEqual(1);
+          expect(holders).toHaveLength(statuses.filter((status) => status === 200).length);
+        });
+
+        it('never links an address the provider did not verify', async () => {
+          githubProfile = { id: 4242, email: 'ada@github.test', verified: false };
+          const ada = await signUpAndVerify();
+          const refused = await linkProvider(
+            ada.session.token,
+            'github',
+            {
+              currentPassword: password,
+            },
+            422,
+          );
+          expect(refused.body.code).toBe('OAUTH_EMAIL_REQUIRED');
+          expect(await identities()).toEqual([]);
+          expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
+        });
+
+        it('unlinks a provider, ends the other sessions and tells the address', async () => {
+          const ada = await signUpAndVerify();
+          await linkProvider(ada.session.token, 'github', { currentPassword: password });
+          const viaProvider = await signInWith('github');
+          expect(viaProvider.account.id).toBe(ada.account.id);
+
+          const missing = await unlink(ada.session.token, 'github').expect(400);
+          expect(missing.body.code).toBe('CURRENT_PASSWORD_REQUIRED');
+          const wrong = await unlink(ada.session.token, 'github', {
+            currentPassword: 'wrong-password',
+          }).expect(403);
+          expect(wrong.body.code).toBe('INVALID_CURRENT_PASSWORD');
+          expect(await identities()).toHaveLength(1);
+
+          const unlinked = await unlink(ada.session.token, 'github', {
+            currentPassword: password,
+          }).expect(204);
+          expect(unlinked.body).toEqual({});
+          expect((await methodsOf(ada.session.token).expect(200)).body).toEqual({
+            password: true,
+            providers: [],
+          });
+          // The session opened through the provider ended; the one used stays.
+          await http().get('/v1/me').set(asPerson(viaProvider.session.token)).expect(401);
+          expect(await storedTokens(ada.account.id)).toEqual([sha256(ada.session.token)]);
+          expect(await deliveryJobs('sign_in_method_unlinked')).toMatchObject([
+            {
+              to: 'ada@example.com',
+              locale: 'fr',
+              variables: { firstName: 'Ada', providerName: 'github' },
+            },
+          ]);
+          // The provider no longer reaches the account; the password still does.
+          expect((await signInWith('github')).account.id).not.toBe(ada.account.id);
+          await signIn('ada@example.com', password).expect(200);
+
+          const gone = await unlink(ada.session.token, 'github', {
+            currentPassword: password,
+          }).expect(404);
+          expect(gone.body.code).toBe('SIGN_IN_METHOD_NOT_LINKED');
+          // It can be linked again… to the account that now holds the identity only.
+          const back = await linkProvider(
+            ada.session.token,
+            'github',
+            {
+              currentPassword: password,
+            },
+            409,
+          );
+          expect(back.body.code).toBe('PROVIDER_IDENTITY_IN_USE');
+        });
+
+        it('never unlinks the only way to sign in, even by two requests at once', async () => {
+          const grace = await signInWith('google');
+          const only = await unlink(grace.session.token, 'google').expect(409);
+          expect(only.body.code).toBe('LAST_SIGN_IN_METHOD');
+          const absent = await unlink(grace.session.token, 'github').expect(404);
+          expect(absent.body.code).toBe('SIGN_IN_METHOD_NOT_LINKED');
+          expect((await signInWith('google')).account.id).toBe(grace.account.id);
+          expect(await deliveryJobs('sign_in_method_unlinked')).toEqual([]);
+
+          // Two providers, no password, both removed at once: one stays.
+          const session = (await signInWith('google')).session.token;
+          await linkProvider(session, 'github');
+          const answers = await Promise.all([unlink(session, 'google'), unlink(session, 'github')]);
+          expect(answers.map((answer) => answer.status).toSorted()).toEqual([204, 409]);
+          expect(answers.find((answer) => answer.status === 409)?.body.code).toBe(
+            'LAST_SIGN_IN_METHOD',
+          );
+          expect(await identities()).toHaveLength(1);
+        });
+
+        it('unlinks a provider that is no longer enabled, and never another account’s', async () => {
+          const ada = await signUpAndVerify();
+          const bob = await signUpAndVerify('bob@example.com');
+          await linkProvider(ada.session.token, 'github', { currentPassword: password });
+          // Bob's session reaches Bob's account only: Ada's provider stays.
+          const others = await unlink(bob.session.token, 'github', {
+            currentPassword: password,
+          }).expect(404);
+          expect(others.body.code).toBe('SIGN_IN_METHOD_NOT_LINKED');
+          expect(await identities()).toHaveLength(1);
+          await http().get('/v1/me').set(asPerson(ada.session.token)).expect(200);
+
+          await http().delete('/v1/admin/identity/oauth-providers/github').set(admin).expect(204);
+          expect((await methodsOf(ada.session.token).expect(200)).body.providers).toMatchObject([
+            { provider: 'github' },
+          ]);
+          await unlink(ada.session.token, 'github', { currentPassword: password }).expect(204);
+          expect(await identities()).toEqual([]);
+          // The password is not a provider.
+          const credential = await unlink(ada.session.token, 'credential', {
+            currentPassword: password,
+          }).expect(404);
+          expect(credential.body.code).toBe('SIGN_IN_METHOD_NOT_LINKED');
+          await signIn('ada@example.com', password).expect(200);
+        });
+
+        it('lets an account created by a provider set a password by a reset, then unlink it', async () => {
+          await http()
+            .put('/v1/admin/identity/settings')
+            .set(admin)
+            .send({
+              signUpAccess: 'GRANTED',
+              passwordResetUrlTemplate: 'https://auth.example.com/reset-password?token={token}',
+            })
+            .expect(200);
+          const viaProvider = await signInWith('github');
+          const refused = await unlink(viaProvider.session.token, 'github').expect(409);
+          expect(refused.body.code).toBe('LAST_SIGN_IN_METHOD');
+
+          await requestReset('ada@github.test').expect(202);
+          const reset = await http()
+            .post('/v1/auth/password-reset/complete')
+            .set(visitor())
+            .send({ token: await latestResetToken(), newPassword: 'first-password-ever' })
+            .expect(200);
+          const token = reset.body.session.token as string;
+          expect((await methodsOf(token).expect(200)).body).toMatchObject({
+            password: true,
+            providers: [{ provider: 'github', email: 'ada@github.test' }],
+          });
+          // A first password is told as a password change, not as a provider.
+          expect(await deliveryJobs('password_changed')).toHaveLength(1);
+          expect(await deliveryJobs('sign_in_method_linked')).toEqual([]);
+
+          // It has a password now, so it proves it, and the provider is no longer its only way in.
+          const missing = await unlink(token, 'github').expect(400);
+          expect(missing.body.code).toBe('CURRENT_PASSWORD_REQUIRED');
+          await unlink(token, 'github', { currentPassword: 'first-password-ever' }).expect(204);
+          expect((await methodsOf(token).expect(200)).body).toEqual({
+            password: true,
+            providers: [],
+          });
+          await signIn('ada@github.test', 'first-password-ever').expect(200);
+          // And links another provider, with its password.
+          await linkProvider(token, 'google', { currentPassword: 'first-password-ever' });
+        });
+
+        it('counts the three routes per visitor address', async () => {
+          const ada = await signUpAndVerify();
+          const body = { currentPassword: password };
+          await startLink(ada.session.token, 'github', body).expect(200);
+          await spend('identity.current-password.ip', 50);
+          for (const limited of [
+            await startLink(ada.session.token, 'github', body).expect(429),
+            await unlink(ada.session.token, 'github', body).expect(429),
+          ]) {
+            expect(limited.body.code).toBe('RATE_LIMITED');
+          }
+          await completeLink(ada.session.token, 'github', {
+            state: 'a-state-nobody-started',
+            code: 'code',
+          }).expect(400);
+          await spend('identity.oauth-callback.ip', 30);
+          const limited = await completeLink(ada.session.token, 'github', {
+            state: 'a-state-nobody-started',
+            code: 'code',
+          }).expect(429);
+          expect(limited.body.code).toBe('RATE_LIMITED');
+        });
       });
     });
 
@@ -8227,6 +8859,7 @@ describe('Pilo API', () => {
       const usageOnly = await keyWith(['usage.write']);
       for (const path of [
         '/v1/me',
+        '/v1/me/sign-in-methods',
         `/v1/organizations/${organizationId}`,
         `/v1/organizations/${organizationId}/projects`,
         `/v1/organizations/${organizationId}/credits`,
@@ -8243,8 +8876,9 @@ describe('Pilo API', () => {
           'INSUFFICIENT_SCOPE',
         ]);
       }
-      // The person's own account (#404) needs `users.act` like the rest of their routes: neither
-      // the sign-in flows' scope nor a reading scope changes a password, an address or deletes.
+      // The person's own account (#404, #424) needs `users.act` like the rest of their routes:
+      // neither the sign-in flows' scope nor a reading scope changes a password, an address or a
+      // sign-in method, or deletes.
       const visitorFlows = await keyWith(['auth.flows', 'organizations.read']);
       const own = { ...session, 'x-client-ip': '203.0.113.52' };
       const call = (method: 'put' | 'post' | 'delete', path: string) =>
@@ -8260,6 +8894,13 @@ describe('Pilo API', () => {
         ['post', '/v1/me/email-change/verify', { code: '000000' }],
         ['delete', '/v1/me/email-change', undefined],
         ['post', '/v1/me/deletion', { currentPassword: 'correct-horse-battery' }],
+        ['post', '/v1/me/sign-in-methods/github/link', { currentPassword: 'x' }],
+        [
+          'post',
+          '/v1/me/sign-in-methods/github/link/complete',
+          { state: 'a-state-of-enough-length', code: 'code' },
+        ],
+        ['post', '/v1/me/sign-in-methods/github/unlink', { currentPassword: 'x' }],
       ] as const) {
         for (const key of [usageOnly, visitorFlows]) {
           // oxlint-disable-next-line no-await-in-loop
@@ -8768,6 +9409,12 @@ describe('Pilo API', () => {
         () => http().post('/v1/auth/sign-up/code').send({ email: 'ada@example.com' }),
         () => http().post('/v1/auth/oauth/github/start').send({ locale: 'fr' }),
         () => http().post('/v1/me/email-change/code'),
+        () => http().post('/v1/me/sign-in-methods/github/link').send({}),
+        () =>
+          http()
+            .post('/v1/me/sign-in-methods/github/link/complete')
+            .send({ state: 'a-state-of-enough-length', code: 'code' }),
+        () => http().post('/v1/me/sign-in-methods/github/unlink').send({}),
       ];
       for (const call of calls) {
         const missing = await call().set(asPerson(session.token)).expect(400);

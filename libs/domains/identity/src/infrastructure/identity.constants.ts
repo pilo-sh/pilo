@@ -1,3 +1,6 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { OAuthFlow } from './identity.types.js';
+
 export const IDENTITY_CONSTRAINTS = {
   uniqueEmail: 'auth_users_email_unique',
   uniqueSessionToken: 'auth_sessions_token_unique',
@@ -36,6 +39,10 @@ export const SESSION_MODEL = 'session';
 export const SESSION_TOKEN_FIELD = 'token';
 export const SESSION_ACCOUNT_FIELD = 'userId';
 export const SESSION_ID_FIELD = 'id';
+// Better Auth's model and fields of a credential: a password, or a provider identity.
+export const ACCOUNT_MODEL = 'account';
+export const ACCOUNT_PROVIDER_FIELD = 'providerId';
+export const ACCOUNT_IDENTITY_FIELD = 'accountId';
 // Adapter calls whose argument may name session tokens (where, data, update).
 export const SESSION_TOKEN_ADAPTER_METHODS = new Set([
   'create',
@@ -82,6 +89,24 @@ export const OAUTH_CALLBACK_ERRORS = {
   ],
 } as const;
 export const UNKNOWN_OAUTH_FAILURE = 'unknown';
+
+// What a provider callback is completed for: set by the authenticator around Better Auth's
+// callback, read by the hooks Better Auth calls during it (better-auth.ts).
+export const OAUTH_FLOW = new AsyncLocalStorage<OAuthFlow>();
+
+// Linking a provider to a signed-in account (#424). Better Auth keeps an OAuth state under this
+// identifier (its `getAuthStateVerificationIdentifier`); a link's state carries the account in
+// `link.userId` (Better Auth's) and the session that started it in this field (Pilo's).
+export const OAUTH_STATE_IDENTIFIER_PREFIX = 'auth-state:';
+export const LINK_SESSION_STATE_FIELD = 'linkSessionId';
+// Callback error codes of a link: Better Auth's for an identity another account holds, and the
+// refusals of Pilo's own gate (better-auth.ts → validateUserInfo).
+export const OAUTH_LINK_ERRORS = {
+  identityInUse: 'account_already_linked_to_different_user',
+  alreadyLinked: 'sign_in_method_already_linked',
+  emailNotVerified: 'email_not_verified',
+  stateMismatch: 'state_mismatch',
+} as const;
 
 // Better Auth's provider id for password credentials.
 export const CREDENTIAL_PROVIDER_ID = 'credential';

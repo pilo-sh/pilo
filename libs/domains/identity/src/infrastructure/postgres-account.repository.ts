@@ -1,9 +1,18 @@
-import { and, desc, eq, inArray, isNotNull, isNull, like, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, like, lt, ne } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
-import type { AccountListCriteria, AccountRepository } from '../application/identity.types.js';
+import type {
+  AccountListCriteria,
+  AccountRepository,
+  UnlinkProviderResult,
+} from '../application/identity.types.js';
 import { Account } from '../domain/account.js';
 import { ACCESS_LEVELS, PASSWORD_SIGN_IN_METHOD } from '../domain/identity.constants.js';
-import type { AccessLevel, SignInMethod } from '../domain/identity.types.js';
+import type {
+  AccessLevel,
+  OAuthProviderId,
+  SignInMethod,
+  SignInMethods,
+} from '../domain/identity.types.js';
 import { CREDENTIAL_PROVIDER_ID } from './identity.constants.js';
 import { authAccounts, authUsers } from './identity.schema.js';
 import type { AuthUserRow } from './identity.types.js';
@@ -78,6 +87,66 @@ export class PostgresAccountRepository implements AccountRepository {
       }
     }
     return methods;
+  }
+
+  async describeSignInMethods(accountId: string): Promise<SignInMethods> {
+    const rows = await this.db
+      .select({
+        providerId: authAccounts.providerId,
+        providerEmail: authAccounts.providerEmail,
+        createdAt: authAccounts.createdAt,
+      })
+      .from(authAccounts)
+      .where(eq(authAccounts.userId, accountId))
+      .orderBy(authAccounts.createdAt, authAccounts.id);
+    return {
+      password: rows.some((row) => row.providerId === CREDENTIAL_PROVIDER_ID),
+      providers: rows
+        .filter((row) => row.providerId !== CREDENTIAL_PROVIDER_ID)
+        .map((row) => ({
+          provider: row.providerId,
+          email: row.providerEmail,
+          linkedAt: row.createdAt,
+        })),
+    };
+  }
+
+  // The account's row is locked while its sign-in methods are counted and removed: two removals
+  // at once run one after the other, and the second one sees what the first one left.
+  async unlinkProvider(
+    accountId: string,
+    provider: OAuthProviderId,
+  ): Promise<UnlinkProviderResult> {
+    // The password is not a provider: it is never removed here.
+    if (provider === CREDENTIAL_PROVIDER_ID) {
+      return 'not-linked';
+    }
+    return this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: authUsers.id })
+        .from(authUsers)
+        .where(eq(authUsers.id, accountId))
+        .for('update');
+      const ofAccount = eq(authAccounts.userId, accountId);
+      const [linked] = await tx
+        .select({ id: authAccounts.id })
+        .from(authAccounts)
+        .where(and(ofAccount, eq(authAccounts.providerId, provider)))
+        .limit(1);
+      if (!linked) {
+        return 'not-linked';
+      }
+      const [other] = await tx
+        .select({ id: authAccounts.id })
+        .from(authAccounts)
+        .where(and(ofAccount, ne(authAccounts.providerId, provider)))
+        .limit(1);
+      if (!other) {
+        return 'last-method';
+      }
+      await tx.delete(authAccounts).where(and(ofAccount, eq(authAccounts.providerId, provider)));
+      return 'unlinked';
+    });
   }
 
   async list(criteria: AccountListCriteria): Promise<Account[]> {

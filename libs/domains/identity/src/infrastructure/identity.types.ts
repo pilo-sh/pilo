@@ -1,3 +1,4 @@
+import type { ProviderLinkOwner } from '../application/identity.types.js';
 import type { AccessLevel } from '../domain/identity.types.js';
 import type { authUsers, oauthProviders } from './identity.schema.js';
 import type { createBetterAuth } from './better-auth.js';
@@ -24,6 +25,25 @@ export interface BetterAuthDependencies {
   passwordChanged: (accountId: string) => Promise<void>;
   // Called once a sign-in with a provider linked it to an existing account (#219).
   signInMethodLinked: (accountId: string, providerId: string) => Promise<void>;
+}
+
+// What Better Auth hands its `validateUserInfo` gate: the identity it is about to admit, and how.
+export interface ProviderUserInfo {
+  user: Record<string, unknown>;
+  source: { method: string; action: string; oauth?: { providerId: string } | undefined };
+}
+
+// What a provider callback is completed for (OAUTH_FLOW).
+export interface OAuthFlow {
+  // The session and the account linking a provider (#424); null for a sign-in.
+  link: ProviderLinkOwner | null;
+  // The address the provider gave, once Better Auth read it.
+  providerEmail?: string | null;
+}
+
+// What a stored OAuth state was started for: a link by its owner, or a sign-in (null).
+export interface OAuthStateIntent {
+  link: ProviderLinkOwner | null;
 }
 
 // Better Auth configuration of one built-in OAuth provider (secrets decrypted, in memory only).

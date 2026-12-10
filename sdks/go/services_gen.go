@@ -349,6 +349,62 @@ func (s *AccountService) Delete(ctx context.Context, params AccountDeleteParams,
 	return s.client.do(ctx, http.MethodPost, "/v1/me/deletion", nil, nil, params, nil, opts, needsClientIP)
 }
 
+// ListSignInMethods: how the own account signs in: a password or not, and its linked providers.
+//
+// Not paged: an account has a handful of sign-in methods at most. `providers` lists the provider identities linked to the account, oldest first, each with the address the provider gave for it (it may differ from the account’s `email`, and is null for an identity linked before it was kept, until that identity signs in again). A provider the instance no longer enables stays listed and can be unlinked.
+//
+// GET /v1/me/sign-in-methods. Scope: users.act. Requires WithSessionToken.
+//
+// Errors: 401 SESSION_INVALID, SESSION_REQUIRED, UNAUTHENTICATED; 403 INSUFFICIENT_SCOPE.
+func (s *AccountService) ListSignInMethods(ctx context.Context, opts ...RequestOption) (*SignInMethods, error) {
+	var out SignInMethods
+	if err := s.client.do(ctx, http.MethodGet, "/v1/me/sign-in-methods", nil, nil, nil, &out, opts, !needsClientIP); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// StartProviderLink: start linking a provider to the own account: the provider URL to redirect to.
+//
+// Answers like the start of an OAuth sign-in: redirect the browser to `url`, bind `state` to the browser and check it on your callback page, then complete the link with the same session. The state is valid 10 minutes and belongs to the session and the account that started it: no other session completes it, and it never signs anybody in. An account with a password gives it (`currentPassword`): `CURRENT_PASSWORD_REQUIRED` (400) without it, `INVALID_CURRENT_PASSWORD` (403) with `details.remainingAttempts`, and 5 wrong passwords lock the account’s password checks for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`), the same count as the other account routes. An account that signs in with providers only has no password to give. `OAUTH_PROVIDER_NOT_CONFIGURED` (422): the provider is not enabled. `SIGN_IN_METHOD_ALREADY_LINKED` (409): the account already signs in with this provider. Counted per visitor address (`429` with `retryAfter`).
+//
+// POST /v1/me/sign-in-methods/{provider}/link. Scope: users.act. Requires WithSessionToken and WithClientIP.
+//
+// Errors: 400 CLIENT_IP_REQUIRED, CURRENT_PASSWORD_REQUIRED, INVALID_REQUEST; 401 SESSION_INVALID, SESSION_REQUIRED, UNAUTHENTICATED; 403 INSUFFICIENT_SCOPE, INVALID_CURRENT_PASSWORD; 409 SIGN_IN_METHOD_ALREADY_LINKED; 422 OAUTH_PROVIDER_NOT_CONFIGURED; 429 RATE_LIMITED, TOO_MANY_ATTEMPTS.
+func (s *AccountService) StartProviderLink(ctx context.Context, provider string, params AccountStartProviderLinkParams, opts ...RequestOption) (*AccountStartProviderLinkResponse, error) {
+	var out AccountStartProviderLinkResponse
+	if err := s.client.do(ctx, http.MethodPost, "/v1/me/sign-in-methods/{provider}/link", []string{provider}, nil, params, &out, opts, needsClientIP); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CompleteProviderLink: finish linking a provider with what it put on your callback page.
+//
+// Answers the account’s sign-in methods, the provider among them, and tells the account’s address by email. The account keeps its `email`, no account is merged and no session is opened: the session used stays the person’s. `OAUTH_STATE_INVALID` (400): the state is unknown, already used or expired, was started by another session or another account, or is a sign-in’s; a state refused for its owner stays valid for that owner. `OAUTH_DENIED` (403): cancelled at the provider. `PROVIDER_IDENTITY_IN_USE` (409): the identity the provider answered with already signs another account in (which one is never said). `SIGN_IN_METHOD_ALREADY_LINKED` (409): the account signs in with this provider already. `OAUTH_EMAIL_REQUIRED` (422): the provider gave no address it verified. `OAUTH_FAILED` (502) carries `details.reason`. Counted per visitor address (`429` with `retryAfter`).
+//
+// POST /v1/me/sign-in-methods/{provider}/link/complete. Scope: users.act. Requires WithSessionToken and WithClientIP.
+//
+// Errors: 400 CLIENT_IP_REQUIRED, INVALID_REQUEST, OAUTH_STATE_INVALID; 401 SESSION_INVALID, SESSION_REQUIRED, UNAUTHENTICATED; 403 INSUFFICIENT_SCOPE, OAUTH_DENIED; 409 PROVIDER_IDENTITY_IN_USE, SIGN_IN_METHOD_ALREADY_LINKED; 422 OAUTH_EMAIL_REQUIRED, OAUTH_PROVIDER_NOT_CONFIGURED; 429 RATE_LIMITED; 502 OAUTH_FAILED.
+func (s *AccountService) CompleteProviderLink(ctx context.Context, provider string, params AccountCompleteProviderLinkParams, opts ...RequestOption) (*SignInMethods, error) {
+	var out SignInMethods
+	if err := s.client.do(ctx, http.MethodPost, "/v1/me/sign-in-methods/{provider}/link/complete", []string{provider}, nil, params, &out, opts, needsClientIP); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UnlinkProvider: unlink a provider from the own account.
+//
+// The account no longer signs in with this provider (every identity of it is removed). The person’s other sessions end, the session used stays valid, and the account’s address is told by email. An account with a password gives it, as to link a provider (`CURRENT_PASSWORD_REQUIRED`, `INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS`). `SIGN_IN_METHOD_NOT_LINKED` (404): the account does not sign in with this provider. `LAST_SIGN_IN_METHOD` (409): it is the account’s only way to sign in (no password, no other provider); a password is set with a password reset. The provider need not be enabled any more. Counted per visitor address (`429` with `retryAfter`).
+//
+// POST /v1/me/sign-in-methods/{provider}/unlink. Scope: users.act. Requires WithSessionToken and WithClientIP.
+//
+// Errors: 400 CLIENT_IP_REQUIRED, CURRENT_PASSWORD_REQUIRED, INVALID_REQUEST; 401 SESSION_INVALID, SESSION_REQUIRED, UNAUTHENTICATED; 403 INSUFFICIENT_SCOPE, INVALID_CURRENT_PASSWORD; 404 SIGN_IN_METHOD_NOT_LINKED; 409 LAST_SIGN_IN_METHOD; 429 RATE_LIMITED, TOO_MANY_ATTEMPTS.
+func (s *AccountService) UnlinkProvider(ctx context.Context, provider string, params AccountUnlinkProviderParams, opts ...RequestOption) error {
+	return s.client.do(ctx, http.MethodPost, "/v1/me/sign-in-methods/{provider}/unlink", []string{provider}, nil, params, nil, opts, needsClientIP)
+}
+
 // EarlyAccessService holds the early access operations of the runtime API.
 type EarlyAccessService struct {
 	client *Client

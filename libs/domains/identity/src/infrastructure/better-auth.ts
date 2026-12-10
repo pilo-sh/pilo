@@ -18,7 +18,10 @@ import {
 } from '../domain/identity.constants.js';
 import {
   BETTER_AUTH_INTERNAL_BASE_URL,
+  CREDENTIAL_PROVIDER_ID,
   EMAIL_CHANGE_CODE_TYPE,
+  OAUTH_FLOW,
+  OAUTH_LINK_ERRORS,
   PASSWORD_RESET_IDENTIFIER_PREFIX,
   SESSION_EXPIRES_IN_SECONDS,
   SESSION_UPDATE_AGE_SECONDS,
@@ -26,7 +29,12 @@ import {
 import { betterAuthLogger } from './better-auth-logger.js';
 import { withHashedSessionTokens } from './hashed-session-tokens.js';
 import { authAccounts, authSessions, authUsers, authVerifications } from './identity.schema.js';
-import type { BetterAuthDependencies, OAuthProvidersConfiguration } from './identity.types.js';
+import type {
+  BetterAuthDependencies,
+  OAuthProvidersConfiguration,
+  ProviderUserInfo,
+} from './identity.types.js';
+import { linkOwnerOf, sameLinkOwner } from './oauth-state.js';
 
 // Locale of an account created through OAuth: the one given when the sign-in started.
 async function oauthLocale(): Promise<string> {
@@ -61,6 +69,62 @@ async function hasOtherSignInMethod(
       and(eq(authAccounts.userId, account.userId), ne(authAccounts.providerId, account.providerId)),
     );
   return (row?.count ?? 0) > 0;
+}
+
+// Whether the account already signs in with this provider.
+async function providerLinked(db: Database, userId: string, providerId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: authAccounts.id })
+    .from(authAccounts)
+    .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, providerId)))
+    .limit(1);
+  return row !== undefined;
+}
+
+// Called by Better Auth with what a provider answered, before it creates an account, links an
+// identity or signs in. It keeps the provider's address for the identity (#424), and it is where a
+// state is held to what it was started for: a link is completed by the session and the account
+// that started it and never as a sign-in, a sign-in's state never links. A link also needs an
+// address the provider verified, and a provider the account does not sign in with yet.
+async function gateProviderIdentity(
+  db: Database,
+  { user, source }: ProviderUserInfo,
+): Promise<{ error: string } | undefined> {
+  if (source.method !== 'oauth') {
+    return undefined;
+  }
+  const flow = OAUTH_FLOW.getStore();
+  const expected = flow?.link ?? null;
+  if (!sameLinkOwner(linkOwnerOf(await getOAuthState()), expected)) {
+    return { error: OAUTH_LINK_ERRORS.stateMismatch };
+  }
+  if (flow) {
+    flow.providerEmail = typeof user.email === 'string' ? user.email.trim().toLowerCase() : null;
+  }
+  if (!expected) {
+    return undefined;
+  }
+  if (source.action !== 'link-account' || String(user.id) !== expected.accountId) {
+    return { error: OAUTH_LINK_ERRORS.stateMismatch };
+  }
+  if (user.emailVerified !== true) {
+    return { error: OAUTH_LINK_ERRORS.emailNotVerified };
+  }
+  if (await providerLinked(db, expected.accountId, source.oauth?.providerId ?? '')) {
+    return { error: OAUTH_LINK_ERRORS.alreadyLinked };
+  }
+  return undefined;
+}
+
+// The address the provider gave for an identity, kept when it is created and when it signs in.
+async function recordProviderEmail(db: Database, account: { id?: string }): Promise<void> {
+  const email = OAUTH_FLOW.getStore()?.providerEmail;
+  if (email && account.id) {
+    await db
+      .update(authAccounts)
+      .set({ providerEmail: email })
+      .where(eq(authAccounts.id, account.id));
+  }
 }
 
 // The last sign-in of an account: every session is created by a sign-in (#216).
@@ -120,6 +184,7 @@ export function createBetterAuth(
         // Written by Pilo (pending email change, #404); cleared below when the address changes.
         pendingEmail: { type: 'string', required: false, input: false },
       },
+      validateUserInfo: (data: ProviderUserInfo) => gateProviderIdentity(db, data),
     },
     databaseHooks: {
       user: {
@@ -149,11 +214,19 @@ export function createBetterAuth(
         create: {
           // A provider added to an account that already had a way to sign in: a link (#219).
           // An account created through the provider has no other.
-          after: async (account: { userId: string; providerId: string }) => {
-            if (await hasOtherSignInMethod(db, account)) {
+          // A first password set by a reset is not a provider: `passwordChanged` tells of it.
+          after: async (account: { id?: string; userId: string; providerId: string }) => {
+            await recordProviderEmail(db, account);
+            if (
+              account.providerId !== CREDENTIAL_PROVIDER_ID &&
+              (await hasOtherSignInMethod(db, account))
+            ) {
               await dependencies.signInMethodLinked(account.userId, account.providerId);
             }
           },
+        },
+        update: {
+          after: (account: { id?: string }) => recordProviderEmail(db, account),
         },
       },
     },
@@ -166,10 +239,13 @@ export function createBetterAuth(
       // the provider says so (no provider is trusted without it) and the account confirmed its
       // own address, so nobody pre-registers an address to take over its future sign-ins. The
       // account's owner is told at once (#219).
+      // `allowDifferentEmails` is only read when a signed-in person links a provider themselves
+      // (#424): the identity they prove at the provider may have another address than their
+      // account, which keeps its own. A sign-in still links by the address alone, as above.
       accountLinking: {
         enabled: true,
         trustedProviders: [],
-        allowDifferentEmails: false,
+        allowDifferentEmails: true,
         requireLocalEmailVerified: true,
       },
       // Provider tokens are not used by Pilo; they are stored encrypted anyway.

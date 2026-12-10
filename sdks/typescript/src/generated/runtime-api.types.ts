@@ -375,6 +375,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/sign-in-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the own account signs in: a password or not, and its linked providers
+         * @description Not paged: an account has a handful of sign-in methods at most. `providers` lists the provider identities linked to the account, oldest first, each with the address the provider gave for it (it may differ from the account’s `email`, and is null for an identity linked before it was kept, until that identity signs in again). A provider the instance no longer enables stays listed and can be unlinked.
+         */
+        get: operations["account.listSignInMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sign-in-methods/{provider}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start linking a provider to the own account: the provider URL to redirect to
+         * @description Answers like the start of an OAuth sign-in: redirect the browser to `url`, bind `state` to the browser and check it on your callback page, then complete the link with the same session. The state is valid 10 minutes and belongs to the session and the account that started it: no other session completes it, and it never signs anybody in. An account with a password gives it (`currentPassword`): `CURRENT_PASSWORD_REQUIRED` (400) without it, `INVALID_CURRENT_PASSWORD` (403) with `details.remainingAttempts`, and 5 wrong passwords lock the account’s password checks for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`), the same count as the other account routes. An account that signs in with providers only has no password to give. `OAUTH_PROVIDER_NOT_CONFIGURED` (422): the provider is not enabled. `SIGN_IN_METHOD_ALREADY_LINKED` (409): the account already signs in with this provider. Counted per visitor address (`429` with `retryAfter`).
+         */
+        post: operations["account.startProviderLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sign-in-methods/{provider}/link/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish linking a provider with what it put on your callback page
+         * @description Answers the account’s sign-in methods, the provider among them, and tells the account’s address by email. The account keeps its `email`, no account is merged and no session is opened: the session used stays the person’s. `OAUTH_STATE_INVALID` (400): the state is unknown, already used or expired, was started by another session or another account, or is a sign-in’s; a state refused for its owner stays valid for that owner. `OAUTH_DENIED` (403): cancelled at the provider. `PROVIDER_IDENTITY_IN_USE` (409): the identity the provider answered with already signs another account in (which one is never said). `SIGN_IN_METHOD_ALREADY_LINKED` (409): the account signs in with this provider already. `OAUTH_EMAIL_REQUIRED` (422): the provider gave no address it verified. `OAUTH_FAILED` (502) carries `details.reason`. Counted per visitor address (`429` with `retryAfter`).
+         */
+        post: operations["account.completeProviderLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sign-in-methods/{provider}/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlink a provider from the own account
+         * @description The account no longer signs in with this provider (every identity of it is removed). The person’s other sessions end, the session used stays valid, and the account’s address is told by email. An account with a password gives it, as to link a provider (`CURRENT_PASSWORD_REQUIRED`, `INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS`). `SIGN_IN_METHOD_NOT_LINKED` (404): the account does not sign in with this provider. `LAST_SIGN_IN_METHOD` (409): it is the account’s only way to sign in (no password, no other provider); a password is set with a password reset. The provider need not be enabled any more. Counted per visitor address (`429` with `retryAfter`).
+         */
+        post: operations["account.unlinkProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/early-access-requests": {
         parameters: {
             query?: never;
@@ -1759,6 +1839,20 @@ export interface components {
             accountId: string;
             firstName: string | null;
         };
+        LinkedProvider: {
+            /**
+             * @description Built-in provider name or OIDC provider id.
+             * @example github
+             */
+            provider: string;
+            /**
+             * @description The address the provider gave for this identity, which may differ from the account’s; null when the identity was linked before Pilo kept it, until it signs in again.
+             * @example ada@example.com
+             */
+            email: string | null;
+            /** Format: date-time */
+            linkedAt: string;
+        };
         Member: {
             /** @example mem_01jbz3k6w0q8m2v4t6y8a0c2e4 */
             id: string;
@@ -2031,6 +2125,12 @@ export interface components {
             token: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        SignInMethods: {
+            /** @description Whether the account has a password. */
+            password: boolean;
+            /** @description The provider identities linked to the account, oldest first. */
+            providers: components["schemas"]["LinkedProvider"][];
         };
         Subscription: {
             /** @example sub_01jbz3k6w0q8m2v4t6y8a0c2e4 */
@@ -4094,6 +4194,467 @@ export interface operations {
                     "application/json": components["schemas"]["Error"] & {
                         /** @enum {string} */
                         code?: "ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS" | "ACCOUNT_OWNS_ORGANIZATIONS" | "PASSWORD_NOT_SET";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED" | "TOO_MANY_ATTEMPTS";
+                    };
+                };
+            };
+        };
+    };
+    "account.listSignInMethods": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethods"];
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE";
+                    };
+                };
+            };
+        };
+    };
+    "account.startProviderLink": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The password the person signs in with today: required when the account has one, ignored otherwise. */
+                    currentPassword?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Provider authorization URL: redirect the browser there. */
+                        url: string;
+                        /** @description Bind it to the browser (e.g. in a cookie), check it on the callback and send it back. */
+                        state: string;
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "CURRENT_PASSWORD_REQUIRED" | "INVALID_REQUEST";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE" | "INVALID_CURRENT_PASSWORD";
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SIGN_IN_METHOD_ALREADY_LINKED";
+                    };
+                };
+            };
+            /** @description Value not allowed by the instance configuration. */
+            422: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "OAUTH_PROVIDER_NOT_CONFIGURED";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED" | "TOO_MANY_ATTEMPTS";
+                    };
+                };
+            };
+        };
+    };
+    "account.completeProviderLink": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    state: string;
+                    code?: string;
+                    /** @description The `error` the provider put on the callback (e.g. `access_denied`). */
+                    error?: string;
+                    /** @description Apple only: the `user` JSON posted on the first sign-in (carries the name). */
+                    user?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethods"];
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "INVALID_REQUEST" | "OAUTH_STATE_INVALID";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE" | "OAUTH_DENIED";
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "PROVIDER_IDENTITY_IN_USE" | "SIGN_IN_METHOD_ALREADY_LINKED";
+                    };
+                };
+            };
+            /** @description Value not allowed by the instance configuration. */
+            422: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "OAUTH_EMAIL_REQUIRED" | "OAUTH_PROVIDER_NOT_CONFIGURED";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED";
+                    };
+                };
+            };
+            /** @description A provider of the instance failed (for example the SMTP server). */
+            502: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "OAUTH_FAILED";
+                    };
+                };
+            };
+        };
+    };
+    "account.unlinkProvider": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The password the person signs in with today: required when the account has one, ignored otherwise. */
+                    currentPassword?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Provider unlinked. */
+            204: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "CURRENT_PASSWORD_REQUIRED" | "INVALID_REQUEST";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE" | "INVALID_CURRENT_PASSWORD";
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SIGN_IN_METHOD_NOT_LINKED";
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "LAST_SIGN_IN_METHOD";
                     };
                 };
             };

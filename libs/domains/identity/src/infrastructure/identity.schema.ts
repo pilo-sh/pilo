@@ -108,6 +108,9 @@ export const authAccounts = pgTable(
     refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
     scope: text('scope'),
     password: text('password'),
+    // The address the provider gave for this identity (#424), written by the account hooks
+    // (better-auth.ts); null for a password, and for an identity linked before it was kept.
+    providerEmail: text('provider_email'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

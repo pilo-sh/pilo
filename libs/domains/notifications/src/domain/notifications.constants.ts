@@ -5,6 +5,7 @@ export const EMAIL_TYPES = [
   'password_reset',
   'password_changed',
   'sign_in_method_linked',
+  'sign_in_method_unlinked',
   'email_change_code',
   'email_changed',
   'organization_invitation',
@@ -24,6 +25,8 @@ export const EMAIL_TYPE_VARIABLES = {
   password_reset: ['firstName', 'resetUrl', 'expiresInMinutes'],
   password_changed: ['firstName'],
   sign_in_method_linked: ['firstName', 'providerName'],
+  // A provider was removed from the account's sign-in methods (#424).
+  sign_in_method_unlinked: ['firstName', 'providerName'],
   // Sent to the new address, which the code proves (#404).
   email_change_code: ['code', 'firstName', 'newEmail', 'expiresInMinutes'],
   // Sent to the address the account had before the change (#404).

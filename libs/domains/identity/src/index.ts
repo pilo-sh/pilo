@@ -18,6 +18,7 @@ export type {
   PasswordChangedNotice,
   PasswordResetLink,
   SignInMethodLinkedNotice,
+  SignInMethodUnlinkedNotice,
   SignUpInvitations,
   VerificationCode,
 } from './application/identity.types.js';

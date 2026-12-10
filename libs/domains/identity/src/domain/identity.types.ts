@@ -22,6 +22,21 @@ export interface AccountDeletionBlock {
 }
 // `password`, or the id of the OAuth provider the account signs in with.
 export type SignInMethod = string;
+
+// A provider identity an account signs in with (#424).
+export interface ProviderIdentity {
+  provider: OAuthProviderId;
+  // The address the provider gave for this identity; null when it was linked before Pilo kept it.
+  email: string | null;
+  linkedAt: Date;
+}
+
+// How an account signs in (#424): with a password or not, and its provider identities, oldest
+// first.
+export interface SignInMethods {
+  password: boolean;
+  providers: ProviderIdentity[];
+}
 export type OAuthProviderType = (typeof OAUTH_PROVIDER_TYPES)[number];
 // A built-in provider name (`github`), or the id the admin gave an OIDC provider (`okta`).
 export type OAuthProviderId = string;

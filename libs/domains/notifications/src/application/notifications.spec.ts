@@ -198,6 +198,8 @@ describe('ListEmailTemplates', () => {
         ['project_invitation', 'fr', false],
         ['sign_in_method_linked', 'en', false],
         ['sign_in_method_linked', 'fr', false],
+        ['sign_in_method_unlinked', 'en', false],
+        ['sign_in_method_unlinked', 'fr', false],
       ],
     );
   });

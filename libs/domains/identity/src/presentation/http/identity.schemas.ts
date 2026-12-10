@@ -136,6 +136,38 @@ export const verifyEmailChangeSchema = z.strictObject({
   code: z.string().regex(VERIFICATION_CODE_PATTERN).meta({ example: '482913' }),
 });
 
+// Linking or unlinking a provider (#424): the password is asked of the accounts that have one.
+const signInMethodChangeSchema = z.strictObject({
+  currentPassword: currentPasswordSchema.optional().meta({
+    description:
+      'The password the person signs in with today: required when the account has one, ignored otherwise.',
+  }),
+});
+export const startProviderLinkSchema = signInMethodChangeSchema;
+export const unlinkProviderSchema = signInMethodChangeSchema;
+
+const linkedProviderSchema = z
+  .object({
+    provider: z
+      .string()
+      .meta({ description: 'Built-in provider name or OIDC provider id.', example: 'github' }),
+    email: z.string().nullable().meta({
+      description:
+        'The address the provider gave for this identity, which may differ from the account’s; null when the identity was linked before Pilo kept it, until it signs in again.',
+      example: 'ada@example.com',
+    }),
+    linkedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'LinkedProvider' });
+export const signInMethodsResponseSchema = z
+  .object({
+    password: z.boolean().meta({ description: 'Whether the account has a password.' }),
+    providers: z
+      .array(linkedProviderSchema)
+      .meta({ description: 'The provider identities linked to the account, oldest first.' }),
+  })
+  .meta({ id: 'SignInMethods' });
+
 export const accountResponseSchema = z.object({
   id: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
   email: z.string(),
@@ -368,6 +400,9 @@ export const SIGN_IN_OPENAPI = toOpenApiSchema(signInSchema, 'input');
 export const UPDATE_PROFILE_OPENAPI = toOpenApiSchema(updateProfileSchema, 'input');
 export const CHANGE_PASSWORD_OPENAPI = toOpenApiSchema(changePasswordSchema, 'input');
 export const DELETE_MY_ACCOUNT_OPENAPI = toOpenApiSchema(deleteMyAccountSchema, 'input');
+export const START_PROVIDER_LINK_OPENAPI = toOpenApiSchema(startProviderLinkSchema, 'input');
+export const UNLINK_PROVIDER_OPENAPI = toOpenApiSchema(unlinkProviderSchema, 'input');
+export const SIGN_IN_METHODS_RESPONSE_OPENAPI = toOpenApiSchema(signInMethodsResponseSchema);
 export const START_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(startEmailChangeSchema, 'input');
 export const VERIFY_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(verifyEmailChangeSchema, 'input');
 export const REQUEST_PASSWORD_RESET_OPENAPI = toOpenApiSchema(requestPasswordResetSchema, 'input');
