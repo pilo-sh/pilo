@@ -1,5 +1,5 @@
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InstanceIdentityMismatchError } from './database.errors.js';
 import {
@@ -63,7 +63,7 @@ describe('instance identity', () => {
 
     const pool = new Pool({ connectionString: fresh.url, max: 1 });
     const { rows } = await pool.query('select instance_id from instance_identity');
-    await pool.end();
+    await closePool(pool);
     expect(rows).toEqual([{ instance_id: 'ins_123' }]);
   });
 
@@ -103,6 +103,6 @@ describe('instance identity', () => {
     await expect(
       pool.query(`insert into instance_identity (singleton, instance_id) values (false, 'x')`),
     ).rejects.toThrow(/instance_identity_singleton/);
-    await pool.end();
+    await closePool(pool);
   });
 });

@@ -10,7 +10,7 @@ import { loadApiConfig } from '@pilo/config';
 import { DEFAULT_APPLICATION_ID, runMigrations } from '@pilo/database';
 import { AesGcmSecretCipher } from '@pilo/encryption';
 import { installJobsSchema } from '@pilo/jobs';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
@@ -191,13 +191,6 @@ beforeAll(async () => {
   await runMigrations({ url: owner.toString(), poolMax: 1 });
   await installJobsSchema(owner.toString());
   database = new Pool({ connectionString: superuser.toString(), max: 1 });
-  // Dropping the database with (force) at the end may still find a connection of this pool
-  // closing: the server then terminates it (57P01), which is expected and nothing else is.
-  database.on('error', (error: Error & { code?: string }) => {
-    if (error.code !== '57P01') {
-      throw error;
-    }
-  });
   const env = {
     NODE_ENV: 'test',
     DATABASE_URL: owner.toString(),
@@ -217,8 +210,12 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // The applications' own pools and job queues listen for a connection lost while closing; the
+  // test's pool has no such listener, and is closed for good before its database is dropped.
   await Promise.all([app?.close(), withoutKey?.close()]);
-  await database?.end();
+  if (database) {
+    await closePool(database);
+  }
   await server.query(`drop database if exists ${NAME} with (force)`);
   await server.query(`drop role if exists ${OWNER_ROLE}`);
   await server.end();

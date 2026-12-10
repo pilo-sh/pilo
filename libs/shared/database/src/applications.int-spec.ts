@@ -1,5 +1,5 @@
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_APPLICATION_ID, DEFAULT_APPLICATION_SLUG } from './database.constants.js';
 import { runMigrations } from './migrations.js';
@@ -17,17 +17,10 @@ describe('applications', () => {
     url.pathname = `/${NAME}`;
     await runMigrations({ url: url.toString(), poolMax: 1 });
     pool = new Pool({ connectionString: url.toString(), max: 1 });
-    // Dropping the database with (force) at the end may still find a connection of this pool
-    // closing: the server then terminates it (57P01), which is expected and nothing else is.
-    pool.on('error', (error: Error & { code?: string }) => {
-      if (error.code !== '57P01') {
-        throw error;
-      }
-    });
   });
 
   afterAll(async () => {
-    await pool.end();
+    await closePool(pool);
     await admin.query(`drop database if exists ${NAME} with (force)`);
     await admin.end();
   });
