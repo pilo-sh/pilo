@@ -71,6 +71,16 @@ const ALL_RUNTIME_SCOPES = [
   ...new Set(Object.values(RUNTIME_AREAS).flatMap((area) => [area.read, area.write])),
 ];
 const admin = { authorization: `Bearer ${ADMIN_SECRET}` };
+// A selection of provider prices to import, and the outcome of each (#437).
+const select = (externalProductId: string, ...externalPriceIds: string[]) => ({
+  externalProductId,
+  prices: externalPriceIds.map((externalPriceId) => ({ externalPriceId })),
+});
+const manyPrices = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({ externalPriceId: `price_${index}` }));
+const fetchCalls = () => vi.mocked(globalThis.fetch).mock.calls.length;
+const outcomesOf = (body: { items: { externalPriceId: string; outcome: string }[] }) =>
+  body.items.map((item) => [item.externalPriceId, item.outcome]);
 
 function configFor(databaseUrl: string) {
   return loadApiConfig({
@@ -543,6 +553,16 @@ describe('Pilo API', () => {
         accessRequestUrlTemplate: 'https://app.example.com/p/{projectId}/requests/{requestId}',
       })
       .expect(200);
+  const listProviderCatalog = (query = '') =>
+    http().get(`/v1/admin/billing/provider-catalog${query}`).set(admin);
+  const importPrices = (...products: object[]) =>
+    http().post('/v1/admin/billing/provider-catalog/import').set(admin).send({ products });
+  const catalogProduct = async (key: string) =>
+    (await http().get(`/v1/admin/catalog/products/${key}`).set(admin).expect(200)).body as {
+      id: string;
+      active: boolean;
+      prices: { id: string; active: boolean; amount: number }[];
+    };
   const createProduct = (body: object) =>
     http().post('/v1/admin/catalog/products').set(admin).send(body).expect(201);
   const addPrice = async (productKey: string, body: object) =>
@@ -8014,6 +8034,35 @@ describe('Pilo API', () => {
     const stripeProducts = new Map<string, Record<string, unknown>>();
     const stripePrices = new Map<string, Record<string, unknown>>();
     const stripeWrites: string[] = [];
+    // A product and a price the account holds that Pilo did not make (#437).
+    const ownProduct = (id: string, fields: Record<string, unknown> = {}) =>
+      stripeProducts.set(id, {
+        id,
+        object: 'product',
+        active: true,
+        name: id,
+        description: null,
+        tax_code: null,
+        metadata: {},
+        ...fields,
+      });
+    const ownPrice = (id: string, product: string, fields: Record<string, unknown> = {}) =>
+      stripePrices.set(id, {
+        id,
+        object: 'price',
+        active: true,
+        product,
+        billing_scheme: 'per_unit',
+        currency: 'eur',
+        unit_amount: 2900,
+        type: 'recurring',
+        recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' },
+        tax_behavior: 'unspecified',
+        transform_quantity: null,
+        custom_unit_amount: null,
+        metadata: {},
+        ...fields,
+      });
     // The parameters of each Checkout Session Pilo asked for, in the order sent.
     const sessionForms: [string, string][][] = [];
     // Stripe Tax's settings of the account, and the rate it computes when asked to.
@@ -8021,6 +8070,8 @@ describe('Pilo API', () => {
     const TAX_RATE = 0.2;
     // The key may not write products (a restricted key).
     let productsForbidden = false;
+    // The key may not read them either.
+    let productsUnreadable = false;
     let worker: INestApplicationContext;
 
     beforeAll(async () => {
@@ -8108,6 +8159,34 @@ describe('Pilo API', () => {
           });
           return json(stripeProducts.get(id));
         }
+        // What the account already sells, newest first as Stripe lists it (#437).
+        if (path === '/v1/products') {
+          if (productsUnreadable) {
+            return stripeError(403, 'The provided key does not have the required permissions');
+          }
+          const query = new URL(url).searchParams;
+          const all = [...stripeProducts.values()];
+          const after = query.get('starting_after');
+          const from = after === null ? 0 : all.findIndex((held) => held.id === after) + 1;
+          if (after !== null && from === 0) {
+            return new Response(
+              JSON.stringify({
+                error: {
+                  type: 'invalid_request_error',
+                  param: 'starting_after',
+                  message: `No such product: ${after}`,
+                },
+              }),
+              { status: 400, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          const limit = Number(query.get('limit') ?? 10);
+          return json({
+            object: 'list',
+            data: all.slice(from, from + limit),
+            has_more: from + limit < all.length,
+          });
+        }
         const productId = /^\/v1\/products\/(\w+)$/.exec(path)?.[1];
         const product = productId ? stripeProducts.get(productId) : undefined;
         if (product) {
@@ -8155,6 +8234,16 @@ describe('Pilo API', () => {
           if (init?.method === 'POST') {
             publishedPrice.active = sent().get('active') === 'true';
             stripeWrites.push(`price ${String(publishedPrice.id)} updated`);
+          }
+          // The import reads a price with its product.
+          if (new URL(url).searchParams.getAll('expand[0]').includes('product')) {
+            if (productsUnreadable) {
+              return stripeError(403, 'The provided key does not have the required permissions');
+            }
+            return json({
+              ...publishedPrice,
+              product: stripeProducts.get(String(publishedPrice.product)),
+            });
           }
           return json(publishedPrice);
         }
@@ -8413,6 +8502,7 @@ describe('Pilo API', () => {
       sessionForms.length = 0;
       taxSettings = { object: 'tax.settings', status: 'active' };
       productsForbidden = false;
+      productsUnreadable = false;
     });
 
     const payPublished = async (sessionId: string, event: string) => {
@@ -8859,6 +8949,787 @@ describe('Pilo API', () => {
           }
         }
         expect((await pool.query('select 1 from billing_product_tax_codes')).rows).toEqual([]);
+      });
+    });
+
+    describe('importing what the provider already sells (#437)', () => {
+      const SAAS = 'txcd_10103001';
+      // The account sold before Pilo: Pro (monthly and yearly, with a tax code) and a credit
+      // pack, none of them Pilo's.
+      const yearly = { recurring: { interval: 'year', interval_count: 1, usage_type: 'licensed' } };
+      const ownCatalog = () => {
+        ownProduct('prod_pro', {
+          name: 'Pro plan',
+          description: 'Everything in Pro',
+          tax_code: SAAS,
+        });
+        ownPrice('price_own_monthly', 'prod_pro');
+        ownPrice('price_own_yearly', 'prod_pro', { unit_amount: 29_000, ...yearly });
+        ownProduct('prod_pack', { name: '5 000 credits' });
+        ownPrice('price_own_pack', 'prod_pack', {
+          type: 'one_time',
+          recurring: null,
+          unit_amount: 2000,
+        });
+      };
+      it('lists the provider’s products and prices, page by page, with what the catalog knows', async () => {
+        await listProviderCatalog().expect(409);
+        await connectStripe();
+        ownCatalog();
+        const all = await listProviderCatalog().expect(200);
+        expect(all.body).toEqual({
+          items: [
+            {
+              externalProductId: 'prod_pro',
+              name: 'Pro plan',
+              description: 'Everything in Pro',
+              active: true,
+              taxCode: SAAS,
+              merchantOfRecordEligible: true,
+              createdByPilo: false,
+              productId: null,
+              prices: [
+                {
+                  externalPriceId: 'price_own_monthly',
+                  type: 'recurring',
+                  amount: 2900,
+                  currency: 'EUR',
+                  interval: 'month',
+                  intervalCount: 1,
+                  active: true,
+                  taxBehavior: 'unspecified',
+                  status: 'NEW',
+                  linkedTo: [],
+                  importable: true,
+                  reason: null,
+                },
+                {
+                  externalPriceId: 'price_own_yearly',
+                  type: 'recurring',
+                  amount: 29_000,
+                  currency: 'EUR',
+                  interval: 'year',
+                  intervalCount: 1,
+                  active: true,
+                  taxBehavior: 'unspecified',
+                  status: 'NEW',
+                  linkedTo: [],
+                  importable: true,
+                  reason: null,
+                },
+              ],
+            },
+            {
+              externalProductId: 'prod_pack',
+              name: '5 000 credits',
+              description: null,
+              active: true,
+              taxCode: null,
+              merchantOfRecordEligible: false,
+              createdByPilo: false,
+              productId: null,
+              prices: [
+                expect.objectContaining({
+                  externalPriceId: 'price_own_pack',
+                  type: 'one_time',
+                  amount: 2000,
+                  interval: null,
+                  importable: true,
+                }),
+              ],
+            },
+          ],
+          pageInfo: { nextCursor: null },
+        });
+        // One product a page: the cursor is the place in the provider's own list.
+        const first = await listProviderCatalog('?limit=1').expect(200);
+        expect(first.body.items.map((item: { name: string }) => item.name)).toEqual(['Pro plan']);
+        expect(first.body.pageInfo.nextCursor).toEqual(expect.any(String));
+        const second = await listProviderCatalog(
+          `?limit=1&cursor=${encodeURIComponent(first.body.pageInfo.nextCursor)}`,
+        ).expect(200);
+        expect(second.body.items.map((item: { name: string }) => item.name)).toEqual([
+          '5 000 credits',
+        ]);
+        expect(second.body.pageInfo.nextCursor).toBeNull();
+        // Not a cursor of this list: made up, of another list, or a place the provider denies.
+        const elsewhere = Buffer.from(JSON.stringify({ k: ['prod_forged'] })).toString('base64url');
+        const ranked = Buffer.from(JSON.stringify(['prod_pro', 0])).toString('base64url');
+        for (const cursor of ['nonsense', elsewhere, ranked]) {
+          // oxlint-disable-next-line no-await-in-loop
+          const refused = await listProviderCatalog(`?cursor=${cursor}`).expect(400);
+          expect(refused.body.code).toBe('INVALID_REQUEST');
+        }
+        await listProviderCatalog('?limit=51').expect(400);
+        await listProviderCatalog('?limit=0').expect(400);
+        // Reading wrote nothing, at the provider or here.
+        expect(stripeWrites).toEqual([]);
+        expect((await pool.query('select 1 from catalog_products')).rows).toEqual([]);
+      });
+
+      it('says why a price cannot be imported, and what Pilo already holds', async () => {
+        await connectStripe();
+        const { monthly, pack } = await publishableCatalog();
+        // Pilo published the catalog's monthly price; the pack is linked by hand.
+        await publishPrice(monthly.id).expect(200);
+        await http()
+          .put(`/v1/admin/billing/prices/${pack.id}`)
+          .set(admin)
+          .send({ externalPriceId: 'price_pack' })
+          .expect(200);
+        // Then the mapping of the published price is removed: the provider still holds it.
+        ownCatalog();
+        ownPrice('price_metered', 'prod_pro', {
+          recurring: { interval: 'month', interval_count: 1, usage_type: 'metered' },
+        });
+        ownPrice('price_tiered', 'prod_pro', {
+          billing_scheme: 'tiered',
+          tiers_mode: 'volume',
+          unit_amount: null,
+        });
+        ownPrice('price_packaged', 'prod_pro', { transform_quantity: { divide_by: 5 } });
+        ownPrice('price_donation', 'prod_pro', {
+          type: 'one_time',
+          recurring: null,
+          unit_amount: null,
+          custom_unit_amount: { minimum: 100 },
+        });
+        ownPrice('price_fraction', 'prod_pro', { unit_amount: null, unit_amount_decimal: '0.2' });
+        ownPrice('price_weekly', 'prod_pro', {
+          recurring: { interval: 'week', interval_count: 1, usage_type: 'licensed' },
+        });
+        ownPrice('price_18_months', 'prod_pro', {
+          recurring: { interval: 'month', interval_count: 18, usage_type: 'licensed' },
+        });
+        ownPrice('price_archived', 'prod_pro', { active: false });
+        ownProduct('prod_archived', { active: false });
+        ownPrice('price_of_archived', 'prod_archived');
+        const listed = await listProviderCatalog().expect(200);
+        const seen = Object.fromEntries(
+          (
+            listed.body.items as {
+              prices: {
+                externalPriceId: string;
+                status: string;
+                importable: boolean;
+                reason: string | null;
+              }[];
+            }[]
+          ).flatMap((item) =>
+            item.prices.map((price) => [
+              price.externalPriceId,
+              [price.status, price.importable, price.reason],
+            ]),
+          ),
+        );
+        expect(seen).toEqual({
+          price_published_1: ['LINKED', false, 'ALREADY_LINKED'],
+          price_own_monthly: ['NEW', true, null],
+          price_own_yearly: ['NEW', true, null],
+          price_own_pack: ['NEW', true, null],
+          price_metered: ['NEW', false, 'USAGE_BASED'],
+          price_tiered: ['NEW', false, 'TIERED'],
+          price_packaged: ['NEW', false, 'QUANTITY_TRANSFORMED'],
+          price_donation: ['NEW', false, 'CUSTOMER_CHOSEN_AMOUNT'],
+          price_fraction: ['NEW', false, 'FRACTIONAL_AMOUNT'],
+          price_weekly: ['NEW', false, 'INTERVAL_UNSUPPORTED'],
+          price_18_months: ['NEW', false, 'INTERVAL_COUNT_UNSUPPORTED'],
+          price_archived: ['NEW', false, 'PRICE_INACTIVE'],
+          price_of_archived: ['NEW', false, 'PRODUCT_INACTIVE'],
+        });
+        // The product Pilo published says so, with its catalog product and price.
+        const published = (
+          listed.body.items as {
+            createdByPilo: boolean;
+            productId: string | null;
+            prices: { linkedTo: object[] }[];
+          }[]
+        ).find((item) => item.createdByPilo)!;
+        expect(published.productId).toMatch(/^prd_/);
+        expect(published.prices[0]!.linkedTo).toEqual([
+          { catalogPriceId: monthly.id, productId: published.productId },
+        ]);
+        // Its mapping removed, the provider still holds what Pilo created: published again,
+        // never imported.
+        await http().delete(`/v1/admin/billing/prices/${monthly.id}`).set(admin).expect(204);
+        const after = await listProviderCatalog().expect(200);
+        const orphan = (
+          after.body.items as { prices: { externalPriceId: string; status: string }[] }[]
+        )
+          .flatMap((item) => item.prices)
+          .find((price) => price.externalPriceId === 'price_published_1');
+        expect(orphan).toMatchObject({
+          status: 'CREATED_BY_PILO',
+          importable: false,
+          reason: 'CREATED_BY_PILO',
+          linkedTo: [],
+        });
+        // Importing what is not importable creates nothing and says why.
+        const skipped = await importPrices(
+          select('prod_pro', 'price_metered', 'price_weekly', 'price_archived'),
+          select('prod_archived', 'price_of_archived'),
+          select(`pilo_${published.productId}`, 'price_published_1'),
+        ).expect(200);
+        expect(
+          skipped.body.items.map((item: { outcome: string; reason: string }) => [
+            item.outcome,
+            item.reason,
+          ]),
+        ).toEqual([
+          ['SKIPPED', 'USAGE_BASED'],
+          ['SKIPPED', 'INTERVAL_UNSUPPORTED'],
+          ['SKIPPED', 'PRICE_INACTIVE'],
+          ['SKIPPED', 'PRODUCT_INACTIVE'],
+          ['SKIPPED', 'CREATED_BY_PILO'],
+        ]);
+        expect(skipped.body.counts).toEqual({ imported: 0, unchanged: 0, skipped: 5, failed: 0 });
+        expect((await pool.query('select 1 from catalog_products')).rows).toHaveLength(2);
+        expect((await pool.query('select 1 from billing_imported_products')).rows).toEqual([]);
+      });
+
+      it('imports a selection: the catalog entries are created, not offered, and mapped', async () => {
+        await connectStripe();
+        ownCatalog();
+        const imported = await importPrices(
+          select('prod_pro', 'price_own_monthly', 'price_own_yearly'),
+          select('prod_pack', 'price_own_pack'),
+        ).expect(200);
+        expect(imported.body.counts).toEqual({ imported: 3, unchanged: 0, skipped: 0, failed: 0 });
+        const pro = await catalogProduct('pro-plan');
+        const pack = await catalogProduct('5-000-credits');
+        expect(imported.body.products).toEqual([
+          {
+            externalProductId: 'prod_pro',
+            productId: pro.id,
+            productKey: 'pro-plan',
+            created: true,
+            taxCode: SAAS,
+            taxCodeRecorded: true,
+            merchantOfRecordEligible: true,
+          },
+          {
+            externalProductId: 'prod_pack',
+            productId: pack.id,
+            productKey: '5-000-credits',
+            created: true,
+            taxCode: null,
+            taxCodeRecorded: false,
+            merchantOfRecordEligible: false,
+          },
+        ]);
+        expect(imported.body.items[0]).toEqual({
+          externalProductId: 'prod_pro',
+          externalPriceId: 'price_own_monthly',
+          outcome: 'IMPORTED',
+          reason: null,
+          productId: pro.id,
+          catalogPriceId: pro.prices[0]!.id,
+          mapping: {
+            catalogPriceId: pro.prices[0]!.id,
+            providerConfigurationId: expect.stringMatching(/^bpc_/),
+            externalPriceId: 'price_own_monthly',
+            // The provider's price is the admin's.
+            origin: 'MANUAL',
+            taxBehavior: 'unspecified',
+            createdAt: expect.any(String),
+          },
+          error: null,
+        });
+        // The catalog's own entries: a product that is not offered, nothing granted, and
+        // prices that say what the provider says.
+        expect(pro).toMatchObject({
+          key: 'pro-plan',
+          name: 'Pro plan',
+          kind: 'plan',
+          group: null,
+          active: false,
+          visibility: 'PUBLIC',
+          currentRevision: 1,
+          revisions: [expect.objectContaining({ number: 1, entitlements: [], allocations: [] })],
+          prices: [
+            expect.objectContaining({
+              type: 'recurring',
+              amount: 2900,
+              currency: 'EUR',
+              interval: 'month',
+              intervalCount: 1,
+              active: true,
+              market: null,
+            }),
+            expect.objectContaining({ amount: 29_000, interval: 'year', active: true }),
+          ],
+        });
+        expect(pack.prices).toEqual([
+          expect.objectContaining({ type: 'one_time', amount: 2000, interval: null }),
+        ]);
+        // Nothing is purchasable by surprise: the runtime catalog does not show them.
+        const offered = await http().get('/v1/catalog/products').set(runtime()).expect(200);
+        expect(offered.body.items).toEqual([]);
+        // Its tax code became the catalog product's own.
+        const codes = await http()
+          .get('/v1/admin/billing/product-tax-codes')
+          .set(admin)
+          .expect(200);
+        expect(codes.body.products).toEqual([{ productId: pro.id, taxCode: SAAS }]);
+        // Nothing was written at the provider, nor recorded as Pilo's.
+        expect(stripeWrites).toEqual([]);
+        expect((await pool.query('select 1 from billing_provider_products')).rows).toEqual([]);
+        expect(
+          (
+            await pool.query(
+              'select external_product_id, catalog_product_id from billing_imported_products order by created_at, external_product_id',
+            )
+          ).rows.toSorted((a, b) => a.external_product_id.localeCompare(b.external_product_id)),
+        ).toEqual([
+          { external_product_id: 'prod_pack', catalog_product_id: pack.id },
+          { external_product_id: 'prod_pro', catalog_product_id: pro.id },
+        ]);
+
+        // A second import creates nothing twice.
+        const again = await importPrices(
+          select('prod_pro', 'price_own_monthly', 'price_own_yearly'),
+          select('prod_pack', 'price_own_pack'),
+        ).expect(200);
+        expect(again.body.counts).toEqual({ imported: 0, unchanged: 3, skipped: 0, failed: 0 });
+        expect(again.body.items[0]).toMatchObject({
+          outcome: 'UNCHANGED',
+          productId: pro.id,
+          catalogPriceId: pro.prices[0]!.id,
+          mapping: imported.body.items[0].mapping,
+        });
+        expect((await pool.query('select 1 from catalog_products')).rows).toHaveLength(2);
+        expect((await pool.query('select 1 from catalog_prices')).rows).toHaveLength(3);
+        expect((await pool.query('select 1 from billing_price_mappings')).rows).toHaveLength(3);
+
+        // A price the account adds later joins the same catalog product.
+        ownPrice('price_own_quarterly', 'prod_pro', {
+          unit_amount: 7900,
+          recurring: { interval: 'month', interval_count: 3, usage_type: 'licensed' },
+        });
+        const later = await importPrices(
+          select('prod_pro', 'price_own_monthly', 'price_own_quarterly'),
+        ).expect(200);
+        expect(outcomesOf(later.body)).toEqual([
+          ['price_own_monthly', 'UNCHANGED'],
+          ['price_own_quarterly', 'IMPORTED'],
+        ]);
+        expect(later.body.products).toEqual([
+          expect.objectContaining({ productId: pro.id, productKey: 'pro-plan', created: false }),
+        ]);
+        expect((await catalogProduct('pro-plan')).prices).toHaveLength(3);
+        // The list now says what is linked, and where.
+        const listed = await listProviderCatalog().expect(200);
+        expect(listed.body.items[0]).toMatchObject({ productId: pro.id });
+        expect(listed.body.items[0].prices[0]).toMatchObject({
+          status: 'LINKED',
+          importable: false,
+          reason: 'ALREADY_LINKED',
+          linkedTo: [{ catalogPriceId: pro.prices[0]!.id, productId: pro.id }],
+        });
+        expect(stripeWrites).toEqual([]);
+      });
+
+      it('reports each price on its own, and leaves nothing of a failed one', async () => {
+        await connectStripe();
+        ownCatalog();
+        // A second monthly price, another market's; and a product of the catalog under the key
+        // the pack would take.
+        ownPrice('price_own_monthly_us', 'prod_pro', { currency: 'usd', unit_amount: 3200 });
+        await createProduct({
+          key: '5-000-credits',
+          kind: 'add_on',
+          name: 'Mine',
+          entitlements: [],
+          allocations: [],
+        });
+        const report = await importPrices(
+          select(
+            'prod_pro',
+            'price_own_monthly',
+            'price_own_monthly_us',
+            'price_unknown',
+            'price_own_pack',
+          ),
+          select('prod_pack', 'price_own_pack'),
+          { ...select('prod_pack', 'price_own_pack'), productKey: '5-000-credits' },
+          { ...select('prod_pack', 'price_own_pack'), kind: 'bundle' },
+        ).expect(200);
+        expect(
+          report.body.items.map(
+            (item: {
+              externalPriceId: string;
+              outcome: string;
+              error: { code: string; details?: { reason?: string } } | null;
+            }) => [
+              item.externalPriceId,
+              item.outcome,
+              item.error?.code ?? null,
+              item.error?.details?.reason ?? null,
+            ],
+          ),
+        ).toEqual([
+          ['price_own_monthly', 'IMPORTED', null, null],
+          // One active price per product, market and cadence.
+          ['price_own_monthly_us', 'FAILED', 'CATALOG_ENTRY_REFUSED', 'PRICE_CADENCE_TAKEN'],
+          ['price_unknown', 'FAILED', 'PROVIDER_PRICE_NOT_FOUND', null],
+          // Not a price of the product it was selected under.
+          ['price_own_pack', 'FAILED', 'PROVIDER_PRICE_NOT_FOUND', null],
+          // The derived key is taken: numbered.
+          ['price_own_pack', 'IMPORTED', null, null],
+          ['price_own_pack', 'UNCHANGED', null, null],
+          ['price_own_pack', 'UNCHANGED', null, null],
+        ]);
+        expect(report.body.counts).toEqual({ imported: 2, unchanged: 2, skipped: 0, failed: 3 });
+        expect(
+          report.body.products.map((product: { productKey: string }) => product.productKey),
+        ).toEqual(['pro-plan', '5-000-credits-2']);
+        expect((await catalogProduct('pro-plan')).prices).toHaveLength(1);
+        expect((await pool.query('select 1 from billing_price_mappings')).rows).toHaveLength(2);
+
+        // A key the admin names is never numbered; a kind the catalog does not know is refused;
+        // an unknown market too. Each leaves no product behind.
+        ownProduct('prod_team', { name: 'Team' });
+        ownPrice('price_team_own', 'prod_team', { unit_amount: 9900 });
+        const refused = await importPrices(
+          { ...select('prod_team', 'price_team_own'), productKey: 'pro-plan' },
+          { ...select('prod_team', 'price_team_own'), kind: 'bundle' },
+          { ...select('prod_team', 'price_team_own'), productKey: 'not a key' },
+          {
+            externalProductId: 'prod_team',
+            prices: [{ externalPriceId: 'price_team_own', marketKey: 'nowhere' }],
+          },
+        ).expect(200);
+        expect(
+          refused.body.items.map(
+            (item: { error: { code: string; details: { reason: string } } }) => [
+              item.error.code,
+              item.error.details.reason,
+            ],
+          ),
+        ).toEqual([
+          ['CATALOG_ENTRY_REFUSED', 'PRODUCT_KEY_TAKEN'],
+          ['CATALOG_ENTRY_REFUSED', 'PRODUCT_INVALID'],
+          ['CATALOG_ENTRY_REFUSED', 'PRODUCT_INVALID'],
+          ['CATALOG_ENTRY_REFUSED', 'MARKET_NOT_FOUND'],
+        ]);
+        expect(
+          (await pool.query('select key from catalog_products order by key')).rows.map(
+            (row: { key: string }) => row.key,
+          ),
+        ).toEqual(['5-000-credits', '5-000-credits-2', 'pro-plan']);
+        expect(
+          (
+            await pool.query(
+              `select 1 from billing_imported_products where external_product_id = 'prod_team'`,
+            )
+          ).rows,
+        ).toEqual([]);
+        // The other market's price fits a market of the catalog, with the key and kind named.
+        await http()
+          .post('/v1/admin/catalog/markets')
+          .set(admin)
+          .send({ key: 'us', name: 'United States', countries: ['US'], currency: 'USD' })
+          .expect(201);
+        const market = await importPrices({
+          externalProductId: 'prod_pro',
+          prices: [{ externalPriceId: 'price_own_monthly_us', marketKey: 'us' }],
+        }).expect(200);
+        expect(outcomesOf(market.body)).toEqual([['price_own_monthly_us', 'IMPORTED']]);
+        const named = await importPrices({
+          ...select('prod_team', 'price_team_own'),
+          productKey: 'TEAM',
+          kind: 'add_on',
+        }).expect(200);
+        expect(named.body.products[0]).toMatchObject({ productKey: 'TEAM', created: true });
+        expect(await catalogProduct('TEAM')).toMatchObject({ kind: 'add_on', active: false });
+        expect(stripeWrites).toEqual([]);
+      });
+
+      it('refuses a price that changed at the provider meanwhile, through the mapping’s comparison', async () => {
+        await connectStripe();
+        ownCatalog();
+        // Described as offered, read as withdrawn a moment later: only the import's second
+        // read, the one of a manual link, sees it.
+        const realFetchMock = vi.mocked(globalThis.fetch).getMockImplementation()!;
+        vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+          const response = await realFetchMock(input, init);
+          const url = typeof input === 'string' ? input : input instanceof URL ? input.href : '';
+          if (url.endsWith('/v1/prices/price_own_monthly')) {
+            return new Response(
+              JSON.stringify({ ...((await response.json()) as object), active: false }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          return response;
+        });
+        try {
+          const report = await importPrices(
+            select('prod_pro', 'price_own_monthly', 'price_own_yearly'),
+          ).expect(200);
+          expect(outcomesOf(report.body)).toEqual([
+            ['price_own_monthly', 'FAILED'],
+            ['price_own_yearly', 'IMPORTED'],
+          ]);
+          expect(report.body.items[0].error).toMatchObject({
+            code: 'PRICE_MISMATCH',
+            details: {
+              fields: ['active'],
+              differences: [{ field: 'active', catalog: true, provider: false }],
+            },
+          });
+          expect(report.body.items[0]).toMatchObject({ catalogPriceId: null, mapping: null });
+        } finally {
+          vi.mocked(globalThis.fetch).mockImplementation(realFetchMock);
+        }
+        // The refused price left nothing in the catalog: the product holds the yearly one only.
+        expect((await catalogProduct('pro-plan')).prices).toEqual([
+          expect.objectContaining({ amount: 29_000 }),
+        ]);
+        expect((await pool.query('select 1 from billing_price_mappings')).rows).toHaveLength(1);
+      });
+
+      it('never changes at the provider what was imported, whatever the catalog does next', async () => {
+        await connectStripe();
+        ownCatalog();
+        const before = JSON.stringify([...stripeProducts.values(), ...stripePrices.values()]);
+        await importPrices(select('prod_pro', 'price_own_monthly', 'price_own_yearly')).expect(200);
+        const pro = await catalogProduct('pro-plan');
+        // The admin completes the product, renames it, activates it, withdraws a price: none of
+        // it asks anything of the worker, since Pilo published nothing of this product.
+        await http()
+          .post('/v1/admin/catalog/products/pro-plan/revisions')
+          .set(admin)
+          .send({ entitlements: [], allocations: [] })
+          .expect(201);
+        await http()
+          .patch('/v1/admin/catalog/products/pro-plan')
+          .set(admin)
+          .send({ name: 'Pro 2027', active: true })
+          .expect(200);
+        await http()
+          .patch(`/v1/admin/catalog/prices/${pro.prices[1]!.id}`)
+          .set(admin)
+          .send({ active: false })
+          .expect(200);
+        expect(await pendingProductSyncs()).toBe(0);
+        // « Publish all » leaves the imported prices as the admin's.
+        const all = await http()
+          .post('/v1/admin/billing/prices/publish')
+          .set(admin)
+          .send({})
+          .expect(200);
+        expect(all.body.counts).toEqual({ published: 0, unchanged: 0, skipped: 1, failed: 0 });
+        expect(stripeWrites).toEqual([]);
+
+        // A catalog price added and published by Pilo gets Pilo's own provider product; the
+        // worker then follows the catalog there, and only there.
+        const quarterly = await addPrice('pro-plan', {
+          type: 'recurring',
+          amount: 7900,
+          currency: 'EUR',
+          interval: 'month',
+          intervalCount: 3,
+        });
+        await publishPrice(quarterly.id).expect(200);
+        const mine = `pilo_${pro.id}`;
+        expect(stripeWrites).toEqual([`product ${mine}`, 'price price_published_4']);
+        await http()
+          .patch('/v1/admin/catalog/products/pro-plan')
+          .set(admin)
+          .send({ name: 'Pro 2028' })
+          .expect(200);
+        await eventually(
+          async () => stripeProducts.get(mine)!.name,
+          (name) => name === 'Pro 2028',
+        );
+        await http()
+          .patch(`/v1/admin/catalog/prices/${pro.prices[0]!.id}`)
+          .set(admin)
+          .send({ active: false })
+          .expect(200);
+        await http()
+          .patch(`/v1/admin/catalog/prices/${quarterly.id}`)
+          .set(admin)
+          .send({ active: false })
+          .expect(200);
+        await eventually(
+          async () => stripePrices.get('price_published_4')!.active,
+          (active) => active === false,
+        );
+        await eventually(pendingProductSyncs, (pending) => pending === 0);
+        // Every write went to what Pilo created.
+        expect(stripeWrites.filter((write) => !write.includes(mine))).toEqual([
+          'price price_published_4',
+          'price price_published_4 updated',
+        ]);
+        // The account's own product and prices are exactly as they were.
+        const own = [...stripeProducts.values(), ...stripePrices.values()].filter(
+          (held) => held.id !== mine && held.id !== 'price_published_4',
+        );
+        expect(JSON.stringify(own)).toBe(before);
+      });
+
+      it('follows the tax handling of the configuration, like any mapping', async () => {
+        await connectStripe();
+        ownCatalog();
+        stripePrices.get('price_own_yearly')!.tax_behavior = 'exclusive';
+        stripePrices.get('price_own_pack')!.tax_behavior = 'inclusive';
+        await setTaxHandling({ taxHandling: 'provider_tax', priceTaxBehavior: 'exclusive' }).expect(
+          200,
+        );
+        const listed = await listProviderCatalog().expect(200);
+        expect(
+          (listed.body.items as { prices: { reason: string | null }[] }[]).flatMap((item) =>
+            item.prices.map((price) => price.reason),
+          ),
+        ).toEqual(['TAX_BEHAVIOR_MISMATCH', null, 'TAX_BEHAVIOR_MISMATCH']);
+        const selection = [
+          select('prod_pro', 'price_own_monthly', 'price_own_yearly'),
+          select('prod_pack', 'price_own_pack'),
+        ];
+        const exclusive = await importPrices(...selection).expect(200);
+        expect(
+          exclusive.body.items.map(
+            (item: { outcome: string; error: { code: string; details: object } | null }) => [
+              item.outcome,
+              item.error?.code ?? null,
+              item.error?.details ?? null,
+            ],
+          ),
+        ).toEqual([
+          [
+            'FAILED',
+            'PRICE_TAX_BEHAVIOR_MISMATCH',
+            { expected: 'exclusive', actual: 'unspecified' },
+          ],
+          ['IMPORTED', null, null],
+          ['FAILED', 'PRICE_TAX_BEHAVIOR_MISMATCH', { expected: 'exclusive', actual: 'inclusive' }],
+        ]);
+        expect(exclusive.body.items[1].mapping).toMatchObject({ taxBehavior: 'exclusive' });
+        expect((await pool.query('select 1 from catalog_prices')).rows).toHaveLength(1);
+        // The imported price holds the setting like any mapped price: moving to another tax
+        // behaviour is refused until it is published again.
+        const conflict = await setTaxHandling({
+          taxHandling: 'merchant_of_record',
+          priceTaxBehavior: 'inclusive',
+        }).expect(409);
+        expect(conflict.body).toMatchObject({
+          code: 'TAX_BEHAVIOR_CONFLICT',
+          details: { catalogPriceIds: [exclusive.body.items[1].catalogPriceId] },
+        });
+        // Without a handling, what a price says of tax is not looked at.
+        await setTaxHandling({ taxHandling: 'none' }).expect(200);
+        const free = await importPrices(...selection).expect(200);
+        expect(free.body.counts).toEqual({ imported: 2, unchanged: 1, skipped: 0, failed: 0 });
+        // As merchant of record, the list reports whether each product's own tax code is
+        // eligible; the code stays the admin's, and nothing is written at the provider.
+        stripeProducts.get('prod_pack')!.tax_code = 'txcd_99999999';
+        const reported = await listProviderCatalog().expect(200);
+        expect(
+          (
+            reported.body.items as { taxCode: string | null; merchantOfRecordEligible: boolean }[]
+          ).map((item) => [item.taxCode, item.merchantOfRecordEligible]),
+        ).toEqual([
+          [SAAS, true],
+          ['txcd_99999999', false],
+        ]);
+        expect(stripeWrites).toEqual([]);
+      });
+
+      it('names the right a restricted key lacks, and stops there', async () => {
+        await connectStripe();
+        ownCatalog();
+        productsUnreadable = true;
+        // A price is read with its product: the key may lack either right.
+        for (const [refused, permissions] of [
+          [await listProviderCatalog().expect(422), ['products']],
+          [
+            await importPrices(select('prod_pro', 'price_own_monthly')).expect(422),
+            ['prices', 'products'],
+          ],
+        ] as const) {
+          expect(refused.body).toMatchObject({
+            code: 'PROVIDER_CREDENTIALS_INSUFFICIENT',
+            details: { permissions },
+          });
+          // Stripe's own message never leaves the adapter.
+          expect(JSON.stringify(refused.body)).not.toContain('required permissions');
+        }
+        expect((await pool.query('select 1 from catalog_products')).rows).toEqual([]);
+        expect((await pool.query('select 1 from billing_price_mappings')).rows).toEqual([]);
+        // Needs a connected provider.
+        await http().delete('/v1/admin/billing/provider').set(admin).expect(204);
+        const notConfigured = await importPrices(select('prod_pro', 'price_own_monthly')).expect(
+          409,
+        );
+        expect(notConfigured.body.code).toBe('BILLING_NOT_CONFIGURED');
+      });
+
+      it('caps a selection and validates it before anything is asked of the provider', async () => {
+        await connectStripe();
+        ownCatalog();
+        const before = fetchCalls();
+        for (const body of [
+          {},
+          { products: [] },
+          { products: [{ externalProductId: 'prod_pro', prices: [] }] },
+          { products: [{ externalProductId: 'prod_pro', prices: manyPrices(51) }] },
+          // 51 across two products.
+          {
+            products: [
+              { externalProductId: 'prod_pro', prices: manyPrices(26) },
+              { externalProductId: 'prod_pack', prices: manyPrices(25) },
+            ],
+          },
+          { products: [{ externalProductId: '', prices: manyPrices(1) }] },
+          { products: [{ externalProductId: 'prod_pro', prices: [{ externalPriceId: 7 }] }] },
+          { products: [{ externalProductId: 'prod_pro', prices: manyPrices(1), active: true }] },
+          { products: [{ externalProductId: 'prod_pro', prices: manyPrices(1) }], publish: true },
+          { products: [{ externalProductId: 'x'.repeat(256), prices: manyPrices(1) }] },
+          {
+            products: [
+              { externalProductId: 'prod_pro', prices: manyPrices(1), productKey: 'k'.repeat(51) },
+            ],
+          },
+        ]) {
+          // oxlint-disable-next-line no-await-in-loop
+          const refused = await http()
+            .post('/v1/admin/billing/provider-catalog/import')
+            .set(admin)
+            .send(body)
+            .expect(400);
+          expect(refused.body.code).toBe('INVALID_REQUEST');
+        }
+        expect(fetchCalls()).toBe(before);
+        // Ids that are not the provider's are looked up there, never interpreted here.
+        const odd = await importPrices(
+          select('prod_pro', "price_x'; drop table catalog_products; --", '../v1/customers'),
+        ).expect(200);
+        expect(odd.body.counts).toEqual({ imported: 0, unchanged: 0, skipped: 0, failed: 2 });
+        expect((await pool.query('select 1 from catalog_products')).rows).toEqual([]);
+      });
+
+      it('keeps the import routes to the admin', async () => {
+        await connectStripe();
+        ownCatalog();
+        const z = await organizationOf('Wanda', '203.0.113.174');
+        const routes: ['get' | 'post', string][] = [
+          ['get', '/v1/admin/billing/provider-catalog'],
+          ['post', '/v1/admin/billing/provider-catalog/import'],
+        ];
+        for (const [method, path] of routes) {
+          // No credential, a wrong one, a runtime API key and a person's session open none.
+          for (const headers of [{}, { authorization: 'Bearer wrong' }, runtime(), z.owner.as()]) {
+            const call = http()[method](path);
+            // oxlint-disable-next-line no-await-in-loop
+            await call
+              .set(headers)
+              .send({ products: [select('prod_pro', 'price_own_monthly')] })
+              .expect(401);
+          }
+        }
+        expect((await pool.query('select 1 from catalog_products')).rows).toEqual([]);
+        expect((await pool.query('select 1 from billing_price_mappings')).rows).toEqual([]);
       });
     });
 

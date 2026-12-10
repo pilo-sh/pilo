@@ -83,6 +83,9 @@ const forged = (alg: 'none' | 'HS256') => {
 };
 const bearer = (value: string) => ({ authorization: `Bearer ${value}` });
 const http = () => request(app.getHttpServer());
+// What the payment provider already sells, read with a token holding these scopes (#437).
+const listProviderCatalog = (scope: string) =>
+  token(scope).then((value) => http().get('/v1/admin/billing/provider-catalog').set(bearer(value)));
 
 beforeAll(async () => {
   const keys = await generateKeyPair('ES256');
@@ -686,6 +689,51 @@ describe('security audit log', () => {
       .set(bearer(await token('admin.billing.read')))
       .expect(200);
     expect(after.body).toEqual(before.body);
+  });
+
+  it('requires the catalog scope beside the billing one to import a provider’s products (#437)', async () => {
+    const selection = {
+      products: [{ externalProductId: 'prod_pro', prices: [{ externalPriceId: 'price_1' }] }],
+    };
+    const importing = async (scope: string, requestId: string) =>
+      http()
+        .post('/v1/admin/billing/provider-catalog/import')
+        .set({ ...bearer(await token(scope)), 'x-request-id': requestId })
+        .send(selection);
+    // An admin who may configure billing but not write the catalog creates no catalog entry
+    // through billing; nor does one who may write the catalog but not configure billing.
+    const billingOnly = await importing('admin.billing.configure', 'import-billing-only');
+    expect([billingOnly.status, billingOnly.body.code]).toEqual([403, 'INSUFFICIENT_SCOPE']);
+    const catalogOnly = await importing('admin.catalog.write', 'import-catalog-only');
+    expect([catalogOnly.status, catalogOnly.body.code]).toEqual([403, 'INSUFFICIENT_SCOPE']);
+    // Reading the catalog is not writing it; reading billing is not configuring it.
+    for (const scope of [
+      'admin.billing.configure admin.catalog.read',
+      'admin.billing.read admin.catalog.write',
+      'admin.billing.read admin.catalog.read',
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      expect((await importing(scope, 'import-half')).status).toBe(403);
+    }
+    // The refusal names the scope that was missing.
+    expect(await eventsOf('import-billing-only')).toMatchObject([
+      {
+        event: 'admin.access_denied',
+        action: 'POST /v1/admin/billing/provider-catalog/import',
+        status: 403,
+        required_scope: 'admin.catalog.write',
+      },
+    ]);
+    expect(await eventsOf('import-catalog-only')).toMatchObject([
+      { event: 'admin.access_denied', required_scope: 'admin.billing.configure' },
+    ]);
+    // Both: the route runs (and answers that no provider is connected here).
+    const both = await importing('admin.catalog.write admin.billing.configure', 'import-both');
+    expect([both.status, both.body.code]).toEqual([409, 'BILLING_NOT_CONFIGURED']);
+    // Listing reads billing only, and nothing else opens it.
+    expect((await listProviderCatalog('admin.billing.read')).status).toBe(409);
+    expect((await listProviderCatalog('admin.catalog.read admin.catalog.write')).status).toBe(403);
+    expect((await pool.query('select 1 from catalog_products')).rows).toEqual([]);
   });
 
   it('answers without waiting for an audit write blocked by a lock, and leaves no late row', async () => {
