@@ -14,6 +14,8 @@ export const PLATFORM_ROUTES = {
   accountEmailCode: '/account/email/code',
   accountEmailVerify: '/account/email/verify',
   accountDeletion: '/account/deletion',
+  // `:slug` is the application's (applicationPath).
+  applicationDeletion: '/applications/:slug/deletion',
 } as const;
 
 // Every reason a call to the platform can fail for, as the console words them. The first ones are
@@ -33,6 +35,9 @@ export const PLATFORM_FAILURE_REASONS = [
   'password_not_set',
   'owns_organizations',
   'active_subscriptions',
+  'not_found',
+  'not_owner',
+  'deletion_blocked',
   'unavailable',
 ] as const;
 

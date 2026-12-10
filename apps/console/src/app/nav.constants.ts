@@ -10,8 +10,10 @@ import {
   PanelsTopLeft,
   Shield,
   ShoppingBag,
+  SlidersHorizontal,
   Sparkles,
   UserCog,
+  UserRound,
   Users,
   Wallet,
   Webhook,
@@ -62,6 +64,9 @@ export const SETTINGS_NAV: readonly NavGroup[] = [
   {
     id: 'instance',
     items: [
+      // Cloud mode, where this group is the application's: what identifies it, deleting it (Polar's
+      // organization settings).
+      { id: 'general', route: 'applicationSettings', icon: SlidersHorizontal, cloudOnly: true },
       { id: 'signIn', route: 'signInSettings', icon: LogIn },
       { id: 'roles', route: 'roles', icon: Shield },
       { id: 'organizations', route: 'organizationSettings', icon: Folder },
@@ -79,7 +84,15 @@ export const SETTINGS_NAV: readonly NavGroup[] = [
     ],
   },
   { id: 'access', items: [{ id: 'admins', route: 'admins', icon: UserCog }] },
-  { id: 'account', items: [{ id: 'password', route: 'accountPassword', icon: Lock }] },
+  // The person's own account: the platform's in cloud mode, a self-hosted admin's password.
+  {
+    id: 'account',
+    items: [
+      { id: 'profile', route: 'account', icon: UserRound, cloudOnly: true },
+      { id: 'security', route: 'accountSecurity', icon: Lock, cloudOnly: true },
+      { id: 'password', route: 'accountPassword', icon: Lock },
+    ],
+  },
 ];
 
 // The colour scheme the admin chose, kept in this browser (read before the first paint by

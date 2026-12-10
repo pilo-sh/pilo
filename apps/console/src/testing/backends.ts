@@ -60,6 +60,10 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
   // The session is a cookie: it travels only with credentials.
   const developer = call.credentials === 'include' ? backends.platformSession : null;
   const own = () => backends.applications.filter((one) => one.owner === developer?.id);
+  const deletion = /^POST \/applications\/([^/]+)\/deletion$/.exec(route);
+  if (deletion) {
+    return applicationDeletion(backends, developer, decodeURIComponent(deletion[1] ?? ''), body);
+  }
   switch (route) {
     case 'POST /sign-up': {
       const email = text(body['email']);
@@ -116,7 +120,14 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
     case 'GET /applications':
       return developer
         ? answer(200, {
-            data: own().map(({ id, slug, name }) => ({ id, slug, name, role: 'owner' })),
+            data: backends.applications
+              .filter((one) => roleOf(one, developer.id))
+              .map((one) => ({
+                id: one.id,
+                slug: one.slug,
+                name: one.name,
+                role: roleOf(one, developer.id),
+              })),
           })
         : refusal(401, 'unauthenticated');
     case 'POST /applications': {
@@ -128,7 +139,7 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
         return refusal(409, 'slug_taken');
       }
       const created = { id: `app_${backends.applications.length + 1}`, slug, name };
-      backends.applications.push({ ...created, owner: developer.id });
+      backends.applications.push({ ...created, owner: developer.id, admins: [] });
       return answer(201, created);
     }
     case 'POST /console-session': {
@@ -143,6 +154,32 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
         ? accountAnswer(backends, developer, route, body, retryAfter)
         : refusal(401, 'unauthenticated');
   }
+}
+
+// A developer's role in an application: none when they are not a member.
+function roleOf(application: StubApplication, developer: string): 'owner' | 'admin' | undefined {
+  if (application.owner === developer) return 'owner';
+  return application.admins.includes(developer) ? 'admin' : undefined;
+}
+
+// Deleting an application (pilo-cloud#12): the checks in the platform's order, a stranger told
+// nothing more than that it does not exist.
+function applicationDeletion(
+  backends: Backends,
+  developer: StubDeveloper | null,
+  slug: string,
+  body: Record<string, unknown>,
+): StubAnswer {
+  if (!developer) return refusal(401, 'unauthenticated');
+  const confirmation = body['confirmation'];
+  if (typeof confirmation !== 'string') return refusal(422, 'invalid');
+  const application = backends.applications.find((one) => one.slug === slug);
+  const role = application && roleOf(application, developer.id);
+  if (!application || !role) return refusal(404, 'not_found');
+  if (role !== 'owner') return refusal(403, 'not_owner');
+  if (confirmation.trim().toLowerCase() !== slug.toLowerCase()) return refusal(422, 'invalid');
+  backends.applications.splice(backends.applications.indexOf(application), 1);
+  return answer(204);
 }
 
 // Whether another account took the address the developer waits for: the change is then dropped.
@@ -291,8 +328,16 @@ function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
       if (!principal) return refusal(401, 'UNAUTHENTICATED');
       const developer = backends.developers.find((one) => `adm_${one.id}` === principal.id);
       const applications = backends.applications
-        .filter((one) => (principal.developer ? one.owner === developer?.id : !one.owner))
-        .map(({ id, slug, name, owner }) => ({ id, slug, name, role: 'owner', default: !owner }));
+        .filter((one) =>
+          principal.developer ? developer && roleOf(one, developer.id) : !one.owner,
+        )
+        .map((one) => ({
+          id: one.id,
+          slug: one.slug,
+          name: one.name,
+          role: developer ? (roleOf(one, developer.id) ?? 'owner') : 'owner',
+          default: !one.owner,
+        }));
       return answer(200, {
         id: principal.id,
         email: principal.email,
@@ -349,7 +394,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     ),
   );
   const applications: StubApplication[] = [
-    { id: 'app_default', slug: 'default', name: 'Default', owner: undefined },
+    { id: 'app_default', slug: 'default', name: 'Default', owner: undefined, admins: [] },
     ...(options.applications ?? []).map((application, index) =>
       Object.assign(
         {
@@ -357,6 +402,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
           slug: `app-${index + 1}`,
           name: `App ${index + 1}`,
           owner: developers[0]?.id,
+          admins: [],
         } satisfies StubApplication,
         application,
       ),

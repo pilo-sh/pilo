@@ -103,10 +103,22 @@
       "active_subscriptions": {
         "title": "Ce compte a encore des abonnements actifs.",
         "hint": "Résiliez-les d’abord, puis réessayez."
+      },
+      "not_found": {
+        "title": "Cette application n’existe plus.",
+        "hint": "Elle a peut-être déjà été supprimée. Rechargez la page."
+      },
+      "not_owner": {
+        "title": "Seul le propriétaire peut supprimer cette application.",
+        "hint": "Demandez-lui de le faire."
+      },
+      "deletion_blocked": {
+        "title": "Cette application ne peut pas être supprimée pour l’instant.",
+        "hint": "Réessayez plus tard, ou contactez le support si cela persiste."
       }
     },
     "account": {
-      "title": "Votre compte",
+      "title": "Profil",
       "lead": "Ce qui vous identifie, pour toutes vos applications.",
       "expired": {
         "title": "Votre session a pris fin.",
@@ -114,7 +126,7 @@
         "action": "Se reconnecter"
       },
       "profile": {
-        "title": "Profil",
+        "title": "Informations personnelles",
         "lead": "Votre prénom apparaît dans la console et dans nos e-mails.",
         "firstName": "Prénom",
         "save": "Enregistrer",
@@ -162,6 +174,34 @@
         "dialogLead": "Votre compte et votre accès à vos applications disparaissent. Cette action est irréversible.",
         "password": "Mot de passe",
         "confirmation": "Tapez {email} pour confirmer",
+        "confirm": "Supprimer définitivement"
+      },
+      "security": {
+        "title": "Sécurité",
+        "lead": "Comment vous vous connectez à Pilo."
+      }
+    },
+    "application": {
+      "title": "Général",
+      "lead": "Ce qui identifie cette application, et sa suppression.",
+      "identifiers": {
+        "title": "Identifiants",
+        "lead": "À reprendre dans vos SDK et vos appels à l’API.",
+        "name": "Nom",
+        "slug": "Slug",
+        "slugHint": "Son adresse dans la console.",
+        "id": "Identifiant"
+      },
+      "danger": {
+        "title": "Zone de danger",
+        "lead": "Supprimer l’application efface toutes ses données. Cette action est irréversible.",
+        "ownerOnly": "Seul le propriétaire de l’application peut la supprimer.",
+        "delete": "Supprimer l’application",
+        "deleteShort": "Supprimer",
+        "deleteNamed": "Supprimer {name}",
+        "dialogTitle": "Supprimer {name} ?",
+        "dialogLead": "L’application, ses clients, son catalogue, ses ventes et l’accès de ses membres disparaissent. Aucun webhook n’est envoyé. Cette action est irréversible.",
+        "confirmation": "Tapez {slug} pour confirmer",
         "confirm": "Supprimer définitivement"
       }
     }

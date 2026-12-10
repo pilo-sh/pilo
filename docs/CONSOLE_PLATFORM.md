@@ -45,6 +45,7 @@ JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": s
 | `GET /applications` | – | `200 { data: [{ id, slug, name, role }] }` | `401 unauthenticated` |
 | `POST /applications` | `{ slug, name }` | `201 { id, slug, name }`, the caller owns it | `401 unauthenticated`, `409 slug_taken`, `422 invalid` |
 | `POST /console-session` | – | `201 { token }` | `401 unauthenticated`, `409 no_application` |
+| `POST /applications/{slug}/deletion` | `{ confirmation }` | `204`, the application and all its data deleted | `401 unauthenticated`, `403 not_owner`, `404 not_found`, `409 deletion_blocked`, `422 invalid`, `429 too_many_requests` |
 | `PATCH /account` | `{ firstName }` | `200 { account }`, the name passed on to the instance | `401 unauthenticated`, `422 invalid` |
 | `POST /account/password` | `{ currentPassword, newPassword }` | `204`, the developer's other sessions ended | `401 unauthenticated`, `409 password_not_set`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
 | `POST /account/email` | `{ email, password }` | `202 { email, retryAfter }`, a code sent to the new address | `401 unauthenticated`, `409 email_taken`, `409 password_not_set`, `422 invalid_password`, `422 invalid`, `429 too_many_requests` |
@@ -66,6 +67,7 @@ JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": s
   - **`POST /account/email`** asks the current password with the new address, sends a 6-digit code there and answers the wait before another (`POST /account/email/code`). `POST /account/email/verify` without a code answers `422 invalid`. If another account takes the address meanwhile, `/account/email/code` and `/account/email/verify` answer `409 email_taken` and the pending change is dropped. Until **`POST /account/email/verify`** takes the right code, the current address stays the one to sign in with, and `account.pendingEmail` names the new one. Once it is taken, the old address is told of the change, and the platform updates the developer's email on the instance through the operator API.
   - **`DELETE /account/email`** cancels a pending change. It has no body, so a `DELETE` suits it.
   - **`POST /account/deletion`** asks the password and `confirmation`, the account's email typed again, compared without case or surrounding spaces. It is a `POST` with a JSON body, not a `DELETE` with one: some proxies drop a `DELETE`'s body, and every request that changes something carries JSON. It deletes nothing the developer owns: while they are the only owner of an application, it answers `409 sole_owner` with `{ "applications": [{ "slug", "name" }] }`, and those go first. It also refuses, without a list, while the account owns organizations on the platform (`409 owns_organizations`) or has active subscriptions there (`409 active_subscriptions`). The checks run in this order: the confirmation, sole ownership, then the password, so a wrong password with an application the developer alone owns answers `sole_owner`; nothing irreversible starts before every check passed. Once it succeeds, the platform removes the developer from every application on the instance through the operator API.
+- **`POST /applications/{slug}/deletion`** (pilo-cloud#12) deletes an application its caller owns: `confirmation` is its slug typed again, compared without case or surrounding spaces. The checks run in this order: the session, the body's shape, membership (`404 not_found`, the same answer whether the application does not exist or the developer is not a member, even with a wrong confirmation), the role (`403 not_owner`), then the confirmation's value (`422 invalid`). The instance may refuse (`409 deletion_blocked`). The application, all its data and its members' access go in one transaction; whoever had only this application leaves the instance; no webhook is sent.
 - **`GET /applications`** lists the developer's applications for the platform's own needs. The console's screens read the applications from the instance once its session is open (`GET /v1/admin/me`), so that the roles shown are the ones the instance enforces.
 
 ### Errors
@@ -88,6 +90,9 @@ An error's body is `{ "code": string, "message": string }`. The console reads `c
 | `owns_organizations` | 409 | in the deletion dialog: the account still owns organizations, to delete or transfer first |
 | `active_subscriptions` | 409 | in the deletion dialog: the account still has active subscriptions, to cancel first |
 | `password_not_set` | 409 | the account has no password yet: set one with "forgot password" on the sign-in page |
+| `not_found` | 404 | in the application's deletion dialog: it no longer exists, reload |
+| `not_owner` | 403 | in the application's deletion dialog: only its owner deletes it |
+| `deletion_blocked` | 409 | in the application's deletion dialog: it cannot be deleted right now |
 
 - `429` may carry a `Retry-After` header, in seconds. The console then locks the action and counts the seconds down; without it, it only says to wait.
 - A `401` or a `429` without a code the table names (a proxy answering before the platform) is read as `unauthenticated` or `too_many_requests`.
@@ -99,8 +104,9 @@ An error's body is `{ "code": string, "message": string }`. The console reads `c
 2. **`/sign-in`**: `POST /sign-in`, then the same token exchange.
 3. **`/sign-up`**, then **`/sign-up/verify`**: `POST /sign-up`, `POST /sign-up/verify` (and `POST /sign-up/code` for a new code), then the same token exchange, which leads a new developer to "create an application".
 4. **`/new`**: `POST /applications`, `POST /console-session`, the token exchanged, and the console opens `/<slug>/`. Signed-in developers reach it from the application menu.
-5. **`/account`**, reached from the avatar menu: `GET /session` for the account, then the `/account/*` route of each part (profile, email, password, deletion). A deleted account signs out as below. When `GET /session` answers `401` while the instance's session is open, the page says the session ended and offers to sign in again.
-6. **Sign-out**: the instance's session first (`DELETE /v1/admin/session`), then `POST /sign-out`, then the sign-in page.
+5. **`/account`** (Profile: first name, deletion) and **`/account/security`** (email, password), in the settings' "Your account" group and from the avatar menu: `GET /session` for the account, then the `/account/*` route of each part. In the account deletion's `sole_owner` list, each application can be deleted as in step 6. A deleted account signs out as below. When `GET /session` answers `401` while the instance's session is open, the page says the session ended and offers to sign in again.
+6. **`/settings/general`**, the open application's settings: its name, slug and id, then, for its owner, `POST /applications/{slug}/deletion`. After a `204` on the open application, the console reads `GET /applications` and opens another one, or `/new` when none is left; another application only leaves the lists.
+7. **Sign-out**: the instance's session first (`DELETE /v1/admin/session`), then `POST /sign-out`, then the sign-in page.
 
 Nobody signs in to an operated instance with a password of its own: `POST /v1/admin/session` does not exist there, and the console has no page for it.
 

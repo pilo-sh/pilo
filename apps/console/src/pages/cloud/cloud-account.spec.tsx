@@ -20,7 +20,13 @@ function signedIn(): Backends {
 
 async function openAccount(backends: Backends) {
   const view = await openConsole('/acme/account', backends);
-  await screen.findByRole('heading', { name: 'Your account' });
+  await screen.findByRole('heading', { name: 'Profile' });
+  return view;
+}
+
+async function openSecurity(backends: Backends) {
+  const view = await openConsole('/acme/account/security', backends);
+  await screen.findByRole('heading', { name: 'Security' });
   return view;
 }
 
@@ -30,7 +36,7 @@ describe('the developer account page', () => {
     await view.user.click(await screen.findByRole('button', { name: 'Account menu of Ada' }));
     await view.user.click(await screen.findByRole('menuitem', { name: 'Your account' }));
     await waitFor(() => expect(view.path()).toBe('/acme/account'));
-    expect(await screen.findByText(developer.email)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeTruthy();
   });
 
   it('saves the first name', async () => {
@@ -47,7 +53,7 @@ describe('the developer account page', () => {
 
   it('changes the password, and says a wrong current one is wrong', async () => {
     const backends = signedIn();
-    const view = await openAccount(backends);
+    const view = await openSecurity(backends);
     await view.user.type(screen.getByLabelText('Current password'), 'not it');
     await view.user.type(screen.getByLabelText('New password'), 'a brand new secret');
     await view.user.click(screen.getByRole('button', { name: 'Change password' }));
@@ -62,7 +68,7 @@ describe('the developer account page', () => {
 
   it('changes the email once the code sent to the new address comes back', async () => {
     const backends = signedIn();
-    const view = await openAccount(backends);
+    const view = await openSecurity(backends);
     await view.user.click(screen.getByRole('button', { name: 'Change address' }));
     const dialog = await screen.findByRole('dialog');
     await view.user.type(within(dialog).getByLabelText('New address'), 'augusta@example.test');
@@ -81,7 +87,7 @@ describe('the developer account page', () => {
     const backends = signedIn();
     const pending = backends.developers[0];
     if (pending) pending.pendingEmail = 'augusta@example.test';
-    const view = await openAccount(backends);
+    const view = await openSecurity(backends);
     await view.user.click(await screen.findByRole('button', { name: 'Cancel the change' }));
     await waitFor(() => expect(screen.queryByText(/Waiting for confirmation/)).toBeNull());
     expect(backends.callsTo('DELETE /account/email')[0]?.contentType).toBe('application/json');
@@ -146,7 +152,7 @@ describe('the developer account page', () => {
       instanceSession: developer.email,
       platformSession: developer.email,
     });
-    const view = await openAccount(backends);
+    const view = await openSecurity(backends);
     await view.user.type(screen.getByLabelText('Current password'), 'anything');
     await view.user.type(screen.getByLabelText('New password'), 'a brand new secret');
     await view.user.click(screen.getByRole('button', { name: 'Change password' }));
@@ -165,7 +171,7 @@ describe('the developer account page', () => {
       email: 'taken@example.test',
       pendingEmail: null,
     });
-    const view = await openAccount(backends);
+    const view = await openSecurity(backends);
     await view.user.type(await screen.findByLabelText('Code'), '246810');
     await view.user.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByText('Another account just took this address.')).toBeTruthy();

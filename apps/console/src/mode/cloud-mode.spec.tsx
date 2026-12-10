@@ -126,7 +126,11 @@ describe('the console in cloud mode shows nothing of the instance', () => {
     expect(within(menu).getByRole('link', { name: 'Admins' })).toBeTruthy();
     expect(within(menu).getByRole('link', { name: 'API keys' })).toBeTruthy();
     expect(within(menu).queryByRole('link', { name: 'Password' })).toBeNull();
-    expect(within(menu).queryByText('Your account')).toBeNull();
+    // The application's own settings, then the developer's account on the platform (Polar).
+    expect(within(menu).getByRole('link', { name: 'General' })).toBeTruthy();
+    expect(within(menu).getByText('Your account')).toBeTruthy();
+    expect(within(menu).getByRole('link', { name: 'Profile' })).toBeTruthy();
+    expect(within(menu).getByRole('link', { name: 'Security' })).toBeTruthy();
   });
 
   it('does not offer to let webhooks reach private addresses', async () => {

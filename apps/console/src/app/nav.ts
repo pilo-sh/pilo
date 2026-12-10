@@ -1,6 +1,6 @@
 import { hasRoute, useConsoleMode } from '@/mode/mode';
 import { MAIN_NAV, SETTINGS_NAV } from './nav.constants';
-import type { NavGroup, NavTrail } from './nav.types';
+import type { NavGroup, NavItem, NavTrail } from './nav.types';
 import { ROUTES } from './routes.constants';
 import type { RouteName } from './routes.types';
 
@@ -10,22 +10,35 @@ export function matches(pathname: string, route: RouteName): boolean {
   return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
 }
 
-// The settings menu replaces the main one on any settings page.
-export function inSettings(pathname: string): boolean {
-  return SETTINGS_NAV.some((group) => group.items.some((item) => matches(pathname, item.route)));
+// The settings page open, if one is: the deepest that matches, so /account/security is Security,
+// not the profile at /account.
+export function settingsItemAt(pathname: string): NavItem | undefined {
+  let found: NavItem | undefined;
+  for (const item of SETTINGS_NAV.flatMap((group) => group.items)) {
+    if (
+      matches(pathname, item.route) &&
+      ROUTES[item.route].length > (found ? ROUTES[found.route].length : -1)
+    ) {
+      found = item;
+    }
+  }
+  return found;
 }
 
-// The first settings page, where the main menu's Settings entry leads.
-export function settingsHome(): RouteName {
-  return SETTINGS_NAV[0]?.items[0]?.route ?? 'signInSettings';
+// The settings menu replaces the main one on any settings page.
+export function inSettings(pathname: string): boolean {
+  return settingsItemAt(pathname) !== undefined;
+}
+
+// The first settings page of the console's mode, where the main menu's Settings entry leads.
+export function settingsHome(nav: readonly NavGroup[]): RouteName {
+  return nav[0]?.items[0]?.route ?? 'signInSettings';
 }
 
 // The breadcrumb never names the application: the section, then the page within it.
 export function navTrail(pathname: string): NavTrail {
-  for (const group of SETTINGS_NAV) {
-    const item = group.items.find((one) => matches(pathname, one.route));
-    if (item) return { section: 'nav.entries.settings', page: `nav.items.${item.id}` };
-  }
+  const setting = settingsItemAt(pathname);
+  if (setting) return { section: 'nav.entries.settings', page: `nav.items.${setting.id}` };
   for (const entry of MAIN_NAV) {
     const item = entry.items?.find((one) => matches(pathname, one.route));
     if (item) return { section: `nav.entries.${entry.id}`, page: `nav.items.${item.id}` };
@@ -40,6 +53,8 @@ export function useSettingsNav(): readonly NavGroup[] {
   const mode = useConsoleMode();
   return SETTINGS_NAV.map((group): NavGroup => ({
     id: group.id,
-    items: group.items.filter((item) => hasRoute(mode, item.route)),
+    items: group.items.filter(
+      (item) => hasRoute(mode, item.route) && (!item.cloudOnly || mode.kind === 'cloud'),
+    ),
   })).filter((group) => group.items.length > 0);
 }

@@ -6,7 +6,7 @@ import {
 } from '@shadcnstack/react/components/sidebar';
 import { ArrowLeft, BookOpen, Settings } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
-import { inSettings, matches, settingsHome, useSettingsNav } from '@/app/nav';
+import { matches, settingsHome, settingsItemAt, useSettingsNav } from '@/app/nav';
 import { MAIN_NAV } from '@/app/nav.constants';
 import { ROUTES } from '@/app/routes.constants';
 import { useI18n } from '@/i18n/i18n';
@@ -23,7 +23,8 @@ import { API_DOCS_PATH } from './shell.constants';
 export function AppSidebar() {
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const settings = inSettings(pathname);
+  const setting = settingsItemAt(pathname);
+  const settings = setting !== undefined;
   const settingsNav = useSettingsNav();
 
   return (
@@ -58,7 +59,7 @@ export function AppSidebar() {
                       <NavLinkItem
                         to={ROUTES[item.route]}
                         icon={item.icon}
-                        active={matches(pathname, item.route)}
+                        active={item.id === setting?.id}
                       >
                         {t(`nav.items.${item.id}`)}
                       </NavLinkItem>
@@ -110,7 +111,7 @@ export function AppSidebar() {
                 );
               })}
               <li>
-                <NavLinkItem to={ROUTES[settingsHome()]} icon={Settings} active={false}>
+                <NavLinkItem to={ROUTES[settingsHome(settingsNav)]} icon={Settings} active={false}>
                   {t('nav.entries.settings')}
                 </NavLinkItem>
               </li>

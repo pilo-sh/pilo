@@ -16,7 +16,11 @@ export const ROUTES = {
   admin: '/admins/:id',
   // The developer's own account in cloud mode; a self-hosted admin's is its password.
   account: '/account',
+  accountSecurity: '/account/security',
   accountPassword: '/account/password',
+  // Cloud mode only: the open application's own settings, under `settings`, a segment no slug
+  // can take (#362).
+  applicationSettings: '/settings/general',
   admins: '/admins',
   apiKeys: '/api-keys',
   apiKeyNew: '/api-keys/new',

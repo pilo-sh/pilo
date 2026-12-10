@@ -4,6 +4,11 @@ import { ROUTES } from '@/app/routes.constants';
 
 const PasswordPage = lazyPage(() => import('./account/PasswordPage'), 'PasswordPage');
 const AccountPage = lazyPage(() => import('@/pages/cloud/account/AccountPage'), 'AccountPage');
+const SecurityPage = lazyPage(() => import('@/pages/cloud/account/SecurityPage'), 'SecurityPage');
+const ApplicationSettingsPage = lazyPage(
+  () => import('@/pages/cloud/application/ApplicationSettingsPage'),
+  'ApplicationSettingsPage',
+);
 const AdminPage = lazyPage(() => import('./admins/AdminPage'), 'AdminPage');
 const AdminsPage = lazyPage(() => import('./admins/AdminsPage'), 'AdminsPage');
 const ApiKeysPage = lazyPage(() => import('./api-keys/ApiKeysPage'), 'ApiKeysPage');
@@ -79,5 +84,7 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.adminNew, element: <AdminsPage sheet="new" /> },
   { path: ROUTES.admin, element: <AdminPage /> },
   { path: ROUTES.account, element: <AccountPage /> },
+  { path: ROUTES.accountSecurity, element: <SecurityPage /> },
+  { path: ROUTES.applicationSettings, element: <ApplicationSettingsPage /> },
   { path: ROUTES.accountPassword, element: <PasswordPage /> },
 ];
