@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted with Issue #437 (parts 1 and 2; importing a provider's existing products into the catalog is a separate issue). Builds on ADR-009 (billing), ADR-010 (the port speaks Pilo's language), ADR-016 (adapters in the process) and ADR-017 (Pilo creates the provider's coupons itself). Amends ADR-009 § 3 and § 8.
+Accepted with Issue #437: parts 1 and 2 (publication, tax handling), then part 3 (importing a provider's existing products into the catalog, § 6). Builds on ADR-009 (billing), ADR-010 (the port speaks Pilo's language), ADR-016 (adapters in the process) and ADR-017 (Pilo creates the provider's coupons itself). Amends ADR-009 § 3 and § 8.
 
 ## Context
 
@@ -57,6 +57,23 @@ ADR-009 § 8 said the provider model « follows from the chosen provider ». Str
 - The checkout keeps the tax the provider computed (`tax_amount`), and the revenue journal keeps it apart (`tax`): `collected` is always net of tax, for a checkout as for a renewal invoice.
 - **Limit:** MRR is derived from the catalog price. With tax-inclusive prices it includes the tax share, which depends on each buyer's country; `collected` stays net.
 
+### 6. Importing what the provider already sells
+
+An account that sold with the provider before Pilo has products and prices there, and nothing in the catalog. The admin lists them, selects, and Pilo creates the matching catalog entries already mapped (`GET /v1/admin/billing/provider-catalog`, `POST /v1/admin/billing/provider-catalog/import`). No id is copied by hand.
+
+- **One catalog product per provider product, its prices under it.** The reverse of § 1, for the same reason: both models are a product that is named and sold, with prices hanging off it. A provider product keeps its catalog product (`billing_imported_products`, per configuration): a price imported later joins it. A price the admin added by hand under a product Pilo published joins the catalog product Pilo published it for.
+- **Importable means « a catalog price can say exactly the same thing ».** The catalog price is made from the provider's price, so the comparison of § 1 holds by construction, and the import still runs it. What the catalog cannot say is never approximated: a price billed on usage, tiered, per package of units, at an amount the buyer chooses, at a fraction of a minor unit, by the day or the week, over more periods than the catalog counts, or holding amounts in several currencies, is listed with its reason and refused. A multi-currency price is refused whole rather than imported for its main currency: the provider may charge a buyer in another of its currencies, which no catalog price would describe.
+- **The list and the import share one rule** (`importRefusal`): what the list shows as importable, the import accepts, unless the price changed at the provider meanwhile.
+- **The provider's objects stay the admin's.** The mapping is recorded as `MANUAL`, the product is never recorded among those Pilo created (`billing_provider_products`), and nothing is written at the provider. So every rule of §§ 1–3 about what Pilo may touch applies unchanged: an imported price is never renamed, withdrawn or replaced in place by a catalog follow-up, « publish all » leaves it, and a republication gives it a counterpart of Pilo's without touching it. A third origin `IMPORTED` was not added: it would say nothing a rule depends on (what matters is who made the provider's price), every place that reads `MANUAL` would have to read both, and the previous release, which every instance may be rolled back to, knows two origins.
+- **The catalog is written through its own use cases**, behind a port (`CatalogDrafts`, implemented by an apps/api bridge over the catalog's `DraftProducts`): billing never writes the catalog's tables, and every rule of the catalog applies (a unique key, one active price per market and cadence). What the catalog refuses is answered per price (`CATALOG_ENTRY_REFUSED`).
+- **Nothing becomes purchasable by surprise.** A product is created **not offered**, with no entitlement, allocation, group or translation, under a key derived from the provider's name (numbered when taken) or named by the admin, and with the kind `plan` unless the admin names another. Key and kind never change afterwards, which is why the admin may name them. The admin then publishes a revision with what the product grants, describes it, places it in a group if it has one, and activates it.
+- **Both scopes.** The import creates catalog entries: it requires `admin.catalog.write` beside `admin.billing.configure`. A route may now declare scopes it requires beside its own; an admin who may not write the catalog creates nothing there through billing.
+- **No shared transaction, so: check first, then compensate.** The two domains share none. The provider is read and compared before anything is written in the catalog, so the catalog is only written for a price whose mapping will hold. If a step still fails after that, what this price created is taken back (a product created for it is deleted with its record; a price added to an older product is withdrawn, since the catalog deletes no price), and the price answers `FAILED`. Each price answers its own outcome (`IMPORTED`, `UNCHANGED`, `SKIPPED`, `FAILED`); as for a publication, a key lacking rights or a provider out of reach stops the request, and repeating it completes it.
+- **Idempotent.** A provider price a catalog price is mapped to answers `UNCHANGED`, without a provider call; the first import of a provider product wins when two run at once.
+- **Tax.** The rule of § 3 applies as it is: under a tax handling, a price that carries another tax behaviour is refused (`PRICE_TAX_BEHAVIOR_MISMATCH`), and listed as not importable. The provider product's tax code becomes the catalog product's own (§ 4) when the provider can take it back, the product has none yet, and Pilo published the product nowhere. With the provider as merchant of record, the code of an imported product is the admin's at the provider: Pilo reports whether it is eligible and writes nothing there.
+- **Bounded.** 50 prices per import (two provider calls each), 50 provider products per page of the list (one call each), every call made after the previous one.
+- Not covered: importing the provider's customers and subscriptions; a provider price's own trial; choosing which catalog product an import goes into.
+
 ## Options considered
 
 | Option | For | Against |
@@ -68,6 +85,10 @@ ADR-009 § 8 said the provider model « follows from the chosen provider ». Str
 | Refuse a change of tax behaviour while prices are mapped | simplest | no way out: a price is published with the current behaviour, so the mapped ones could never be replaced |
 | Republish on request (chosen) | one explicit action; subscriptions untouched | Pilo keeps the replaced prices |
 | Tax codes in the catalog | next to the product | the catalog would hold a provider's vocabulary |
+| Imported mappings as `MANUAL` (chosen) | every ownership rule applies unchanged; nothing to migrate; safe on a rollback | the mapping alone does not say it was imported (the product's record does) |
+| A third origin `IMPORTED` | the mapping says how it was made | no rule depends on it; every `MANUAL` check doubles; unknown to the previous release |
+| One catalog product per provider price | no cadence conflict | loses what is sold as one product; a later price has no product to join |
+| Imported products created offered | nothing to activate | sold without entitlements the moment they are imported |
 
 ## Consequences
 
@@ -75,4 +96,5 @@ ADR-009 § 8 said the provider model « follows from the chosen provider ». Str
 - New admin routes: publication (`POST /v1/admin/billing/prices/{id}/publish`, `POST /v1/admin/billing/prices/publish`), tax handling (`GET|PUT /v1/admin/billing/tax`), product tax codes (`GET /v1/admin/billing/product-tax-codes`, `PUT …/default`, `PUT …/products/{productId}`). The runtime API does not change: a checkout still answers the catalog's amount, and tax is the provider's to show.
 - A restricted key needs more rights only for what is used: writing products and prices to publish, reading the tax settings for `provider_tax` (`docs/BILLING.md` § 7).
 - The worker's catalog module also reads products, for the follow-ups.
-- Not decided here: importing the provider's existing products and prices into the catalog (Issue #437, part 3); routing by market.
+- The import adds `billing_imported_products`, two admin routes (`GET /v1/admin/billing/provider-catalog`, `POST /v1/admin/billing/provider-catalog/import`), two reading operations to the port, and the catalog's `DraftProducts`. It needs the right to read products from a restricted key.
+- Not decided here: routing by market.
