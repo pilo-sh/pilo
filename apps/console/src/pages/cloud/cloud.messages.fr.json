@@ -3,7 +3,8 @@
     "signIn": {
       "lead": "Utilisez votre compte développeur.",
       "noAccount": "Pas encore de compte ?",
-      "signUp": "Créer un compte"
+      "signUp": "Créer un compte",
+      "forgot": "Mot de passe oublié ?"
     },
     "signUp": {
       "title": "Créez votre compte",
@@ -94,7 +95,7 @@
       },
       "password_not_set": {
         "title": "Ce compte n’a pas encore de mot de passe.",
-        "hint": "Vous vous connectez avec GitHub ou Google. Définissez d’abord un mot de passe avec « Mot de passe oublié » sur la page de connexion."
+        "hint": "Recevez par email un lien pour en définir un, comme pour un mot de passe oublié."
       },
       "owns_organizations": {
         "title": "Ce compte possède encore des organisations.",
@@ -115,6 +116,10 @@
       "deletion_blocked": {
         "title": "Cette application ne peut pas être supprimée pour l’instant.",
         "hint": "Réessayez plus tard, ou contactez le support si cela persiste."
+      },
+      "invalid_token": {
+        "title": "Ce lien n’est plus valable.",
+        "hint": "Demandez-en un nouveau."
       }
     },
     "account": {
@@ -164,7 +169,9 @@
         "current": "Mot de passe actuel",
         "next": "Nouveau mot de passe",
         "submit": "Changer le mot de passe",
-        "saved": "Mot de passe changé. Vos autres sessions sont terminées."
+        "saved": "Mot de passe changé. Vos autres sessions sont terminées.",
+        "sendLink": "M’envoyer un lien",
+        "linkSent": "Lien envoyé à {email}. Il n’est valable que peu de temps."
       },
       "danger": {
         "title": "Zone de danger",
@@ -204,6 +211,31 @@
         "confirmation": "Tapez {slug} pour confirmer",
         "confirm": "Supprimer définitivement"
       }
+    },
+    "forgot": {
+      "title": "Mot de passe oublié",
+      "lead": "Indiquez l’adresse de votre compte : nous y envoyons un lien pour choisir un nouveau mot de passe.",
+      "submit": "Envoyer le lien",
+      "sentTitle": "Vérifiez votre boîte mail",
+      "sent": "Si un compte existe pour {email}, un lien vient d’y être envoyé. Il n’est valable que peu de temps.",
+      "resend": "Renvoyer le lien",
+      "resendIn": {
+        "seconds": "Nouveau lien dans {count} s",
+        "minutes": "Nouveau lien dans {count} min"
+      },
+      "remembered": "Vous vous en souvenez ?",
+      "back": "Se connecter"
+    },
+    "reset": {
+      "title": "Choisissez un nouveau mot de passe",
+      "lead": "Pour le compte {email}. Vos autres sessions seront fermées.",
+      "leadPlain": "Choisissez le mot de passe de votre compte.",
+      "newPassword": "Nouveau mot de passe",
+      "hint": "8 caractères au moins.",
+      "submit": "Enregistrer et se connecter",
+      "invalidTitle": "Ce lien n’est plus valable",
+      "invalidLead": "Il a expiré, a déjà servi ou est incomplet. Demandez-en un nouveau.",
+      "askAgain": "Demander un nouveau lien"
     }
   }
 }

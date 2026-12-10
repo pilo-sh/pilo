@@ -110,6 +110,30 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       backends.platformSession = known;
       return answer(200, { account: accountOf(known) });
     }
+    // A forgotten password: the same answer whether an account has the address or not.
+    case 'POST /password-reset': {
+      const email = text(body['email']);
+      if (!email.includes('@')) return refusal(422, 'invalid');
+      const known = backends.developers.find((one) => one.email === email && one.verified);
+      if (known) backends.resetLinks.set(`reset-${backends.resetLinks.size + 1}`, known.id);
+      return answer(202, { email, retryAfter });
+    }
+    case 'POST /password-reset/inspect': {
+      const known = resetDeveloper(backends, body['token']);
+      return known
+        ? answer(200, { email: known.email, expiresAt: '2026-12-10T12:00:00.000Z' })
+        : refusal(422, 'invalid_token');
+    }
+    case 'POST /password-reset/complete': {
+      const known = resetDeveloper(backends, body['token']);
+      if (!known) return refusal(422, 'invalid_token');
+      const newPassword = text(body['newPassword']);
+      if (newPassword.length < 8) return refusal(422, 'invalid');
+      known.password = newPassword;
+      backends.resetLinks.delete(text(body['token']));
+      backends.platformSession = known;
+      return answer(200, { account: accountOf(known) });
+    }
     case 'GET /session':
       return developer
         ? answer(200, { account: accountOf(developer) })
@@ -154,6 +178,12 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
         ? accountAnswer(backends, developer, route, body, retryAfter)
         : refusal(401, 'unauthenticated');
   }
+}
+
+// The developer a reset link is for, while it is unused.
+function resetDeveloper(backends: Backends, token: unknown): StubDeveloper | undefined {
+  const id = typeof token === 'string' ? backends.resetLinks.get(token) : undefined;
+  return backends.developers.find((one) => one.id === id);
 }
 
 // A developer's role in an application: none when they are not a member.
@@ -436,6 +466,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
         ? { ...signedInAdmin, developer: false }
         : null,
     tokens: new Map(),
+    resetLinks: new Map(),
     fail(route, failure, times = Infinity) {
       failures.set(route, { failure, times });
     },

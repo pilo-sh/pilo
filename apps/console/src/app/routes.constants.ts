@@ -9,6 +9,10 @@ export const ROUTES = {
   // first segments are slugs no application can take (#362).
   signUp: '/sign-up',
   signUpVerify: '/sign-up/verify',
+  // Cloud mode only, signed in or not: a forgotten password, and the page its emailed link opens
+  // (the token after its `#`). Under `sign-in`, a segment no slug can take.
+  passwordForgot: '/sign-in/forgot',
+  passwordReset: '/sign-in/reset',
   newApplication: '/new',
   // Self-hosted mode only (INSTANCE_LEVEL_ROUTES): the first run, managing admins, one's password.
   setup: '/setup',

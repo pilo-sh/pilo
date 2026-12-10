@@ -23,10 +23,16 @@ function currentAddress(): string {
   return `${pathname.slice(BASE.length) || '/'}${search}${hash}`;
 }
 
-// Whether the address is the new-application page's, with or without a slash at its end.
-function atNewApplication(): boolean {
+// Whether the address is a cloud page a signed-in developer opens outside any application: a new
+// application, or a password reset (its link may be opened signed in). With or without a slash at
+// its end.
+function atPageOutsideApplications(): boolean {
   const path = window.location.pathname.slice(BASE.length).replace(/\/+$/, '');
-  return path === ROUTES.newApplication;
+  return (
+    path === ROUTES.newApplication ||
+    path === ROUTES.passwordForgot ||
+    path === ROUTES.passwordReset
+  );
 }
 
 // The console: its mode and the session first, then the applications the person administers,
@@ -54,7 +60,7 @@ export function Console() {
   const router = useMemo(() => {
     if (!ready) return undefined;
     if (!signedIn) return createConsoleRouter(BASE, mode, false);
-    if (mode.kind === 'cloud' && atNewApplication()) {
+    if (mode.kind === 'cloud' && atPageOutsideApplications()) {
       return createNewApplicationRouter(BASE);
     }
     if (!opened) return undefined;

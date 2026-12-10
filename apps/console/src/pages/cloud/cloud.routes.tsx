@@ -9,6 +9,8 @@ import { PageFallback } from '@/components/patterns/PageFallback';
 const CloudSignInPage = lazyPage(() => import('./CloudSignInPage'), 'CloudSignInPage');
 const SignUpPage = lazyPage(() => import('./SignUpPage'), 'SignUpPage');
 const VerifyPage = lazyPage(() => import('./VerifyPage'), 'VerifyPage');
+const ForgotPasswordPage = lazyPage(() => import('./ForgotPasswordPage'), 'ForgotPasswordPage');
+const ResetPasswordPage = lazyPage(() => import('./ResetPasswordPage'), 'ResetPasswordPage');
 const NewApplicationPage = lazyPage(() => import('./NewApplicationPage'), 'NewApplicationPage');
 const LeaveForConsole = lazyPage(() => import('./NewApplicationPage'), 'LeaveForConsole');
 
@@ -24,11 +26,16 @@ export const cloudRoutes: RouteObject[] = [
   { path: ROUTES.signIn, element: page(<CloudSignInPage />) },
   { path: ROUTES.signUp, element: page(<SignUpPage />) },
   { path: ROUTES.signUpVerify, element: page(<VerifyPage />) },
+  { path: ROUTES.passwordForgot, element: page(<ForgotPasswordPage />) },
+  { path: ROUTES.passwordReset, element: page(<ResetPasswordPage />) },
   { path: ROUTES.newApplication, element: page(<NewApplicationPage />) },
 ];
 
-// Signed in to the instance, a developer opens only "new application" outside an application.
+// Signed in to the instance, a developer opens only "new application" and a password reset
+// outside an application.
 export const newApplicationRoutes: RouteObject[] = [
   { path: ROUTES.newApplication, element: page(<NewApplicationPage />) },
+  { path: ROUTES.passwordForgot, element: page(<ForgotPasswordPage />) },
+  { path: ROUTES.passwordReset, element: page(<ResetPasswordPage />) },
   { path: '*', element: page(<LeaveForConsole />) },
 ];

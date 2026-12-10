@@ -36,3 +36,13 @@ export function verifyStateOf(state: unknown): VerifyState | undefined {
   if (typeof email !== 'string' || email === '') return undefined;
   return { email, retryAfter: typeof retryAfter === 'number' && retryAfter > 0 ? retryAfter : 0 };
 }
+
+// The token of a password reset link, after its `#`: empty when the address has none.
+export function tokenFromHash(hash: string): string {
+  const raw = hash.replace(/^#/, '').trim();
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return '';
+  }
+}
