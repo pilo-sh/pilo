@@ -1,12 +1,9 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
 import { Button } from '@shadcnstack/react/components/button';
-import { CircleAlert } from 'lucide-react';
-import { failureReason } from '@/platform/platform';
 import { BRAND_ICONS, INK_BRANDS } from '@/components/patterns/patterns.constants';
 import { useI18n } from '@/i18n/i18n';
 import { OAUTH_PROVIDER_NAMES } from './cloud.constants';
 import { useOAuthProviders, useStartOAuth } from './cloud.queries';
-import { PlatformFailureAlert } from './PlatformFailureAlert';
+import { ProviderFailureAlert } from './ProviderFailureAlert';
 
 // « Continue with GitHub / Google » above a sign-in or sign-up form, then « or »: only the
 // providers the platform turned on, nothing at all when it names none or cannot say.
@@ -18,16 +15,7 @@ export function OAuthButtons() {
 
   return (
     <div className="flex flex-col gap-4">
-      {start.error && failureReason(start.error) === 'not_found' ? (
-        // The provider was turned off since the list was read.
-        <Alert variant="destructive">
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle className="line-clamp-none">{t('cloud.oauth.unavailable.title')}</AlertTitle>
-          <AlertDescription>{t('cloud.oauth.unavailable.hint')}</AlertDescription>
-        </Alert>
-      ) : (
-        <PlatformFailureAlert error={start.error} />
-      )}
+      <ProviderFailureAlert error={start.error} />
       <div className="flex flex-col gap-2">
         {providers.map((provider) => (
           <Button

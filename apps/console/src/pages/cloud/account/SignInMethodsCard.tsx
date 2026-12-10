@@ -19,6 +19,7 @@ import { useOAuthProviders, useRequestPasswordReset } from '../cloud.queries';
 import { linkReturnFrom, returnToOf } from '../cloud.rules';
 import type { LinkReturn } from '../cloud.types';
 import { PlatformFailureAlert } from '../PlatformFailureAlert';
+import { ProviderFailureAlert } from '../ProviderFailureAlert';
 import { AccountCard } from './AccountCard';
 import { useLinkIdentity, useSignInMethods, useUnlinkIdentity } from './account.queries';
 
@@ -124,7 +125,7 @@ export function SignInMethodsCard({ account }: { account: PlatformAccount }) {
           {t('cloud.methods.unlinked', { provider: OAUTH_PROVIDER_NAMES[unlinked] })}
         </p>
       )}
-      {!asking && <PlatformFailureAlert error={link.error ?? unlink.error} />}
+      {!asking && <ProviderFailureAlert error={link.error ?? unlink.error} />}
       <ul className="flex flex-col divide-y divide-border rounded-card border border-border">
         {providers.map((provider) => {
           const identity = identities.find((one) => one.provider === provider);
@@ -208,7 +209,7 @@ export function SignInMethodsCard({ account }: { account: PlatformAccount }) {
           onConfirm={() => go(asking.provider, asking.unlink, hasPassword ? password : undefined)}
         >
           <div className="flex flex-col gap-4">
-            <PlatformFailureAlert error={pending.error} />
+            <ProviderFailureAlert error={pending.error} />
             {hasPassword && (
               <FormRow id="method-password" label={t('form.password')}>
                 <PasswordInput
