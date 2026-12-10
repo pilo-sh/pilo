@@ -1,3 +1,4 @@
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type { AccessRequest } from '../domain/access-request.js';
 import type { Invitation } from '../domain/invitation.js';
 import type { Membership } from '../domain/membership.js';
@@ -29,6 +30,18 @@ export interface MemberAccess {
   organization: Organization;
   membership: Membership;
   role: Role;
+}
+
+export type AccessCursorName = 'organization' | 'membership';
+
+export interface AccountStanding {
+  member: boolean;
+  personal: boolean;
+}
+
+// What a use case asks one page of a list with.
+export interface PageInput {
+  page: PageRequest;
 }
 
 // Criteria of the admin's list of every organization of the instance (newest first).
@@ -124,6 +137,15 @@ export interface ListOrganizationsInput {
 export interface OrganizationRepository {
   // Organizations (not deleted) the account belongs to, oldest first.
   listForAccount(accountId: string): Promise<MemberAccess[]>;
+  // One page of the same list, read in the query: up to `limit + 1` after the request's place.
+  // `namedBy`: what a cursor of the API 0.4.0 named an item of this list by.
+  listPageForAccount(
+    accountId: string,
+    request: PageRequest,
+    namedBy: AccessCursorName,
+  ): Promise<Positioned<MemberAccess>[]>;
+  // Whether the account belongs to an organization (not deleted), and to a PERSONAL one.
+  standingOf(accountId: string): Promise<AccountStanding>;
   // null when the account is not a member or the organization is deleted.
   findAccess(organizationId: string, accountId: string): Promise<MemberAccess | null>;
   // Creates the organization and its first owner atomically.
@@ -159,6 +181,9 @@ export interface LockedMemberships {
 
 export interface MembershipRepository {
   list(organizationId: string): Promise<Membership[]>;
+  // One page of that list, oldest first, read in the query: up to `limit + 1` memberships after
+  // the request's place.
+  listPage(organizationId: string, request: PageRequest): Promise<Positioned<Membership>[]>;
   // One page of an organization's memberships, oldest first (by id).
   page(organizationId: string, criteria: MemberPageCriteria): Promise<Membership[]>;
   isMember(organizationId: string, accountId: string): Promise<boolean>;
@@ -227,10 +252,18 @@ export type InvitationWriteResult = 'saved' | 'pending_exists';
 export interface InvitationRepository {
   findById(organizationId: string, invitationId: string): Promise<Invitation | null>;
   findPendingByEmail(organizationId: string, email: string): Promise<Invitation | null>;
-  listPending(organizationId: string): Promise<Invitation[]>;
+  // One page of an organization's pending invitations (expired ones included), oldest first,
+  // read in the query: up to `limit + 1` after the request's place.
+  listPendingPage(organizationId: string, request: PageRequest): Promise<Positioned<Invitation>[]>;
   // Reached by the invitee: through the link token, or their email address.
   findByTokenHash(tokenHash: string): Promise<Invitation | null>;
-  listPendingForEmail(email: string): Promise<Invitation[]>;
+  // One page of the invitations waiting for an email address (pending and not expired at `now`),
+  // oldest first, read in the query.
+  listWaitingPageForEmail(
+    email: string,
+    now: Date,
+    request: PageRequest,
+  ): Promise<Positioned<Invitation>[]>;
   // An invitation by its id, only when it was sent to this email address: null otherwise, as for
   // an unknown id.
   findByIdForEmail(invitationId: string, email: string): Promise<Invitation | null>;
@@ -247,7 +280,12 @@ export interface AccessRequestRepository {
   // The requester's own requests.
   findOwn(accountId: string, requestId: string): Promise<AccessRequest | null>;
   findPending(organizationId: string, accountId: string): Promise<AccessRequest | null>;
-  listPending(organizationId: string): Promise<AccessRequest[]>;
+  // One page of an organization's pending requests, oldest first, read in the query: up to
+  // `limit + 1` after the request's place.
+  listPendingPage(
+    organizationId: string,
+    request: PageRequest,
+  ): Promise<Positioned<AccessRequest>[]>;
   // The account's pending requests, in every organization.
   listPendingOf(accountId: string): Promise<AccessRequest[]>;
   // 'pending_exists' when the person already has a pending request for the organization.

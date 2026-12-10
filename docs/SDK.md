@@ -358,7 +358,7 @@ err = pilo.ForEachPage(func(page ...pilo.RequestOption) (*pilo.DirectoryListMemb
 })
 ```
 
-A cursor is opaque: pass it back as it is, to the same list. It stays usable when the list changed meanwhile (an item added is read on a later page; the item the cursor names removed: the page starts with what followed it). What is not a cursor answers `400 INVALID_REQUEST`.
+A cursor is opaque: pass it back as it is, to the same list. It stays usable when the list changed meanwhile (an item added is read on a later page; the item the cursor names removed: the page starts with what followed it). What is not a cursor answers `400 INVALID_REQUEST`. Only `nextCursor: null` says a list is over: a page of a list that leaves out what the person may not see can hold fewer items than `limit`, and `paginate` and `ForEachPage` follow the cursor either way.
 
 ### Creates that may be retried
 

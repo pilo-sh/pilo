@@ -1,0 +1,8 @@
+CREATE INDEX "billing_subscriptions_organization_created_idx" ON "billing_subscriptions" USING btree ("organization_id","created_at","id");--> statement-breakpoint
+CREATE INDEX "purchases_organization_created_idx" ON "purchases" USING btree ("organization_id","created_at","id");--> statement-breakpoint
+CREATE INDEX "organization_access_requests_pending_created_idx" ON "organization_access_requests" USING btree ("organization_id","created_at","id") WHERE "organization_access_requests"."status" = 'pending';--> statement-breakpoint
+CREATE INDEX "organization_invitations_pending_created_idx" ON "organization_invitations" USING btree ("organization_id","created_at","id") WHERE "organization_invitations"."status" = 'pending';--> statement-breakpoint
+CREATE INDEX "organization_memberships_organization_created_idx" ON "organization_memberships" USING btree ("organization_id","created_at","id");--> statement-breakpoint
+CREATE INDEX "project_access_requests_pending_created_idx" ON "project_access_requests" USING btree ("project_id","created_at","id") WHERE "project_access_requests"."status" = 'pending';--> statement-breakpoint
+CREATE INDEX "project_invitations_pending_created_idx" ON "project_invitations" USING btree ("project_id","created_at","id") WHERE "project_invitations"."status" = 'pending';--> statement-breakpoint
+CREATE INDEX "project_members_project_created_idx" ON "project_members" USING btree ("project_id","created_at","id");

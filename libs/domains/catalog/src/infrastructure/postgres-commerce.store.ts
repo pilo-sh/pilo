@@ -10,12 +10,13 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   not,
   or,
   type SQL,
   sql,
 } from 'drizzle-orm';
-import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
+import { type Database, type DatabaseTransaction, Keyset, withTenantContext } from '@pilo/database';
 import { generateId } from '@pilo/ids';
 import type {
   CommerceStore,
@@ -47,6 +48,22 @@ import { PostgresPriceRepository } from './postgres-price.repository.js';
 // Saving a subscription or a purchase also writes the events its transition reports, in the
 // same transaction (ADR-018 § 3).
 export class PostgresCommerceStore implements CommerceStore {
+  // Oldest first, as `subscriptions()` and `purchases()`.
+  private readonly subscriptionsByAge = new Keyset([
+    { column: subscriptions.createdAt, kind: 'instant' },
+    { column: subscriptions.id, kind: 'text' },
+  ]);
+  private readonly purchasesByAge = new Keyset([
+    { column: purchases.createdAt, kind: 'instant' },
+    { column: purchases.id, kind: 'text' },
+  ]);
+  // By period then by age, as `allAllocations()`; the id settles what that order left open.
+  private readonly allocationsByPeriod = new Keyset([
+    { column: catalogAllocations.periodStart, kind: 'instant' },
+    { column: catalogAllocations.createdAt, kind: 'instant' },
+    { column: catalogAllocations.id, kind: 'text' },
+  ]);
+
   constructor(
     private readonly db: Database,
     private readonly events: CatalogEventWriter,
@@ -340,6 +357,39 @@ export class PostgresCommerceStore implements CommerceStore {
           .where(eq(catalogAllocations.organizationId, organizationId))
           .orderBy(asc(catalogAllocations.periodStart), asc(catalogAllocations.createdAt));
         return rows.map(toAllocation);
+      },
+      liveSubscriptionsPage: async (request) => {
+        const rows = await this.subscriptionsByAge.readTable(tx, request, {
+          table: subscriptions,
+          id: subscriptions.id,
+          scope: and(
+            eq(subscriptions.organizationId, organizationId),
+            // What `Subscription.isLive` says.
+            ne(subscriptions.status, 'ended'),
+          ),
+        });
+        return rows.map(({ item, key }) => ({ item: toSubscription(item), key }));
+      },
+      purchasesPage: async (request) => {
+        const rows = await this.purchasesByAge.readTable(tx, request, {
+          table: purchases,
+          id: purchases.id,
+          scope: eq(purchases.organizationId, organizationId),
+        });
+        return rows.map(({ item, key }) => ({ item: toPurchase(item), key }));
+      },
+      allocationsInForcePage: async (now, request) => {
+        const rows = await this.allocationsByPeriod.readTable(tx, request, {
+          table: catalogAllocations,
+          id: catalogAllocations.id,
+          scope: and(
+            eq(catalogAllocations.organizationId, organizationId),
+            lte(catalogAllocations.periodStart, now),
+            or(isNull(catalogAllocations.periodEnd), gt(catalogAllocations.periodEnd, now)),
+            or(isNull(catalogAllocations.expiresAt), gt(catalogAllocations.expiresAt, now)),
+          ),
+        });
+        return rows.map(({ item, key }) => ({ item: toAllocation(item), key }));
       },
       insertSubscription: async (subscription) => {
         await tx.insert(subscriptions).values(toSubscriptionRow(subscription));

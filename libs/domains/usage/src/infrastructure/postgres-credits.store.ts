@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, isNotNull, lt, sql } from 'drizzle-orm';
-import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
+import { type Database, type DatabaseTransaction, Keyset, withTenantContext } from '@pilo/database';
+import { isDayKey, type Positioned } from '@pilo/pagination';
 import type {
   CreditsStore,
   OrganizationCredits,
@@ -242,35 +243,63 @@ export class PostgresCreditsStore implements CreditsStore {
           .limit(limit);
         return rows.map(toLedgerEntry);
       },
-      report: async (from, to, groupBy: UsageGrouping): Promise<UsageReportRow[]> => {
+      reportPage: async (
+        from,
+        to,
+        groupBy: UsageGrouping,
+        request,
+      ): Promise<Positioned<UsageReportRow>[]> => {
         const key = {
           day: usageDailyAggregates.day,
           meter: usageDailyAggregates.meter,
           project: usageDailyAggregates.projectKey,
         }[groupBy];
-        const rows = await tx
-          .select({
-            key,
-            quantityMicro: sql<string>`sum(${usageDailyAggregates.quantityMicro})`,
-            costMicro: sql<string>`sum(${usageDailyAggregates.costMicro})`,
-            lines: sql<string>`sum(${usageDailyAggregates.lines})`,
-          })
-          .from(usageDailyAggregates)
-          .where(
-            and(
-              eq(usageDailyAggregates.organizationId, organizationId),
-              gte(usageDailyAggregates.day, day(from)),
-              // Every UTC day the period touches.
-              lt(usageDailyAggregates.day, day(new Date(to.getTime() + DAY_IN_MS - 1))),
-            ),
-          )
-          .groupBy(key)
-          .orderBy(key);
-        return rows.map((row) => ({
-          key: row.key,
-          quantityMicro: Number(row.quantityMicro),
-          costMicro: assertSafeMicro(Number(row.costMicro), 'The consumption reported'),
-          lines: Number(row.lines),
+        // The groups in the order of their key, which is also what names them: the groups after
+        // a key are aggregated, never the ones before.
+        const byKey = new Keyset([{ column: key, kind: groupBy === 'day' ? 'day' : 'text' }]);
+        const inPeriod = and(
+          eq(usageDailyAggregates.organizationId, organizationId),
+          gte(usageDailyAggregates.day, day(from)),
+          // Every UTC day the period touches.
+          lt(usageDailyAggregates.day, day(new Date(to.getTime() + DAY_IN_MS - 1))),
+        );
+        const rows = await byKey.read(request, {
+          // A cursor of the API 0.4.0 names a group by its key.
+          locate: async (id) => {
+            if (groupBy === 'day' && !isDayKey(id)) {
+              return undefined;
+            }
+            const [found] = await tx
+              .select({ position: byKey.position })
+              .from(usageDailyAggregates)
+              .where(and(inPeriod, eq(key, id)))
+              .groupBy(key);
+            return found?.position;
+          },
+          rows: ({ after, limit, offset }) =>
+            tx
+              .select({
+                key,
+                quantityMicro: sql<string>`sum(${usageDailyAggregates.quantityMicro})`,
+                costMicro: sql<string>`sum(${usageDailyAggregates.costMicro})`,
+                lines: sql<string>`sum(${usageDailyAggregates.lines})`,
+                position: byKey.position,
+              })
+              .from(usageDailyAggregates)
+              .where(and(inPeriod, after))
+              .groupBy(key)
+              .orderBy(...byKey.orderBy)
+              .limit(limit)
+              .offset(offset),
+        });
+        return rows.map(({ item, key: place }) => ({
+          item: {
+            key: item.key,
+            quantityMicro: Number(item.quantityMicro),
+            costMicro: assertSafeMicro(Number(item.costMicro), 'The consumption reported'),
+            lines: Number(item.lines),
+          },
+          key: place,
         }));
       },
     };

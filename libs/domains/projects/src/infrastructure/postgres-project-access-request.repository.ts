@@ -1,10 +1,12 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
+  Keyset,
   uniqueViolationConstraint,
   withTenantContext,
 } from '@pilo/database';
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type { ProjectAccessRequestRepository, WriteResult } from '../application/projects.types.js';
 import type { ProjectAccessRequest } from '../domain/project-access-request.js';
 import type { ProjectMember } from '../domain/project-member.js';
@@ -13,6 +15,12 @@ import { toProjectAccessRequest } from './projects.mapping.js';
 import { projectAccessRequests, projectMembers } from './projects.schema.js';
 
 export class PostgresProjectAccessRequestRepository implements ProjectAccessRequestRepository {
+  // Oldest first.
+  private readonly byAge = new Keyset([
+    { column: projectAccessRequests.createdAt, kind: 'instant' },
+    { column: projectAccessRequests.id, kind: 'text' },
+  ]);
+
   constructor(private readonly db: Database) {}
 
   async findById(projectId: string, requestId: string): Promise<ProjectAccessRequest | null> {
@@ -61,23 +69,23 @@ export class PostgresProjectAccessRequestRepository implements ProjectAccessRequ
     return row ? toProjectAccessRequest(row) : null;
   }
 
-  async listPending(projectId: string): Promise<ProjectAccessRequest[]> {
-    const rows = await withTenantContext(this.db, { projectId }, (tx) =>
-      tx
-        .select()
-        .from(projectAccessRequests)
-        .where(
-          and(
-            eq(projectAccessRequests.projectId, projectId),
-            eq(projectAccessRequests.status, 'pending'),
-          ),
-        )
-        .orderBy(asc(projectAccessRequests.createdAt), asc(projectAccessRequests.id)),
-    );
-    return rows.map(toProjectAccessRequest);
+  listPendingPage(
+    projectId: string,
+    request: PageRequest,
+  ): Promise<Positioned<ProjectAccessRequest>[]> {
+    return withTenantContext(this.db, { projectId }, async (tx) => {
+      const rows = await this.byAge.readTable(tx, request, {
+        table: projectAccessRequests,
+        id: projectAccessRequests.id,
+        scope: and(
+          eq(projectAccessRequests.projectId, projectId),
+          eq(projectAccessRequests.status, 'pending'),
+        ),
+      });
+      return rows.map(({ item, key }) => ({ item: toProjectAccessRequest(item), key }));
+    });
   }
 
-  // The requester writes their own request (account context).
   async insert(request: ProjectAccessRequest): Promise<WriteResult> {
     try {
       await withTenantContext(this.db, { accountId: request.accountId }, (tx) =>

@@ -33,6 +33,9 @@ import { ORGANIZATION_ROLES, PROJECT_ROLES } from './testing.constants.js';
 import { UnpinProject } from './unpin-project.js';
 import { UpdateProject } from './update-project.js';
 
+// The first page of a list, as the API asks it by default.
+const FIRST_PAGE = { limit: 100 };
+
 const now = new Date('2026-10-05T10:00:00Z');
 const clock = () => now;
 
@@ -99,7 +102,7 @@ describe('projects', () => {
       context.create.execute({ sessionToken: 'gus', organizationId: 'org_1', name: 'X' }),
     ).rejects.toThrow(OrganizationNotFoundError);
     await expect(
-      context.list.execute({ sessionToken: 'wait', organizationId: 'org_1' }),
+      context.list.execute({ sessionToken: 'wait', organizationId: 'org_1', page: FIRST_PAGE }),
     ).rejects.toThrow(AccessPendingError);
   });
 
@@ -115,9 +118,15 @@ describe('projects', () => {
     await expect(context.get.execute({ sessionToken: 'bob', projectId })).rejects.toThrow(
       ProjectNotFoundError,
     );
-    expect(await context.list.execute({ sessionToken: 'bob', organizationId: 'org_1' })).toEqual(
-      [],
-    );
+    expect(
+      (
+        await context.list.execute({
+          sessionToken: 'bob',
+          organizationId: 'org_1',
+          page: FIRST_PAGE,
+        })
+      ).items,
+    ).toEqual([]);
 
     const added = await context.addMember.execute({
       sessionToken: 'ada',
@@ -152,7 +161,7 @@ describe('projects', () => {
     const context = setup();
     await context.create.execute({ sessionToken: 'ada', organizationId: 'org_1', name: 'Secret' });
     await expect(
-      context.list.execute({ sessionToken: 'gus', organizationId: 'org_1' }),
+      context.list.execute({ sessionToken: 'gus', organizationId: 'org_1', page: FIRST_PAGE }),
     ).rejects.toThrow(OrganizationNotFoundError);
   });
 
@@ -175,17 +184,26 @@ describe('projects', () => {
       updatedAt: now,
     });
     expect(
-      (await context.list.execute({ sessionToken: 'gus', organizationId: 'org_1' })).map(
+      (
+        await context.list.execute({
+          sessionToken: 'gus',
+          organizationId: 'org_1',
+          page: FIRST_PAGE,
+        })
+      ).items.map((view) => view.project.id),
+    ).toEqual([shared.project.id]);
+    expect(
+      (await context.shared.execute({ sessionToken: 'gus', page: FIRST_PAGE })).items.map(
         (view) => view.project.id,
       ),
     ).toEqual([shared.project.id]);
-    expect(
-      (await context.shared.execute({ sessionToken: 'gus' })).map((view) => view.project.id),
-    ).toEqual([shared.project.id]);
-    expect(await context.shared.execute({ sessionToken: 'bob' })).toEqual([]);
-    const members = await context.listMembers.execute({
+    expect((await context.shared.execute({ sessionToken: 'bob', page: FIRST_PAGE })).items).toEqual(
+      [],
+    );
+    const { items: members } = await context.listMembers.execute({
       sessionToken: 'gus',
       projectId: shared.project.id,
+      page: FIRST_PAGE,
     });
     expect(members.map((member) => [member.profile?.firstName, member.organizationMember])).toEqual(
       [
@@ -220,7 +238,9 @@ describe('projects', () => {
       PermissionDeniedError,
     );
 
-    const [adaMember] = await context.listMembers.execute({ sessionToken: 'ada', projectId });
+    const [adaMember] = (
+      await context.listMembers.execute({ sessionToken: 'ada', projectId, page: FIRST_PAGE })
+    ).items;
     await expect(
       context.removeMember.execute({
         sessionToken: 'bob',

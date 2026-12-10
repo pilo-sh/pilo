@@ -41,6 +41,9 @@ import {
   SequentialTokens,
 } from './testing.js';
 
+// The first page of a list, as the API asks it by default.
+const FIRST_PAGE = { limit: 100 };
+
 const now = new Date('2026-10-05T10:00:00Z');
 const clock = () => now;
 
@@ -159,7 +162,9 @@ describe('project invitations', () => {
         expiresInDays: 7,
       },
     ]);
-    expect(await context.mine.execute({ sessionToken: 'gus' })).toHaveLength(1);
+    expect(
+      (await context.mine.execute({ sessionToken: 'gus', page: FIRST_PAGE })).items,
+    ).toHaveLength(1);
     await expect(context.accept.execute({ sessionToken: 'bob', token: 'token-1' })).rejects.toThrow(
       InvitationEmailMismatchError,
     );
@@ -264,9 +269,12 @@ describe('project access requests', () => {
       }),
     ]);
     await expect(
-      context.listRequests.execute({ sessionToken: 'bob', projectId }),
+      context.listRequests.execute({ sessionToken: 'bob', projectId, page: FIRST_PAGE }),
     ).rejects.toThrow();
-    expect(await context.listRequests.execute({ sessionToken: 'ada', projectId })).toHaveLength(1);
+    expect(
+      (await context.listRequests.execute({ sessionToken: 'ada', projectId, page: FIRST_PAGE }))
+        .items,
+    ).toHaveLength(1);
 
     const decision = { sessionToken: 'ada', projectId, requestId: asked.request.id };
     await context.acceptRequest.execute({ ...decision, roleId: PROJECT_ROLES.viewer.id });

@@ -389,6 +389,12 @@ export const purchases = pgTable(
       sql`${table.status} in (${inList(PURCHASE_STATUSES)})`,
     ),
     index(CATALOG_CONSTRAINTS.purchaseOrganizationIndex).on(table.organizationId),
+    // The purchases of an organization, oldest first, read page by page (#415).
+    index(CATALOG_CONSTRAINTS.purchasePageIndex).on(
+      table.organizationId,
+      table.createdAt,
+      table.id,
+    ),
     index(CATALOG_CONSTRAINTS.purchaseRevisionIndex).on(table.revisionId),
     unique(CATALOG_CONSTRAINTS.uniquePurchaseReference).on(table.applicationId, table.reference),
     pgPolicy(CATALOG_POLICIES.purchases, {

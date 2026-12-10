@@ -428,14 +428,25 @@ export class CommerceEngine {
   }
 
   // The organization's commercial state now, after renewal and default products.
+  // What every read of an organization's commerce starts with: due renewals applied, default
+  // products granted.
+  async bringUpToDate(
+    commerce: OrganizationCommerce,
+    reader: CatalogReader,
+    organizationId: string,
+    now: Date,
+  ): Promise<void> {
+    await this.sync(commerce, reader, now);
+    await this.ensureDefaultProducts(commerce, reader, organizationId, now);
+  }
+
   async describe(
     commerce: OrganizationCommerce,
     reader: CatalogReader,
     organizationId: string,
     now: Date,
   ): Promise<OrganizationCatalogView> {
-    await this.sync(commerce, reader, now);
-    await this.ensureDefaultProducts(commerce, reader, organizationId, now);
+    await this.bringUpToDate(commerce, reader, organizationId, now);
     const subscriptions = await Promise.all(
       (await commerce.subscriptions())
         .filter((subscription) => subscription.isLive)

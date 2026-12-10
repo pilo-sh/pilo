@@ -1,3 +1,4 @@
+import { inMemoryPage, instantKey, type PageRequest } from '@pilo/pagination';
 import { generateId } from '@pilo/ids';
 import { ALLOCATION_ID_PREFIX } from '../domain/catalog.constants.js';
 import { CatalogSettings } from '../domain/catalog-settings.js';
@@ -263,6 +264,8 @@ export class InMemoryCommerce implements CommerceStore {
   readonly subscriptions = new Map<string, SubscriptionState>();
   readonly purchases = new Map<string, PurchaseState>();
   readonly allocations: AllocationState[] = [];
+  // What the last page was asked with: a list read page by page never reads more.
+  lastPageRequest: PageRequest | undefined;
 
   constructor(private readonly lookups: CatalogLookups) {}
 
@@ -289,6 +292,49 @@ export class InMemoryCommerce implements CommerceStore {
         ),
       allAllocations: async () =>
         this.allocations.filter((allocation) => allocation.organizationId === organizationId),
+      liveSubscriptionsPage: async (request) => {
+        this.lastPageRequest = request;
+        return inMemoryPage(
+          [...this.subscriptions.values()]
+            .filter((state) => state.organizationId === organizationId && state.status !== 'ended')
+            .map((state) => Subscription.restore(state)),
+          request,
+          {
+            keyOf: (item) => [instantKey(item.toState().createdAt), item.id],
+            idOf: (item) => item.id,
+          },
+        );
+      },
+      purchasesPage: async (request) => {
+        this.lastPageRequest = request;
+        return inMemoryPage(
+          [...this.purchases.values()]
+            .filter((state) => state.organizationId === organizationId)
+            .map((state) => Purchase.restore(state)),
+          request,
+          {
+            keyOf: (item) => [instantKey(item.toState().createdAt), item.id],
+            idOf: (item) => item.id,
+          },
+        );
+      },
+      allocationsInForcePage: async (now, request) => {
+        this.lastPageRequest = request;
+        return inMemoryPage(
+          this.allocations.filter(
+            (allocation) =>
+              allocation.organizationId === organizationId &&
+              allocation.periodStart <= now &&
+              (allocation.periodEnd === null || allocation.periodEnd > now) &&
+              (allocation.expiresAt === null || allocation.expiresAt > now),
+          ),
+          request,
+          {
+            keyOf: (item) => [instantKey(item.periodStart), instantKey(item.createdAt), item.id],
+            idOf: (item) => item.id,
+          },
+        );
+      },
       insertSubscription: async (subscription) => {
         this.subscriptions.set(subscription.id, subscription.toState());
       },

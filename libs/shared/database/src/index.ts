@@ -25,6 +25,7 @@ export {
   uniqueViolationConstraint,
   withTenantContext,
 } from './database.js';
+export { Keyset } from './keyset.js';
 export type {
   ApplicationCatalog,
   ApplicationFailure,
@@ -33,6 +34,10 @@ export type {
   DatabaseConnection,
   DatabaseExecutor,
   DatabaseTransaction,
+  KeysetColumn,
+  KeysetDirection,
+  KeysetSource,
+  KeysetWindow,
   PurgedApplicationRows,
   TenantContext,
 } from './database.types.js';

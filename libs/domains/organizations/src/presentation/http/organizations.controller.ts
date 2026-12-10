@@ -20,6 +20,8 @@ import {
   ApiErrorCodes,
   ApiQueryParams,
   pageOf,
+  pageRequest,
+  pageResponse,
   pageQuerySchema,
   type PageQuery,
 } from '@pilo/http';
@@ -110,10 +112,9 @@ export class OrganizationsController {
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<OrganizationListResponse> {
     try {
-      return pageOf(
-        (await this.listMine.execute({ sessionToken })).map(toOrganizationResponse),
-        page,
-        (item) => item.id,
+      return pageResponse(
+        await this.listMine.execute({ sessionToken, page: pageRequest(page) }),
+        toOrganizationResponse,
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);
@@ -288,10 +289,9 @@ export class OrganizationsController {
   ): Promise<MemberListResponse> {
     assertOrganizationId(organizationId);
     try {
-      return pageOf(
-        (await this.listMembers.execute({ sessionToken, organizationId })).map(toMemberResponse),
-        page,
-        (item) => item.id,
+      return pageResponse(
+        await this.listMembers.execute({ sessionToken, organizationId, page: pageRequest(page) }),
+        toMemberResponse,
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);

@@ -56,6 +56,8 @@ export const ERROR_ENVELOPE_SCHEMA: SchemaObject = {
 export const PAGE_LIMITS = { default: 100, max: 100 } as const;
 export const CURSOR_MAX_LENGTH = 512;
 export const CURSOR_ENCODING = 'base64url';
+// A list is ordered by a few columns at most: a longer key is not one of any list.
+export const CURSOR_KEY_MAX_PARTS = 8;
 
 // Where a named schema lives: in the JSON Schema Zod writes, then in the OpenAPI contract.
 export const ZOD_DEFINITION_REF_PREFIX = '#/$defs/';

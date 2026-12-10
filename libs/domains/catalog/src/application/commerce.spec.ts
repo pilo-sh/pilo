@@ -1,3 +1,4 @@
+import type { PageRequest } from '@pilo/pagination';
 import { describe, expect, it } from 'vitest';
 import {
   AccessPendingError,
@@ -1213,6 +1214,11 @@ describe('billing plan changes (D4)', () => {
   });
 });
 
+// A page as a caller holds it: its items, and the place to ask the next one after.
+function keyed<T>(slice: { items: T[]; next: readonly string[] | null }) {
+  return { items: slice.items, next: slice.next && { key: slice.next } };
+}
+
 describe('access for the signed-in person', () => {
   it('shows entitlements to members and billing to billing.manage', async () => {
     const context = setup();
@@ -1227,6 +1233,119 @@ describe('access for the signed-in person', () => {
     await context.mine.execute({ sessionToken: 'ada', organizationId: 'org_x', billing: true });
     await expect(
       context.mine.execute({ sessionToken: 'wes', organizationId: 'org_x', billing: false }),
+    ).rejects.toThrow(AccessPendingError);
+  });
+
+  it('reads subscriptions, purchases and allocations one page at a time', async () => {
+    const context = setup();
+    await context.createGroup.execute({ key: 'modules', name: 'Modules', selection: 'MULTIPLE' });
+    // Five modules the organization subscribes to, each granting credits, and a pack bought five
+    // times.
+    for (const key of ['m1', 'm2', 'm3', 'm4', 'm5']) {
+      await context.createProduct.execute({
+        key,
+        kind: 'add_on',
+        name: key,
+        groupKey: 'modules',
+        entitlements: [],
+        allocations: [monthlyCredits(100)],
+      });
+      const { price } = await context.addPrice.execute({
+        productKey: key,
+        ...monthly,
+        amount: 500,
+      });
+      await context.subscribe.execute({
+        organizationId: 'org_x',
+        productKey: key,
+        priceId: price.id,
+      });
+    }
+    await context.createProduct.execute({
+      key: 'pack',
+      kind: 'add_on',
+      name: 'Pack',
+      groupKey: 'modules',
+      entitlements: [],
+      allocations: [],
+    });
+    const once = (
+      await context.addPrice.execute({
+        productKey: 'pack',
+        type: 'one_time',
+        amount: 900,
+        currency: 'EUR',
+      })
+    ).price;
+    for (let count = 0; count < 5; count += 1) {
+      await context.purchase.execute({
+        organizationId: 'org_x',
+        productKey: 'pack',
+        priceId: once.id,
+      });
+    }
+    const whole = await context.mine.execute({
+      sessionToken: 'ada',
+      organizationId: 'org_x',
+      billing: true,
+    });
+    const input = { sessionToken: 'ada', organizationId: 'org_x' };
+    // Every page of a list, following its cursors.
+    const walk = async <T>(
+      read: (page: PageRequest) => Promise<{ items: T[]; next: PageRequest['after'] | null }>,
+    ) => {
+      const pages: T[][] = [];
+      let page: PageRequest = { limit: 2 };
+      for (;;) {
+        const { items, next } = await read(page);
+        pages.push(items);
+        expect(context.store.lastPageRequest).toEqual(page);
+        if (!next) {
+          return pages;
+        }
+        page = { limit: 2, after: next };
+      }
+    };
+    const subscriptions = await walk(async (page) =>
+      keyed(await context.mine.subscriptions({ ...input, page })),
+    );
+    expect(subscriptions.map((items) => items.length)).toEqual([2, 2, 1]);
+    expect(
+      subscriptions
+        .flat()
+        .map((view) => view.subscription.id)
+        .toSorted(),
+    ).toEqual(whole.subscriptions.map((view) => view.subscription.id).toSorted());
+    expect(subscriptions.flat()[0]).toMatchObject({ product: expect.anything() });
+
+    const purchases = await walk(async (page) =>
+      keyed(await context.mine.purchases({ ...input, page })),
+    );
+    expect(purchases.map((items) => items.length)).toEqual([2, 2, 1]);
+    expect(
+      purchases
+        .flat()
+        .map((view) => view.purchase.id)
+        .toSorted(),
+    ).toEqual(whole.purchases.map((view) => view.purchase.id).toSorted());
+
+    const allocations = await walk(async (page) =>
+      keyed(await context.mine.allocations({ ...input, page })),
+    );
+    expect(
+      allocations
+        .flat()
+        .map((allocation) => allocation.id)
+        .toSorted(),
+    ).toEqual(whole.allocations.map((allocation) => allocation.id).toSorted());
+    expect(allocations.flat().length).toBeGreaterThanOrEqual(5);
+
+    // The same rights as before: billing.manage, access, a known session.
+    await expect(
+      context.mine.purchases({ ...input, sessionToken: 'bob', page: { limit: 2 } }),
+    ).rejects.toThrow(PermissionDeniedError);
+    await expect(
+      context.mine.subscriptions({ ...input, sessionToken: 'wes', page: { limit: 2 } }),
     ).rejects.toThrow(AccessPendingError);
   });
 

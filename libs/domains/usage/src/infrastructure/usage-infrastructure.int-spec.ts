@@ -130,7 +130,11 @@ describe('usage persistence', () => {
     const a = await store.forOrganization('org_a', async (credits) => ({
       ledger: await credits.ledger(10, null),
       debt: await credits.debtMicro(),
-      report: await credits.report(new Date('2026-10-05T00:00:00.000Z'), now, 'project'),
+      report: (
+        await credits.reportPage(new Date('2026-10-05T00:00:00.000Z'), now, 'project', {
+          limit: 100,
+        })
+      ).map((row) => row.item),
     }));
     expect(a.ledger.map((entry) => [entry.kind, entry.amountMicro])).toEqual([
       ['consumption', -10_000_000],

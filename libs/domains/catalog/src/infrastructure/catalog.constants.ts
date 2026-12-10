@@ -26,6 +26,7 @@ export const CATALOG_CONSTRAINTS = {
   purchasePriceForeignKey: 'purchases_price_fk',
   purchaseStatusCheck: 'purchases_status_check',
   purchaseOrganizationIndex: 'purchases_organization_idx',
+  purchasePageIndex: 'purchases_organization_created_idx',
   purchaseRevisionIndex: 'purchases_revision_idx',
   uniquePurchaseReference: 'purchases_reference_unique',
   uniqueSubscriptionReference: 'subscriptions_reference_unique',

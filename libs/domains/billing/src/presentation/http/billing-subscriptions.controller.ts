@@ -8,7 +8,8 @@ import {
   RUNTIME_AREAS,
   ApiErrorCodes,
   ApiQueryParams,
-  pageOf,
+  pageRequest,
+  pageResponse,
   pageQuerySchema,
   type PageQuery,
 } from '@pilo/http';
@@ -74,8 +75,14 @@ export class BillingSubscriptionsController {
   ): Promise<{ items: BillingSubscriptionResponse[] }> {
     assertOrganizationId(organizationId);
     try {
-      const subscriptions = await this.listSubscriptions.execute({ sessionToken, organizationId });
-      return pageOf(subscriptions.map(toBillingSubscriptionResponse), page, (item) => item.id);
+      return pageResponse(
+        await this.listSubscriptions.execute({
+          sessionToken,
+          organizationId,
+          page: pageRequest(page),
+        }),
+        toBillingSubscriptionResponse,
+      );
     } catch (error) {
       throw toBillingHttpError(error);
     }

@@ -12,9 +12,12 @@ import {
   notInArray,
   sql,
 } from 'drizzle-orm';
-import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
+import { type Database, type DatabaseTransaction, Keyset, withTenantContext } from '@pilo/database';
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import { BUILT_IN_ROLE_IDS } from '../domain/organizations.constants.js';
 import type {
+  AccessCursorName,
+  AccountStanding,
   MemberAccess,
   OrganizationListCriteria,
   OrganizationListing,
@@ -36,6 +39,11 @@ import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresOrganizationRepository implements OrganizationRepository {
   private readonly events: PostgresOrganizationEvents;
+  // An account's organizations, oldest membership first, as `listForAccount`.
+  private readonly byMembershipAge = new Keyset([
+    { column: organizationMemberships.createdAt, kind: 'instant' },
+    { column: organizationMemberships.id, kind: 'text' },
+  ]);
 
   constructor(
     private readonly db: Database,
@@ -46,6 +54,80 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
 
   listForAccount(accountId: string): Promise<MemberAccess[]> {
     return withTenantContext(this.db, { accountId }, (tx) => this.accesses(tx, accountId));
+  }
+
+  listPageForAccount(
+    accountId: string,
+    request: PageRequest,
+    namedBy: AccessCursorName,
+  ): Promise<Positioned<MemberAccess>[]> {
+    return withTenantContext(this.db, { accountId }, async (tx) => {
+      const mine = and(
+        eq(organizationMemberships.accountId, accountId),
+        isNull(organizations.deletedAt),
+      );
+      const rows = await this.byMembershipAge.read(request, {
+        locate: async (id) => {
+          const [found] = await tx
+            .select({ position: this.byMembershipAge.position })
+            .from(organizationMemberships)
+            .innerJoin(organizations, eq(organizations.id, organizationMemberships.organizationId))
+            .innerJoin(roles, eq(roles.id, organizationMemberships.roleId))
+            .where(
+              and(
+                mine,
+                eq(namedBy === 'organization' ? organizations.id : organizationMemberships.id, id),
+              ),
+            );
+          return found?.position;
+        },
+        rows: ({ after, limit, offset }) =>
+          tx
+            .select({
+              organization: organizations,
+              membership: organizationMemberships,
+              role: roles,
+              position: this.byMembershipAge.position,
+            })
+            .from(organizationMemberships)
+            .innerJoin(organizations, eq(organizations.id, organizationMemberships.organizationId))
+            .innerJoin(roles, eq(roles.id, organizationMemberships.roleId))
+            .where(and(mine, after))
+            .orderBy(...this.byMembershipAge.orderBy)
+            .limit(limit)
+            .offset(offset),
+      });
+      return rows.map(({ item, key }) => ({
+        item: {
+          organization: toOrganization(item.organization),
+          membership: toMembership(item.membership),
+          role: toRole(item.role),
+        },
+        key,
+      }));
+    });
+  }
+
+  // Two probes that stop at the first row, whatever the number of organizations.
+  standingOf(accountId: string): Promise<AccountStanding> {
+    return withTenantContext(this.db, { accountId }, async (tx) => {
+      const memberOf = (personal: boolean) =>
+        tx
+          .select({ id: organizationMemberships.id })
+          .from(organizationMemberships)
+          .innerJoin(organizations, eq(organizations.id, organizationMemberships.organizationId))
+          .innerJoin(roles, eq(roles.id, organizationMemberships.roleId))
+          .where(
+            and(
+              eq(organizationMemberships.accountId, accountId),
+              isNull(organizations.deletedAt),
+              personal ? eq(organizations.kind, 'PERSONAL') : undefined,
+            ),
+          )
+          .limit(1);
+      const [member, personal] = [await memberOf(false), await memberOf(true)];
+      return { member: member.length > 0, personal: personal.length > 0 };
+    });
   }
 
   async findAccess(organizationId: string, accountId: string): Promise<MemberAccess | null> {

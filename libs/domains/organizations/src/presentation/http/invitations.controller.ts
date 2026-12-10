@@ -8,7 +8,8 @@ import {
   RUNTIME_AREAS,
   ApiErrorCodes,
   ApiQueryParams,
-  pageOf,
+  pageRequest,
+  pageResponse,
   pageQuerySchema,
   type PageQuery,
 } from '@pilo/http';
@@ -73,10 +74,9 @@ export class InvitationsController {
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<InvitationListResponse> {
     try {
-      return pageOf(
-        (await this.listMine.execute({ sessionToken })).map(toInvitationResponse),
-        page,
-        (item) => item.id,
+      return pageResponse(
+        await this.listMine.execute({ sessionToken, page: pageRequest(page) }),
+        toInvitationResponse,
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);

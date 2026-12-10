@@ -114,6 +114,8 @@ export const projectMembers = pgTable(
   (table) => [
     unique(PROJECTS_CONSTRAINTS.uniqueMember).on(table.projectId, table.accountId),
     index(PROJECTS_CONSTRAINTS.memberAccountIndex).on(table.accountId),
+    // The members of a project, oldest first, read page by page (#415).
+    index(PROJECTS_CONSTRAINTS.memberPageIndex).on(table.projectId, table.createdAt, table.id),
     foreignKey({
       name: PROJECTS_CONSTRAINTS.memberProjectForeignKey,
       columns: [table.projectId],
@@ -223,6 +225,10 @@ export const projectInvitations = pgTable(
       .on(table.projectId, table.email)
       .where(sql`${table.status} = 'pending'`),
     index(PROJECTS_CONSTRAINTS.invitationEmailIndex).on(table.email),
+    // The pending invitations of a project, oldest first, read page by page (#415).
+    index(PROJECTS_CONSTRAINTS.invitationPageIndex)
+      .on(table.projectId, table.createdAt, table.id)
+      .where(sql`${table.status} = 'pending'`),
     check(
       PROJECTS_CONSTRAINTS.invitationStatusCheck,
       sql`${table.status} in (${inList(INVITATION_STATUSES)})`,
@@ -269,6 +275,10 @@ export const projectAccessRequests = pgTable(
       .on(table.projectId, table.accountId)
       .where(sql`${table.status} = 'pending'`),
     index(PROJECTS_CONSTRAINTS.accessRequestAccountIndex).on(table.accountId),
+    // The pending requests of a project, oldest first, read page by page (#415).
+    index(PROJECTS_CONSTRAINTS.accessRequestPageIndex)
+      .on(table.projectId, table.createdAt, table.id)
+      .where(sql`${table.status} = 'pending'`),
     check(
       PROJECTS_CONSTRAINTS.accessRequestStatusCheck,
       sql`${table.status} in (${inList(ACCESS_REQUEST_STATUSES)})`,

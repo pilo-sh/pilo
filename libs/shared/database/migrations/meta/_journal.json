@@ -568,6 +568,13 @@
       "when": 1796898839852,
       "tag": "0080_project_pins_follow_their_project",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796915764065,
+      "tag": "0081_runtime_list_page_indexes",
+      "breakpoints": true
     }
   ]
 }

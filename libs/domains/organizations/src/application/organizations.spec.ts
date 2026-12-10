@@ -50,6 +50,9 @@ import {
   InMemoryActivity,
 } from './testing.js';
 
+// The first page of a list, as the API asks it by default.
+const FIRST_PAGE = { limit: 100 };
+
 const now = new Date('2026-10-05T10:00:00Z');
 const clock = () => now;
 
@@ -108,10 +111,10 @@ describe('ListMyOrganizations', () => {
   it('creates the first organization once, named from the settings', async () => {
     const { list, settings } = setup();
     settings.state.defaultOrganizationName = 'Espace de {firstName}';
-    const [first] = await list.execute({ sessionToken: 'ada' });
+    const [first] = (await list.execute({ sessionToken: 'ada', page: FIRST_PAGE })).items;
     expect(first?.organization.toState().name).toBe('Espace de Ada');
     expect(first?.role.isOwner).toBe(true);
-    expect(await list.execute({ sessionToken: 'ada' })).toHaveLength(1);
+    expect((await list.execute({ sessionToken: 'ada', page: FIRST_PAGE })).items).toHaveLength(1);
   });
 
   it('returns the organization a concurrent first visit created', async () => {
@@ -131,30 +134,34 @@ describe('ListMyOrganizations', () => {
         now,
       }),
     };
-    const listed = await list.execute({ sessionToken: 'ada' });
+    const listed = (await list.execute({ sessionToken: 'ada', page: FIRST_PAGE })).items;
     expect(listed.map((access) => access.organization.id)).toEqual(['org_other']);
   });
 
   it('does not recreate an organization the person left', async () => {
     const context = setup();
-    const [first] = await context.list.execute({ sessionToken: 'ada' });
+    const [first] = (await context.list.execute({ sessionToken: 'ada', page: FIRST_PAGE })).items;
     context.memberships.rows.clear();
     expect(first).toBeDefined();
-    expect(await context.list.execute({ sessionToken: 'ada' })).toEqual([]);
+    expect((await context.list.execute({ sessionToken: 'ada', page: FIRST_PAGE })).items).toEqual(
+      [],
+    );
   });
 
   it('creates nothing when the instance disables it', async () => {
     const { list, settings } = setup();
     settings.state.autoCreateOrganization = false;
-    expect(await list.execute({ sessionToken: 'ada' })).toEqual([]);
+    expect((await list.execute({ sessionToken: 'ada', page: FIRST_PAGE })).items).toEqual([]);
   });
 
   it('refuses invalid sessions and people on the waitlist', async () => {
     const { list } = setup();
-    await expect(list.execute({ sessionToken: 'nope' })).rejects.toThrow(
+    await expect(list.execute({ sessionToken: 'nope', page: FIRST_PAGE })).rejects.toThrow(
       PersonNotAuthenticatedError,
     );
-    await expect(list.execute({ sessionToken: 'wait' })).rejects.toThrow(AccessPendingError);
+    await expect(list.execute({ sessionToken: 'wait', page: FIRST_PAGE })).rejects.toThrow(
+      AccessPendingError,
+    );
   });
 });
 
@@ -225,34 +232,42 @@ describe('personal and team organizations', () => {
     context.settings.state.ensurePersonalOrganization = true;
     // Bob already belongs to a team: he gets his personal space too.
     await withTeam(context);
-    const bob = await context.list.execute({ sessionToken: 'bob' });
-    expect(bob.map((access) => access.organization.kind)).toEqual(['TEAM', 'PERSONAL']);
-    const [personal] = await context.list.execute({ sessionToken: 'eve' });
+    const bob = (await context.list.execute({ sessionToken: 'bob', page: FIRST_PAGE })).items;
+    // Created at the same instant: the id decides which comes first.
+    expect(bob.map((access) => access.organization.kind).toSorted()).toEqual(['PERSONAL', 'TEAM']);
+    const [personal] = (await context.list.execute({ sessionToken: 'eve', page: FIRST_PAGE }))
+      .items;
     expect(personal?.organization.toState()).toMatchObject({ kind: 'PERSONAL', name: null });
-    expect(await context.list.execute({ sessionToken: 'eve' })).toHaveLength(1);
+    expect(
+      (await context.list.execute({ sessionToken: 'eve', page: FIRST_PAGE })).items,
+    ).toHaveLength(1);
     // Converted: a new personal space appears; the team keeps everything.
     await context.convert.execute({
       sessionToken: 'eve',
       organizationId: personal!.organization.id,
       name: 'Eve & co',
     });
-    const after = await context.list.execute({ sessionToken: 'eve' });
+    const after = (await context.list.execute({ sessionToken: 'eve', page: FIRST_PAGE })).items;
+    // Both joined at the same instant: the id decides which comes first.
     expect(
-      after.map((access) => [
-        access.organization.id === personal!.organization.id,
-        access.organization.kind,
-      ]),
+      after
+        .map((access) => [
+          access.organization.id === personal!.organization.id,
+          access.organization.kind,
+        ])
+        .toSorted((left, right) => Number(right[0]) - Number(left[0])),
     ).toEqual([
       [true, 'TEAM'],
       [false, 'PERSONAL'],
     ]);
     // Deleting it resets the personal space: a new empty one is available.
-    const reset = after[1]!.organization.id;
+    const reset = after.find((access) => access.organization.isPersonal)!.organization.id;
     await context.remove.execute({ sessionToken: 'eve', organizationId: reset });
-    const again = await context.list.execute({ sessionToken: 'eve' });
+    const again = (await context.list.execute({ sessionToken: 'eve', page: FIRST_PAGE })).items;
     expect(again).toHaveLength(2);
-    expect(again[1]?.organization.isPersonal).toBe(true);
-    expect(again[1]?.organization.id).not.toBe(reset);
+    const fresh = again.filter((access) => access.organization.isPersonal);
+    expect(fresh).toHaveLength(1);
+    expect(fresh[0]?.organization.id).not.toBe(reset);
   });
 });
 
@@ -283,15 +298,17 @@ describe('organization management', () => {
     expect(context.organizations.reported).toMatchObject([
       { type: 'organization.deleted', data: { organizationId, actorAccountId: 'usr_ada' } },
     ]);
-    await expect(context.members.execute({ sessionToken: 'ada', organizationId })).rejects.toThrow(
-      OrganizationNotFoundError,
-    );
+    await expect(
+      context.members.execute({ sessionToken: 'ada', organizationId, page: FIRST_PAGE }),
+    ).rejects.toThrow(OrganizationNotFoundError);
   });
 
   it('lists members with their profile and role', async () => {
     const context = setup();
     const { organizationId } = await withTeam(context);
-    const members = await context.members.execute({ sessionToken: 'bob', organizationId });
+    const members = (
+      await context.members.execute({ sessionToken: 'bob', organizationId, page: FIRST_PAGE })
+    ).items;
     expect(members.map((member) => [member.profile?.firstName, member.role.id])).toEqual([
       ['Ada', BUILT_IN_ROLE_IDS.owner],
       ['Bob', BUILT_IN_ROLE_IDS.member],

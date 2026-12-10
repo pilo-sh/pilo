@@ -14,6 +14,7 @@ export const BILLING_CONSTRAINTS = {
   uniquePurchasePayment: 'billing_purchases_payment_unique',
   uniquePurchaseCatalog: 'billing_purchases_catalog_unique',
   uniqueSubscriptionCheckout: 'billing_subscriptions_checkout_unique',
+  subscriptionPageIndex: 'billing_subscriptions_organization_created_idx',
   uniqueSubscriptionExternal: 'billing_subscriptions_external_unique',
   uniqueSubscriptionCatalog: 'billing_subscriptions_catalog_unique',
   uniqueActionKey: 'billing_scheduled_actions_key_unique',

@@ -34,6 +34,7 @@
     "@pilo/notifications": "workspace:*",
     "@pilo/organizations": "workspace:*",
     "@pilo/outbound": "workspace:^",
+    "@pilo/pagination": "workspace:^",
     "@pilo/projects": "workspace:*",
     "@pilo/rate-limit": "workspace:^",
     "@pilo/redaction": "workspace:^",

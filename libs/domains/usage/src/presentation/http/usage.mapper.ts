@@ -171,13 +171,13 @@ export function toLedgerResponse(entries: LedgerEntryState[]): LedgerResponse {
   };
 }
 
-export function toUsageReportItems(rows: UsageReportRow[]): UsageReportResponse['items'] {
-  return rows.map((row) => ({
+export function toUsageReportItem(row: UsageReportRow): UsageReportResponse['items'][number] {
+  return {
     key: row.key,
     quantity: fromMicro(row.quantityMicro),
     credits: fromMicro(row.costMicro),
     lines: row.lines,
-  }));
+  };
 }
 
 export function toReservationResponse(reservation: CreditReservation): ReservationResponse {

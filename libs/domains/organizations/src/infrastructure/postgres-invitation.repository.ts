@@ -1,10 +1,12 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
+  Keyset,
   uniqueViolationConstraint,
   withTenantContext,
 } from '@pilo/database';
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type {
   InvitationRepository,
   InvitationWriteResult,
@@ -20,6 +22,11 @@ import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresInvitationRepository implements InvitationRepository {
   private readonly events: PostgresOrganizationEvents;
+  // Oldest first.
+  private readonly byAge = new Keyset([
+    { column: organizationInvitations.createdAt, kind: 'instant' },
+    { column: organizationInvitations.id, kind: 'text' },
+  ]);
 
   constructor(
     private readonly db: Database,
@@ -59,20 +66,18 @@ export class PostgresInvitationRepository implements InvitationRepository {
     return row ? toInvitation(row) : null;
   }
 
-  async listPending(organizationId: string): Promise<Invitation[]> {
-    const rows = await withTenantContext(this.db, { organizationId }, (tx) =>
-      tx
-        .select()
-        .from(organizationInvitations)
-        .where(
-          and(
-            eq(organizationInvitations.organizationId, organizationId),
-            eq(organizationInvitations.status, 'pending'),
-          ),
-        )
-        .orderBy(asc(organizationInvitations.createdAt), asc(organizationInvitations.id)),
-    );
-    return rows.map(toInvitation);
+  listPendingPage(organizationId: string, request: PageRequest): Promise<Positioned<Invitation>[]> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      const rows = await this.byAge.readTable(tx, request, {
+        table: organizationInvitations,
+        id: organizationInvitations.id,
+        scope: and(
+          eq(organizationInvitations.organizationId, organizationId),
+          eq(organizationInvitations.status, 'pending'),
+        ),
+      });
+      return rows.map(({ item, key }) => ({ item: toInvitation(item), key }));
+    });
   }
 
   async findByTokenHash(tokenHash: string): Promise<Invitation | null> {
@@ -85,20 +90,24 @@ export class PostgresInvitationRepository implements InvitationRepository {
     return row ? toInvitation(row) : null;
   }
 
-  async listPendingForEmail(email: string): Promise<Invitation[]> {
-    const rows = await withTenantContext(this.db, { accountEmail: email }, (tx) =>
-      tx
-        .select()
-        .from(organizationInvitations)
-        .where(
-          and(
-            eq(organizationInvitations.email, email),
-            eq(organizationInvitations.status, 'pending'),
-          ),
-        )
-        .orderBy(asc(organizationInvitations.createdAt), asc(organizationInvitations.id)),
-    );
-    return rows.map(toInvitation);
+  listWaitingPageForEmail(
+    email: string,
+    now: Date,
+    request: PageRequest,
+  ): Promise<Positioned<Invitation>[]> {
+    return withTenantContext(this.db, { accountEmail: email }, async (tx) => {
+      const rows = await this.byAge.readTable(tx, request, {
+        table: organizationInvitations,
+        id: organizationInvitations.id,
+        scope: and(
+          eq(organizationInvitations.email, email),
+          eq(organizationInvitations.status, 'pending'),
+          // Not expired: what `Invitation.statusAt` reports as pending.
+          gt(organizationInvitations.expiresAt, now),
+        ),
+      });
+      return rows.map(({ item, key }) => ({ item: toInvitation(item), key }));
+    });
   }
 
   // In the invitee's own context: row level security shows them the invitations sent to their

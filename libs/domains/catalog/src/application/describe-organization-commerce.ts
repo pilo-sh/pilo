@@ -1,12 +1,17 @@
+import { pageSlice, type PageRequest, type PageSlice } from '@pilo/pagination';
+import type { AllocationState } from '../domain/catalog.types.js';
 import { OrganizationNotFoundError } from '../domain/errors.js';
 import type { CommerceEngine } from './commerce-engine.js';
 import type {
   AdminCommerceView,
   Clock,
   CommerceStore,
+  OrganizationCommerce,
   OrganizationDirectory,
+  PurchaseView,
   SubscriptionDiscounts,
   SubscriptionProviders,
+  SubscriptionView,
 } from './catalog.types.js';
 
 // Admin: an organization's entitlements, subscriptions (with their MRR, payment provider and
@@ -68,6 +73,62 @@ export class DescribeOrganizationCommerce {
           discount: discounted?.discount ?? null,
         });
       }),
+    });
+  }
+
+  // The lists of the runtime API, one page each. Like `execute`, each read first brings the
+  // organization's commerce up to date; the page is then read in the query, and only its rows
+  // are described.
+
+  // Live subscriptions, oldest first.
+  subscriptionsPage(
+    organizationId: string,
+    page: PageRequest,
+  ): Promise<PageSlice<SubscriptionView>> {
+    return this.upToDate(organizationId, async (commerce) => {
+      const reader = this.engine.reader(commerce);
+      const slice = pageSlice(await commerce.liveSubscriptionsPage(page), page);
+      return {
+        items: await Promise.all(
+          slice.items.map((subscription) => this.engine.subscriptionView(reader, subscription)),
+        ),
+        next: slice.next,
+      };
+    });
+  }
+
+  // Purchases, oldest first.
+  purchasesPage(organizationId: string, page: PageRequest): Promise<PageSlice<PurchaseView>> {
+    return this.upToDate(organizationId, async (commerce) => {
+      const reader = this.engine.reader(commerce);
+      const slice = pageSlice(await commerce.purchasesPage(page), page);
+      return {
+        items: await Promise.all(
+          slice.items.map((purchase) => this.engine.purchaseView(reader, purchase)),
+        ),
+        next: slice.next,
+      };
+    });
+  }
+
+  // Allocations in force now, by period then by age.
+  allocationsPage(organizationId: string, page: PageRequest): Promise<PageSlice<AllocationState>> {
+    const now = this.clock();
+    return this.upToDate(
+      organizationId,
+      async (commerce) => pageSlice(await commerce.allocationsInForcePage(now, page), page),
+      now,
+    );
+  }
+
+  private upToDate<T>(
+    organizationId: string,
+    read: (commerce: OrganizationCommerce) => Promise<T>,
+    now: Date = this.clock(),
+  ): Promise<T> {
+    return this.store.forOrganization(organizationId, async (commerce) => {
+      await this.engine.bringUpToDate(commerce, this.engine.reader(commerce), organizationId, now);
+      return read(commerce);
     });
   }
 }

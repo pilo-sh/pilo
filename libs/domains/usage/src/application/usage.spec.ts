@@ -35,6 +35,9 @@ import {
 import { UpdateMeter } from './update-meter.js';
 import { UpdateSource } from './update-source.js';
 
+// The first page of a list, as the API asks it by default.
+const FIRST_PAGE = { limit: 100 };
+
 const DAY = 86_400_000;
 
 async function setup() {
@@ -251,17 +254,51 @@ describe('credits view and reports', () => {
       organizationId: 'org_1',
       ...range,
       groupBy: 'meter',
+      page: FIRST_PAGE,
     });
-    expect(byMeter.map((row) => [row.key, row.costMicro])).toEqual([
-      ['llm.output_tokens', 3_000_000],
+    // In the order of the keys, as the query answers them.
+    expect(byMeter.items.map((row) => [row.key, row.costMicro])).toEqual([
       ['api.requests', 0],
+      ['llm.output_tokens', 3_000_000],
     ]);
+    expect(byMeter.next).toBeNull();
+    // One page at a time: the limit and the place reach the store, which reads no more.
+    const first = await context.report.execute({
+      sessionToken: 'ada',
+      organizationId: 'org_1',
+      ...range,
+      groupBy: 'meter',
+      page: { limit: 1 },
+    });
+    expect(first.items.map((row) => row.key)).toEqual(['api.requests']);
+    expect(first.next).toEqual(['api.requests']);
+    expect(context.store.lastPageRequest).toEqual({ limit: 1 });
+    const second = await context.report.execute({
+      sessionToken: 'ada',
+      organizationId: 'org_1',
+      ...range,
+      groupBy: 'meter',
+      page: { limit: 1, after: { key: first.next! } },
+    });
+    expect(second.items.map((row) => row.key)).toEqual(['llm.output_tokens']);
+    expect(second.next).toBeNull();
+    expect(context.store.lastPageRequest).toEqual({ limit: 1, after: { key: ['api.requests'] } });
+    // A cursor of the API 0.4.0 named the group by its key.
+    const old = await context.report.execute({
+      sessionToken: 'ada',
+      organizationId: 'org_1',
+      ...range,
+      groupBy: 'meter',
+      page: { limit: 1, after: { id: 'api.requests', rank: 0 } },
+    });
+    expect(old.items.map((row) => row.key)).toEqual(['llm.output_tokens']);
     await expect(
       context.report.execute({
         sessionToken: 'bob',
         organizationId: 'org_1',
         ...range,
         groupBy: 'day',
+        page: FIRST_PAGE,
       }),
     ).rejects.toThrow(PermissionDeniedError);
     await expect(
@@ -271,6 +308,7 @@ describe('credits view and reports', () => {
         from: range.to,
         to: range.from,
         groupBy: 'day',
+        page: FIRST_PAGE,
       }),
     ).rejects.toThrow(UsageInvalidError);
   });

@@ -613,7 +613,9 @@ describe('organizations persistence', () => {
     expect((await invitations.findByTokenHash('h1'))?.email).toBe('bob@example.com');
     await expect(invitations.findByTokenHash('unknown')).resolves.toBeNull();
     expect(
-      (await invitations.listPendingForEmail('bob@example.com')).map((item) => item.id),
+      (await invitations.listWaitingPageForEmail('bob@example.com', now, { limit: 100 })).map(
+        (row) => row.item.id,
+      ),
     ).toEqual(['inv_h1']);
     // By its id, only for the address it was sent to (#390): another's is as an unknown one.
     expect((await invitations.findByIdForEmail('inv_h1', 'bob@example.com'))?.id).toBe('inv_h1');
@@ -664,7 +666,9 @@ describe('organizations persistence', () => {
     await expect(accessRequests.insert(request('acr_2'))).resolves.toBe('pending_exists');
     expect((await accessRequests.findOwn('usr_bob', 'acr_1'))?.id).toBe('acr_1');
     await expect(accessRequests.findOwn('usr_eve', 'acr_1')).resolves.toBeNull();
-    expect((await accessRequests.listPending('org_ada')).map((item) => item.id)).toEqual(['acr_1']);
+    expect(
+      (await accessRequests.listPendingPage('org_ada', { limit: 100 })).map((row) => row.item.id),
+    ).toEqual(['acr_1']);
     // The requester's own pending requests, read in its account context (#216).
     expect((await accessRequests.listPendingOf('usr_bob')).map((item) => item.id)).toEqual([
       'acr_1',

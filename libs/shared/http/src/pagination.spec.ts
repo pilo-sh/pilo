@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PAGE_LIMITS } from './http.constants.js';
 import { HttpError } from './http-error.js';
 import { pageQuerySchema } from './http.schemas.js';
-import { pageOf } from './pagination.js';
+import { pageOf, pageRequest, pageResponse } from './pagination.js';
 
 const items = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ id: `item_${String(index).padStart(3, '0')}` }));
@@ -108,5 +108,77 @@ describe('pages of a runtime list', () => {
     expect(pageQuerySchema.safeParse({ cursor: 'x'.repeat(513) }).success).toBe(false);
     // What these lists never read is ignored, as before they were paginated.
     expect(pageQuerySchema.parse({ other: 'value' })).toEqual({});
+  });
+});
+
+const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const KEY = ['2026-10-05T10:00:00.123456Z', 'mem_01'];
+
+describe('pages of a list read in its query', () => {
+  it('hands the use case plain values: the limit, a hundred by default, and no place', () => {
+    expect(pageRequest({})).toEqual({ limit: PAGE_LIMITS.default });
+    expect(pageRequest({ limit: 7 })).toEqual({ limit: 7 });
+  });
+
+  it('answers the key of the last item as an opaque cursor, and reads it back', () => {
+    const page = pageResponse({ items: [{ n: 1 }, { n: 2 }], next: KEY }, (item) => item.n * 10);
+    expect(page.items).toEqual([10, 20]);
+    const cursor = page.pageInfo.nextCursor;
+    expect(cursor).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(pageRequest({ limit: 2, cursor: cursor! })).toEqual({ limit: 2, after: { key: KEY } });
+  });
+
+  it('answers no cursor on the last page', () => {
+    expect(pageResponse({ items: [1], next: null }, (item) => item)).toEqual({
+      items: [1],
+      pageInfo: { nextCursor: null },
+    });
+  });
+
+  it('still reads a cursor of the API 0.4.0: the id of the last item and its rank', () => {
+    // Exactly what `pageOf` gave, and gives.
+    const old = pageOf(items(5), { limit: 2 }, idOf).pageInfo.nextCursor!;
+    expect(pageRequest({ cursor: old })).toEqual({
+      limit: PAGE_LIMITS.default,
+      after: { id: 'item_001', rank: 1 },
+    });
+    expect(pageRequest({ cursor: encode(['mem_01', 41]) })).toEqual({
+      limit: PAGE_LIMITS.default,
+      after: { id: 'mem_01', rank: 41 },
+    });
+  });
+
+  it('refuses what is neither form with the validation error of the API', () => {
+    for (const cursor of [
+      'not-base64-json',
+      encode({}),
+      encode({ k: [] }),
+      encode({ k: 'mem_01' }),
+      encode({ k: ['a', 2] }),
+      encode({ k: [null] }),
+      encode({ k: Array.from({ length: 9 }, () => 'a') }),
+      encode(['mem_01']),
+      encode(['mem_01', -1]),
+      encode(['mem_01', 1.5]),
+      encode('mem_01'),
+      encode(null),
+      encode(3),
+    ]) {
+      let thrown: unknown;
+      try {
+        pageRequest({ cursor });
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(HttpError);
+      expect((thrown as HttpError).getStatus()).toBe(400);
+      expect((thrown as HttpError).details).toEqual({
+        fields: [{ path: 'cursor', message: 'Not a cursor of this list' }],
+      });
+    }
+  });
+
+  it('never takes a key for a place in a list paged in memory', () => {
+    expect(() => pageOf(items(5), { cursor: encode({ k: KEY }) }, idOf)).toThrow(HttpError);
   });
 });

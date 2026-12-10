@@ -1,5 +1,6 @@
 import { and, asc, count, eq, gt } from 'drizzle-orm';
-import { type Database, type DatabaseTransaction, withTenantContext } from '@pilo/database';
+import { type Database, type DatabaseTransaction, Keyset, withTenantContext } from '@pilo/database';
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type {
   LockedMemberships,
   MemberPageCriteria,
@@ -14,6 +15,11 @@ import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresMembershipRepository implements MembershipRepository {
   private readonly events: PostgresOrganizationEvents;
+  // Oldest first, as `list`.
+  private readonly byAge = new Keyset([
+    { column: organizationMemberships.createdAt, kind: 'instant' },
+    { column: organizationMemberships.id, kind: 'text' },
+  ]);
 
   constructor(
     private readonly db: Database,
@@ -30,6 +36,17 @@ export class PostgresMembershipRepository implements MembershipRepository {
         .where(eq(organizationMemberships.organizationId, organizationId))
         .orderBy(asc(organizationMemberships.createdAt), asc(organizationMemberships.id));
       return rows.map(toMembership);
+    });
+  }
+
+  listPage(organizationId: string, request: PageRequest): Promise<Positioned<Membership>[]> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      const rows = await this.byAge.readTable(tx, request, {
+        table: organizationMemberships,
+        id: organizationMemberships.id,
+        scope: eq(organizationMemberships.organizationId, organizationId),
+      });
+      return rows.map(({ item, key }) => ({ item: toMembership(item), key }));
     });
   }
 

@@ -43,6 +43,7 @@ libs/shared/encryption       encryption of secrets configured at runtime
 libs/shared/jobs             background jobs (pg-boss)
 libs/shared/http             boundary validation, error envelope, route audiences, OpenAPI helpers
 libs/shared/ids              application ID strategy
+libs/shared/pagination       one page of a list as plain values, from use case to repository
 libs/shared/rate-limit       PostgreSQL rate limiting
 libs/shared/testing          disposable PostgreSQL for integration tests
 sdks/typescript              TypeScript SDK of the runtime API (generated from the contract)
