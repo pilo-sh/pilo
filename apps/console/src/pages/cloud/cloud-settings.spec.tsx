@@ -85,6 +85,23 @@ describe('the application settings in cloud mode', () => {
     expect(view.loaded).toEqual([]);
   });
 
+  it('says to wait when the platform limits deletions', async () => {
+    const backends = signedIn([acme]);
+    backends.fail(
+      'POST /applications/acme/deletion',
+      {
+        status: 429,
+        body: { code: 'too_many_requests', message: '' },
+        headers: { 'retry-after': '30' },
+      },
+      1,
+    );
+    const view = await openGeneral(backends);
+    const dialog = await deleteOpenApplication(view, 'acme');
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('Too many attempts.');
+    expect(view.loaded).toEqual([]);
+  });
+
   it('leaves deleting to the owner', async () => {
     const backends = signedIn([{ ...acme, owner: 'dev_2', admins: ['dev_1'] }]);
     await openGeneral(backends);
