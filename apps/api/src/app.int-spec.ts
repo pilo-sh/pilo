@@ -1569,6 +1569,8 @@ describe('Pilo API', () => {
         'project_invitation:fr',
         'sign_in_method_linked:en',
         'sign_in_method_linked:fr',
+        'sign_in_method_unlinked:en',
+        'sign_in_method_unlinked:fr',
       ]);
       expect(
         listed.body.items.find((item: { type: string }) => item.type === 'access_request_accepted')

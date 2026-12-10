@@ -548,7 +548,11 @@
       },
       "sign_in_method_linked": {
         "name": "Méthode de connexion liée",
-        "lead": "Un prestataire comme Google a été lié au compte, sur une adresse vérifiée des deux côtés."
+        "lead": "Un prestataire comme Google a été lié au compte : par son titulaire, ou par une connexion sur une adresse vérifiée des deux côtés."
+      },
+      "sign_in_method_unlinked": {
+        "name": "Méthode de connexion déliée",
+        "lead": "Un prestataire ne permet plus de se connecter au compte, pour qu'un retrait que l'utilisateur n'a pas fait se remarque."
       },
       "email_change_code": {
         "name": "Code de changement d'email",

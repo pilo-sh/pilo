@@ -548,7 +548,11 @@
       },
       "sign_in_method_linked": {
         "name": "Sign-in method linked",
-        "lead": "A provider such as Google was linked to the account, on an address both sides verified."
+        "lead": "A provider such as Google was linked to the account: by its owner, or by a sign-in on an address both sides verified."
+      },
+      "sign_in_method_unlinked": {
+        "name": "Sign-in method unlinked",
+        "lead": "A provider no longer signs the account in, so a removal the user did not make gets noticed."
       },
       "email_change_code": {
         "name": "Email change code",
