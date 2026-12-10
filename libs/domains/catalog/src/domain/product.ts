@@ -26,6 +26,8 @@ export class Product {
     groupId: string | null;
     metadata?: Metadata;
     visibility?: ProductVisibility;
+    // false: created without being offered yet (a product drafted from elsewhere).
+    active?: boolean;
     now: Date;
   }): Product {
     if (!PRODUCT_KEY_PATTERN.test(input.key)) {
@@ -40,7 +42,7 @@ export class Product {
       kind: input.kind,
       groupId: input.groupId,
       currentRevision: 1,
-      active: true,
+      active: input.active ?? true,
       metadata: assertMetadata(input.metadata ?? {}),
       visibility: input.visibility ?? 'PUBLIC',
       createdAt: input.now,

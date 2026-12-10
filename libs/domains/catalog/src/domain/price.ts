@@ -3,9 +3,16 @@ import {
   INTERVAL_COUNT_MAX,
   MONTHS_PER_YEAR,
   PRICE_AMOUNT_MAX,
+  PRICE_INTERVALS,
   TRIAL_DAYS_MAX,
 } from './catalog.constants.js';
-import type { Metadata, PriceInterval, PriceState, PriceType } from './catalog.types.js';
+import type {
+  Metadata,
+  PriceInterval,
+  PriceRefusal,
+  PriceState,
+  PriceType,
+} from './catalog.types.js';
 import { CatalogInvalidError } from './errors.js';
 import { assertMetadata } from './metadata.js';
 
@@ -21,6 +28,41 @@ function assertTrialDays(type: PriceType, trialDays: number | null): number | nu
     throw new CatalogInvalidError(`trialDays must be between 1 and ${TRIAL_DAYS_MAX}`);
   }
   return trialDays;
+}
+
+// What the catalog refuses of a price's amount, currency or period, and on which field: null
+// when it can hold it. `Price.create` applies it; other domains ask before they propose a price.
+export function priceRefusal(input: {
+  type: PriceType;
+  amount: number;
+  currency: string;
+  interval?: PriceInterval | null;
+  intervalCount?: number;
+}): PriceRefusal | null {
+  if (!Number.isInteger(input.amount) || input.amount < 0 || input.amount > PRICE_AMOUNT_MAX) {
+    return { field: 'amount', message: 'amount must be a whole number of minor units' };
+  }
+  if (!CURRENCY_PATTERN.test(input.currency)) {
+    return { field: 'currency', message: 'currency must be an ISO 4217 code (EUR)' };
+  }
+  const interval = input.interval ?? null;
+  const intervalCount = input.intervalCount ?? 1;
+  if (
+    (input.type === 'recurring') !== (interval !== null) ||
+    (interval !== null && !PRICE_INTERVALS.includes(interval))
+  ) {
+    return {
+      field: 'interval',
+      message: 'A recurring price has an interval, a one-time price has none',
+    };
+  }
+  if (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > INTERVAL_COUNT_MAX) {
+    return {
+      field: 'intervalCount',
+      message: `intervalCount must be between 1 and ${INTERVAL_COUNT_MAX}`,
+    };
+  }
+  return null;
 }
 
 // How much a product costs, on a market (or by default): a commercial decision, never a
@@ -42,24 +84,12 @@ export class Price {
     metadata?: Metadata;
     now: Date;
   }): Price {
-    if (!Number.isInteger(input.amount) || input.amount < 0 || input.amount > PRICE_AMOUNT_MAX) {
-      throw new CatalogInvalidError('amount must be a whole number of minor units');
-    }
-    if (!CURRENCY_PATTERN.test(input.currency)) {
-      throw new CatalogInvalidError('currency must be an ISO 4217 code (EUR)');
+    const refusal = priceRefusal(input);
+    if (refusal) {
+      throw new CatalogInvalidError(refusal.message);
     }
     const interval = input.interval ?? null;
     const intervalCount = input.intervalCount ?? 1;
-    if ((input.type === 'recurring') !== (interval !== null)) {
-      throw new CatalogInvalidError('A recurring price has an interval, a one-time price has none');
-    }
-    if (
-      !Number.isInteger(intervalCount) ||
-      intervalCount < 1 ||
-      intervalCount > INTERVAL_COUNT_MAX
-    ) {
-      throw new CatalogInvalidError(`intervalCount must be between 1 and ${INTERVAL_COUNT_MAX}`);
-    }
     return new Price({
       id: input.id,
       productId: input.productId,

@@ -313,6 +313,8 @@ export interface CreateProductInput extends ProductInput {
   groupKey?: string | null;
   metadata?: Metadata;
   visibility?: ProductVisibility;
+  // false: not offered until the admin activates it. Not part of the admin route's body.
+  active?: boolean;
 }
 
 export interface PriceView {
@@ -747,3 +749,34 @@ export interface PublicationDescription {
 export interface ProductChanges {
   productChanged(productId: string): Promise<void>;
 }
+
+// A product another domain drafts in the catalog (billing, from what a payment provider already
+// sells): created not offered and without entitlements, for the admin to complete.
+export interface DraftProductInput {
+  key: string;
+  name: string;
+  // One of the catalog's kinds; refused otherwise.
+  kind: string;
+}
+
+export type DraftProductResult =
+  | { created: true; productId: string; key: string }
+  | { created: false; reason: 'KEY_TAKEN' | 'INVALID' };
+
+export interface DraftPriceInput {
+  productId: string;
+  // null: the default price.
+  marketKey: string | null;
+  type: PriceType;
+  amount: number;
+  currency: string;
+  interval: PriceInterval | null;
+  intervalCount: number;
+}
+
+export type DraftPriceResult =
+  | { added: true; priceId: string }
+  | {
+      added: false;
+      reason: 'PRODUCT_NOT_FOUND' | 'MARKET_NOT_FOUND' | 'CADENCE_TAKEN' | 'INVALID';
+    };

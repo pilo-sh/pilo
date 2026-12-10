@@ -260,3 +260,9 @@ export interface CatalogEvent {
 
 // String keys and values only; limits in catalog.constants (#239).
 export type Metadata = Record<string, string>;
+
+// What the catalog refuses of a price, on which field.
+export interface PriceRefusal {
+  field: 'amount' | 'currency' | 'interval' | 'intervalCount';
+  message: string;
+}
