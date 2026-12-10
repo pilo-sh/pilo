@@ -13,6 +13,7 @@ import type {
   OAuthProviderType,
   ProfileChanges,
   SignInMethod,
+  SignInMethods,
 } from '../domain/identity.types.js';
 
 // Ports implemented by the infrastructure layer.
@@ -62,6 +63,23 @@ export type OAuthResult =
   | { status: 'email-already-used' }
   | { status: 'email-missing' }
   | { status: 'failed'; reason: string };
+
+// The outcome of linking a provider to a signed-in account (#424). `state-invalid`: unknown, used
+// or expired, or started by another session or account, or for a sign-in.
+export type ProviderLinkResult =
+  | { status: 'linked' }
+  | { status: 'denied' }
+  | { status: 'state-invalid' }
+  | { status: 'already-linked' }
+  | { status: 'identity-in-use' }
+  | { status: 'email-missing' }
+  | { status: 'failed'; reason: string };
+
+// The session and the account a provider link was started by (#424).
+export interface ProviderLinkOwner {
+  accountId: string;
+  sessionId: string;
+}
 
 export type CodeVerificationResult =
   | { status: 'verified'; session: IssuedSession }
@@ -118,7 +136,19 @@ export interface Authenticator {
   // sign-up access and the given locale; an address already used by another account is
   // never linked implicitly.
   startOAuth(provider: OAuthProviderId, locale: string): Promise<OAuthStart>;
+  // A state started to link a provider never signs in: `state-invalid`.
   completeOAuth(provider: OAuthProviderId, callback: OAuthCallback): Promise<OAuthResult>;
+  // Linking a provider to the session's account (#424): the provider URL, and a state bound to
+  // that session and that account.
+  startProviderLink(sessionToken: string, provider: OAuthProviderId): Promise<OAuthStart>;
+  // Completes a link its owner started, and only that: a sign-in's state, another session's or
+  // another account's is `state-invalid` and stays as it was. Never signs anybody in, never
+  // changes the account's address, never moves an identity from an account to another.
+  completeProviderLink(
+    provider: OAuthProviderId,
+    callback: OAuthCallback,
+    owner: ProviderLinkOwner,
+  ): Promise<ProviderLinkResult>;
 }
 
 export interface OAuthProviderRepository {
@@ -136,6 +166,11 @@ export interface AccountRepository {
   signInMethods(accountId: string): Promise<SignInMethod[]>;
   // The sign-in methods of several accounts (admin's accounts list).
   signInMethodsOf(accountIds: string[]): Promise<Map<string, SignInMethod[]>>;
+  // Whether the account has a password, and its provider identities, oldest first (#424).
+  describeSignInMethods(accountId: string): Promise<SignInMethods>;
+  // Removes the account's identities at a provider, unless they are its only way to sign in;
+  // two removals at once never leave it without any (#424).
+  unlinkProvider(accountId: string, provider: OAuthProviderId): Promise<UnlinkProviderResult>;
   // Deletes the account with its sessions and sign-in methods (database cascade).
   delete(accountId: string): Promise<void>;
   // Accounts newest first, for the admin (#216).
@@ -146,6 +181,8 @@ export interface AccountRepository {
   // Removes an account whose email was never verified (an abandoned sign-up).
   deleteUnverified(accountId: string): Promise<void>;
 }
+
+export type UnlinkProviderResult = 'unlinked' | 'not-linked' | 'last-method';
 
 export interface AccountListCriteria {
   // Start of the (normalized) email address.
@@ -245,6 +282,14 @@ export interface SignInMethodLinkedNotice {
   providerName: string;
 }
 
+// Tells the account's address that a provider no longer signs it in (#424).
+export interface SignInMethodUnlinkedNotice {
+  email: string;
+  firstName: string;
+  locale: string;
+  providerName: string;
+}
+
 // Emails sent by the identity domain (codes, reset links). Implemented outside the domain.
 // An address another domain let in ahead of its sign-up (early access, #221): its account is
 // created with access whatever the instance's sign-up access.
@@ -257,6 +302,7 @@ export interface IdentityEmailNotifier {
   sendPasswordResetLink(link: PasswordResetLink): Promise<void>;
   sendPasswordChanged(notice: PasswordChangedNotice): Promise<void>;
   sendSignInMethodLinked(notice: SignInMethodLinkedNotice): Promise<void>;
+  sendSignInMethodUnlinked(notice: SignInMethodUnlinkedNotice): Promise<void>;
   sendEmailChangeCode(code: EmailChangeCode): Promise<void>;
   sendEmailChanged(notice: EmailChangedNotice): Promise<void>;
 }
@@ -364,6 +410,32 @@ export interface StartEmailChangeInput {
 export interface VerifyEmailChangeInput {
   sessionToken: string;
   code: string;
+  clientIp: string;
+}
+
+export interface ListSignInMethodsInput {
+  sessionToken: string;
+}
+
+export interface StartProviderLinkInput {
+  sessionToken: string;
+  provider: OAuthProviderId;
+  // Required when the account has a password.
+  currentPassword?: string;
+  clientIp: string;
+}
+
+export interface CompleteProviderLinkInput extends OAuthCallback {
+  sessionToken: string;
+  provider: OAuthProviderId;
+  clientIp: string;
+}
+
+export interface UnlinkProviderInput {
+  sessionToken: string;
+  provider: OAuthProviderId;
+  // Required when the account has a password.
+  currentPassword?: string;
   clientIp: string;
 }
 

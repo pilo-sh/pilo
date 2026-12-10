@@ -10,7 +10,7 @@ import type {
 } from '../../application/identity.types.js';
 import type { Account } from '../../domain/account.js';
 import type { IdentitySettings } from '../../domain/identity-settings.js';
-import type { OAuthProviderType } from '../../domain/identity.types.js';
+import type { OAuthProviderType, SignInMethods } from '../../domain/identity.types.js';
 import type { OAuthProviderSettings } from '../../domain/oauth-provider-settings.js';
 import {
   AccountAlreadyExistsError,
@@ -19,6 +19,7 @@ import {
   AccountSuspendedError,
   AttemptsLockedError,
   CodeExpiredError,
+  CurrentPasswordRequiredError,
   EmailAlreadyUsedError,
   EmailChangeNotPendingError,
   EmailNotVerifiedError,
@@ -26,6 +27,7 @@ import {
   InvalidCodeError,
   InvalidCredentialsError,
   InvalidCurrentPasswordError,
+  LastSignInMethodError,
   OAuthDeniedError,
   OAuthEmailAlreadyUsedError,
   OAuthEmailMissingError,
@@ -35,8 +37,11 @@ import {
   OAuthStateInvalidError,
   PasswordNotSetError,
   PasswordResetNotConfiguredError,
+  ProviderIdentityInUseError,
   ResetTokenInvalidError,
   SessionInvalidError,
+  SignInMethodAlreadyLinkedError,
+  SignInMethodNotLinkedError,
 } from '../../domain/errors.js';
 import { IDENTITY_ERROR_CODES } from './identity.constants.js';
 import type {
@@ -48,6 +53,7 @@ import type {
   OAuthProviderResponse,
   PasswordResetInspectionResponse,
   SignedInResponse,
+  SignInMethodsResponse,
   AdminAccountListResponse,
   AdminAccountResponse,
 } from './identity.types.js';
@@ -102,6 +108,17 @@ export function toCurrentSessionResponse({
   return {
     session: { id: session.sessionId, expiresAt: session.expiresAt.toISOString() },
     account: toAccountResponse(account),
+  };
+}
+
+export function toSignInMethodsResponse(methods: SignInMethods): SignInMethodsResponse {
+  return {
+    password: methods.password,
+    providers: methods.providers.map(({ provider, email, linkedAt }) => ({
+      provider,
+      email,
+      linkedAt: linkedAt.toISOString(),
+    })),
   };
 }
 
@@ -172,6 +189,21 @@ export function toIdentityHttpError(error: unknown): unknown {
     return new HttpError(403, IDENTITY_ERROR_CODES.invalidCurrentPassword, error.message, {
       details: { remainingAttempts: error.remainingAttempts },
     });
+  }
+  if (error instanceof CurrentPasswordRequiredError) {
+    return new HttpError(400, IDENTITY_ERROR_CODES.currentPasswordRequired, error.message);
+  }
+  if (error instanceof SignInMethodAlreadyLinkedError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.signInMethodAlreadyLinked, error.message);
+  }
+  if (error instanceof ProviderIdentityInUseError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.providerIdentityInUse, error.message);
+  }
+  if (error instanceof SignInMethodNotLinkedError) {
+    return new HttpError(404, IDENTITY_ERROR_CODES.signInMethodNotLinked, error.message);
+  }
+  if (error instanceof LastSignInMethodError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.lastSignInMethod, error.message);
   }
   if (error instanceof PasswordNotSetError) {
     return new HttpError(409, IDENTITY_ERROR_CODES.passwordNotSet, error.message);

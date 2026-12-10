@@ -5,7 +5,13 @@ import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
 import { IdentitySettings } from '../domain/identity-settings.js';
 import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
-import type { AccessLevel, OAuthProviderId, SignInMethod } from '../domain/identity.types.js';
+import type {
+  AccessLevel,
+  OAuthProviderId,
+  ProviderIdentity,
+  SignInMethod,
+  SignInMethods,
+} from '../domain/identity.types.js';
 import type {
   AccountReferences,
   AccountRepository,
@@ -21,7 +27,11 @@ import type {
   OAuthResult,
   PasswordChangedNotice,
   PasswordResetLink,
+  ProviderLinkOwner,
+  ProviderLinkResult,
   SignInMethodLinkedNotice,
+  SignInMethodUnlinkedNotice,
+  UnlinkProviderResult,
   VerificationCode,
   SignUpInvitations,
   OAuthStart,
@@ -51,6 +61,14 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   readonly sentEmailChangeCodes: { accountId: string; newEmail: string; code: string }[] = [];
   // Addresses another account takes between the code check and the change (a race).
   readonly takenAtVerification = new Set<string>();
+  // Provider identities linked to accounts (#424). An account without a password and without any
+  // signs in with `github` (signInMethods below), as before.
+  readonly identities = new Map<string, ProviderIdentity[]>();
+  // The links started and not completed yet, by state.
+  readonly linkStates = new Map<string, ProviderLinkOwner & { provider: OAuthProviderId }>();
+  // What the provider answers when a link is completed: its outcome, and the identity it proves.
+  linkOutcome: Exclude<ProviderLinkResult['status'], 'state-invalid'> = 'linked';
+  linkedEmail = 'ada@provider.example.com';
   private sequence = 0;
 
   constructor(private readonly now: () => Date) {}
@@ -237,6 +255,10 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   }
 
   async completeOAuth(provider: OAuthProviderId, callback: OAuthCallback): Promise<OAuthResult> {
+    // A link's state never signs in, and stays its owner's.
+    if (this.linkStates.has(callback.state)) {
+      return { status: 'state-invalid' };
+    }
     if (callback.error === 'access_denied') {
       return { status: 'denied' };
     }
@@ -268,7 +290,57 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       };
       this.accounts.set(account.id, account);
     }
+    const linked = this.identities.get(account.id) ?? [];
+    if (!this.passwords.has(account.id) && !linked.some((one) => one.provider === provider)) {
+      this.identities.set(account.id, [...linked, { provider, email, linkedAt: this.now() }]);
+    }
     return { status: 'signed-in', session: this.issue(account.id) };
+  }
+
+  async startProviderLink(sessionToken: string, provider: OAuthProviderId): Promise<OAuthStart> {
+    const session = this.sessions.get(sessionToken);
+    if (!session) {
+      throw new Error('no session');
+    }
+    this.sequence += 1;
+    const state = `link_state_${this.sequence}`;
+    this.linkStates.set(state, {
+      provider,
+      accountId: session.accountId,
+      sessionId: session.sessionId,
+    });
+    return { url: `https://${provider}.example.com/authorize?state=${state}`, state };
+  }
+
+  async completeProviderLink(
+    provider: OAuthProviderId,
+    callback: OAuthCallback,
+    owner: ProviderLinkOwner,
+  ): Promise<ProviderLinkResult> {
+    const started = this.linkStates.get(callback.state);
+    if (
+      !started ||
+      started.provider !== provider ||
+      started.accountId !== owner.accountId ||
+      started.sessionId !== owner.sessionId
+    ) {
+      return { status: 'state-invalid' };
+    }
+    this.linkStates.delete(callback.state);
+    if (callback.error === 'access_denied') {
+      return { status: 'denied' };
+    }
+    if (this.linkOutcome === 'failed') {
+      return { status: 'failed', reason: 'invalid_code' };
+    }
+    if (this.linkOutcome !== 'linked') {
+      return { status: this.linkOutcome };
+    }
+    this.identities.set(owner.accountId, [
+      ...(this.identities.get(owner.accountId) ?? []),
+      { provider, email: this.linkedEmail, linkedAt: this.now() },
+    ]);
+    return { status: 'linked' };
   }
 
   // AccountRepository
@@ -291,7 +363,34 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   }
 
   async signInMethods(accountId: string): Promise<SignInMethod[]> {
-    return this.passwords.has(accountId) ? ['password'] : ['github'];
+    const providers = (this.identities.get(accountId) ?? []).map((identity) => identity.provider);
+    if (this.passwords.has(accountId)) {
+      return ['password', ...providers];
+    }
+    return providers.length > 0 ? providers : ['github'];
+  }
+
+  async describeSignInMethods(accountId: string): Promise<SignInMethods> {
+    return {
+      password: this.passwords.has(accountId),
+      providers: [...(this.identities.get(accountId) ?? [])],
+    };
+  }
+
+  async unlinkProvider(
+    accountId: string,
+    provider: OAuthProviderId,
+  ): Promise<UnlinkProviderResult> {
+    const identities = this.identities.get(accountId) ?? [];
+    if (!identities.some((identity) => identity.provider === provider)) {
+      return 'not-linked';
+    }
+    const kept = identities.filter((identity) => identity.provider !== provider);
+    if (kept.length === 0 && !this.passwords.has(accountId)) {
+      return 'last-method';
+    }
+    this.identities.set(accountId, kept);
+    return 'unlinked';
   }
 
   async delete(accountId: string) {
@@ -460,6 +559,10 @@ export class InMemoryIdentityNotifier implements IdentityEmailNotifier {
 
   async sendSignInMethodLinked(notice: SignInMethodLinkedNotice) {
     this.sent.push({ type: 'sign-in-method-linked', ...notice });
+  }
+
+  async sendSignInMethodUnlinked(notice: SignInMethodUnlinkedNotice) {
+    this.sent.push({ type: 'sign-in-method-unlinked', ...notice });
   }
 
   async sendEmailChangeCode(code: EmailChangeCode) {

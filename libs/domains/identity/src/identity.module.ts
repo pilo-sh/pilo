@@ -9,6 +9,7 @@ import { CancelEmailChange } from './application/cancel-email-change.js';
 import { ChangeMyPassword } from './application/change-my-password.js';
 import { CheckEmail } from './application/check-email.js';
 import { CompleteOAuth } from './application/complete-oauth.js';
+import { CompleteProviderLink } from './application/complete-provider-link.js';
 import { CompletePasswordReset } from './application/complete-password-reset.js';
 import { ConfigureOAuthProvider } from './application/configure-oauth-provider.js';
 import { FindAccount } from './application/find-account.js';
@@ -21,6 +22,7 @@ import { GetCurrentSession } from './application/get-current-session.js';
 import { GetIdentitySettings } from './application/get-identity-settings.js';
 import { InspectPasswordReset } from './application/inspect-password-reset.js';
 import { ListOAuthProviders } from './application/list-oauth-providers.js';
+import { ListSignInMethods } from './application/list-sign-in-methods.js';
 import { ListSignInProviders } from './application/list-sign-in-providers.js';
 import { RemoveOAuthProvider } from './application/remove-oauth-provider.js';
 import {
@@ -56,6 +58,8 @@ import { ResolveSignUpAccess } from './application/resolve-sign-up-access.js';
 import { SignUp } from './application/sign-up.js';
 import { StartEmailChange } from './application/start-email-change.js';
 import { StartOAuth } from './application/start-oauth.js';
+import { StartProviderLink } from './application/start-provider-link.js';
+import { UnlinkProvider } from './application/unlink-provider.js';
 import { UpdateIdentitySettings } from './application/update-identity-settings.js';
 import { UpdateMyProfile } from './application/update-my-profile.js';
 import { VerifyEmailChange } from './application/verify-email-change.js';
@@ -76,6 +80,7 @@ import { PostgresOAuthProviderRepository } from './infrastructure/postgres-oauth
 import { AuthController } from './presentation/http/auth.controller.js';
 import { IdentityAdminController } from './presentation/http/identity-admin.controller.js';
 import { MeController } from './presentation/http/me.controller.js';
+import { SignInMethodsController } from './presentation/http/sign-in-methods.controller.js';
 import { OAuthController } from './presentation/http/oauth.controller.js';
 
 function idFor(model: string): string {
@@ -91,7 +96,13 @@ export class IdentityModule {
     return {
       module: IdentityModule,
       global: true,
-      controllers: [AuthController, OAuthController, MeController, IdentityAdminController],
+      controllers: [
+        AuthController,
+        OAuthController,
+        MeController,
+        SignInMethodsController,
+        IdentityAdminController,
+      ],
       providers: [
         { provide: IDENTITY_OPTIONS, useValue: options },
         {
@@ -400,6 +411,59 @@ export class IdentityModule {
             rateLimiter: RateLimiter,
           ) => new CompleteOAuth(authenticator, accounts, providers, rateLimiter),
           inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, OAUTH_PROVIDER_REPOSITORY, RATE_LIMITER],
+        },
+        {
+          provide: ListSignInMethods,
+          useFactory: (authenticator: Authenticator, accounts: AccountRepository) =>
+            new ListSignInMethods(authenticator, accounts),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY],
+        },
+        {
+          provide: StartProviderLink,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            providers: OAuthProviderRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+          ) => new StartProviderLink(authenticator, accounts, providers, counters, rateLimiter),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            OAUTH_PROVIDER_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+          ],
+        },
+        {
+          provide: CompleteProviderLink,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            providers: OAuthProviderRepository,
+            rateLimiter: RateLimiter,
+          ) => new CompleteProviderLink(authenticator, accounts, providers, rateLimiter),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, OAUTH_PROVIDER_REPOSITORY, RATE_LIMITER],
+        },
+        {
+          provide: UnlinkProvider,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            providers: OAuthProviderRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            notifier: IdentityEmailNotifier,
+          ) =>
+            new UnlinkProvider(authenticator, accounts, providers, counters, rateLimiter, notifier),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            OAUTH_PROVIDER_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            IDENTITY_EMAIL_NOTIFIER,
+          ],
         },
         {
           provide: ListOAuthProviders,

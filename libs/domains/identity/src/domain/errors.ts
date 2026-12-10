@@ -67,6 +67,48 @@ export class PasswordNotSetError extends Error {
   }
 }
 
+// The account has a password and the change needs it: none was given (#424).
+export class CurrentPasswordRequiredError extends Error {
+  constructor() {
+    super('This account has a password: give the current password');
+    this.name = 'CurrentPasswordRequiredError';
+  }
+}
+
+// The account already signs in with this provider (#424).
+export class SignInMethodAlreadyLinkedError extends Error {
+  constructor(readonly provider: string) {
+    super(`This account already signs in with ${provider}`);
+    this.name = 'SignInMethodAlreadyLinkedError';
+  }
+}
+
+// The identity the provider answered with signs another account in (#424). Says nothing of it.
+export class ProviderIdentityInUseError extends Error {
+  constructor() {
+    super('This provider identity already signs another account in');
+    this.name = 'ProviderIdentityInUseError';
+  }
+}
+
+// The account does not sign in with this provider (#424).
+export class SignInMethodNotLinkedError extends Error {
+  constructor(readonly provider: string) {
+    super(`This account does not sign in with ${provider}`);
+    this.name = 'SignInMethodNotLinkedError';
+  }
+}
+
+// Removing it would leave the account with no way to sign in (#424).
+export class LastSignInMethodError extends Error {
+  constructor() {
+    super(
+      'This is the only way to sign in to this account: set a password or link another provider first',
+    );
+    this.name = 'LastSignInMethodError';
+  }
+}
+
 // The address an account asks for belongs to another account (#404).
 export class EmailAlreadyUsedError extends Error {
   constructor() {

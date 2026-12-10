@@ -6,6 +6,7 @@ import type {
   PasswordChangedNotice,
   PasswordResetLink,
   SignInMethodLinkedNotice,
+  SignInMethodUnlinkedNotice,
   VerificationCode,
 } from '@pilo/identity';
 import type { OutgoingEmail, QueueEmail } from '@pilo/notifications';
@@ -56,6 +57,15 @@ export class EmailIdentityNotifier implements IdentityEmailNotifier {
   sendSignInMethodLinked(notice: SignInMethodLinkedNotice): Promise<void> {
     return this.queue({
       type: 'sign_in_method_linked',
+      to: notice.email,
+      locale: notice.locale,
+      variables: { firstName: notice.firstName, providerName: notice.providerName },
+    });
+  }
+
+  sendSignInMethodUnlinked(notice: SignInMethodUnlinkedNotice): Promise<void> {
+    return this.queue({
+      type: 'sign_in_method_unlinked',
       to: notice.email,
       locale: notice.locale,
       variables: { firstName: notice.firstName, providerName: notice.providerName },

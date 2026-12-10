@@ -25,11 +25,14 @@ import type {
   requestPasswordResetSchema,
   resendCodeSchema,
   signedInResponseSchema,
+  signInMethodsResponseSchema,
   signInSchema,
   signInProviderListResponseSchema,
   signUpSchema,
   startEmailChangeSchema,
   startOAuthSchema,
+  startProviderLinkSchema,
+  unlinkProviderSchema,
   updateProfileSchema,
   verifyCodeSchema,
   verifyEmailChangeSchema,
@@ -45,6 +48,9 @@ export type ChangePasswordBody = z.output<typeof changePasswordSchema>;
 export type DeleteMyAccountBody = z.output<typeof deleteMyAccountSchema>;
 export type StartEmailChangeBody = z.output<typeof startEmailChangeSchema>;
 export type VerifyEmailChangeBody = z.output<typeof verifyEmailChangeSchema>;
+export type StartProviderLinkBody = z.output<typeof startProviderLinkSchema>;
+export type UnlinkProviderBody = z.output<typeof unlinkProviderSchema>;
+export type SignInMethodsResponse = z.infer<typeof signInMethodsResponseSchema>;
 export type AccountResponse = z.infer<typeof accountResponseSchema>;
 export type SignedInResponse = z.infer<typeof signedInResponseSchema>;
 export type CurrentSessionResponse = z.infer<typeof currentSessionResponseSchema>;
