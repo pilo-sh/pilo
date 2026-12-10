@@ -202,6 +202,81 @@ if errors.As(err, &apiErr) && apiErr.Code == "ACCOUNT_OWNS_ORGANIZATIONS" {
 
 An account that signs in with a provider only has no password: these calls answer `409 PASSWORD_NOT_SET` until it sets one with the password reset.
 
+### Account: sign-in methods
+
+The signed-in person sees how their account signs in, links a provider to it and unlinks one. Linking follows the OAuth sign-in below, with the person's session: your backend starts it, redirects the browser, and finishes it on your callback page with the same session.
+
+```ts
+const as = { sessionToken: session.token, clientIp: ip };
+
+// A password or not, and the linked providers (not paged).
+const methods = await pilo.account.listSignInMethods({ sessionToken: session.token });
+methods.password; // true
+methods.providers; // [{ provider: 'github', email: 'ada@example.com', linkedAt: '2026-…' }]
+
+// Link: an account with a password gives it; one without leaves it out.
+// Bind `state` to the browser (a cookie), then redirect to `url`.
+const { url, state } = await pilo.account.startProviderLink(
+  'google',
+  methods.password ? { currentPassword } : {},
+  as,
+);
+
+// Callback: check the state against the cookie, then pass what the provider sent, with the
+// session that started the link. The answer is the updated sign-in methods.
+try {
+  const updated = await pilo.account.completeProviderLink(
+    'google',
+    { state: query.state, code: query.code, error: query.error },
+    as,
+  );
+} catch (error) {
+  if (error instanceof PiloError && error.code === 'PROVIDER_IDENTITY_IN_USE') {
+    // That provider identity already signs another account in.
+  } else if (error instanceof PiloError && error.code === 'OAUTH_STATE_INVALID') {
+    // Used, expired, or started by another session: start again.
+  } else {
+    throw error;
+  }
+}
+
+// Unlink: refused (LAST_SIGN_IN_METHOD) when nothing else signs the account in.
+// The other sessions end, this one stays valid.
+await pilo.account.unlinkProvider('google', methods.password ? { currentPassword } : {}, as);
+```
+
+```go
+as := []pilo.RequestOption{pilo.WithSessionToken(token), pilo.WithClientIP(ip)}
+
+methods, err := client.Account.ListSignInMethods(ctx, pilo.WithSessionToken(token))
+// methods.Password, methods.Providers[i].Provider, .Email (*string), .LinkedAt
+
+link := pilo.AccountStartProviderLinkParams{}
+if methods.Password {
+	link.CurrentPassword = pilo.Ptr(current)
+}
+started, err := client.Account.StartProviderLink(ctx, "google", link, as...)
+// Bind started.State to the browser (a cookie), then redirect to started.URL.
+
+updated, err := client.Account.CompleteProviderLink(ctx, "google",
+	pilo.AccountCompleteProviderLinkParams{State: state, Code: pilo.Ptr(code)}, as...)
+var apiErr *pilo.Error
+if errors.As(err, &apiErr) && apiErr.Code == pilo.CodeProviderIdentityInUse {
+	// That provider identity already signs another account in.
+}
+
+err = client.Account.UnlinkProvider(ctx, "google",
+	pilo.AccountUnlinkProviderParams{CurrentPassword: pilo.Ptr(current)}, as...)
+if errors.As(err, &apiErr) && apiErr.Code == pilo.CodeLastSignInMethod {
+	// Nothing else signs the account in: it sets a password with the password reset first.
+}
+```
+
+- The state of a link belongs to the session and the account that started it: completing it with another session, or as a sign-in (`auth.completeOAuth`), answers `OAUTH_STATE_INVALID`. Bind it to the browser and check it on your callback page all the same, as for a sign-in.
+- An account with a password that leaves `currentPassword` out gets `400 CURRENT_PASSWORD_REQUIRED`; a wrong one, `403 INVALID_CURRENT_PASSWORD` with `details.remainingAttempts`, then `TOO_MANY_ATTEMPTS`, on the count of the other account calls.
+- Linking never changes the account's `email` (the provider's address is only shown in `providers[].email`), never merges accounts and never opens a session.
+- An account created by a provider has no password: it sets one with the password reset (`auth.requestPasswordReset`, `auth.completePasswordReset`), and then has both.
+
 ### OAuth (GitHub, Google…)
 
 The providers are instance data, configured in the console. Your backend starts the sign-in, redirects the browser, and finishes it on your callback page.
@@ -524,6 +599,15 @@ Both SDKs are tested against the same vectors (`sdks/*/testdata/webhook-vectors.
 - **The operator API** (`/v1/operator/*`): for an operator serving several applications from one instance (docs/DEPLOY.md → Operator API).
 - **Health checks** (`/health/*`) and the **payment providers' webhooks** (`/v1/billing/webhooks/*`), which no application calls with a key.
 - **Retries and caching**: one method is one request (`paginate` / `pilo.ForEachPage` make one request per page).
+
+## Changes in 0.5
+
+Additions only: nothing changes for a caller of 0.4.
+
+- **The person's sign-in methods** (see [Account: sign-in methods](#account-sign-in-methods)): `account.listSignInMethods`, `account.startProviderLink`, `account.completeProviderLink`, `account.unlinkProvider` (Go: `client.Account.ListSignInMethods`, `StartProviderLink`, `CompleteProviderLink`, `UnlinkProvider`).
+- New models: `SignInMethods`, `LinkedProvider`, `AccountStartProviderLinkParams`, `AccountStartProviderLinkResponse`, `AccountCompleteProviderLinkParams`, `AccountUnlinkProviderParams`.
+- New error codes: `CURRENT_PASSWORD_REQUIRED`, `SIGN_IN_METHOD_ALREADY_LINKED`, `SIGN_IN_METHOD_NOT_LINKED`, `PROVIDER_IDENTITY_IN_USE`, `LAST_SIGN_IN_METHOD` (Go: `pilo.CodeCurrentPasswordRequired`…).
+- **Behaviour of the API (whatever the SDK version)**: `auth.completeOAuth` answers `OAUTH_STATE_INVALID` for a state started to link a provider, as for any state that is not a sign-in's. An instance sends one more email, `sign_in_method_unlinked`, and `sign_in_method_linked` also when a person links a provider themselves.
 
 ## Changes in 0.4
 

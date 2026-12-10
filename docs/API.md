@@ -313,6 +313,39 @@ POST   /v1/me/deletion              { currentPassword }                204
 
 `details.organizations` is `[{ "id": "org_…", "kind": "TEAM", "name": "Acme" }]` (`name` is null for a PERSONAL organization). The wrong passwords of the three routes are counted together, per account, apart from the sign-in's: a stolen session cannot guess the password at will, and guessing never locks the person out of signing in. Only someone who gave the right password learns that an address is taken.
 
+**The person's sign-in methods** (`users.act`, the person's session, #424): whether the account has a password, the providers linked to it, linking one and unlinking one. Like the routes above they act on the session's account only, and the three that change something require `X-Client-IP`.
+
+```text
+GET  /v1/me/sign-in-methods                            200 { password, providers: [{ provider, email, linkedAt }] }
+POST /v1/me/sign-in-methods/{provider}/link            { currentPassword? }                  200 { url, state }
+POST /v1/me/sign-in-methods/{provider}/link/complete   { state, code } or { state, error }   200 the sign-in methods
+POST /v1/me/sign-in-methods/{provider}/unlink          { currentPassword? }                  204
+```
+
+- **Listing** is not paged: an account has a handful of sign-in methods. `providers` is ordered oldest first; `email` is the address the provider gave for that identity, which may differ from the account's `email` (null for an identity linked before the address was kept, until it signs in again); `linkedAt` is ISO 8601. A provider the admin disabled or removed stays listed, and can be unlinked.
+- **Linking** follows the OAuth sign-in: the start answers the provider `url` and a `state` to bind to the browser, and your callback page hands back what the provider put on it (`state` with `code`, or with the provider's `error`; `user` for Apple, as for a sign-in). The state is valid 10 minutes, single use, and belongs to the session and the account that started it: another session, another account or a plain sign-in (`POST /v1/auth/oauth/{provider}/callback`) get `OAUTH_STATE_INVALID` and leave it valid for its owner; a sign-in's state never links. Completing answers the updated sign-in methods and emails the account (`sign_in_method_linked`). It never changes the account's `email`, never merges accounts and never opens a session.
+- **The current password** is asked of an account that has one, to link and to unlink: a session alone must not be enough to add a lasting way in, nor to remove one. It is checked like the other account routes, on the same count. An account that signs in with providers only has no password to give: its `currentPassword` is ignored.
+- **Unlinking** removes the provider from the account (every identity of it), ends the person's other sessions, keeps the session used and emails the account (`sign_in_method_unlinked`). It is refused when the provider is the account's only way to sign in. An account created by a provider gets a password with the password reset (`POST /v1/auth/password-reset`), then has both.
+
+```text
+401 SESSION_REQUIRED / SESSION_INVALID     no session, or an invalid one
+400 INVALID_REQUEST                        a field is missing or malformed
+400 CLIENT_IP_REQUIRED                     no X-Client-IP (link, link/complete, unlink)
+400 CURRENT_PASSWORD_REQUIRED              link, unlink: the account has a password and none was given (not counted as a wrong one)
+403 INVALID_CURRENT_PASSWORD               link, unlink: wrong current password; details.remainingAttempts
+429 TOO_MANY_ATTEMPTS                      link, unlink: 5 wrong current passwords lock the account's password checks for 60 seconds; details.retryAfter
+429 RATE_LIMITED                           too many calls from one visitor address; details.retryAfter
+422 OAUTH_PROVIDER_NOT_CONFIGURED          link, link/complete: the provider is not enabled
+409 SIGN_IN_METHOD_ALREADY_LINKED          link, link/complete: the account already signs in with this provider
+400 OAUTH_STATE_INVALID                    link/complete: unknown, used or expired state, another session's or account's, or a sign-in's
+403 OAUTH_DENIED                           link/complete: cancelled at the provider
+409 PROVIDER_IDENTITY_IN_USE               link/complete: the provider identity already signs another account in (never says which)
+422 OAUTH_EMAIL_REQUIRED                   link/complete: the provider gave no address it verified
+502 OAUTH_FAILED                           link/complete: the provider's answer could not be used; details.reason
+404 SIGN_IN_METHOD_NOT_LINKED              unlink: the account does not sign in with this provider
+409 LAST_SIGN_IN_METHOD                    unlink: no password and no other provider would be left
+```
+
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
 
 Target (ADR-013, before the first paying customer):
