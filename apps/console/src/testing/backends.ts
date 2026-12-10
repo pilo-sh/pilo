@@ -67,6 +67,12 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       ? answer(200, { url: `https://${provider}.example.test/authorize?state=stub` })
       : refusal(404, 'not_found');
   }
+  const identity = /^POST \/account\/identities\/([^/]+)(\/unlink)?$/.exec(route);
+  if (identity) {
+    return developer
+      ? identityAnswer(backends, developer, identity[1] ?? '', Boolean(identity[2]), body)
+      : refusal(401, 'unauthenticated');
+  }
   const deletion = /^POST \/applications\/([^/]+)\/deletion$/.exec(route);
   if (deletion) {
     return applicationDeletion(backends, developer, decodeURIComponent(deletion[1] ?? ''), body);
@@ -89,6 +95,7 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
         blocked: false,
         code: '123456',
         pendingEmail: null,
+        identities: [],
       });
       return answer(202, { email, retryAfter });
     }
@@ -117,6 +124,10 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       backends.platformSession = known;
       return answer(200, { account: accountOf(known) });
     }
+    case 'GET /account/identities':
+      return developer
+        ? answer(200, { identities: developer.identities, hasPassword: developer.password !== '' })
+        : refusal(401, 'unauthenticated');
     case 'GET /oauth/providers':
       return answer(200, { providers: backends.oauthProviders });
     // A forgotten password: the same answer whether an account has the address or not.
@@ -187,6 +198,36 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
         ? accountAnswer(backends, developer, route, body, retryAfter)
         : refusal(401, 'unauthenticated');
   }
+}
+
+// Linking or unlinking a provider (pilo#427): the password when the account has one.
+function identityAnswer(
+  backends: Backends,
+  developer: StubDeveloper,
+  provider: string,
+  unlink: boolean,
+  body: Record<string, unknown>,
+): StubAnswer {
+  if (developer.password) {
+    if (typeof body['password'] !== 'string' || !body['password']) {
+      return refusal(422, 'password_required');
+    }
+    if (body['password'] !== developer.password) return refusal(422, 'invalid_password');
+  }
+  const linked = developer.identities.find((one) => one.provider === provider);
+  if (unlink) {
+    if (!linked) return refusal(404, 'not_linked');
+    if (!developer.password && developer.identities.length === 1) {
+      return refusal(409, 'last_sign_in_method');
+    }
+    developer.identities.splice(developer.identities.indexOf(linked), 1);
+    return answer(204);
+  }
+  if (!backends.oauthProviders.includes(provider)) return refusal(404, 'not_found');
+  if (linked) return refusal(409, 'already_linked');
+  const returnTo = text(body['returnTo']);
+  if (!/^\/[^/\\?#]/.test(returnTo)) return refusal(422, 'invalid');
+  return answer(200, { url: `https://${provider}.example.test/authorize?state=link` });
 }
 
 // The developer a reset link is for, while it is unused.
@@ -428,6 +469,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
         blocked: false,
         code: '123456',
         pendingEmail: null,
+        identities: [],
       } satisfies StubDeveloper,
       developer,
     ),

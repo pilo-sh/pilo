@@ -95,7 +95,7 @@
       },
       "password_not_set": {
         "title": "This account has no password yet.",
-        "hint": "Get a link by email to set one, as for a forgotten password."
+        "hint": "Set one first: « Email me a link » on the Password row of the sign-in methods, under Security."
       },
       "owns_organizations": {
         "title": "This account still owns organizations.",
@@ -120,6 +120,22 @@
       "invalid_token": {
         "title": "This link is no longer valid.",
         "hint": "Ask for a new one."
+      },
+      "password_required": {
+        "title": "Your password is required.",
+        "hint": "Enter it to confirm."
+      },
+      "already_linked": {
+        "title": "This provider is already linked to your account.",
+        "hint": "Reload the page."
+      },
+      "not_linked": {
+        "title": "This provider is no longer linked.",
+        "hint": "Reload the page."
+      },
+      "last_sign_in_method": {
+        "title": "This is your only way to sign in.",
+        "hint": "Set a password first (« Email me a link »), or link another provider."
       }
     },
     "account": {
@@ -265,6 +281,48 @@
       "unavailable": {
         "title": "This way to sign in is not available.",
         "hint": "Sign in with your email."
+      }
+    },
+    "methods": {
+      "title": "Sign-in methods",
+      "lead": "The ways you sign in to your account.",
+      "notLinked": "Not linked",
+      "linkedOn": "Linked on {date}",
+      "link": "Link",
+      "unlink": "Unlink",
+      "continue": "Continue",
+      "linkNamed": "Link {provider}",
+      "unlinkNamed": "Unlink {provider}",
+      "linkTitle": "Link {provider}?",
+      "linkLead": "Confirm your password: you then go through the provider and come back here.",
+      "unlinkTitle": "Unlink {provider}?",
+      "unlinkLead": "You will no longer sign in with it. Your other sessions end; this one stays open.",
+      "linked": "{provider} is linked to your account.",
+      "unlinked": "{provider} is unlinked from your account.",
+      "password": "Password",
+      "passwordSet": "Set",
+      "passwordUnset": "Not set yet",
+      "errors": {
+        "identity_taken": {
+          "title": "This account is already used by another developer.",
+          "hint": "Sign in to that one to unlink it, or use another."
+        },
+        "already_linked": {
+          "title": "This provider is already linked to your account.",
+          "hint": "Nothing more to do."
+        },
+        "email_unverified": {
+          "title": "This address is not verified with the provider.",
+          "hint": "Verify it with GitHub or Google, then try again."
+        },
+        "cancelled": {
+          "title": "Linking cancelled.",
+          "hint": "You can try again anytime."
+        },
+        "failed": {
+          "title": "The link did not go through.",
+          "hint": "Try again in a moment."
+        }
       }
     }
   }

@@ -29,6 +29,8 @@ export interface StubDeveloper {
   blocked: boolean;
   // The code of the latest email.
   code: string;
+  // The providers linked to the account.
+  identities: { provider: string; email: string | null; linkedAt: string }[];
   // A new address waiting for its code (POST /account/email), or null.
   pendingEmail: string | null;
 }

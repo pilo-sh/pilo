@@ -1,9 +1,13 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { leaveConsole } from '@/app/routes';
 import {
   PlatformError,
   cancelEmailChange,
   changePassword,
   deleteAccount,
+  linkIdentity,
+  listSignInMethods,
+  unlinkIdentity,
   sendEmailChangeCode,
   startEmailChange,
   updateAccount,
@@ -13,6 +17,7 @@ import type {
   PlatformAccount,
   PlatformDeletionInput,
   PlatformEmailChangeInput,
+  PlatformOAuthProvider,
   PlatformPasswordInput,
 } from '@/platform/platform.types';
 import { queryClient } from '@/lib/query-client.constants';
@@ -20,6 +25,7 @@ import { usePlatformUrl } from '@/mode/mode';
 import { failureReason } from '@/platform/platform';
 import { rememberPlatformAccount, signOut } from '@/session/session';
 import { SESSION_QUERY_KEY } from '@/session/session.constants';
+import { SIGN_IN_METHODS_QUERY_KEY } from '../cloud.constants';
 
 // The developer's own account, on the platform (docs/CONSOLE_PLATFORM.md → The developer's
 // account). What an answer says of the account replaces what the console knew of it.
@@ -100,5 +106,42 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: (input: PlatformDeletionInput) => deleteAccount(platformOf(base), input),
     onSuccess: () => signOut(),
+  });
+}
+
+// The developer's providers and whether they have a password, read again on each visit: a link
+// comes back by reloading the page.
+export function useSignInMethods() {
+  const base = usePlatformUrl();
+  return useQuery({
+    queryKey: SIGN_IN_METHODS_QUERY_KEY,
+    queryFn: () => listSignInMethods(platformOf(base)),
+    enabled: Boolean(base),
+    retry: false,
+  });
+}
+
+// Sends the browser to the provider, by way of the platform, to link it; it returns to
+// `returnTo`.
+export function useLinkIdentity() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: async (input: {
+      provider: PlatformOAuthProvider;
+      password?: string;
+      returnTo: string;
+    }) => {
+      const { provider, ...body } = input;
+      leaveConsole(await linkIdentity(platformOf(base), provider, body));
+    },
+  });
+}
+
+export function useUnlinkIdentity() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (input: { provider: PlatformOAuthProvider; password?: string }) =>
+      unlinkIdentity(platformOf(base), input.provider, { password: input.password }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: SIGN_IN_METHODS_QUERY_KEY }),
   });
 }

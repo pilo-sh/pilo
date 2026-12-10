@@ -6,6 +6,9 @@ import {
   PLATFORM_OAUTH_PROVIDERS,
 } from './platform.constants';
 import type {
+  PlatformIdentity,
+  PlatformLinkInput,
+  PlatformSignInMethods,
   PlatformOAuthProvider,
   PlatformPasswordResetInput,
   PlatformPasswordResetLink,
@@ -319,4 +322,50 @@ export async function startOAuth(base: string, provider: PlatformOAuthProvider):
   const url = isRecord(data) ? data['url'] : undefined;
   if (typeof url !== 'string' || !url.startsWith('https://')) throw unexpected();
   return url;
+}
+
+function providerOf(value: unknown): PlatformIdentity['provider'] | undefined {
+  return PLATFORM_OAUTH_PROVIDERS.find((one) => one === value);
+}
+
+// The developer's sign-in methods (docs/CONSOLE_PLATFORM.md → Sign-in methods). A provider this
+// console does not know is left out.
+export async function listSignInMethods(base: string): Promise<PlatformSignInMethods> {
+  const data = await call(base, 'GET', PLATFORM_ROUTES.identities);
+  const list = isRecord(data) ? data['identities'] : undefined;
+  if (!isRecord(data) || !Array.isArray(list) || typeof data['hasPassword'] !== 'boolean') {
+    throw unexpected();
+  }
+  const identities = list.flatMap((one: unknown): PlatformIdentity[] => {
+    const provider = isRecord(one) ? providerOf(one['provider']) : undefined;
+    if (!isRecord(one) || !provider || typeof one['linkedAt'] !== 'string') return [];
+    const email = one['email'];
+    return [
+      { provider, email: typeof email === 'string' ? email : null, linkedAt: one['linkedAt'] },
+    ];
+  });
+  return { identities, hasPassword: data['hasPassword'] };
+}
+
+// Where to send the browser to link a provider: it comes back to `returnTo`, `?linked=` or
+// `?link_error=` added by the platform.
+export async function linkIdentity(
+  base: string,
+  provider: PlatformIdentity['provider'],
+  input: PlatformLinkInput,
+): Promise<string> {
+  const path = PLATFORM_ROUTES.identityLink.replace(':provider', provider);
+  const data = await call(base, 'POST', path, input);
+  const url = isRecord(data) ? data['url'] : undefined;
+  if (typeof url !== 'string' || !url.startsWith('https://')) throw unexpected();
+  return url;
+}
+
+// Unlinks a provider: the developer's other sessions end, this one stays.
+export async function unlinkIdentity(
+  base: string,
+  provider: PlatformIdentity['provider'],
+  input: { password?: string },
+): Promise<void> {
+  await call(base, 'POST', PLATFORM_ROUTES.identityUnlink.replace(':provider', provider), input);
 }
