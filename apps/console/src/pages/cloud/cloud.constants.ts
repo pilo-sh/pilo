@@ -38,3 +38,13 @@ export const RETURN_TO_FORBIDDEN = /[?#\\\u0000-\u001f\u007f]|^\/\//;
 
 // The developer's sign-in methods, read on the Security page.
 export const SIGN_IN_METHODS_QUERY_KEY = ['platform-sign-in-methods'] as const;
+
+// How a sign-in waiting for its second factor ended without a session: it expired, or too many
+// wrong codes ended it (docs/CONSOLE_PLATFORM.md → Two-factor).
+export const TWO_FACTOR_ENDS = ['expired', 'locked'] as const;
+
+// At or under this many recovery codes left, a sign-in with one of them says to make new ones.
+export const LOW_RECOVERY_CODES = 3;
+
+// The name of the file the recovery codes download as.
+export const RECOVERY_CODES_FILE = 'pilo-recovery-codes.txt';

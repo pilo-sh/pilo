@@ -4,6 +4,9 @@ import { ROUTES } from '@/app/routes.constants';
 import {
   PlatformError,
   completePasswordReset,
+  failureReason,
+  pendingTwoFactor,
+  signInWithSecondFactor,
   createApplication,
   inspectPasswordReset,
   listOAuthProviders,
@@ -15,7 +18,9 @@ import {
   verifySignUp,
 } from '@/platform/platform';
 import type {
+  PlatformAccount,
   PlatformOAuthProvider,
+  PlatformSecondFactor,
   PlatformApplicationInput,
   PlatformCreatedApplication,
   PlatformSignInInput,
@@ -114,12 +119,20 @@ export function useInspectPasswordReset(token: string) {
 }
 
 // Sets the new password. The platform opens its session; the console is then loaded again, and
-// opens the developer's applications as after a sign-in.
+// opens the developer's applications as after a sign-in. An account with a second factor goes on
+// to give it.
 export function useCompletePasswordReset() {
   const base = usePlatformUrl();
   return useMutation({
     mutationFn: async (input: { token: string; newPassword: string }) => {
-      await completePasswordReset(platformOf(base), input);
+      try {
+        await completePasswordReset(platformOf(base), input);
+      } catch (error) {
+        // The password is changed; the account's second factor opens the session.
+        if (failureReason(error) !== 'two_factor_required') throw error;
+        loadConsole(ROUTES.twoFactorSignIn);
+        return;
+      }
       loadConsole(ROUTES.overview);
     },
   });
@@ -144,5 +157,33 @@ export function useStartOAuth() {
     mutationFn: async (provider: PlatformOAuthProvider) => {
       leaveConsole(await startOAuth(platformOf(base), provider));
     },
+  });
+}
+
+// Until when a sign-in waits for its second factor, read once: two_factor_expired when none does.
+export function usePendingTwoFactor() {
+  const base = usePlatformUrl();
+  return useQuery({
+    queryKey: ['two-factor-pending'],
+    queryFn: () => pendingTwoFactor(platformOf(base)),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
+// The second factor: the platform opens its session, and answers the recovery codes left.
+export function useTwoFactorSignIn() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (factor: PlatformSecondFactor) => signInWithSecondFactor(platformOf(base), factor),
+  });
+}
+
+// Then the instance, as after a sign-in: false for a developer without an application yet.
+export function useEnterWithPlatform() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (account: PlatformAccount) => enterWithPlatform(platformOf(base), account),
   });
 }

@@ -16,6 +16,9 @@ export const ROUTES = {
   // Cloud mode only: where the platform returns after a GitHub or Google sign-in, `?error=` when
   // it failed.
   oauthCallback: '/sign-in/callback',
+  // Cloud mode only: a sign-in waiting for its second factor, after the password, a provider or a
+  // password reset. The platform keeps the attempt in its cookie.
+  twoFactorSignIn: '/sign-in/two-factor',
   newApplication: '/new',
   // Self-hosted mode only (INSTANCE_LEVEL_ROUTES): the first run, managing admins, one's password.
   setup: '/setup',

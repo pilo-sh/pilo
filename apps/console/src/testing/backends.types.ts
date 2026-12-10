@@ -33,6 +33,13 @@ export interface StubDeveloper {
   identities: { provider: string; email: string | null; linkedAt: string }[];
   // A new address waiting for its code (POST /account/email), or null.
   pendingEmail: string | null;
+  // Whether a second factor protects the sign-in; the app's code it takes, and the recovery codes
+  // still unused.
+  twoFactor: boolean;
+  totp: string;
+  recoveryCodes: string[];
+  // A two-factor setup started (POST /account/two-factor/setup), not yet enabled.
+  twoFactorSetup: boolean;
 }
 
 export interface StubApplication {
@@ -90,6 +97,10 @@ export interface Backends {
   resetLinks: Map<string, string>;
   // The providers the platform signs in with; none unless a test turns them on.
   oauthProviders: string[];
+  // A sign-in waiting for its second factor (the platform's __Secure-pilo-2fa cookie), and the
+  // wrong codes it took.
+  twoFactorPending: StubDeveloper | null;
+  twoFactorMisses: number;
   // Makes a route (`POST /sign-in`, `GET /v1/admin/me`) fail, a number of times or always.
   fail(route: string, failure: StubFailure, times?: number): void;
   // The calls made to a route.

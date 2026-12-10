@@ -5,6 +5,10 @@ import {
   cancelEmailChange,
   changePassword,
   deleteAccount,
+  disableTwoFactor,
+  enableTwoFactor,
+  renewRecoveryCodes,
+  setUpTwoFactor,
   linkIdentity,
   listSignInMethods,
   unlinkIdentity,
@@ -19,6 +23,7 @@ import type {
   PlatformEmailChangeInput,
   PlatformOAuthProvider,
   PlatformPasswordInput,
+  PlatformSecondFactor,
 } from '@/platform/platform.types';
 import { queryClient } from '@/lib/query-client.constants';
 import { usePlatformUrl } from '@/mode/mode';
@@ -143,5 +148,42 @@ export function useUnlinkIdentity() {
     mutationFn: (input: { provider: PlatformOAuthProvider; password?: string }) =>
       unlinkIdentity(platformOf(base), input.provider, { password: input.password }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: SIGN_IN_METHODS_QUERY_KEY }),
+  });
+}
+
+// Two-factor (docs/CONSOLE_PLATFORM.md → Two-factor). Turning it on or off ends the developer's
+// other sessions, keeps this one, and the account then says so.
+
+// The secret for an authenticator app, once the password is confirmed.
+export function useSetUpTwoFactor() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (password: string) => setUpTwoFactor(platformOf(base), password),
+  });
+}
+
+// Turns it on with the app's first code: answers the recovery codes, shown once.
+export function useEnableTwoFactor(account: PlatformAccount) {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (code: string) => enableTwoFactor(platformOf(base), code),
+    onSuccess: () => rememberPlatformAccount({ ...account, twoFactor: true }),
+  });
+}
+
+// New recovery codes: the old ones stop working.
+export function useRenewRecoveryCodes() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (password: string) => renewRecoveryCodes(platformOf(base), password),
+  });
+}
+
+export function useDisableTwoFactor(account: PlatformAccount) {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (input: { password: string } & PlatformSecondFactor) =>
+      disableTwoFactor(platformOf(base), input),
+    onSuccess: () => rememberPlatformAccount({ ...account, twoFactor: false }),
   });
 }

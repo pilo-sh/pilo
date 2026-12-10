@@ -13,10 +13,11 @@ import { useCountdown } from '@/pages/auth/useCountdown';
 import { PlatformError, failureReason } from '@/platform/platform';
 import { usePlatformAccount, useSession } from '@/session/session';
 import { useCloudSignIn } from './cloud.queries';
-import { oauthStateOf, waitOf } from './cloud.rules';
+import { oauthStateOf, twoFactorStateOf, waitOf } from './cloud.rules';
 import { OAuthFailureAlert } from './OAuthFailureAlert';
 import { OAuthButtons } from './OAuthButtons';
 import { PlatformFailureAlert } from './PlatformFailureAlert';
+import { TwoFactorEndAlert } from './TwoFactorEndAlert';
 
 // Cloud mode's sign-in (ADR-022 § 3): the developer's platform account, by email and password.
 // The platform checks them and opens its session; the console then exchanges its one-time token
@@ -32,7 +33,10 @@ export function CloudSignInPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   // A GitHub or Google sign-in that came back without a session (OAuthCallbackPage).
-  const oauthError = oauthStateOf(useLocation().state);
+  const { state } = useLocation();
+  const oauthError = oauthStateOf(state);
+  // A second factor that ended without a session (TwoFactorSignInPage).
+  const twoFactorEnd = twoFactorStateOf(state);
 
   // The session's first load may sign the developer in by itself: no form until it is known.
   // Signed in, the console opens one of their applications, at the page the address asked for.
@@ -53,6 +57,11 @@ export function CloudSignInPage() {
           if (!entered) void navigate(routePath('newApplication'), { replace: true });
         },
         onError: (failure) => {
+          // The account's second factor opens the session: the next step asks it.
+          if (failureReason(failure) === 'two_factor_required') {
+            void navigate(routePath('twoFactorSignIn'));
+            return;
+          }
           if (failure instanceof PlatformError && failure.retryAfter) {
             wait.start(failure.retryAfter);
           }
@@ -79,9 +88,14 @@ export function CloudSignInPage() {
     >
       <div className="flex flex-col gap-4">
         {oauthError && <OAuthFailureAlert code={oauthError} />}
+        {twoFactorEnd && !signIn.error && <TwoFactorEndAlert end={twoFactorEnd} />}
         <OAuthButtons />
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          <PlatformFailureAlert error={signIn.error} seconds={wait.seconds} />
+          <PlatformFailureAlert
+            error={signIn.error}
+            seconds={wait.seconds}
+            onField={['two_factor_required']}
+          />
           <FormRow id="email" label={t('form.email')}>
             <Input
               id="email"

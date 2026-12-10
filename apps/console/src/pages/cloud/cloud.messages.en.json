@@ -136,6 +136,26 @@
       "last_sign_in_method": {
         "title": "This is your only way to sign in.",
         "hint": "Set a password first (« Email me a link »), or link another provider."
+      },
+      "two_factor_required": {
+        "title": "A two-factor code is asked.",
+        "hint": "Enter it at the next step."
+      },
+      "two_factor_expired": {
+        "title": "The sign-in expired.",
+        "hint": "Sign in again."
+      },
+      "two_factor_enabled": {
+        "title": "Two-factor is already on.",
+        "hint": "Reload the page."
+      },
+      "two_factor_disabled": {
+        "title": "Two-factor is not on.",
+        "hint": "Reload the page."
+      },
+      "two_factor_setup_not_started": {
+        "title": "The setup expired.",
+        "hint": "Close this window and start again."
       }
     },
     "account": {
@@ -323,6 +343,80 @@
           "title": "The link did not go through.",
           "hint": "Try again in a moment. If your session expired meanwhile, sign in again first."
         }
+      }
+    },
+    "twoFactor": {
+      "appCode": "App code",
+      "recoveryCode": "Recovery code",
+      "signIn": {
+        "title": "Two-factor authentication",
+        "lead": "Enter the 6-digit code from your authenticator app.",
+        "recoveryLead": "Enter one of your recovery codes. Each works once.",
+        "submit": "Verify",
+        "useRecovery": "Use a recovery code",
+        "useApp": "Use the authenticator app",
+        "restart": "Start the sign-in again",
+        "wrong": "This code is not right.",
+        "wrongLeft": "This code is not right. One more try. | This code is not right. {count} more tries.",
+        "lowLead": "You are signed in.",
+        "low": "You have one recovery code left. | You have {count} recovery codes left.",
+        "lowHint": "Make new ones under Account → Security before you run out.",
+        "continue": "Continue"
+      },
+      "ends": {
+        "expired": {
+          "title": "The sign-in expired.",
+          "hint": "Sign in again: the code is asked within 5 minutes."
+        },
+        "locked": {
+          "title": "Too many wrong codes.",
+          "hint": "This sign-in is closed. Try again in 15 minutes."
+        }
+      },
+      "card": {
+        "title": "Two-factor authentication",
+        "lead": "A code asked at each sign-in, on top of your password or GitHub and Google.",
+        "app": "Authenticator app",
+        "on": "On",
+        "off": "Off",
+        "onHint": "An app code, or a recovery code, is asked at each sign-in.",
+        "offHint": "Google Authenticator, 1Password, Authy… or any TOTP app.",
+        "needPassword": "Set a password first (« Email me a link » above): it is asked to turn two-factor on.",
+        "enable": "Turn on",
+        "renew": "New recovery codes",
+        "disable": "Turn off",
+        "turnedOff": "Two-factor is off. Your other sessions were ended."
+      },
+      "enable": {
+        "title": "Turn on two-factor authentication",
+        "passwordLead": "Confirm your password to start.",
+        "next": "Continue",
+        "scanLead": "Scan this QR code with your authenticator app, or type the key, then enter the code it shows.",
+        "qrAlt": "QR code to scan with your authenticator app",
+        "secret": "Key to type",
+        "openApp": "Open in the authenticator app",
+        "verify": "Turn on",
+        "codesTitle": "Two-factor is on",
+        "codesLead": "Keep these recovery codes somewhere safe: they stand in for the app if you lose it, once each, and will not be shown again. Your other sessions were ended."
+      },
+      "renew": {
+        "title": "New recovery codes",
+        "lead": "Confirm your password. Your current codes will stop working.",
+        "submit": "Make new codes",
+        "codesTitle": "Your new recovery codes",
+        "codesLead": "The old ones no longer work. Keep these somewhere safe: they will not be shown again."
+      },
+      "disable": {
+        "title": "Turn off two-factor authentication?",
+        "lead": "Your password and a code are enough. Only your password, or GitHub and Google, will then protect your account. Your other sessions will end.",
+        "submit": "Turn off"
+      },
+      "codes": {
+        "label": "Recovery codes",
+        "copy": "Copy the codes",
+        "download": "Download (.txt)",
+        "done": "I have saved my codes",
+        "fileHeader": "Pilo recovery codes for {email}. Each works once."
       }
     }
   }
