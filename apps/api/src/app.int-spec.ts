@@ -389,6 +389,28 @@ function oauthProviderCases() {
   ];
 }
 
+// What an authenticator application computes from the secret (RFC 6238), written apart from
+// Pilo's own implementation.
+const totp = (secret: string, at = Date.now()) => {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map((character) =>
+    alphabet.indexOf(character).toString(2).padStart(5, '0'),
+  );
+  const key = Buffer.from(
+    (bits.join('').match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)),
+  );
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  const offset = mac[19]! & 0x0f;
+  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+};
+// A code that is none of the three accepted now.
+const wrongCode = (secret: string) => {
+  const accepted = new Set([-30_000, 0, 30_000].map((drift) => totp(secret, Date.now() + drift)));
+  return ['000000', '000001', '000002', '000003'].find((code) => !accepted.has(code))!;
+};
+
 // A cursor of the runtime API, as it is written and read (opaque to callers).
 function encode(value: unknown): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -810,6 +832,26 @@ describe('Pilo API', () => {
       .expect(200);
   const changePassword = (token: string, currentPassword: string, newPassword: string) =>
     http().put('/v1/me/password').set(person(token)).send({ currentPassword, newPassword });
+  // Two-factor authentication (#432).
+  // As if five minutes had passed since the last accepted code: the current one is new again.
+  const timePasses = () =>
+    pool.query('update auth_two_factors set last_used_step = last_used_step - 10');
+  const enable = (token: string, code: string) =>
+    http().post('/v1/me/two-factor/enable').set(person(token)).send({ code });
+  const disable = (token: string, body: object) =>
+    http().post('/v1/me/two-factor/disable').set(person(token)).send(body);
+  const secondStep = (body: object, ip = '203.0.113.7') =>
+    http().post('/v1/auth/two-factor').set(visitor(ip)).send(body);
+  const adminReset = (accountId: string) =>
+    http().delete(`/v1/admin/accounts/${accountId}/two-factor`).set(admin);
+  const sessionsOf = async (accountId: string) =>
+    Number(
+      (
+        await pool.query('select count(*)::int as total from auth_sessions where user_id = $1', [
+          accountId,
+        ])
+      ).rows[0].total,
+    );
 
   // A person with granted access (the default) and a session.
   const signUpAs = async (firstName: string, ip: string) => {
@@ -1611,6 +1653,10 @@ describe('Pilo API', () => {
         'sign_in_method_linked:fr',
         'sign_in_method_unlinked:en',
         'sign_in_method_unlinked:fr',
+        'two_factor_disabled:en',
+        'two_factor_disabled:fr',
+        'two_factor_enabled:en',
+        'two_factor_enabled:fr',
       ]);
       expect(
         listed.body.items.find((item: { type: string }) => item.type === 'access_request_accepted')
@@ -4220,6 +4266,791 @@ describe('Pilo API', () => {
         .post(`/v1/admin/accounts/${account.id}/suspend`)
         .set(asPerson(back.body.session.token))
         .expect(401);
+    });
+    // Two-factor authentication (#432): what its tests call with the suite's password.
+    const setup = (token: string, currentPassword = password) =>
+      http().post('/v1/me/two-factor/setup').set(person(token)).send({ currentPassword });
+    const regenerate = (token: string, currentPassword = password) =>
+      http().post('/v1/me/two-factor/recovery-codes').set(person(token)).send({ currentPassword });
+    // A verified person with two-factor authentication on.
+    const enrolled = async (email = 'ada@example.com') => {
+      const signedUp = await signUpAndVerify(email);
+      const started = await setup(signedUp.session.token).expect(200);
+      const secret = started.body.secret as string;
+      const enabled = await enable(signedUp.session.token, totp(secret)).expect(200);
+      await timePasses();
+      return { ...signedUp, secret, recoveryCodes: enabled.body.recoveryCodes as string[] };
+    };
+    // The first step of a sign-in: refused, with a pending token.
+    const firstStep = async (email = 'ada@example.com', secret = password) => {
+      const refused = await signIn(email, secret).expect(403);
+      expect(refused.body.code).toBe('TWO_FACTOR_REQUIRED');
+      return refused.body.details as { pendingToken: string; expiresAt: string };
+    };
+
+    // Two-factor authentication (#432): TOTP codes and recovery codes, through HTTP.
+    describe('two-factor authentication (#432)', () => {
+      const realFetch = globalThis.fetch;
+      beforeAll(() => {
+        // A fake GitHub answering for ada@example.com; everything else goes on as usual.
+        vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+          const url =
+            typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+          if (url.startsWith('https://github.com/login/oauth/access_token')) {
+            return json({ access_token: 'gho_test', token_type: 'bearer', scope: 'user:email' });
+          }
+          if (url === 'https://api.github.com/user') {
+            return json({ id: 4242, login: 'ada', name: 'Ada GitHub', email: null });
+          }
+          if (url === 'https://api.github.com/user/emails') {
+            return json([{ email: 'ada@example.com', primary: true, verified: true }]);
+          }
+          return realFetch(input, init);
+        });
+      });
+      afterAll(() => {
+        vi.restoreAllMocks();
+      });
+
+      it('turns two-factor on: a secret for the password, then a first code', async () => {
+        const ada = await signUpAndVerify();
+        const other = await signIn('ada@example.com', password).expect(200);
+        expect(await me(ada.session.token)).toMatchObject({ twoFactor: false });
+
+        // The password, on the count of the other account routes.
+        const wrong = await setup(ada.session.token, 'wrong-password').expect(403);
+        expect(wrong.body).toMatchObject({
+          code: 'INVALID_CURRENT_PASSWORD',
+          details: { remainingAttempts: 4 },
+        });
+        expect(await rowsIn('auth_two_factors')).toBe(0);
+        // Nothing to turn on before a setup.
+        const early = await enable(ada.session.token, '123456').expect(409);
+        expect(early.body.code).toBe('TWO_FACTOR_SETUP_NOT_STARTED');
+
+        const started = await setup(ada.session.token).expect(200);
+        const secret = started.body.secret as string;
+        expect(Object.keys(started.body).toSorted()).toEqual(['otpauthUrl', 'secret']);
+        expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+        // The issuer is the application's name, the label the account's address.
+        expect(started.body.otpauthUrl).toBe(
+          `otpauth://totp/Default:ada%40example.com?secret=${secret}&issuer=Default&algorithm=SHA1&digits=6&period=30`,
+        );
+        // Encrypted at rest with the instance key, and pending: it protects nothing yet.
+        const pending = await pool.query(
+          'select secret_encrypted, enabled_at, recovery_code_hashes from auth_two_factors',
+        );
+        expect(pending.rows).toHaveLength(1);
+        expect(pending.rows[0].secret_encrypted).toMatch(/^enc:v1:/);
+        expect(pending.rows[0].secret_encrypted).not.toContain(secret);
+        expect(jobCipher.decrypt(pending.rows[0].secret_encrypted)).toBe(secret);
+        expect(pending.rows[0]).toMatchObject({ enabled_at: null, recovery_code_hashes: [] });
+        expect(await me(ada.session.token)).toMatchObject({ twoFactor: false });
+        await signIn('ada@example.com', password).expect(200);
+
+        // A wrong first code is counted.
+        const refused = await enable(ada.session.token, wrongCode(secret)).expect(400);
+        expect(refused.body).toMatchObject({
+          code: 'INVALID_CODE',
+          details: { remainingAttempts: 4 },
+        });
+        expect(await deliveryJobs('two_factor_enabled')).toEqual([]);
+
+        const enabled = await enable(ada.session.token, totp(secret)).expect(200);
+        const recoveryCodes = enabled.body.recoveryCodes as string[];
+        expect(Object.keys(enabled.body)).toEqual(['recoveryCodes']);
+        expect(recoveryCodes).toHaveLength(10);
+        expect(new Set(recoveryCodes).size).toBe(10);
+        for (const code of recoveryCodes) {
+          expect(code).toMatch(/^[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$/);
+        }
+        // Recovery codes are kept as keyed hashes only.
+        const stored = await pool.query(
+          'select enabled_at, recovery_code_hashes from auth_two_factors',
+        );
+        expect(stored.rows[0].enabled_at).toBeInstanceOf(Date);
+        expect(stored.rows[0].recovery_code_hashes).toHaveLength(10);
+        for (const hash of stored.rows[0].recovery_code_hashes as string[]) {
+          expect(hash).toMatch(/^hmac-sha256:[0-9a-f]{64}$/);
+        }
+        const dump = JSON.stringify((await pool.query('select * from auth_two_factors')).rows);
+        for (const code of recoveryCodes) {
+          expect(dump).not.toContain(code);
+          expect(dump).not.toContain(code.replace('-', ''));
+        }
+
+        // The other sessions end, the one used stays, the address is told.
+        expect(await me(ada.session.token)).toMatchObject({ twoFactor: true });
+        await http().get('/v1/me').set(asPerson(other.body.session.token)).expect(401);
+        expect(await deliveryJobs('two_factor_enabled')).toEqual([
+          {
+            type: 'two_factor_enabled',
+            to: 'ada@example.com',
+            locale: 'fr',
+            variables: { firstName: 'Ada' },
+          },
+        ]);
+        // Every answer that carries the account says so.
+        const session = await http()
+          .get('/v1/auth/session')
+          .set(asPerson(ada.session.token))
+          .expect(200);
+        expect(session.body.account.twoFactor).toBe(true);
+        const listed = await http().get('/v1/admin/accounts').set(admin).expect(200);
+        expect(listed.body.items).toMatchObject([{ id: ada.account.id, twoFactor: true }]);
+
+        // On already.
+        const again = await setup(ada.session.token).expect(409);
+        expect(again.body.code).toBe('TWO_FACTOR_ALREADY_ENABLED');
+        await timePasses();
+        const twice = await enable(ada.session.token, totp(secret)).expect(409);
+        expect(twice.body.code).toBe('TWO_FACTOR_ALREADY_ENABLED');
+        expect(await rowsIn('auth_two_factors')).toBe(1);
+      });
+
+      it('names the application by the sender name of its emails', async () => {
+        await http()
+          .put('/v1/admin/email/settings')
+          .set(admin)
+          .send({
+            smtpHost: 'smtp.example.com',
+            smtpPort: 587,
+            smtpSecure: false,
+            smtpUsername: 'pilo',
+            smtpPassword: 'smtp-secret-password',
+            fromAddress: 'hello@example.com',
+            fromName: 'Acme: Cloud',
+            defaultLocale: 'fr',
+          })
+          .expect(200);
+        const ada = await signUpAndVerify();
+        const started = await setup(ada.session.token).expect(200);
+        expect(started.body.otpauthUrl).toContain(
+          'otpauth://totp/Acme%20%20Cloud:ada%40example.com?',
+        );
+        expect(new URL(started.body.otpauthUrl).searchParams.get('issuer')).toBe('Acme  Cloud');
+      });
+
+      it('refuses an account without a password: two-factor completes a password', async () => {
+        await configureOAuthProvider('github').expect(200);
+        const viaGithub = await signInWith('github');
+        const refused = await setup(viaGithub.session.token, 'anything-at-all').expect(409);
+        expect(refused.body.code).toBe('PASSWORD_NOT_SET');
+        expect(await rowsIn('auth_two_factors')).toBe(0);
+      });
+
+      it('opens no session for the password alone, and one with a code at the second step', async () => {
+        const ada = await enrolled();
+        const before = await pool.query('select last_signed_in_at from auth_users');
+        const sessions = await sessionsOf(ada.account.id);
+
+        const refused = await signIn('ada@example.com', password).expect(403);
+        expect(refused.body).toMatchObject({
+          code: 'TWO_FACTOR_REQUIRED',
+          details: { pendingToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) },
+        });
+        expect(Object.keys(refused.body.details).toSorted()).toEqual(['expiresAt', 'pendingToken']);
+        expect(refused.body.session).toBeUndefined();
+        expect(refused.body.account).toBeUndefined();
+        expect(refused.body.message).not.toContain(refused.body.details.pendingToken);
+        const { pendingToken, expiresAt } = refused.body.details as {
+          pendingToken: string;
+          expiresAt: string;
+        };
+        const lifetime = new Date(expiresAt).getTime() - Date.now();
+        expect(lifetime).toBeGreaterThan(280_000);
+        expect(lifetime).toBeLessThanOrEqual(300_000);
+
+        // No session was written, not even for a moment's use, and the account did not sign in.
+        expect(await sessionsOf(ada.account.id)).toBe(sessions);
+        expect((await pool.query('select last_signed_in_at from auth_users')).rows).toEqual(
+          before.rows,
+        );
+        // The pending token is stored as its digest, with the account and the first step.
+        const challenges = await pool.query(
+          'select token_hash, user_id, first_step, failures from auth_two_factor_challenges',
+        );
+        expect(challenges.rows).toEqual([
+          {
+            token_hash: sha256(pendingToken),
+            user_id: ada.account.id,
+            first_step: 'password',
+            failures: 0,
+          },
+        ]);
+        // It opens nothing by itself: it is no session and no reset link.
+        await http().get('/v1/me').set(asPerson(pendingToken)).expect(401);
+        await http().get('/v1/auth/session').set(asPerson(pendingToken)).expect(401);
+        await http().post('/v1/auth/sign-out').set(asPerson(pendingToken)).expect(204);
+        await http()
+          .post('/v1/auth/password-reset/complete')
+          .set(visitor())
+          .send({ token: pendingToken, newPassword: 'brand-new-password' })
+          .expect(400);
+        await setup(pendingToken).expect(401);
+        await disable(pendingToken, { currentPassword: password, code: totp(ada.secret) }).expect(
+          401,
+        );
+        expect(await sessionsOf(ada.account.id)).toBe(sessions);
+        // A wrong password still says nothing of two-factor.
+        const wrong = await signIn('ada@example.com', 'wrong-password').expect(401);
+        expect(wrong.body.code).toBe('INVALID_CREDENTIALS');
+
+        const code = totp(ada.secret);
+        const signedIn = await secondStep({ pendingToken, code }).expect(200);
+        expect(Object.keys(signedIn.body).toSorted()).toEqual([
+          'account',
+          'recoveryCodesRemaining',
+          'session',
+        ]);
+        expect(signedIn.body).toMatchObject({
+          session: { token: expect.any(String), expiresAt: expect.any(String) },
+          account: { id: ada.account.id, email: 'ada@example.com', twoFactor: true },
+          recoveryCodesRemaining: null,
+        });
+        expect(await me(signedIn.body.session.token)).toMatchObject({ id: ada.account.id });
+        expect(await sessionsOf(ada.account.id)).toBe(sessions + 1);
+        // The session token is hashed at rest like any other.
+        expect(await storedTokens(ada.account.id)).toContain(sha256(signedIn.body.session.token));
+        expect(
+          (await pool.query('select last_signed_in_at from auth_users')).rows[0].last_signed_in_at,
+        ).not.toEqual(before.rows[0].last_signed_in_at);
+
+        // The pending token is spent by its use.
+        expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+        const reused = await secondStep({ pendingToken, code }).expect(400);
+        expect(reused.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
+        // And the code by its own: someone who saw it and knows the password gets nothing.
+        const second = await firstStep();
+        const replayed = await secondStep({ pendingToken: second.pendingToken, code }).expect(400);
+        expect(replayed.body).toMatchObject({
+          code: 'INVALID_CODE',
+          details: { remainingAttempts: 4 },
+        });
+        expect(await sessionsOf(ada.account.id)).toBe(sessions + 1);
+      });
+
+      it('takes a recovery code at the second step, once', async () => {
+        const ada = await enrolled();
+        const [recoveryCode, another] = ada.recoveryCodes as [string, string];
+        const first = await firstStep();
+        const signedIn = await secondStep({
+          pendingToken: first.pendingToken,
+          // As a person types it: lower case, no hyphen.
+          recoveryCode: recoveryCode.replace('-', '').toLowerCase(),
+        }).expect(200);
+        expect(signedIn.body).toMatchObject({
+          account: { id: ada.account.id },
+          recoveryCodesRemaining: 9,
+        });
+        await http().get('/v1/me').set(asPerson(signedIn.body.session.token)).expect(200);
+
+        const second = await firstStep();
+        const spent = await secondStep({
+          pendingToken: second.pendingToken,
+          recoveryCode,
+        }).expect(400);
+        expect(spent.body).toMatchObject({
+          code: 'INVALID_CODE',
+          details: { remainingAttempts: 4 },
+        });
+        const withAnother = await secondStep({
+          pendingToken: second.pendingToken,
+          recoveryCode: another,
+        }).expect(200);
+        expect(withAnother.body.recoveryCodesRemaining).toBe(8);
+      });
+
+      it('counts wrong codes, spends the pending token and locks the account’s second step', async () => {
+        const ada = await enrolled();
+        const { pendingToken } = await firstStep();
+        const sessions = await sessionsOf(ada.account.id);
+        for (const remaining of [4, 3, 2, 1]) {
+          const refused = await secondStep({ pendingToken, code: wrongCode(ada.secret) }).expect(
+            400,
+          );
+          expect(refused.body).toMatchObject({
+            code: 'INVALID_CODE',
+            details: { remainingAttempts: remaining },
+          });
+        }
+        expect((await pool.query('select failures from auth_two_factor_challenges')).rows).toEqual([
+          { failures: 4 },
+        ]);
+        const locked = await secondStep({ pendingToken, code: wrongCode(ada.secret) }).expect(429);
+        expect(locked.body).toMatchObject({
+          code: 'TOO_MANY_ATTEMPTS',
+          details: { retryAfter: 900 },
+        });
+        expect(locked.headers['retry-after']).toBe('900');
+        // The token is spent: the right code opens nothing with it.
+        expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+        const spent = await secondStep({ pendingToken, code: totp(ada.secret) }).expect(400);
+        expect(spent.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
+        // The lock is the account's: a new first step, the right code, a recovery code all wait.
+        const again = await firstStep();
+        await secondStep({ pendingToken: again.pendingToken, code: totp(ada.secret) }).expect(429);
+        const more = await firstStep();
+        await secondStep({
+          pendingToken: more.pendingToken,
+          recoveryCode: ada.recoveryCodes[0],
+        }).expect(429);
+        expect(await sessionsOf(ada.account.id)).toBe(sessions);
+        expect(
+          (await pool.query('select recovery_code_hashes from auth_two_factors')).rows[0]
+            .recovery_code_hashes,
+        ).toHaveLength(10);
+        // Turning two-factor off waits on the same lock.
+        const disabling = await disable(ada.session.token, {
+          currentPassword: password,
+          code: totp(ada.secret),
+        }).expect(429);
+        expect(disabling.body.code).toBe('TOO_MANY_ATTEMPTS');
+
+        // Once the lock is over, the second step opens the session.
+        await pool.query(
+          `update authentication_attempts set locked_until = now() - interval '1 second'
+           where scope = 'two-factor-code'`,
+        );
+        const later = await firstStep();
+        await secondStep({ pendingToken: later.pendingToken, code: totp(ada.secret) }).expect(200);
+      });
+
+      it('checks five codes of a burst sent at once with one pending token, and no more', async () => {
+        const ada = await enrolled();
+        const { pendingToken } = await firstStep();
+        const sessions = await sessionsOf(ada.account.id);
+
+        const answers = await Promise.all(
+          Array.from({ length: 12 }, () =>
+            secondStep({ pendingToken, code: wrongCode(ada.secret) }),
+          ),
+        );
+
+        // Five were checked (the fifth locks the account), the others found the token spent.
+        expect(answers.map((answer) => answer.body.code as string).toSorted()).toEqual([
+          ...Array.from({ length: 4 }, () => 'INVALID_CODE'),
+          'TOO_MANY_ATTEMPTS',
+          ...Array.from({ length: 7 }, () => 'TWO_FACTOR_TOKEN_INVALID'),
+        ]);
+        expect(
+          (
+            await pool.query(
+              `select failures from authentication_attempts where scope = 'two-factor-code'`,
+            )
+          ).rows,
+        ).toEqual([{ failures: 5 }]);
+        expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+        expect(await sessionsOf(ada.account.id)).toBe(sessions);
+      });
+
+      it('refuses an unknown, an expired and a malformed pending token, and a body with both or neither', async () => {
+        const ada = await enrolled();
+        const unknown = await secondStep({
+          pendingToken: 'A'.repeat(43),
+          code: totp(ada.secret),
+        }).expect(400);
+        expect(unknown.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
+        expect(unknown.body.details).toBeUndefined();
+
+        const { pendingToken } = await firstStep();
+        await pool.query(
+          `update auth_two_factor_challenges set expires_at = now() - interval '1 second'`,
+        );
+        const expired = await secondStep({ pendingToken, code: totp(ada.secret) }).expect(400);
+        expect(expired.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
+        expect(expired.body).toEqual(
+          Object.assign({}, unknown.body, { requestId: expired.body.requestId }),
+        );
+        // No code was checked: nothing counted against the account.
+        expect(
+          (
+            await pool.query(
+              `select failures from authentication_attempts where scope = 'two-factor-code'`,
+            )
+          ).rows,
+        ).toEqual([{ failures: 0 }]);
+
+        const fresh = await firstStep();
+        for (const body of [
+          { pendingToken: 'short', code: '123456' },
+          { pendingToken: fresh.pendingToken },
+          { pendingToken: fresh.pendingToken, code: totp(ada.secret), recoveryCode: 'AAAAA-BBBBB' },
+          { pendingToken: fresh.pendingToken, code: '12345' },
+          { pendingToken: fresh.pendingToken, code: '1234567' },
+          { pendingToken: fresh.pendingToken, recoveryCode: 'too-short' },
+          { code: totp(ada.secret) },
+          { pendingToken: fresh.pendingToken, code: totp(ada.secret), accountId: ada.account.id },
+        ]) {
+          const invalid = await secondStep(body).expect(400);
+          expect([body, invalid.body.code]).toEqual([body, 'INVALID_REQUEST']);
+        }
+        // None of them spent the token or a try.
+        expect((await pool.query('select failures from auth_two_factor_challenges')).rows).toEqual([
+          { failures: 0 },
+        ]);
+        await secondStep({ pendingToken: fresh.pendingToken, code: totp(ada.secret) }).expect(200);
+      });
+
+      it('holds a pending token to its account: another person’s code and recovery code open nothing', async () => {
+        const ada = await enrolled('ada@example.com');
+        const bob = await enrolled('bob@example.com');
+        const adas = await firstStep('ada@example.com');
+
+        const withBobsCode = await secondStep({
+          pendingToken: adas.pendingToken,
+          code: totp(bob.secret),
+        }).expect(400);
+        expect(withBobsCode.body.code).toBe('INVALID_CODE');
+        const withBobsRecoveryCode = await secondStep({
+          pendingToken: adas.pendingToken,
+          recoveryCode: bob.recoveryCodes[0],
+        }).expect(400);
+        expect(withBobsRecoveryCode.body.code).toBe('INVALID_CODE');
+        // Bob lost nothing, and nobody was signed in.
+        const { rows } = await pool.query(
+          'select cardinality(recovery_code_hashes)::int as codes from auth_two_factors where user_id = $1',
+          [bob.account.id],
+        );
+        expect(rows).toEqual([{ codes: 10 }]);
+        // Ada's token signs Ada in, never Bob.
+        const signedIn = await secondStep({
+          pendingToken: adas.pendingToken,
+          code: totp(ada.secret),
+        }).expect(200);
+        expect(signedIn.body.account.id).toBe(ada.account.id);
+        expect(await sessionsOf(bob.account.id)).toBe(1);
+      });
+
+      it('asks for the second step after a provider’s return too', async () => {
+        const ada = await enrolled();
+        await configureOAuthProvider('github').expect(200);
+        const sessions = await sessionsOf(ada.account.id);
+
+        const started = await oauthStart('github').expect(200);
+        const refused = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'code',
+        }).expect(403);
+        expect(refused.body).toMatchObject({
+          code: 'TWO_FACTOR_REQUIRED',
+          details: {
+            pendingToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+            expiresAt: expect.any(String),
+          },
+        });
+        expect(refused.body.session).toBeUndefined();
+        // The provider was linked to the account that verified the same address, and no session
+        // was opened.
+        expect(await identities()).toMatchObject([
+          { user_id: ada.account.id, provider_id: 'github' },
+        ]);
+        expect(await sessionsOf(ada.account.id)).toBe(sessions);
+        expect(
+          (await pool.query('select first_step from auth_two_factor_challenges')).rows,
+        ).toEqual([{ first_step: 'oauth:github' }]);
+        // The state is spent all the same.
+        const replayed = await oauthCallback('github', {
+          state: started.body.state,
+          code: 'code',
+        }).expect(400);
+        expect(replayed.body.code).toBe('OAUTH_STATE_INVALID');
+
+        const signedIn = await secondStep({
+          pendingToken: refused.body.details.pendingToken,
+          code: totp(ada.secret),
+        }).expect(200);
+        expect(signedIn.body.account).toMatchObject({ id: ada.account.id, twoFactor: true });
+        await http().get('/v1/me').set(asPerson(signedIn.body.session.token)).expect(200);
+        expect(await sessionsOf(ada.account.id)).toBe(sessions + 1);
+      });
+
+      it('sets the new password of a reset and still requires the second step', async () => {
+        await http()
+          .put('/v1/admin/identity/settings')
+          .set(admin)
+          .send({
+            signUpAccess: 'GRANTED',
+            passwordResetUrlTemplate: 'https://auth.example.com/reset-password?token={token}',
+          })
+          .expect(200);
+        const ada = await enrolled();
+        const stale = await firstStep();
+        await requestReset().expect(202);
+        const token = await latestResetToken();
+
+        const completed = await http()
+          .post('/v1/auth/password-reset/complete')
+          .set(visitor())
+          .send({ token, newPassword: 'brand-new-password' })
+          .expect(403);
+        expect(completed.body).toMatchObject({
+          code: 'TWO_FACTOR_REQUIRED',
+          details: { pendingToken: expect.any(String), expiresAt: expect.any(String) },
+        });
+        expect(completed.body.session).toBeUndefined();
+
+        // The password changed, every session ended and none was opened: the link proved the
+        // address, which replaces the password and nothing else.
+        expect(await sessionsOf(ada.account.id)).toBe(0);
+        await http().get('/v1/me').set(asPerson(ada.session.token)).expect(401);
+        await signIn('ada@example.com', password).expect(401);
+        expect(await deliveryJobs('password_changed')).toHaveLength(1);
+        expect(
+          (await pool.query('select first_step from auth_two_factor_challenges')).rows,
+        ).toEqual([{ first_step: 'password-reset' }]);
+        // The link is spent, and a sign-in that waited with the old password is over.
+        const reused = await http()
+          .post('/v1/auth/password-reset/complete')
+          .set(visitor())
+          .send({ token, newPassword: 'another-new-password' })
+          .expect(400);
+        expect(reused.body.code).toBe('RESET_TOKEN_INVALID');
+        const staleStep = await secondStep({
+          pendingToken: stale.pendingToken,
+          code: totp(ada.secret),
+        }).expect(400);
+        expect(staleStep.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
+        // Two-factor is untouched: the new password alone opens nothing either.
+        expect(await rowsIn('auth_two_factors')).toBe(1);
+        await firstStep('ada@example.com', 'brand-new-password');
+
+        await timePasses();
+        const signedIn = await secondStep({
+          pendingToken: completed.body.details.pendingToken,
+          code: totp(ada.secret),
+        }).expect(200);
+        expect(await me(signedIn.body.session.token)).toMatchObject({
+          id: ada.account.id,
+          twoFactor: true,
+        });
+      });
+
+      it('replaces the recovery codes for the password: the previous ones stop working', async () => {
+        const ada = await enrolled();
+        const wrong = await regenerate(ada.session.token, 'wrong-password').expect(403);
+        expect(wrong.body.code).toBe('INVALID_CURRENT_PASSWORD');
+
+        const regenerated = await regenerate(ada.session.token).expect(200);
+        const fresh = regenerated.body.recoveryCodes as string[];
+        expect(Object.keys(regenerated.body)).toEqual(['recoveryCodes']);
+        expect(fresh).toHaveLength(10);
+        expect(fresh.some((code) => ada.recoveryCodes.includes(code))).toBe(false);
+        // The session used stays.
+        await http().get('/v1/me').set(asPerson(ada.session.token)).expect(200);
+
+        const { pendingToken } = await firstStep();
+        const previous = await secondStep({
+          pendingToken,
+          recoveryCode: ada.recoveryCodes[0],
+        }).expect(400);
+        expect(previous.body.code).toBe('INVALID_CODE');
+        const signedIn = await secondStep({ pendingToken, recoveryCode: fresh[0] }).expect(200);
+        expect(signedIn.body.recoveryCodesRemaining).toBe(9);
+
+        // Nothing to replace while two-factor is not on, a pending setup included.
+        const bob = await signUpAndVerify('bob@example.com');
+        await setup(bob.session.token).expect(200);
+        const notOn = await regenerate(bob.session.token).expect(409);
+        expect(notOn.body.code).toBe('TWO_FACTOR_NOT_ENABLED');
+      });
+
+      it('turns two-factor off for the password and a code, and tells the address', async () => {
+        const ada = await enrolled();
+        const first = await firstStep();
+        const other = await secondStep({
+          pendingToken: first.pendingToken,
+          code: totp(ada.secret),
+        }).expect(200);
+        const waiting = await firstStep();
+        await timePasses();
+
+        // Both proofs: neither the code with a wrong password nor the password with a wrong code.
+        const wrongPassword = await disable(ada.session.token, {
+          currentPassword: 'wrong-password',
+          code: totp(ada.secret),
+        }).expect(403);
+        expect(wrongPassword.body).toMatchObject({
+          code: 'INVALID_CURRENT_PASSWORD',
+          details: { remainingAttempts: 4 },
+        });
+        const wrong = await disable(ada.session.token, {
+          currentPassword: password,
+          code: wrongCode(ada.secret),
+        }).expect(400);
+        expect(wrong.body).toMatchObject({
+          code: 'INVALID_CODE',
+          details: { remainingAttempts: 4 },
+        });
+        for (const body of [
+          { currentPassword: password },
+          { code: totp(ada.secret) },
+          { currentPassword: password, code: totp(ada.secret), recoveryCode: ada.recoveryCodes[0] },
+        ]) {
+          const invalid = await disable(ada.session.token, body).expect(400);
+          expect(invalid.body.code).toBe('INVALID_REQUEST');
+        }
+        expect(await me(ada.session.token)).toMatchObject({ twoFactor: true });
+        expect(await deliveryJobs('two_factor_disabled')).toEqual([]);
+
+        const disabled = await disable(ada.session.token, {
+          currentPassword: password,
+          code: totp(ada.secret),
+        }).expect(204);
+        expect(disabled.body).toEqual({});
+
+        expect(await rowsIn('auth_two_factors')).toBe(0);
+        expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+        expect(await me(ada.session.token)).toMatchObject({ twoFactor: false });
+        await http().get('/v1/me').set(asPerson(other.body.session.token)).expect(401);
+        expect(await deliveryJobs('two_factor_disabled')).toEqual([
+          {
+            type: 'two_factor_disabled',
+            to: 'ada@example.com',
+            locale: 'fr',
+            variables: { firstName: 'Ada' },
+          },
+        ]);
+        // The sign-in that waited for its second step is over; the password signs in again.
+        const stale = await secondStep({
+          pendingToken: waiting.pendingToken,
+          recoveryCode: ada.recoveryCodes[0],
+        }).expect(400);
+        expect(stale.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
+        const signedIn = await signIn('ada@example.com', password).expect(200);
+        expect(signedIn.body.account.twoFactor).toBe(false);
+        const off = await disable(ada.session.token, {
+          currentPassword: password,
+          code: '123456',
+        }).expect(409);
+        expect(off.body.code).toBe('TWO_FACTOR_NOT_ENABLED');
+      });
+
+      it('turns two-factor off for the password and a recovery code', async () => {
+        const ada = await enrolled();
+        await disable(ada.session.token, {
+          currentPassword: password,
+          recoveryCode: ada.recoveryCodes[4],
+        }).expect(204);
+        expect(await me(ada.session.token)).toMatchObject({ twoFactor: false });
+        await signIn('ada@example.com', password).expect(200);
+      });
+
+      it('lets an admin of the application turn a person’s two-factor off, audited', async () => {
+        const ada = await enrolled();
+        const waiting = await firstStep();
+
+        // Not a runtime route, nor a person's.
+        await http()
+          .delete(`/v1/admin/accounts/${ada.account.id}/two-factor`)
+          .set(runtime())
+          .expect(401);
+        await http()
+          .delete(`/v1/admin/accounts/${ada.account.id}/two-factor`)
+          .set(asPerson(ada.session.token))
+          .expect(401);
+        await http().delete(`/v1/admin/accounts/${ada.account.id}/two-factor`).expect(401);
+        expect(await rowsIn('auth_two_factors')).toBe(1);
+        await adminReset('usr_unknown').expect(404);
+
+        await adminReset(ada.account.id)
+          .set({ 'x-request-id': 'audit-two-factor-reset' })
+          .expect(204);
+
+        expect(await rowsIn('auth_two_factors')).toBe(0);
+        expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+        // Its sessions are left as they are, and its address is told.
+        expect(await me(ada.session.token)).toMatchObject({ twoFactor: false });
+        expect(await deliveryJobs('two_factor_disabled')).toMatchObject([
+          { to: 'ada@example.com', variables: { firstName: 'Ada' } },
+        ]);
+        const audited = await pool.query(
+          `select action, resource, result, status, required_scope from security_audit_events
+           where request_id = 'audit-two-factor-reset'`,
+        );
+        expect(audited.rows).toEqual([
+          {
+            action: 'DELETE /v1/admin/accounts/:id/two-factor',
+            resource: `/v1/admin/accounts/${ada.account.id}/two-factor`,
+            result: 'success',
+            status: 204,
+            required_scope: 'admin.identity.write',
+          },
+        ]);
+        const stale = await secondStep({
+          pendingToken: waiting.pendingToken,
+          code: totp(ada.secret),
+        }).expect(400);
+        expect(stale.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
+        // The password alone signs in, and two-factor can be turned on again.
+        await signIn('ada@example.com', password).expect(200);
+        const restarted = await setup(ada.session.token).expect(200);
+        expect(restarted.body.secret).not.toBe(ada.secret);
+        // Nothing to turn off: still a success, and nobody is told twice.
+        await adminReset(ada.account.id).expect(204);
+        expect(await rowsIn('auth_two_factors')).toBe(0);
+        expect(await deliveryJobs('two_factor_disabled')).toHaveLength(1);
+      });
+
+      it('refuses a suspended account at both steps', async () => {
+        const ada = await enrolled();
+        const { pendingToken } = await firstStep();
+        await http().post(`/v1/admin/accounts/${ada.account.id}/suspend`).set(admin).expect(200);
+
+        const second = await secondStep({ pendingToken, code: totp(ada.secret) }).expect(403);
+        expect(second.body.code).toBe('ACCOUNT_SUSPENDED');
+        expect(second.body.details).toBeUndefined();
+        const first = await signIn('ada@example.com', password).expect(403);
+        expect(first.body.code).toBe('ACCOUNT_SUSPENDED');
+        expect(first.body.details).toBeUndefined();
+        expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+        expect(await sessionsOf(ada.account.id)).toBe(0);
+      });
+
+      it('counts the second step per visitor address', async () => {
+        const ada = await enrolled();
+        const { pendingToken } = await firstStep();
+        const unknown = { pendingToken: 'B'.repeat(43), code: '123456' };
+        await secondStep(unknown).expect(400);
+        await spend('identity.two-factor-code.ip', 30);
+        const limited = await secondStep({ pendingToken, code: totp(ada.secret) }).expect(429);
+        expect(limited.body.code).toBe('RATE_LIMITED');
+        // The same address is held on the routes of a signed-in person that check a code.
+        await disable(ada.session.token, {
+          currentPassword: password,
+          code: totp(ada.secret),
+        }).expect(429);
+        // Another address is not, and the token was not spent by the refusals.
+        await secondStep({ pendingToken, code: totp(ada.secret) }, '203.0.113.99').expect(200);
+      });
+
+      it('keeps the account’s other routes working with two-factor on', async () => {
+        const ada = await enrolled();
+        // Profile, password change and email change: the session and the password, as before.
+        await http()
+          .patch('/v1/me')
+          .set(asPerson(ada.session.token))
+          .send({ firstName: 'Augusta' })
+          .expect(200);
+        await changePassword(ada.session.token, password, 'brand-new-password').expect(204);
+        await startEmailChange(
+          ada.session.token,
+          'ada@new.example.com',
+          'brand-new-password',
+        ).expect(202);
+        const changed = await verifyEmailChange(
+          ada.session.token,
+          await emailChangeCode('ada@new.example.com'),
+        ).expect(200);
+        expect(changed.body).toMatchObject({ email: 'ada@new.example.com', twoFactor: true });
+        // The new address and the new password still need the second step.
+        const { pendingToken } = await firstStep('ada@new.example.com', 'brand-new-password');
+        await secondStep({ pendingToken, code: totp(ada.secret) }).expect(200);
+        // Deleting the account takes its two-factor state with it.
+        await deleteOwnAccount(ada.session.token, 'brand-new-password').expect(204);
+        expect(await rowsIn('auth_two_factors')).toBe(0);
+        expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+      });
     });
   });
 
@@ -8901,6 +9732,10 @@ describe('Pilo API', () => {
           { state: 'a-state-of-enough-length', code: 'code' },
         ],
         ['post', '/v1/me/sign-in-methods/github/unlink', { currentPassword: 'x' }],
+        ['post', '/v1/me/two-factor/setup', { currentPassword: 'x' }],
+        ['post', '/v1/me/two-factor/enable', { code: '000000' }],
+        ['post', '/v1/me/two-factor/recovery-codes', { currentPassword: 'x' }],
+        ['post', '/v1/me/two-factor/disable', { currentPassword: 'x', code: '000000' }],
       ] as const) {
         for (const key of [usageOnly, visitorFlows]) {
           // oxlint-disable-next-line no-await-in-loop
@@ -8925,6 +9760,29 @@ describe('Pilo API', () => {
           ).status,
         ).toBe(401);
       }
+      // The second step of a sign-in (#432) is a sign-in flow: a key that only acts for signed-in
+      // people, or only reports usage, never completes one; nor does no credential, or the admin
+      // secret.
+      const actsOnly = await keyWith(['users.act']);
+      const secondStepBody = { pendingToken: 'A'.repeat(43), code: '000000' };
+      for (const key of [usageOnly, actsOnly]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await http()
+          .post('/v1/auth/two-factor')
+          .set({ ...key.bearer, 'x-client-ip': '203.0.113.52' })
+          .send(secondStepBody);
+        expect([response.status, response.body.code]).toEqual([403, 'INSUFFICIENT_SCOPE']);
+      }
+      await http()
+        .post('/v1/auth/two-factor')
+        .set({ 'x-client-ip': '203.0.113.52' })
+        .send(secondStepBody)
+        .expect(401);
+      await http()
+        .post('/v1/auth/two-factor')
+        .set({ ...admin, 'x-client-ip': '203.0.113.52' })
+        .send(secondStepBody)
+        .expect(401);
       await http().get('/v1/me').set(ada.as()).expect(200);
       // A read scope does not write.
       const projectsRead = await keyWith(['projects.read']);
@@ -9415,6 +10273,15 @@ describe('Pilo API', () => {
             .post('/v1/me/sign-in-methods/github/link/complete')
             .send({ state: 'a-state-of-enough-length', code: 'code' }),
         () => http().post('/v1/me/sign-in-methods/github/unlink').send({}),
+        () => http().post('/v1/me/two-factor/setup').send({ currentPassword: 'x' }),
+        () => http().post('/v1/me/two-factor/enable').send({ code: '000000' }),
+        () => http().post('/v1/me/two-factor/recovery-codes').send({ currentPassword: 'x' }),
+        () =>
+          http().post('/v1/me/two-factor/disable').send({ currentPassword: 'x', code: '000000' }),
+        () =>
+          http()
+            .post('/v1/auth/two-factor')
+            .send({ pendingToken: 'A'.repeat(43), code: '000000' }),
       ];
       for (const call of calls) {
         const missing = await call().set(asPerson(session.token)).expect(400);

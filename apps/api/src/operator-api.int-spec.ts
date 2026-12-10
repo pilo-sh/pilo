@@ -1473,6 +1473,8 @@ const fillEveryTable = async (applicationId: string, tag: string) => {
   await of('auth_users', { id: member });
   await of('auth_accounts', { user_id: member });
   await of('auth_sessions', { user_id: member });
+  await of('auth_two_factors', { user_id: member });
+  await of('auth_two_factor_challenges', { user_id: member });
   await of('auth_verifications');
   await of('authentication_attempts');
   await of('identity_settings');

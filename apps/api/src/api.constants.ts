@@ -195,7 +195,12 @@ export const AUTHENTICATION_FAILURE_CODES: Record<string, 'caller' | 'person'> =
   INVALID_CODE: 'person',
   SESSION_INVALID: 'person',
   RESET_TOKEN_INVALID: 'person',
+  TWO_FACTOR_TOKEN_INVALID: 'person',
 };
+
+// What an authenticator application shows for an account when the application has no name of
+// its own to give (#432): no email sender name, and no application in scope.
+export const FALLBACK_APPLICATION_DISPLAY_NAME = 'Account';
 
 // Where the instance guard leaves the admin principal of an admin request (Express response
 // locals), for the audit (#76). Never the token.

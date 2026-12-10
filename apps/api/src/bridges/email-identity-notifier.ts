@@ -7,6 +7,7 @@ import type {
   PasswordResetLink,
   SignInMethodLinkedNotice,
   SignInMethodUnlinkedNotice,
+  TwoFactorChangedNotice,
   VerificationCode,
 } from '@pilo/identity';
 import type { OutgoingEmail, QueueEmail } from '@pilo/notifications';
@@ -94,6 +95,24 @@ export class EmailIdentityNotifier implements IdentityEmailNotifier {
       to: notice.previousEmail,
       locale: notice.locale,
       variables: { firstName: notice.firstName, newEmail: notice.newEmail },
+    });
+  }
+
+  sendTwoFactorEnabled(notice: TwoFactorChangedNotice): Promise<void> {
+    return this.queue({
+      type: 'two_factor_enabled',
+      to: notice.email,
+      locale: notice.locale,
+      variables: { firstName: notice.firstName },
+    });
+  }
+
+  sendTwoFactorDisabled(notice: TwoFactorChangedNotice): Promise<void> {
+    return this.queue({
+      type: 'two_factor_disabled',
+      to: notice.email,
+      locale: notice.locale,
+      variables: { firstName: notice.firstName },
     });
   }
 
