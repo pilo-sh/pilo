@@ -93,18 +93,24 @@ export function toDirectoryOrganizationResponse(
   };
 }
 
+export function toDirectoryAccountOrganization({
+  organization,
+  membership,
+  role,
+}: MemberAccess): DirectoryAccountOrganizationsResponse['items'][number] {
+  const { id, kind, name } = organization.toState();
+  return {
+    organization: { id, kind, name },
+    membershipId: membership.id,
+    role: { id: role.id, name: role.toState().name },
+    joinedAt: membership.toState().createdAt.toISOString(),
+  };
+}
+
 export function toDirectoryAccountOrganizations(
   accesses: MemberAccess[],
 ): DirectoryAccountOrganizationsResponse['items'] {
-  return accesses.map(({ organization, membership, role }) => {
-    const { id, kind, name } = organization.toState();
-    return {
-      organization: { id, kind, name },
-      membershipId: membership.id,
-      role: { id: role.id, name: role.toState().name },
-      joinedAt: membership.toState().createdAt.toISOString(),
-    };
-  });
+  return accesses.map(toDirectoryAccountOrganization);
 }
 
 function toAdminOrganizationResponse({

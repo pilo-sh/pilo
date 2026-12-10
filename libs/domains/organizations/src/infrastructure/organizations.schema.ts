@@ -156,6 +156,12 @@ export const organizationMemberships = pgTable(
   (table) => [
     unique(ORGANIZATIONS_CONSTRAINTS.uniqueMembership).on(table.organizationId, table.accountId),
     index(ORGANIZATIONS_CONSTRAINTS.membershipAccountIndex).on(table.accountId),
+    // The members of an organization, oldest first, read page by page (#415).
+    index(ORGANIZATIONS_CONSTRAINTS.membershipPageIndex).on(
+      table.organizationId,
+      table.createdAt,
+      table.id,
+    ),
     foreignKey({
       name: ORGANIZATIONS_CONSTRAINTS.membershipOrganizationForeignKey,
       columns: [table.organizationId],
@@ -258,6 +264,10 @@ export const organizationInvitations = pgTable(
       .on(table.organizationId, table.email)
       .where(sql`${table.status} = 'pending'`),
     index(ORGANIZATIONS_CONSTRAINTS.invitationEmailIndex).on(table.email),
+    // The pending invitations of an organization, oldest first, read page by page (#415).
+    index(ORGANIZATIONS_CONSTRAINTS.invitationPageIndex)
+      .on(table.organizationId, table.createdAt, table.id)
+      .where(sql`${table.status} = 'pending'`),
     check(
       ORGANIZATIONS_CONSTRAINTS.invitationStatusCheck,
       sql`${table.status} in (${inList(INVITATION_STATUSES)})`,
@@ -308,6 +318,10 @@ export const organizationAccessRequests = pgTable(
       .on(table.organizationId, table.accountId)
       .where(sql`${table.status} = 'pending'`),
     index(ORGANIZATIONS_CONSTRAINTS.accessRequestAccountIndex).on(table.accountId),
+    // The pending requests of an organization, oldest first, read page by page (#415).
+    index(ORGANIZATIONS_CONSTRAINTS.accessRequestPageIndex)
+      .on(table.organizationId, table.createdAt, table.id)
+      .where(sql`${table.status} = 'pending'`),
     check(
       ORGANIZATIONS_CONSTRAINTS.accessRequestStatusCheck,
       sql`${table.status} in (${inList(ACCESS_REQUEST_STATUSES)})`,

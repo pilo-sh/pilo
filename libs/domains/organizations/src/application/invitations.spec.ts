@@ -45,6 +45,9 @@ import {
   SequentialTokens,
 } from './testing.js';
 
+// The first page of a list, as the API asks it by default.
+const FIRST_PAGE = { limit: 100 };
+
 const start = new Date('2026-10-05T10:00:00Z');
 const EIGHT_DAYS_IN_MS = 8 * 86_400_000;
 
@@ -196,7 +199,9 @@ describe('invitations', () => {
       },
     ]);
     expect(
-      (await context.mine.execute({ sessionToken: 'bob' })).map((view) => view.organizationName),
+      (await context.mine.execute({ sessionToken: 'bob', page: FIRST_PAGE })).items.map(
+        (view) => view.organizationName,
+      ),
     ).toEqual(['Acme']);
 
     const joined = await context.accept.execute({ sessionToken: 'bob', token: 'token-1' });
@@ -312,7 +317,7 @@ describe('invitations', () => {
         roleId: BUILT_IN_ROLE_IDS.admin,
       });
     const { invitation } = await invite(' Bob@Example.com ');
-    const [listed] = await context.mine.execute({ sessionToken: 'bob' });
+    const [listed] = (await context.mine.execute({ sessionToken: 'bob', page: FIRST_PAGE })).items;
     expect(listed?.invitation.id).toBe(invitation.id);
 
     const joined = await context.acceptById.execute({
@@ -449,7 +454,9 @@ describe('access requests', () => {
         reviewUrl: `https://app.example.com/o/${organizationId}/requests/${first.request.id}`,
       }),
     ]);
-    const [pending] = await context.listRequests.execute({ sessionToken: 'ada', organizationId });
+    const [pending] = (
+      await context.listRequests.execute({ sessionToken: 'ada', organizationId, page: FIRST_PAGE })
+    ).items;
     expect(pending?.profile?.firstName).toBe('Bob');
 
     const decision = { sessionToken: 'ada', organizationId, requestId: first.request.id };
@@ -463,7 +470,7 @@ describe('access requests', () => {
       context.requestAccess.execute({ sessionToken: 'bob', organizationId }),
     ).rejects.toThrow(AlreadyMemberError);
     await expect(
-      context.listRequests.execute({ sessionToken: 'bob', organizationId }),
+      context.listRequests.execute({ sessionToken: 'bob', organizationId, page: FIRST_PAGE }),
     ).rejects.toThrow(PermissionDeniedError);
   });
 
@@ -534,27 +541,29 @@ describe('ReadOrganizationDirectory', () => {
       id: organizationId,
       name: 'Acme',
     });
-    const members = await directory.members(organizationId);
+    const members = (await directory.members(organizationId, FIRST_PAGE)).items;
     expect(
       members.map((member) => [member.membership.accountId, member.role.id, member.profile?.email]),
     ).toEqual([['usr_ada', BUILT_IN_ROLE_IDS.owner, 'ada@example.com']]);
-    const pending = await directory.pendingInvitations(organizationId);
+    const pending = (await directory.pendingInvitations(organizationId, FIRST_PAGE)).items;
     expect(pending.map((view) => [view.invitation.email, view.status])).toEqual([
       ['bob@example.com', 'pending'],
     ]);
     // Past its expiry it is still listed, as expired.
     context.tick(EIGHT_DAYS_IN_MS);
-    expect((await directory.pendingInvitations(organizationId)).map((view) => view.status)).toEqual(
-      ['expired'],
-    );
+    expect(
+      (await directory.pendingInvitations(organizationId, FIRST_PAGE)).items.map(
+        (view) => view.status,
+      ),
+    ).toEqual(['expired']);
   });
 
   it('finds neither an unknown nor a deleted organization', async () => {
     const { organizationId, directory, organizations } = await setup();
     for (const read of [
       () => directory.organization('org_unknown'),
-      () => directory.members('org_unknown'),
-      () => directory.pendingInvitations('org_unknown'),
+      () => directory.members('org_unknown', FIRST_PAGE),
+      () => directory.pendingInvitations('org_unknown', FIRST_PAGE),
     ]) {
       // oxlint-disable-next-line no-await-in-loop
       await expect(read()).rejects.toThrow(OrganizationNotFoundError);
@@ -563,8 +572,10 @@ describe('ReadOrganizationDirectory', () => {
     organization.delete('usr_ada', start);
     await organizations.delete(organization);
     await expect(directory.organization(organizationId)).rejects.toThrow(OrganizationNotFoundError);
-    await expect(directory.members(organizationId)).rejects.toThrow(OrganizationNotFoundError);
-    await expect(directory.pendingInvitations(organizationId)).rejects.toThrow(
+    await expect(directory.members(organizationId, FIRST_PAGE)).rejects.toThrow(
+      OrganizationNotFoundError,
+    );
+    await expect(directory.pendingInvitations(organizationId, FIRST_PAGE)).rejects.toThrow(
       OrganizationNotFoundError,
     );
   });

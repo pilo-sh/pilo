@@ -5,7 +5,8 @@ import {
   RUNTIME_AREAS,
   ApiErrorCodes,
   ApiQueryParams,
-  pageOf,
+  pageRequest,
+  pageResponse,
   pageQuerySchema,
   type PageQuery,
   ZodValidationPipe,
@@ -19,7 +20,7 @@ import {
 } from './organizations.constants.js';
 import { assertOrganizationId } from './organizations.ids.js';
 import {
-  toDirectoryAccountOrganizations,
+  toDirectoryAccountOrganization,
   toDirectoryOrganizationResponse,
   toInvitationResponse,
   toMemberResponse,
@@ -98,10 +99,9 @@ export class OrganizationsDirectoryController {
   ): Promise<MemberListResponse> {
     assertOrganizationId(organizationId);
     try {
-      return pageOf(
-        (await this.directory.members(organizationId)).map(toMemberResponse),
-        page,
-        (item) => item.id,
+      return pageResponse(
+        await this.directory.members(organizationId, pageRequest(page)),
+        toMemberResponse,
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);
@@ -129,10 +129,9 @@ export class OrganizationsDirectoryController {
   ): Promise<InvitationListResponse> {
     assertOrganizationId(organizationId);
     try {
-      return pageOf(
-        (await this.directory.pendingInvitations(organizationId)).map(toInvitationResponse),
-        page,
-        (item) => item.id,
+      return pageResponse(
+        await this.directory.pendingInvitations(organizationId, pageRequest(page)),
+        toInvitationResponse,
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);
@@ -158,10 +157,9 @@ export class OrganizationsDirectoryController {
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<DirectoryAccountOrganizationsResponse> {
     try {
-      return pageOf(
-        toDirectoryAccountOrganizations(await this.listAccountOrganizations.execute(accountId)),
-        page,
-        (item) => item.membershipId,
+      return pageResponse(
+        await this.listAccountOrganizations.page(accountId, pageRequest(page)),
+        toDirectoryAccountOrganization,
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);

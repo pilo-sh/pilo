@@ -1,4 +1,5 @@
 import { generateId } from '@pilo/ids';
+import { pageSlice, type PageSlice } from '@pilo/pagination';
 import { Membership } from '../domain/membership.js';
 import type { OrganizationSettings } from '../domain/organization-settings.js';
 import { Organization } from '../domain/organization.js';
@@ -14,12 +15,13 @@ import type {
   MemberAccess,
   OrganizationRepository,
   OrganizationSettingsRepository,
+  PageInput,
   SessionInput,
 } from './organizations.types.js';
 
 // The organizations of the signed-in person. With access, they always have a PERSONAL one
 // while the instance ensures it (created when missing), or else a TEAM at their first visit when
-// they belong to none (once per account).
+// they belong to none (once per account). One page, oldest membership first.
 export class ListMyOrganizations {
   constructor(
     private readonly access: OrganizationAccess,
@@ -28,25 +30,22 @@ export class ListMyOrganizations {
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(input: SessionInput): Promise<MemberAccess[]> {
+  async execute(input: SessionInput & PageInput): Promise<PageSlice<MemberAccess>> {
     const person = await this.access.person(input.sessionToken);
-    const current = await this.organizations.listForAccount(person.accountId);
+    const standing = await this.organizations.standingOf(person.accountId);
     const settings = await this.settings.get();
     // While enabled, a person with access always has their PERSONAL organization (again after
     // converting or deleting it): the database keeps one at most per account.
-    if (
-      settings.ensurePersonalOrganization &&
-      !current.some((access) => access.organization.isPersonal)
-    ) {
+    if (settings.ensurePersonalOrganization && !standing.personal) {
       await this.createPersonalOrganization(person);
-      return this.organizations.listForAccount(person.accountId);
+    } else if (!standing.member && settings.autoCreateOrganization) {
+      // Read whatever the outcome: a concurrent first visit may have created it.
+      await this.createFirstOrganization(person, settings);
     }
-    if (current.length > 0 || !settings.autoCreateOrganization) {
-      return current;
-    }
-    // Read again whatever the outcome: a concurrent first visit may have created it.
-    await this.createFirstOrganization(person, settings);
-    return this.organizations.listForAccount(person.accountId);
+    return pageSlice(
+      await this.organizations.listPageForAccount(person.accountId, input.page, 'organization'),
+      input.page,
+    );
   }
 
   private async createPersonalOrganization(person: Person): Promise<void> {

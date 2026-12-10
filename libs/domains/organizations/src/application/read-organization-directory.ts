@@ -1,3 +1,4 @@
+import { fillPage, type PageRequest, type PageSlice } from '@pilo/pagination';
 import { OrganizationNotFoundError } from '../domain/errors.js';
 import type { Organization } from '../domain/organization.js';
 import type { InvitationViews } from './invitation-views.js';
@@ -36,14 +37,28 @@ export class ReadOrganizationDirectory {
     return organization;
   }
 
-  async members(organizationId: string): Promise<MemberView[]> {
+  // One page, oldest first, like a member's list.
+  async members(organizationId: string, page: PageRequest): Promise<PageSlice<MemberView>> {
     await this.organization(organizationId);
-    return describeMembers(await this.memberships.list(organizationId), this.roles, this.accounts);
+    return fillPage(page, {
+      read: (request) => this.memberships.listPage(organizationId, request),
+      describe: (memberships) => describeMembers(memberships, this.roles, this.accounts),
+      rowOf: (view) => view.membership,
+    });
   }
 
-  // Pending invitations, expired ones included (reported as expired), like a member's list.
-  async pendingInvitations(organizationId: string): Promise<InvitationView[]> {
+  // One page of the pending invitations, expired ones included (reported as expired), like a
+  // member's list.
+  async pendingInvitations(
+    organizationId: string,
+    page: PageRequest,
+  ): Promise<PageSlice<InvitationView>> {
     await this.organization(organizationId);
-    return this.views.describe(await this.invitations.listPending(organizationId), this.clock());
+    const now = this.clock();
+    return fillPage(page, {
+      read: (request) => this.invitations.listPendingPage(organizationId, request),
+      describe: (invitations) => this.views.describe(invitations, now),
+      rowOf: (view) => view.invitation,
+    });
   }
 }

@@ -1,3 +1,4 @@
+import { fillPage, type PageSlice } from '@pilo/pagination';
 import { describeMembers } from './member-views.js';
 import type { OrganizationAccess } from './organization-access.js';
 import type {
@@ -5,10 +6,11 @@ import type {
   MembershipRepository,
   MemberView,
   OrganizationInput,
+  PageInput,
   RoleRepository,
 } from './organizations.types.js';
 
-// Every member can see who else is in the organization.
+// Every member can see who else is in the organization: one page, oldest first.
 export class ListMembers {
   constructor(
     private readonly access: OrganizationAccess,
@@ -17,12 +19,12 @@ export class ListMembers {
     private readonly accounts: AccountDirectory,
   ) {}
 
-  async execute(input: OrganizationInput): Promise<MemberView[]> {
+  async execute(input: OrganizationInput & PageInput): Promise<PageSlice<MemberView>> {
     await this.access.member(input.sessionToken, input.organizationId);
-    return describeMembers(
-      await this.memberships.list(input.organizationId),
-      this.roles,
-      this.accounts,
-    );
+    return fillPage(input.page, {
+      read: (request) => this.memberships.listPage(input.organizationId, request),
+      describe: (memberships) => describeMembers(memberships, this.roles, this.accounts),
+      rowOf: (view) => view.membership,
+    });
   }
 }

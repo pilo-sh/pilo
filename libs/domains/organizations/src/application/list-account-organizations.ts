@@ -1,3 +1,4 @@
+import { pageSlice, type PageRequest, type PageSlice } from '@pilo/pagination';
 import { AccountNotFoundError } from '../domain/errors.js';
 import type {
   AccountDirectory,
@@ -18,5 +19,16 @@ export class ListAccountOrganizations {
       throw new AccountNotFoundError();
     }
     return this.organizations.listForAccount(accountId);
+  }
+
+  // One page of the same list, for the application's backend.
+  async page(accountId: string, page: PageRequest): Promise<PageSlice<MemberAccess>> {
+    if ((await this.accounts.profiles([accountId])).length === 0) {
+      throw new AccountNotFoundError();
+    }
+    return pageSlice(
+      await this.organizations.listPageForAccount(accountId, page, 'membership'),
+      page,
+    );
   }
 }

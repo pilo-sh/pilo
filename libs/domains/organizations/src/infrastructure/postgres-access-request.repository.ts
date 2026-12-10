@@ -1,10 +1,12 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
+  Keyset,
   uniqueViolationConstraint,
   withTenantContext,
 } from '@pilo/database';
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type {
   AccessRequestRepository,
   InvitationWriteResult,
@@ -20,6 +22,11 @@ import { PostgresOrganizationEvents } from './postgres-organization-events.js';
 
 export class PostgresAccessRequestRepository implements AccessRequestRepository {
   private readonly events: PostgresOrganizationEvents;
+  // Oldest first.
+  private readonly byAge = new Keyset([
+    { column: organizationAccessRequests.createdAt, kind: 'instant' },
+    { column: organizationAccessRequests.id, kind: 'text' },
+  ]);
 
   constructor(
     private readonly db: Database,
@@ -89,20 +96,21 @@ export class PostgresAccessRequestRepository implements AccessRequestRepository 
     return rows.map(toAccessRequest);
   }
 
-  async listPending(organizationId: string): Promise<AccessRequest[]> {
-    const rows = await withTenantContext(this.db, { organizationId }, (tx) =>
-      tx
-        .select()
-        .from(organizationAccessRequests)
-        .where(
-          and(
-            eq(organizationAccessRequests.organizationId, organizationId),
-            eq(organizationAccessRequests.status, 'pending'),
-          ),
-        )
-        .orderBy(asc(organizationAccessRequests.createdAt), asc(organizationAccessRequests.id)),
-    );
-    return rows.map(toAccessRequest);
+  listPendingPage(
+    organizationId: string,
+    request: PageRequest,
+  ): Promise<Positioned<AccessRequest>[]> {
+    return withTenantContext(this.db, { organizationId }, async (tx) => {
+      const rows = await this.byAge.readTable(tx, request, {
+        table: organizationAccessRequests,
+        id: organizationAccessRequests.id,
+        scope: and(
+          eq(organizationAccessRequests.organizationId, organizationId),
+          eq(organizationAccessRequests.status, 'pending'),
+        ),
+      });
+      return rows.map(({ item, key }) => ({ item: toAccessRequest(item), key }));
+    });
   }
 
   // The requester writes their own request (account context).

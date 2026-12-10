@@ -1,3 +1,4 @@
+import { inMemoryPage, instantKey, type PageKey, type PageRequest } from '@pilo/pagination';
 import { type RateLimiter, type RateLimitRule, RateLimitExceededError } from '@pilo/rate-limit';
 import { AccessRequest } from '../domain/access-request.js';
 import { Invitation } from '../domain/invitation.js';
@@ -23,6 +24,7 @@ import type {
 } from '../domain/organizations.types.js';
 import { Role } from '../domain/role.js';
 import type {
+  AccessCursorName,
   ActivityQuery,
   OrganizationActivityRepository,
   AccessGranter,
@@ -54,6 +56,11 @@ import type {
 } from './organizations.types.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
+
+// Oldest first, then by id: the order of the lists read page by page.
+function byAge(row: { createdAt: Date; id: string }): PageKey {
+  return [instantKey(row.createdAt), row.id];
+}
 
 export function builtInRoleStates(now: Date): RoleState[] {
   return BUILT_IN_ROLES.map((role) => ({
@@ -128,10 +135,25 @@ export class InMemoryMemberships implements MembershipRepository {
   // What the changes report, as the database repository writes it with them.
   readonly reported: ReportedEvent[] = [];
 
-  async list(organizationId: string) {
+  private of(organizationId: string) {
     return [...this.rows.values()]
       .filter((row) => row.organizationId === organizationId)
       .map((row) => Membership.restore(row));
+  }
+
+  async list(organizationId: string) {
+    return this.of(organizationId);
+  }
+
+  // What the last page was asked with: a list read page by page never reads more.
+  lastPageRequest: PageRequest | undefined;
+
+  async listPage(organizationId: string, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(this.of(organizationId), request, {
+      keyOf: (item) => byAge(item.toState()),
+      idOf: (item) => item.id,
+    });
   }
 
   async page(organizationId: string, criteria: MemberPageCriteria) {
@@ -213,7 +235,30 @@ export class InMemoryOrganizations implements OrganizationRepository {
     private readonly roles: InMemoryRoles,
   ) {}
 
+  lastPageRequest: PageRequest | undefined;
+
+  async listPageForAccount(accountId: string, request: PageRequest, namedBy: AccessCursorName) {
+    this.lastPageRequest = request;
+    return inMemoryPage(await this.accessesOf(accountId), request, {
+      keyOf: (access) => byAge(access.membership.toState()),
+      idOf: (access) =>
+        namedBy === 'organization' ? access.organization.id : access.membership.id,
+    });
+  }
+
+  async standingOf(accountId: string) {
+    const accesses = await this.accessesOf(accountId);
+    return {
+      member: accesses.length > 0,
+      personal: accesses.some((access) => access.organization.isPersonal),
+    };
+  }
+
   async listForAccount(accountId: string) {
+    return this.accessesOf(accountId);
+  }
+
+  private async accessesOf(accountId: string) {
     const memberships = [...this.memberships.rows.values()].filter(
       (row) => row.accountId === accountId,
     );
@@ -402,20 +447,33 @@ export class InMemoryInvitations implements InvitationRepository {
     );
   }
 
-  async listPending(organizationId: string) {
-    return [...this.rows.values()]
-      .filter((row) => row.organizationId === organizationId && row.status === 'pending')
-      .map((row) => Invitation.restore(row));
+  // What the last page was asked with: a list read page by page never reads more.
+  lastPageRequest: PageRequest | undefined;
+
+  async listPendingPage(organizationId: string, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(
+      [...this.rows.values()]
+        .filter((row) => row.organizationId === organizationId && row.status === 'pending')
+        .map((row) => Invitation.restore(row)),
+      request,
+      { keyOf: (item) => byAge(item.toState()), idOf: (item) => item.id },
+    );
   }
 
   async findByTokenHash(tokenHash: string) {
     return this.find((row) => row.tokenHash === tokenHash);
   }
 
-  async listPendingForEmail(email: string) {
-    return [...this.rows.values()]
-      .filter((row) => row.email === email && row.status === 'pending')
-      .map((row) => Invitation.restore(row));
+  async listWaitingPageForEmail(email: string, now: Date, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(
+      [...this.rows.values()]
+        .filter((row) => row.email === email && row.status === 'pending' && row.expiresAt > now)
+        .map((row) => Invitation.restore(row)),
+      request,
+      { keyOf: (item) => byAge(item.toState()), idOf: (item) => item.id },
+    );
   }
 
   async findByIdForEmail(id: string, email: string) {
@@ -474,10 +532,17 @@ export class InMemoryAccessRequests implements AccessRequestRepository {
       .map((row) => AccessRequest.restore(row));
   }
 
-  async listPending(organizationId: string) {
-    return [...this.rows.values()]
-      .filter((row) => row.organizationId === organizationId && row.status === 'pending')
-      .map((row) => AccessRequest.restore(row));
+  lastPageRequest: PageRequest | undefined;
+
+  async listPendingPage(organizationId: string, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(
+      [...this.rows.values()]
+        .filter((row) => row.organizationId === organizationId && row.status === 'pending')
+        .map((row) => AccessRequest.restore(row)),
+      request,
+      { keyOf: (item) => byAge(item.toState()), idOf: (item) => item.id },
+    );
   }
 
   async insert(request: AccessRequest): Promise<InvitationWriteResult> {
