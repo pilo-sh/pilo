@@ -7,7 +7,8 @@ import {
   RUNTIME_AREAS,
   ApiErrorCodes,
   ApiQueryParams,
-  pageOf,
+  pageRequest,
+  pageResponse,
   pageQuerySchema,
   type PageQuery,
   ZodValidationPipe,
@@ -95,8 +96,19 @@ export class CommerceController {
     @Param('organizationId') organizationId: string,
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<{ items: SubscriptionResponse[] }> {
-    const view = await this.view(sessionToken, organizationId, true);
-    return pageOf(view.subscriptions.map(toSubscriptionResponse), page, (item) => item.id);
+    assertId('organization', organizationId);
+    try {
+      return pageResponse(
+        await this.commerce.subscriptions({
+          sessionToken,
+          organizationId,
+          page: pageRequest(page),
+        }),
+        toSubscriptionResponse,
+      );
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
   }
 
   @Get('purchases')
@@ -118,8 +130,15 @@ export class CommerceController {
     @Param('organizationId') organizationId: string,
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<{ items: PurchaseResponse[] }> {
-    const view = await this.view(sessionToken, organizationId, true);
-    return pageOf(view.purchases.map(toPurchaseResponse), page, (item) => item.id);
+    assertId('organization', organizationId);
+    try {
+      return pageResponse(
+        await this.commerce.purchases({ sessionToken, organizationId, page: pageRequest(page) }),
+        toPurchaseResponse,
+      );
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
   }
 
   @Get('allocations')
@@ -142,7 +161,14 @@ export class CommerceController {
     @Param('organizationId') organizationId: string,
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<{ items: AllocationResponse[] }> {
-    const view = await this.view(sessionToken, organizationId, true);
-    return pageOf(view.allocations.map(toAllocationResponse), page, (item) => item.id);
+    assertId('organization', organizationId);
+    try {
+      return pageResponse(
+        await this.commerce.allocations({ sessionToken, organizationId, page: pageRequest(page) }),
+        toAllocationResponse,
+      );
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
   }
 }

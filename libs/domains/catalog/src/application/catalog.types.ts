@@ -1,3 +1,4 @@
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type { CatalogSettings } from '../domain/catalog-settings.js';
 import type { Market } from '../domain/market.js';
 import type { ProductGroup } from '../domain/product-group.js';
@@ -112,6 +113,14 @@ export interface OrganizationCommerce {
   purchases(): Promise<Purchase[]>;
   allocations(owner: { subscriptionId?: string; purchaseId?: string }): Promise<AllocationState[]>;
   allAllocations(): Promise<AllocationState[]>;
+  // The three lists of the runtime API, one page each, read in the query: up to `limit + 1`
+  // rows after the request's place.
+  // Subscriptions that have not ended, oldest first.
+  liveSubscriptionsPage(request: PageRequest): Promise<Positioned<Subscription>[]>;
+  // Purchases, oldest first.
+  purchasesPage(request: PageRequest): Promise<Positioned<Purchase>[]>;
+  // Allocations in force at `now` (current period, not expired), by period then by age.
+  allocationsInForcePage(now: Date, request: PageRequest): Promise<Positioned<AllocationState>[]>;
   insertSubscription(subscription: Subscription): Promise<void>;
   saveSubscription(subscription: Subscription): Promise<void>;
   insertPurchase(purchase: Purchase): Promise<void>;
@@ -326,6 +335,13 @@ export interface CatalogEntry {
   revision: ProductRevision;
   translation: ProductTranslation | null;
   prices: PriceView[];
+}
+
+// One page of a list only the organization's billing managers read.
+export interface BillingPageInput {
+  sessionToken: string;
+  organizationId: string;
+  page: PageRequest;
 }
 
 export interface BrowseCatalogInput {
