@@ -1,3 +1,4 @@
+import type { SQL, SQLWrapper } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Pool, PoolClient } from 'pg';
 
@@ -117,3 +118,26 @@ export interface ApplicationPurgePlan {
 
 // Rows deleted from each table that held some, by table name.
 export type PurgedApplicationRows = Record<string, number>;
+
+// A column a list read page by page is ordered by, and how its value is written in a page key.
+export interface KeysetColumn {
+  column: SQLWrapper;
+  kind: 'instant' | 'day' | 'text';
+}
+
+export type KeysetDirection = 'asc' | 'desc';
+
+export interface KeysetWindow {
+  // The rows after the place asked for; absent from the start of the list.
+  after: SQL | undefined;
+  limit: number;
+  // Rows to pass first: only for a place given as a rank.
+  offset: number;
+}
+
+// The two queries of a list read page by page, written by its repository in its own scope.
+export interface KeysetSource<Row> {
+  // The place of the item a cursor of the API 0.4.0 names, when the list still holds it.
+  locate(id: string): Promise<string | undefined>;
+  rows(window: KeysetWindow): Promise<Row[]>;
+}
