@@ -42,6 +42,8 @@ Billing providers run inside the `api` and `worker` processes (ADR-016): selling
 
 A release of `platform` is a semver git tag `vX.Y.Z` on `main`:
 
+Before the tag, the CI workflow is run on `main` by hand (`gh workflow run ci.yml --ref main`) and the tag is only put on a commit it passed. Pull requests are proven one by one; a merge only rebuilds the image, to keep the build cache warm, so what several merges give together is proven by this run alone (#428).
+
 ```text
 git tag vX.Y.Z (on main)
   ↓

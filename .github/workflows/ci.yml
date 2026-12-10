@@ -1,9 +1,23 @@
 name: CI
 
+# Actions minutes are billed (private repository): each job below runs only where it proves
+# something new.
+# - A pull request runs everything, except when it only changes documentation (nothing runs) or
+#   only the console (no integration tests: they never read the console's sources).
+# - A merge runs the image job alone: the pull request has just proven the same code, and that job
+#   keeps the build cache warm for the next pull requests.
+# - Before a release, the whole workflow is run by hand on main (docs/DEPLOY.md → Release pipeline).
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -40,6 +54,7 @@ jobs:
 
   checks:
     name: Format, lint, typecheck, unit tests and build
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -97,25 +112,53 @@ jobs:
 
   integration:
     name: Integration tests (PostgreSQL)
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
+      # The integration tests exercise the API, the worker and the database, never the console's
+      # sources: a pull request that only changes apps/console skips them. Anything else, and a
+      # run started by hand, runs them.
+      - name: Does this change need the integration tests?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: |
+          needed=true
+          if [ -n "$PULL_REQUEST" ]; then
+            files="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files" --paginate -q '.[].filename')"
+            if [ -n "$files" ] && ! echo "$files" | grep -qv '^apps/console/'; then
+              needed=false
+              echo "Only apps/console changed: integration tests skipped."
+            fi
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.scope.outputs.needed == 'true'
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        if: steps.scope.outputs.needed == 'true'
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: steps.scope.outputs.needed == 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
       # The console's design system is a private npm scope (@shadcnstack): a read-only token.
       - name: npm read token
+        if: steps.scope.outputs.needed == 'true'
         run: |
           test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
           echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.needed == 'true'
       # Testcontainers starts a disposable PostgreSQL on the runner's Docker.
       - run: pnpm test:integration
+        if: steps.scope.outputs.needed == 'true'
 
   image:
     name: Container images
