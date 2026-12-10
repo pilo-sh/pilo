@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseConnection, isDatabaseReachable } from './database.js';
 
@@ -40,5 +40,46 @@ describe('a lost idle connection', () => {
     await expect(pool.query('select 1')).rejects.toThrow();
     expect(await isDatabaseReachable(pool, 500)).toBe(false);
     await pool.end();
+  });
+});
+
+// A test that drops its own database `with (force)` closes every pool pointing at it first
+// (#409): `pool.end()` resolves while its connections are still closing, and one the server then
+// terminates raises 57P01 on a pool nobody listens to, outside any test.
+describe('a pool closed before its database is dropped', () => {
+  const NAME = 'closed_pool_test';
+  const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
+  const url = new URL(testDatabaseUrl());
+  url.pathname = `/${NAME}`;
+
+  afterAll(async () => {
+    await admin.query(`drop database if exists ${NAME} with (force)`);
+    await admin.end();
+  });
+
+  it('has no connection left on the server, so the drop terminates none', async () => {
+    const errors: unknown[] = [];
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      /* oxlint-disable no-await-in-loop */
+      await admin.query(`create database ${NAME}`);
+      const pool = new Pool({ connectionString: url.toString(), max: 3 });
+      pool.on('error', (error) => errors.push(error));
+      // Three connections at once, then idle in the pool.
+      await Promise.all([1, 2, 3].map(() => pool.query('select pg_sleep(0.01)')));
+      expect(pool.totalCount).toBe(3);
+      await closePool(pool);
+      const { rows } = await admin.query(
+        `select pid from pg_stat_activity where datname = $1 and backend_type = 'client backend'`,
+        [NAME],
+      );
+      expect(rows).toEqual([]);
+      await admin.query(`drop database ${NAME} with (force)`);
+      /* oxlint-enable no-await-in-loop */
+    }
+    expect(errors).toEqual([]);
+  });
+
+  it('closes a pool that never connected', async () => {
+    await closePool(new Pool({ connectionString: url.toString(), max: 1 }));
   });
 });
