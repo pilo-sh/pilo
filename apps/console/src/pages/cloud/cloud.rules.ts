@@ -97,6 +97,7 @@ export function linkReturnFrom(search: string): LinkReturn {
 // The page a link returns to, as the platform accepts it: undefined when it would refuse it.
 export function returnToOf(path: string): string | undefined {
   return path.startsWith('/') &&
+    path.length > 1 &&
     path.length <= RETURN_TO_MAX_LENGTH &&
     !RETURN_TO_FORBIDDEN.test(path)
     ? path

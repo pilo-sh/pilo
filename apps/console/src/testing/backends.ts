@@ -69,6 +69,8 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
   }
   const identity = /^POST \/account\/identities\/([^/]+)(\/unlink)?$/.exec(route);
   if (identity) {
+    // pilo-cloud#21 checks a link's returnTo before the session.
+    if (!identity[2] && !/^\/[^/\\?#]/.test(text(body['returnTo']))) return refusal(422, 'invalid');
     return developer
       ? identityAnswer(backends, developer, identity[1] ?? '', Boolean(identity[2]), body)
       : refusal(401, 'unauthenticated');

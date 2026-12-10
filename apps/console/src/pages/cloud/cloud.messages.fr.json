@@ -321,7 +321,7 @@
         },
         "failed": {
           "title": "La liaison n’a pas abouti.",
-          "hint": "Réessayez dans un instant."
+          "hint": "Réessayez dans un instant. Si votre session a expiré entre-temps, reconnectez-vous d’abord."
         }
       }
     }

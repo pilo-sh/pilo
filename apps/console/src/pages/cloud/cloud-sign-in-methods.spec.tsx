@@ -117,6 +117,24 @@ describe('the sign-in methods in cloud Security', () => {
     );
   });
 
+  it('says a provider turned off since the page read the list is not available', async () => {
+    const backends = signedIn();
+    // The page read google as turned on; the platform turned it off since.
+    backends.fail('POST /account/identities/google', {
+      status: 404,
+      body: { code: 'not_found', message: 'This way to sign in is not available.' },
+    });
+    const view = await openSecurity(backends);
+    await view.user.click(await screen.findByRole('button', { name: 'Link Google' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Link Google?' });
+    await view.user.type(within(dialog).getByLabelText('Password'), developer.password);
+    await view.user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toContain(
+      'This way to sign in is not available.',
+    );
+    expect(view.left).toEqual([]);
+  });
+
   it('keeps a provider turned off but linked, to unlink only', async () => {
     await openSecurity(signedIn({ providers: ['google'] }));
     await screen.findByText('ada@users.github.test');
