@@ -98,6 +98,30 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: "<p>Bonjour {{firstName}},</p><p>L'adresse email de votre compte est maintenant <strong>{{newEmail}}</strong>. Cette adresse ne permet plus de se connecter, et les autres sessions ont été fermées.</p><p>Si ce n'était pas vous, contactez-nous tout de suite.</p>",
     },
   },
+  two_factor_enabled: {
+    en: {
+      subject: 'Two-factor authentication is on',
+      text: 'Hello {{firstName}},\n\nTwo-factor authentication was just turned on for your account: signing in now takes your password and a code of your authenticator application. The other sessions were signed out.\n\nKeep your recovery codes in a safe place: each one replaces a code once if you lose your device.\n\nIf it was not you, reset your password at once and contact us.\n',
+      html: '<p>Hello {{firstName}},</p><p>Two-factor authentication was just turned on for your account: signing in now takes your password and a code of your authenticator application. The other sessions were signed out.</p><p>Keep your recovery codes in a safe place: each one replaces a code once if you lose your device.</p><p>If it was not you, reset your password at once and contact us.</p>',
+    },
+    fr: {
+      subject: 'La double authentification est activée',
+      text: "Bonjour {{firstName}},\n\nLa double authentification vient d'être activée sur votre compte : la connexion demande maintenant votre mot de passe et un code de votre application d'authentification. Les autres sessions ont été fermées.\n\nGardez vos codes de récupération en lieu sûr : chacun remplace un code une fois si vous perdez votre appareil.\n\nSi ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.\n",
+      html: "<p>Bonjour {{firstName}},</p><p>La double authentification vient d'être activée sur votre compte : la connexion demande maintenant votre mot de passe et un code de votre application d'authentification. Les autres sessions ont été fermées.</p><p>Gardez vos codes de récupération en lieu sûr : chacun remplace un code une fois si vous perdez votre appareil.</p><p>Si ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.</p>",
+    },
+  },
+  two_factor_disabled: {
+    en: {
+      subject: 'Two-factor authentication is off',
+      text: 'Hello {{firstName}},\n\nTwo-factor authentication was just turned off for your account: signing in no longer asks for a code of your authenticator application, and your recovery codes no longer work.\n\nIf it was not you, reset your password at once and contact us.\n',
+      html: '<p>Hello {{firstName}},</p><p>Two-factor authentication was just turned off for your account: signing in no longer asks for a code of your authenticator application, and your recovery codes no longer work.</p><p>If it was not you, reset your password at once and contact us.</p>',
+    },
+    fr: {
+      subject: 'La double authentification est désactivée',
+      text: "Bonjour {{firstName}},\n\nLa double authentification vient d'être désactivée sur votre compte : la connexion ne demande plus de code de votre application d'authentification, et vos codes de récupération ne fonctionnent plus.\n\nSi ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.\n",
+      html: "<p>Bonjour {{firstName}},</p><p>La double authentification vient d'être désactivée sur votre compte : la connexion ne demande plus de code de votre application d'authentification, et vos codes de récupération ne fonctionnent plus.</p><p>Si ce n'était pas vous, réinitialisez votre mot de passe tout de suite et contactez-nous.</p>",
+    },
+  },
   organization_invitation: {
     en: {
       subject: '{{inviterName}} invites you to join {{organizationName}}',

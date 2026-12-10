@@ -36,6 +36,7 @@ export type ProjectAccessRequest = components['schemas']['ProjectAccessRequest']
 export type ProjectInvitation = components['schemas']['ProjectInvitation'];
 export type ProjectMember = components['schemas']['ProjectMember'];
 export type Purchase = components['schemas']['Purchase'];
+export type RecoveryCodes = components['schemas']['RecoveryCodes'];
 export type Requester = components['schemas']['Requester'];
 export type Role = components['schemas']['Role'];
 export type Session = components['schemas']['Session'];
@@ -43,6 +44,8 @@ export type SessionToken = components['schemas']['SessionToken'];
 export type SignInMethods = components['schemas']['SignInMethods'];
 export type Subscription = components['schemas']['Subscription'];
 export type SubscriptionPendingChange = components['schemas']['SubscriptionPendingChange'];
+export type TwoFactorAuthenticated = components['schemas']['TwoFactorAuthenticated'];
+export type TwoFactorSetup = components['schemas']['TwoFactorSetup'];
 
 // auth
 export type AuthCheckEmailParams = Json<paths['/v1/auth/email-check']['post']['requestBody']>;
@@ -55,6 +58,7 @@ export type AuthRequestPasswordResetParams = Json<paths['/v1/auth/password-reset
 export type AuthInspectPasswordResetParams = Json<paths['/v1/auth/password-reset/inspect']['post']['requestBody']>;
 export type AuthInspectPasswordResetResponse = Json<paths['/v1/auth/password-reset/inspect']['post']['responses'][200]>;
 export type AuthCompletePasswordResetParams = Json<paths['/v1/auth/password-reset/complete']['post']['requestBody']>;
+export type AuthCompleteTwoFactorParams = Json<paths['/v1/auth/two-factor']['post']['requestBody']>;
 export type AuthListOAuthProvidersResponse = Json<paths['/v1/auth/oauth/providers']['get']['responses'][200]>;
 export type AuthStartOAuthParams = Json<paths['/v1/auth/oauth/{provider}/start']['post']['requestBody']>;
 export type AuthStartOAuthResponse = Json<paths['/v1/auth/oauth/{provider}/start']['post']['responses'][200]>;
@@ -71,6 +75,10 @@ export type AccountStartProviderLinkParams = Json<paths['/v1/me/sign-in-methods/
 export type AccountStartProviderLinkResponse = Json<paths['/v1/me/sign-in-methods/{provider}/link']['post']['responses'][200]>;
 export type AccountCompleteProviderLinkParams = Json<paths['/v1/me/sign-in-methods/{provider}/link/complete']['post']['requestBody']>;
 export type AccountUnlinkProviderParams = Json<paths['/v1/me/sign-in-methods/{provider}/unlink']['post']['requestBody']>;
+export type AccountStartTwoFactorSetupParams = Json<paths['/v1/me/two-factor/setup']['post']['requestBody']>;
+export type AccountEnableTwoFactorParams = Json<paths['/v1/me/two-factor/enable']['post']['requestBody']>;
+export type AccountRegenerateRecoveryCodesParams = Json<paths['/v1/me/two-factor/recovery-codes']['post']['requestBody']>;
+export type AccountDisableTwoFactorParams = Json<paths['/v1/me/two-factor/disable']['post']['requestBody']>;
 
 // earlyAccess
 export type EarlyAccessRequestParams = Json<paths['/v1/early-access-requests']['post']['requestBody']>;
@@ -237,6 +245,11 @@ export type PiloErrorCode =
   | 'SUBSCRIPTION_NOT_FOUND'
   | 'TOO_MANY_ATTEMPTS'
   | 'TOPIC_NOT_ALLOWED'
+  | 'TWO_FACTOR_ALREADY_ENABLED'
+  | 'TWO_FACTOR_NOT_ENABLED'
+  | 'TWO_FACTOR_REQUIRED'
+  | 'TWO_FACTOR_SETUP_NOT_STARTED'
+  | 'TWO_FACTOR_TOKEN_INVALID'
   | 'UNAUTHENTICATED'
   | 'UNKNOWN_METER'
   | 'UNKNOWN_RESERVATION'
@@ -275,6 +288,7 @@ export interface OperationErrorCodes {
     | 'INVALID_REQUEST'
     | 'RATE_LIMITED'
     | 'TOO_MANY_ATTEMPTS'
+    | 'TWO_FACTOR_REQUIRED'
     | 'UNAUTHENTICATED';
   'auth.signIn':
     | 'ACCOUNT_SUSPENDED'
@@ -285,6 +299,7 @@ export interface OperationErrorCodes {
     | 'INVALID_REQUEST'
     | 'RATE_LIMITED'
     | 'TOO_MANY_ATTEMPTS'
+    | 'TWO_FACTOR_REQUIRED'
     | 'UNAUTHENTICATED';
   'auth.signOut':
     | 'INSUFFICIENT_SCOPE'
@@ -310,6 +325,17 @@ export interface OperationErrorCodes {
     | 'INVALID_REQUEST'
     | 'RATE_LIMITED'
     | 'RESET_TOKEN_INVALID'
+    | 'TWO_FACTOR_REQUIRED'
+    | 'UNAUTHENTICATED';
+  'auth.completeTwoFactor':
+    | 'ACCOUNT_SUSPENDED'
+    | 'CLIENT_IP_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_CODE'
+    | 'INVALID_REQUEST'
+    | 'RATE_LIMITED'
+    | 'TOO_MANY_ATTEMPTS'
+    | 'TWO_FACTOR_TOKEN_INVALID'
     | 'UNAUTHENTICATED';
   'auth.listOAuthProviders':
     | 'INSUFFICIENT_SCOPE'
@@ -334,6 +360,7 @@ export interface OperationErrorCodes {
     | 'OAUTH_PROVIDER_NOT_CONFIGURED'
     | 'OAUTH_STATE_INVALID'
     | 'RATE_LIMITED'
+    | 'TWO_FACTOR_REQUIRED'
     | 'UNAUTHENTICATED';
   'auth.getSession':
     | 'INSUFFICIENT_SCOPE'
@@ -459,6 +486,55 @@ export interface OperationErrorCodes {
     | 'SESSION_REQUIRED'
     | 'SIGN_IN_METHOD_NOT_LINKED'
     | 'TOO_MANY_ATTEMPTS'
+    | 'UNAUTHENTICATED';
+  'account.startTwoFactorSetup':
+    | 'CLIENT_IP_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_CURRENT_PASSWORD'
+    | 'INVALID_REQUEST'
+    | 'PASSWORD_NOT_SET'
+    | 'RATE_LIMITED'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'TOO_MANY_ATTEMPTS'
+    | 'TWO_FACTOR_ALREADY_ENABLED'
+    | 'UNAUTHENTICATED';
+  'account.enableTwoFactor':
+    | 'CLIENT_IP_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_CODE'
+    | 'INVALID_REQUEST'
+    | 'RATE_LIMITED'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'TOO_MANY_ATTEMPTS'
+    | 'TWO_FACTOR_ALREADY_ENABLED'
+    | 'TWO_FACTOR_SETUP_NOT_STARTED'
+    | 'UNAUTHENTICATED';
+  'account.regenerateRecoveryCodes':
+    | 'CLIENT_IP_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_CURRENT_PASSWORD'
+    | 'INVALID_REQUEST'
+    | 'PASSWORD_NOT_SET'
+    | 'RATE_LIMITED'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'TOO_MANY_ATTEMPTS'
+    | 'TWO_FACTOR_NOT_ENABLED'
+    | 'UNAUTHENTICATED';
+  'account.disableTwoFactor':
+    | 'CLIENT_IP_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_CODE'
+    | 'INVALID_CURRENT_PASSWORD'
+    | 'INVALID_REQUEST'
+    | 'PASSWORD_NOT_SET'
+    | 'RATE_LIMITED'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'TOO_MANY_ATTEMPTS'
+    | 'TWO_FACTOR_NOT_ENABLED'
     | 'UNAUTHENTICATED';
   'earlyAccess.request':
     | 'CLIENT_IP_REQUIRED'

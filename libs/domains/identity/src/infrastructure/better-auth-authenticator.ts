@@ -10,6 +10,7 @@ import type {
   PasswordSignInResult,
   ProviderLinkOwner,
   ProviderLinkResult,
+  SecondFactorRequired,
   SessionInfo,
 } from '../application/identity.types.js';
 import type { AccessLevel, OAuthProviderId } from '../domain/identity.types.js';
@@ -32,12 +33,13 @@ import {
   ACCOUNT_MODEL,
   ACCOUNT_PROVIDER_FIELD,
   SESSION_ACCOUNT_FIELD,
+  SESSION_GATE,
   SESSION_ID_FIELD,
   SESSION_MODEL,
   UNIQUE_VIOLATION_CODE,
   UNKNOWN_OAUTH_FAILURE,
 } from './identity.constants.js';
-import type { BetterAuthInstance, OAuthStateIntent } from './identity.types.js';
+import type { BetterAuthInstance, OAuthStateIntent, SessionGate } from './identity.types.js';
 import { linkOwnerOf, sameLinkOwner } from './oauth-state.js';
 
 function errorCode(error: unknown): string | undefined {
@@ -62,6 +64,10 @@ function addressTaken(error: unknown): boolean {
 
 function bearer(token: string): Headers {
   return new Headers({ authorization: `Bearer ${token}` });
+}
+
+function secondFactorRequired(accountId: string): SecondFactorRequired {
+  return { status: 'second-factor-required', accountId };
 }
 
 function oauthFailure(code: string | null): OAuthResult {
@@ -89,7 +95,9 @@ function linkFailure(code: string | null): ProviderLinkResult {
   }
   const failure = oauthFailure(code);
   // A sign-in's refusal that a link never meets: reported as a failure of the provider's answer.
-  return failure.status === 'signed-in' || failure.status === 'email-already-used'
+  return failure.status === 'signed-in' ||
+    failure.status === 'second-factor-required' ||
+    failure.status === 'email-already-used'
     ? { status: 'failed', reason: code ?? UNKNOWN_OAUTH_FAILURE }
     : failure;
 }
@@ -125,13 +133,22 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   async verifyEmailCode(email: string, code: string): Promise<CodeVerificationResult> {
     const auth = await this.registry.current();
+    const gate: SessionGate = {};
     try {
-      const result = await auth.api.verifyEmailOTP({ body: { email, otp: code } });
+      const result = await SESSION_GATE.run(gate, () =>
+        auth.api.verifyEmailOTP({ body: { email, otp: code } }),
+      );
+      if (gate.refusedFor !== undefined) {
+        return secondFactorRequired(gate.refusedFor);
+      }
       if (!result.token) {
         return { status: 'invalid' };
       }
       return { status: 'verified', session: await this.issued(auth, result.token) };
     } catch (error) {
+      if (gate.refusedFor !== undefined) {
+        return secondFactorRequired(gate.refusedFor);
+      }
       switch (errorCode(error)) {
         case BETTER_AUTH_ERRORS.expiredCode:
         // The code was invalidated after too many attempts: a new one is needed.
@@ -148,10 +165,21 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   async signInWithPassword(email: string, password: string): Promise<PasswordSignInResult> {
     const auth = await this.registry.current();
+    const gate: SessionGate = {};
     try {
-      const result = await auth.api.signInEmail({ body: { email, password } });
+      const result = await SESSION_GATE.run(gate, () =>
+        auth.api.signInEmail({ body: { email, password } }),
+      );
+      if (gate.refusedFor !== undefined) {
+        return secondFactorRequired(gate.refusedFor);
+      }
       return { status: 'signed-in', session: await this.issued(auth, result.token) };
     } catch (error) {
+      // The password was right and the session gate refused the session (better-auth.ts): Better
+      // Auth reports a session it could not create.
+      if (gate.refusedFor !== undefined) {
+        return secondFactorRequired(gate.refusedFor);
+      }
       switch (errorCode(error)) {
         case BETTER_AUTH_ERRORS.invalidCredentials:
           return { status: 'invalid' };
@@ -161,6 +189,19 @@ export class BetterAuthAuthenticator implements Authenticator {
           throw error;
       }
     }
+  }
+
+  // Created through Better Auth's own session creation, with its hooks and the hashed storage of
+  // the token, inside the one context the session gate lets a two-factor account through.
+  async openSession(accountId: string): Promise<IssuedSession> {
+    const context = await (await this.registry.current()).$context;
+    const session = await SESSION_GATE.run({ secondFactorProvenFor: accountId }, () =>
+      context.internalAdapter.createSession(accountId),
+    );
+    if (!session) {
+      throw new Error('The session of a completed second step could not be created');
+    }
+    return { token: session.token, expiresAt: new Date(session.expiresAt), accountId };
   }
 
   async signOut(token: string): Promise<void> {
@@ -327,7 +368,15 @@ export class BetterAuthAuthenticator implements Authenticator {
     if ((await this.stateIntent(auth, callback.state))?.link) {
       return { status: 'state-invalid' };
     }
-    const { response, failure } = await this.runCallback(auth, provider, callback, null);
+    const gate: SessionGate = {};
+    const { response, failure } = await SESSION_GATE.run(gate, () =>
+      this.runCallback(auth, provider, callback, null),
+    );
+    // The provider's answer was accepted and the session gate refused the session
+    // (better-auth.ts): Better Auth redirects to its error page, which is not read.
+    if (gate.refusedFor !== undefined) {
+      return secondFactorRequired(gate.refusedFor);
+    }
     if (failure !== undefined) {
       return oauthFailure(failure);
     }

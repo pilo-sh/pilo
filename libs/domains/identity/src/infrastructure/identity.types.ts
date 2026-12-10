@@ -1,11 +1,13 @@
 import type { ProviderLinkOwner } from '../application/identity.types.js';
 import type { AccessLevel } from '../domain/identity.types.js';
-import type { authUsers, oauthProviders } from './identity.schema.js';
+import type { authTwoFactors, authUsers, oauthProviders } from './identity.schema.js';
 import type { createBetterAuth } from './better-auth.js';
 
 export type OAuthProviderRow = typeof oauthProviders.$inferSelect;
 
 export type AuthUserRow = typeof authUsers.$inferSelect;
+
+export type AuthTwoFactorRow = typeof authTwoFactors.$inferSelect;
 
 export type BetterAuthInstance = ReturnType<typeof createBetterAuth>;
 
@@ -39,6 +41,15 @@ export interface OAuthFlow {
   link: ProviderLinkOwner | null;
   // The address the provider gave, once Better Auth read it.
   providerEmail?: string | null;
+}
+
+// The gate of session creation (SESSION_GATE, #432). An account with two-factor authentication on
+// gets a session only where its second factor was just proven.
+export interface SessionGate {
+  // The account whose second factor was proven by the call in progress.
+  secondFactorProvenFor?: string;
+  // Set by the gate when it refused a session: the account that needs its second step.
+  refusedFor?: string;
 }
 
 // What a stored OAuth state was started for: a link by its owner, or a sign-in (null).

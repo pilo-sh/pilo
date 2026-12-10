@@ -582,6 +582,13 @@
       "when": 1796916405300,
       "tag": "0082_account_provider_email",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796918536613,
+      "tag": "0083_two_factor_authentication",
+      "breakpoints": true
     }
   ]
 }

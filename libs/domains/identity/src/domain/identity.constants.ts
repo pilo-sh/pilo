@@ -81,4 +81,26 @@ export const ATTEMPT_POLICIES = {
   currentPassword: { scope: 'current-password', maxFailures: 5, lockSeconds: 60 },
   // The code of an email change, per account, as the sign-up code per address (#404).
   emailChangeCode: { scope: 'email-change-code', maxFailures: 3, lockSeconds: 900 },
+  // Wrong two-factor codes and recovery codes of an account (#432), across the second step of a
+  // sign-in, turning two-factor on and turning it off: 5 → 15 minutes. Longer than a wrong
+  // password's lock: a code has six digits, and whoever reaches this count knows the password.
+  twoFactorCode: { scope: 'two-factor-code', maxFailures: 5, lockSeconds: 900 },
+} as const;
+
+// Two-factor authentication (#432): time-based codes (TOTP, RFC 6238) and recovery codes.
+export const TWO_FACTOR_CODE_PATTERN = /^\d{6}$/;
+// Recovery codes: 10 of them, 10 characters each, written `XXXXX-XXXXX`; the hyphen and the case
+// are the person's to type or not.
+export const RECOVERY_CODE_COUNT = 10;
+export const RECOVERY_CODE_PATTERN = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
+// The pending token of a sign-in waiting for its second step: 5 minutes, 5 wrong codes.
+export const TWO_FACTOR_CHALLENGE_TTL_SECONDS = 300;
+export const TWO_FACTOR_CHALLENGE_MAX_FAILURES = 5;
+export const TWO_FACTOR_PENDING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+// How the first step of a sign-in was passed; a provider is `oauth:<provider id>`.
+export const TWO_FACTOR_FIRST_STEPS = {
+  password: 'password',
+  passwordReset: 'password-reset',
+  signUpCode: 'sign-up-code',
+  oauthPrefix: 'oauth:',
 } as const;

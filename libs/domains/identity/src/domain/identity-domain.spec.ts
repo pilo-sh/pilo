@@ -20,6 +20,7 @@ function account() {
     emailVerifiedAt: now,
     lastSignedInAt: null,
     suspendedAt: null,
+    twoFactor: false,
     createdAt: now,
     updatedAt: now,
   });

@@ -106,6 +106,10 @@ export class Account {
     }
   }
 
+  get twoFactor(): boolean {
+    return this.state.twoFactor;
+  }
+
   get isSuspended(): boolean {
     return this.state.suspendedAt !== null;
   }

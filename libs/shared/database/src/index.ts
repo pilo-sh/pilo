@@ -1,6 +1,6 @@
 export { applications } from './applications.schema.js';
 export { runInApplication, scopedApplicationId } from './application-scope.js';
-export { forEachApplication, withoutApplication } from './applications.js';
+export { forEachApplication, scopedApplicationName, withoutApplication } from './applications.js';
 export {
   DATABASE,
   DATABASE_POOL,

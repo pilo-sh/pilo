@@ -41,7 +41,9 @@ type Account struct {
 	AvatarURL    *string `json:"avatarUrl"`
 	Locale       string  `json:"locale"`
 	// One of: GRANTED, WAITLIST.
-	Access    string    `json:"access"`
+	Access string `json:"access"`
+	// Whether two-factor authentication is on: every sign-in of the account then needs a second step.
+	TwoFactor bool      `json:"twoFactor"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -445,6 +447,12 @@ type Purchase struct {
 	RefundedAt  *time.Time `json:"refundedAt"`
 }
 
+// RecoveryCodes is a model of the runtime API.
+type RecoveryCodes struct {
+	// Ten codes, each used once in place of a code of the authenticator application. Shown now only: Pilo keeps their hashes.
+	RecoveryCodes []string `json:"recoveryCodes"`
+}
+
 // Role is a model of the runtime API.
 type Role struct {
 	ID string `json:"id"`
@@ -502,6 +510,22 @@ type SubscriptionPendingChange struct {
 	Price       Price      `json:"price"`
 	Quantity    int64      `json:"quantity"`
 	EffectiveAt time.Time  `json:"effectiveAt"`
+}
+
+// TwoFactorAuthenticated is a model of the runtime API.
+type TwoFactorAuthenticated struct {
+	Session SessionToken `json:"session"`
+	Account Account      `json:"account"`
+	// How many recovery codes the account has left when one was just used; null when a code of the authenticator application was used.
+	RecoveryCodesRemaining *int64 `json:"recoveryCodesRemaining"`
+}
+
+// TwoFactorSetup is a model of the runtime API.
+type TwoFactorSetup struct {
+	// The secret to type into an authenticator application when it cannot read a QR code (base32). Shown now only.
+	Secret string `json:"secret"`
+	// The `otpauth://` URL an authenticator application reads: draw it as a QR code on your side. It holds the secret: never log it, never send it to a third party.
+	OtpauthURL string `json:"otpauthUrl"`
 }
 
 // AuthCheckEmailParams is the input of AuthService.CheckEmail.
@@ -564,6 +588,16 @@ type AuthCompletePasswordResetParams struct {
 	// Token taken from the reset link.
 	Token       string `json:"token"`
 	NewPassword string `json:"newPassword"`
+}
+
+// AuthCompleteTwoFactorParams is the input of AuthService.CompleteTwoFactor.
+type AuthCompleteTwoFactorParams struct {
+	// `details.pendingToken` of the `TWO_FACTOR_REQUIRED` answer of the sign-in. Never logged by Pilo.
+	PendingToken string `json:"pendingToken"`
+	// The 6-digit code the authenticator application shows now.
+	Code *string `json:"code,omitempty"`
+	// One of the account’s recovery codes, with or without its hyphen: spent by its use.
+	RecoveryCode *string `json:"recoveryCode,omitempty"`
 }
 
 // AuthListOAuthProvidersResponse is the answer of AuthService.ListOAuthProviders.
@@ -664,6 +698,34 @@ type AccountCompleteProviderLinkParams struct {
 type AccountUnlinkProviderParams struct {
 	// The password the person signs in with today: required when the account has one, ignored otherwise.
 	CurrentPassword *string `json:"currentPassword,omitempty"`
+}
+
+// AccountStartTwoFactorSetupParams is the input of AccountService.StartTwoFactorSetup.
+type AccountStartTwoFactorSetupParams struct {
+	// The password the person signs in with today.
+	CurrentPassword string `json:"currentPassword"`
+}
+
+// AccountEnableTwoFactorParams is the input of AccountService.EnableTwoFactor.
+type AccountEnableTwoFactorParams struct {
+	// The 6-digit code the authenticator application shows now.
+	Code string `json:"code"`
+}
+
+// AccountRegenerateRecoveryCodesParams is the input of AccountService.RegenerateRecoveryCodes.
+type AccountRegenerateRecoveryCodesParams struct {
+	// The password the person signs in with today.
+	CurrentPassword string `json:"currentPassword"`
+}
+
+// AccountDisableTwoFactorParams is the input of AccountService.DisableTwoFactor.
+type AccountDisableTwoFactorParams struct {
+	// The password the person signs in with today.
+	CurrentPassword string `json:"currentPassword"`
+	// The 6-digit code the authenticator application shows now.
+	Code *string `json:"code,omitempty"`
+	// One of the account’s recovery codes, with or without its hyphen: spent by its use.
+	RecoveryCode *string `json:"recoveryCode,omitempty"`
 }
 
 // EarlyAccessRequestParams is the input of EarlyAccessService.Request.

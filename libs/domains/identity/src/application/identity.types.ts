@@ -7,13 +7,18 @@ import type { OAuthProviderSettings } from '../domain/oauth-provider-settings.js
 import type {
   AccessLevel,
   AccountDeletionBlock,
+  AttemptPolicy,
+  AttemptReservation,
   IdentitySettingsChanges,
   OAuthProviderId,
   OAuthProviderOptions,
   OAuthProviderType,
   ProfileChanges,
+  SecondFactorProof,
   SignInMethod,
   SignInMethods,
+  TwoFactorChallenge,
+  TwoFactorEnrolment,
 } from '../domain/identity.types.js';
 
 // Ports implemented by the infrastructure layer.
@@ -30,8 +35,16 @@ export interface SessionInfo {
   expiresAt: Date;
 }
 
+// The first step was passed by an account with two-factor authentication on (#432): no session
+// was opened, and none is until the second step is (`openSession`).
+export interface SecondFactorRequired {
+  status: 'second-factor-required';
+  accountId: string;
+}
+
 export type PasswordSignInResult =
   | { status: 'signed-in'; session: IssuedSession }
+  | SecondFactorRequired
   | { status: 'invalid' }
   | { status: 'unverified' };
 
@@ -58,6 +71,7 @@ export interface OAuthCallback {
 
 export type OAuthResult =
   | { status: 'signed-in'; session: IssuedSession }
+  | SecondFactorRequired
   | { status: 'denied' }
   | { status: 'state-invalid' }
   | { status: 'email-already-used' }
@@ -83,6 +97,7 @@ export interface ProviderLinkOwner {
 
 export type CodeVerificationResult =
   | { status: 'verified'; session: IssuedSession }
+  | SecondFactorRequired
   | { status: 'invalid' }
   | { status: 'expired' };
 
@@ -101,6 +116,10 @@ export interface Authenticator {
   sendVerificationCode(email: string): Promise<void>;
   verifyEmailCode(email: string, code: string): Promise<CodeVerificationResult>;
   signInWithPassword(email: string, password: string): Promise<PasswordSignInResult>;
+  // Opens a session for an account that just proved its second factor (#432): the only way a
+  // session opens for an account with two-factor authentication on. Every other operation that
+  // would open one answers `second-factor-required` instead, and opens none.
+  openSession(accountId: string): Promise<IssuedSession>;
   signOut(token: string): Promise<void>;
   // Ends every session of the account (an admin's suspension or request).
   revokeSessions(accountId: string): Promise<void>;
@@ -227,6 +246,74 @@ export interface AccountPage {
 export interface AttemptCounterRepository {
   find(scope: string, subject: string): Promise<AttemptCounter | null>;
   save(counter: AttemptCounter): Promise<void>;
+  // Counts an attempt before it is checked, in one statement (#432): of several at once each is
+  // counted, the one that reaches the policy's maximum locks the subject, and none is let
+  // through once it is locked. The caller starts the count over when the attempt was right.
+  reserve(policy: AttemptPolicy, subject: string, now: Date): Promise<AttemptReservation>;
+}
+
+// The two-factor authentication of accounts (#432). Every change is one statement that holds its
+// own condition, so two requests at once never both pass.
+export interface TwoFactorRepository {
+  find(accountId: string): Promise<TwoFactorEnrolment | null>;
+  // Creates or replaces the pending secret; false when two-factor is already on (nothing changes).
+  savePending(accountId: string, encryptedSecret: string, now: Date): Promise<boolean>;
+  // Turns the pending setup on, with the step its first code was for and its recovery codes; false
+  // when nothing is pending.
+  enable(
+    accountId: string,
+    usedStep: number,
+    recoveryCodeHashes: string[],
+    now: Date,
+  ): Promise<boolean>;
+  // Remembers the step a code was accepted for; false when that step, or a later one, was already
+  // accepted (a replayed code), or when two-factor is not on.
+  acceptStep(accountId: string, step: number, now: Date): Promise<boolean>;
+  // Removes a recovery code and answers how many are left; null when it was not there (any more).
+  spendRecoveryCode(accountId: string, hash: string, now: Date): Promise<number | null>;
+  // false when two-factor is not on.
+  replaceRecoveryCodes(accountId: string, hashes: string[], now: Date): Promise<boolean>;
+  // Removes the secret and the recovery codes, pending or on. What it removed, if anything.
+  delete(accountId: string): Promise<TwoFactorEnrolment | null>;
+}
+
+export interface TwoFactorChallengeRepository {
+  // Also forgets the account's expired challenges.
+  create(challenge: TwoFactorChallenge, now: Date): Promise<void>;
+  find(tokenHash: string): Promise<TwoFactorChallenge | null>;
+  // Takes one of the challenge's tries before a code is checked, in one statement: how many are
+  // taken so far; null when the challenge is gone or has none left. Of several requests at once,
+  // no more than `maxTries` ever get one.
+  spendTry(tokenHash: string, maxTries: number): Promise<number | null>;
+  // Spends the challenge; false when another request already did.
+  consume(tokenHash: string): Promise<boolean>;
+  deleteOf(accountId: string): Promise<void>;
+}
+
+// Secrets, codes and tokens of two-factor authentication (#432). Implemented in the
+// infrastructure with the platform's cryptography only.
+export interface TwoFactorCodes {
+  // A new TOTP secret, as authenticator applications take it (base32).
+  newSecret(): string;
+  // The `otpauth://` URL an authenticator application reads (the caller draws the QR code).
+  otpauthUrl(input: { secret: string; issuer: string; account: string }): string;
+  // The time step this code is for, among the previous, the current and the next one (clock
+  // drift); null when it is none of them.
+  stepOf(secret: string, code: string, now: Date): number | null;
+  newRecoveryCodes(): string[];
+  // The stored form of a recovery code of an account: a keyed hash.
+  recoveryCodeHash(accountId: string, recoveryCode: string): string;
+  // Whether a hash is among stored ones, compared in constant time.
+  holds(hashes: readonly string[], hash: string): boolean;
+  // A pending token and its stored form (a digest).
+  newPendingToken(): { token: string; hash: string };
+  pendingTokenHash(token: string): string;
+}
+
+// What the application calls itself, for the issuer an authenticator application shows (#432).
+// Provided by apps/api.
+export interface ApplicationNaming {
+  displayName(): Promise<string>;
 }
 
 export interface IdentitySettingsRepository {
@@ -290,6 +377,13 @@ export interface SignInMethodUnlinkedNotice {
   providerName: string;
 }
 
+// Tells the account's address that two-factor authentication was turned on, or off (#432).
+export interface TwoFactorChangedNotice {
+  email: string;
+  firstName: string;
+  locale: string;
+}
+
 // Emails sent by the identity domain (codes, reset links). Implemented outside the domain.
 // An address another domain let in ahead of its sign-up (early access, #221): its account is
 // created with access whatever the instance's sign-up access.
@@ -305,6 +399,8 @@ export interface IdentityEmailNotifier {
   sendSignInMethodUnlinked(notice: SignInMethodUnlinkedNotice): Promise<void>;
   sendEmailChangeCode(code: EmailChangeCode): Promise<void>;
   sendEmailChanged(notice: EmailChangedNotice): Promise<void>;
+  sendTwoFactorEnabled(notice: TwoFactorChangedNotice): Promise<void>;
+  sendTwoFactorDisabled(notice: TwoFactorChangedNotice): Promise<void>;
 }
 
 // Whether the instance may call a provider URL an admin sets (docs/SECURITY.md → Outbound
@@ -437,6 +533,43 @@ export interface UnlinkProviderInput {
   // Required when the account has a password.
   currentPassword?: string;
   clientIp: string;
+}
+
+export interface StartTwoFactorSetupInput {
+  sessionToken: string;
+  currentPassword: string;
+  clientIp: string;
+}
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUrl: string;
+}
+
+export interface EnableTwoFactorInput {
+  sessionToken: string;
+  code: string;
+  clientIp: string;
+}
+
+export interface RegenerateRecoveryCodesInput {
+  sessionToken: string;
+  currentPassword: string;
+  clientIp: string;
+}
+
+export type DisableTwoFactorInput = {
+  sessionToken: string;
+  currentPassword: string;
+  clientIp: string;
+} & SecondFactorProof;
+
+export type CompleteTwoFactorInput = { pendingToken: string; clientIp: string } & SecondFactorProof;
+
+// A sign-in completed by its second step. `recoveryCodesRemaining`: how many recovery codes are
+// left when one was just spent; null when a code of the authenticator application was used.
+export interface SecondStepSignedIn extends SignedIn {
+  recoveryCodesRemaining: number | null;
 }
 
 // What checking a signed-in person's current password needs (#404).

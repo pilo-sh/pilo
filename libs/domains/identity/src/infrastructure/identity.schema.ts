@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   index,
@@ -142,6 +143,64 @@ export const authVerifications = pgTable(
     index(IDENTITY_CONSTRAINTS.verificationsIdentifierIndex).on(table.identifier),
     // The rows of the current application only (#324).
     pgPolicy('auth_verifications_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+// Two-factor authentication of an account (#432): one row per account, pending until a first code
+// is proven (`enabled_at` null). The TOTP secret is encrypted by the application layer
+// (SecretCipher, ENCRYPTION_KEY); recovery codes are kept as keyed hashes only.
+export const authTwoFactors = pgTable(
+  'auth_two_factors',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    applicationId: applicationId(),
+    encryptedSecret: text('secret_encrypted').notNull(),
+    enabledAt: timestamp('enabled_at', { withTimezone: true }),
+    // The last time step a code was accepted for: a code is never accepted twice.
+    lastUsedStep: bigint('last_used_step', { mode: 'number' }),
+    recoveryCodeHashes: text('recovery_code_hashes')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('auth_two_factors_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+// Sign-ins whose first step was passed and that wait for their second one (#432). The pending
+// token is stored as its digest, like a session token; a row lives 5 minutes and 5 wrong codes.
+export const authTwoFactorChallenges = pgTable(
+  'auth_two_factor_challenges',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    applicationId: applicationId(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    // How the first step was passed: `password`, `oauth:<provider>`, `password-reset`…
+    firstStep: text('first_step').notNull(),
+    failures: integer('failures').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index(IDENTITY_CONSTRAINTS.twoFactorChallengesUserIndex).on(table.userId),
+    // The rows of the current application only (#324).
+    pgPolicy('auth_two_factor_challenges_application', {
       for: 'all',
       using: sameApplication(table.applicationId),
       withCheck: sameApplication(table.applicationId),

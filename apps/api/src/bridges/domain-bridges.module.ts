@@ -4,6 +4,7 @@ import { CATALOG_EVENT_WRITER } from '@pilo/catalog';
 import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import { API_KEY_DATA_SCOPES, ApiKeysModule, GetApiKey } from '@pilo/api-keys';
 import { DataModule, FindUsableCollections } from '@pilo/data';
+import { DATABASE, type Database } from '@pilo/database';
 import {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_OFFERS,
@@ -41,6 +42,7 @@ import {
 } from '@pilo/early-access';
 import {
   ACCOUNT_REFERENCES,
+  APPLICATION_NAMING,
   ChangeAccountAccess,
   FindAccount,
   GetAccounts,
@@ -48,7 +50,7 @@ import {
   IDENTITY_EMAIL_NOTIFIER,
   SIGN_UP_INVITATIONS,
 } from '@pilo/identity';
-import { NotificationsModule, QueueEmail } from '@pilo/notifications';
+import { GetEmailSettings, NotificationsModule, QueueEmail } from '@pilo/notifications';
 import {
   ACCESS_GRANTER,
   ACCOUNT_DIRECTORY,
@@ -97,6 +99,7 @@ import { EmailEarlyAccessNotifier } from './email-early-access-notifier.js';
 import { EmailIdentityNotifier } from './email-identity-notifier.js';
 import { EmailOrganizationNotifier } from './email-organization-notifier.js';
 import { EmailProjectNotifier } from './email-project-notifier.js';
+import { EmailSenderApplicationNaming } from './email-sender-application-naming.js';
 import { IdentityAccessGranter } from './identity-access-granter.js';
 import { IdentityEarlyAccessGranter } from './identity-early-access-granter.js';
 import { IdentityAccountDirectory } from './identity-account-directory.js';
@@ -164,6 +167,12 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       provide: IDENTITY_EMAIL_NOTIFIER,
       useFactory: (queueEmail: QueueEmail) => new EmailIdentityNotifier(queueEmail),
       inject: [QueueEmail],
+    },
+    {
+      provide: APPLICATION_NAMING,
+      useFactory: (emailSettings: GetEmailSettings, db: Database) =>
+        new EmailSenderApplicationNaming(emailSettings, db),
+      inject: [GetEmailSettings, DATABASE],
     },
     {
       provide: PERSON_RESOLVER,
@@ -355,6 +364,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     CONTACT_TEAM_NOTIFIER,
     ACCOUNT_REFERENCES,
     IDENTITY_EMAIL_NOTIFIER,
+    APPLICATION_NAMING,
     PERSON_RESOLVER,
     ACCOUNT_DIRECTORY,
     ACCESS_GRANTER,

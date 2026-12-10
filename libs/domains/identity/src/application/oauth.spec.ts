@@ -14,7 +14,12 @@ import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import { ConfigureOAuthProvider } from './configure-oauth-provider.js';
 import { ListSignInProviders } from './list-sign-in-providers.js';
 import { StartOAuth } from './start-oauth.js';
-import { CountingRateLimiter, InMemoryIdentity, InMemoryOAuthProviders } from './testing.js';
+import {
+  CountingRateLimiter,
+  InMemoryIdentity,
+  InMemoryOAuthProviders,
+  secondStepOf,
+} from './testing.js';
 
 const now = new Date('2026-10-01T10:00:00Z');
 const cipher: SecretCipher = {
@@ -48,7 +53,13 @@ async function setup() {
     configure,
     start: new StartOAuth(identity, providers, rateLimiter),
     rateLimiter,
-    complete: new CompleteOAuth(identity, identity, providers, new CountingRateLimiter()),
+    complete: new CompleteOAuth(
+      identity,
+      identity,
+      providers,
+      new CountingRateLimiter(),
+      secondStepOf(identity, () => new Date()),
+    ),
   };
 }
 

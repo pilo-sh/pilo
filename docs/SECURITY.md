@@ -78,6 +78,34 @@ Roles are instance data managed through the admin API: a name, a scope (`organiz
 - Access requests are limited to one pending request per person and organization, and rate limited per account; invitations are rate limited per organization.
 - Projects follow the same rules: project invitations (`project.share`, the only way to add a guest from outside the organization) and project access requests (reviewed by people holding `project.share`), with their own instance links and `invitationsGrantAccess` setting.
 
+### Two-factor authentication
+
+A person may add a second step to their sign-ins (#432): a time-based code of an authenticator application, or a recovery code. Routes and codes: docs/API.md → Authentication.
+
+**Pilo's own code, not Better Auth's plugin.** Better Auth still owns passwords, sessions and OAuth (ADR-003). Its two-factor plugin was set aside because it does not fit how Pilo runs it: it carries the pending sign-in in a signed browser cookie, and Pilo sets none (the caller is a backend with an API key); it only intercepts the password sign-in, not the provider callback nor the emailed-code sign-in; it encrypts the secret with `AUTH_SECRET` where Pilo's runtime secrets use `ENCRYPTION_KEY`; it keeps backup codes readable (plain or reversibly encrypted), never hashed; it has its own attempt counters and rate limit beside Pilo's; and it remembers no accepted time step, so a code can be replayed inside its window. The algorithm is small and standard: RFC 6238 over RFC 4226 with `node:crypto` only (`libs/domains/identity/src/infrastructure/totp.ts`), checked against the RFC's test vectors. No dependency was added.
+
+**One gate where sessions are born.** Better Auth calls Pilo before it writes any session (`databaseHooks.session.create.before`). For an account with two-factor on, the hook refuses the session unless the call is the completion of a second step (`Authenticator.openSession`). A password sign-in, a provider callback, an emailed code and the sign-in that ends a password reset therefore open **no** session for such an account, not even one deleted afterwards: the use case is told the account needs its second step and answers `403 TWO_FACTOR_REQUIRED`. A sign-in path added later meets the same gate, and fails closed if it does not handle it.
+
+**What is stored** (`auth_two_factors`, `auth_two_factor_challenges`; both carry `application_id` under forced row level security, like their sibling tables, and go with their account and with their application):
+
+- the TOTP secret (160 random bits), encrypted with `ENCRYPTION_KEY` through `SecretCipher` (AES-256-GCM). It is returned once, by `setup`, with its `otpauth://` URL; Pilo draws no QR code and sends the secret nowhere;
+- the recovery codes (ten, 50 random bits each) as `HMAC-SHA-256` keyed with `AUTH_SECRET` over the account and the code. A fast hash is enough for random codes of that size, and the key means a copy of the database alone cannot test a guess; rotating `AUTH_SECRET` invalidates them (the person regenerates them, or an admin turns two-factor off). They are returned once, compared in constant time, and removed by the statement that spends them;
+- the last accepted time step, so that a code is accepted once;
+- pending tokens (256 random bits) as SHA-256 digests, like session tokens, with the account, how the first step was passed and a failure count; a row lives 5 minutes.
+
+Secrets, codes, recovery codes and pending tokens are never logged and never appear in an error message. A pending token leaves Pilo once, in the `details` of the `TWO_FACTOR_REQUIRED` answer.
+
+**Limits on every code check.** The second step, `enable` and `disable` share one count per account: 5 wrong codes or recovery codes lock it for 15 minutes. A pending token takes 5 wrong codes and is spent by the fifth, by the account's lock and by its use. Each route is also counted per visitor address (30 per 15 minutes). Both counts are taken **before** the code is checked, each by one statement of the database (`AttemptCounterRepository.reserve`, `TwoFactorChallengeRepository.spendTry`): requests sent together are each counted, the fifth locks, and the others are refused unchecked, so a burst buys no extra guess. Three time steps are accepted at once, so one guess is right with probability 3 × 10⁻⁶: whoever knows the password gets 5 guesses per 15 minutes, 480 a day, that is about 0.14 % a day and 41 % over a year of uninterrupted guessing, during which every sign-in of the person answers `TOO_MANY_ATTEMPTS`, which they notice, and a password reset ends it (the attacker no longer passes the first step). A recovery code guess is right with probability 10 / 2⁵⁰.
+
+**What a second step protects.** Opening a session: someone who has the password, or controls the provider account or the mailbox (password reset), does not get in without the code. Turning two-factor off needs the password and the second factor, so a stolen session cannot remove it, nor a stolen session with the password.
+
+**What it does not protect.**
+
+- A session that is already open. Two-factor is asked when a session opens, not on each sensitive change: changing the password or the email address, linking or unlinking a provider and deleting the account need the session and the current password, as before. Someone holding both keeps that session, changes the password and the address, and regenerates the recovery codes (password only), which are a second factor. Turning two-factor on ends the other sessions for that reason.
+- The application's admins: an admin with `admin.identity.write` turns a person's two-factor off (the lost-device path). It is audited and the person is emailed, and the admin still needs the person's password or provider to sign in as them.
+- The window of a code: a code given to a phishing page is used by that page first. A code is accepted once, so the same code does not also serve the person.
+- An upgrade in progress: a replica of a release older than this one knows no gate. Two-factor is fully enforced once every replica runs it.
+
 ## Multi-tenancy
 
 Tenant boundary:

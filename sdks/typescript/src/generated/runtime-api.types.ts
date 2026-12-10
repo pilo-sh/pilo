@@ -70,7 +70,7 @@ export interface paths {
         put?: never;
         /**
          * Verify the sign-up code: the email is verified and the person signed in
-         * @description `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the address for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code.
+         * @description `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the address for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code. An account that is not verified yet cannot have two-factor authentication on; were it on, the answer would be `TWO_FACTOR_REQUIRED` as for any sign-in.
          */
         post: operations["auth.verifySignUp"];
         delete?: never;
@@ -90,7 +90,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in with email and password
-         * @description `INVALID_CREDENTIALS` carries `details.remainingAttempts`; 5 wrong passwords lock the address for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `EMAIL_NOT_VERIFIED`: send a code and verify it.
+         * @description `INVALID_CREDENTIALS` carries `details.remainingAttempts`; 5 wrong passwords lock the address for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `EMAIL_NOT_VERIFIED`: send a code and verify it. `TWO_FACTOR_REQUIRED` (403): the account has two-factor authentication on. No session is opened; `details.pendingToken` (valid until `details.expiresAt`, 5 minutes) completes the sign-in with `POST /v1/auth/two-factor`.
          */
         post: operations["auth.signIn"];
         delete?: never;
@@ -167,9 +167,29 @@ export interface paths {
         put?: never;
         /**
          * Set the new password
-         * @description Revokes every session of the account (the other devices are signed out), clears the sign-in lockout, and signs this device in.
+         * @description Revokes every session of the account (the other devices are signed out), clears the sign-in lockout, and signs this device in. With two-factor authentication on, the new password is set and the link is spent as well, but no session is opened: the answer is `TWO_FACTOR_REQUIRED` (403) with `details.pendingToken` (valid until `details.expiresAt`), to complete with `POST /v1/auth/two-factor`. A reset never replaces the second step.
          */
         post: operations["auth.completePasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a sign-in with its second step: the person is signed in
+         * @description Takes the `pendingToken` of a `TWO_FACTOR_REQUIRED` answer and either `code` (the authenticator application’s) or `recoveryCode` (spent by its use; `recoveryCodesRemaining` says how many are left). A code is accepted once: the same code, or an earlier one, is refused afterwards. `INVALID_CODE` (400) carries `details.remainingAttempts`. A pending token takes 5 wrong codes: the fifth spends it. 5 wrong codes also lock the account’s second step for 15 minutes, whatever the pending token (`TOO_MANY_ATTEMPTS`, `retryAfter`), and spend the token. `TWO_FACTOR_TOKEN_INVALID` (400): the token is unknown, expired (5 minutes), already used or spent, or two-factor was turned off meanwhile: sign in again. Counted per visitor address (`429` with `retryAfter`).
+         */
+        post: operations["auth.completeTwoFactor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -224,7 +244,7 @@ export interface paths {
         put?: never;
         /**
          * Finish an OAuth sign-in with what the provider put on your callback page
-         * @description Signs the person in, creating the account the first time (verified email, instance sign-up access). `OAUTH_DENIED`: cancelled at the provider. `EMAIL_ALREADY_USED`: the address belongs to an account that signs in with its email. `OAUTH_STATE_INVALID`: unknown, used or expired attempt.
+         * @description Signs the person in, creating the account the first time (verified email, instance sign-up access). `OAUTH_DENIED`: cancelled at the provider. `EMAIL_ALREADY_USED`: the address belongs to an account that signs in with its email. `OAUTH_STATE_INVALID`: unknown, used or expired attempt. `TWO_FACTOR_REQUIRED` (403): the account has two-factor authentication on. No session is opened; `details.pendingToken` (valid until `details.expiresAt`, 5 minutes) completes the sign-in with `POST /v1/auth/two-factor`. The state is spent all the same.
          */
         post: operations["auth.completeOAuth"];
         delete?: never;
@@ -449,6 +469,86 @@ export interface paths {
          * @description The account no longer signs in with this provider (every identity of it is removed). The person’s other sessions end, the session used stays valid, and the account’s address is told by email. An account with a password gives it, as to link a provider (`CURRENT_PASSWORD_REQUIRED`, `INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS`). `SIGN_IN_METHOD_NOT_LINKED` (404): the account does not sign in with this provider. `LAST_SIGN_IN_METHOD` (409): it is the account’s only way to sign in (no password, no other provider); a password is set with a password reset. The provider need not be enabled any more. Counted per visitor address (`429` with `retryAfter`).
          */
         post: operations["account.unlinkProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/two-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start turning two-factor authentication on: a secret for an authenticator application
+         * @description Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` as for the password change). Answers the secret and its `otpauth://` URL (TOTP: SHA-1, 6 digits, 30 seconds; issuer: the application’s name, label: the account’s address) to draw as a QR code on your side. Two-factor is **not** on yet: it is once a first code is given to `POST /v1/me/two-factor/enable`. Asking again replaces the pending secret. `TWO_FACTOR_ALREADY_ENABLED` (409): turn it off first. `PASSWORD_NOT_SET` (409): the account signs in with a provider only; two-factor needs a password, which a password reset sets.
+         */
+        post: operations["account.startTwoFactorSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/two-factor/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn two-factor authentication on with a first code
+         * @description Verifies a code of the authenticator application against the pending secret. Two-factor is then on: every sign-in of the account answers `TWO_FACTOR_REQUIRED` until its second step. Answers ten recovery codes, shown now only. The person’s other sessions end, the session used stays valid, and the account’s address is told by email. `INVALID_CODE` (400) carries `details.remainingAttempts`; 5 wrong codes lock the account’s two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `TWO_FACTOR_SETUP_NOT_STARTED` (409): no setup is pending. `TWO_FACTOR_ALREADY_ENABLED` (409). Counted per visitor address (`429` with `retryAfter`).
+         */
+        post: operations["account.enableTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/two-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the recovery codes
+         * @description Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). Answers ten new recovery codes, shown now only; the previous ones stop working. `TWO_FACTOR_NOT_ENABLED` (409).
+         */
+        post: operations["account.regenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn two-factor authentication off
+         * @description Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change) **and** the second factor: either `code` (the authenticator application’s) or `recoveryCode`. The secret and the recovery codes are removed and the account signs in with its first step alone. The person’s other sessions end, the session used stays valid, and the account’s address is told by email. `INVALID_CODE` (400) carries `details.remainingAttempts`; 5 wrong codes lock the account’s two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `TWO_FACTOR_NOT_ENABLED` (409). Counted per visitor address (`429` with `retryAfter`).
+         */
+        post: operations["account.disableTwoFactor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1646,6 +1746,8 @@ export interface components {
             locale: string;
             /** @enum {string} */
             access: "GRANTED" | "WAITLIST";
+            /** @description Whether two-factor authentication is on: every sign-in of the account then needs a second step. */
+            twoFactor: boolean;
             /** Format: date-time */
             createdAt: string;
         };
@@ -2086,6 +2188,15 @@ export interface components {
             purchasedAt: string;
             refundedAt: string | null;
         };
+        RecoveryCodes: {
+            /**
+             * @description Ten codes, each used once in place of a code of the authenticator application. Shown now only: Pilo keeps their hashes.
+             * @example [
+             *       "K7M2Q-9XWPA"
+             *     ]
+             */
+            recoveryCodes: string[];
+        };
         Requester: {
             /** @example usr_01jbz3k6w0q8m2v4t6y8a0c2e4 */
             accountId: string;
@@ -2164,6 +2275,24 @@ export interface components {
             quantity: number;
             /** Format: date-time */
             effectiveAt: string;
+        };
+        TwoFactorAuthenticated: {
+            session: components["schemas"]["SessionToken"];
+            account: components["schemas"]["Account"];
+            /**
+             * @description How many recovery codes the account has left when one was just used; null when a code of the authenticator application was used.
+             * @example null
+             */
+            recoveryCodesRemaining: number | null;
+        };
+        TwoFactorSetup: {
+            /**
+             * @description The secret to type into an authenticator application when it cannot read a QR code (base32). Shown now only.
+             * @example JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+             */
+            secret: string;
+            /** @description The `otpauth://` URL an authenticator application reads: draw it as a QR code on your side. It holds the secret: never log it, never send it to a third party. */
+            otpauthUrl: string;
         };
     };
     responses: never;
@@ -2576,7 +2705,7 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"] & {
                         /** @enum {string} */
-                        code?: "ACCOUNT_SUSPENDED" | "INSUFFICIENT_SCOPE";
+                        code?: "ACCOUNT_SUSPENDED" | "INSUFFICIENT_SCOPE" | "TWO_FACTOR_REQUIRED";
                     };
                 };
             };
@@ -2675,7 +2804,7 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"] & {
                         /** @enum {string} */
-                        code?: "ACCOUNT_SUSPENDED" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_SCOPE";
+                        code?: "ACCOUNT_SUSPENDED" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_SCOPE" | "TWO_FACTOR_REQUIRED";
                     };
                 };
             };
@@ -3039,7 +3168,7 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"] & {
                         /** @enum {string} */
-                        code?: "INSUFFICIENT_SCOPE";
+                        code?: "INSUFFICIENT_SCOPE" | "TWO_FACTOR_REQUIRED";
                     };
                 };
             };
@@ -3056,6 +3185,111 @@ export interface operations {
                     "application/json": components["schemas"]["Error"] & {
                         /** @enum {string} */
                         code?: "RATE_LIMITED";
+                    };
+                };
+            };
+        };
+    };
+    "auth.completeTwoFactor": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description `details.pendingToken` of the `TWO_FACTOR_REQUIRED` answer of the sign-in. Never logged by Pilo. */
+                    pendingToken: string;
+                    /**
+                     * @description The 6-digit code the authenticator application shows now.
+                     * @example 482913
+                     */
+                    code?: string;
+                    /**
+                     * @description One of the account’s recovery codes, with or without its hyphen: spent by its use.
+                     * @example K7M2Q-9XWPA
+                     */
+                    recoveryCode?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorAuthenticated"];
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "INVALID_CODE" | "INVALID_REQUEST" | "TWO_FACTOR_TOKEN_INVALID";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "ACCOUNT_SUSPENDED" | "INSUFFICIENT_SCOPE";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED" | "TOO_MANY_ATTEMPTS";
                     };
                 };
             };
@@ -3337,7 +3571,7 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"] & {
                         /** @enum {string} */
-                        code?: "ACCOUNT_SUSPENDED" | "INSUFFICIENT_SCOPE" | "OAUTH_DENIED";
+                        code?: "ACCOUNT_SUSPENDED" | "INSUFFICIENT_SCOPE" | "OAUTH_DENIED" | "TWO_FACTOR_REQUIRED";
                     };
                 };
             };
@@ -4655,6 +4889,462 @@ export interface operations {
                     "application/json": components["schemas"]["Error"] & {
                         /** @enum {string} */
                         code?: "LAST_SIGN_IN_METHOD";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED" | "TOO_MANY_ATTEMPTS";
+                    };
+                };
+            };
+        };
+    };
+    "account.startTwoFactorSetup": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The password the person signs in with today. */
+                    currentPassword: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetup"];
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "INVALID_REQUEST";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE" | "INVALID_CURRENT_PASSWORD";
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "PASSWORD_NOT_SET" | "TWO_FACTOR_ALREADY_ENABLED";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED" | "TOO_MANY_ATTEMPTS";
+                    };
+                };
+            };
+        };
+    };
+    "account.enableTwoFactor": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The 6-digit code the authenticator application shows now.
+                     * @example 482913
+                     */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "INVALID_CODE" | "INVALID_REQUEST";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE";
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "TWO_FACTOR_ALREADY_ENABLED" | "TWO_FACTOR_SETUP_NOT_STARTED";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED" | "TOO_MANY_ATTEMPTS";
+                    };
+                };
+            };
+        };
+    };
+    "account.regenerateRecoveryCodes": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The password the person signs in with today. */
+                    currentPassword: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "INVALID_REQUEST";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE" | "INVALID_CURRENT_PASSWORD";
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "PASSWORD_NOT_SET" | "TWO_FACTOR_NOT_ENABLED";
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (`RATE_LIMITED`); see the `Retry-After` header. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait. */
+                    "Retry-After"?: number;
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "RATE_LIMITED" | "TOO_MANY_ATTEMPTS";
+                    };
+                };
+            };
+        };
+    };
+    "account.disableTwoFactor": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description IP address of the visitor the caller acts for (used for rate limiting). */
+                "x-client-ip": string;
+                /** @description A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`). */
+                "x-request-id"?: string;
+                /** @description Session token of the signed-in person the caller acts for. */
+                "x-session-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The password the person signs in with today. */
+                    currentPassword: string;
+                    /**
+                     * @description The 6-digit code the authenticator application shows now.
+                     * @example 482913
+                     */
+                    code?: string;
+                    /**
+                     * @description One of the account’s recovery codes, with or without its hyphen: spent by its use.
+                     * @example K7M2Q-9XWPA
+                     */
+                    recoveryCode?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Two-factor authentication is off. */
+            204: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "CLIENT_IP_REQUIRED" | "INVALID_CODE" | "INVALID_REQUEST";
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "SESSION_INVALID" | "SESSION_REQUIRED" | "UNAUTHENTICATED";
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.
+             */
+            403: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "INSUFFICIENT_SCOPE" | "INVALID_CURRENT_PASSWORD";
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    /** @description The id of the request: the caller's when it sent one, or the one Pilo generated. */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        /** @enum {string} */
+                        code?: "PASSWORD_NOT_SET" | "TWO_FACTOR_NOT_ENABLED";
                     };
                 };
             };

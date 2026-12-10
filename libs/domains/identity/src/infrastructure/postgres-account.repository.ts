@@ -13,7 +13,7 @@ import type {
   SignInMethod,
   SignInMethods,
 } from '../domain/identity.types.js';
-import { CREDENTIAL_PROVIDER_ID } from './identity.constants.js';
+import { ACCOUNT_TWO_FACTOR_ON, CREDENTIAL_PROVIDER_ID } from './identity.constants.js';
 import { authAccounts, authUsers } from './identity.schema.js';
 import type { AuthUserRow } from './identity.types.js';
 
@@ -21,7 +21,12 @@ function toAccess(value: string): AccessLevel {
   return (ACCESS_LEVELS as readonly string[]).includes(value) ? (value as AccessLevel) : 'WAITLIST';
 }
 
-export function toAccount(row: AuthUserRow): Account {
+// An account's row, and whether its two-factor authentication is on (#432).
+function accountColumns() {
+  return { user: authUsers, twoFactor: ACCOUNT_TWO_FACTOR_ON };
+}
+
+function toAccount({ user: row, twoFactor }: { user: AuthUserRow; twoFactor: boolean }): Account {
   return Account.restore({
     id: row.id,
     email: row.email,
@@ -34,6 +39,7 @@ export function toAccount(row: AuthUserRow): Account {
     emailVerifiedAt: row.emailVerifiedAt,
     lastSignedInAt: row.lastSignedInAt,
     suspendedAt: row.suspendedAt,
+    twoFactor,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -43,7 +49,10 @@ export class PostgresAccountRepository implements AccountRepository {
   constructor(private readonly db: Database) {}
 
   async findById(id: string): Promise<Account | null> {
-    const [row] = await this.db.select().from(authUsers).where(eq(authUsers.id, id));
+    const [row] = await this.db
+      .select(accountColumns())
+      .from(authUsers)
+      .where(eq(authUsers.id, id));
     return row ? toAccount(row) : null;
   }
 
@@ -51,12 +60,18 @@ export class PostgresAccountRepository implements AccountRepository {
     if (ids.length === 0) {
       return [];
     }
-    const rows = await this.db.select().from(authUsers).where(inArray(authUsers.id, ids));
+    const rows = await this.db
+      .select(accountColumns())
+      .from(authUsers)
+      .where(inArray(authUsers.id, ids));
     return rows.map(toAccount);
   }
 
   async findByEmail(email: string): Promise<Account | null> {
-    const [row] = await this.db.select().from(authUsers).where(eq(authUsers.email, email));
+    const [row] = await this.db
+      .select(accountColumns())
+      .from(authUsers)
+      .where(eq(authUsers.email, email));
     return row ? toAccount(row) : null;
   }
 
@@ -151,7 +166,7 @@ export class PostgresAccountRepository implements AccountRepository {
 
   async list(criteria: AccountListCriteria): Promise<Account[]> {
     const rows = await this.db
-      .select()
+      .select(accountColumns())
       .from(authUsers)
       .where(
         and(

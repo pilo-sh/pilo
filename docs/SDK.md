@@ -277,6 +277,92 @@ if errors.As(err, &apiErr) && apiErr.Code == pilo.CodeLastSignInMethod {
 - Linking never changes the account's `email` (the provider's address is only shown in `providers[].email`), never merges accounts and never opens a session.
 - An account created by a provider has no password: it sets one with the password reset (`auth.requestPasswordReset`, `auth.completePasswordReset`), and then has both.
 
+### Two-factor authentication
+
+A person adds a second step to their sign-ins: a code of an authenticator application (TOTP), or one of ten recovery codes. Turning it on takes the session and the current password, then a first code.
+
+```ts
+const as = { sessionToken: session.token, clientIp: ip };
+
+// 1. A secret for the authenticator application. Draw `otpauthUrl` as a QR code yourself (it
+//    holds the secret: never send it to a third party) and show `secret` for manual entry.
+const { secret, otpauthUrl } = await pilo.account.startTwoFactorSetup({ currentPassword }, as);
+
+// 2. A first code turns it on. Show the ten recovery codes now: they are never shown again.
+const { recoveryCodes } = await pilo.account.enableTwoFactor({ code: '123456' }, as);
+// The person's other sessions ended; account.twoFactor is now true.
+
+// New recovery codes (the previous ones stop working).
+const fresh = await pilo.account.regenerateRecoveryCodes({ currentPassword }, as);
+
+// Off: the password and the second factor, a code or a recovery code.
+await pilo.account.disableTwoFactor({ currentPassword, code: '123456' }, as);
+await pilo.account.disableTwoFactor({ currentPassword, recoveryCode: 'K7M2Q-9XWPA' }, as);
+```
+
+Signing in then takes two calls. The first one is refused with `TWO_FACTOR_REQUIRED` and opens no session; its `details` carry the pending token of the second one.
+
+```ts
+import { isPiloError } from '@pilo-sh/sdk';
+
+async function signIn(email: string, password: string) {
+  try {
+    return await pilo.auth.signIn({ email, password }, { clientIp: ip });
+  } catch (error) {
+    if (!isPiloError(error, 'TWO_FACTOR_REQUIRED')) throw error;
+    // Keep the pending token on your side (a short-lived httpOnly cookie, your server session),
+    // valid until details.expiresAt (5 minutes), and ask the person for a code.
+    const { pendingToken, expiresAt } = error.details as {
+      pendingToken: string;
+      expiresAt: string;
+    };
+    return { twoFactor: { pendingToken, expiresAt } };
+  }
+}
+
+// The second step: a code of the application, or a recovery code.
+const signedIn = await pilo.auth.completeTwoFactor({ pendingToken, code }, { clientIp: ip });
+signedIn.session.token; // as after any sign-in
+signedIn.recoveryCodesRemaining; // null with a code; how many are left after a recovery code
+```
+
+```go
+as := []pilo.RequestOption{pilo.WithSessionToken(token), pilo.WithClientIP(ip)}
+
+setup, err := client.Account.StartTwoFactorSetup(ctx,
+	pilo.AccountStartTwoFactorSetupParams{CurrentPassword: current}, as...)
+// Draw setup.OtpauthURL as a QR code yourself; show setup.Secret for manual entry.
+
+codes, err := client.Account.EnableTwoFactor(ctx,
+	pilo.AccountEnableTwoFactorParams{Code: "123456"}, as...)
+// codes.RecoveryCodes: ten codes, shown now only.
+
+fresh, err := client.Account.RegenerateRecoveryCodes(ctx,
+	pilo.AccountRegenerateRecoveryCodesParams{CurrentPassword: current}, as...)
+
+err = client.Account.DisableTwoFactor(ctx,
+	pilo.AccountDisableTwoFactorParams{CurrentPassword: current, Code: pilo.Ptr("123456")}, as...)
+
+// Signing in: the first step is refused and carries the pending token of the second one.
+signedIn, err := client.Auth.SignIn(ctx,
+	pilo.AuthSignInParams{Email: email, Password: password}, pilo.WithClientIP(ip))
+var apiErr *pilo.Error
+if errors.As(err, &apiErr) && apiErr.Code == pilo.CodeTwoFactorRequired {
+	pendingToken, _ := apiErr.Details["pendingToken"].(string)
+	// Keep it on your side until apiErr.Details["expiresAt"], ask for a code, then:
+	completed, err := client.Auth.CompleteTwoFactor(ctx,
+		pilo.AuthCompleteTwoFactorParams{PendingToken: pendingToken, Code: pilo.Ptr(code)},
+		pilo.WithClientIP(ip))
+	// completed.Session.Token; completed.RecoveryCodesRemaining (*int64, nil with a code)
+}
+```
+
+- The same refusal comes from `auth.completeOAuth` (a provider's return) and from `auth.completePasswordReset`: there, the new password **is** set and the link spent, and the sign-in still needs its second step. Handle `TWO_FACTOR_REQUIRED` wherever you handle a sign-in.
+- The pending token opens nothing by itself, is valid 5 minutes and takes 5 wrong codes; after that, or after `TWO_FACTOR_TOKEN_INVALID`, the person signs in again. Do not log it, nor the error's `details`.
+- A code is accepted once: `INVALID_CODE` (with `details.remainingAttempts`) also answers a code that was already used. 5 wrong codes lock the account's two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`).
+- An account that signs in with a provider only has no password (`PASSWORD_NOT_SET`): it sets one with the password reset before turning two-factor on.
+- A person who lost their device uses a recovery code. Without one, an admin of the application turns their two-factor off in the console; the SDKs do not cover the admin API.
+
 ### OAuth (GitHub, Google…)
 
 The providers are instance data, configured in the console. Your backend starts the sign-in, redirects the browser, and finishes it on your callback page.
@@ -602,12 +688,18 @@ Both SDKs are tested against the same vectors (`sdks/*/testdata/webhook-vectors.
 
 ## Changes in 0.5
 
-Additions only: nothing changes for a caller of 0.4.
+Additions for a caller of 0.4, and one behaviour of the API that every caller meets once a person turns two-factor authentication on (below).
 
 - **The person's sign-in methods** (see [Account: sign-in methods](#account-sign-in-methods)): `account.listSignInMethods`, `account.startProviderLink`, `account.completeProviderLink`, `account.unlinkProvider` (Go: `client.Account.ListSignInMethods`, `StartProviderLink`, `CompleteProviderLink`, `UnlinkProvider`).
 - New models: `SignInMethods`, `LinkedProvider`, `AccountStartProviderLinkParams`, `AccountStartProviderLinkResponse`, `AccountCompleteProviderLinkParams`, `AccountUnlinkProviderParams`.
 - New error codes: `CURRENT_PASSWORD_REQUIRED`, `SIGN_IN_METHOD_ALREADY_LINKED`, `SIGN_IN_METHOD_NOT_LINKED`, `PROVIDER_IDENTITY_IN_USE`, `LAST_SIGN_IN_METHOD` (Go: `pilo.CodeCurrentPasswordRequired`…).
-- **Behaviour of the API (whatever the SDK version)**: `auth.completeOAuth` answers `OAUTH_STATE_INVALID` for a state started to link a provider, as for any state that is not a sign-in's. An instance sends one more email, `sign_in_method_unlinked`, and `sign_in_method_linked` also when a person links a provider themselves.
+- **Two-factor authentication** (see [Two-factor authentication](#two-factor-authentication)): `account.startTwoFactorSetup`, `account.enableTwoFactor`, `account.regenerateRecoveryCodes`, `account.disableTwoFactor`, `auth.completeTwoFactor` (Go: `client.Account.StartTwoFactorSetup`, `EnableTwoFactor`, `RegenerateRecoveryCodes`, `DisableTwoFactor`, `client.Auth.CompleteTwoFactor`).
+- New models: `TwoFactorSetup`, `RecoveryCodes`, `TwoFactorAuthenticated`, `AccountStartTwoFactorSetupParams`, `AccountEnableTwoFactorParams`, `AccountRegenerateRecoveryCodesParams`, `AccountDisableTwoFactorParams`, `AuthCompleteTwoFactorParams`. `Account` gains `twoFactor` (boolean), wherever an account is returned.
+- New error codes: `TWO_FACTOR_REQUIRED`, `TWO_FACTOR_TOKEN_INVALID`, `TWO_FACTOR_ALREADY_ENABLED`, `TWO_FACTOR_NOT_ENABLED`, `TWO_FACTOR_SETUP_NOT_STARTED` (Go: `pilo.CodeTwoFactorRequired`…).
+- **Behaviour of the API (whatever the SDK version): sign-ins of an account with two-factor on.** `auth.signIn`, `auth.completeOAuth` and `auth.completePasswordReset` no longer open a session for such an account: they answer `403 TWO_FACTOR_REQUIRED` with `details.pendingToken` and `details.expiresAt`, to complete with `auth.completeTwoFactor`. For `auth.completePasswordReset` the new password is set and the link spent all the same. Accounts without two-factor sign in exactly as before, and an account only has two-factor once a caller of the new routes turned it on for it: an application that never calls them never meets the refusal.
+  - **What a 0.4 caller sees**: a `PiloError` / `*pilo.Error` with status 403 and the code `TWO_FACTOR_REQUIRED` (a plain string for 0.4, which has no constant for it), as for any refused sign-in: the person is told the sign-in failed and is **not** signed in. A successful answer of another shape was set aside for that reason: a 0.4 caller would have read a session out of it, an error in TypeScript, an empty token without any error in Go.
+  - To let these people in, handle the code and call `auth.completeTwoFactor` (0.5), or `POST /v1/auth/two-factor` directly.
+- **Behaviour of the API (whatever the SDK version)**: `auth.completeOAuth` answers `OAUTH_STATE_INVALID` for a state started to link a provider, as for any state that is not a sign-in's. An instance sends one more email, `sign_in_method_unlinked`, and `sign_in_method_linked` also when a person links a provider themselves. It also sends `two_factor_enabled` and `two_factor_disabled`.
 
 ## Changes in 0.4
 

@@ -1,5 +1,5 @@
-import { asc } from 'drizzle-orm';
-import { runInApplication } from './application-scope.js';
+import { asc, eq } from 'drizzle-orm';
+import { runInApplication, scopedApplicationId } from './application-scope.js';
 import { applications } from './applications.schema.js';
 import type { ApplicationFailure, Database } from './database.types.js';
 
@@ -10,6 +10,19 @@ export function withoutApplication<Row extends { applicationId: string }>({
   ...rest
 }: Row): Omit<Row, 'applicationId'> {
   return rest;
+}
+
+// The name of the application the current request or job acts for; null outside any.
+export async function scopedApplicationName(db: Database): Promise<string | null> {
+  const applicationId = scopedApplicationId();
+  if (applicationId === undefined) {
+    return null;
+  }
+  const [row] = await db
+    .select({ name: applications.name })
+    .from(applications)
+    .where(eq(applications.id, applicationId));
+  return row?.name ?? null;
 }
 
 // Runs instance-wide work (a worker's periodic sweep) once for each application, in its scope,

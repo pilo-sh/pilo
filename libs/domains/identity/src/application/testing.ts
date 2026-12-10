@@ -7,17 +7,30 @@ import { IdentitySettings } from '../domain/identity-settings.js';
 import { OAuthProviderSettings } from '../domain/oauth-provider-settings.js';
 import type {
   AccessLevel,
+  AttemptPolicy,
+  AttemptReservation,
   OAuthProviderId,
   ProviderIdentity,
   SignInMethod,
   SignInMethods,
+  TwoFactorChallenge,
+  TwoFactorEnrolment,
 } from '../domain/identity.types.js';
+import type { SecretCipher } from '@pilo/encryption';
+import { SecondStep } from './second-step.js';
 import type {
   AccountReferences,
   AccountRepository,
+  ApplicationNaming,
   AttemptCounterRepository,
   Authenticator,
+  Clock,
   CodeVerificationResult,
+  SecondFactorRequired,
+  TwoFactorChallengeRepository,
+  TwoFactorChangedNotice,
+  TwoFactorCodes,
+  TwoFactorRepository,
   EmailChangeCode,
   EmailChangedNotice,
   EmailChangeResult,
@@ -53,7 +66,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   readonly resets = new Map<string, { accountId: string; expiresAt: Date }>();
   readonly sentResetTokens: string[] = [];
   // Result the fake provider callback gives (signed-in creates or reuses an OAuth account).
-  oauthOutcome: OAuthResult['status'] = 'signed-in';
+  oauthOutcome: Exclude<OAuthResult['status'], 'second-factor-required'> = 'signed-in';
   readonly oauthStarts: { provider: OAuthProviderId; locale: string }[] = [];
   expiredCodes = new Set<string>();
   // The valid code of each pending email change (`<email>:<new email>`), and every code sent.
@@ -69,6 +82,9 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   // What the provider answers when a link is completed: its outcome, and the identity it proves.
   linkOutcome: Exclude<ProviderLinkResult['status'], 'state-invalid'> = 'linked';
   linkedEmail = 'ada@provider.example.com';
+  // The accounts with two-factor authentication on (#432), kept by InMemoryTwoFactors: they get
+  // a session from `openSession` only, as the session gate of the real authenticator has it.
+  readonly twoFactor = new Set<string>();
   private sequence = 0;
 
   constructor(private readonly now: () => Date) {}
@@ -96,6 +112,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       emailVerifiedAt: null,
       lastSignedInAt: null,
       suspendedAt: null,
+      twoFactor: false,
       createdAt: this.now(),
       updatedAt: this.now(),
     });
@@ -123,7 +140,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       emailVerified: true,
       emailVerifiedAt: account.emailVerifiedAt ?? this.now(),
     });
-    return { status: 'verified', session: this.issue(account.id) };
+    return this.gated(account.id) ?? { status: 'verified', session: this.issue(account.id) };
   }
 
   async signInWithPassword(email: string, password: string): Promise<PasswordSignInResult> {
@@ -134,7 +151,11 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     if (!account.emailVerified) {
       return { status: 'unverified' };
     }
-    return { status: 'signed-in', session: this.issue(account.id) };
+    return this.gated(account.id) ?? { status: 'signed-in', session: this.issue(account.id) };
+  }
+
+  async openSession(accountId: string) {
+    return this.issue(accountId);
   }
 
   async signOut(token: string) {
@@ -285,6 +306,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
         emailVerifiedAt: this.now(),
         lastSignedInAt: null,
         suspendedAt: null,
+        twoFactor: false,
         createdAt: this.now(),
         updatedAt: this.now(),
       };
@@ -294,7 +316,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     if (!this.passwords.has(account.id) && !linked.some((one) => one.provider === provider)) {
       this.identities.set(account.id, [...linked, { provider, email, linkedAt: this.now() }]);
     }
-    return { status: 'signed-in', session: this.issue(account.id) };
+    return this.gated(account.id) ?? { status: 'signed-in', session: this.issue(account.id) };
   }
 
   async startProviderLink(sessionToken: string, provider: OAuthProviderId): Promise<OAuthStart> {
@@ -347,19 +369,19 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
 
   async findById(id: string) {
     const state = this.accounts.get(id);
-    return state ? Account.restore(state) : null;
+    return state ? this.restore(state) : null;
   }
 
   async findByIds(ids: string[]) {
     return ids.flatMap((id) => {
       const state = this.accounts.get(id);
-      return state ? [Account.restore(state)] : [];
+      return state ? [this.restore(state)] : [];
     });
   }
 
   async findByEmail(email: string) {
     const state = [...this.accounts.values()].find((candidate) => candidate.email === email);
-    return state ? Account.restore(state) : null;
+    return state ? this.restore(state) : null;
   }
 
   async signInMethods(accountId: string): Promise<SignInMethod[]> {
@@ -421,7 +443,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       )
       .toSorted((a, b) => b.id.localeCompare(a.id))
       .slice(0, criteria.limit)
-      .map((state) => Account.restore(state));
+      .map((state) => this.restore(state));
   }
 
   async save(account: Account) {
@@ -437,6 +459,15 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
 
   async deleteUnverified(accountId: string) {
     this.accounts.delete(accountId);
+  }
+
+  private restore(state: ReturnType<Account['toState']>): Account {
+    return Account.restore({ ...state, twoFactor: this.twoFactor.has(state.id) });
+  }
+
+  // What a sign-in answers in place of a session for an account with two-factor on.
+  private gated(accountId: string): SecondFactorRequired | null {
+    return this.twoFactor.has(accountId) ? { status: 'second-factor-required', accountId } : null;
   }
 
   private issue(accountId: string): IssuedSession {
@@ -463,6 +494,18 @@ export class InMemoryAttemptCounters implements AttemptCounterRepository {
   async save(counter: AttemptCounter) {
     const state = counter.toState();
     this.rows.set(`${state.scope}:${state.subject}`, state);
+  }
+
+  async reserve(policy: AttemptPolicy, subject: string, now: Date): Promise<AttemptReservation> {
+    const counter =
+      (await this.find(policy.scope, subject)) ?? AttemptCounter.start(policy.scope, subject);
+    const lockedFor = counter.lockedFor(now);
+    if (lockedFor !== null) {
+      return { allowed: false, retryAfterSeconds: lockedFor };
+    }
+    counter.recordFailure(policy, now);
+    await this.save(counter);
+    return { allowed: true, failures: counter.toState().failures };
   }
 }
 
@@ -572,6 +615,14 @@ export class InMemoryIdentityNotifier implements IdentityEmailNotifier {
   async sendEmailChanged(notice: EmailChangedNotice) {
     this.sent.push({ type: 'email-changed', ...notice });
   }
+
+  async sendTwoFactorEnabled(notice: TwoFactorChangedNotice) {
+    this.sent.push({ type: 'two-factor-enabled', ...notice });
+  }
+
+  async sendTwoFactorDisabled(notice: TwoFactorChangedNotice) {
+    this.sent.push({ type: 'two-factor-disabled', ...notice });
+  }
 }
 
 export class InMemorySignUpInvitations implements SignUpInvitations {
@@ -580,4 +631,200 @@ export class InMemorySignUpInvitations implements SignUpInvitations {
   async isInvited(email: string) {
     return this.emails.has(email);
   }
+}
+
+// Two-factor authentication (#432).
+
+export class InMemoryTwoFactors implements TwoFactorRepository {
+  readonly rows = new Map<string, TwoFactorEnrolment>();
+
+  // Keeps the identity's view of who has two-factor on (its sign-ins and its accounts).
+  constructor(private readonly identity: InMemoryIdentity) {}
+
+  async find(accountId: string) {
+    const row = this.rows.get(accountId);
+    return row ? { ...row, recoveryCodeHashes: [...row.recoveryCodeHashes] } : null;
+  }
+
+  async savePending(accountId: string, encryptedSecret: string) {
+    if (this.rows.get(accountId)?.enabledAt) {
+      return false;
+    }
+    this.rows.set(accountId, {
+      accountId,
+      encryptedSecret,
+      enabledAt: null,
+      lastUsedStep: null,
+      recoveryCodeHashes: [],
+    });
+    return true;
+  }
+
+  async enable(accountId: string, usedStep: number, recoveryCodeHashes: string[], now: Date) {
+    const row = this.rows.get(accountId);
+    if (!row || row.enabledAt !== null) {
+      return false;
+    }
+    this.rows.set(accountId, {
+      ...row,
+      enabledAt: now,
+      lastUsedStep: usedStep,
+      recoveryCodeHashes: [...recoveryCodeHashes],
+    });
+    this.identity.twoFactor.add(accountId);
+    return true;
+  }
+
+  async acceptStep(accountId: string, step: number) {
+    const row = this.rows.get(accountId);
+    if (!row || row.enabledAt === null || (row.lastUsedStep !== null && row.lastUsedStep >= step)) {
+      return false;
+    }
+    this.rows.set(accountId, { ...row, lastUsedStep: step });
+    return true;
+  }
+
+  async spendRecoveryCode(accountId: string, hash: string) {
+    const row = this.rows.get(accountId);
+    if (!row || row.enabledAt === null || !row.recoveryCodeHashes.includes(hash)) {
+      return null;
+    }
+    const left = row.recoveryCodeHashes.filter((stored) => stored !== hash);
+    this.rows.set(accountId, { ...row, recoveryCodeHashes: left });
+    return left.length;
+  }
+
+  async replaceRecoveryCodes(accountId: string, hashes: string[]) {
+    const row = this.rows.get(accountId);
+    if (!row || row.enabledAt === null) {
+      return false;
+    }
+    this.rows.set(accountId, { ...row, recoveryCodeHashes: [...hashes] });
+    return true;
+  }
+
+  async delete(accountId: string) {
+    const row = this.rows.get(accountId) ?? null;
+    this.rows.delete(accountId);
+    this.identity.twoFactor.delete(accountId);
+    return row;
+  }
+}
+
+export class InMemoryTwoFactorChallenges implements TwoFactorChallengeRepository {
+  readonly rows = new Map<string, TwoFactorChallenge>();
+
+  async create(challenge: TwoFactorChallenge, now: Date) {
+    for (const [hash, row] of this.rows) {
+      if (row.accountId === challenge.accountId && row.expiresAt <= now) {
+        this.rows.delete(hash);
+      }
+    }
+    this.rows.set(challenge.tokenHash, { ...challenge });
+  }
+
+  async find(tokenHash: string) {
+    const row = this.rows.get(tokenHash);
+    return row ? { ...row } : null;
+  }
+
+  async spendTry(tokenHash: string, maxTries: number) {
+    const row = this.rows.get(tokenHash);
+    if (!row || row.failures >= maxTries) {
+      return null;
+    }
+    row.failures += 1;
+    return row.failures;
+  }
+
+  async consume(tokenHash: string) {
+    return this.rows.delete(tokenHash);
+  }
+
+  async deleteOf(accountId: string) {
+    for (const [hash, row] of this.rows) {
+      if (row.accountId === accountId) {
+        this.rows.delete(hash);
+      }
+    }
+  }
+}
+
+// Readable stand-ins for the cryptography: a secret's code at a time step is `codeAt`, a hash
+// names what it hashes. The real ones are tested with the infrastructure (totp.spec.ts).
+export class FakeTwoFactorCodes implements TwoFactorCodes {
+  private sequence = 0;
+
+  // The code an authenticator application holding this secret shows at this instant.
+  static codeAt(secret: string, now: Date, drift = 0): string {
+    const step = Math.floor(now.getTime() / 30_000) + drift;
+    const seed = [...secret].reduce((sum, character) => sum + character.charCodeAt(0), 0);
+    return String((step * 7919 + seed * 104_729) % 1_000_000).padStart(6, '0');
+  }
+
+  newSecret() {
+    this.sequence += 1;
+    return `SECRET${this.sequence}`;
+  }
+
+  otpauthUrl(input: { secret: string; issuer: string; account: string }) {
+    return `otpauth://totp/${input.issuer}:${input.account}?secret=${input.secret}`;
+  }
+
+  stepOf(secret: string, code: string, now: Date) {
+    const current = Math.floor(now.getTime() / 30_000);
+    const drift = [-1, 0, 1].find((one) => FakeTwoFactorCodes.codeAt(secret, now, one) === code);
+    return drift === undefined ? null : current + drift;
+  }
+
+  newRecoveryCodes() {
+    this.sequence += 1;
+    return Array.from({ length: 10 }, (_, index) => `RCV${this.sequence}-CODE${index}`);
+  }
+
+  recoveryCodeHash(accountId: string, recoveryCode: string) {
+    return `hash(${accountId}:${recoveryCode.replaceAll('-', '').toUpperCase()})`;
+  }
+
+  holds(hashes: readonly string[], hash: string) {
+    return hashes.includes(hash);
+  }
+
+  newPendingToken() {
+    this.sequence += 1;
+    const token = `pending_token_${this.sequence}`;
+    return { token, hash: this.pendingTokenHash(token) };
+  }
+
+  pendingTokenHash(token: string) {
+    return `digest(${token})`;
+  }
+}
+
+export class FakeSecretCipher implements SecretCipher {
+  encrypt(plaintext: string) {
+    return `enc(${plaintext})`;
+  }
+
+  decrypt(ciphertext: string) {
+    return ciphertext.slice(4, -1);
+  }
+}
+
+export class InMemoryApplicationNaming implements ApplicationNaming {
+  name = 'Acme';
+
+  async displayName() {
+    return this.name;
+  }
+}
+
+// The second step of sign-ins in a test that has no account with two-factor on.
+export function secondStepOf(identity: InMemoryIdentity, clock: Clock): SecondStep {
+  return new SecondStep(
+    identity,
+    new InMemoryTwoFactorChallenges(),
+    new FakeTwoFactorCodes(),
+    clock,
+  );
 }

@@ -61,6 +61,8 @@ export const EMAIL_TEMPLATE_GROUPS: readonly EmailTemplateGroup[] = [
       'sign_in_method_unlinked',
       'email_change_code',
       'email_changed',
+      'two_factor_enabled',
+      'two_factor_disabled',
     ],
   },
   {

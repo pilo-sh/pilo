@@ -31,6 +31,7 @@ import {
   InMemoryIdentityNotifier,
   InMemoryIdentitySettings,
   InMemorySignUpInvitations,
+  secondStepOf,
 } from './testing.js';
 import { VerifySignUpCode } from './verify-sign-up-code.js';
 
@@ -51,8 +52,22 @@ function setup() {
     new ResolveSignUpAccess(new InMemoryIdentitySettings(), new InMemorySignUpInvitations()),
     rateLimiter,
   );
-  const verify = new VerifySignUpCode(identity, identity, counters, rateLimiter, clock);
-  const signIn = new SignIn(identity, identity, counters, rateLimiter, clock);
+  const verify = new VerifySignUpCode(
+    identity,
+    identity,
+    counters,
+    rateLimiter,
+    secondStepOf(identity, clock),
+    clock,
+  );
+  const signIn = new SignIn(
+    identity,
+    identity,
+    counters,
+    rateLimiter,
+    secondStepOf(identity, clock),
+    clock,
+  );
   return {
     identity,
     counters,

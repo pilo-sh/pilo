@@ -200,6 +200,10 @@ describe('ListEmailTemplates', () => {
         ['sign_in_method_linked', 'fr', false],
         ['sign_in_method_unlinked', 'en', false],
         ['sign_in_method_unlinked', 'fr', false],
+        ['two_factor_disabled', 'en', false],
+        ['two_factor_disabled', 'fr', false],
+        ['two_factor_enabled', 'en', false],
+        ['two_factor_enabled', 'fr', false],
       ],
     );
   });

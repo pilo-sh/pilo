@@ -8,6 +8,7 @@ import {
   OAuthProviderNotConfiguredError,
   OAuthStateInvalidError,
 } from '../domain/errors.js';
+import { TWO_FACTOR_FIRST_STEPS } from '../domain/identity.constants.js';
 import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import type {
   AccountRepository,
@@ -16,16 +17,20 @@ import type {
   OAuthProviderRepository,
   SignedIn,
 } from './identity.types.js';
+import type { SecondStep } from './second-step.js';
 import { refuseSuspended } from './suspension.js';
 
 // Second step: exchanges the provider's code (received by the caller on its callback page),
-// then signs the person in, creating the account the first time.
+// then signs the person in, creating the account the first time. The provider is a first step
+// like a password: an account with two-factor authentication on gets no session from it (#432),
+// and the answer is that a second step is required.
 export class CompleteOAuth {
   constructor(
     private readonly authenticator: Authenticator,
     private readonly accounts: AccountRepository,
     private readonly providers: OAuthProviderRepository,
     private readonly rateLimiter: RateLimiter,
+    private readonly secondStep: SecondStep,
   ) {}
 
   async execute(input: CompleteOAuthInput): Promise<SignedIn> {
@@ -50,6 +55,11 @@ export class CompleteOAuth {
         throw new OAuthEmailMissingError();
       case 'failed':
         throw new OAuthFailedError(result.reason);
+      case 'second-factor-required':
+        return this.secondStep.require(
+          result.accountId,
+          `${TWO_FACTOR_FIRST_STEPS.oauthPrefix}${input.provider}`,
+        );
       case 'signed-in': {
         const account = await this.accounts.findById(result.session.accountId);
         if (!account) {

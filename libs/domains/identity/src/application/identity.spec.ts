@@ -29,6 +29,7 @@ import {
   InMemoryAttemptCounters,
   InMemoryIdentity,
   InMemoryIdentitySettings,
+  secondStepOf,
 } from './testing.js';
 import { UpdateMyProfile } from './update-my-profile.js';
 import { VerifySignUpCode } from './verify-sign-up-code.js';
@@ -69,8 +70,22 @@ function setup() {
       rateLimiter,
     ),
     resend: new ResendVerificationCode(identity, identity, rateLimiter),
-    verify: new VerifySignUpCode(identity, identity, counters, rateLimiter, clock),
-    signIn: new SignIn(identity, identity, counters, rateLimiter, clock),
+    verify: new VerifySignUpCode(
+      identity,
+      identity,
+      counters,
+      rateLimiter,
+      secondStepOf(identity, clock),
+      clock,
+    ),
+    signIn: new SignIn(
+      identity,
+      identity,
+      counters,
+      rateLimiter,
+      secondStepOf(identity, clock),
+      clock,
+    ),
     signOut: new SignOut(identity),
     session: new GetCurrentSession(identity, identity),
     checkEmail: new CheckEmail(identity, rateLimiter),
