@@ -157,6 +157,50 @@ export class AttemptsLockedError extends Error {
   }
 }
 
+// The first step of a sign-in was passed and the account has two-factor authentication on (#432):
+// no session is opened. The pending token is given to the caller once and never written anywhere:
+// not in this error's message, not in a log.
+export class TwoFactorRequiredError extends Error {
+  constructor(
+    readonly pendingToken: string,
+    readonly expiresAt: Date,
+  ) {
+    super('Two-factor authentication is required: complete the sign-in with a code');
+    this.name = 'TwoFactorRequiredError';
+  }
+}
+
+// The pending token of a second step is unknown, expired, already used, or spent by too many
+// wrong codes (#432). Says nothing more.
+export class TwoFactorTokenInvalidError extends Error {
+  constructor() {
+    super('This sign-in attempt is unknown, expired or already used: sign in again');
+    this.name = 'TwoFactorTokenInvalidError';
+  }
+}
+
+export class TwoFactorAlreadyEnabledError extends Error {
+  constructor() {
+    super('Two-factor authentication is already on for this account');
+    this.name = 'TwoFactorAlreadyEnabledError';
+  }
+}
+
+export class TwoFactorNotEnabledError extends Error {
+  constructor() {
+    super('Two-factor authentication is not on for this account');
+    this.name = 'TwoFactorNotEnabledError';
+  }
+}
+
+// Turning two-factor on needs a setup started before (#432).
+export class TwoFactorSetupNotStartedError extends Error {
+  constructor() {
+    super('No two-factor setup is pending for this account: start one first');
+    this.name = 'TwoFactorSetupNotStartedError';
+  }
+}
+
 export class PasswordResetNotConfiguredError extends Error {
   constructor() {
     super('Password reset is not configured for this instance');

@@ -16,7 +16,7 @@ import { CompleteOAuth } from '../../application/complete-oauth.js';
 import { ListSignInProviders } from '../../application/list-sign-in-providers.js';
 import { StartOAuth } from '../../application/start-oauth.js';
 import { toIdentityHttpError, toSignedInResponse } from './identity.mapper.js';
-import { IDENTITY_ERROR_CODES } from './identity.constants.js';
+import { IDENTITY_ERROR_CODES, TWO_FACTOR_REQUIRED_DESCRIPTION } from './identity.constants.js';
 import {
   COMPLETE_OAUTH_OPENAPI,
   completeOAuthSchema,
@@ -103,8 +103,7 @@ export class OAuthController {
   @ApiOperation({
     operationId: 'auth.completeOAuth',
     summary: 'Finish an OAuth sign-in with what the provider put on your callback page',
-    description:
-      'Signs the person in, creating the account the first time (verified email, instance sign-up access). `OAUTH_DENIED`: cancelled at the provider. `EMAIL_ALREADY_USED`: the address belongs to an account that signs in with its email. `OAUTH_STATE_INVALID`: unknown, used or expired attempt.',
+    description: `Signs the person in, creating the account the first time (verified email, instance sign-up access). \`OAUTH_DENIED\`: cancelled at the provider. \`EMAIL_ALREADY_USED\`: the address belongs to an account that signs in with its email. \`OAUTH_STATE_INVALID\`: unknown, used or expired attempt. ${TWO_FACTOR_REQUIRED_DESCRIPTION} The state is spent all the same.`,
   })
   @ApiParam({ name: 'provider', type: String, example: 'github' })
   @ApiClientIpHeader()
@@ -113,7 +112,11 @@ export class OAuthController {
   @ApiErrorCodes({
     400: [IDENTITY_ERROR_CODES.oauthStateInvalid],
     401: [],
-    403: [IDENTITY_ERROR_CODES.accountSuspended, IDENTITY_ERROR_CODES.oauthDenied],
+    403: [
+      IDENTITY_ERROR_CODES.accountSuspended,
+      IDENTITY_ERROR_CODES.oauthDenied,
+      IDENTITY_ERROR_CODES.twoFactorRequired,
+    ],
     409: [IDENTITY_ERROR_CODES.emailAlreadyUsed],
     422: [IDENTITY_ERROR_CODES.oauthEmailRequired, IDENTITY_ERROR_CODES.oauthProviderNotConfigured],
     429: [],

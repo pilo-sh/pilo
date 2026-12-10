@@ -10,10 +10,13 @@ import type {
   completeOAuthSchema,
   configureOAuthProviderSchema,
   completePasswordResetSchema,
+  completeTwoFactorSchema,
   currentSessionResponseSchema,
   deleteMyAccountSchema,
+  disableTwoFactorSchema,
   emailCheckResponseSchema,
   emailCheckSchema,
+  enableTwoFactorSchema,
   identitySettingsResponseSchema,
   identitySettingsSchema,
   inspectPasswordResetSchema,
@@ -22,8 +25,11 @@ import type {
   oauthProviderResponseSchema,
   oauthStartResponseSchema,
   passwordResetInspectionResponseSchema,
+  recoveryCodesResponseSchema,
+  regenerateRecoveryCodesSchema,
   requestPasswordResetSchema,
   resendCodeSchema,
+  secondStepSignedInResponseSchema,
   signedInResponseSchema,
   signInMethodsResponseSchema,
   signInSchema,
@@ -32,6 +38,8 @@ import type {
   startEmailChangeSchema,
   startOAuthSchema,
   startProviderLinkSchema,
+  startTwoFactorSetupSchema,
+  twoFactorSetupResponseSchema,
   unlinkProviderSchema,
   updateProfileSchema,
   verifyCodeSchema,
@@ -50,6 +58,14 @@ export type StartEmailChangeBody = z.output<typeof startEmailChangeSchema>;
 export type VerifyEmailChangeBody = z.output<typeof verifyEmailChangeSchema>;
 export type StartProviderLinkBody = z.output<typeof startProviderLinkSchema>;
 export type UnlinkProviderBody = z.output<typeof unlinkProviderSchema>;
+export type StartTwoFactorSetupBody = z.output<typeof startTwoFactorSetupSchema>;
+export type EnableTwoFactorBody = z.output<typeof enableTwoFactorSchema>;
+export type RegenerateRecoveryCodesBody = z.output<typeof regenerateRecoveryCodesSchema>;
+export type DisableTwoFactorBody = z.output<typeof disableTwoFactorSchema>;
+export type CompleteTwoFactorBody = z.output<typeof completeTwoFactorSchema>;
+export type TwoFactorSetupResponse = z.infer<typeof twoFactorSetupResponseSchema>;
+export type RecoveryCodesResponse = z.infer<typeof recoveryCodesResponseSchema>;
+export type SecondStepSignedInResponse = z.infer<typeof secondStepSignedInResponseSchema>;
 export type SignInMethodsResponse = z.infer<typeof signInMethodsResponseSchema>;
 export type AccountResponse = z.infer<typeof accountResponseSchema>;
 export type SignedInResponse = z.infer<typeof signedInResponseSchema>;

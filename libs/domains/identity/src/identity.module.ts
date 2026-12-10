@@ -11,6 +11,14 @@ import { CheckEmail } from './application/check-email.js';
 import { CompleteOAuth } from './application/complete-oauth.js';
 import { CompleteProviderLink } from './application/complete-provider-link.js';
 import { CompletePasswordReset } from './application/complete-password-reset.js';
+import { CompleteTwoFactor } from './application/complete-two-factor.js';
+import { DisableTwoFactor } from './application/disable-two-factor.js';
+import { EnableTwoFactor } from './application/enable-two-factor.js';
+import { RegenerateRecoveryCodes } from './application/regenerate-recovery-codes.js';
+import { SecondFactor } from './application/second-factor.js';
+import { SecondStep } from './application/second-step.js';
+import { StartTwoFactorSetup } from './application/start-two-factor-setup.js';
+import { TurnOffAccountTwoFactor } from './application/turn-off-account-two-factor.js';
 import { ConfigureOAuthProvider } from './application/configure-oauth-provider.js';
 import { FindAccount } from './application/find-account.js';
 import { ListAccounts } from './application/list-accounts.js';
@@ -29,6 +37,7 @@ import {
   ACCOUNT_REPOSITORY,
   ATTEMPT_COUNTER_REPOSITORY,
   ACCOUNT_REFERENCES,
+  APPLICATION_NAMING,
   AUTHENTICATOR,
   BETTER_AUTH,
   IDENTITY_EMAIL_NOTIFIER,
@@ -37,10 +46,14 @@ import {
   IDENTITY_SETTINGS_REPOSITORY,
   OAUTH_PROVIDER_REPOSITORY,
   OAUTH_DESTINATIONS,
+  TWO_FACTOR_CHALLENGE_REPOSITORY,
+  TWO_FACTOR_CODES,
+  TWO_FACTOR_REPOSITORY,
 } from './application/identity.constants.js';
 import type {
   AccountReferences,
   AccountRepository,
+  ApplicationNaming,
   AttemptCounterRepository,
   Authenticator,
   IdentityEmailNotifier,
@@ -48,6 +61,9 @@ import type {
   OAuthDestinations,
   OAuthProviderRepository,
   SignUpInvitations,
+  TwoFactorChallengeRepository,
+  TwoFactorCodes,
+  TwoFactorRepository,
 } from './application/identity.types.js';
 import { RequestPasswordReset } from './application/request-password-reset.js';
 import { ResendEmailChangeCode } from './application/resend-email-change-code.js';
@@ -72,6 +88,9 @@ import {
 import type { IdentityModuleOptions } from './domain/identity.types.js';
 import { BetterAuthAuthenticator } from './infrastructure/better-auth-authenticator.js';
 import { GatedOAuthDestinations } from './infrastructure/gated-oauth-destinations.js';
+import { NodeTwoFactorCodes } from './infrastructure/node-two-factor-codes.js';
+import { PostgresTwoFactorChallengeRepository } from './infrastructure/postgres-two-factor-challenge.repository.js';
+import { PostgresTwoFactorRepository } from './infrastructure/postgres-two-factor.repository.js';
 import { BetterAuthRegistry } from './infrastructure/better-auth-registry.js';
 import { PostgresAccountRepository } from './infrastructure/postgres-account.repository.js';
 import { PostgresAttemptCounterRepository } from './infrastructure/postgres-attempt-counter.repository.js';
@@ -82,13 +101,14 @@ import { IdentityAdminController } from './presentation/http/identity-admin.cont
 import { MeController } from './presentation/http/me.controller.js';
 import { SignInMethodsController } from './presentation/http/sign-in-methods.controller.js';
 import { OAuthController } from './presentation/http/oauth.controller.js';
+import { TwoFactorController } from './presentation/http/two-factor.controller.js';
 
 function idFor(model: string): string {
   return generateId(ID_PREFIXES[model as keyof typeof ID_PREFIXES] ?? 'id');
 }
 
 // Use cases stay framework-free: they are wired here with factories. IDENTITY_EMAIL_NOTIFIER
-// and SIGN_UP_INVITATIONS are provided globally by apps/api. Global, so that the apps/api bridges (also global) can use
+// SIGN_UP_INVITATIONS and APPLICATION_NAMING are provided globally by apps/api. Global, so that the apps/api bridges (also global) can use
 // the exported use cases without a module import cycle.
 @Module({})
 export class IdentityModule {
@@ -101,6 +121,7 @@ export class IdentityModule {
         OAuthController,
         MeController,
         SignInMethodsController,
+        TwoFactorController,
         IdentityAdminController,
       ],
       providers: [
@@ -129,6 +150,210 @@ export class IdentityModule {
           provide: OAUTH_DESTINATIONS,
           useFactory: (gate: OutboundGate) => new GatedOAuthDestinations(gate),
           inject: [OUTBOUND_GATE],
+        },
+        {
+          provide: TWO_FACTOR_REPOSITORY,
+          useFactory: (db: Database) => new PostgresTwoFactorRepository(db),
+          inject: [DATABASE],
+        },
+        {
+          provide: TWO_FACTOR_CHALLENGE_REPOSITORY,
+          useFactory: (db: Database) => new PostgresTwoFactorChallengeRepository(db),
+          inject: [DATABASE],
+        },
+        {
+          // Recovery code hashes are keyed with the instance's authentication secret.
+          provide: TWO_FACTOR_CODES,
+          useFactory: (moduleOptions: IdentityModuleOptions) =>
+            new NodeTwoFactorCodes(moduleOptions.authSecret),
+          inject: [IDENTITY_OPTIONS],
+        },
+        {
+          provide: SecondStep,
+          useFactory: (
+            accounts: AccountRepository,
+            challenges: TwoFactorChallengeRepository,
+            codes: TwoFactorCodes,
+          ) => new SecondStep(accounts, challenges, codes),
+          inject: [ACCOUNT_REPOSITORY, TWO_FACTOR_CHALLENGE_REPOSITORY, TWO_FACTOR_CODES],
+        },
+        {
+          provide: SecondFactor,
+          useFactory: (
+            twoFactors: TwoFactorRepository,
+            codes: TwoFactorCodes,
+            cipher: SecretCipher,
+            counters: AttemptCounterRepository,
+          ) => new SecondFactor(twoFactors, codes, cipher, counters),
+          inject: [
+            TWO_FACTOR_REPOSITORY,
+            TWO_FACTOR_CODES,
+            SECRET_CIPHER,
+            ATTEMPT_COUNTER_REPOSITORY,
+          ],
+        },
+        {
+          provide: StartTwoFactorSetup,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            twoFactors: TwoFactorRepository,
+            codes: TwoFactorCodes,
+            cipher: SecretCipher,
+            naming: ApplicationNaming,
+          ) =>
+            new StartTwoFactorSetup(
+              authenticator,
+              accounts,
+              counters,
+              rateLimiter,
+              twoFactors,
+              codes,
+              cipher,
+              naming,
+            ),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            TWO_FACTOR_REPOSITORY,
+            TWO_FACTOR_CODES,
+            SECRET_CIPHER,
+            APPLICATION_NAMING,
+          ],
+        },
+        {
+          provide: EnableTwoFactor,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            rateLimiter: RateLimiter,
+            twoFactors: TwoFactorRepository,
+            codes: TwoFactorCodes,
+            secondFactor: SecondFactor,
+            notifier: IdentityEmailNotifier,
+          ) =>
+            new EnableTwoFactor(
+              authenticator,
+              accounts,
+              rateLimiter,
+              twoFactors,
+              codes,
+              secondFactor,
+              notifier,
+            ),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            RATE_LIMITER,
+            TWO_FACTOR_REPOSITORY,
+            TWO_FACTOR_CODES,
+            SecondFactor,
+            IDENTITY_EMAIL_NOTIFIER,
+          ],
+        },
+        {
+          provide: RegenerateRecoveryCodes,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            twoFactors: TwoFactorRepository,
+            codes: TwoFactorCodes,
+          ) =>
+            new RegenerateRecoveryCodes(
+              authenticator,
+              accounts,
+              counters,
+              rateLimiter,
+              twoFactors,
+              codes,
+            ),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            TWO_FACTOR_REPOSITORY,
+            TWO_FACTOR_CODES,
+          ],
+        },
+        {
+          provide: DisableTwoFactor,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            counters: AttemptCounterRepository,
+            rateLimiter: RateLimiter,
+            twoFactors: TwoFactorRepository,
+            secondFactor: SecondFactor,
+            secondStep: SecondStep,
+            notifier: IdentityEmailNotifier,
+          ) =>
+            new DisableTwoFactor(
+              authenticator,
+              accounts,
+              counters,
+              rateLimiter,
+              twoFactors,
+              secondFactor,
+              secondStep,
+              notifier,
+            ),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            TWO_FACTOR_REPOSITORY,
+            SecondFactor,
+            SecondStep,
+            IDENTITY_EMAIL_NOTIFIER,
+          ],
+        },
+        {
+          provide: CompleteTwoFactor,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            rateLimiter: RateLimiter,
+            twoFactors: TwoFactorRepository,
+            challenges: TwoFactorChallengeRepository,
+            codes: TwoFactorCodes,
+            secondFactor: SecondFactor,
+          ) =>
+            new CompleteTwoFactor(
+              authenticator,
+              accounts,
+              rateLimiter,
+              twoFactors,
+              challenges,
+              codes,
+              secondFactor,
+            ),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            RATE_LIMITER,
+            TWO_FACTOR_REPOSITORY,
+            TWO_FACTOR_CHALLENGE_REPOSITORY,
+            TWO_FACTOR_CODES,
+            SecondFactor,
+          ],
+        },
+        {
+          provide: TurnOffAccountTwoFactor,
+          useFactory: (
+            accounts: AccountRepository,
+            twoFactors: TwoFactorRepository,
+            secondStep: SecondStep,
+            notifier: IdentityEmailNotifier,
+          ) => new TurnOffAccountTwoFactor(accounts, twoFactors, secondStep, notifier),
+          inject: [ACCOUNT_REPOSITORY, TWO_FACTOR_REPOSITORY, SecondStep, IDENTITY_EMAIL_NOTIFIER],
         },
         {
           provide: BETTER_AUTH,
@@ -270,8 +495,15 @@ export class IdentityModule {
             accounts: AccountRepository,
             counters: AttemptCounterRepository,
             rateLimiter: RateLimiter,
-          ) => new VerifySignUpCode(authenticator, accounts, counters, rateLimiter),
-          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, ATTEMPT_COUNTER_REPOSITORY, RATE_LIMITER],
+            secondStep: SecondStep,
+          ) => new VerifySignUpCode(authenticator, accounts, counters, rateLimiter, secondStep),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            SecondStep,
+          ],
         },
         {
           provide: SignIn,
@@ -280,8 +512,15 @@ export class IdentityModule {
             accounts: AccountRepository,
             counters: AttemptCounterRepository,
             rateLimiter: RateLimiter,
-          ) => new SignIn(authenticator, accounts, counters, rateLimiter),
-          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, ATTEMPT_COUNTER_REPOSITORY, RATE_LIMITER],
+            secondStep: SecondStep,
+          ) => new SignIn(authenticator, accounts, counters, rateLimiter, secondStep),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            SecondStep,
+          ],
         },
         {
           provide: SignOut,
@@ -390,8 +629,16 @@ export class IdentityModule {
             accounts: AccountRepository,
             counters: AttemptCounterRepository,
             rateLimiter: RateLimiter,
-          ) => new CompletePasswordReset(authenticator, accounts, counters, rateLimiter),
-          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, ATTEMPT_COUNTER_REPOSITORY, RATE_LIMITER],
+            secondStep: SecondStep,
+          ) =>
+            new CompletePasswordReset(authenticator, accounts, counters, rateLimiter, secondStep),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            ATTEMPT_COUNTER_REPOSITORY,
+            RATE_LIMITER,
+            SecondStep,
+          ],
         },
         {
           provide: StartOAuth,
@@ -409,8 +656,15 @@ export class IdentityModule {
             accounts: AccountRepository,
             providers: OAuthProviderRepository,
             rateLimiter: RateLimiter,
-          ) => new CompleteOAuth(authenticator, accounts, providers, rateLimiter),
-          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, OAUTH_PROVIDER_REPOSITORY, RATE_LIMITER],
+            secondStep: SecondStep,
+          ) => new CompleteOAuth(authenticator, accounts, providers, rateLimiter, secondStep),
+          inject: [
+            AUTHENTICATOR,
+            ACCOUNT_REPOSITORY,
+            OAUTH_PROVIDER_REPOSITORY,
+            RATE_LIMITER,
+            SecondStep,
+          ],
         },
         {
           provide: ListSignInMethods,

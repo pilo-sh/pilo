@@ -6,11 +6,16 @@ import type {
   ConfigureOAuthProviderInput,
   CurrentSession,
   PasswordResetInspection,
+  SecondStepSignedIn,
   SignedIn,
 } from '../../application/identity.types.js';
 import type { Account } from '../../domain/account.js';
 import type { IdentitySettings } from '../../domain/identity-settings.js';
-import type { OAuthProviderType, SignInMethods } from '../../domain/identity.types.js';
+import type {
+  OAuthProviderType,
+  SecondFactorProof,
+  SignInMethods,
+} from '../../domain/identity.types.js';
 import type { OAuthProviderSettings } from '../../domain/oauth-provider-settings.js';
 import {
   AccountAlreadyExistsError,
@@ -42,6 +47,11 @@ import {
   SessionInvalidError,
   SignInMethodAlreadyLinkedError,
   SignInMethodNotLinkedError,
+  TwoFactorAlreadyEnabledError,
+  TwoFactorNotEnabledError,
+  TwoFactorRequiredError,
+  TwoFactorSetupNotStartedError,
+  TwoFactorTokenInvalidError,
 } from '../../domain/errors.js';
 import { IDENTITY_ERROR_CODES } from './identity.constants.js';
 import type {
@@ -52,6 +62,7 @@ import type {
   IdentitySettingsResponse,
   OAuthProviderResponse,
   PasswordResetInspectionResponse,
+  SecondStepSignedInResponse,
   SignedInResponse,
   SignInMethodsResponse,
   AdminAccountListResponse,
@@ -99,6 +110,23 @@ export function toSignedInResponse({ session, account }: SignedIn): SignedInResp
     session: { token: session.token, expiresAt: session.expiresAt.toISOString() },
     account: toAccountResponse(account),
   };
+}
+
+export function toSecondStepSignedInResponse(
+  signedIn: SecondStepSignedIn,
+): SecondStepSignedInResponse {
+  return {
+    ...toSignedInResponse(signedIn),
+    recoveryCodesRemaining: signedIn.recoveryCodesRemaining,
+  };
+}
+
+// The second factor a body carries: the schema lets exactly one of the two through.
+export function toSecondFactorProof(body: {
+  code?: string | undefined;
+  recoveryCode?: string | undefined;
+}): SecondFactorProof {
+  return body.code === undefined ? { recoveryCode: body.recoveryCode ?? '' } : { code: body.code };
 }
 
 export function toCurrentSessionResponse({
@@ -179,6 +207,25 @@ export function toIdentityHttpError(error: unknown): unknown {
     return new HttpError(502, IDENTITY_ERROR_CODES.oauthFailed, error.message, {
       details: { reason: error.reason },
     });
+  }
+  // The pending token leaves in the answer's details and nowhere else: the error filter writes
+  // no log for a refusal, and the message never holds it.
+  if (error instanceof TwoFactorRequiredError) {
+    return new HttpError(403, IDENTITY_ERROR_CODES.twoFactorRequired, error.message, {
+      details: { pendingToken: error.pendingToken, expiresAt: error.expiresAt.toISOString() },
+    });
+  }
+  if (error instanceof TwoFactorTokenInvalidError) {
+    return new HttpError(400, IDENTITY_ERROR_CODES.twoFactorTokenInvalid, error.message);
+  }
+  if (error instanceof TwoFactorAlreadyEnabledError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.twoFactorAlreadyEnabled, error.message);
+  }
+  if (error instanceof TwoFactorNotEnabledError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.twoFactorNotEnabled, error.message);
+  }
+  if (error instanceof TwoFactorSetupNotStartedError) {
+    return new HttpError(409, IDENTITY_ERROR_CODES.twoFactorSetupNotStarted, error.message);
   }
   if (error instanceof InvalidCredentialsError) {
     return new HttpError(401, IDENTITY_ERROR_CODES.invalidCredentials, error.message, {

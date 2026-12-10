@@ -11,6 +11,7 @@ import {
   InMemoryAttemptCounters,
   InMemoryIdentity,
   InMemoryIdentitySettings,
+  secondStepOf,
 } from './testing.js';
 
 const ip = '203.0.113.7';
@@ -42,7 +43,14 @@ async function setup(template: string | null = 'https://app.example.com/reset?to
       rateLimiter,
     ),
     inspect: new InspectPasswordReset(identity, identity, rateLimiter, clock),
-    complete: new CompletePasswordReset(identity, identity, counters, rateLimiter, clock),
+    complete: new CompletePasswordReset(
+      identity,
+      identity,
+      counters,
+      rateLimiter,
+      secondStepOf(identity, clock),
+      clock,
+    ),
   };
 }
 

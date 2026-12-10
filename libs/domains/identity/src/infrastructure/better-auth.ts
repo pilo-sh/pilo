@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { betterAuth } from 'better-auth';
 import { getOAuthState } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -24,11 +24,18 @@ import {
   OAUTH_LINK_ERRORS,
   PASSWORD_RESET_IDENTIFIER_PREFIX,
   SESSION_EXPIRES_IN_SECONDS,
+  SESSION_GATE,
   SESSION_UPDATE_AGE_SECONDS,
 } from './identity.constants.js';
 import { betterAuthLogger } from './better-auth-logger.js';
 import { withHashedSessionTokens } from './hashed-session-tokens.js';
-import { authAccounts, authSessions, authUsers, authVerifications } from './identity.schema.js';
+import {
+  authAccounts,
+  authSessions,
+  authTwoFactors,
+  authUsers,
+  authVerifications,
+} from './identity.schema.js';
 import type {
   BetterAuthDependencies,
   OAuthProvidersConfiguration,
@@ -127,6 +134,30 @@ async function recordProviderEmail(db: Database, account: { id?: string }): Prom
   }
 }
 
+// Called by Better Auth before it writes any session (#432). An account with two-factor
+// authentication on gets one only where its second factor was just proven (the authenticator's
+// `openSession`): every other sign-in (password, provider, emailed code, and any Better Auth may
+// add) is refused here, whoever called it, and the account is noted for the caller to ask for the
+// second step. The rule sits where sessions are born, so no sign-in path can forget it.
+async function gateSession(db: Database, session: { userId: string }): Promise<false | undefined> {
+  const [enrolment] = await db
+    .select({ userId: authTwoFactors.userId })
+    .from(authTwoFactors)
+    .where(and(eq(authTwoFactors.userId, session.userId), isNotNull(authTwoFactors.enabledAt)))
+    .limit(1);
+  if (!enrolment) {
+    return undefined;
+  }
+  const gate = SESSION_GATE.getStore();
+  if (gate?.secondFactorProvenFor === session.userId) {
+    return undefined;
+  }
+  if (gate) {
+    gate.refusedFor = session.userId;
+  }
+  return false;
+}
+
 // The last sign-in of an account: every session is created by a sign-in (#216).
 async function recordSignIn(
   db: Database,
@@ -207,6 +238,7 @@ export function createBetterAuth(
       },
       session: {
         create: {
+          before: (session: { userId: string }) => gateSession(db, session),
           after: (session: { userId: string; createdAt: Date }) => recordSignIn(db, session),
         },
       },

@@ -6,11 +6,13 @@ export { GetAccounts } from './application/get-accounts.js';
 export { GetCurrentSession } from './application/get-current-session.js';
 export {
   ACCOUNT_REFERENCES,
+  APPLICATION_NAMING,
   IDENTITY_EMAIL_NOTIFIER,
   SIGN_UP_INVITATIONS,
 } from './application/identity.constants.js';
 export type {
   AccountReferences,
+  ApplicationNaming,
   CurrentSession,
   EmailChangeCode,
   EmailChangedNotice,
@@ -20,6 +22,7 @@ export type {
   SignInMethodLinkedNotice,
   SignInMethodUnlinkedNotice,
   SignUpInvitations,
+  TwoFactorChangedNotice,
   VerificationCode,
 } from './application/identity.types.js';
 export type { Account } from './domain/account.js';

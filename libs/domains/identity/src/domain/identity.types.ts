@@ -57,6 +57,8 @@ export interface AccountState {
   lastSignedInAt: Date | null;
   // Suspended by an admin: no sign-in, no session, until reinstated.
   suspendedAt: Date | null;
+  // Whether two-factor authentication is on (#432): every sign-in then needs a second step.
+  twoFactor: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -84,6 +86,39 @@ export interface AttemptCounterState {
 export type FailureOutcome =
   | { locked: false; remainingAttempts: number }
   | { locked: true; retryAfterSeconds: number };
+
+// The two-factor authentication of an account (#432). Pending until a first code is proven
+// (`enabledAt` null): it then protects nothing yet.
+export interface TwoFactorEnrolment {
+  accountId: string;
+  // The TOTP secret, encrypted by the application layer (SecretCipher).
+  encryptedSecret: string;
+  enabledAt: Date | null;
+  // The last time step a code was accepted for: a code is accepted once.
+  lastUsedStep: number | null;
+  // Keyed hashes of the recovery codes left.
+  recoveryCodeHashes: string[];
+}
+
+// A sign-in whose first step was passed and that waits for its second one (#432).
+export interface TwoFactorChallenge {
+  // The digest of the pending token: the token itself is never stored.
+  tokenHash: string;
+  accountId: string;
+  firstStep: string;
+  // The codes tried with it and not accepted.
+  failures: number;
+  expiresAt: Date;
+}
+
+// What proves the second factor: a time-based code, or a recovery code.
+export type SecondFactorProof = { code: string } | { recoveryCode: string };
+
+// One attempt counted before it is checked (#432): `failures` counts it, as if it were wrong,
+// until a success starts the count over. Refused while the subject is locked.
+export type AttemptReservation =
+  | { allowed: true; failures: number }
+  | { allowed: false; retryAfterSeconds: number };
 
 export interface IdentitySettingsState {
   signUpAccess: AccessLevel;

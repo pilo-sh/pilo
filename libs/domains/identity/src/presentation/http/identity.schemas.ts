@@ -24,6 +24,9 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RESET_TOKEN_PATTERN,
+  RECOVERY_CODE_PATTERN,
+  TWO_FACTOR_CODE_PATTERN,
+  TWO_FACTOR_PENDING_TOKEN_PATTERN,
   URL_TEMPLATE_MAX_LENGTH,
   VERIFICATION_CODE_PATTERN,
 } from '../../domain/identity.constants.js';
@@ -31,6 +34,7 @@ import {
   ACCOUNT_ID_EXAMPLE,
   OAUTH_REDIRECT_URI_EXAMPLE,
   PASSWORD_RESET_URL_TEMPLATE_EXAMPLE,
+  RECOVERY_CODE_EXAMPLE,
   SESSION_ID_EXAMPLE,
 } from './identity.constants.js';
 
@@ -146,6 +150,64 @@ const signInMethodChangeSchema = z.strictObject({
 export const startProviderLinkSchema = signInMethodChangeSchema;
 export const unlinkProviderSchema = signInMethodChangeSchema;
 
+// Two-factor authentication (#432).
+const twoFactorCodeSchema = z.string().regex(TWO_FACTOR_CODE_PATTERN).meta({
+  description: 'The 6-digit code the authenticator application shows now.',
+  example: '482913',
+});
+const recoveryCodeSchema = z.string().trim().regex(RECOVERY_CODE_PATTERN).meta({
+  description: 'One of the account’s recovery codes, with or without its hyphen: spent by its use.',
+  example: RECOVERY_CODE_EXAMPLE,
+});
+// A code of the authenticator application or a recovery code: one, not both.
+const oneSecondFactor = (body: { code?: string | undefined; recoveryCode?: string | undefined }) =>
+  (body.code === undefined) !== (body.recoveryCode === undefined);
+const ONE_SECOND_FACTOR_MESSAGE = 'exactly one of code and recoveryCode is required';
+export const startTwoFactorSetupSchema = z.strictObject({ currentPassword: currentPasswordSchema });
+export const enableTwoFactorSchema = z.strictObject({ code: twoFactorCodeSchema });
+export const regenerateRecoveryCodesSchema = z.strictObject({
+  currentPassword: currentPasswordSchema,
+});
+export const disableTwoFactorSchema = z
+  .strictObject({
+    currentPassword: currentPasswordSchema,
+    code: twoFactorCodeSchema.optional(),
+    recoveryCode: recoveryCodeSchema.optional(),
+  })
+  .refine(oneSecondFactor, { message: ONE_SECOND_FACTOR_MESSAGE });
+export const completeTwoFactorSchema = z
+  .strictObject({
+    pendingToken: z.string().regex(TWO_FACTOR_PENDING_TOKEN_PATTERN).meta({
+      description:
+        '`details.pendingToken` of the `TWO_FACTOR_REQUIRED` answer of the sign-in. Never logged by Pilo.',
+    }),
+    code: twoFactorCodeSchema.optional(),
+    recoveryCode: recoveryCodeSchema.optional(),
+  })
+  .refine(oneSecondFactor, { message: ONE_SECOND_FACTOR_MESSAGE });
+export const twoFactorSetupResponseSchema = z
+  .object({
+    secret: z.string().meta({
+      description:
+        'The secret to type into an authenticator application when it cannot read a QR code (base32). Shown now only.',
+      example: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+    }),
+    otpauthUrl: z.string().meta({
+      description:
+        'The `otpauth://` URL an authenticator application reads: draw it as a QR code on your side. It holds the secret: never log it, never send it to a third party.',
+    }),
+  })
+  .meta({ id: 'TwoFactorSetup' });
+export const recoveryCodesResponseSchema = z
+  .object({
+    recoveryCodes: z.array(z.string()).meta({
+      description:
+        'Ten codes, each used once in place of a code of the authenticator application. Shown now only: Pilo keeps their hashes.',
+      example: [RECOVERY_CODE_EXAMPLE],
+    }),
+  })
+  .meta({ id: 'RecoveryCodes' });
+
 const linkedProviderSchema = z
   .object({
     provider: z
@@ -180,6 +242,10 @@ export const accountResponseSchema = z.object({
   avatarUrl: z.string().nullable(),
   locale: z.string(),
   access: z.enum(ACCESS_LEVELS),
+  twoFactor: z.boolean().meta({
+    description:
+      'Whether two-factor authentication is on: every sign-in of the account then needs a second step.',
+  }),
   createdAt: z.iso.datetime(),
 });
 // The account as the runtime API names it; the admin's account extends the fields above.
@@ -197,6 +263,19 @@ const sessionTokenSchema = z
 export const signedInResponseSchema = z
   .object({ session: sessionTokenSchema, account: accountSchema })
   .meta({ id: 'Authenticated' });
+
+// A sign-in completed by its second step (#432).
+export const secondStepSignedInResponseSchema = z
+  .object({
+    session: sessionTokenSchema,
+    account: accountSchema,
+    recoveryCodesRemaining: z.number().int().nullable().meta({
+      description:
+        'How many recovery codes the account has left when one was just used; null when a code of the authenticator application was used.',
+      example: null,
+    }),
+  })
+  .meta({ id: 'TwoFactorAuthenticated' });
 
 const sessionSchema = z
   .object({
@@ -403,6 +482,19 @@ export const DELETE_MY_ACCOUNT_OPENAPI = toOpenApiSchema(deleteMyAccountSchema, 
 export const START_PROVIDER_LINK_OPENAPI = toOpenApiSchema(startProviderLinkSchema, 'input');
 export const UNLINK_PROVIDER_OPENAPI = toOpenApiSchema(unlinkProviderSchema, 'input');
 export const SIGN_IN_METHODS_RESPONSE_OPENAPI = toOpenApiSchema(signInMethodsResponseSchema);
+export const START_TWO_FACTOR_SETUP_OPENAPI = toOpenApiSchema(startTwoFactorSetupSchema, 'input');
+export const ENABLE_TWO_FACTOR_OPENAPI = toOpenApiSchema(enableTwoFactorSchema, 'input');
+export const REGENERATE_RECOVERY_CODES_OPENAPI = toOpenApiSchema(
+  regenerateRecoveryCodesSchema,
+  'input',
+);
+export const DISABLE_TWO_FACTOR_OPENAPI = toOpenApiSchema(disableTwoFactorSchema, 'input');
+export const COMPLETE_TWO_FACTOR_OPENAPI = toOpenApiSchema(completeTwoFactorSchema, 'input');
+export const TWO_FACTOR_SETUP_RESPONSE_OPENAPI = toOpenApiSchema(twoFactorSetupResponseSchema);
+export const RECOVERY_CODES_RESPONSE_OPENAPI = toOpenApiSchema(recoveryCodesResponseSchema);
+export const SECOND_STEP_SIGNED_IN_RESPONSE_OPENAPI = toOpenApiSchema(
+  secondStepSignedInResponseSchema,
+);
 export const START_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(startEmailChangeSchema, 'input');
 export const VERIFY_EMAIL_CHANGE_OPENAPI = toOpenApiSchema(verifyEmailChangeSchema, 'input');
 export const REQUEST_PASSWORD_RESET_OPENAPI = toOpenApiSchema(requestPasswordResetSchema, 'input');

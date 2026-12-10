@@ -37,6 +37,7 @@ import {
   InMemoryIdentitySettings,
   InMemoryOAuthProviders,
   InMemorySignUpInvitations,
+  secondStepOf,
 } from './testing.js';
 import { UnlinkProvider } from './unlink-provider.js';
 import { VerifySignUpCode } from './verify-sign-up-code.js';
@@ -81,9 +82,22 @@ async function setup() {
     new ResolveSignUpAccess(settings, new InMemorySignUpInvitations()),
     rateLimiter,
   );
-  const verify = new VerifySignUpCode(identity, identity, counters, rateLimiter, clock);
+  const verify = new VerifySignUpCode(
+    identity,
+    identity,
+    counters,
+    rateLimiter,
+    secondStepOf(identity, clock),
+    clock,
+  );
   const startOAuth = new StartOAuth(identity, providers, rateLimiter);
-  const completeOAuth = new CompleteOAuth(identity, identity, providers, rateLimiter);
+  const completeOAuth = new CompleteOAuth(
+    identity,
+    identity,
+    providers,
+    rateLimiter,
+    secondStepOf(identity, clock),
+  );
   const start = new StartProviderLink(identity, identity, providers, counters, rateLimiter, clock);
   const complete = new CompleteProviderLink(identity, identity, providers, rateLimiter);
   return {
@@ -106,7 +120,14 @@ async function setup() {
       notifier,
       clock,
     ),
-    signIn: new SignIn(identity, identity, counters, rateLimiter, clock),
+    signIn: new SignIn(
+      identity,
+      identity,
+      counters,
+      rateLimiter,
+      secondStepOf(identity, clock),
+      clock,
+    ),
     changePassword: new ChangeMyPassword(
       identity,
       identity,
@@ -116,7 +137,14 @@ async function setup() {
       clock,
     ),
     requestReset: new RequestPasswordReset(identity, identity, settings, rateLimiter),
-    completeReset: new CompletePasswordReset(identity, identity, counters, rateLimiter, clock),
+    completeReset: new CompletePasswordReset(
+      identity,
+      identity,
+      counters,
+      rateLimiter,
+      secondStepOf(identity, clock),
+      clock,
+    ),
     advance: (seconds: number) => {
       now = new Date(now.getTime() + seconds * 1000);
     },

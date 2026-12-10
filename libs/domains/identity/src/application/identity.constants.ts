@@ -11,6 +11,11 @@ export const ATTEMPT_COUNTER_REPOSITORY = Symbol('ATTEMPT_COUNTER_REPOSITORY');
 export const IDENTITY_SETTINGS_REPOSITORY = Symbol('IDENTITY_SETTINGS_REPOSITORY');
 export const OAUTH_PROVIDER_REPOSITORY = Symbol('OAUTH_PROVIDER_REPOSITORY');
 export const OAUTH_DESTINATIONS = Symbol('OAUTH_DESTINATIONS');
+export const TWO_FACTOR_REPOSITORY = Symbol('TWO_FACTOR_REPOSITORY');
+export const TWO_FACTOR_CHALLENGE_REPOSITORY = Symbol('TWO_FACTOR_CHALLENGE_REPOSITORY');
+export const TWO_FACTOR_CODES = Symbol('TWO_FACTOR_CODES');
+// What the application calls itself, provided by apps/api (#432).
+export const APPLICATION_NAMING = Symbol('APPLICATION_NAMING');
 // Provided by apps/api, which connects it to the notifications domain.
 export const IDENTITY_EMAIL_NOTIFIER = Symbol('IDENTITY_EMAIL_NOTIFIER');
 // Whether an address was invited ahead of sign-up, provided by apps/api (#221).
@@ -88,6 +93,13 @@ export const IDENTITY_RATE_LIMITS = {
   // and per account (`retryAfter` otherwise).
   emailChangeVerifyPerIp: {
     name: 'identity.email-change-verify.ip',
+    limit: 30,
+    windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
+  },
+  // Two-factor codes and recovery codes (#432): the second step of a sign-in, turning two-factor
+  // on and off. On top of the per-account lock and of the five tries of a pending token.
+  twoFactorCodePerIp: {
+    name: 'identity.two-factor-code.ip',
     limit: 30,
     windowSeconds: FIFTEEN_MINUTES_IN_SECONDS,
   },

@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { OAuthFlow } from './identity.types.js';
+import { sql } from 'drizzle-orm';
+import type { OAuthFlow, SessionGate } from './identity.types.js';
 
 export const IDENTITY_CONSTRAINTS = {
   uniqueEmail: 'auth_users_email_unique',
@@ -10,6 +11,7 @@ export const IDENTITY_CONSTRAINTS = {
   attemptsPrimaryKey: 'authentication_attempts_pkey',
   accountsProviderIndex: 'auth_accounts_provider_account_idx',
   singleSettingsRowCheck: 'identity_settings_single_row_check',
+  twoFactorChallengesUserIndex: 'auth_two_factor_challenges_user_id_idx',
 } as const;
 
 export const IDENTITY_SETTINGS_ROW_ID = 1;
@@ -130,3 +132,38 @@ export const APPLE_AUDIENCE = 'https://appleid.apple.com';
 export const APPLE_CLIENT_SECRET_TTL_SECONDS = 7 * 24 * 3600;
 export const BETTER_AUTH_MAX_AGE_MS = 24 * 3600 * 1000;
 export const MICROSOFT_DEFAULT_TENANT = 'common';
+
+// Two-factor authentication (#432). TOTP as authenticator applications compute it (RFC 6238):
+// HMAC-SHA1, 6 digits, 30-second steps, a 160-bit secret; the previous and the next step are
+// accepted for clock drift.
+export const TOTP_ALGORITHM = 'sha1';
+export const TOTP_OTPAUTH_ALGORITHM = 'SHA1';
+export const TOTP_DIGITS = 6;
+export const TOTP_PERIOD_SECONDS = 30;
+export const TOTP_DRIFT_STEPS = 1;
+export const TOTP_SECRET_BYTES = 20;
+export const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+// Recovery codes: 10 characters of 32 that are not mistaken for one another (no 0, 1, I, O),
+// stored as `hmac-sha256:<hex>` keyed with the instance secret.
+export const RECOVERY_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const RECOVERY_CODE_LENGTH = 10;
+export const RECOVERY_CODE_GROUP_LENGTH = 5;
+export const RECOVERY_CODE_HASH_ALGORITHM = 'sha256';
+export const RECOVERY_CODE_HASH_PREFIX = 'hmac-sha256:';
+export const RECOVERY_CODE_HASH_CONTEXT = 'pilo.identity.two-factor.recovery-code';
+// Pending tokens: 256 random bits, stored as `sha256:<hex>` like session tokens.
+export const PENDING_TOKEN_BYTES = 32;
+export const PENDING_TOKEN_HASH_PREFIX = 'sha256:';
+
+// Who a session may be created for: set by the authenticator around every call that opens one,
+// read by the session hook Better Auth calls before it writes a session (better-auth.ts).
+export const SESSION_GATE = new AsyncLocalStorage<SessionGate>();
+
+// Whether the two-factor authentication of an `auth_users` row is on (#432): a setup still pending
+// is not. Written with its table names: Drizzle drops them from the columns of a single-table
+// selection, which a subquery on another table cannot do without.
+export const ACCOUNT_TWO_FACTOR_ON = sql<boolean>`exists (
+  select 1 from "auth_two_factors"
+  where "auth_two_factors"."user_id" = "auth_users"."id"
+    and "auth_two_factors"."enabled_at" is not null
+)`;

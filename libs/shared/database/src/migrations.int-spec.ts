@@ -69,6 +69,8 @@ describe('runMigrations', () => {
       'applications',
       'auth_accounts',
       'auth_sessions',
+      'auth_two_factor_challenges',
+      'auth_two_factors',
       'auth_users',
       'auth_verifications',
       'authentication_attempts',

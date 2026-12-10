@@ -27,6 +27,7 @@ import { FindAccount } from '../../application/find-account.js';
 import { ListAccounts } from '../../application/list-accounts.js';
 import { DeleteAccount } from '../../application/delete-account.js';
 import { ManageAccount } from '../../application/manage-account.js';
+import { TurnOffAccountTwoFactor } from '../../application/turn-off-account-two-factor.js';
 import type { Account } from '../../domain/account.js';
 import { GetIdentitySettings } from '../../application/get-identity-settings.js';
 import { UpdateIdentitySettings } from '../../application/update-identity-settings.js';
@@ -80,6 +81,7 @@ export class IdentityAdminController {
     @Inject(ListAccounts) private readonly listAccounts: ListAccounts,
     @Inject(ManageAccount) private readonly manageAccount: ManageAccount,
     @Inject(DeleteAccount) private readonly deleteAccount: DeleteAccount,
+    @Inject(TurnOffAccountTwoFactor) private readonly turnOffTwoFactor: TurnOffAccountTwoFactor,
     @Inject(ChangeAccountAccess) private readonly changeAccess: ChangeAccountAccess,
     @Inject(ListOAuthProviders) private readonly listProviders: ListOAuthProviders,
     @Inject(ConfigureOAuthProvider) private readonly configureProvider: ConfigureOAuthProvider,
@@ -190,6 +192,24 @@ export class IdentityAdminController {
   async delete(@Param('id') id: string): Promise<void> {
     try {
       await this.deleteAccount.execute(id);
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Delete('accounts/:id/two-factor')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Turn the two-factor authentication of an account off',
+    description:
+      'For a person who lost their authenticator application and their recovery codes. Removes the secret, the recovery codes and any pending setup: the account signs in with its first step alone (password or provider) and may turn two-factor on again. Its sessions are left as they are. When two-factor was on, the account’s address is told by email (`two_factor_disabled`). Succeeds as well when two-factor was not on.',
+  })
+  @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
+  @ApiResponse({ status: 204 })
+  @ApiErrorResponses(401, 404)
+  async resetTwoFactor(@Param('id') id: string): Promise<void> {
+    try {
+      await this.turnOffTwoFactor.execute(id);
     } catch (error) {
       throw toIdentityHttpError(error);
     }
