@@ -173,6 +173,15 @@ Avoid offset pagination for large/high-churn datasets unless justified.
 - `limit` out of bounds, or a `cursor` that is not one, answers `400 INVALID_REQUEST` (`details.fields`). Other query parameters keep their meaning (`locale`, `market`, `from`, `to`, `groupBy`).
 - The lists: `GET /v1/auth/oauth/providers`, `/v1/organizations`, `/v1/organizations/{organizationId}/members`, `/roles`, `/invitations`, `/access-requests`, `/projects`, `/subscriptions`, `/purchases`, `/allocations`, `/billing/subscriptions`, `/usage`, `/v1/invitations`, `/v1/directory/organizations/{organizationId}/members` and `/invitations`, `/v1/directory/accounts/{accountId}/organizations`, `/v1/projects/shared`, `/v1/projects/{projectId}/members`, `/invitations`, `/access-requests`, `/v1/project-invitations`, `/v1/catalog/products`.
 
+**The page is read in the query** (#415), for every list that can grow: the repository reads `limit + 1` rows after the cursor's key, in the list's order, and never the rows before it. The contract above is unchanged; what follows is how it is kept.
+
+- `limit` and the cursor reach the repository through the use case as plain values (`PageRequest` of `libs/shared/pagination`); the controller only decodes and encodes (`pageRequest`, `pageResponse` of `libs/shared/http`), and the query is built with `Keyset` (`libs/shared/database`).
+- A cursor carries the key of the last item of its page: what the list is ordered by, ending on the id (an instant to the microsecond). The next page is what follows that key, whether the item still exists or not. A key that is no place in the list answers the same `400 INVALID_REQUEST`.
+- A cursor handed out by the API 0.4.0 (the last item's id and its rank) is still accepted by every list: the query resumes after the key of that id, and from its rank when the item is gone, as 0.4.0 did. Callers never see the difference: the cursor is opaque.
+- Orders: oldest first, then the id, for members, invitations, access requests, an account's organizations, subscriptions, purchases and billing subscriptions; most recently changed first, then the id, for projects; by period, age, then the id, for allocations; by key for usage.
+- A list whose items are described after the query, where some may be left out (a project the person may not see, an invitation to an organization deleted since), is read again after its last row until the page is full. After ten queries the page is answered as it is, possibly with fewer than `limit` items, with its `nextCursor`: only `nextCursor: null` says the list is over.
+- Three lists are small by nature and still read whole before the page is cut (`pageOf`): `GET /v1/auth/oauth/providers` (the providers an admin configured), `/v1/organizations/{organizationId}/roles` (the instance's roles) and `/v1/catalog/products` (the catalog an admin maintains, whose prices are resolved per product).
+
 The admin API's lists are paginated one by one, with the same `cursor`, `limit` and `pageInfo.nextCursor` (their defaults and filters are in the OpenAPI contract).
 
 ## Idempotency
