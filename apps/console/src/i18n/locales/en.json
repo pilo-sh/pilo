@@ -121,7 +121,7 @@
     "title": "Needs attention",
     "webhooks": {
       "title": "{count} payment webhook failed | {count} payment webhooks failed",
-      "description": "Payment provider events Platform could not apply. Subscriptions may be out of date.",
+      "description": "Payment provider events Pilo could not apply. Subscriptions may be out of date.",
       "action": "View events"
     },
     "emails": {

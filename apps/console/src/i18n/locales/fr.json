@@ -121,7 +121,7 @@
     "title": "À traiter",
     "webhooks": {
       "title": "{count} webhook de paiement en échec | {count} webhooks de paiement en échec",
-      "description": "Des événements du fournisseur de paiement que Platform n’a pas pu appliquer. Des abonnements peuvent ne plus être à jour.",
+      "description": "Des événements du fournisseur de paiement que Pilo n’a pas pu appliquer. Des abonnements peuvent ne plus être à jour.",
       "action": "Voir les événements"
     },
     "emails": {
