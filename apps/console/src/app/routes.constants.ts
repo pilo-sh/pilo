@@ -13,6 +13,9 @@ export const ROUTES = {
   // (the token after its `#`). Under `sign-in`, a segment no slug can take.
   passwordForgot: '/sign-in/forgot',
   passwordReset: '/sign-in/reset',
+  // Cloud mode only: where the platform returns after a GitHub or Google sign-in, `?error=` when
+  // it failed.
+  oauthCallback: '/sign-in/callback',
   newApplication: '/new',
   // Self-hosted mode only (INSTANCE_LEVEL_ROUTES): the first run, managing admins, one's password.
   setup: '/setup',

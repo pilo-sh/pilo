@@ -236,6 +236,36 @@
       "invalidTitle": "This link is no longer valid",
       "invalidLead": "It expired, was already used or is incomplete. Ask for a new one.",
       "askAgain": "Ask for a new link"
+    },
+    "oauth": {
+      "continueWith": "Continue with {provider}",
+      "or": "or",
+      "errors": {
+        "cancelled": {
+          "title": "Sign-in cancelled.",
+          "hint": "You can try again, or sign in with your email."
+        },
+        "email_unverified": {
+          "title": "This address is not verified with the provider.",
+          "hint": "Verify it with GitHub or Google, then try again."
+        },
+        "email_taken": {
+          "title": "An account exists with this address, but it was never confirmed.",
+          "hint": "Sign in with your password, or finish verifying your email."
+        },
+        "blocked": {
+          "title": "This account is blocked.",
+          "hint": "Contact support if you think this is a mistake."
+        },
+        "failed": {
+          "title": "The sign-in did not go through.",
+          "hint": "Try again, or sign in with your email."
+        }
+      },
+      "unavailable": {
+        "title": "This way to sign in is not available.",
+        "hint": "Sign in with your email."
+      }
     }
   }
 }

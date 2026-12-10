@@ -1,4 +1,4 @@
-import type { PLATFORM_FAILURE_REASONS } from './platform.constants';
+import type { PLATFORM_FAILURE_REASONS, PLATFORM_OAUTH_PROVIDERS } from './platform.constants';
 
 // The platform's API as the console reads it in cloud mode (docs/CONSOLE_PLATFORM.md).
 
@@ -94,3 +94,5 @@ export interface PlatformPasswordResetInput {
   token: string;
   newPassword: string;
 }
+
+export type PlatformOAuthProvider = (typeof PLATFORM_OAUTH_PROVIDERS)[number];

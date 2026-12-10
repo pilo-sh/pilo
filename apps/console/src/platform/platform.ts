@@ -3,8 +3,10 @@ import {
   PLATFORM_RETRY_AFTER_HEADER,
   PLATFORM_ROUTES,
   PLATFORM_STATUS_REASONS,
+  PLATFORM_OAUTH_PROVIDERS,
 } from './platform.constants';
 import type {
+  PlatformOAuthProvider,
   PlatformPasswordResetInput,
   PlatformPasswordResetLink,
   PlatformAccount,
@@ -298,4 +300,23 @@ export async function completePasswordReset(
   input: PlatformPasswordResetInput,
 ): Promise<PlatformAccount> {
   return accountOf(await call(base, 'POST', PLATFORM_ROUTES.passwordResetComplete, input));
+}
+
+// The providers the platform signs in with: none when it answers anything else, so the sign-in
+// shows only the buttons that work.
+export async function listOAuthProviders(base: string): Promise<PlatformOAuthProvider[]> {
+  const data = await call(base, 'GET', PLATFORM_ROUTES.oauthProviders);
+  const list = isRecord(data) ? data['providers'] : undefined;
+  if (!Array.isArray(list)) return [];
+  return PLATFORM_OAUTH_PROVIDERS.filter((provider) => list.includes(provider));
+}
+
+// Where to send the browser to sign in with a provider: it comes back to the platform, which
+// opens its session and returns to the console's /sign-in/callback.
+export async function startOAuth(base: string, provider: PlatformOAuthProvider): Promise<string> {
+  const path = PLATFORM_ROUTES.oauthStart.replace(':provider', provider);
+  const data = await call(base, 'POST', path, {});
+  const url = isRecord(data) ? data['url'] : undefined;
+  if (typeof url !== 'string' || !url.startsWith('https://')) throw unexpected();
+  return url;
 }

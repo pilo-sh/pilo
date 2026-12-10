@@ -15,6 +15,7 @@ import { usePlatformAccount, useSession } from '@/session/session';
 import { useCloudSignUp } from './cloud.queries';
 import { waitOf } from './cloud.rules';
 import type { VerifyState } from './cloud.types';
+import { OAuthButtons } from './OAuthButtons';
 import { PlatformFailureAlert } from './PlatformFailureAlert';
 
 // Cloud mode's sign-up: a developer's account on the platform. The platform emails a code to the
@@ -67,57 +68,60 @@ export function SignUpPage() {
         </>
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <PlatformFailureAlert
-          error={signUp.error}
-          seconds={wait.seconds}
-          onField={['email_taken']}
-        />
-        <FormRow id="sign-up-first-name" label={t('cloud.signUp.firstName')}>
-          <Input
-            id="sign-up-first-name"
-            autoComplete="given-name"
-            required
-            value={form.firstName}
-            onChange={(event) => setForm({ ...form, firstName: event.target.value })}
+      <div className="flex flex-col gap-4">
+        <OAuthButtons />
+        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+          <PlatformFailureAlert
+            error={signUp.error}
+            seconds={wait.seconds}
+            onField={['email_taken']}
           />
-        </FormRow>
-        <FormRow
-          id="sign-up-email"
-          label={t('form.email')}
-          {...(taken ? { error: t('cloud.errors.email_taken.title') } : {})}
-        >
-          <Input
+          <FormRow id="sign-up-first-name" label={t('cloud.signUp.firstName')}>
+            <Input
+              id="sign-up-first-name"
+              autoComplete="given-name"
+              required
+              value={form.firstName}
+              onChange={(event) => setForm({ ...form, firstName: event.target.value })}
+            />
+          </FormRow>
+          <FormRow
             id="sign-up-email"
-            type="email"
-            autoComplete="email"
-            required
-            aria-invalid={taken || undefined}
-            value={form.email}
-            onChange={(event) => setForm({ ...form, email: event.target.value })}
-          />
-        </FormRow>
-        <FormRow id="sign-up-password" label={t('form.password')}>
-          <PasswordInput
-            id="sign-up-password"
-            autoComplete="new-password"
-            required
-            showLabel={t('form.show')}
-            hideLabel={t('form.hide')}
-            value={form.password}
-            onChange={(event) => setForm({ ...form, password: event.target.value })}
-          />
-        </FormRow>
-        <Button
-          type="submit"
-          className="mt-1 w-full"
-          disabled={signUp.isPending || wait.seconds > 0}
-        >
-          {wait.seconds > 0
-            ? t(`signIn.limited.button.${waiting.unit}`, { count: waiting.count })
-            : t('cloud.signUp.submit')}
-        </Button>
-      </form>
+            label={t('form.email')}
+            {...(taken ? { error: t('cloud.errors.email_taken.title') } : {})}
+          >
+            <Input
+              id="sign-up-email"
+              type="email"
+              autoComplete="email"
+              required
+              aria-invalid={taken || undefined}
+              value={form.email}
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+            />
+          </FormRow>
+          <FormRow id="sign-up-password" label={t('form.password')}>
+            <PasswordInput
+              id="sign-up-password"
+              autoComplete="new-password"
+              required
+              showLabel={t('form.show')}
+              hideLabel={t('form.hide')}
+              value={form.password}
+              onChange={(event) => setForm({ ...form, password: event.target.value })}
+            />
+          </FormRow>
+          <Button
+            type="submit"
+            className="mt-1 w-full"
+            disabled={signUp.isPending || wait.seconds > 0}
+          >
+            {wait.seconds > 0
+              ? t(`signIn.limited.button.${waiting.unit}`, { count: waiting.count })
+              : t('cloud.signUp.submit')}
+          </Button>
+        </form>
+      </div>
     </AuthLayout>
   );
 }

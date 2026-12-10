@@ -60,6 +60,13 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
   // The session is a cookie: it travels only with credentials.
   const developer = call.credentials === 'include' ? backends.platformSession : null;
   const own = () => backends.applications.filter((one) => one.owner === developer?.id);
+  const oauth = /^POST \/oauth\/([^/]+)\/start$/.exec(route);
+  if (oauth) {
+    const provider = oauth[1] ?? '';
+    return backends.oauthProviders.includes(provider)
+      ? answer(200, { url: `https://${provider}.example.test/authorize?state=stub` })
+      : refusal(404, 'not_found');
+  }
   const deletion = /^POST \/applications\/([^/]+)\/deletion$/.exec(route);
   if (deletion) {
     return applicationDeletion(backends, developer, decodeURIComponent(deletion[1] ?? ''), body);
@@ -110,6 +117,8 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       backends.platformSession = known;
       return answer(200, { account: accountOf(known) });
     }
+    case 'GET /oauth/providers':
+      return answer(200, { providers: backends.oauthProviders });
     // A forgotten password: the same answer whether an account has the address or not.
     case 'POST /password-reset': {
       const email = text(body['email']);
@@ -467,6 +476,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
         : null,
     tokens: new Map(),
     resetLinks: new Map(),
+    oauthProviders: [],
     fail(route, failure, times = Infinity) {
       failures.set(route, { failure, times });
     },

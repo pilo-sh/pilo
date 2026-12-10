@@ -13,6 +13,11 @@ export function routePath(
 
 // Loads the console again at an address under its base: entering another application, or leaving
 // one, starts from fresh reads so that nothing of one is shown under another.
+// Leaves the console for another site (a sign-in provider): the address is the platform's answer.
+export function leaveConsole(url: string): void {
+  window.location.assign(url);
+}
+
 export function loadConsole(path: string): void {
   window.location.assign(`${consoleBasename()}${path}`);
 }
