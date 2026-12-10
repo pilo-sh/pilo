@@ -1,4 +1,9 @@
-import { APPLICATION_READS, INSTANCE_LEVEL_ROUTES } from './backends.constants';
+import {
+  APPLICATION_READS,
+  INSTANCE_LEVEL_ROUTES,
+  TWO_FACTOR_EXPIRES_AT,
+  TWO_FACTOR_MAX_MISSES,
+} from './backends.constants';
 import type {
   Backends,
   BackendsOptions,
@@ -43,9 +48,6 @@ function accountOf(developer: StubDeveloper) {
     twoFactor: developer.twoFactor,
   };
 }
-
-const TWO_FACTOR_EXPIRES_AT = '2026-12-10T12:05:00.000Z';
-const TWO_FACTOR_MAX_MISSES = 5;
 
 // A sign-in the second factor protects: the platform keeps it in its cookie, no session yet.
 function twoFactorRequired(backends: Backends, developer: StubDeveloper): StubAnswer {

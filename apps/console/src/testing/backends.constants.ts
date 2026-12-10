@@ -21,3 +21,7 @@ export const APPLICATION_READS: Readonly<Record<string, unknown>> = {
   'GET /v1/admin/webhooks/endpoints': { items: [] },
   'GET /v1/admin/webhooks/settings': { allowPrivateAddresses: false, updatedAt: null },
 };
+
+// When the stub's pending second factor expires, and how many wrong codes end it.
+export const TWO_FACTOR_EXPIRES_AT = '2026-12-10T12:05:00.000Z';
+export const TWO_FACTOR_MAX_MISSES = 5;
