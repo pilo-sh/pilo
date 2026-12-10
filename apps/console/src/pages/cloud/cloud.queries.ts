@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { loadConsole } from '@/app/routes';
+import { leaveConsole, loadConsole } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';
 import {
   PlatformError,
   completePasswordReset,
   createApplication,
   inspectPasswordReset,
+  listOAuthProviders,
+  startOAuth,
   requestPasswordReset,
   sendSignUpCode,
   signIn,
@@ -13,6 +15,7 @@ import {
   verifySignUp,
 } from '@/platform/platform';
 import type {
+  PlatformOAuthProvider,
   PlatformApplicationInput,
   PlatformCreatedApplication,
   PlatformSignInInput,
@@ -118,6 +121,28 @@ export function useCompletePasswordReset() {
     mutationFn: async (input: { token: string; newPassword: string }) => {
       await completePasswordReset(platformOf(base), input);
       loadConsole(ROUTES.overview);
+    },
+  });
+}
+
+// The providers to offer: none while unknown or when the platform cannot say.
+export function useOAuthProviders() {
+  const base = usePlatformUrl();
+  return useQuery({
+    queryKey: ['oauth-providers'],
+    queryFn: () => listOAuthProviders(platformOf(base)),
+    enabled: Boolean(base),
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+// Sends the browser to the provider, by way of the platform.
+export function useStartOAuth() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: async (provider: PlatformOAuthProvider) => {
+      leaveConsole(await startOAuth(platformOf(base), provider));
     },
   });
 }

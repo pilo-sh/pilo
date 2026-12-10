@@ -236,6 +236,36 @@
       "invalidTitle": "Ce lien n’est plus valable",
       "invalidLead": "Il a expiré, a déjà servi ou est incomplet. Demandez-en un nouveau.",
       "askAgain": "Demander un nouveau lien"
+    },
+    "oauth": {
+      "continueWith": "Continuer avec {provider}",
+      "or": "ou",
+      "errors": {
+        "cancelled": {
+          "title": "Connexion annulée.",
+          "hint": "Vous pouvez réessayer, ou vous connecter avec votre email."
+        },
+        "email_unverified": {
+          "title": "Cette adresse n’est pas vérifiée chez le fournisseur.",
+          "hint": "Vérifiez-la chez GitHub ou Google, puis réessayez."
+        },
+        "email_taken": {
+          "title": "Un compte existe déjà avec cet email.",
+          "hint": "Connectez-vous avec votre mot de passe, puis reliez ce fournisseur dans Sécurité."
+        },
+        "blocked": {
+          "title": "Ce compte est bloqué.",
+          "hint": "Contactez le support si vous pensez qu’il s’agit d’une erreur."
+        },
+        "closed": {
+          "title": "Les nouveaux comptes sont fermés pour l’instant.",
+          "hint": "Réessayez plus tard."
+        },
+        "failed": {
+          "title": "La connexion n’a pas abouti.",
+          "hint": "Réessayez, ou connectez-vous avec votre email."
+        }
+      }
     }
   }
 }

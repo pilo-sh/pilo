@@ -10,10 +10,12 @@ import type { ConsoleView } from './console.types';
 // done: a test opens that address in turn.
 export async function openConsole(path: string, backends: Backends): Promise<ConsoleView> {
   const loaded: string[] = [];
+  const left: string[] = [];
   vi.resetModules();
   vi.doMock('@/app/routes', async () => ({
     ...(await vi.importActual<typeof import('@/app/routes')>('@/app/routes')),
     loadConsole: (next: string) => void loaded.push(next),
+    leaveConsole: (url: string) => void left.push(url),
   }));
   vi.stubGlobal('fetch', backends.fetch);
   window.history.replaceState(null, '', `/console${path}`);
@@ -38,6 +40,7 @@ export async function openConsole(path: string, backends: Backends): Promise<Con
   return {
     user: userEvent.setup(),
     loaded,
+    left,
     path: () => window.location.pathname.slice('/console'.length) || '/',
     close: () => view.unmount(),
   };

@@ -11,6 +11,7 @@ const SignUpPage = lazyPage(() => import('./SignUpPage'), 'SignUpPage');
 const VerifyPage = lazyPage(() => import('./VerifyPage'), 'VerifyPage');
 const ForgotPasswordPage = lazyPage(() => import('./ForgotPasswordPage'), 'ForgotPasswordPage');
 const ResetPasswordPage = lazyPage(() => import('./ResetPasswordPage'), 'ResetPasswordPage');
+const OAuthCallbackPage = lazyPage(() => import('./OAuthCallbackPage'), 'OAuthCallbackPage');
 const NewApplicationPage = lazyPage(() => import('./NewApplicationPage'), 'NewApplicationPage');
 const LeaveForConsole = lazyPage(() => import('./NewApplicationPage'), 'LeaveForConsole');
 
@@ -28,6 +29,7 @@ export const cloudRoutes: RouteObject[] = [
   { path: ROUTES.signUpVerify, element: page(<VerifyPage />) },
   { path: ROUTES.passwordForgot, element: page(<ForgotPasswordPage />) },
   { path: ROUTES.passwordReset, element: page(<ResetPasswordPage />) },
+  { path: ROUTES.oauthCallback, element: page(<OAuthCallbackPage />) },
   { path: ROUTES.newApplication, element: page(<NewApplicationPage />) },
 ];
 

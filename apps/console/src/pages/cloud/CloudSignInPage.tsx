@@ -3,7 +3,7 @@ import { Input } from '@shadcnstack/react/components/input';
 import { PasswordInput } from '@shadcnstack/react/components/password-input';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
 import { FormRow } from '@/components/patterns/FormRow';
 import { PageFallback } from '@/components/patterns/PageFallback';
@@ -13,7 +13,9 @@ import { useCountdown } from '@/pages/auth/useCountdown';
 import { PlatformError, failureReason } from '@/platform/platform';
 import { usePlatformAccount, useSession } from '@/session/session';
 import { useCloudSignIn } from './cloud.queries';
-import { waitOf } from './cloud.rules';
+import { oauthStateOf, waitOf } from './cloud.rules';
+import { OAuthFailureAlert } from './OAuthFailureAlert';
+import { OAuthButtons } from './OAuthButtons';
 import { PlatformFailureAlert } from './PlatformFailureAlert';
 
 // Cloud mode's sign-in (ADR-022 § 3): the developer's platform account, by email and password.
@@ -29,6 +31,8 @@ export function CloudSignInPage() {
   const wait = useCountdown();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // A GitHub or Google sign-in that came back without a session (OAuthCallbackPage).
+  const oauthError = oauthStateOf(useLocation().state);
 
   // The session's first load may sign the developer in by itself: no form until it is known.
   // Signed in, the console opens one of their applications, at the page the address asked for.
@@ -73,46 +77,50 @@ export function CloudSignInPage() {
         </>
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <PlatformFailureAlert error={signIn.error} seconds={wait.seconds} />
-        <FormRow id="email" label={t('form.email')}>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </FormRow>
-        <FormRow id="password" label={t('form.password')}>
-          <PasswordInput
-            id="password"
-            autoComplete="current-password"
-            required
-            invalid={wrong}
-            showLabel={t('form.show')}
-            hideLabel={t('form.hide')}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </FormRow>
-        <Link
-          to={routePath('passwordForgot')}
-          className="-mt-2 self-end text-sm text-foreground-secondary underline-offset-4 hover:text-foreground hover:underline focus-ring rounded-control"
-        >
-          {t('cloud.signIn.forgot')}
-        </Link>
-        <Button
-          type="submit"
-          className="mt-1 w-full"
-          disabled={signIn.isPending || wait.seconds > 0}
-        >
-          {wait.seconds > 0
-            ? t(`signIn.limited.button.${waiting.unit}`, { count: waiting.count })
-            : t('signIn.submit')}
-        </Button>
-      </form>
+      <div className="flex flex-col gap-4">
+        {oauthError && <OAuthFailureAlert code={oauthError} />}
+        <OAuthButtons />
+        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+          <PlatformFailureAlert error={signIn.error} seconds={wait.seconds} />
+          <FormRow id="email" label={t('form.email')}>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </FormRow>
+          <FormRow id="password" label={t('form.password')}>
+            <PasswordInput
+              id="password"
+              autoComplete="current-password"
+              required
+              invalid={wrong}
+              showLabel={t('form.show')}
+              hideLabel={t('form.hide')}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </FormRow>
+          <Link
+            to={routePath('passwordForgot')}
+            className="-mt-2 self-end text-sm text-foreground-secondary underline-offset-4 hover:text-foreground hover:underline focus-ring rounded-control"
+          >
+            {t('cloud.signIn.forgot')}
+          </Link>
+          <Button
+            type="submit"
+            className="mt-1 w-full"
+            disabled={signIn.isPending || wait.seconds > 0}
+          >
+            {wait.seconds > 0
+              ? t(`signIn.limited.button.${waiting.unit}`, { count: waiting.count })
+              : t('signIn.submit')}
+          </Button>
+        </form>
+      </div>
     </AuthLayout>
   );
 }

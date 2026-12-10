@@ -1,3 +1,5 @@
+import type { OAUTH_ERRORS } from './cloud.constants';
+
 // What the verification page needs from the sign-up before it: carried in the history entry, never
 // in the address. No password is ever part of it.
 export interface VerifyState {
@@ -10,4 +12,12 @@ export interface VerifyState {
 export interface Wait {
   unit: 'seconds' | 'minutes';
   count: number;
+}
+
+export type OAuthError = (typeof OAUTH_ERRORS)[number];
+
+// What the sign-in page is told after a provider's sign-in failed: in the history entry, the
+// address already cleaned.
+export interface OAuthSignInState {
+  oauthError: OAuthError;
 }

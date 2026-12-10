@@ -4,6 +4,9 @@ export const PLATFORM_ROUTES = {
   signUpCode: '/sign-up/code',
   signUpVerify: '/sign-up/verify',
   signIn: '/sign-in',
+  oauthProviders: '/oauth/providers',
+  // `:provider` is one of PLATFORM_OAUTH_PROVIDERS.
+  oauthStart: '/oauth/:provider/start',
   passwordReset: '/password-reset',
   passwordResetInspect: '/password-reset/inspect',
   passwordResetComplete: '/password-reset/complete',
@@ -53,3 +56,6 @@ export const PLATFORM_STATUS_REASONS: Readonly<Record<number, string>> = {
 };
 
 export const PLATFORM_RETRY_AFTER_HEADER = 'retry-after';
+
+// The providers a developer may sign in with, when the platform turns them on.
+export const PLATFORM_OAUTH_PROVIDERS = ['github', 'google'] as const;

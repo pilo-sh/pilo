@@ -13,6 +13,7 @@ export const OUTSIDE_APPLICATION: Readonly<Record<ConsoleMode['kind'], readonly 
     ROUTES.signUpVerify,
     ROUTES.passwordForgot,
     ROUTES.passwordReset,
+    ROUTES.oauthCallback,
   ],
 };
 export const NEXT_PARAM = 'next';
@@ -25,6 +26,7 @@ export const ENTRY_ROUTES: readonly RouteName[] = [
   'signUpVerify',
   'passwordForgot',
   'passwordReset',
+  'oauthCallback',
   'newApplication',
   'setup',
 ];

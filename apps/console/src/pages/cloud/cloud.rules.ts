@@ -1,5 +1,5 @@
-import { CODE_LENGTH, SLUG_MAX_LENGTH, SLUG_PATTERN } from './cloud.constants';
-import type { VerifyState, Wait } from './cloud.types';
+import { CODE_LENGTH, OAUTH_ERRORS, SLUG_MAX_LENGTH, SLUG_PATTERN } from './cloud.constants';
+import type { OAuthError, OAuthSignInState, VerifyState, Wait } from './cloud.types';
 
 // The slug a name suggests: its letters without accents and digits, lower case, anything else a
 // dash, none first or last. Empty when the name has no letter or digit.
@@ -45,4 +45,21 @@ export function tokenFromHash(hash: string): string {
   } catch {
     return '';
   }
+}
+
+// The error a provider's sign-in came back with: only the platform's words, anything else
+// `failed`; none without `error`.
+export function oauthErrorFrom(search: string): OAuthError | undefined {
+  const code = new URLSearchParams(search).get('error');
+  if (code === null) return undefined;
+  return (OAUTH_ERRORS as readonly string[]).includes(code) ? (code as OAuthError) : 'failed';
+}
+
+// The failed provider sign-in the sign-in page shows, carried in the history entry.
+export function oauthStateOf(state: unknown): OAuthError | undefined {
+  if (typeof state !== 'object' || state === null) return undefined;
+  const code = (state as Partial<OAuthSignInState>).oauthError;
+  return typeof code === 'string' && (OAUTH_ERRORS as readonly string[]).includes(code)
+    ? code
+    : undefined;
 }

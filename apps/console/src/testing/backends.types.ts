@@ -86,6 +86,8 @@ export interface Backends {
   tokens: Map<string, string>;
   // The password reset links emailed, by token: the developer's id, until the link is used.
   resetLinks: Map<string, string>;
+  // The providers the platform signs in with; none unless a test turns them on.
+  oauthProviders: string[];
   // Makes a route (`POST /sign-in`, `GET /v1/admin/me`) fail, a number of times or always.
   fail(route: string, failure: StubFailure, times?: number): void;
   // The calls made to a route.
