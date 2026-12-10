@@ -42,7 +42,7 @@ export function createResources(transport: Transport) {
       /**
        * Verify the sign-up code: the email is verified and the person signed in
        *
-       * `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the address for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code.
+       * `INVALID_CODE` carries `details.remainingAttempts`; 3 wrong codes lock the address for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `CODE_EXPIRED`: ask for a new code. An account that is not verified yet cannot have two-factor authentication on; were it on, the answer would be `TWO_FACTOR_REQUIRED` as for any sign-in.
        *
        * `POST /v1/auth/sign-up/verify` · scope `auth.flows`
        */
@@ -53,7 +53,7 @@ export function createResources(transport: Transport) {
       /**
        * Sign in with email and password
        *
-       * `INVALID_CREDENTIALS` carries `details.remainingAttempts`; 5 wrong passwords lock the address for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `EMAIL_NOT_VERIFIED`: send a code and verify it.
+       * `INVALID_CREDENTIALS` carries `details.remainingAttempts`; 5 wrong passwords lock the address for 60 seconds (`TOO_MANY_ATTEMPTS`, `retryAfter`). `EMAIL_NOT_VERIFIED`: send a code and verify it. `TWO_FACTOR_REQUIRED` (403): the account has two-factor authentication on. No session is opened; `details.pendingToken` (valid until `details.expiresAt`, 5 minutes) completes the sign-in with `POST /v1/auth/two-factor`.
        *
        * `POST /v1/auth/sign-in` · scope `auth.flows`
        */
@@ -95,12 +95,23 @@ export function createResources(transport: Transport) {
       /**
        * Set the new password
        *
-       * Revokes every session of the account (the other devices are signed out), clears the sign-in lockout, and signs this device in.
+       * Revokes every session of the account (the other devices are signed out), clears the sign-in lockout, and signs this device in. With two-factor authentication on, the new password is set and the link is spent as well, but no session is opened: the answer is `TWO_FACTOR_REQUIRED` (403) with `details.pendingToken` (valid until `details.expiresAt`), to complete with `POST /v1/auth/two-factor`. A reset never replaces the second step.
        *
        * `POST /v1/auth/password-reset/complete` · scope `auth.flows`
        */
       completePasswordReset(body: models.AuthCompletePasswordResetParams, options: VisitorCallOptions): PiloPromise<models.Authenticated> {
         return transport.request('POST', '/v1/auth/password-reset/complete', { body }, options);
+      },
+
+      /**
+       * Complete a sign-in with its second step: the person is signed in
+       *
+       * Takes the `pendingToken` of a `TWO_FACTOR_REQUIRED` answer and either `code` (the authenticator application’s) or `recoveryCode` (spent by its use; `recoveryCodesRemaining` says how many are left). A code is accepted once: the same code, or an earlier one, is refused afterwards. `INVALID_CODE` (400) carries `details.remainingAttempts`. A pending token takes 5 wrong codes: the fifth spends it. 5 wrong codes also lock the account’s second step for 15 minutes, whatever the pending token (`TOO_MANY_ATTEMPTS`, `retryAfter`), and spend the token. `TWO_FACTOR_TOKEN_INVALID` (400): the token is unknown, expired (5 minutes), already used or spent, or two-factor was turned off meanwhile: sign in again. Counted per visitor address (`429` with `retryAfter`).
+       *
+       * `POST /v1/auth/two-factor` · scope `auth.flows`
+       */
+      completeTwoFactor(body: models.AuthCompleteTwoFactorParams, options: VisitorCallOptions): PiloPromise<models.TwoFactorAuthenticated> {
+        return transport.request('POST', '/v1/auth/two-factor', { body }, options);
       },
 
       /**
@@ -128,7 +139,7 @@ export function createResources(transport: Transport) {
       /**
        * Finish an OAuth sign-in with what the provider put on your callback page
        *
-       * Signs the person in, creating the account the first time (verified email, instance sign-up access). `OAUTH_DENIED`: cancelled at the provider. `EMAIL_ALREADY_USED`: the address belongs to an account that signs in with its email. `OAUTH_STATE_INVALID`: unknown, used or expired attempt.
+       * Signs the person in, creating the account the first time (verified email, instance sign-up access). `OAUTH_DENIED`: cancelled at the provider. `EMAIL_ALREADY_USED`: the address belongs to an account that signs in with its email. `OAUTH_STATE_INVALID`: unknown, used or expired attempt. `TWO_FACTOR_REQUIRED` (403): the account has two-factor authentication on. No session is opened; `details.pendingToken` (valid until `details.expiresAt`, 5 minutes) completes the sign-in with `POST /v1/auth/two-factor`. The state is spent all the same.
        *
        * `POST /v1/auth/oauth/{provider}/callback` · scope `auth.flows`
        */
@@ -274,6 +285,50 @@ export function createResources(transport: Transport) {
        */
       unlinkProvider(provider: string, body: models.AccountUnlinkProviderParams, options: SessionVisitorCallOptions): PiloPromise<void> {
         return transport.request('POST', '/v1/me/sign-in-methods/{provider}/unlink', { path: { provider }, body }, options);
+      },
+
+      /**
+       * Start turning two-factor authentication on: a secret for an authenticator application
+       *
+       * Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` as for the password change). Answers the secret and its `otpauth://` URL (TOTP: SHA-1, 6 digits, 30 seconds; issuer: the application’s name, label: the account’s address) to draw as a QR code on your side. Two-factor is **not** on yet: it is once a first code is given to `POST /v1/me/two-factor/enable`. Asking again replaces the pending secret. `TWO_FACTOR_ALREADY_ENABLED` (409): turn it off first. `PASSWORD_NOT_SET` (409): the account signs in with a provider only; two-factor needs a password, which a password reset sets.
+       *
+       * `POST /v1/me/two-factor/setup` · scope `users.act`
+       */
+      startTwoFactorSetup(body: models.AccountStartTwoFactorSetupParams, options: SessionVisitorCallOptions): PiloPromise<models.TwoFactorSetup> {
+        return transport.request('POST', '/v1/me/two-factor/setup', { body }, options);
+      },
+
+      /**
+       * Turn two-factor authentication on with a first code
+       *
+       * Verifies a code of the authenticator application against the pending secret. Two-factor is then on: every sign-in of the account answers `TWO_FACTOR_REQUIRED` until its second step. Answers ten recovery codes, shown now only. The person’s other sessions end, the session used stays valid, and the account’s address is told by email. `INVALID_CODE` (400) carries `details.remainingAttempts`; 5 wrong codes lock the account’s two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `TWO_FACTOR_SETUP_NOT_STARTED` (409): no setup is pending. `TWO_FACTOR_ALREADY_ENABLED` (409). Counted per visitor address (`429` with `retryAfter`).
+       *
+       * `POST /v1/me/two-factor/enable` · scope `users.act`
+       */
+      enableTwoFactor(body: models.AccountEnableTwoFactorParams, options: SessionVisitorCallOptions): PiloPromise<models.RecoveryCodes> {
+        return transport.request('POST', '/v1/me/two-factor/enable', { body }, options);
+      },
+
+      /**
+       * Replace the recovery codes
+       *
+       * Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). Answers ten new recovery codes, shown now only; the previous ones stop working. `TWO_FACTOR_NOT_ENABLED` (409).
+       *
+       * `POST /v1/me/two-factor/recovery-codes` · scope `users.act`
+       */
+      regenerateRecoveryCodes(body: models.AccountRegenerateRecoveryCodesParams, options: SessionVisitorCallOptions): PiloPromise<models.RecoveryCodes> {
+        return transport.request('POST', '/v1/me/two-factor/recovery-codes', { body }, options);
+      },
+
+      /**
+       * Turn two-factor authentication off
+       *
+       * Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change) **and** the second factor: either `code` (the authenticator application’s) or `recoveryCode`. The secret and the recovery codes are removed and the account signs in with its first step alone. The person’s other sessions end, the session used stays valid, and the account’s address is told by email. `INVALID_CODE` (400) carries `details.remainingAttempts`; 5 wrong codes lock the account’s two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `TWO_FACTOR_NOT_ENABLED` (409). Counted per visitor address (`429` with `retryAfter`).
+       *
+       * `POST /v1/me/two-factor/disable` · scope `users.act`
+       */
+      disableTwoFactor(body: models.AccountDisableTwoFactorParams, options: SessionVisitorCallOptions): PiloPromise<void> {
+        return transport.request('POST', '/v1/me/two-factor/disable', { body }, options);
       },
     },
     earlyAccess: {
