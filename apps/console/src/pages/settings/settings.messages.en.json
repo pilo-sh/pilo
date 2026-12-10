@@ -123,7 +123,7 @@
   },
   "webhooks": {
     "title": "Webhooks",
-    "lead": "Platform sends signed events to the endpoints you register here, so your backend learns about subscriptions, purchases, checkouts, members and organizations as they happen.",
+    "lead": "Pilo sends signed events to the endpoints you register here, so your backend learns about subscriptions, purchases, checkouts, members and organizations as they happen.",
     "add": "Add endpoint",
     "endpoints": "Endpoints",
     "columns": {
@@ -159,7 +159,7 @@
     "sheet": {
       "newTitle": "Add an endpoint",
       "editTitle": "Edit endpoint",
-      "lead": "Platform sends each event you choose to this URL, signed with the endpoint's secret.",
+      "lead": "Pilo sends each event you choose to this URL, signed with the endpoint's secret.",
       "submit": "Add endpoint",
       "save": "Save changes",
       "url": "Endpoint URL",
@@ -179,7 +179,8 @@
       "selected": "{count} selected | {count} selected",
       "selectGroup": "Select all",
       "clearGroup": "Clear",
-      "eventsRequired": "Choose at least one event."
+      "eventsRequired": "Choose at least one event.",
+      "groupCount": "{selected} of {total}"
     },
     "secret": {
       "createdTitle": "Endpoint added: copy its signing secret",
@@ -200,7 +201,7 @@
       "rotate": "Rotate secret",
       "delete": "Delete endpoint",
       "failingTitle": "This endpoint was disabled after failing deliveries",
-      "failingLead": "Its deliveries kept failing, so Platform stopped sending events to it. Enable it again once it answers.",
+      "failingLead": "Its deliveries kept failing, so Pilo stopped sending events to it. Enable it again once it answers.",
       "events": "Events",
       "eventsLead": "{count} event type sent to this endpoint. | {count} event types sent to this endpoint.",
       "deliveries": "Deliveries",

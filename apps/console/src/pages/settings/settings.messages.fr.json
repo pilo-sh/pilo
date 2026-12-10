@@ -123,7 +123,7 @@
   },
   "webhooks": {
     "title": "Webhooks",
-    "lead": "Platform envoie des événements signés aux endpoints que vous déclarez ici : votre backend apprend au fil de l’eau ce qui arrive aux abonnements, achats, paiements, membres et organisations.",
+    "lead": "Pilo envoie des événements signés aux endpoints que vous déclarez ici : votre backend apprend au fil de l’eau ce qui arrive aux abonnements, achats, paiements, membres et organisations.",
     "add": "Ajouter un endpoint",
     "endpoints": "Endpoints",
     "columns": {
@@ -159,7 +159,7 @@
     "sheet": {
       "newTitle": "Ajouter un endpoint",
       "editTitle": "Modifier l’endpoint",
-      "lead": "Platform envoie à cette URL chaque événement choisi, signé avec le secret de l’endpoint.",
+      "lead": "Pilo envoie à cette URL chaque événement choisi, signé avec le secret de l’endpoint.",
       "submit": "Ajouter l’endpoint",
       "save": "Enregistrer",
       "url": "URL de l’endpoint",
@@ -179,7 +179,8 @@
       "selected": "{count} sélectionné | {count} sélectionnés",
       "selectGroup": "Tout cocher",
       "clearGroup": "Tout décocher",
-      "eventsRequired": "Choisissez au moins un événement."
+      "eventsRequired": "Choisissez au moins un événement.",
+      "groupCount": "{selected} sur {total}"
     },
     "secret": {
       "createdTitle": "Endpoint ajouté : copiez son secret de signature",
@@ -200,7 +201,7 @@
       "rotate": "Renouveler le secret",
       "delete": "Supprimer l’endpoint",
       "failingTitle": "Cet endpoint a été désactivé après des livraisons en échec",
-      "failingLead": "Ses livraisons échouaient sans cesse : Platform a cessé de lui envoyer des événements. Réactivez-le dès qu’il répond.",
+      "failingLead": "Ses livraisons échouaient sans cesse : Pilo a cessé de lui envoyer des événements. Réactivez-le dès qu’il répond.",
       "events": "Événements",
       "eventsLead": "{count} type d’événement envoyé à cet endpoint. | {count} types d’événements envoyés à cet endpoint.",
       "deliveries": "Livraisons",
