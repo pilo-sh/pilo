@@ -562,6 +562,14 @@
         "name": "Email modifié",
         "lead": "Prévient l'ancienne adresse que le compte en utilise maintenant une autre, pour qu'un changement que l'utilisateur n'a pas fait se remarque."
       },
+      "two_factor_enabled": {
+        "name": "Double authentification activée",
+        "lead": "Confirme que la double authentification vient d'être activée sur le compte, et rappelle de garder les codes de récupération."
+      },
+      "two_factor_disabled": {
+        "name": "Double authentification désactivée",
+        "lead": "La double authentification a été désactivée, par l'utilisateur ou par un admin, pour qu'un changement que l'utilisateur n'a pas fait se remarque."
+      },
       "organization_invitation": {
         "name": "Invitation",
         "lead": "Quelqu'un est invité à rejoindre une organisation."

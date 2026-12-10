@@ -79,6 +79,7 @@ import { EmailAdminController } from './presentation/http/email-admin.controller
       inject: [JOB_QUEUE, SECRET_CIPHER],
     },
   ],
-  exports: [QueueEmail],
+  // GetEmailSettings: what the application calls itself in its emails, for apps/api (#432).
+  exports: [QueueEmail, GetEmailSettings],
 })
 export class NotificationsModule {}

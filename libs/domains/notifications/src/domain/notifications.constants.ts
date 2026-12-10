@@ -8,6 +8,8 @@ export const EMAIL_TYPES = [
   'sign_in_method_unlinked',
   'email_change_code',
   'email_changed',
+  'two_factor_enabled',
+  'two_factor_disabled',
   'organization_invitation',
   'access_request_received',
   'access_request_accepted',
@@ -31,6 +33,9 @@ export const EMAIL_TYPE_VARIABLES = {
   email_change_code: ['code', 'firstName', 'newEmail', 'expiresInMinutes'],
   // Sent to the address the account had before the change (#404).
   email_changed: ['firstName', 'newEmail'],
+  // Two-factor authentication was turned on, or off, for the account (#432).
+  two_factor_enabled: ['firstName'],
+  two_factor_disabled: ['firstName'],
   organization_invitation: [
     'inviterName',
     'organizationName',
