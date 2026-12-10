@@ -17,6 +17,7 @@ export type CreditReservation = components['schemas']['CreditReservation'];
 export type EarlyAccessRequest = components['schemas']['EarlyAccessRequest'];
 export type Invitation = components['schemas']['Invitation'];
 export type Inviter = components['schemas']['Inviter'];
+export type LinkedProvider = components['schemas']['LinkedProvider'];
 export type Member = components['schemas']['Member'];
 export type NamedRef = components['schemas']['NamedRef'];
 export type OAuthProvider = components['schemas']['OAuthProvider'];
@@ -39,6 +40,7 @@ export type Requester = components['schemas']['Requester'];
 export type Role = components['schemas']['Role'];
 export type Session = components['schemas']['Session'];
 export type SessionToken = components['schemas']['SessionToken'];
+export type SignInMethods = components['schemas']['SignInMethods'];
 export type Subscription = components['schemas']['Subscription'];
 export type SubscriptionPendingChange = components['schemas']['SubscriptionPendingChange'];
 
@@ -65,6 +67,10 @@ export type AccountChangePasswordParams = Json<paths['/v1/me/password']['put']['
 export type AccountStartEmailChangeParams = Json<paths['/v1/me/email-change']['post']['requestBody']>;
 export type AccountVerifyEmailChangeParams = Json<paths['/v1/me/email-change/verify']['post']['requestBody']>;
 export type AccountDeleteParams = Json<paths['/v1/me/deletion']['post']['requestBody']>;
+export type AccountStartProviderLinkParams = Json<paths['/v1/me/sign-in-methods/{provider}/link']['post']['requestBody']>;
+export type AccountStartProviderLinkResponse = Json<paths['/v1/me/sign-in-methods/{provider}/link']['post']['responses'][200]>;
+export type AccountCompleteProviderLinkParams = Json<paths['/v1/me/sign-in-methods/{provider}/link/complete']['post']['requestBody']>;
+export type AccountUnlinkProviderParams = Json<paths['/v1/me/sign-in-methods/{provider}/unlink']['post']['requestBody']>;
 
 // earlyAccess
 export type EarlyAccessRequestParams = Json<paths['/v1/early-access-requests']['post']['requestBody']>;
@@ -170,6 +176,7 @@ export type PiloErrorCode =
   | 'CLIENT_IP_REQUIRED'
   | 'CODE_EXPIRED'
   | 'CREDIT_LIMIT_EXCEEDED'
+  | 'CURRENT_PASSWORD_REQUIRED'
   | 'EARLY_ACCESS_REQUEST_NOT_FOUND'
   | 'EMAIL_ALREADY_USED'
   | 'EMAIL_CHANGE_NOT_PENDING'
@@ -187,6 +194,7 @@ export type PiloErrorCode =
   | 'INVITATION_NOT_FOUND'
   | 'INVITATION_NOT_PENDING'
   | 'LAST_OWNER'
+  | 'LAST_SIGN_IN_METHOD'
   | 'MARKET_NOT_FOUND'
   | 'MEMBERSHIP_NOT_FOUND'
   | 'METHOD_NOT_ALLOWED'
@@ -214,6 +222,7 @@ export type PiloErrorCode =
   | 'PROJECT_NOT_FOUND'
   | 'PROMOTION_CODE_INVALID'
   | 'PROVIDER_CREDENTIALS_INSUFFICIENT'
+  | 'PROVIDER_IDENTITY_IN_USE'
   | 'PROVIDER_UNAVAILABLE'
   | 'RATE_LIMITED'
   | 'RESERVATION_CLOSED'
@@ -223,6 +232,8 @@ export type PiloErrorCode =
   | 'ROLE_NOT_FOUND'
   | 'SESSION_INVALID'
   | 'SESSION_REQUIRED'
+  | 'SIGN_IN_METHOD_ALREADY_LINKED'
+  | 'SIGN_IN_METHOD_NOT_LINKED'
   | 'SUBSCRIPTION_NOT_FOUND'
   | 'TOO_MANY_ATTEMPTS'
   | 'TOPIC_NOT_ALLOWED'
@@ -401,6 +412,52 @@ export interface OperationErrorCodes {
     | 'RATE_LIMITED'
     | 'SESSION_INVALID'
     | 'SESSION_REQUIRED'
+    | 'TOO_MANY_ATTEMPTS'
+    | 'UNAUTHENTICATED';
+  'account.listSignInMethods':
+    | 'INSUFFICIENT_SCOPE'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'UNAUTHENTICATED';
+  'account.startProviderLink':
+    | 'CLIENT_IP_REQUIRED'
+    | 'CURRENT_PASSWORD_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_CURRENT_PASSWORD'
+    | 'INVALID_REQUEST'
+    | 'OAUTH_PROVIDER_NOT_CONFIGURED'
+    | 'RATE_LIMITED'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'SIGN_IN_METHOD_ALREADY_LINKED'
+    | 'TOO_MANY_ATTEMPTS'
+    | 'UNAUTHENTICATED';
+  'account.completeProviderLink':
+    | 'CLIENT_IP_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_REQUEST'
+    | 'OAUTH_DENIED'
+    | 'OAUTH_EMAIL_REQUIRED'
+    | 'OAUTH_FAILED'
+    | 'OAUTH_PROVIDER_NOT_CONFIGURED'
+    | 'OAUTH_STATE_INVALID'
+    | 'PROVIDER_IDENTITY_IN_USE'
+    | 'RATE_LIMITED'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'SIGN_IN_METHOD_ALREADY_LINKED'
+    | 'UNAUTHENTICATED';
+  'account.unlinkProvider':
+    | 'CLIENT_IP_REQUIRED'
+    | 'CURRENT_PASSWORD_REQUIRED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_CURRENT_PASSWORD'
+    | 'INVALID_REQUEST'
+    | 'LAST_SIGN_IN_METHOD'
+    | 'RATE_LIMITED'
+    | 'SESSION_INVALID'
+    | 'SESSION_REQUIRED'
+    | 'SIGN_IN_METHOD_NOT_LINKED'
     | 'TOO_MANY_ATTEMPTS'
     | 'UNAUTHENTICATED';
   'earlyAccess.request':

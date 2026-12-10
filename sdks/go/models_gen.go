@@ -221,6 +221,15 @@ type Inviter struct {
 	FirstName *string `json:"firstName"`
 }
 
+// LinkedProvider is a model of the runtime API.
+type LinkedProvider struct {
+	// Built-in provider name or OIDC provider id.
+	Provider string `json:"provider"`
+	// The address the provider gave for this identity, which may differ from the account’s; null when the identity was linked before Pilo kept it, until it signs in again.
+	Email    *string   `json:"email"`
+	LinkedAt time.Time `json:"linkedAt"`
+}
+
 // Member is a model of the runtime API.
 type Member struct {
 	ID        string  `json:"id"`
@@ -456,6 +465,14 @@ type Session struct {
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
+// SignInMethods is a model of the runtime API.
+type SignInMethods struct {
+	// Whether the account has a password.
+	Password bool `json:"password"`
+	// The provider identities linked to the account, oldest first.
+	Providers []LinkedProvider `json:"providers"`
+}
+
 // Subscription is a model of the runtime API.
 type Subscription struct {
 	ID             string     `json:"id"`
@@ -617,6 +634,36 @@ type AccountVerifyEmailChangeParams struct {
 type AccountDeleteParams struct {
 	// The password the person signs in with today.
 	CurrentPassword string `json:"currentPassword"`
+}
+
+// AccountStartProviderLinkParams is the input of AccountService.StartProviderLink.
+type AccountStartProviderLinkParams struct {
+	// The password the person signs in with today: required when the account has one, ignored otherwise.
+	CurrentPassword *string `json:"currentPassword,omitempty"`
+}
+
+// AccountStartProviderLinkResponse is the answer of AccountService.StartProviderLink.
+type AccountStartProviderLinkResponse struct {
+	// Provider authorization URL: redirect the browser there.
+	URL string `json:"url"`
+	// Bind it to the browser (e.g. in a cookie), check it on the callback and send it back.
+	State string `json:"state"`
+}
+
+// AccountCompleteProviderLinkParams is the input of AccountService.CompleteProviderLink.
+type AccountCompleteProviderLinkParams struct {
+	State string  `json:"state"`
+	Code  *string `json:"code,omitempty"`
+	// The `error` the provider put on the callback (e.g. `access_denied`).
+	Error *string `json:"error,omitempty"`
+	// Apple only: the `user` JSON posted on the first sign-in (carries the name).
+	User *string `json:"user,omitempty"`
+}
+
+// AccountUnlinkProviderParams is the input of AccountService.UnlinkProvider.
+type AccountUnlinkProviderParams struct {
+	// The password the person signs in with today: required when the account has one, ignored otherwise.
+	CurrentPassword *string `json:"currentPassword,omitempty"`
 }
 
 // EarlyAccessRequestParams is the input of EarlyAccessService.Request.
