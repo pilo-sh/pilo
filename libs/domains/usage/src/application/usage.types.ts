@@ -1,3 +1,4 @@
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type { CreditGrant } from '../domain/credit-grant.js';
 import type { CreditReservation } from '../domain/credit-reservation.js';
 import type { Meter } from '../domain/meter.js';
@@ -96,7 +97,14 @@ export interface OrganizationCredits {
   // Consumption of events that occurred since `since`.
   usageSince(since: Date): Promise<UsageSince>;
   ledger(limit: number, before: Date | null): Promise<LedgerEntryState[]>;
-  report(from: Date, to: Date, groupBy: UsageGrouping): Promise<UsageReportRow[]>;
+  // One page of the consumption between two instants, grouped and ordered by day, meter or
+  // project, read in the query: up to `limit + 1` groups after the request's place.
+  reportPage(
+    from: Date,
+    to: Date,
+    groupBy: UsageGrouping,
+    request: PageRequest,
+  ): Promise<Positioned<UsageReportRow>[]>;
 }
 
 export interface CreditsStore {
@@ -227,6 +235,8 @@ export interface UsageReportInput {
   from: Date;
   to: Date;
   groupBy: UsageGrouping;
+  // Which groups: one page of them, in the order of their key.
+  page: PageRequest;
 }
 
 export interface MeterActivity {

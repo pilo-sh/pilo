@@ -1,3 +1,4 @@
+import { inMemoryPage, type PageRequest } from '@pilo/pagination';
 import { CreditGrant } from '../domain/credit-grant.js';
 import { CreditReservation } from '../domain/credit-reservation.js';
 import { Meter } from '../domain/meter.js';
@@ -172,6 +173,8 @@ export class InMemoryCredits implements CreditsStore {
   readonly events: UsageEventState[] = [];
   readonly ledger: LedgerEntryState[] = [];
   readonly debts = new Map<string, number>();
+  // What the last page was asked with: a list read page by page never reads more.
+  lastPageRequest: PageRequest | undefined;
 
   forOrganization<T>(
     organizationId: string,
@@ -279,7 +282,8 @@ export class InMemoryCredits implements CreditsStore {
           )
           .toReversed()
           .slice(0, limit),
-      report: async (from, to, groupBy: UsageGrouping) => {
+      reportPage: async (from, to, groupBy: UsageGrouping, request) => {
+        this.lastPageRequest = request;
         const rows = new Map<string, { quantityMicro: number; costMicro: number; lines: number }>();
         for (const event of events().filter(
           (candidate) => candidate.occurredAt >= from && candidate.occurredAt < to,
@@ -302,7 +306,11 @@ export class InMemoryCredits implements CreditsStore {
             rows.set(key, row);
           }
         }
-        return [...rows.entries()].map(([key, row]) => Object.assign(row, { key }));
+        return inMemoryPage(
+          [...rows.entries()].map(([key, row]) => Object.assign(row, { key })),
+          request,
+          { keyOf: (row) => [row.key], idOf: (row) => row.key },
+        );
       },
     });
   }

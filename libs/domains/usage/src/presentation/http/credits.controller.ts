@@ -8,7 +8,8 @@ import {
   RUNTIME_AREAS,
   ApiQueryParams,
   ApiErrorCodes,
-  pageOf,
+  pageRequest,
+  pageResponse,
 } from '@pilo/http';
 import { GetMyCredits } from '../../application/get-my-credits.js';
 import { GetUsageReport } from '../../application/get-usage-report.js';
@@ -17,7 +18,7 @@ import {
   assertOrganizationId,
   toCreditsResponse,
   toUsageHttpError,
-  toUsageReportItems,
+  toUsageReportItem,
 } from './usage.mapper.js';
 import {
   CREDITS_RESPONSE_OPENAPI,
@@ -84,17 +85,15 @@ export class CreditsController {
   ): Promise<UsageReportResponse> {
     assertOrganizationId(organizationId);
     try {
-      const rows = await this.report.execute({
+      const page = await this.report.execute({
         sessionToken,
         organizationId,
         from: new Date(query.from),
         to: new Date(query.to),
         groupBy: query.groupBy,
+        page: pageRequest(query),
       });
-      return {
-        groupBy: query.groupBy,
-        ...pageOf(toUsageReportItems(rows), query, (item) => item.key),
-      };
+      return { groupBy: query.groupBy, ...pageResponse(page, toUsageReportItem) };
     } catch (error) {
       throw toUsageHttpError(error);
     }

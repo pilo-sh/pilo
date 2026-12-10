@@ -1,9 +1,11 @@
+import { pageSlice, type PageSlice } from '@pilo/pagination';
 import { UsageInvalidError } from '../domain/errors.js';
 import { BILLING_PERMISSION, DAY_IN_MS, MAX_REPORT_DAYS } from './usage.constants.js';
 import type { OrganizationAccess } from './organization-access.js';
 import type { CreditsStore, UsageReportInput, UsageReportRow } from './usage.types.js';
 
-// Consumption aggregated by day, meter or project (billing.manage).
+// Consumption aggregated by day, meter or project (billing.manage): one page of the groups, in
+// the order of their key.
 export class GetUsageReport {
   constructor(
     private readonly access: OrganizationAccess,
@@ -12,7 +14,7 @@ export class GetUsageReport {
 
   async execute(
     input: UsageReportInput & { sessionToken: string; organizationId: string },
-  ): Promise<UsageReportRow[]> {
+  ): Promise<PageSlice<UsageReportRow>> {
     await this.access.assertMember(input.sessionToken, input.organizationId, BILLING_PERMISSION);
     if (
       input.to <= input.from ||
@@ -22,8 +24,9 @@ export class GetUsageReport {
         `The period goes forward and spans at most ${MAX_REPORT_DAYS} days`,
       );
     }
-    return this.store.forOrganization(input.organizationId, (credits) =>
-      credits.report(input.from, input.to, input.groupBy),
+    const rows = await this.store.forOrganization(input.organizationId, (credits) =>
+      credits.reportPage(input.from, input.to, input.groupBy, input.page),
     );
+    return pageSlice(rows, input.page);
   }
 }
